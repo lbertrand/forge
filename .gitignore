@@ -1,0 +1,8 @@
+# Forge Execution Area
+forge/workspaces/
+
+# IDEs
+.idea/
+
+# OS
+.DS_Store
