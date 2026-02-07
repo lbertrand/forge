@@ -1,0 +1,52 @@
+# FORGE: SELF-BOOTSTRAPPING PLAN
+
+This document outlines the "Primordial Pulse"—the sequence of steps required for Forge to build itself from a manual foundation into an autonomous agency.
+
+## Phase 0: Manual Foundation (COMPLETE)
+Before the agency can operate, the human Director must establish the environment.
+- [x] Create `docs/forge.md` (PRD) and `docs/protocol.md`.
+- [x] Create `forge/` directory structure.
+- [x] Define **The Analyst** recipe in `.goose/recipes/analyst.yaml`.
+- [x] Establish `.goosehints` for protocol enforcement.
+
+## Phase 1: Vision Formalization (S0000)
+The Director launches a Goose session using the **Analyst** recipe.
+- **Input**: `docs/forge.md`, `docs/protocol.md`.
+- **Process**: The Analyst distills requirements into EARS syntax.
+- **Output**: `forge/specifications/S0000_vision.md`.
+- **Exit Condition**: Director approval of `S0000`.
+
+## Phase 2: Infrastructure Planning (S0001)
+The Director launches a Goose session using the **Planner** recipe.
+- **Input**: `S0000`.
+- **Process**: Decompose the CLI and MCP Server (The Furnace) into technical requirements.
+- **Output**: 
+    - `forge/specifications/S0001_infrastructure.md`.
+    - `forge/registry/manifest.json`.
+    - `forge/registry/blueprints/B0001/` (Bootstrap Blueprint).
+- **Exit Condition**: A validated task list for the initial build.
+
+## Phase 3: Ignition (The Rust Foundation)
+The Director manually initializes the Rust environment to provide a target for the agents.
+- **Action**: `cargo init --workspace`.
+- **Action**: Create `crates/forge-cli` and `crates/the-furnace`.
+- **Action**: Implement a **Skeleton CLI** with a basic `forge init` command. This provides the structural "hooks" for the Smith to implement real logic later.
+
+## Phase 4: First Pour (The Smith's Pulse)
+The Director (acting as Foreman) invokes **The Smith** to implement the core MCP tools.
+- **Task T001**: Implement `registry_ops` (Read/Write/Atomic Update).
+- **Task T002**: Implement `workspace_ops` (Git Worktree integration).
+- **QA Gate**: In this phase, the **Director** acts as the manual Inspector and Auditor, verifying the TDD Pulse and approving merges.
+- **Protocol**: Every task follows the Red-Green-Refactor pulse.
+
+## Phase 5: Escape Velocity
+Once the CLI can manage the Registry and Workspaces, we transition to:
+- `forge work`: To build the Inspector, Auditor, and Chief recipes.
+- `forge merge`: To integrate features autonomously.
+
+## 🛠️ Recipe Propagation (The Chain of Creation)
+To minimize manual intervention, recipes are created hierarchically:
+1. **Director** (Manual) -> creates **Analyst** Recipe.
+2. **Analyst** (Phase 1) -> creates **Planner** Recipe.
+3. **Planner** (Phase 2) -> creates **Smith, Inspector, Auditor, and Foreman** Recipes.
+4. **The Smith** (Phase 4) -> Refines all recipes as code-level artifacts.
