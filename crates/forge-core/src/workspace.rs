@@ -65,7 +65,6 @@ mod tests {
         let repo_dir = tempdir().unwrap();
         let worktree_dir = tempdir().unwrap();
         // git worktree add requires the directory to NOT exist or be empty and it will create it.
-        // Actually it's better if we don't pre-create the directory for the worktree if we want git to manage it.
         let worktree_path = worktree_dir.path().join("wt1");
         
         // Initialize a dummy git repo
@@ -102,118 +101,60 @@ mod tests {
         assert!(worktree_path.join(".git").exists());
     }
 
-        #[test]
+    #[test]
+    fn test_remove_worktree() {
+        let repo_dir = tempdir().unwrap();
+        let worktree_path = repo_dir.path().parent().unwrap().join("wt2");
+        
+        // Initialize a dummy git repo
+        Command::new("git")
+            .arg("init")
+            .arg(repo_dir.path())
+            .output()
+            .unwrap();
+        
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir.path())
+            .args(&["config", "user.email", "you@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir.path())
+            .args(&["config", "user.name", "Your Name"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir.path())
+            .args(&["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
 
-        fn test_remove_worktree() {
+        let manager = WorkspaceManager::new(repo_dir.path());
+        manager.add_worktree("test-branch-2", &worktree_path).unwrap();
+        assert!(worktree_path.exists());
 
-            let repo_dir = tempdir().unwrap();
-
-            let worktree_path = repo_dir.path().parent().unwrap().join("wt2");
-
-            
-
-            // Initialize a dummy git repo
-
-            Command::new("git")
-
-                .arg("init")
-
-                .arg(repo_dir.path())
-
-                .output()
-
-                .unwrap();
-
-            
-
-            Command::new("git")
-
-                .arg("-C")
-
-                .arg(repo_dir.path())
-
-                .args(&["config", "user.email", "you@example.com"])
-
-                .output()
-
-                .unwrap();
-
-            Command::new("git")
-
-                .arg("-C")
-
-                .arg(repo_dir.path())
-
-                .args(&["config", "user.name", "Your Name"])
-
-                .output()
-
-                .unwrap();
-
-            Command::new("git")
-
-                .arg("-C")
-
-                .arg(repo_dir.path())
-
-                .args(&["commit", "--allow-empty", "-m", "initial commit"])
-
-                .output()
-
-                .unwrap();
-
-    
-
-            let manager = WorkspaceManager::new(repo_dir.path());
-
-            manager.add_worktree("test-branch-2", &worktree_path).unwrap();
-
-            assert!(worktree_path.exists());
-
-    
-
-            manager.remove_worktree(&worktree_path).unwrap();
-
-            assert!(!worktree_path.exists());
-
-        }
-
-    
-
-        #[test]
-
-        fn test_add_worktree_fail() {
-
-            let repo_dir = tempdir().unwrap();
-
-            // Not a git repo
-
-            let manager = WorkspaceManager::new(repo_dir.path());
-
-            let res = manager.add_worktree("branch", repo_dir.path().join("wt"));
-
-            assert!(res.is_err());
-
-        }
-
-    
-
-        #[test]
-
-        fn test_remove_worktree_fail() {
-
-            let repo_dir = tempdir().unwrap();
-
-            // Not a git repo
-
-            let manager = WorkspaceManager::new(repo_dir.path());
-
-            let res = manager.remove_worktree(repo_dir.path().join("nonexistent"));
-
-            assert!(res.is_err());
-
-        }
-
+        manager.remove_worktree(&worktree_path).unwrap();
+        assert!(!worktree_path.exists());
     }
 
-    
+    #[test]
+    fn test_add_worktree_fail() {
+        let repo_dir = tempdir().unwrap();
+        // Not a git repo
+        let manager = WorkspaceManager::new(repo_dir.path());
+        let res = manager.add_worktree("branch", repo_dir.path().join("wt"));
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn test_remove_worktree_fail() {
+        let repo_dir = tempdir().unwrap();
+        // Not a git repo
+        let manager = WorkspaceManager::new(repo_dir.path());
+        let res = manager.remove_worktree(repo_dir.path().join("nonexistent"));
+        assert!(res.is_err());
+    }
+}
