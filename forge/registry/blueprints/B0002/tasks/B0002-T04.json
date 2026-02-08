@@ -1,0 +1,13 @@
+{
+  "id": "B0002-T04",
+  "blueprint": "B0002",
+  "title": "Define Chief recipe",
+  "status": "PENDING",
+  "depends_on": [],
+  "blocks": [
+    "B0002-T06"
+  ],
+  "ears_requirements": [
+    "The Chief shall facilitate the Quality Gate by presenting a Review Package to the Director."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "B0003-T03",
+  "blueprint": "B0003",
+  "title": "Implement STUCK escalation path",
+  "status": "PENDING",
+  "depends_on": [],
+  "blocks": [],
+  "ears_requirements": [
+    "When a task fails the TDD pulse three times, the system shall transition the task to STUCK status.",
+    "When a task is STUCK, the system shall initiate a Crisis Dialogue with the Planner to evaluate technical blockers.",
+    "The system shall automatically inject a comprehensive Failure Report (logs, diffs, context) into the Planner's primary context (e.g., .goosehints)."
+  ]
+}

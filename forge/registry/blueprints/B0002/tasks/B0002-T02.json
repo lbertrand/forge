@@ -1,0 +1,14 @@
+{
+  "id": "B0002-T02",
+  "blueprint": "B0002",
+  "title": "Define Smith recipe",
+  "status": "PENDING",
+  "depends_on": [],
+  "blocks": [
+    "B0002-T05"
+  ],
+  "ears_requirements": [
+    "The Smith shall execute the TDD pulse (Red-Green-Refactor) strictly.",
+    "The Smith shall be prohibited from writing implementation code until a failing test is established."
+  ]
+}

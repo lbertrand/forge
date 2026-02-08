@@ -1,0 +1,16 @@
+{
+  "id": "B0001-T04c",
+  "blueprint": "B0001",
+  "title": "Atomic Transaction Wrapper",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T04b"
+  ],
+  "blocks": [
+    "B0001-T06"
+  ],
+  "ears_requirements": [
+    "The system shall ensure all registry updates are performed via an Atomic Transaction wrapper that handles both process-level (file) locking and thread-level (memory) synchronization.",
+    "The system shall prevent concurrent modification of the same registry entry by multiple agents."
+  ]
+}

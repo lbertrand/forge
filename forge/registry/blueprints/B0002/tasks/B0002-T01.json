@@ -1,0 +1,14 @@
+{
+  "id": "B0002-T01",
+  "blueprint": "B0002",
+  "title": "Define Foreman recipe",
+  "status": "PENDING",
+  "depends_on": [],
+  "blocks": [
+    "B0002-T05"
+  ],
+  "ears_requirements": [
+    "The Foreman shall manage the lifecycle of a task from PENDING to REVIEW.",
+    "The system shall delegate technical work to sub-agents via the subagent tool."
+  ]
+}

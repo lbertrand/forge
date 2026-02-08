@@ -18,15 +18,19 @@ The Director launches a Goose session using the **Analyst** recipe.
 - [x] Exit Condition: Director approval of `S0000`.
 - [x] Success: `planner.yaml` recipe created and verified for Phase 2.
 
-## Phase 2: Infrastructure Planning (S0001)
+## Phase 2: Infrastructure Planning (COMPLETE)
 The Director launches a Goose session using the **Planner** recipe.
-- **Input**: `S0000`.
-- **Process**: Decompose the CLI and MCP Server (The Furnace) into technical requirements.
-- **Output**: 
+- [x] Input: `S0000`.
+- [x] Process: Decompose the CLI and MCP Server (The Furnace) into technical requirements.
+- [x] Output: 
     - `forge/specifications/S0001_infrastructure.md`.
-    - `forge/registry/manifest.json`.
-    - `forge/registry/blueprints/B0001/` (Bootstrap Blueprint).
-- **Exit Condition**: A validated task list for the initial build.
+    - `forge/specifications/S0002_operational_excellence.md`.
+    - `forge/specifications/S0003_integration_crisis.md`.
+    - `forge/registry/manifest.json` (Updated).
+    - `forge/registry/blueprints/B0001/` (Infrastructure Foundation).
+    - `forge/registry/blueprints/B0002/` (Operational Excellence).
+    - `forge/registry/blueprints/B0003/` (Integration & Crisis).
+- [x] Exit Condition: A validated task list for the initial build.
 
 ## Phase 3: Ignition (The Rust Foundation)
 The Director manually initializes the Rust environment to provide a target for the agents.

@@ -1,0 +1,13 @@
+{
+  "id": "B0002-T06",
+  "blueprint": "B0002",
+  "title": "Implement forge review command",
+  "status": "PENDING",
+  "depends_on": [
+    "B0002-T04"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "When the Director issues the 'review' command, the system shall initiate the Quality Gate phase (spawning the Chief)."
+  ]
+}

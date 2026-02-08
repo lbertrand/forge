@@ -1,0 +1,14 @@
+{
+  "id": "B0001-T06",
+  "blueprint": "B0001",
+  "title": "Implement forge status command",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T04c",
+    "B0001-T05"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "When the Director issues the 'status' command, the system shall report the current phase and the real-time state of the Registry."
+  ]
+}

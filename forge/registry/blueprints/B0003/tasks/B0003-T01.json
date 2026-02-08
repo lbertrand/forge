@@ -1,0 +1,16 @@
+{
+  "id": "B0003-T01",
+  "blueprint": "B0003",
+  "title": "Implement forge merge command",
+  "status": "PENDING",
+  "depends_on": [],
+  "blocks": [
+    "B0003-T02",
+    "B0003-T05"
+  ],
+  "ears_requirements": [
+    "When the Director issues the 'merge' command, the system shall integrate all tasks marked READY FOR MERGE into the main branch.",
+    "The system shall perform merges in the correct order dictated by task dependencies.",
+    "When a merge conflict occurs, the system shall halt and spawn a Manual Conflict Resolution session (Chief)."
+  ]
+}

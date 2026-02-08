@@ -1,0 +1,13 @@
+{
+  "id": "B0003-T02",
+  "blueprint": "B0003",
+  "title": "Implement Worktree pruning logic",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall prune the associated Git Worktrees after a successful merge."
+  ]
+}

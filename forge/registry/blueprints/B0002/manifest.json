@@ -1,0 +1,14 @@
+{
+  "id": "B0002",
+  "title": "Forge Operational Agents",
+  "specification": "S0002",
+  "status": "APPROVED",
+  "tasks": [
+    "B0002-T01",
+    "B0002-T02",
+    "B0002-T03",
+    "B0002-T04",
+    "B0002-T05",
+    "B0002-T06"
+  ]
+}

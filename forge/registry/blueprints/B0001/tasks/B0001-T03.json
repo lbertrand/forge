@@ -1,0 +1,17 @@
+{
+  "id": "B0001-T03",
+  "blueprint": "B0001",
+  "title": "Implement Smart Launcher logic",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T02"
+  ],
+  "blocks": [
+    "B0001-T04a",
+    "B0001-T05"
+  ],
+  "ears_requirements": [
+    "The system shall automatically verify if the MCP Server (The Furnace) is running before executing any command that requires tools.",
+    "When the Furnace is not running, the system shall launch it as a background process using a subcommand (e.g., forge furnace) and verify its availability."
+  ]
+}

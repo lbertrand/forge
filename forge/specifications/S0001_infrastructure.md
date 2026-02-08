@@ -1,0 +1,46 @@
+# S0001: INFRASTRUCTURE FOUNDATION
+
+## 1. STATEMENT OF INTENT
+This specification defines the foundational infrastructure for the Forge software manufacturing facility. It covers the core CLI orchestration, the MCP-based toolserver (The Furnace), and the atomic registry management system. This infrastructure is essential for enabling the self-bootstrapping process and subsequent autonomous operations.
+
+## 2. FUNCTIONAL REQUIREMENTS (EARS)
+
+### 2.1 CLI Orchestration (The Smart Launcher)
+- **Ubiquitous:** The `forge` CLI shall provide a unified entry point for all facility operations as a **single binary**.
+- **Ubiquitous:** The system shall automatically verify if the MCP Server (The Furnace) is running before executing any command that requires tools.
+- **Ubiquitous:** The binary shall include a subcommand (e.g., `forge furnace --stdio` or `forge furnace --sse`) that the Smart Launcher invokes to start the facility's toolset.
+- **When the Furnace is not running**, the system shall launch it as a background process and verify its availability via a heartbeat check.
+- **When the Director issues the `init` command**, the system shall:
+    - Verify the environment for required dependencies (`rustc`, `cargo`, `git`, `cargo-tarpaulin`).
+    - Bootstrap the directory structure and deploy recipes.
+    - Initialize the project manifest.
+
+### 2.2 The Furnace (MCP Toolserver)
+- **Ubiquitous:** The Furnace shall expose a Model Context Protocol (MCP) interface for agents using **SSE (Server-Sent Events) over HTTP** as the transport layer.
+- **Ubiquitous:** The Furnace shall maintain an `audit.log` in the `forge/` directory that records every MCP tool call, including parameters, timestamps, and results.
+- **Ubiquitous:** All Registry manipulation logic shall reside exclusively in the **`forge-core`** crate to ensure a single source of truth.
+- **Ubiquitous:** The system shall provide a `registry_ops` toolset for atomic, thread-safe updates to the JSON registry, acting as a thin wrapper around `forge-core`.
+- **Ubiquitous:** The system shall provide a `workspace_ops` toolset for managing Git Worktrees and ensuring clean-room isolation.
+- **Ubiquitous:** The system shall maintain a persistent state of active workspaces and their associated task IDs.
+
+### 2.3 Atomic Registry Management
+- **Ubiquitous:** The system shall maintain a hierarchical registry (Manifest -> Blueprints -> Tasks).
+- **Ubiquitous:** The system shall ensure all registry updates are performed via an **Atomic Transaction wrapper** that handles both process-level (file) locking and thread-level (memory) synchronization.
+- **Ubiquitous:** The system shall ensure all registry updates preserve referential integrity between tasks and specifications.
+- **Ubiquitous:** The system shall prevent concurrent modification of the same registry entry by multiple agents.
+
+### 2.4 EARS-Compliant Requirement Tracking
+- **Ubiquitous:** The system shall parse and validate EARS syntax within Specification files.
+- **Ubiquitous:** The system shall map every atomic task (Txxx) to at least one EARS requirement in the parent Specification.
+
+## 3. TECHNICAL CONSTRAINTS
+- **Language:** Rust (for CLI, Core, and MCP Server).
+- **Concurrency:** Use `tokio` for asynchronous operations and background process management.
+- **Persistence:** JSON for the Registry, Markdown for Specifications.
+- **Git Integration:** Direct use of `git` CLI for worktree management.
+
+## 4. SUCCESS CRITERIA
+- `forge init` successfully creates a functional Forge environment.
+- The Furnace launches and terminates correctly as a background process.
+- Registry updates are proven to be atomic via stress tests.
+- 100% line coverage for the infrastructure core.

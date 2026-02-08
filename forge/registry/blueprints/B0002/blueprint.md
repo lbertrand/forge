@@ -1,0 +1,55 @@
+# B0002: FORGE OPERATIONAL AGENTS
+
+## 1. ARCHITECTURAL ROLE
+This blueprint defines the "Operational Swarm" of Forge. It establishes the specialized agent recipes and the delegation logic that allows the facility to manufacture software autonomously. It codifies the personas and their specific toolsets.
+
+## 2. TECHNICAL SPECIFICATION
+- **Foreman Recipe:** Shall include tools for `workspace_ops`, `registry_ops`, and `subagent` spawning.
+- **Smith Recipe:** Shall include tools for file manipulation, shell access, and test runners.
+- **Inspector Recipe:** Shall include tools for reading specifications and executing tests.
+- **Auditor Recipe:** Shall include tools for static analysis, linting, and coverage reporting.
+    - **Coverage Check:** Shall provide a `coverage_check` tool that parses LCOV/JSON output from `tarpaulin` to enforce the 100% coverage rule.
+- **Chief Recipe:** Shall include tools for generating diffs and summarizing audit reports.
+- **Test Environment Isolation:** To prevent resource collisions during parallel execution, the facility shall mandate:
+    - **Ephemeral Ports:** Tests must use randomized or ephemeral ports (port 0) for network services.
+    - **Database Isolation:** Every task worktree shall use an isolated, ephemeral database instance (e.g., SQLite in-memory or a unique schema name).
+    - **Resource Allocation:** The Foreman shall track allocated resources to ensure no two parallel tasks use the same physical resource.
+
+## 3. DATA STRUCTURES & INTERFACES
+
+### 3.1 The Delegation Contract
+```json
+{
+  "task_id": "string",
+  "specification_snippet": "string",
+  "protocol": "string",
+  "workspace_path": "string"
+}
+```
+
+### 3.2 Review Package
+```json
+{
+  "task_id": "string",
+  "git_diff": "string",
+  "test_logs": "string",
+  "audit_report": {
+    "coverage": "float",
+    "lint_errors": [],
+    "protocol_violations": []
+  }
+}
+```
+
+## 4. EXTERNAL DEPENDENCIES
+- `goose`: The underlying agent runtime.
+- Language-specific test runners (e.g., `cargo test`, `pytest`).
+- Coverage tools (e.g., `tarpaulin`, `coverage.py`).
+
+## 5. TASK LIST
+- [ ] B0002-T01: Define the Foreman recipe and its delegation logic.
+- [ ] B0002-T02: Define the Smith recipe with TDD pulse enforcement.
+- [ ] B0002-T03: Define the Inspector and Auditor recipes for quality gates.
+- [ ] B0002-T04: Define the Chief recipe and Review Package generation logic.
+- [ ] B0002-T05: Implement `forge work` command to launch the Foreman.
+- [ ] B0002-T06: Implement `forge review` command to launch the Chief.

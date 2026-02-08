@@ -1,0 +1,15 @@
+{
+  "id": "B0003-T05",
+  "blueprint": "B0003",
+  "title": "Implement Specification sync logic (Registry-First)",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The Registry (JSON) shall be the Primary State.",
+    "The Specifications (Markdown) shall be rendered/updated from the Registry to ensure consistency.",
+    "The system shall update the status of integrated tasks to DONE in the Registry and then regenerate the Specification views."
+  ]
+}

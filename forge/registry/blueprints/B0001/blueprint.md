@@ -1,0 +1,56 @@
+# B0001: INFRASTRUCTURE FOUNDATION
+
+## 1. ARCHITECTURAL ROLE
+This blueprint defines the "Primordial Infrastructure" of Forge. It provides the CLI entry point, the background MCP server (The Furnace), and the atomic registry operations required for all other agents to function. It establishes the Rust-based multi-crate workspace and the initial command suite. **The facility shall be delivered as a single binary.**
+
+## 2. TECHNICAL SPECIFICATION
+- **Single Binary Architecture:** The `forge` binary shall contain both the CLI logic and the MCP server (The Furnace). A hidden subcommand `forge furnace` shall be used by the Smart Launcher to start the toolset.
+- **Smart Launcher:** The CLI shall use `tokio::process` to manage The Furnace as a detached background process.
+- **MCP Server (SSE):** The Furnace shall implement the `Model Context Protocol` using **SSE (Server-Sent Events) over HTTP** as the transport layer to allow multiple concurrent agent sessions.
+- **Audit Trail:** The Furnace shall record every MCP tool call to `forge/audit.log` including parameters, results, and duration.
+- **Centralized Logic:** All Registry manipulation logic (parsing, EARS validation, and file locking) **must live exclusively in the `forge-core` crate**. `forge-cli` and `the-furnace-mcp` shall act as thin wrappers around `forge-core`.
+- **Atomic Transactions:** The `forge-core` crate shall implement an `AtomicTransaction` wrapper that combines `flock` (process-level) and `RwLock` (thread-level) to ensure registry integrity.
+- **Worktree Management:** The system shall execute `git worktree add` and `git worktree remove` commands to manage task isolation.
+
+## 3. DATA STRUCTURES & INTERFACES
+
+### 3.1 SSE Transport
+The Furnace shall expose an HTTP endpoint (default port 3000) for SSE connections:
+- `GET /sse`: Establishes the SSE stream.
+- `POST /message`: Sends JSON-RPC messages to the server.
+
+### 3.2 Atomic Transaction Wrapper
+```rust
+struct AtomicTransaction<T> {
+    lock_file: File,
+    memory_lock: RwLock<T>,
+}
+```
+
+### 3.3 Registry Manifest (`manifest.json`)
+```json
+{
+  "project": "string",
+  "version": "string",
+  "status": "string",
+  "specifications": []
+}
+```
+
+## 4. EXTERNAL DEPENDENCIES
+- `tokio`: Asynchronous runtime for CLI and MCP server.
+- `axum`: (Recommended) For implementing the SSE/HTTP transport.
+- `clap`: CLI argument parsing.
+- `serde`: Serialization/Deserialization of Registry JSON.
+- `fs2`: For process-level file locking.
+- `model-context-protocol`: (Or custom JSON-RPC implementation if SDK is unstable).
+
+## 5. TASK LIST
+- [ ] B0001-T01: Initialize Rust Multi-Crate Workspace (`forge-core`, `forge-cli`, `the-furnace-mcp` as internal crates in a single binary project).
+- [ ] B0001-T02: Implement `forge init` command with **Dependency Validation** (Rust, Git, Tarpaulin) and directory bootstrapping.
+- [ ] B0001-T03: Implement the Smart Launcher logic to verify/start The Furnace as a background process (`forge furnace`).
+- [ ] B0001-T04a: Implement Registry Reading & Schema Validation in `forge-core`.
+- [ ] B0001-T04b: Implement Registry Writing in `forge-core`.
+- [ ] B0001-T04c: Implement **Atomic Transaction Wrapper** (Process + Thread locking) in `forge-core`.
+- [ ] B0001-T05: Implement `workspace_ops` toolset and the **Audit Trail** logic.
+- [ ] B0001-T06: Implement `forge status` to report registry state.

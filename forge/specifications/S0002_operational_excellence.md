@@ -1,0 +1,41 @@
+# S0002: OPERATIONAL EXCELLENCE (THE TEAM)
+
+## 1. STATEMENT OF INTENT
+This specification defines the behaviors, responsibilities, and technical contracts for the decentralized team of agents within Forge. It formalizes the recipes for the Foreman, Smith, Inspector, Auditor, and Chief personas, ensuring strict adherence to the Forge Production Protocol.
+
+## 2. FUNCTIONAL REQUIREMENTS (EARS)
+
+### 2.1 The Foreman (The Orchestrator)
+- **Ubiquitous:** The Foreman shall manage the lifecycle of a task from `PENDING` to `REVIEW`.
+- **Ubiquitous:** The system shall delegate technical work to sub-agents (Smith, Inspector, Auditor) via the `subagent` tool.
+- **Ubiquitous:** The Foreman shall provide a "Contract" to sub-agents containing the Task ID, Specification snippet, and Protocol.
+- **When a task is blocked**, the Foreman shall skip it and move to the next available task in the dependency graph.
+
+### 2.2 The Smith (The Builder)
+- **Ubiquitous:** The Smith shall execute the TDD pulse (Red-Green-Refactor) strictly.
+- **Ubiquitous:** The Smith shall be prohibited from writing implementation code until a failing test is established.
+- **Ubiquitous:** The Smith shall commit changes at the end of every Green and Refactor phase.
+
+### 2.3 The Inspector & Auditor (The Quality Gate)
+- **Ubiquitous:** The Inspector shall validate functional correctness against the EARS requirements.
+- **Ubiquitous:** The Auditor shall enforce protocol compliance (e.g., commit message formats, no secrets).
+- **Ubiquitous:** The Auditor shall verify that 100% line coverage is maintained.
+
+### 2.4 The Chief (The Lead Engineer)
+- **Ubiquitous:** The Chief shall facilitate the Quality Gate by presenting a **Review Package** to the Director.
+- **When the Director approves a task**, the Chief shall mark it as `READY FOR MERGE`.
+- **When a task is rejected**, the Chief shall provide feedback and transition it to `PENDING` (Implementation Rework) or escalate to `DEAD-LETTER` (Design Rework).
+- **Ubiquitous (Director Gate):** During the initial bootstrap phase (before the Chief is fully operational), the Director shall use the **Analyst Recipe** to perform technical reviews of the Infrastructure.
+
+### 2.5 Resource Isolation
+- **Ubiquitous:** All tasks running in parallel shall use ephemeral/randomized network ports and isolated database instances to prevent collision.
+
+## 3. TECHNICAL CONSTRAINTS
+- **Recipe Format:** YAML files stored in `.goose/recipes/`.
+- **Tooling:** Use `pytest` (for Python), `cargo test` (for Rust), or other language-specific runners.
+- **Coverage:** Use `tarpaulin` (Rust), `coverage.py` (Python), etc.
+
+## 4. SUCCESS CRITERIA
+- 100% of tasks processed by the Foreman follow the TDD pulse.
+- 0% of code merged without Inspector/Auditor approval.
+- The Chief successfully generates Review Packages for all completed tasks.

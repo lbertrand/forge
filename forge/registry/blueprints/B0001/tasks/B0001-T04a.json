@@ -1,0 +1,16 @@
+{
+  "id": "B0001-T04a",
+  "blueprint": "B0001",
+  "title": "Registry Reading & Schema Validation",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T01"
+  ],
+  "blocks": [
+    "B0001-T04b"
+  ],
+  "ears_requirements": [
+    "The forge-core crate shall provide logic to read the registry manifest and task files.",
+    "The system shall validate the registry JSON against a predefined schema."
+  ]
+}

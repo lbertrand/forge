@@ -1,0 +1,16 @@
+{
+  "id": "B0001-T05",
+  "blueprint": "B0001",
+  "title": "Implement workspace_ops and Audit Trail",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T03"
+  ],
+  "blocks": [
+    "B0001-T06"
+  ],
+  "ears_requirements": [
+    "The system shall provide a workspace_ops toolset for managing Git Worktrees and ensuring clean-room isolation.",
+    "The Furnace shall maintain an audit.log in the forge/ directory that records every MCP tool call, including parameters, timestamps, and results."
+  ]
+}

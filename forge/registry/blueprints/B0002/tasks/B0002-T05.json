@@ -1,0 +1,16 @@
+{
+  "id": "B0002-T05",
+  "blueprint": "B0002",
+  "title": "Implement forge work command",
+  "status": "PENDING",
+  "depends_on": [
+    "B0002-T01",
+    "B0002-T02",
+    "B0002-T03"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "When the Director issues the 'work' command, the system shall transition from the Planning Phase to the Implementation Phase (spawning the Foreman).",
+    "The system shall ensure resource isolation for parallel tasks by mandating ephemeral ports and isolated database instances."
+  ]
+}
