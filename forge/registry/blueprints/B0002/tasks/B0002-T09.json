@@ -2,7 +2,7 @@
   "id": "B0002-T09",
   "blueprint": "B0002",
   "title": "Implement forge vision command",
-  "status": "PENDING",
+  "status": "RUNNING",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
