@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::path::Path;
 use anyhow::Result;
 
@@ -31,15 +31,31 @@ pub struct Task {
 }
 
 pub fn read_manifest(path: &Path) -> Result<Manifest> {
-    let content = std::fs::read_to_string(path)?;
-    let manifest: Manifest = serde_json::from_str(&content)?;
-    Ok(manifest)
+    read_json(path)
 }
 
 pub fn read_task(path: &Path) -> Result<Task> {
+    read_json(path)
+}
+
+pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
+    write_json(path, manifest)
+}
+
+pub fn write_task(path: &Path, task: &Task) -> Result<()> {
+    write_json(path, task)
+}
+
+fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     let content = std::fs::read_to_string(path)?;
-    let task: Task = serde_json::from_str(&content)?;
-    Ok(task)
+    let value = serde_json::from_str(&content)?;
+    Ok(value)
+}
+
+fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+    let content = serde_json::to_string_pretty(value)?;
+    std::fs::write(path, content)?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -111,6 +127,67 @@ mod tests {
         file.write_all(content.as_bytes()).unwrap();
 
         let result = read_task(file.path());
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_write_manifest_success() {
+        let file = NamedTempFile::new().unwrap();
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            status: "IMPLEMENTATION".to_string(),
+            specifications: vec![SpecificationEntry {
+                id: "S0001".to_string(),
+                title: "Test Spec".to_string(),
+                file: "forge/specifications/S0001.md".to_string(),
+                status: "APPROVED".to_string(),
+                blueprint: Some("B0001".to_string()),
+            }],
+        };
+
+        write_manifest(file.path(), &manifest).unwrap();
+
+        let read_back = read_manifest(file.path()).unwrap();
+        assert_eq!(manifest, read_back);
+    }
+
+    #[test]
+    fn test_write_task_success() {
+        let file = NamedTempFile::new().unwrap();
+        let task = Task {
+            id: "B0001-T01".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "Test Task".to_string(),
+            status: "PENDING".to_string(),
+            depends_on: vec![],
+            blocks: vec!["B0001-T02".to_string()],
+            ears_requirements: vec!["The system shall work.".to_string()],
+        };
+
+        write_task(file.path(), &task).unwrap();
+
+        let read_back = read_task(file.path()).unwrap();
+        assert_eq!(task, read_back);
+    }
+
+    #[test]
+    fn test_read_non_existent_file() {
+        let path = Path::new("non_existent_file.json");
+        let result = read_manifest(path);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_write_to_invalid_path() {
+        let path = Path::new("/non_existent_dir/file.json");
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            status: "IMPLEMENTATION".to_string(),
+            specifications: vec![],
+        };
+        let result = write_manifest(path, &manifest);
         assert!(result.is_err());
     }
 }
