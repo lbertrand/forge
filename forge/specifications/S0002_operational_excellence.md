@@ -1,5 +1,4 @@
 # S0002: OPERATIONAL EXCELLENCE (THE TEAM)
-
 Status: APPROVED
 ## 1. STATEMENT OF INTENT
 This specification defines the behaviors, responsibilities, and technical contracts for the decentralized team of agents within Forge. It formalizes the recipes for the Foreman, Smith, Inspector, Auditor, and Chief personas, ensuring strict adherence to the Forge Production Protocol.

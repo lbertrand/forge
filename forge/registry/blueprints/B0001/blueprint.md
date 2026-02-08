@@ -61,3 +61,4 @@ struct AtomicTransaction<T> {
 | B0001-T08 | Specification-Registry Sync Tool | DONE |
 | B0001-T09 | Implement Test Sandbox Helper | DONE |
 | B0001-T10 | Implement Workspace Sanitization | DONE |
+| B0001-T11 | Dynamic Task Discovery | DONE |

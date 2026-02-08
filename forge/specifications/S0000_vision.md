@@ -1,5 +1,4 @@
 # S0000: PRODUCT VISION
-
 Status: APPROVED
 ## 1. STATEMENT OF INTENT
 **Forge** is a terminal-native, hierarchical multi-agent framework designed to transform Large Language Models into a disciplined, industrial-grade software agency. While Forge is initially used to build itself, it is designed as a **general-purpose software manufacturing facility** capable of developing applications across any technology stack (Rust, TypeScript, Python, etc.) and architecture (CLI, Web, UI). By enforcing absolute adherence to **Specification-Driven Development (SDD)** and **Test-Driven Development (TDD)**, Forge ensures architectural integrity and 100% test coverage through a decentralized swarm of specialized agents.
