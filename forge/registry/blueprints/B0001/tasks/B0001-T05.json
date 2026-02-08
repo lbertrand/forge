@@ -2,7 +2,7 @@
   "id": "B0001-T05",
   "blueprint": "B0001",
   "title": "Implement workspace_ops and Audit Trail",
-  "status": "PENDING",
+  "status": "RUNNING",
   "depends_on": [
     "B0001-T03"
   ],
