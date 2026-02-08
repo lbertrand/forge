@@ -1,6 +1,67 @@
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use anyhow::Result;
+use fs2::FileExt;
+use std::fs::OpenOptions;
+use std::io::{Read, Write, Seek, SeekFrom};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::collections::HashMap;
+
+fn get_thread_lock(path: &Path) -> Arc<Mutex<()>> {
+    static LOCKS: OnceLock<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>> = OnceLock::new();
+    let locks = LOCKS.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut locks = locks.lock().unwrap();
+    locks
+        .entry(path.to_path_buf())
+        .or_insert_with(|| Arc::new(Mutex::new(())))
+        .clone()
+}
+
+pub struct AtomicTransaction<'a> {
+    path: &'a Path,
+}
+
+impl<'a> AtomicTransaction<'a> {
+    pub fn new(path: &'a Path) -> Self {
+        Self { path }
+    }
+
+    pub fn execute<D, T, F>(&self, f: F) -> Result<T>
+    where
+        D: Serialize + DeserializeOwned,
+        F: FnOnce(&mut D) -> Result<T>,
+    {
+        // Thread-level synchronization
+        let lock = get_thread_lock(self.path);
+        let _thread_lock = lock.lock().unwrap();
+
+        // Process-level synchronization
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(self.path)?;
+
+        file.lock_exclusive()?;
+
+        let mut content = String::new();
+        let mut f_read = &file;
+        f_read.read_to_string(&mut content)?;
+
+        let mut data: D = serde_json::from_str(&content)?;
+
+        let result = f(&mut data)?;
+
+        let new_content = serde_json::to_string_pretty(&data)?;
+        file.set_len(0)?;
+        let mut f_write = &file;
+        f_write.seek(SeekFrom::Start(0))?;
+        f_write.write_all(new_content.as_bytes())?;
+        file.sync_all()?;
+
+        file.unlock()?;
+        Ok(result)
+    }
+}
 
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct SpecificationEntry {
@@ -189,5 +250,26 @@ mod tests {
         };
         let result = write_manifest(path, &manifest);
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_atomic_transaction_success() {
+        let file = NamedTempFile::new().unwrap();
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            status: "IMPLEMENTATION".to_string(),
+            specifications: vec![],
+        };
+        write_manifest(file.path(), &manifest).unwrap();
+
+        let tx = AtomicTransaction::new(file.path());
+        tx.execute(|m: &mut Manifest| {
+            m.project = "Updated".to_string();
+            Ok(())
+        }).unwrap();
+
+        let read_back = read_manifest(file.path()).unwrap();
+        assert_eq!(read_back.project, "Updated");
     }
 }
