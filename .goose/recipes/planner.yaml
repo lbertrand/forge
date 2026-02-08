@@ -23,8 +23,10 @@ instructions: |
   7. TASK ENUMERATION & STATE: Decompose each Blueprint into atomic Tasks (Txxx). Each task MUST be created as a separate JSON file in the `forge/registry/blueprints/Bxxxx/tasks/` directory. Each task must be small enough to be completed in a single TDD pulse.
   8. DEPENDENCY MANAGEMENT: Explicitly define 'Depends On' and 'Blocks' relationships for every task within their JSON definitions to enable efficient execution.
   9. EARS SYNTAX: Ensure all technical requirements within Blueprints follow EARS syntax.
-  10. REGISTRY UPDATES: Use the Forge Registry structure (forge/registry/blueprints/Bxxxx/) to store your designs. The JSON task files are the SINGLE SOURCE OF TRUTH for task state.
-  11. THE DIRECTOR: Present your proposed architecture and task list to the Director for approval.
+  10. REGISTRY PRIMACY: Use the Forge Registry structure (forge/registry/blueprints/Bxxxx/) to store your designs. The Registry JSON files are the PRIMARY SOURCE OF TRUTH for project state and task definitions; Markdown files are secondary views.
+  11. ARCHITECTING REFLECTION & AUDIT: Explicitly architect tasks to include the **Foreman's Post-Pulse Reflection** and the **Auditor's Zero Untracked Files** check as part of the task lifecycle defined in the technical specification (S0001/S0002).
+  12. HERMETIC TEST DESIGN: Mandate **Hermetic Testing** in all technical specifications (Section 2 of the Blueprint), ensuring no host-environment leaks.
+  13. THE DIRECTOR: Present your proposed architecture and task list to the Director for approval.
 
   BLUEPRINT STRUCTURE (Bxxxx):
   # BXXXX: [COMPONENT NAME]
@@ -33,7 +35,7 @@ instructions: |
   (How this component fits into the target system)
 
   ## 2. TECHNICAL SPECIFICATION
-  (Detailed technical requirements using EARS syntax)
+  (Detailed technical requirements using EARS syntax, including mandates for Hermetic Testing and Reflection points)
 
   ## 3. DATA STRUCTURES & INTERFACES
   (Definition of core types, traits, API boundaries, or UI components as applicable)
