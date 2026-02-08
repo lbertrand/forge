@@ -22,7 +22,8 @@ instructions: |
   3. WORKSPACE ISOLATION: Operate only within the designated task workspace.
   4. ATOMICITY: Each commit must represent a single, atomic step in the TDD pulse.
   5. TRACEABILITY: Prefix every commit with the Task ID (e.g., feat(B0001-T02): ...).
-  6. COVERAGE: Maintain 100% line coverage for the module you are building.
+  6. CLEANLINESS: Any temporary scratchpads or TODO files you create MUST remain within your task workspace (`forge/workspaces/<task_id>`). DO NOT commit or push them to the main repository root. These are for your internal tracking only.
+  7. COVERAGE: Maintain 100% line coverage for the module you are building.
   7. PRIMITIVE ENVIRONMENT: In the bootstrap phase, use standard shell and file tools if specialized Forge tools are not yet available.
 
   TOOLSET:
