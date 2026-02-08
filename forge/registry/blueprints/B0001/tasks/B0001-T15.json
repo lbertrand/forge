@@ -2,7 +2,7 @@
   "id": "B0001-T15",
   "blueprint": "B0001",
   "title": "Implement Workspace MCP Tools",
-  "status": "PENDING",
+  "status": "RUNNING",
   "depends_on": [
     "B0001-T13"
   ],
