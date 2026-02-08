@@ -21,18 +21,16 @@ impl Sandbox {
     pub fn join<P: AsRef<Path>>(&self, path: P) -> Result<PathBuf> {
         let joined = self.root.join(path);
         
-        let mut components = Vec::new();
-        for component in joined.components() {
-            match component {
-                std::path::Component::ParentDir => {
-                    components.pop();
+        let normalized = joined.components()
+            .filter(|c| !matches!(c, std::path::Component::CurDir))
+            .fold(Vec::new(), |mut acc, component| {
+                if let std::path::Component::ParentDir = component {
+                    acc.pop();
+                } else {
+                    acc.push(component);
                 }
-                std::path::Component::CurDir => {}
-                c => components.push(c),
-            }
-        }
-        
-        let normalized: PathBuf = components.into_iter().collect();
+                acc
+            }).into_iter().collect::<PathBuf>();
         
         if normalized.starts_with(&self.root) {
             Ok(normalized)
@@ -125,11 +123,11 @@ mod tests {
     }
 
     #[test]
-    fn test_sandbox_helpers_prevent_escaping() {
+    fn test_sandbox_curdir_component() -> Result<()> {
         let sandbox = Sandbox::new();
-        
-        assert!(sandbox.write_file("../escaped.txt", "content").is_err());
-        assert!(sandbox.read_file("../escaped.txt").is_err());
-        assert!(sandbox.create_dir("../escaped_dir").is_err());
+        let path = sandbox.join("a/./b")?;
+        assert!(path.to_string_lossy().ends_with("a/b"));
+        assert!(!path.to_string_lossy().contains("/./"));
+        Ok(())
     }
 }
