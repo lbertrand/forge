@@ -2,7 +2,7 @@
   "id": "B0001-T06",
   "blueprint": "B0001",
   "title": "Implement forge status command",
-  "status": "RUNNING",
+  "status": "DONE",
   "depends_on": [
     "B0001-T04c",
     "B0001-T05"
