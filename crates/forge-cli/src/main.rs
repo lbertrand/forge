@@ -13,6 +13,10 @@ pub struct Cli {
 pub enum Commands {
     /// Initialize a new Forge project
     Init,
+    /// Start the MCP Server (The Furnace)
+    Furnace,
+    /// A test command that requires the Furnace to be running
+    TestTools,
 }
 
 pub async fn run(cli: Cli) -> Result<()> {
@@ -27,6 +31,7 @@ async fn run_internal(
 ) -> Result<()> {
     match &cli.command {
         Commands::Init => {
+            // ... (existing code)
             println!("Verifying environment...");
             let checks = check_deps();
             let mut all_ok = true;
@@ -46,6 +51,24 @@ async fn run_internal(
             println!("Bootstrapping Forge project...");
             forge_core::init::bootstrap(&cwd)?;
             println!("Forge project initialized successfully.");
+        }
+        Commands::Furnace => {
+            println!("Starting The Furnace...");
+            let forge_dir = cwd.join("forge");
+            if !forge_dir.exists() {
+                std::fs::create_dir_all(&forge_dir)?;
+            }
+            let lock_file = forge_dir.join("furnace.lock");
+            std::fs::write(lock_file, std::process::id().to_string())?;
+            
+            // In a real implementation, this would start the MCP server
+            // and block until terminated, then cleanup the lock file.
+            println!("The Furnace is burning.");
+        }
+        Commands::TestTools => {
+            println!("Ensuring Furnace is running...");
+            forge_core::launcher::ensure_furnace_running_in_dir(&cwd)?;
+            println!("Furnace is ready. Executing tool command.");
         }
     }
 
@@ -83,6 +106,45 @@ mod tests {
     use std::sync::Mutex;
 
     static SERIAL_TEST: Mutex<()> = Mutex::new(());
+
+    #[tokio::test]
+    async fn test_run_internal_test_tools_already_running() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().to_path_buf();
+        let forge_dir = path.join("forge");
+        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::write(forge_dir.join("furnace.lock"), "1234").unwrap();
+
+        let cli = Cli {
+            command: Commands::TestTools,
+        };
+        
+        let result = run_internal(cli, forge_core::init::check_dependencies, path.clone()).await;
+        
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_run_internal_furnace() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().to_path_buf();
+
+        let cli = Cli {
+            command: Commands::Furnace,
+        };
+        // Mock dependencies not needed for Furnace
+        let result = run_internal(cli, forge_core::init::check_dependencies, path.clone()).await;
+        
+        assert!(result.is_ok());
+        assert!(path.join("forge/furnace.lock").exists());
+    }
+
+    #[test]
+    fn test_furnace_subcommand_exists() {
+        let cmd = Cli::command();
+        let furnace = cmd.get_subcommands().find(|c| c.get_name() == "furnace");
+        assert!(furnace.is_some(), "Furnace subcommand should exist");
+    }
 
     #[test]
     fn verify_cli() {
