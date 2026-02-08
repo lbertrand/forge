@@ -23,6 +23,8 @@ pub enum Commands {
     Sync,
     /// Report the current status of the Forge
     Status,
+    /// Stop any existing background Furnace process
+    Stop,
 }
 
 pub async fn run(cli: Cli) -> Result<()> {
@@ -40,7 +42,7 @@ async fn run_internal(
             commands::init::run(check_deps, cwd)
         }
         Commands::Furnace => {
-            commands::furnace::run(cwd)
+            commands::furnace::run(cwd).await
         }
         Commands::TestTools => {
             commands::test_tools::run(cwd)
@@ -50,6 +52,9 @@ async fn run_internal(
         }
         Commands::Status => {
             commands::status::run(cwd)
+        }
+        Commands::Stop => {
+            commands::furnace::stop(cwd)
         }
     }
 }
@@ -120,11 +125,19 @@ mod tests {
         let cli = Cli {
             command: Commands::Furnace,
         };
-        // Mock dependencies not needed for Furnace
-        let result = run_internal(cli, forge_core::init::check_dependencies, path.clone()).await;
         
-        assert!(result.is_ok());
+        // Run it in the background
+        let path_clone = path.clone();
+        let handle = tokio::spawn(async move {
+            run_internal(cli, forge_core::init::check_dependencies, path_clone).await
+        });
+
+        // Give it some time to start
+        tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
+        
         assert!(path.join("forge/furnace.lock").exists());
+        
+        handle.abort();
     }
 
     #[test]
@@ -194,6 +207,13 @@ mod tests {
         let cmd = Cli::command();
         let status = cmd.get_subcommands().find(|c| c.get_name() == "status");
         assert!(status.is_some(), "Status subcommand should exist");
+    }
+
+    #[test]
+    fn test_stop_subcommand_exists() {
+        let cmd = Cli::command();
+        let stop = cmd.get_subcommands().find(|c| c.get_name() == "stop");
+        assert!(stop.is_some(), "Stop subcommand should exist");
     }
 
     #[test]
