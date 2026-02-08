@@ -1,0 +1,81 @@
+use serde::{Serialize, Deserialize};
+use std::path::{Path, PathBuf};
+use std::fs::OpenOptions;
+use std::io::Write;
+use anyhow::Result;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct AuditEntry {
+    pub timestamp_secs: u64,
+    pub tool: String,
+    pub parameters: serde_json::Value,
+    pub result: serde_json::Value,
+    pub duration_ms: u64,
+}
+
+pub struct AuditLog {
+    log_path: PathBuf,
+}
+
+impl AuditLog {
+    pub fn new<P: AsRef<Path>>(forge_dir: P) -> Self {
+        Self {
+            log_path: forge_dir.as_ref().join("audit.log"),
+        }
+    }
+
+    pub fn record(&self, tool: &str, parameters: serde_json::Value, result: serde_json::Value, duration_ms: u64) -> Result<()> {
+        let timestamp_secs = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+
+        let entry = AuditEntry {
+            timestamp_secs,
+            tool: tool.to_string(),
+            parameters,
+            result,
+            duration_ms,
+        };
+
+        let mut file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&self.log_path)?;
+
+        let line = serde_json::to_string(&entry)?;
+        writeln!(file, "{}", line)?;
+
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+    use std::fs;
+
+    #[test]
+    fn test_record_audit_entry() {
+        let forge_dir = tempdir().unwrap();
+        let logger = AuditLog::new(forge_dir.path());
+        
+        let tool = "test_tool";
+        let params = serde_json::json!({"arg1": "val1"});
+        let res = serde_json::json!({"status": "ok"});
+        let duration = 42;
+
+        logger.record(tool, params.clone(), res.clone(), duration).unwrap();
+
+        let log_content = fs::read_to_string(forge_dir.path().join("audit.log")).unwrap();
+        let entry: AuditEntry = serde_json::from_str(log_content.trim()).unwrap();
+
+        assert_eq!(entry.tool, tool);
+        assert_eq!(entry.parameters, params);
+        assert_eq!(entry.result, res);
+        assert_eq!(entry.duration_ms, duration);
+        assert!(entry.timestamp_secs > 0);
+    }
+}
