@@ -70,8 +70,7 @@ mod tests {
             "id": "B0001",
             "title": "Infrastructure Blueprint",
             "specification": "S0001",
-            "status": "APPROVED",
-            "tasks": ["B0001-T01"]
+            "status": "APPROVED"
         }"#;
         fs::write(blueprint_dir.join("manifest.json"), blueprint_content).unwrap();
 
@@ -155,10 +154,12 @@ mod tests {
             "id": "B0001",
             "title": "Infrastructure Blueprint",
             "specification": "S0001",
-            "status": "APPROVED",
-            "tasks": ["B0001-T01"]
+            "status": "APPROVED"
         }"#;
         fs::write(blueprint_dir.join("manifest.json"), blueprint_content).unwrap();
+
+        // Create an invalid task file to trigger MISSING report
+        fs::write(blueprint_dir.join("tasks/B0001-T01.json"), "invalid json").unwrap();
 
         let result = run(path);
         assert!(result.is_ok()); // Should still succeed but report MISSING for task

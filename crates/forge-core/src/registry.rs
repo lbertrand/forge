@@ -27,6 +27,7 @@ pub struct Blueprint {
     pub title: String,
     pub specification: String,
     pub status: String,
+    #[serde(default, skip_serializing)]
     pub tasks: Vec<String>,
 }
 
@@ -46,7 +47,28 @@ pub fn read_manifest(path: &Path) -> Result<Manifest> {
 }
 
 pub fn read_blueprint(path: &Path) -> Result<Blueprint> {
-    read_json(path)
+    let mut blueprint: Blueprint = read_json(path)?;
+    
+    // Dynamically discover tasks
+    if let Some(parent) = path.parent() {
+        let tasks_dir = parent.join("tasks");
+        if tasks_dir.is_dir() {
+            let mut tasks = Vec::new();
+            for entry in std::fs::read_dir(tasks_dir)? {
+                let entry = entry?;
+                let path = entry.path();
+                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
+                    if let Some(file_stem) = path.file_stem().and_then(|s| s.to_str()) {
+                        tasks.push(file_stem.to_string());
+                    }
+                }
+            }
+            tasks.sort();
+            blueprint.tasks = tasks;
+        }
+    }
+    
+    Ok(blueprint)
 }
 
 pub fn read_task(path: &Path) -> Result<Task> {
@@ -97,6 +119,51 @@ mod tests {
     use super::*;
     use std::io::Write;
     use tempfile::NamedTempFile;
+
+    #[test]
+    fn test_blueprint_serialization_excludes_tasks() {
+        let file = NamedTempFile::new().unwrap();
+        let blueprint = Blueprint {
+            id: "B0001".to_string(),
+            title: "Test Blueprint".to_string(),
+            specification: "S0001".to_string(),
+            status: "APPROVED".to_string(),
+            tasks: vec!["B0001-T01".to_string()],
+        };
+
+        write_blueprint(file.path(), &blueprint).unwrap();
+
+        let content = std::fs::read_to_string(file.path()).unwrap();
+        assert!(!content.contains("\"tasks\""));
+    }
+
+    #[test]
+    fn test_dynamic_task_discovery() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let blueprint_dir = temp_dir.path().to_path_buf();
+        let tasks_dir = blueprint_dir.join("tasks");
+        std::fs::create_dir_all(&tasks_dir).unwrap();
+
+        let manifest_path = blueprint_dir.join("manifest.json");
+        let manifest_content = r#"{
+            "id": "B0001",
+            "title": "Test Blueprint",
+            "specification": "S0001",
+            "status": "APPROVED"
+        }"#;
+        std::fs::write(&manifest_path, manifest_content).unwrap();
+
+        std::fs::write(tasks_dir.join("B0001-T01.json"), "{}").unwrap();
+        std::fs::write(tasks_dir.join("B0001-T02.json"), "{}").unwrap();
+        std::fs::write(tasks_dir.join("not-a-task.txt"), "{}").unwrap();
+
+        let blueprint = read_blueprint(&manifest_path).unwrap();
+        
+        // This will fail because tasks is currently required in JSON and not dynamically discovered
+        assert!(blueprint.tasks.contains(&"B0001-T01".to_string()));
+        assert!(blueprint.tasks.contains(&"B0001-T02".to_string()));
+        assert_eq!(blueprint.tasks.len(), 2);
+    }
 
     #[test]
     fn test_read_manifest_success() {
@@ -207,7 +274,15 @@ mod tests {
 
     #[test]
     fn test_read_write_blueprint_success() {
-        let file = NamedTempFile::new().unwrap();
+        let temp_dir = tempfile::tempdir().unwrap();
+        let blueprint_dir = temp_dir.path().to_path_buf();
+        let tasks_dir = blueprint_dir.join("tasks");
+        std::fs::create_dir_all(&tasks_dir).unwrap();
+        
+        let task_file = tasks_dir.join("B0001-T01.json");
+        std::fs::write(task_file, "{}").unwrap();
+
+        let manifest_path = blueprint_dir.join("manifest.json");
         let blueprint = Blueprint {
             id: "B0001".to_string(),
             title: "Test Blueprint".to_string(),
@@ -216,9 +291,9 @@ mod tests {
             tasks: vec!["B0001-T01".to_string()],
         };
 
-        write_blueprint(file.path(), &blueprint).unwrap();
+        write_blueprint(&manifest_path, &blueprint).unwrap();
 
-        let read_back = read_blueprint(file.path()).unwrap();
+        let read_back = read_blueprint(&manifest_path).unwrap();
         assert_eq!(blueprint, read_back);
     }
 

@@ -2,12 +2,5 @@
   "id": "B0003",
   "title": "Integration & Recovery",
   "specification": "S0003",
-  "status": "APPROVED",
-  "tasks": [
-    "B0003-T01",
-    "B0003-T02",
-    "B0003-T03",
-    "B0003-T04",
-    "B0003-T05"
-  ]
+  "status": "APPROVED"
 }
