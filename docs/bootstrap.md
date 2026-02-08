@@ -32,11 +32,11 @@ The Director launches a Goose session using the **Planner** recipe.
     - `forge/registry/blueprints/B0003/` (Integration & Crisis).
 - [x] Exit Condition: A validated task list for the initial build.
 
-## Phase 3: Ignition (The Rust Foundation)
+## Phase 3: Ignition (COMPLETE)
 The Director manually initializes the Rust environment to provide a target for the agents.
-- **Action**: `cargo init --workspace`.
-- **Action**: Create `crates/forge-cli` and `crates/the-furnace`.
-- **Action**: Implement a **Skeleton CLI** with a basic `forge init` command. This provides the structural "hooks" for the Smith to implement real logic later.
+- [x] Action: `cargo init --workspace`.
+- [x] Action: Create `crates/forge-core`, `crates/forge-cli`, and `crates/the-furnace` (Rust 2024).
+- [x] Action: Implement a **Skeleton CLI** with a basic `forge init` command. This provides the structural "hooks" for the Smith to implement real logic later.
 
 ## Phase 4: First Pour (The Smith's Pulse)
 The Director (acting as Foreman) invokes **The Smith** to implement the core MCP tools.
