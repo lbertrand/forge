@@ -20,6 +20,7 @@ This specification defines the behaviors, responsibilities, and technical contra
 ### 2.3 The Inspector & Auditor (The Quality Gate)
 - **Ubiquitous:** The Inspector shall validate functional correctness against the EARS requirements.
 - **Ubiquitous:** The Auditor shall enforce protocol compliance (e.g., commit message formats, no secrets).
+- **Ubiquitous:** The Auditor shall enforce a **"Zero Untracked Files"** policy, ensuring the task workspace is completely sanitary before approval.
 - **Ubiquitous:** The Auditor shall verify that 100% line coverage is maintained.
 
 ### 2.4 The Chief (The Lead Engineer)
