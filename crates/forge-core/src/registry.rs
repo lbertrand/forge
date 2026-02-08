@@ -1,8 +1,10 @@
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
-use std::path::Path;
+use std::path::{Path};
 use anyhow::Result;
+use std::io::{Read};
+use crate::transaction::{AtomicTransaction, get_thread_lock};
 
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct SpecificationEntry {
     pub id: String,
     pub title: String,
@@ -11,7 +13,7 @@ pub struct SpecificationEntry {
     pub blueprint: Option<String>,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Manifest {
     pub project: String,
     pub version: String,
@@ -19,7 +21,7 @@ pub struct Manifest {
     pub specifications: Vec<SpecificationEntry>,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Task {
     pub id: String,
     pub blueprint: String,
@@ -39,23 +41,34 @@ pub fn read_task(path: &Path) -> Result<Task> {
 }
 
 pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
-    write_json(path, manifest)
+    let tx = AtomicTransaction::new(path);
+    tx.execute(|m: &mut Manifest| {
+        *m = manifest.clone();
+        Ok(())
+    })
 }
 
 pub fn write_task(path: &Path, task: &Task) -> Result<()> {
-    write_json(path, task)
+    let tx = AtomicTransaction::new(path);
+    tx.execute(|t: &mut Task| {
+        *t = task.clone();
+        Ok(())
+    })
 }
 
 fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
-    let content = std::fs::read_to_string(path)?;
-    let value = serde_json::from_str(&content)?;
-    Ok(value)
-}
+    let lock = get_thread_lock(path);
+    let _guard = lock.lock().unwrap();
 
-fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
-    let content = serde_json::to_string_pretty(value)?;
-    std::fs::write(path, content)?;
-    Ok(())
+    let mut file = std::fs::File::open(path)?;
+    file.lock_shared()?;
+    
+    let mut content = String::new();
+    file.read_to_string(&mut content)?;
+    let value = serde_json::from_str(&content)?;
+    
+    file.unlock()?;
+    Ok(value)
 }
 
 #[cfg(test)]
@@ -189,5 +202,93 @@ mod tests {
         };
         let result = write_manifest(path, &manifest);
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_atomic_transaction_success() {
+        let file = NamedTempFile::new().unwrap();
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            status: "IMPLEMENTATION".to_string(),
+            specifications: vec![],
+        };
+        write_manifest(file.path(), &manifest).unwrap();
+
+        let tx = AtomicTransaction::new(file.path());
+        tx.execute(|m: &mut Manifest| {
+            m.project = "Updated".to_string();
+            Ok(())
+        }).unwrap();
+
+        let read_back = read_manifest(file.path()).unwrap();
+        assert_eq!(read_back.project, "Updated");
+    }
+
+    #[test]
+    fn test_atomic_transaction_concurrent() {
+        use std::sync::{Arc, Barrier};
+        use std::thread;
+
+        let file = NamedTempFile::new().unwrap();
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            status: "IMPLEMENTATION".to_string(),
+            specifications: vec![],
+        };
+        write_manifest(file.path(), &manifest).unwrap();
+
+        let path = file.path().to_path_buf();
+        let barrier = Arc::new(Barrier::new(2));
+        let b1 = barrier.clone();
+        let b2 = barrier.clone();
+
+        let p1 = path.clone();
+        let handle = thread::spawn(move || {
+            let tx = AtomicTransaction::new(&p1);
+            tx.execute(|m: &mut Manifest| {
+                m.project = "Thread 1".to_string();
+                b1.wait(); // Wait for thread 2 to reach the lock
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                Ok(())
+            }).unwrap();
+        });
+
+        b2.wait(); // Wait for thread 1 to have the lock
+        let tx = AtomicTransaction::new(&path);
+        // This should block until thread 1 is done
+        tx.execute(|m: &mut Manifest| {
+            assert_eq!(m.project, "Thread 1");
+            m.project = "Thread 2".to_string();
+            Ok(())
+        }).unwrap();
+
+        handle.join().unwrap();
+
+        let final_manifest = read_manifest(file.path()).unwrap();
+        assert_eq!(final_manifest.project, "Thread 2");
+    }
+
+    #[test]
+    fn test_atomic_transaction_closure_error() {
+        let file = NamedTempFile::new().unwrap();
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            status: "IMPLEMENTATION".to_string(),
+            specifications: vec![],
+        };
+        write_manifest(file.path(), &manifest).unwrap();
+
+        let tx = AtomicTransaction::new(file.path());
+        let result: Result<()> = tx.execute(|m: &mut Manifest| {
+            m.project = "Should not be saved".to_string();
+            Err(anyhow::anyhow!("Closure failed"))
+        });
+
+        assert!(result.is_err());
+        let read_back = read_manifest(file.path()).unwrap();
+        assert_eq!(read_back.project, "Forge"); // Should not have changed
     }
 }
