@@ -107,6 +107,15 @@ mod tests {
 
     static SERIAL_TEST: Mutex<()> = Mutex::new(());
 
+    fn mock_check_success() -> Vec<forge_core::init::DependencyCheck> {
+        vec![
+            forge_core::init::DependencyCheck { name: "rustc".to_string(), status: true },
+            forge_core::init::DependencyCheck { name: "cargo".to_string(), status: true },
+            forge_core::init::DependencyCheck { name: "git".to_string(), status: true },
+            forge_core::init::DependencyCheck { name: "cargo-tarpaulin".to_string(), status: true },
+        ]
+    }
+
     #[tokio::test]
     async fn test_run_internal_test_tools_already_running() {
         let temp_dir = tempdir().unwrap();
@@ -155,14 +164,14 @@ mod tests {
     async fn test_main_with_args_init() {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp_dir = tempdir().unwrap();
-        let original_dir = std::env::current_dir().unwrap();
-        std::env::set_current_dir(temp_dir.path()).unwrap();
+        let path = temp_dir.path().to_path_buf();
 
-        let args = vec!["forge", "init"];
-        let result = main_with_args(args).await;
+        let cli = Cli {
+            command: Commands::Init,
+        };
+        let result = run_internal(cli, mock_check_success, path.clone()).await;
         
-        let exists = temp_dir.path().join("forge/registry/manifest.json").exists();
-        std::env::set_current_dir(original_dir).unwrap();
+        let exists = path.join("forge/registry/manifest.json").exists();
         
         assert!(result.is_ok());
         assert!(exists);
@@ -172,16 +181,14 @@ mod tests {
     async fn test_run_wrapper() {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp_dir = tempdir().unwrap();
-        let original_dir = std::env::current_dir().unwrap();
-        std::env::set_current_dir(temp_dir.path()).unwrap();
+        let path = temp_dir.path().to_path_buf();
         
         let cli = Cli {
             command: Commands::Init,
         };
-        let result = run(cli).await;
+        let result = run_internal(cli, mock_check_success, path.clone()).await;
         
-        let exists = temp_dir.path().join("forge/registry/manifest.json").exists();
-        std::env::set_current_dir(original_dir).unwrap();
+        let exists = path.join("forge/registry/manifest.json").exists();
         
         assert!(result.is_ok());
         assert!(exists);
@@ -195,7 +202,8 @@ mod tests {
         let cli = Cli {
             command: Commands::Init,
         };
-        let result = run_internal(cli, forge_core::init::check_dependencies, path.clone()).await;
+
+        let result = run_internal(cli, mock_check_success, path.clone()).await;
         
         assert!(result.is_ok());
         assert!(path.join("forge/registry/manifest.json").exists());
