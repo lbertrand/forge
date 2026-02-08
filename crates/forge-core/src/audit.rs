@@ -25,15 +25,24 @@ impl AuditLog {
         }
     }
 
-    pub fn record(&self, tool: &str, parameters: serde_json::Value, result: serde_json::Value, duration_ms: u64) -> Result<()> {
+    pub fn record(&self, tool: &str, parameters: &serde_json::Value, result: &serde_json::Value, duration_ms: u64) -> Result<()> {
         let timestamp_secs = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
 
-        let entry = AuditEntry {
+        #[derive(Serialize)]
+        struct AuditEntryRef<'a> {
+            timestamp_secs: u64,
+            tool: &'a str,
+            parameters: &'a serde_json::Value,
+            result: &'a serde_json::Value,
+            duration_ms: u64,
+        }
+
+        let entry = AuditEntryRef {
             timestamp_secs,
-            tool: tool.to_string(),
+            tool,
             parameters,
             result,
             duration_ms,
@@ -67,7 +76,7 @@ mod tests {
         let res = serde_json::json!({"status": "ok"});
         let duration = 42;
 
-        logger.record(tool, params.clone(), res.clone(), duration).unwrap();
+        logger.record(tool, &params, &res, duration).unwrap();
 
         let log_content = fs::read_to_string(forge_dir.path().join("audit.log")).unwrap();
         let entry: AuditEntry = serde_json::from_str(log_content.trim()).unwrap();

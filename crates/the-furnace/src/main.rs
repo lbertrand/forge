@@ -132,7 +132,7 @@ pub async fn messages_handler(
                 let result = tools::call_tool(name, arguments, &project_root);
                 let duration = start_time.elapsed().as_millis() as u64;
                 
-                let _ = audit_log.record(name, arguments.clone(), result.clone(), duration);
+                let _ = audit_log.record(name, arguments, &result, duration);
 
                 let response = JsonRpcResponse {
                     jsonrpc: "2.0".to_string(),
