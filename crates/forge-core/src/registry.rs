@@ -170,4 +170,24 @@ mod tests {
         let read_back = read_task(file.path()).unwrap();
         assert_eq!(task, read_back);
     }
+
+    #[test]
+    fn test_read_non_existent_file() {
+        let path = Path::new("non_existent_file.json");
+        let result = read_manifest(path);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_write_to_invalid_path() {
+        let path = Path::new("/non_existent_dir/file.json");
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            status: "IMPLEMENTATION".to_string(),
+            specifications: vec![],
+        };
+        let result = write_manifest(path, &manifest);
+        assert!(result.is_err());
+    }
 }
