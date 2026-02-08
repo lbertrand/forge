@@ -29,4 +29,11 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 - `git`: For merging and pruning.
 
 ## 5. TASK LIST
-*The task list is managed dynamically in the `tasks/` directory. Use the Forge CLI or view the JSON files for real-time status.*
+
+| ID | Title | Status |
+|----|-------|--------|
+| B0003-T01 | Implement forge merge command | PENDING |
+| B0003-T02 | Implement Worktree pruning logic | PENDING |
+| B0003-T03 | Implement STUCK escalation path | PENDING |
+| B0003-T04 | Implement DEAD-LETTER escalation path | PENDING |
+| B0003-T05 | Implement Specification sync logic (Registry-First) | PENDING |

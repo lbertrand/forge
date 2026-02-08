@@ -47,4 +47,12 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 - Coverage tools (e.g., `tarpaulin`, `coverage.py`).
 
 ## 5. TASK LIST
-*The task list is managed dynamically in the `tasks/` directory. Use the Forge CLI or view the JSON files for real-time status.*
+
+| ID | Title | Status |
+|----|-------|--------|
+| B0002-T01 | Define Foreman recipe | PENDING |
+| B0002-T02 | Define Smith recipe | PENDING |
+| B0002-T03 | Define Inspector and Auditor recipes | PENDING |
+| B0002-T04 | Define Chief recipe | PENDING |
+| B0002-T05 | Implement forge work command | PENDING |
+| B0002-T06 | Implement forge review command | PENDING |

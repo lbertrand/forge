@@ -1,5 +1,6 @@
 # S0003: INTEGRATION & CRISIS MANAGEMENT
 
+Status: APPROVED
 ## 1. STATEMENT OF INTENT
 This specification defines the protocols for integrating validated code into the main codebase and the recovery mechanisms for tasks that encounter technical or logical blockers. It ensures that the facility can gracefully handle failures and maintain a clean repository state.
 

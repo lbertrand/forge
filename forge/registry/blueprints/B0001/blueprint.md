@@ -46,4 +46,18 @@ struct AtomicTransaction<T> {
 - `model-context-protocol`: (Or custom JSON-RPC implementation if SDK is unstable).
 
 ## 5. TASK LIST
-*The task list is managed dynamically in the `tasks/` directory. Use the Forge CLI or view the JSON files for real-time status.*
+
+| ID | Title | Status |
+|----|-------|--------|
+| B0001-T01 | Initialize Rust Multi-Crate Workspace | DONE |
+| B0001-T02 | Implement forge init command | DONE |
+| B0001-T03 | Implement Smart Launcher logic | DONE |
+| B0001-T04a | Registry Reading & Schema Validation | DONE |
+| B0001-T04b | Registry Writing | DONE |
+| B0001-T04c | Atomic Transaction Wrapper | DONE |
+| B0001-T05 | Implement workspace_ops and Audit Trail | DONE |
+| B0001-T06 | Implement forge status command | DONE |
+| B0001-T07 | Refactor CLI for Subcommand Modularity | DONE |
+| B0001-T08 | Specification-Registry Sync Tool | DONE |
+| B0001-T09 | Implement Test Sandbox Helper | DONE |
+| B0001-T10 | Implement Workspace Sanitization | DONE |
