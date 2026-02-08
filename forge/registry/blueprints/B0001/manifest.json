@@ -2,15 +2,5 @@
   "id": "B0001",
   "title": "Infrastructure Foundation",
   "specification": "S0001",
-  "status": "APPROVED",
-  "tasks": [
-    "B0001-T01",
-    "B0001-T02",
-    "B0001-T03",
-    "B0001-T04a",
-    "B0001-T04b",
-    "B0001-T04c",
-    "B0001-T05",
-    "B0001-T06"
-  ]
+  "status": "APPROVED"
 }
