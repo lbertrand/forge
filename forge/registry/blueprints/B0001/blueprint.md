@@ -62,3 +62,4 @@ struct AtomicTransaction<T> {
 | B0001-T09 | Implement Test Sandbox Helper | DONE |
 | B0001-T10 | Implement Workspace Sanitization | DONE |
 | B0001-T11 | Dynamic Task Discovery | DONE |
+| B0001-T12 | Furnace Persistence & Cleanup | DONE |
