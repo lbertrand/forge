@@ -2,7 +2,7 @@
   "id": "B0001-T12",
   "blueprint": "B0001",
   "title": "Furnace Persistence & Cleanup",
-  "status": "RUNNING",
+  "status": "DONE",
   "depends_on": [
     "B0001-T03"
   ],
