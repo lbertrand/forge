@@ -22,6 +22,15 @@ pub struct Manifest {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct Blueprint {
+    pub id: String,
+    pub title: String,
+    pub specification: String,
+    pub status: String,
+    pub tasks: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Task {
     pub id: String,
     pub blueprint: String,
@@ -36,6 +45,10 @@ pub fn read_manifest(path: &Path) -> Result<Manifest> {
     read_json(path)
 }
 
+pub fn read_blueprint(path: &Path) -> Result<Blueprint> {
+    read_json(path)
+}
+
 pub fn read_task(path: &Path) -> Result<Task> {
     read_json(path)
 }
@@ -44,6 +57,14 @@ pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
     let tx = AtomicTransaction::new(path);
     tx.execute(|m: &mut Manifest| {
         *m = manifest.clone();
+        Ok(())
+    })
+}
+
+pub fn write_blueprint(path: &Path, blueprint: &Blueprint) -> Result<()> {
+    let tx = AtomicTransaction::new(path);
+    tx.execute(|b: &mut Blueprint| {
+        *b = blueprint.clone();
         Ok(())
     })
 }
@@ -182,6 +203,33 @@ mod tests {
 
         let read_back = read_task(file.path()).unwrap();
         assert_eq!(task, read_back);
+    }
+
+    #[test]
+    fn test_read_write_blueprint_success() {
+        let file = NamedTempFile::new().unwrap();
+        let blueprint = Blueprint {
+            id: "B0001".to_string(),
+            title: "Test Blueprint".to_string(),
+            specification: "S0001".to_string(),
+            status: "APPROVED".to_string(),
+            tasks: vec!["B0001-T01".to_string()],
+        };
+
+        write_blueprint(file.path(), &blueprint).unwrap();
+
+        let read_back = read_blueprint(file.path()).unwrap();
+        assert_eq!(blueprint, read_back);
+    }
+
+    #[test]
+    fn test_read_blueprint_invalid_json() {
+        let mut file = NamedTempFile::new().unwrap();
+        let content = r#"{ "id": "B0001", "invalid": true }"#;
+        file.write_all(content.as_bytes()).unwrap();
+
+        let result = read_blueprint(file.path());
+        assert!(result.is_err());
     }
 
     #[test]
