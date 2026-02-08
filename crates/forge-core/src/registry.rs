@@ -42,6 +42,18 @@ pub fn read_task(path: &Path) -> Result<Task> {
     Ok(task)
 }
 
+pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
+    let content = serde_json::to_string_pretty(manifest)?;
+    std::fs::write(path, content)?;
+    Ok(())
+}
+
+pub fn write_task(path: &Path, task: &Task) -> Result<()> {
+    let content = serde_json::to_string_pretty(task)?;
+    std::fs::write(path, content)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,5 +124,46 @@ mod tests {
 
         let result = read_task(file.path());
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_write_manifest_success() {
+        let file = NamedTempFile::new().unwrap();
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            status: "IMPLEMENTATION".to_string(),
+            specifications: vec![SpecificationEntry {
+                id: "S0001".to_string(),
+                title: "Test Spec".to_string(),
+                file: "forge/specifications/S0001.md".to_string(),
+                status: "APPROVED".to_string(),
+                blueprint: Some("B0001".to_string()),
+            }],
+        };
+
+        write_manifest(file.path(), &manifest).unwrap();
+
+        let read_back = read_manifest(file.path()).unwrap();
+        assert_eq!(manifest, read_back);
+    }
+
+    #[test]
+    fn test_write_task_success() {
+        let file = NamedTempFile::new().unwrap();
+        let task = Task {
+            id: "B0001-T01".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "Test Task".to_string(),
+            status: "PENDING".to_string(),
+            depends_on: vec![],
+            blocks: vec!["B0001-T02".to_string()],
+            ears_requirements: vec!["The system shall work.".to_string()],
+        };
+
+        write_task(file.path(), &task).unwrap();
+
+        let read_back = read_task(file.path()).unwrap();
+        assert_eq!(task, read_back);
     }
 }
