@@ -2,7 +2,7 @@
   "id": "B0001-T10",
   "blueprint": "B0001",
   "title": "Implement Workspace Sanitization",
-  "status": "RUNNING",
+  "status": "DONE",
   "depends_on": [
     "B0001-T05"
   ],
