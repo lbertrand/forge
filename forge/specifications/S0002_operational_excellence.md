@@ -9,6 +9,7 @@ This specification defines the behaviors, responsibilities, and technical contra
 - **Ubiquitous:** The Foreman shall manage the lifecycle of a task from `PENDING` to `REVIEW`.
 - **Ubiquitous:** The system shall delegate technical work to sub-agents (Smith, Inspector, Auditor) via the `subagent` tool.
 - **Ubiquitous:** The Foreman shall provide a "Contract" to sub-agents containing the Task ID, Specification snippet, and Protocol.
+- **Ubiquitous:** The Foreman shall perform a **"Post-Pulse Reflection"** after each task integration, identifying operational friction and proposing new tasks or recipe refinements to the Planner.
 - **When a task is blocked**, the Foreman shall skip it and move to the next available task in the dependency graph.
 
 ### 2.2 The Smith (The Builder)

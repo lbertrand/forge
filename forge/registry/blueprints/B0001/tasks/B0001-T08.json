@@ -1,0 +1,16 @@
+{
+  "id": "B0001-T08",
+  "blueprint": "B0001",
+  "title": "Specification-Registry Sync Tool",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T04b"
+  ],
+  "blocks": [
+    "B0001-T06"
+  ],
+  "ears_requirements": [
+    "The system shall provide a utility to synchronize the status of requirements in Sxxxx.md files with the state of the Registry JSON.",
+    "The Registry JSON shall be treated as the Primary Source of Truth."
+  ]
+}
