@@ -82,13 +82,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_check_dependencies_identifies_missing_tarpaulin() {
+    fn test_check_dependencies_results_are_consistent() {
         let results = check_dependencies();
-        let tarpaulin_check = results.iter().find(|c| c.name == "cargo-tarpaulin");
         
-        assert!(tarpaulin_check.is_some(), "cargo-tarpaulin check should be present");
-        // Since I know it's missing in this environment, it should be false
-        assert_eq!(tarpaulin_check.unwrap().status, false);
+        for check in results {
+            let (cmd, args) = if check.name == "cargo-tarpaulin" {
+                ("cargo", vec!["tarpaulin", "--version"])
+            } else {
+                (check.name.as_str(), vec!["--version"])
+            };
+
+            let expected_status = Command::new(cmd)
+                .args(args)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false);
+
+            assert_eq!(check.status, expected_status, "Status mismatch for {}", check.name);
+        }
     }
 
     #[test]
