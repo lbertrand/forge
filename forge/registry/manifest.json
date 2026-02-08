@@ -1,0 +1,14 @@
+{
+  "project": "Forge",
+  "version": "0.1.0",
+  "status": "PLANNING",
+  "specifications": [
+    {
+      "id": "S0000",
+      "title": "Product Vision",
+      "file": "forge/specifications/S0000_vision.md",
+      "status": "APPROVED",
+      "blueprint": null
+    }
+  ]
+}

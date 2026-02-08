@@ -9,12 +9,14 @@ Before the agency can operate, the human Director must establish the environment
 - [x] Define **The Analyst** recipe in `.goose/recipes/analyst.yaml`.
 - [x] Establish `.goosehints` for protocol enforcement.
 
-## Phase 1: Vision Formalization (S0000)
+## Phase 1: Vision Formalization (COMPLETE)
 The Director launches a Goose session using the **Analyst** recipe.
-- **Input**: `docs/forge.md`, `docs/protocol.md`.
-- **Process**: The Analyst distills requirements into EARS syntax.
-- **Output**: `forge/specifications/S0000_vision.md`.
-- **Exit Condition**: Director approval of `S0000`.
+- [x] Input: `docs/forge.md`, `docs/protocol.md`.
+- [x] Process: The Analyst distills requirements into EARS syntax.
+- [x] Refinement: Integrated Smart Launcher, Recursive Feedback, and Chief Review Package requirements.
+- [x] Output: `forge/specifications/S0000_vision.md`.
+- [x] Exit Condition: Director approval of `S0000`.
+- [x] Success: `planner.yaml` recipe created and verified for Phase 2.
 
 ## Phase 2: Infrastructure Planning (S0001)
 The Director launches a Goose session using the **Planner** recipe.
