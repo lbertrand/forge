@@ -2,7 +2,7 @@
   "id": "B0001-T14",
   "blueprint": "B0001",
   "title": "Implement Registry MCP Tools",
-  "status": "PENDING",
+  "status": "DONE",
   "depends_on": [
     "B0001-T13"
   ],
