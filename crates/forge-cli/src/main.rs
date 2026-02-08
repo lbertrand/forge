@@ -135,10 +135,8 @@ mod tests {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
 
-        let cli = Cli {
-            command: Commands::Init,
-        };
-        let result = run_internal(cli, mock_check_success, path.clone()).await;
+        let args = vec!["forge", "init"];
+        let result = main_with_args_and_cwd(args, path.clone()).await;
         
         let exists = path.join("forge/registry/manifest.json").exists();
         
