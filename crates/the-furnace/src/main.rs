@@ -132,7 +132,7 @@ pub async fn messages_handler(
                 let result = tools::call_tool(name, arguments, &project_root);
                 let duration = start_time.elapsed().as_millis() as u64;
                 
-                let _ = audit_log.record(name, arguments, result.clone(), duration);
+                let _ = audit_log.record(name, arguments.clone(), result.clone(), duration);
 
                 let response = JsonRpcResponse {
                     jsonrpc: "2.0".to_string(),
@@ -308,6 +308,66 @@ mod tests {
         });
         let msg_resp = client.post(msg_url).json(&init_req).send().await.unwrap();
         assert_eq!(msg_resp.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn test_mcp_tool_call_audit_trail() {
+        let forge_dir = tempfile::tempdir().unwrap();
+        let project_root = forge_dir.path().to_path_buf();
+        let forge_path = project_root.join("forge");
+        std::fs::create_dir(&forge_path).unwrap();
+
+        let state = AppState {
+            sessions: Arc::new(RwLock::new(HashMap::new())),
+            project_root: project_root.clone(),
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(&forge_path)),
+        };
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        
+        tokio::spawn(async move {
+            run_server(listener, state).await;
+        });
+
+        let client = reqwest::Client::new();
+        let url = format!("http://{}/sse", addr);
+        let resp = client.get(url).send().await.unwrap();
+        let mut body = resp.bytes_stream();
+        
+        let first_event_res = futures_util::StreamExt::next(&mut body).await.unwrap();
+        let first_event = first_event_res.unwrap();
+        let event_text = String::from_utf8(first_event.to_vec()).unwrap();
+        let endpoint = event_text.lines()
+            .find(|l| l.starts_with("data: "))
+            .map(|l| &l[6..])
+            .unwrap();
+
+        // 2. Send tools/call request
+        let call_req = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "sanitize",
+                "arguments": {}
+            }
+        });
+
+        let msg_url = format!("http://{}{}", addr, endpoint);
+        let msg_resp = client.post(msg_url).json(&call_req).send().await.unwrap();
+        assert_eq!(msg_resp.status(), StatusCode::ACCEPTED);
+
+        // 3. Wait a bit for the async task to finish and record the audit
+        tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
+
+        // 4. Verify audit log exists and contains the entry
+        let audit_log_path = forge_path.join("audit.log");
+        assert!(audit_log_path.exists());
+        
+        let log_content = std::fs::read_to_string(audit_log_path).unwrap();
+        assert!(log_content.contains("\"tool\":\"sanitize\""));
+        assert!(log_content.contains("\"parameters\":{}"));
     }
 
     #[tokio::test]
