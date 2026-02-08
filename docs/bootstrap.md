@@ -39,16 +39,19 @@ The Director manually initializes the Rust environment to provide a target for t
 - [x] Action: Implement a **Skeleton CLI** with a basic `forge init` command. This provides the structural "hooks" for the Smith to implement real logic later.
 
 ## Phase 4: First Pour (The Smith's Pulse)
-The Director (acting as Foreman) invokes **The Smith** to implement the core MCP tools.
-- **Task T001**: Implement `registry_ops` (Read/Write/Atomic Update).
-- **Task T002**: Implement `workspace_ops` (Git Worktree integration).
+The Director (acting as Foreman) invokes **The Smith** to implement the infrastructure.
+- [x] **Registry Foundation**: Implement Atomic Read/Write/Validation (T01-T04).
+- [x] **Smart Launcher**: Implement background Furnace with auto-ignition and stop (T03, T12).
+- [x] **Operational Safety**: Implement Test Sandbox and Workspace Sanitization (T09, T10).
+- [x] **Industrial Architecture**: Modular CLI refactor and Dynamic Task Discovery (T07, T11).
+- [ ] **Communication Layer**: Implement MCP Server (JSON-RPC/SSE) and Toolsets (T13-T17).
 - **QA Gate**: In this phase, the **Director** acts as the manual Inspector and Auditor, verifying the TDD Pulse and approving merges.
 - **Protocol**: Every task follows the Red-Green-Refactor pulse.
 
 ## Phase 5: Escape Velocity
-Once the CLI can manage the Registry and Workspaces, we transition to:
-- `forge work`: To build the Inspector, Auditor, and Chief recipes.
-- `forge merge`: To integrate features autonomously.
+Once the **MCP Toolserver** is complete and the **Foreman Recipe** is defined, we transition to:
+- `forge work`: To build the Inspector, Auditor, and Chief recipes autonomously.
+- `forge merge`: To integrate features via the automated facility.
 
 ## 🛠️ Recipe Propagation (The Chain of Creation)
 To minimize manual intervention, recipes are created hierarchically:
