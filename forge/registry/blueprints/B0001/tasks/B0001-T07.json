@@ -2,7 +2,7 @@
   "id": "B0001-T07",
   "blueprint": "B0001",
   "title": "Refactor CLI for Subcommand Modularity",
-  "status": "PENDING",
+  "status": "RUNNING",
   "depends_on": [
     "B0001-T03"
   ],
