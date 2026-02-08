@@ -21,6 +21,8 @@ pub enum Commands {
     TestTools,
     /// Synchronize Specifications and Blueprints with the Registry
     Sync,
+    /// Report the current status of the Forge
+    Status,
 }
 
 pub async fn run(cli: Cli) -> Result<()> {
@@ -45,6 +47,9 @@ async fn run_internal(
         }
         Commands::Sync => {
             commands::sync::run(cwd)
+        }
+        Commands::Status => {
+            commands::status::run(cwd)
         }
     }
 }
@@ -159,6 +164,36 @@ mod tests {
         let cmd = Cli::command();
         let sync = cmd.get_subcommands().find(|c| c.get_name() == "sync");
         assert!(sync.is_some(), "Sync subcommand should exist");
+    }
+
+    #[tokio::test]
+    async fn test_run_internal_status() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().to_path_buf();
+        
+        // Setup minimal registry
+        let manifest_dir = path.join("forge/registry");
+        std::fs::create_dir_all(&manifest_dir).unwrap();
+        let manifest_content = r#"{
+            "project": "Forge",
+            "version": "0.1.0",
+            "status": "IMPLEMENTATION",
+            "specifications": []
+        }"#;
+        std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
+
+        // This should fail to compile because Status is not in Commands enum yet
+        let args = vec!["forge", "status"];
+        let result = main_with_args_and_cwd(args, path.clone()).await;
+        
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_status_subcommand_exists() {
+        let cmd = Cli::command();
+        let status = cmd.get_subcommands().find(|c| c.get_name() == "status");
+        assert!(status.is_some(), "Status subcommand should exist");
     }
 
     #[test]
