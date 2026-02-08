@@ -40,6 +40,30 @@ impl Sandbox {
             Err(anyhow!("Path escapes sandbox root: {:?} (root: {:?})", normalized, self.root))
         }
     }
+
+    pub fn write_file<P: AsRef<Path>, C: AsRef<[u8]>>(&self, path: P, content: C) -> Result<()> {
+        let full_path = self.join(path)?;
+        if let Some(parent) = full_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(full_path, content)?;
+        Ok(())
+    }
+
+    pub fn read_file<P: AsRef<Path>>(&self, path: P) -> Result<String> {
+        let full_path = self.join(path)?;
+        Ok(std::fs::read_to_string(full_path)?)
+    }
+
+    pub fn create_dir<P: AsRef<Path>>(&self, path: P) -> Result<()> {
+        let full_path = self.join(path)?;
+        std::fs::create_dir_all(full_path)?;
+        Ok(())
+    }
+
+    pub fn exists<P: AsRef<Path>>(&self, path: P) -> bool {
+        self.join(path).map(|p| p.exists()).unwrap_or(false)
+    }
 }
 
 #[cfg(test)]
@@ -81,12 +105,31 @@ mod tests {
     fn test_sandbox_absolute_path_prevention() {
         let sandbox = Sandbox::new();
         let result = sandbox.join("/etc/passwd");
-        // If it treats absolute path as relative to root, it might be OK, 
-        // but usually we want to prevent it or strictly jailbox it.
-        // My current implementation: joined = self.path().join("/etc/passwd") 
-        // on Unix makes it /etc/passwd.
-        // components.pop() will not work for absolute paths as expected if it's just /etc/passwd.
+        assert!(result.is_err(), "Should not allow absolute paths to escape");
+    }
+
+    #[test]
+    fn test_sandbox_helpers() -> Result<()> {
+        let sandbox = Sandbox::new();
         
-        assert!(result.is_err(), "Should not allow absolute paths or should jailbox them");
+        sandbox.write_file("subdir/hello.txt", "content")?;
+        assert!(sandbox.exists("subdir/hello.txt"));
+        assert_eq!(sandbox.read_file("subdir/hello.txt")?, "content");
+        
+        sandbox.create_dir("new_dir")?;
+        assert!(sandbox.exists("new_dir"));
+        
+        assert!(!sandbox.exists("nonexistent"));
+        
+        Ok(())
+    }
+
+    #[test]
+    fn test_sandbox_helpers_prevent_escaping() {
+        let sandbox = Sandbox::new();
+        
+        assert!(sandbox.write_file("../escaped.txt", "content").is_err());
+        assert!(sandbox.read_file("../escaped.txt").is_err());
+        assert!(sandbox.create_dir("../escaped_dir").is_err());
     }
 }
