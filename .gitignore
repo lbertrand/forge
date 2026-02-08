@@ -1,6 +1,10 @@
 # Forge Execution Area
 forge/workspaces/
 
+# Forge Runtime Artifacts
+forge/furnace.lock
+forge/audit.log
+
 # IDEs
 .idea/
 
