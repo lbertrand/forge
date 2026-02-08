@@ -280,7 +280,35 @@ mod tests {
 
 
 
-            ensure_furnace_running_ext(temp_dir.path(), cmd).unwrap();
+                    ensure_furnace_running_ext(temp_dir.path(), cmd).unwrap();
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                    assert!(verify_furnace_running_in_dir(temp_dir.path()));
+
+
+
+    
+
+
+
+                }
+
+
+
+    
 
 
 
@@ -288,15 +316,483 @@ mod tests {
 
 
 
-            assert!(verify_furnace_running_in_dir(temp_dir.path()));
+    
 
 
 
-        }
+                #[test]
 
 
 
-    }
+    
+
+
+
+                fn test_ensure_furnace_running_timeout() {
+
+
+
+    
+
+
+
+                    let temp_dir = tempdir().unwrap();
+
+
+
+    
+
+
+
+                    let forge_dir = temp_dir.path().join("forge");
+
+
+
+    
+
+
+
+                    fs::create_dir_all(&forge_dir).unwrap();
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            // Mock a command that does nothing and stays alive
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            #[cfg(unix)]
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            let mut cmd = std::process::Command::new("sleep");
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            #[cfg(unix)]
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            cmd.arg("10");
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            #[cfg(windows)]
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            let mut cmd = std::process::Command::new("timeout");
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            #[cfg(windows)]
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            cmd.arg("/t").arg("10");
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+            
+
+
+
+    
+
+
+
+                    // The current loop is 50 * 50ms = 2.5s.
+
+
+
+    
+
+
+
+                    // Let's just assert it fails if we don't create the file.
+
+
+
+    
+
+
+
+                    let result = ensure_furnace_running_ext(temp_dir.path(), cmd);
+
+
+
+    
+
+
+
+                    assert!(result.is_err());
+
+
+
+    
+
+
+
+                    assert!(result.unwrap_err().to_string().contains("Timeout"));
+
+
+
+    
+
+
+
+                }
+
+
+
+    
+
+
+
+            
+
+
+
+    
+
+
+
+                #[test]
+
+
+
+    
+
+
+
+                fn test_ensure_furnace_running_exit_unexpectedly() {
+
+
+
+    
+
+
+
+                    let temp_dir = tempdir().unwrap();
+
+
+
+    
+
+
+
+                    let forge_dir = temp_dir.path().join("forge");
+
+
+
+    
+
+
+
+                    fs::create_dir_all(&forge_dir).unwrap();
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            // Mock a command that exits immediately without creating the file
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            #[cfg(unix)]
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                            let cmd = std::process::Command::new("false");
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                    
+
+
+
+    
+
+
+
+                    #[cfg(windows)]
+
+
+
+    
+
+
+
+                    let mut cmd = std::process::Command::new("cmd");
+
+
+
+    
+
+
+
+                    #[cfg(windows)]
+
+
+
+    
+
+
+
+                    cmd.arg("/c").arg("exit 1");
+
+
+
+    
+
+
+
+            
+
+
+
+    
+
+
+
+                    let result = ensure_furnace_running_ext(temp_dir.path(), cmd);
+
+
+
+    
+
+
+
+                    assert!(result.is_err());
+
+
+
+    
+
+
+
+                    assert!(result.unwrap_err().to_string().contains("exited unexpectedly"));
+
+
+
+    
+
+
+
+                }
+
+
+
+    
+
+
+
+            }
+
+
+
+    
+
+
+
+            
 
 
 

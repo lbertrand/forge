@@ -15,6 +15,8 @@ pub enum Commands {
     Init,
     /// Start the MCP Server (The Furnace)
     Furnace,
+    /// A test command that requires the Furnace to be running
+    TestTools,
 }
 
 pub async fn run(cli: Cli) -> Result<()> {
@@ -29,6 +31,7 @@ async fn run_internal(
 ) -> Result<()> {
     match &cli.command {
         Commands::Init => {
+            // ... (existing code)
             println!("Verifying environment...");
             let checks = check_deps();
             let mut all_ok = true;
@@ -61,6 +64,11 @@ async fn run_internal(
             // In a real implementation, this would start the MCP server
             // and block until terminated, then cleanup the lock file.
             println!("The Furnace is burning.");
+        }
+        Commands::TestTools => {
+            println!("Ensuring Furnace is running...");
+            forge_core::launcher::ensure_furnace_running_in_dir(&cwd)?;
+            println!("Furnace is ready. Executing tool command.");
         }
     }
 
@@ -98,6 +106,23 @@ mod tests {
     use std::sync::Mutex;
 
     static SERIAL_TEST: Mutex<()> = Mutex::new(());
+
+    #[tokio::test]
+    async fn test_run_internal_test_tools_already_running() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().to_path_buf();
+        let forge_dir = path.join("forge");
+        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::write(forge_dir.join("furnace.lock"), "1234").unwrap();
+
+        let cli = Cli {
+            command: Commands::TestTools,
+        };
+        
+        let result = run_internal(cli, forge_core::init::check_dependencies, path.clone()).await;
+        
+        assert!(result.is_ok());
+    }
 
     #[tokio::test]
     async fn test_run_internal_furnace() {
