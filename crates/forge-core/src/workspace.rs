@@ -89,6 +89,13 @@ impl WorkspaceManager {
 
         Ok(())
     }
+
+    pub fn verify_review_readiness(&self) -> Result<()> {
+        if !self.is_sanitary()? {
+            return Err(anyhow!("Workspace is not sanitary: untracked files found."));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -221,5 +228,28 @@ mod tests {
         // Should be sanitary again
         assert!(manager.is_sanitary().expect("is_sanitary failed"));
         assert!(!repo_dir.path().join("untracked.txt").exists());
+    }
+
+    #[test]
+    fn test_verify_review_readiness() {
+        let repo_dir = tempdir().unwrap();
+        // Initialize a dummy git repo
+        Command::new("git").arg("init").arg(repo_dir.path()).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["config", "user.email", "you@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["config", "user.name", "Your Name"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
+
+        let manager = WorkspaceManager::new(repo_dir.path());
+        
+        // Sanitary, so ready for review
+        assert!(manager.verify_review_readiness().is_ok());
+        
+        // Create an untracked file
+        std::fs::write(repo_dir.path().join("untracked.txt"), "hello").unwrap();
+        
+        // Not sanitary, so should fail readiness check
+        let result = manager.verify_review_readiness();
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Workspace is not sanitary"));
     }
 }
