@@ -38,6 +38,45 @@ pub fn check_dependencies() -> Vec<DependencyCheck> {
         .collect()
 }
 
+pub fn bootstrap(path: &std::path::Path) -> anyhow::Result<()> {
+    let dirs = vec![
+        "forge/registry/blueprints",
+        "forge/specifications",
+        ".goose/recipes",
+    ];
+
+    for dir in dirs {
+        std::fs::create_dir_all(path.join(dir))?;
+    }
+
+    let manifest_path = path.join("forge/registry/manifest.json");
+    if !manifest_path.exists() {
+        std::fs::write(
+            &manifest_path,
+            r#"{
+  "name": "Forge Project",
+  "version": "0.1.0",
+  "blueprints": []
+}"#,
+        )?;
+    }
+
+    let recipes = vec![
+        ("analyst.yaml", "title: Analyst\nname: analyst\ndescription: The Architect"),
+        ("planner.yaml", "title: Planner\nname: planner\ndescription: The Strategist"),
+        ("smith.yaml", "title: Smith\nname: smith\ndescription: The Builder"),
+    ];
+
+    for (name, content) in recipes {
+        let recipe_path = path.join(".goose/recipes").join(name);
+        if !recipe_path.exists() {
+            std::fs::write(recipe_path, content)?;
+        }
+    }
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,5 +98,25 @@ mod tests {
         for dep in required {
             assert!(results.iter().any(|c| c.name == dep), "Missing check for {}", dep);
         }
+    }
+
+    #[test]
+    fn test_bootstrap_creates_directories_and_files() {
+        let temp_dir = std::env::temp_dir().join("forge_test_bootstrap");
+        if temp_dir.exists() {
+            std::fs::remove_dir_all(&temp_dir).unwrap();
+        }
+        std::fs::create_dir_all(&temp_dir).unwrap();
+
+        let result = bootstrap(&temp_dir);
+        assert!(result.is_ok());
+
+        assert!(temp_dir.join("forge/registry/blueprints").exists());
+        assert!(temp_dir.join("forge/specifications").exists());
+        assert!(temp_dir.join(".goose/recipes").exists());
+        assert!(temp_dir.join("forge/registry/manifest.json").exists());
+        
+        // Cleanup
+        std::fs::remove_dir_all(&temp_dir).unwrap();
     }
 }
