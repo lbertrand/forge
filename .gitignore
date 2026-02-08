@@ -3,7 +3,7 @@ forge/workspaces/
 
 # Forge Runtime Artifacts
 forge/furnace.lock
-forge/audit.log
+forge/audit/
 
 # IDEs
 .idea/
