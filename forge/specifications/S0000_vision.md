@@ -14,16 +14,19 @@
 * **Ubiquitous:** The system shall require a numbered technical specification (Sxxxx) for every feature.
 * **Ubiquitous:** The system shall use **EARS syntax** for all functional requirements.
 * **Ubiquitous:** The system shall maintain a **Hierarchical Registry** where the project is decomposed into **Blueprints (Bxxxx)**, and each Blueprint is further decomposed into atomic **Tasks (Txxx)**.
+* **Ubiquitous:** The system shall treat the **Registry JSON as the Primary Source of Truth** for all state and configuration, with Markdown Specifications acting as human-readable views.
 * **Ubiquitous:** The system shall support the definition of generic technology stacks as specified in the Product Vision (S0000) of the target project.
 
 ### 3.2 Industrial Quality (TDD)
 * **Ubiquitous:** The system shall enforce a strict **Red-Green-Refactor** pulse.
 * **Ubiquitous:** The system shall prohibit implementation code from being written until a failing test is established.
 * **Ubiquitous:** The system shall maintain **100% line coverage** for all implementation modules.
+* **Ubiquitous:** The system shall mandate **Hermetic Testing**, ensuring all tests are isolated from the host environment and produce deterministic results without side effects or leaks.
 
 ### 3.3 Clean Room Isolation
 * **Ubiquitous:** The system shall isolate every task within a unique **Git Worktree**.
 * **Ubiquitous:** The system shall prevent agents from accessing files outside their assigned workspace.
+* **Ubiquitous:** The system shall enforce a **Zero Untracked Files** policy, requiring that all artifacts generated during a pulse are either committed, deleted, or explicitly ignored.
 
 ### 3.4 Interface Agnosticism
 * **Ubiquitous:** The system shall support both **CLI** and **UI-based** interactions (e.g., **Goose UI**).
@@ -41,10 +44,10 @@
 * **When the Director issues the 'merge' command**, the system shall integrate approved tasks into the main branch and prune workspaces.
 
 ### 3.6 Hierarchical Orchestration (The Team)
-* **The Foreman (Orchestrator):** The system shall use a Foreman to manage task lifecycles and delegate to operational agents.
+* **The Foreman (Orchestrator):** The system shall use a Foreman to manage task lifecycles and delegate to operational agents. **The Foreman shall perform a 'Post-Pulse Reflection'** at the conclusion of every task to evaluate architectural drift, performance, and lessons learned.
 * **The Smith (Builder):** The system shall use a Smith to execute the TDD pulse (Red-Green-Refactor).
 * **The Inspector (QA):** The system shall use an Inspector to validate functional correctness and logic against specifications.
-* **The Auditor (Critic):** The system shall use an Auditor to enforce protocol compliance, security standards, and performance metrics.
+* **The Auditor (Critic):** The system shall use an Auditor to enforce protocol compliance, security standards, and performance metrics. **The Auditor shall strictly enforce the 'Zero Untracked Files' policy** before a task can be considered complete.
 * **The Chief (Lead Engineer):** The system shall use a Chief to facilitate the Quality Gate and present a consolidated **Review Package** containing Git Diffs, Test Execution Logs, and Auditor Compliance Reports to the Director for final approval.
 
 ### 3.7 The Delegation Contract
@@ -56,8 +59,11 @@
 * **Target Support:** Multi-language support (The agents shall be capable of writing code in any language mandated by a project's Vision).
 * **Platform:** Cross-platform Terminal Interface and Web/GUI support (Goose UI).
 * **Foundation:** Built atop **Goose AI Agent** and **Model Context Protocol (MCP)**.
-* **State Management:** Git-backed Registry (JSON) using a strict **Hierarchical Parent-Child relationship** (Manifest -> Blueprints -> Tasks) and Markdown Specifications.
-* **Recipe Portability:** The system shall support project-local agent recipes stored within the `.goose/recipes/` directory to ensure the facility's personas are versioned with the project.
+* **State Management:** **Registry JSON is the Primary Source of Truth** (Markdown Specifications are generated views). Hierarchical Parent-Child relationship (Manifest -> Blueprints -> Tasks).
+* **Testing Architecture:** **Hermetic Environment** (No host leaks, deterministic execution, containerized or sandboxed where possible).
+* **Recipe Portability:** The system shall support project-local agent recipes stored within the `.goose/recipes/` directory.
+* **Recipe Embedding:** The `forge` binary shall embed all core Recipes (Analyst, Planner, Foreman, Smith, etc.) to ensure the facility is self-contained and portable.
+* **Protocol Enforcer:** The `forge-core` crate shall include an automated "Protocol Validator" that checks commit history and test logs for adherence to the TDD Pulse (RE-1 to RE-4).
 * **Config Resolution:** The system shall resolve configuration via a strict hierarchy: Environment Variables > Project `config.json` > Global `config.json` > System Defaults.
 * **Bootstrapping Path:** The system shall progress through three maturity phases:
     1. **The Furnace:** Minimum viable infrastructure (CLI/MCP).
@@ -71,7 +77,7 @@
 * **Performance:** Task orchestration overhead (Worktree creation/Registry updates) remains under 2 seconds.
 * **Reliability:** 100% traceability from a commit back to its originating EARS requirement.
 * **UI Parity:** Full functional parity between the CLI and the Goose UI for all orchestration commands.
-* **Portability:** The final framework can bootstrap a new project from zero without external dependencies beyond the Goose runtime.
+* **Portability:** A single, standalone binary is capable of initializing a new Forge facility and passing 100% of its own infrastructure tests.
 
 ## 6. CONSTRAINTS & BOUNDARIES
 * **Safety:** The system shall never commit or transmit secrets, API keys, or PII.
@@ -80,6 +86,8 @@
 * **Logic Gate:** If a task is determined to be logically impossible under current constraints, the system shall move the task to 'DEAD-LETTER' status and mandate a **Blueprint Revision** by the Planner before any further attempts.
 * **Recursive Feedback:** When a task is marked as STUCK or DEAD-LETTER, the system shall provide a mechanism to escalate the task back to the Planning Phase for architectural reassessment.
 * **Integrity:** While an agent is active in a workspace, the system shall prohibit any manual file modifications within that workspace's directory to prevent state drift.
+* **Cleanliness:** The system shall fail any task that results in untracked files within the workspace (Zero Untracked Files policy).
+* **Source of Truth:** The system shall ensure that the Registry JSON remains the definitive record of project state; Markdown views shall be synchronized to the JSON, not vice versa.
 * **Atomic Sync:** The system shall update a task's status in the Registry and Specifications only after the associated code has been successfully merged.
 * **Traceability:** Every commit shall be prefixed with its hierarchical Registry ID (e.g., `feat(B0001-T01): ...`).
 

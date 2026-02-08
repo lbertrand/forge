@@ -9,16 +9,18 @@ This specification defines the foundational infrastructure for the Forge softwar
 - **Ubiquitous:** The `forge` CLI shall provide a unified entry point for all facility operations as a **single binary**.
 - **Ubiquitous:** The system shall automatically verify if the MCP Server (The Furnace) is running before executing any command that requires tools.
 - **Ubiquitous:** The binary shall include a subcommand (e.g., `forge furnace --stdio` or `forge furnace --sse`) that the Smart Launcher invokes to start the facility's toolset.
+- **Ubiquitous:** The `forge` binary shall embed the core Forge Recipes (Analyst, Planner, Foreman, Smith, Inspector, Auditor, Chief) as internal assets.
 - **When the Furnace is not running**, the system shall launch it as a background process and verify its availability via a heartbeat check.
 - **When the Director issues the `init` command**, the system shall:
     - Verify the environment for required dependencies (`rustc`, `cargo`, `git`, `cargo-tarpaulin`).
-    - Bootstrap the directory structure and deploy recipes.
+    - Bootstrap the directory structure and deploy recipes (extracting embedded ones if not present).
     - Initialize the project manifest.
 
 ### 2.2 The Furnace (MCP Toolserver)
 - **Ubiquitous:** The Furnace shall expose a Model Context Protocol (MCP) interface for agents using **SSE (Server-Sent Events) over HTTP** as the transport layer.
 - **Ubiquitous:** The Furnace shall maintain an `audit.log` in the `forge/` directory that records every MCP tool call, including parameters, timestamps, and results.
 - **Ubiquitous:** All Registry manipulation logic shall reside exclusively in the **`forge-core`** crate to ensure a single source of truth.
+- **Ubiquitous:** The `forge-core` crate shall implement a **Protocol Validator** that analyzes git history and test logs to enforce TDD compliance.
 - **Ubiquitous:** The system shall provide a `registry_ops` toolset for atomic, thread-safe updates to the JSON registry, acting as a thin wrapper around `forge-core`.
 - **Ubiquitous:** The system shall provide a `workspace_ops` toolset for managing Git Worktrees and ensuring clean-room isolation.
 - **Ubiquitous:** The system shall maintain a persistent state of active workspaces and their associated task IDs.
