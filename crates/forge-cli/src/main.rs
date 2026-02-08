@@ -19,6 +19,8 @@ pub enum Commands {
     Furnace,
     /// A test command that requires the Furnace to be running
     TestTools,
+    /// Synchronize Specifications and Blueprints with the Registry
+    Sync,
 }
 
 pub async fn run(cli: Cli) -> Result<()> {
@@ -40,6 +42,9 @@ async fn run_internal(
         }
         Commands::TestTools => {
             commands::test_tools::run(cwd)
+        }
+        Commands::Sync => {
+            commands::sync::run(cwd)
         }
     }
 }
@@ -122,6 +127,38 @@ mod tests {
         let cmd = Cli::command();
         let furnace = cmd.get_subcommands().find(|c| c.get_name() == "furnace");
         assert!(furnace.is_some(), "Furnace subcommand should exist");
+    }
+
+    #[tokio::test]
+    async fn test_run_internal_sync() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().to_path_buf();
+        
+        // Setup minimal registry for sync to not fail
+        let manifest_dir = path.join("forge/registry");
+        std::fs::create_dir_all(&manifest_dir).unwrap();
+        let manifest_content = r#"{
+            "project": "Forge",
+            "version": "0.1.0",
+            "status": "IMPLEMENTATION",
+            "specifications": []
+        }"#;
+        std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
+
+        let cli = Cli {
+            command: Commands::Sync,
+        };
+        
+        let result = run_internal(cli, mock_check_success, path.clone()).await;
+        
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_sync_subcommand_exists() {
+        let cmd = Cli::command();
+        let sync = cmd.get_subcommands().find(|c| c.get_name() == "sync");
+        assert!(sync.is_some(), "Sync subcommand should exist");
     }
 
     #[test]
