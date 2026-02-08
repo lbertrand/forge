@@ -34,7 +34,7 @@ Status: APPROVED
 
 ### 3.5 Phase Transitions & Commands
 * **Ubiquitous:** The system shall provide a unified command interface (via CLI or UI) to trigger phase transitions.
-* **Ubiquitous:** The system shall automatically verify and launch the MCP Server (The Furnace) as a background process upon any forge command execution to ensure tool availability.
+* **Ubiquitous:** The system shall automatically verify and launch the MCP Server (The Furnace) upon any forge command execution that requires tools, defaulting to **stdio** transport if an **SSE** instance is not already detected.
 * **When the Director issues the 'init' command**, the system shall bootstrap the directory structure, Registry, and local Recipes.
 * **When the Director issues the 'vision' command**, the system shall initiate the Vision Phase (spawning the Analyst).
 * **When the Director issues the 'plan' command**, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner).
@@ -59,6 +59,7 @@ Status: APPROVED
 * **Target Support:** Multi-language support (The agents shall be capable of writing code in any language mandated by a project's Vision).
 * **Platform:** Cross-platform Terminal Interface and Web/GUI support (Goose UI).
 * **Foundation:** Built atop **Goose AI Agent** and **Model Context Protocol (MCP)**.
+* **Transport Flexibility:** The system shall support both **stdio** and **SSE over HTTP** transport protocols for the MCP interface. **stdio** is prioritized for the initial bootstrapping phase to ensure immediate compatibility with the host environment.
 * **State Management:** **Registry JSON is the Primary Source of Truth** (Markdown Specifications are generated views). Hierarchical Parent-Child relationship (Manifest -> Blueprints -> Tasks).
 * **Testing Architecture:** **Hermetic Environment** (No host leaks, deterministic execution, containerized or sandboxed where possible).
 * **Recipe Portability:** The system shall support project-local agent recipes stored within the `.goose/recipes/` directory.

@@ -7,17 +7,19 @@ This specification defines the foundational infrastructure for the Forge softwar
 
 ### 2.1 CLI Orchestration (The Smart Launcher)
 - **Ubiquitous:** The `forge` CLI shall provide a unified entry point for all facility operations as a **single binary**.
-- **Ubiquitous:** The system shall automatically verify if the MCP Server (The Furnace) is running before executing any command that requires tools.
-- **Ubiquitous:** The binary shall include a subcommand (e.g., `forge furnace --stdio` or `forge furnace --sse`) that the Smart Launcher invokes to start the facility's toolset.
+- **Ubiquitous:** The system shall automatically verify if the MCP Server (The Furnace) is available before executing any command that requires tools.
+- **Ubiquitous:** The binary shall include a subcommand (e.g., `forge furnace`) that the Smart Launcher invokes to start the facility's toolset via **stdio** or **SSE**.
 - **Ubiquitous:** The `forge` binary shall embed the core Forge Recipes (Analyst, Planner, Foreman, Smith, Inspector, Auditor, Chief) as internal assets.
-- **When the Furnace is not running**, the system shall launch it as a background process and verify its availability via a heartbeat check.
+- **When the Furnace is not running via SSE**, the system shall launch it via **stdio** (or background process for SSE if configured) and verify its availability via a heartbeat check.
 - **When the Director issues the `init` command**, the system shall:
     - Verify the environment for required dependencies (`rustc`, `cargo`, `git`, `cargo-tarpaulin`).
     - Bootstrap the directory structure and deploy recipes (extracting embedded ones if not present).
     - Initialize the project manifest.
 
 ### 2.2 The Furnace (MCP Toolserver)
-- **Ubiquitous:** The Furnace shall expose a Model Context Protocol (MCP) interface for agents using **SSE (Server-Sent Events) over HTTP** as the transport layer.
+- **Ubiquitous:** The Furnace shall expose a Model Context Protocol (MCP) interface for agents.
+- **Ubiquitous:** The system shall support both **stdio** and **SSE over HTTP** (via SSE over HTTP) transport layers.
+- **Ubiquitous:** The **stdio** transport shall be the primary interface for the bootstrapping phase.
 - **Ubiquitous:** The Furnace shall maintain an `audit.log` in the `forge/` directory that records every MCP tool call, including parameters, timestamps, and results.
 - **Ubiquitous:** All Registry manipulation logic shall reside exclusively in the **`forge-core`** crate to ensure a single source of truth.
 - **Ubiquitous:** The `forge-core` crate shall implement a **Protocol Validator** that analyzes git history and test logs to enforce TDD compliance.
