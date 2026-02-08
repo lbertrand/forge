@@ -4,3 +4,4 @@ pub mod workspace;
 pub mod audit;
 pub mod registry;
 pub mod sandbox;
+pub mod transaction;
