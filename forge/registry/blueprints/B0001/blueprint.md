@@ -46,11 +46,4 @@ struct AtomicTransaction<T> {
 - `model-context-protocol`: (Or custom JSON-RPC implementation if SDK is unstable).
 
 ## 5. TASK LIST
-- [ ] B0001-T01: Initialize Rust Multi-Crate Workspace (`forge-core`, `forge-cli`, `the-furnace-mcp` as internal crates in a single binary project).
-- [ ] B0001-T02: Implement `forge init` command with **Dependency Validation** (Rust, Git, Tarpaulin) and directory bootstrapping.
-- [ ] B0001-T03: Implement the Smart Launcher logic to verify/start The Furnace as a background process (`forge furnace`).
-- [ ] B0001-T04a: Implement Registry Reading & Schema Validation in `forge-core`.
-- [ ] B0001-T04b: Implement Registry Writing in `forge-core`.
-- [ ] B0001-T04c: Implement **Atomic Transaction Wrapper** (Process + Thread locking) in `forge-core`.
-- [ ] B0001-T05: Implement `workspace_ops` toolset and the **Audit Trail** logic.
-- [ ] B0001-T06: Implement `forge status` to report registry state.
+*The task list is managed dynamically in the `tasks/` directory. Use the Forge CLI or view the JSON files for real-time status.*

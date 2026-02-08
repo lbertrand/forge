@@ -29,8 +29,4 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 - `git`: For merging and pruning.
 
 ## 5. TASK LIST
-- [ ] B0003-T01: Implement `forge merge` command with dependency-aware integration.
-- [ ] B0003-T02: Implement automated Worktree pruning logic.
-- [ ] B0003-T03: Implement the STUCK escalation path and Crisis Dialogue trigger.
-- [ ] B0003-T04: Implement the DEAD-LETTER escalation path and Blueprint Revision trigger.
-- [ ] B0003-T05: Implement Specification sync logic to update Markdown files after merge.
+*The task list is managed dynamically in the `tasks/` directory. Use the Forge CLI or view the JSON files for real-time status.*
