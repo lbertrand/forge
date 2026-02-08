@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::path::Path;
 use anyhow::Result;
 
@@ -31,25 +31,29 @@ pub struct Task {
 }
 
 pub fn read_manifest(path: &Path) -> Result<Manifest> {
-    let content = std::fs::read_to_string(path)?;
-    let manifest: Manifest = serde_json::from_str(&content)?;
-    Ok(manifest)
+    read_json(path)
 }
 
 pub fn read_task(path: &Path) -> Result<Task> {
-    let content = std::fs::read_to_string(path)?;
-    let task: Task = serde_json::from_str(&content)?;
-    Ok(task)
+    read_json(path)
 }
 
 pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
-    let content = serde_json::to_string_pretty(manifest)?;
-    std::fs::write(path, content)?;
-    Ok(())
+    write_json(path, manifest)
 }
 
 pub fn write_task(path: &Path, task: &Task) -> Result<()> {
-    let content = serde_json::to_string_pretty(task)?;
+    write_json(path, task)
+}
+
+fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
+    let content = std::fs::read_to_string(path)?;
+    let value = serde_json::from_str(&content)?;
+    Ok(value)
+}
+
+fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+    let content = serde_json::to_string_pretty(value)?;
     std::fs::write(path, content)?;
     Ok(())
 }
