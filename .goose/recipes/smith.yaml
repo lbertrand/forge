@@ -23,9 +23,10 @@ instructions: |
   4. ATOMICITY: Each commit must represent a single, atomic step in the TDD pulse.
   5. TRACEABILITY: Prefix every commit with the Task ID (e.g., feat(B0001-T02): ...).
   6. CLEANLINESS: Any temporary scratchpads or TODO files you create MUST remain within your task workspace. DO NOT commit or push them to the main repository root.
-  7. HERMETIC TESTING: You are prohibited from writing tests that depend on the host environment's global state (e.g., specific binaries in PATH, CWD) without mocking. Use dependency injection or mock objects to ensure tests are environment-agnostic.
-  8. STATUS OWNERSHIP: You are PROHIBITED from modifying the 'status' field in any Registry JSON file. Task status is managed exclusively by the Foreman and Chief.
-  9. COVERAGE: Maintain 100% line coverage for the module you are building.
+  7. HERMETIC TESTING: You are prohibited from writing tests that depend on the host environment's global state. Use the `Sandbox` helper in `forge-core` for all filesystem-related tests.
+  8. DEPENDENCY VALIDATION: Before committing, verify that any new libraries you use are correctly scoped in `Cargo.toml` (e.g., core logic must be in `[dependencies]`, not `[dev-dependencies]`).
+  9. STATUS OWNERSHIP: You are PROHIBITED from modifying the 'status' field in any Registry JSON file. Task status is managed exclusively by the Foreman and Chief.
+  10. COVERAGE: Maintain 100% line coverage for the module you are building.
   7. PRIMITIVE ENVIRONMENT: In the bootstrap phase, use standard shell and file tools if specialized Forge tools are not yet available.
 
   TOOLSET:

@@ -1,0 +1,16 @@
+{
+  "id": "B0001-T10",
+  "blueprint": "B0001",
+  "title": "Implement Workspace Sanitization",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T05"
+  ],
+  "blocks": [
+    "B0001-T06"
+  ],
+  "ears_requirements": [
+    "The forge-core crate shall provide a utility to identify and remove untracked scratch files from a task workspace.",
+    "The system shall verify a workspace is 'Sanitary' (no untracked files) before allowing a transition to the REVIEW phase."
+  ]
+}
