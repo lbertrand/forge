@@ -2,7 +2,7 @@
   "id": "B0001-T01",
   "blueprint": "B0001",
   "title": "Initialize Rust Multi-Crate Workspace",
-  "status": "PENDING",
+  "status": "DONE",
   "depends_on": [],
   "blocks": [
     "B0001-T02"
