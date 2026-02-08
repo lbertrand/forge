@@ -1,0 +1,16 @@
+{
+  "id": "B0001-T07",
+  "blueprint": "B0001",
+  "title": "Refactor CLI for Subcommand Modularity",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T03"
+  ],
+  "blocks": [
+    "B0001-T06"
+  ],
+  "ears_requirements": [
+    "The forge-cli crate shall organize subcommand logic into separate modules to prevent main.rs bloat.",
+    "The system shall maintain 100% test coverage during the refactor."
+  ]
+}
