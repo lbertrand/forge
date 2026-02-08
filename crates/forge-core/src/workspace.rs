@@ -52,6 +52,50 @@ impl WorkspaceManager {
 
         Ok(())
     }
+
+    pub fn is_sanitary(&self) -> Result<bool> {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("ls-files")
+            .arg("--others")
+            .arg("--exclude-standard")
+            .output()?;
+
+        if !output.status.success() {
+            return Err(anyhow!(
+                "Failed to check workspace sanity: {}",
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+
+        Ok(output.stdout.is_empty())
+    }
+
+    pub fn sanitize(&self) -> Result<()> {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("clean")
+            .arg("-fd")
+            .output()?;
+
+        if !output.status.success() {
+            return Err(anyhow!(
+                "Failed to sanitize workspace: {}",
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+
+        Ok(())
+    }
+
+    pub fn verify_review_readiness(&self) -> Result<()> {
+        if !self.is_sanitary()? {
+            return Err(anyhow!("Workspace is not sanitary: untracked files found."));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -156,5 +200,72 @@ mod tests {
         let manager = WorkspaceManager::new(repo_dir.path());
         let res = manager.remove_worktree(repo_dir.path().join("nonexistent"));
         assert!(res.is_err());
+    }
+
+    #[test]
+    fn test_workspace_sanitization() {
+        let repo_dir = tempdir().unwrap();
+        // Initialize a dummy git repo
+        Command::new("git").arg("init").arg(repo_dir.path()).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["config", "user.email", "you@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["config", "user.name", "Your Name"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
+
+        let manager = WorkspaceManager::new(repo_dir.path());
+        
+        // Initially sanitary
+        assert!(manager.is_sanitary().expect("is_sanitary failed"));
+        
+        // Create an untracked file
+        std::fs::write(repo_dir.path().join("untracked.txt"), "hello").unwrap();
+        
+        // Should not be sanitary
+        assert!(!manager.is_sanitary().expect("is_sanitary failed"));
+        
+        // Sanitize
+        manager.sanitize().expect("sanitize failed");
+        
+        // Should be sanitary again
+        assert!(manager.is_sanitary().expect("is_sanitary failed"));
+        assert!(!repo_dir.path().join("untracked.txt").exists());
+    }
+
+    #[test]
+    fn test_verify_review_readiness() {
+        let repo_dir = tempdir().unwrap();
+        // Initialize a dummy git repo
+        Command::new("git").arg("init").arg(repo_dir.path()).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["config", "user.email", "you@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["config", "user.name", "Your Name"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
+
+        let manager = WorkspaceManager::new(repo_dir.path());
+        
+        // Sanitary, so ready for review
+        assert!(manager.verify_review_readiness().is_ok());
+        
+        // Create an untracked file
+        std::fs::write(repo_dir.path().join("untracked.txt"), "hello").unwrap();
+        
+        // Not sanitary, so should fail readiness check
+        let result = manager.verify_review_readiness();
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Workspace is not sanitary"));
+    }
+
+    #[test]
+    fn test_is_sanitary_fail() {
+        let repo_dir = tempdir().unwrap();
+        let manager = WorkspaceManager::new(repo_dir.path());
+        // Not a git repo, so ls-files should fail
+        assert!(manager.is_sanitary().is_err());
+    }
+
+    #[test]
+    fn test_sanitize_fail() {
+        let repo_dir = tempdir().unwrap();
+        let manager = WorkspaceManager::new(repo_dir.path());
+        // Not a git repo, so clean should fail
+        assert!(manager.sanitize().is_err());
     }
 }
