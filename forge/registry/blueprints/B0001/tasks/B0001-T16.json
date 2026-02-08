@@ -1,0 +1,16 @@
+{
+  "id": "B0001-T16",
+  "blueprint": "B0001",
+  "title": "Implement Subagent Spawn MCP Tool",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T13"
+  ],
+  "blocks": [
+    "B0002-T01"
+  ],
+  "ears_requirements": [
+    "The system shall delegate technical work to sub-agents via the subagent tool.",
+    "The subagent tool shall allow spawning agents with specific recipes (Foreman, Smith, etc.)."
+  ]
+}

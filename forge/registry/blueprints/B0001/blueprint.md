@@ -63,3 +63,8 @@ struct AtomicTransaction<T> {
 | B0001-T10 | Implement Workspace Sanitization | DONE |
 | B0001-T11 | Dynamic Task Discovery | DONE |
 | B0001-T12 | Furnace Persistence & Cleanup | DONE |
+| B0001-T13 | Implement MCP Server Core (JSON-RPC/SSE) | PENDING |
+| B0001-T14 | Implement Registry MCP Tools | PENDING |
+| B0001-T15 | Implement Workspace MCP Tools | PENDING |
+| B0001-T16 | Implement Subagent Spawn MCP Tool | PENDING |
+| B0001-T17 | Implement MCP Audit Trail | PENDING |

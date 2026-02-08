@@ -1,0 +1,17 @@
+{
+  "id": "B0001-T13",
+  "blueprint": "B0001",
+  "title": "Implement MCP Server Core (JSON-RPC/SSE)",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T12"
+  ],
+  "blocks": [
+    "B0001-T14",
+    "B0001-T15"
+  ],
+  "ears_requirements": [
+    "The Furnace shall expose a Model Context Protocol (MCP) interface for agents.",
+    "The system shall support SSE over HTTP as the primary transport for multi-agent sessions."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "B0002-T10",
+  "blueprint": "B0002",
+  "title": "Implement forge plan command",
+  "status": "PENDING",
+  "depends_on": [],
+  "blocks": [],
+  "ears_requirements": [
+    "When the Director issues the 'plan' command, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner)."
+  ]
+}
