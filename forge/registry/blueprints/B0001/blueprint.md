@@ -99,6 +99,8 @@ struct AtomicTransaction<T> {
 
 | B0001-T22 | Implement Traceability Logic | PENDING |
 
-| B0001-T24 | Implement Computed Registry State | PENDING |
+| B0001-T24 | Refactor SyncTool for Computed Registry State | PENDING |
+
+
 
 

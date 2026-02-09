@@ -1,7 +1,7 @@
 {
   "id": "B0001-T24",
   "blueprint": "B0001",
-  "title": "Implement Computed Registry State",
+  "title": "Refactor SyncTool for Computed Registry State",
   "status": "PENDING",
   "depends_on": [
     "B0001-T04a",
@@ -9,7 +9,9 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The implementation status of higher-level entities (Blueprints, Specifications) shall be computed dynamically from the aggregate status of their constituent tasks.",
-    "Redundant status fields in structural manifests shall be eliminated to prevent synchronization drift."
+    "The system shall implement a dynamic status computation engine in forge-core.",
+    "The implementation status of Blueprints and Specifications shall be computed dynamically from the aggregate status of their constituent tasks.",
+    "The SyncTool shall be refactored to use this computation engine as the source of truth for all Markdown and Registry updates.",
+    "Redundant status fields in structural manifests shall be eliminated to ensure a single source of truth at the task level."
   ]
 }
