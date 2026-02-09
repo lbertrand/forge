@@ -117,7 +117,7 @@ pub fn list_tools() -> Value {
                     "properties": {
                         "recipe": { 
                             "type": "string",
-                            "enum": ["analyst", "planner", "smith", "foreman", "auditor", "inspector"]
+                            "enum": ["analyst", "planner", "smith", "foreman", "auditor", "inspector", "chief"]
                         },
                         "instruction": { "type": "string" },
                         "taskId": { "type": "string" }
@@ -209,9 +209,10 @@ pub fn call_tool(name: &str, arguments: &Value, project_root: &PathBuf) -> Value
             }
         },
         "subagent" => {
-            let recipe = arguments["recipe"].as_str().unwrap_or_default();
             let mut instruction = arguments["instruction"].as_str().unwrap_or_default().to_string();
             let task_id = arguments["taskId"].as_str();
+
+            let mut run_dir = project_root.clone();
 
             if let Some(id) = task_id {
                 let workspace_path = project_root.join("forge/workspaces").join(id);
@@ -221,16 +222,31 @@ pub fn call_tool(name: &str, arguments: &Value, project_root: &PathBuf) -> Value
                     workspace_path.display(),
                     instruction
                 );
+                run_dir = workspace_path;
             }
             
+            // Ensure run_dir exists
+            if !run_dir.exists() {
+                return tool_error(format!("Workspace directory does not exist: {}", run_dir.display()));
+            }
+
+            // Resolve recipe path
+            let recipe_name = arguments["recipe"].as_str().unwrap_or_default();
+            let recipe_path = project_root.join(".goose/recipes").join(format!("{}.yaml", recipe_name));
+            let recipe_arg = if recipe_path.exists() {
+                recipe_path.to_string_lossy().to_string()
+            } else {
+                recipe_name.to_string()
+            };
+
             // Execute goose run --recipe <recipe> --no-session --quiet and pipe instruction to stdin
             let child = std::process::Command::new("goose")
                 .arg("run")
                 .arg("--recipe")
-                .arg(recipe)
+                .arg(recipe_arg)
                 .arg("--no-session")
                 .arg("--quiet")
-                .current_dir(project_root)
+                .current_dir(run_dir)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped())
                 .stderr(std::process::Stdio::piped())
@@ -305,6 +321,7 @@ mod tests {
         let subagent_tool = tool_list.iter().find(|t| t["name"] == "subagent").unwrap();
         let enum_values = subagent_tool["inputSchema"]["properties"]["recipe"]["enum"].as_array().unwrap();
         assert!(enum_values.iter().any(|v| v.as_str() == Some("foreman")));
+        assert!(enum_values.iter().any(|v| v.as_str() == Some("chief")));
     }
 
     #[test]
@@ -354,7 +371,9 @@ mod tests {
         });
         
         // We need a dummy recipe for goose to start (even if it's a mock)
-        let recipe_dir = project_root.join(".goose").join("recipes");
+        let workspace_dir = project_root.join("forge/workspaces/B0001-T17");
+        std::fs::create_dir_all(&workspace_dir).unwrap();
+        let recipe_dir = workspace_dir.join(".goose").join("recipes");
         std::fs::create_dir_all(&recipe_dir).unwrap();
         std::fs::write(recipe_dir.join("smith.yaml"), "title: smith").unwrap();
 
@@ -363,7 +382,7 @@ mod tests {
             panic!("Subagent tool returned error: {}", result["content"][0]["text"]);
         }
         
-        let input_captured = std::fs::read_to_string(project_root.join("subagent_input.txt")).expect("Failed to read subagent_input.txt");
+        let input_captured = std::fs::read_to_string(workspace_dir.join("subagent_input.txt")).expect("Failed to read subagent_input.txt");
         assert!(input_captured.contains("Task: B0001-T17"));
         assert!(input_captured.contains("Workspace:"));
         assert!(input_captured.contains("fix this bug"));
@@ -388,10 +407,114 @@ mod tests {
             "instruction": "echo 'hello'",
             "taskId": "B0001-T01"
         });
+        // Create workspace dir and recipe
+        let workspace_dir = project_root.join("forge/workspaces/B0001-T01");
+        std::fs::create_dir_all(workspace_dir.join(".goose/recipes")).unwrap();
+        let recipe_path = workspace_dir.join(".goose/recipes/smith.yaml");
+        std::fs::write(recipe_path, "title: Smith\ndescription: test\nprompt: test\ninstructions: test").unwrap();
+
         let result = call_tool("subagent", &args, &project_root);
         
         if result["isError"].as_bool().unwrap_or(false) {
             panic!("Subagent tool returned error: {}", result["content"][0]["text"]);
         }
+    }
+
+    #[test]
+    fn test_subagent_tool_fails_on_invalid_recipe() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        
+        let args = json!({
+            "recipe": "nonexistent",
+            "instruction": "echo 'hello'",
+            "taskId": "B0001-T01"
+        });
+        // Create workspace dir
+        std::fs::create_dir_all(project_root.join("forge/workspaces/B0001-T01")).unwrap();
+
+        let result = call_tool("subagent", &args, &project_root);
+        
+        assert!(result["isError"].as_bool().unwrap_or(false));
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Subagent failed"));
+    }
+
+    #[test]
+    fn test_registry_tools() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let forge_dir = project_root.join("forge");
+        std::fs::create_dir_all(&forge_dir).unwrap();
+        let manifest_path = forge_dir.join("manifest.json");
+        
+        // Test write_manifest
+        let manifest = json!({
+            "project": "test",
+            "version": "0.1.0",
+            "status": "active",
+            "specifications": []
+        });
+        let args = json!({
+            "path": manifest_path.to_str().unwrap(),
+            "manifest": manifest
+        });
+        let result = call_tool("write_manifest", &args, &project_root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+
+        // Test read_manifest
+        let args = json!({
+            "path": manifest_path.to_str().unwrap()
+        });
+        let result = call_tool("read_manifest", &args, &project_root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("test"));
+
+        // Test blueprint tools
+        let blueprint_path = forge_dir.join("blueprint.json");
+        let blueprint = json!({
+            "id": "B0001",
+            "title": "Test Blueprint",
+            "specification": "S0001",
+            "status": "APPROVED"
+        });
+        let result = call_tool("write_blueprint", &json!({"path": blueprint_path.to_str().unwrap(), "blueprint": blueprint}), &project_root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+
+        let result = call_tool("read_blueprint", &json!({"path": blueprint_path.to_str().unwrap()}), &project_root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("B0001"));
+
+        // Test task tools
+        let task_path = forge_dir.join("task.json");
+        let task = json!({
+            "id": "T01",
+            "blueprint": "B0001",
+            "title": "Test Task",
+            "status": "TODO",
+            "depends_on": [],
+            "blocks": [],
+            "ears_requirements": []
+        });
+        let result = call_tool("write_task", &json!({"path": task_path.to_str().unwrap(), "task": task}), &project_root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+
+        let result = call_tool("read_task", &json!({"path": task_path.to_str().unwrap()}), &project_root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("T01"));
+    }
+
+    #[test]
+    fn test_workspace_tools() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        
+        // Mocking git is hard, but we can test sanitize which just needs some files
+        std::fs::create_dir_all(project_root.join("forge")).unwrap();
+        std::fs::write(project_root.join("untracked.txt"), "hello").unwrap();
+        
+        let result = call_tool("sanitize", &json!({}), &project_root);
+        // It might fail because it's not a git repo, but it should still hit the code path
+        assert!(result["isError"].as_bool().unwrap_or(false));
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Error sanitizing"));
     }
 }

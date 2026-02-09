@@ -34,6 +34,7 @@ Status: APPROVED
 
 ### 3.5 Phase Transitions & Commands
 * **Ubiquitous:** The system shall provide a unified command interface (via CLI or UI) to trigger phase transitions.
+* **Ubiquitous:** The system shall implement the full orchestration command suite (`vision`, `plan`, `work`, `status`, `review`, `merge`) as top-level CLI subcommands.
 * **Ubiquitous:** The system shall automatically verify and launch the MCP Server (The Furnace) upon any forge command execution that requires tools, defaulting to **stdio** transport if an **SSE** instance is not already detected.
 * **When the Director issues the 'init' command**, the system shall bootstrap the directory structure, Registry, and local Recipes.
 * **When the Director issues the 'vision' command**, the system shall initiate the Vision Phase (spawning the Analyst).
@@ -49,10 +50,12 @@ Status: APPROVED
 * **The Inspector (QA):** The system shall use an Inspector to validate functional correctness and logic against specifications.
 * **The Auditor (Critic):** The system shall use an Auditor to enforce protocol compliance, security standards, and performance metrics. **The Auditor shall strictly enforce the 'Zero Untracked Files' policy** before a task can be considered complete.
 * **The Chief (Lead Engineer):** The system shall use a Chief to facilitate the Quality Gate and present a consolidated **Review Package** containing Git Diffs, Test Execution Logs, and Auditor Compliance Reports to the Director for final approval.
+* **Ubiquitous:** When an agent spawns a sub-agent, the system shall provision a dedicated workspace (Git worktree) and a specialized MCP session for that sub-agent.
 
 ### 3.7 The Delegation Contract
 * **Ubiquitous:** The system shall enforce **Tool Restriction**, granting agents only the specific tools defined in their role's recipe.
 * **Ubiquitous:** The system shall implement **Context Inheritance**, where sub-agents receive a strict subset of the project context (the "Contract") required for their specific task.
+* **Event-driven:** When an agent invokes the `subagent` tool, the system shall inject the target Task ID and Workspace Path into the sub-agent's primary instruction.
 
 ## 4. TECHNICAL CORE
 * **Orchestration Language:** **Rust** (The Forge framework itself is built as a multi-crate workspace: `forge-core`, `forge-cli`, `the-furnace-mcp`).
