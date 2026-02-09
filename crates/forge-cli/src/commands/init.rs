@@ -52,6 +52,19 @@ mod tests {
         let result = run(mock_check_success, path.clone());
         assert!(result.is_ok());
         assert!(path.join("forge/registry/manifest.json").exists());
+
+        let recipes = vec![
+            "analyst.yaml",
+            "auditor.yaml",
+            "chief.yaml",
+            "foreman.yaml",
+            "inspector.yaml",
+            "planner.yaml",
+            "smith.yaml",
+        ];
+        for recipe in recipes {
+            assert!(path.join(".goose/recipes").join(recipe).exists());
+        }
     }
 
     #[test]
