@@ -2,7 +2,7 @@
   "id": "B0001-T25",
   "blueprint": "B0001",
   "title": "Restore 100% Code Coverage",
-  "status": "PENDING",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T16",
     "B0001-T20"
