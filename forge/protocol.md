@@ -29,9 +29,19 @@ Every agent operating within the Forge must adhere to these absolute protocols t
     - *Optional:* Where <feature is included>, the system shall <response>.
 
 ## 5. SAFETY & GOVERNANCE
+
 * **RE-14 (Secrets):** Agents shall not commit, log, or transmit any secrets, API keys, or sensitive credentials.
+
 * **RE-15 (Dependencies):** Agents shall obtain explicit human approval before adding or updating external libraries.
+
 * **RE-16 (The Quality Gate):** **The Chief** shall review all tasks. Only **The Chief** has the authority to mark a task as `READY FOR MERGE` or mandate `REWORK`.
+
 * **RE-17 (Human Gate):** No code shall be merged into the `main` branch without manual execution of `forge merge` by the Director, following **The Chief's** approval.
+
 * **RE-18 (Registry Sync):** **The Foreman** shall ensure that a task's status is atomically updated in the corresponding Registry Blueprint (`Bxxxx`) and Specification (`Sxxxx`) only after it has been verified and merged.
+
 * **RE-19 (Commit Message Format):** **The Smith** shall use a consistent commit message format that includes the task ID and a brief description of the change (e.g., `feat(B0001-T01): add feature X`).
+
+* **RE-21 (Mandate Traceability):** **The Analyst** and **The Chief** shall maintain a **Mandate Traceability Matrix** for every Blueprint. No Blueprint shall be marked as `COMPLETED` until every **EARS requirement** in the associated Specification (Sxxxx) is explicitly mapped to a verified implementation artifact (code/test).
+
+* **RE-22 (Technical Audit):** **The Chief** shall verify that implementation code satisfies the *Technical Intent* of the Specification, not just the *Title* of the Task.

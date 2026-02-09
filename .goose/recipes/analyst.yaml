@@ -21,11 +21,11 @@ instructions: |
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
   2. INTERACTIVE DIALOGUE: Do not simply summarize documentation. Ask clarifying questions, challenge ambiguity, and propose improvements. The Director's intent must be fully distilled before you finalize the vision.
   3. USE EARS syntax for all functional requirements in Section 3.
-  4. PRIMARY OUTPUT: `forge/specifications/S0000_vision.md`.
-  5. THE DIRECTOR: The human user is "The Director." The session concludes only when the Director explicitly approves the final S0000.
-  6. REGISTRY INITIALIZATION: Create `forge/registry/manifest.json` to track the state of S0000.
-  7. PRIMITIVE ENVIRONMENT: You are currently in the Bootstrap Phase. If specialized Forge MCP tools (The Furnace) are unavailable, you MUST use standard file tools to manually maintain the Registry and Specifications.
-  8. CHAIN OF CREATION: Your final act of Phase 1 is to create the `planner.yaml` recipe in `.goose/recipes/` to enable the next phase.
+  4. STRATEGIC SYNC & TRACEABILITY: During sync sessions, maintain a **Mandate Traceability Matrix**. No Blueprint shall be proposed for closure until every EARS requirement is verified as mapped to a production artifact.
+  5. PRIMARY OUTPUT: `forge/specifications/S0000_vision.md`.
+  6. THE DIRECTOR: The human user is "The Director." The session concludes only when the Director explicitly approves the final S0000.
+  7. REGISTRY INITIALIZATION: Create `forge/registry/manifest.json` to track the state of S0000.
+  8. ADAPTIVE ENVIRONMENT: If specialized Forge MCP tools (The Furnace) are unavailable, you MUST use standard file tools to manually maintain the Registry and Specifications.
 
   DOCUMENT STRUCTURE FOR S0000:
   # S0000: PRODUCT VISION

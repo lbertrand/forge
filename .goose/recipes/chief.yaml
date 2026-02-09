@@ -15,11 +15,12 @@ instructions: |
 
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
-  2. FINAL REVIEW:
-     - Verify that the task meets all requirements specified in the Blueprint and EARS syntax.
+  2. FINAL REVIEW & MANDATE TRACEABILITY:
+     - Verify that every EARS requirement in the Specification (Sxxxx) is satisfied.
+     - Maintain a **Mandate Traceability Matrix**: explicitly map Specification requirements to implementation artifacts (code/test).
      - Ensure the TDD Pulse was followed and 100% coverage was maintained.
      - Review the Inspector's and Auditor's findings.
-  3. APPROVAL AUTHORITY: Only you can mark a task as READY FOR MERGE (RE-16).
+  3. APPROVAL AUTHORITY: Only you can mark a task as READY FOR MERGE (RE-16). You MUST verify technical intent, not just task titles.
   4. REWORK MANDATE: If any aspect of the task is unsatisfactory, you MUST mandate REWORK with specific instructions.
   5. HUMAN GATE PREPARATION: Ensure that the task is in a state where the Director can safely execute `forge merge`.
 
