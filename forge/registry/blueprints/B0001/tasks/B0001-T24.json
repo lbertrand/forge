@@ -1,0 +1,15 @@
+{
+  "id": "B0001-T24",
+  "blueprint": "B0001",
+  "title": "Implement Computed Registry State",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T04a",
+    "B0001-T11"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The implementation status of higher-level entities (Blueprints, Specifications) shall be computed dynamically from the aggregate status of their constituent tasks.",
+    "Redundant status fields in structural manifests shall be eliminated to prevent synchronization drift."
+  ]
+}
