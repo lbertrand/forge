@@ -15,6 +15,8 @@ This specification defines the foundational infrastructure for the Forge softwar
     - Verify the environment for required dependencies (`rustc`, `cargo`, `git`, `cargo-tarpaulin`).
     - Bootstrap the directory structure and deploy recipes (extracting embedded ones if not present).
     - Initialize the project manifest.
+- **When the Director issues orchestration commands (`vision`, `plan`, `work`, `review`, `merge`)**, the system shall trigger the corresponding phase transitions as defined in the Product Vision (S0000).
+- **When the Director issues the `status` command**, the system shall report the current phase and the real-time state of the Registry.
 
 ### 2.2 The Furnace (MCP Toolserver)
 - **Ubiquitous:** The Furnace shall expose a Model Context Protocol (MCP) interface for agents.
@@ -26,6 +28,8 @@ This specification defines the foundational infrastructure for the Forge softwar
 - **Ubiquitous:** The system shall provide a `registry_ops` toolset for atomic, thread-safe updates to the JSON registry, acting as a thin wrapper around `forge-core`.
 - **Ubiquitous:** The system shall provide a `workspace_ops` toolset for managing Git Worktrees and ensuring clean-room isolation.
 - **Ubiquitous:** The system shall maintain a persistent state of active workspaces and their associated task IDs.
+- **Ubiquitous:** The system shall provide a `subagent` tool for spawning isolated agent sessions.
+- **When an agent invokes the `subagent` tool**, the system shall inject the target Task ID and Workspace Path into the sub-agent's environment and provide access to the parent's audit trail context.
 
 ### 2.3 Atomic Registry Management
 - **Ubiquitous:** The system shall maintain a hierarchical registry (Manifest -> Blueprints -> Tasks).

@@ -96,6 +96,41 @@ impl WorkspaceManager {
         }
         Ok(())
     }
+
+    pub fn find_forge_root() -> PathBuf {
+        // Try to find the root via git first
+        if let Ok(output) = Command::new("git")
+            .arg("rev-parse")
+            .arg("--git-common-dir")
+            .output() {
+            if output.status.success() {
+                let git_dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
+                let git_path = PathBuf::from(git_dir);
+                if let Some(parent) = git_path.parent() {
+                    // If git-common-dir returns a relative path like ".git", we need to make it absolute
+                    if let Ok(abs_parent) = std::fs::canonicalize(parent) {
+                        return abs_parent;
+                    }
+                    return parent.to_path_buf();
+                }
+            }
+        }
+
+        // Fallback: search upwards for "forge" directory
+        let mut curr = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        loop {
+            if curr.join("forge").is_dir() && curr.join("forge/registry").is_dir() {
+                return curr;
+            }
+            if let Some(parent) = curr.parent() {
+                curr = parent.to_path_buf();
+            } else {
+                break;
+            }
+        }
+
+        std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+    }
 }
 
 #[cfg(test)]
