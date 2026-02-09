@@ -65,6 +65,15 @@ mod tests {
         for recipe in recipes {
             assert!(path.join(".goose/recipes").join(recipe).exists());
         }
+
+        let core_assets = vec![
+            "forge/protocol.md",
+            ".goosehints",
+            ".gitignore",
+        ];
+        for asset in core_assets {
+            assert!(path.join(asset).exists());
+        }
     }
 
     #[test]

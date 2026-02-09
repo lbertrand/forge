@@ -10,6 +10,12 @@ const RECIPES: &[(&str, &str)] = &[
     ("smith.yaml", include_str!("../../../.goose/recipes/smith.yaml")),
 ];
 
+const CORE_ASSETS: &[(&str, &str)] = &[
+    ("forge/protocol.md", include_str!("../../../forge/protocol.md")),
+    (".goosehints", include_str!("../../../.goosehints")),
+    (".gitignore", include_str!("../../../.gitignore")),
+];
+
 pub struct DependencyCheck {
     pub name: String,
     pub status: bool,
@@ -78,6 +84,16 @@ pub fn bootstrap(path: &std::path::Path) -> anyhow::Result<()> {
         }
     }
 
+    for (name, content) in CORE_ASSETS {
+        let asset_path = path.join(name);
+        if let Some(parent) = asset_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        if !asset_path.exists() {
+            std::fs::write(asset_path, content)?;
+        }
+    }
+
     Ok(())
 }
 
@@ -143,6 +159,37 @@ mod tests {
                 "Missing recipe: {}",
                 recipe
             );
+        }
+
+        std::fs::remove_dir_all(&temp_dir).unwrap();
+    }
+
+    #[test]
+    fn test_bootstrap_creates_core_assets() {
+        let temp_dir = std::env::temp_dir().join("forge_test_assets");
+        if temp_dir.exists() {
+            std::fs::remove_dir_all(&temp_dir).unwrap();
+        }
+        std::fs::create_dir_all(&temp_dir).unwrap();
+
+        bootstrap(&temp_dir).unwrap();
+
+        let core_assets = vec![
+            "forge/protocol.md",
+            ".goosehints",
+            ".gitignore",
+        ];
+
+        for asset in core_assets {
+            let asset_path = temp_dir.join(asset);
+            assert!(
+                asset_path.exists(),
+                "Missing core asset: {}",
+                asset
+            );
+            
+            let content = std::fs::read_to_string(asset_path).unwrap();
+            assert!(!content.is_empty(), "Asset {} is empty", asset);
         }
 
         std::fs::remove_dir_all(&temp_dir).unwrap();
