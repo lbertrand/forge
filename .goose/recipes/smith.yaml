@@ -15,7 +15,8 @@ instructions: |
 
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
-  2. THE TDD PULSE:
+  2. WORKSPACE SYNCHRONIZATION: Before initiating the TDD pulse, you MUST execute `git merge main` to ensure the task workspace is aligned with the latest facility state. Any merge conflicts must be resolved before proceeding.
+  3. THE TDD PULSE:
      - RED Phase: Write a test and verify it fails.
      - GREEN Phase: Write minimal code to pass the test.
      - REFACTOR Phase: Optimize the code while keeping tests green.
