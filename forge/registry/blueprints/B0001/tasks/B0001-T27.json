@@ -1,0 +1,16 @@
+{
+  "id": "B0001-T27",
+  "blueprint": "B0001",
+  "title": "Implement Facility Update/Migration Logic",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T26"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The forge binary shall implement an 'update' command to synchronize existing projects with the latest facility assets.",
+    "The system shall use block-based markers (# --- BEGIN FORGE BLOCK ---) to identify and update facility-owned sections in shared configuration files (.gitignore, .goosehints).",
+    "The system shall preserve all project-specific content outside of the Forge-owned blocks during an update.",
+    "The system shall prohibit updates if the workspace contains uncommitted changes."
+  ]
+}
