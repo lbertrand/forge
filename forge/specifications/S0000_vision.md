@@ -34,8 +34,8 @@ Status: APPROVED
 
 ### 3.5 Phase Transitions & Orchestration (The Governor)
 * **Ubiquitous:** The system shall implement a **Facility Governor**—a persistent orchestration loop that manages the facility's autonomous operation.
-* **Ubiquitous:** The system shall implement the full orchestration command suite (`vision`, `plan`, `work`, `status`, `review`, `merge`) as top-level CLI subcommands to interact with the Governor and trigger high-level phase transitions.
-* **Ubiquitous:** The system shall automatically verify and launch the MCP Server (The Furnace) upon any forge command execution that requires tools.
+* **Ubiquitous:** The system shall implement the full orchestration command suite (`init`, `update`, `vision`, `plan`, `work`, `status`, `review`, `merge`) as top-level CLI subcommands to interact with the Governor and trigger high-level phase transitions.
+* **Ubiquitous:** The system shall implement **Facility Evolution**, allowing existing project workspaces to be synchronized with updated facility code (recipes, protocols) while preserving project-specific configurations.
 * **When the Director issues the 'init' command**, the system shall bootstrap the directory structure, Registry, and local Recipes.
 * **When the Director issues the 'vision' command**, the system shall initiate the Vision Phase (spawning the Analyst).
 * **When the Director issues the 'plan' command**, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner).

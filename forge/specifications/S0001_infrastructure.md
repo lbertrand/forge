@@ -15,6 +15,11 @@ This specification defines the foundational infrastructure for the Forge softwar
     - Verify the environment for required dependencies (`rustc`, `cargo`, `git`, `cargo-tarpaulin`).
     - Bootstrap the directory structure and deploy recipes (extracting embedded ones if not present).
     - Initialize the project manifest.
+- **When the Director issues the `update` command**, the system shall:
+    - Identify differences between embedded facility assets and the local project files.
+    - Synchronize recipes and protocols by overwriting with updated templates.
+    - Use **Block-Based Merging** for shared configuration files (.gitignore, .goosehints), updating only the sections within Forge-defined markers while preserving project-specific content.
+    - Refuse the update if the workspace contains uncommitted changes.
 - **When the Director issues orchestration commands (`vision`, `plan`, `work`, `review`, `merge`)**, the system shall trigger the corresponding phase transitions as defined in the Product Vision (S0000).
 - **When the Director issues the `status` command**, the system shall report the current phase and the real-time state of the Registry.
 
