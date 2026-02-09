@@ -98,22 +98,30 @@ impl WorkspaceManager {
     }
 
     pub fn find_forge_root() -> PathBuf {
+        let mut git_root = None;
+
         // Try to find the root via git first
         if let Ok(output) = Command::new("git")
             .arg("rev-parse")
             .arg("--git-common-dir")
-            .output() {
-            if output.status.success() {
-                let git_dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
-                let git_path = PathBuf::from(git_dir);
-                if let Some(parent) = git_path.parent() {
-                    // If git-common-dir returns a relative path like ".git", we need to make it absolute
-                    if let Ok(abs_parent) = std::fs::canonicalize(parent) {
-                        return abs_parent;
-                    }
-                    return parent.to_path_buf();
-                }
+            .output()
+            && output.status.success()
+        {
+            let git_dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            let git_path = PathBuf::from(git_dir);
+            if let Some(parent) = git_path.parent() {
+                let p = if parent.as_os_str().is_empty() {
+                    Path::new(".")
+                } else {
+                    parent
+                };
+                // If git-common-dir returns a relative path like ".git", we need to make it absolute
+                git_root = Some(std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf()));
             }
+        }
+
+        if let Some(root) = git_root {
+            return root;
         }
 
         // Fallback: search upwards for "forge" directory
@@ -302,5 +310,109 @@ mod tests {
         let manager = WorkspaceManager::new(repo_dir.path());
         // Not a git repo, so clean should fail
         assert!(manager.sanitize().is_err());
+    }
+
+    #[test]
+    fn test_find_forge_root_fallback() {
+        let temp = tempdir().unwrap();
+        let forge_dir = temp.path().join("forge");
+        let registry_dir = forge_dir.join("registry");
+        std::fs::create_dir_all(&registry_dir).unwrap();
+
+        let sub_dir = temp.path().join("a/b/c");
+        std::fs::create_dir_all(&sub_dir).unwrap();
+
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&sub_dir).unwrap();
+        
+        let root = WorkspaceManager::find_forge_root();
+        
+        std::env::set_current_dir(original_dir).unwrap();
+
+        let root_canonical = std::fs::canonicalize(root).unwrap();
+        let temp_canonical = std::fs::canonicalize(temp.path()).unwrap();
+        
+        assert_eq!(root_canonical, temp_canonical);
+    }
+
+    #[test]
+    fn test_find_forge_root_final_fallback() {
+        let temp = tempdir().unwrap();
+        let sub_dir = temp.path().join("no_forge_here");
+        std::fs::create_dir_all(&sub_dir).unwrap();
+
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&sub_dir).unwrap();
+        
+        let root = WorkspaceManager::find_forge_root();
+        
+        std::env::set_current_dir(original_dir).unwrap();
+
+        let root_canonical = std::fs::canonicalize(root).unwrap();
+        let sub_dir_canonical = std::fs::canonicalize(sub_dir).unwrap();
+        
+        assert_eq!(root_canonical, sub_dir_canonical);
+    }
+
+    #[test]
+    fn test_find_forge_root_git_success() {
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path();
+        
+        Command::new("git")
+            .arg("init")
+            .current_dir(repo_dir)
+            .output()
+            .unwrap();
+            
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(repo_dir).unwrap();
+        
+        let root = WorkspaceManager::find_forge_root();
+        
+        std::env::set_current_dir(original_dir).unwrap();
+        
+        let root_canonical = std::fs::canonicalize(root).unwrap();
+        let repo_canonical = std::fs::canonicalize(repo_dir).unwrap();
+        
+        assert_eq!(root_canonical, repo_canonical);
+    }
+
+    #[test]
+    fn test_find_forge_root_git_no_parent() {
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path();
+        
+        // Create a mock git script that returns something without a parent (like "")
+        let bin_dir = repo_dir.join("bin");
+        std::fs::create_dir_all(&bin_dir).unwrap();
+        let git_path = bin_dir.join("git");
+        
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::write(&git_path, "#!/bin/sh\necho \"\"").unwrap();
+            let mut perms = std::fs::metadata(&git_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            std::fs::set_permissions(&git_path, perms).unwrap();
+        }
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        
+        unsafe { std::env::set_var("PATH", new_path); }
+        
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(repo_dir).unwrap();
+        
+        // This should fall back to upward search because git returns empty string (no parent)
+        let root = WorkspaceManager::find_forge_root();
+        
+        std::env::set_current_dir(original_dir).unwrap();
+        unsafe { std::env::set_var("PATH", old_path); }
+        
+        assert!(root.exists());
     }
 }

@@ -81,7 +81,7 @@ impl SyncTool {
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.extension().map_or(false, |ext| ext == "json") {
+                if path.extension().is_some_and(|ext| ext == "json") {
                     let task = crate::registry::read_task(&path)?;
                     tasks.push(task);
                 }

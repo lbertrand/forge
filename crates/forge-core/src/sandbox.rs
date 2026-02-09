@@ -7,6 +7,12 @@ pub struct Sandbox {
     root: PathBuf,
 }
 
+impl Default for Sandbox {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Sandbox {
     pub fn new() -> Self {
         let temp_dir = tempfile::tempdir().expect("Failed to create temp dir");
@@ -71,6 +77,14 @@ mod tests {
     #[test]
     fn test_sandbox_creates_temp_dir() {
         let sandbox = Sandbox::new();
+        let path = sandbox.path();
+        assert!(path.exists());
+        assert!(path.is_dir());
+    }
+
+    #[test]
+    fn test_sandbox_default() {
+        let sandbox = Sandbox::default();
         let path = sandbox.path();
         assert!(path.exists());
         assert!(path.is_dir());

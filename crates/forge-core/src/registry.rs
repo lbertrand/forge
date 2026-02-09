@@ -57,10 +57,11 @@ pub fn read_blueprint(path: &Path) -> Result<Blueprint> {
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
-                    if let Some(file_stem) = path.file_stem().and_then(|s| s.to_str()) {
-                        tasks.push(file_stem.to_string());
-                    }
+                if path.is_file()
+                    && path.extension().and_then(|s| s.to_str()) == Some("json")
+                    && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
+                {
+                    tasks.push(file_stem.to_string());
                 }
             }
             tasks.sort();
