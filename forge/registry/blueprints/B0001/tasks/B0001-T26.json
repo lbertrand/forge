@@ -1,0 +1,14 @@
+{
+  "id": "B0001-T26",
+  "blueprint": "B0001",
+  "title": "Implement Facility Asset Embedding",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T20"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The forge binary shall embed core facility assets (protocol.md, .goosehints, .gitignore) as internal assets.",
+    "The init command shall deploy these assets to the target project directory during bootstrapping."
+  ]
+}
