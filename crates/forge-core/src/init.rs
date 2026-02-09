@@ -1,5 +1,13 @@
 use std::process::Command;
 
+const ANALYST_RECIPE: &str = include_str!("../../../.goose/recipes/analyst.yaml");
+const AUDITOR_RECIPE: &str = include_str!("../../../.goose/recipes/auditor.yaml");
+const CHIEF_RECIPE: &str = include_str!("../../../.goose/recipes/chief.yaml");
+const FOREMAN_RECIPE: &str = include_str!("../../../.goose/recipes/foreman.yaml");
+const INSPECTOR_RECIPE: &str = include_str!("../../../.goose/recipes/inspector.yaml");
+const PLANNER_RECIPE: &str = include_str!("../../../.goose/recipes/planner.yaml");
+const SMITH_RECIPE: &str = include_str!("../../../.goose/recipes/smith.yaml");
+
 pub struct DependencyCheck {
     pub name: String,
     pub status: bool,
@@ -62,9 +70,13 @@ pub fn bootstrap(path: &std::path::Path) -> anyhow::Result<()> {
     }
 
     let recipes = vec![
-        ("analyst.yaml", "title: Analyst\nname: analyst\ndescription: The Architect"),
-        ("planner.yaml", "title: Planner\nname: planner\ndescription: The Strategist"),
-        ("smith.yaml", "title: Smith\nname: smith\ndescription: The Builder"),
+        ("analyst.yaml", ANALYST_RECIPE),
+        ("auditor.yaml", AUDITOR_RECIPE),
+        ("chief.yaml", CHIEF_RECIPE),
+        ("foreman.yaml", FOREMAN_RECIPE),
+        ("inspector.yaml", INSPECTOR_RECIPE),
+        ("planner.yaml", PLANNER_RECIPE),
+        ("smith.yaml", SMITH_RECIPE),
     ];
 
     for (name, content) in recipes {
@@ -111,6 +123,37 @@ mod tests {
         for dep in required {
             assert!(results.iter().any(|c| c.name == dep), "Missing check for {}", dep);
         }
+    }
+
+    #[test]
+    fn test_bootstrap_creates_all_recipes() {
+        let temp_dir = std::env::temp_dir().join("forge_test_recipes");
+        if temp_dir.exists() {
+            std::fs::remove_dir_all(&temp_dir).unwrap();
+        }
+        std::fs::create_dir_all(&temp_dir).unwrap();
+
+        bootstrap(&temp_dir).unwrap();
+
+        let recipes = vec![
+            "analyst.yaml",
+            "auditor.yaml",
+            "chief.yaml",
+            "foreman.yaml",
+            "inspector.yaml",
+            "planner.yaml",
+            "smith.yaml",
+        ];
+
+        for recipe in recipes {
+            assert!(
+                temp_dir.join(".goose/recipes").join(recipe).exists(),
+                "Missing recipe: {}",
+                recipe
+            );
+        }
+
+        std::fs::remove_dir_all(&temp_dir).unwrap();
     }
 
     #[test]
