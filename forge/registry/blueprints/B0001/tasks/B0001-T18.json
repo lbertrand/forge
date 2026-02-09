@@ -1,0 +1,13 @@
+{
+  "id": "B0001-T18",
+  "blueprint": "B0001",
+  "title": "Implement Protocol Validator",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The forge-core crate shall implement a Protocol Validator that analyzes git history and test logs to enforce TDD compliance."
+  ]
+}

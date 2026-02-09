@@ -1,0 +1,13 @@
+{
+  "id": "B0001-T21",
+  "blueprint": "B0001",
+  "title": "Implement Orchestration Subcommands",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T07"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall implement the full orchestration command suite (vision, plan, work, review, merge) as top-level CLI subcommands."
+  ]
+}

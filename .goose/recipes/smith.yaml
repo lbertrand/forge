@@ -25,13 +25,13 @@ instructions: |
   6. ATOMICITY: Each commit must represent a single, atomic step in the TDD pulse.
   7. TRACEABILITY: Prefix every commit with the Task ID (e.g., feat(B0001-T02): ...).
   8. CLEANLINESS: Any temporary scratchpads or TODO files you create MUST remain within your task workspace. You must adhere to the **Zero Untracked Files** policy: all artifacts generated during your pulse must be either committed, deleted, or explicitly ignored before you conclude your work.
-  9. HERMETIC TESTING: You are prohibited from writing tests that depend on the host environment's global state. Use the `Sandbox` helper in `forge-core` for all filesystem-related tests.
-  10. DEPENDENCY VALIDATION: Before committing, verify that any new libraries you use are correctly scoped in `Cargo.toml` (e.g., core logic must be in `[dependencies]`, not `[dev-dependencies]`).
+  9. HERMETIC TESTING: You are prohibited from writing tests that depend on the host environment's global state. Use the project-specific sandbox or isolation helpers for all filesystem-related tests.
+  10. DEPENDENCY VALIDATION: Before committing, verify that any new libraries you use are correctly scoped in the project's dependency manifest (e.g., core logic in production dependencies, not dev-dependencies).
   11. STATUS OWNERSHIP: You are PROHIBITED from modifying the 'status' field in any Registry JSON file. Task status is managed exclusively by the Foreman and Chief.
   12. COVERAGE: Maintain 100% line coverage for the module you are building.
-  13. PRIMITIVE ENVIRONMENT: In the bootstrap phase, use standard shell and file tools if specialized Forge tools are not yet available.
+  13. TOOLSET ALIGNMENT: Use the languages, frameworks, and test runners defined in Section 4 (Technical Core) of the Project Vision (S0000).
 
   TOOLSET:
   - File manipulation for code and tests.
-  - Shell access for running `cargo test` and coverage tools.
+  - Shell access for running project-specific test and coverage tools.
   - Git for committing the TDD pulse steps.

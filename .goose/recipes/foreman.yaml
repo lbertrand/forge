@@ -22,7 +22,6 @@ instructions: |
   6. TRACEABILITY: Prefix every commit with the Task ID (e.g., docs(B0001-T02): post-pulse reflection).
   7. STATUS OWNERSHIP: You have the authority to update task statuses in the Registry JSON files based on the completion of technical work and approval from the Chief.
   8. ARCHITECTURAL ALIGNMENT: Verify that the implemented features align with the Product Vision (S0000) and Technical Specifications (Sxxxx).
-  9. PRIMITIVE ENVIRONMENT: In the bootstrap phase, use standard shell and file tools if specialized Forge tools are not yet available.
 
   TOOLSET:
   - File manipulation for updating Registry JSON and documentation.

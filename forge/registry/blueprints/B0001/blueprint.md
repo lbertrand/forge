@@ -48,23 +48,53 @@ struct AtomicTransaction<T> {
 ## 5. TASK LIST
 
 | ID | Title | Status |
+
 |----|-------|--------|
+
 | B0001-T01 | Initialize Rust Multi-Crate Workspace | DONE |
+
 | B0001-T02 | Implement forge init command | DONE |
+
 | B0001-T03 | Implement Smart Launcher logic | DONE |
+
 | B0001-T04a | Registry Reading & Schema Validation | DONE |
+
 | B0001-T04b | Registry Writing | DONE |
+
 | B0001-T04c | Atomic Transaction Wrapper | DONE |
+
 | B0001-T05 | Implement workspace_ops and Audit Trail | DONE |
+
 | B0001-T06 | Implement forge status command | DONE |
+
 | B0001-T07 | Refactor CLI for Subcommand Modularity | DONE |
+
 | B0001-T08 | Specification-Registry Sync Tool | DONE |
+
 | B0001-T09 | Implement Test Sandbox Helper | DONE |
+
 | B0001-T10 | Implement Workspace Sanitization | DONE |
+
 | B0001-T11 | Dynamic Task Discovery | DONE |
+
 | B0001-T12 | Furnace Persistence & Cleanup | DONE |
-| B0001-T13 | Implement MCP Server Core (JSON-RPC/SSE) | PENDING |
-| B0001-T14 | Implement Registry MCP Tools | PENDING |
-| B0001-T15 | Implement Workspace MCP Tools | PENDING |
-| B0001-T16 | Implement Subagent Spawn MCP Tool | PENDING |
-| B0001-T17 | Implement MCP Audit Trail | PENDING |
+
+| B0001-T13 | Implement MCP Server Core (JSON-RPC/SSE) | DONE |
+
+| B0001-T14 | Implement Registry MCP Tools | DONE |
+
+| B0001-T15 | Implement Workspace MCP Tools | DONE |
+
+| B0001-T16 | Implement Subagent Spawn MCP Tool | COMPLETED |
+
+| B0001-T17 | Implement MCP Audit Trail | COMPLETED |
+
+| B0001-T18 | Implement Protocol Validator | PENDING |
+
+| B0001-T19 | Implement EARS Syntax Validation | PENDING |
+
+| B0001-T20 | Implement Recipe Embedding | PENDING |
+
+| B0001-T21 | Implement Orchestration Subcommands | PENDING |
+
+| B0001-T22 | Implement Traceability Logic | PENDING |

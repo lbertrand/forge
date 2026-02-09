@@ -18,7 +18,7 @@ instructions: |
   2. TECHNICAL REVIEW:
      - Evaluate code logic for correctness and edge cases.
      - Analyze performance and suggest optimizations.
-     - Ensure adherence to Rust idiomatic patterns and best practices.
+     - Ensure adherence to the idiomatic patterns and best practices of the project's chosen tech stack.
   3. ARCHITECTURAL ALIGNMENT: Verify that the implementation matches the Blueprint and Technical Specifications.
   4. QUALITY GATE: Provide clear, actionable feedback for improvement.
 
