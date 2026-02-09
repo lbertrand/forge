@@ -1,12 +1,14 @@
 use std::process::Command;
 
-const ANALYST_RECIPE: &str = include_str!("../../../.goose/recipes/analyst.yaml");
-const AUDITOR_RECIPE: &str = include_str!("../../../.goose/recipes/auditor.yaml");
-const CHIEF_RECIPE: &str = include_str!("../../../.goose/recipes/chief.yaml");
-const FOREMAN_RECIPE: &str = include_str!("../../../.goose/recipes/foreman.yaml");
-const INSPECTOR_RECIPE: &str = include_str!("../../../.goose/recipes/inspector.yaml");
-const PLANNER_RECIPE: &str = include_str!("../../../.goose/recipes/planner.yaml");
-const SMITH_RECIPE: &str = include_str!("../../../.goose/recipes/smith.yaml");
+const RECIPES: &[(&str, &str)] = &[
+    ("analyst.yaml", include_str!("../../../.goose/recipes/analyst.yaml")),
+    ("auditor.yaml", include_str!("../../../.goose/recipes/auditor.yaml")),
+    ("chief.yaml", include_str!("../../../.goose/recipes/chief.yaml")),
+    ("foreman.yaml", include_str!("../../../.goose/recipes/foreman.yaml")),
+    ("inspector.yaml", include_str!("../../../.goose/recipes/inspector.yaml")),
+    ("planner.yaml", include_str!("../../../.goose/recipes/planner.yaml")),
+    ("smith.yaml", include_str!("../../../.goose/recipes/smith.yaml")),
+];
 
 pub struct DependencyCheck {
     pub name: String,
@@ -69,17 +71,7 @@ pub fn bootstrap(path: &std::path::Path) -> anyhow::Result<()> {
         )?;
     }
 
-    let recipes = vec![
-        ("analyst.yaml", ANALYST_RECIPE),
-        ("auditor.yaml", AUDITOR_RECIPE),
-        ("chief.yaml", CHIEF_RECIPE),
-        ("foreman.yaml", FOREMAN_RECIPE),
-        ("inspector.yaml", INSPECTOR_RECIPE),
-        ("planner.yaml", PLANNER_RECIPE),
-        ("smith.yaml", SMITH_RECIPE),
-    ];
-
-    for (name, content) in recipes {
+    for (name, content) in RECIPES {
         let recipe_path = path.join(".goose/recipes").join(name);
         if !recipe_path.exists() {
             std::fs::write(recipe_path, content)?;
