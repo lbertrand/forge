@@ -1,0 +1,15 @@
+{
+  "id": "B0001-T25",
+  "blueprint": "B0001",
+  "title": "Restore 100% Code Coverage",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T16",
+    "B0001-T20"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall maintain 100% line coverage for all modules in forge-core, forge-cli, and the-furnace.",
+    "The Smith shall add tests for all uncovered fallback paths in workspace root discovery and tool execution."
+  ]
+}
