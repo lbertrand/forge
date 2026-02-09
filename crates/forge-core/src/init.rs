@@ -190,6 +190,19 @@ mod tests {
             
             let content = std::fs::read_to_string(asset_path).unwrap();
             assert!(!content.is_empty(), "Asset {} is empty", asset);
+
+            if asset == ".gitignore" || asset == ".goosehints" {
+                assert!(
+                    content.contains("# --- BEGIN FORGE BLOCK ---"),
+                    "Asset {} is missing BEGIN marker",
+                    asset
+                );
+                assert!(
+                    content.contains("# --- END FORGE BLOCK ---"),
+                    "Asset {} is missing END marker",
+                    asset
+                );
+            }
         }
 
         std::fs::remove_dir_all(&temp_dir).unwrap();

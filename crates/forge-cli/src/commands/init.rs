@@ -72,7 +72,14 @@ mod tests {
             ".gitignore",
         ];
         for asset in core_assets {
-            assert!(path.join(asset).exists());
+            let asset_path = path.join(asset);
+            assert!(asset_path.exists());
+
+            if asset == ".gitignore" || asset == ".goosehints" {
+                let content = std::fs::read_to_string(asset_path).unwrap();
+                assert!(content.contains("# --- BEGIN FORGE BLOCK ---"));
+                assert!(content.contains("# --- END FORGE BLOCK ---"));
+            }
         }
     }
 

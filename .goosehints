@@ -1,3 +1,4 @@
+# --- BEGIN FORGE BLOCK ---
 # Forge Project Hints
 - The absolute source of truth for all agent behavior is the Forge Production Protocol in `forge/protocol.md`. Read it before starting any task.
 - The project structure is centered around the `forge/` directory.
@@ -6,3 +7,4 @@
 - All functional requirements must follow EARS syntax.
 - Every task must follow the TDD Pulse (Red-Green-Refactor).
 - Commit messages must be prefixed with Task IDs (e.g., feat(B0001-T01): ...).
+# --- END FORGE BLOCK ---
