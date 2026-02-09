@@ -21,7 +21,7 @@ pub struct AuditLog {
 impl AuditLog {
     pub fn new<P: AsRef<Path>>(forge_dir: P) -> Self {
         Self {
-            log_path: forge_dir.as_ref().join("audit.log"),
+            log_path: forge_dir.as_ref().join("audit").join("audit.log"),
         }
     }
 
@@ -47,6 +47,10 @@ impl AuditLog {
             result,
             duration_ms,
         };
+
+        if let Some(parent) = self.log_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
 
         let mut file = OpenOptions::new()
             .create(true)
@@ -78,7 +82,10 @@ mod tests {
 
         logger.record(tool, &params, &res, duration).unwrap();
 
-        let log_content = fs::read_to_string(forge_dir.path().join("audit.log")).unwrap();
+        let log_path = forge_dir.path().join("audit").join("audit.log");
+        assert!(log_path.exists(), "Audit log should exist at {:?}", log_path);
+        
+        let log_content = fs::read_to_string(log_path).unwrap();
         let entry: AuditEntry = serde_json::from_str(log_content.trim()).unwrap();
 
         assert_eq!(entry.tool, tool);

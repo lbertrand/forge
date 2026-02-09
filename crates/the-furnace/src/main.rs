@@ -362,7 +362,7 @@ mod tests {
         tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
 
         // 4. Verify audit log exists and contains the entry
-        let audit_log_path = forge_path.join("audit.log");
+        let audit_log_path = forge_path.join("audit").join("audit.log");
         assert!(audit_log_path.exists());
         
         let log_content = std::fs::read_to_string(audit_log_path).unwrap();
