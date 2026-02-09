@@ -306,6 +306,20 @@ mod tests {
         std::env::set_current_dir(old_cwd).unwrap();
     }
 
+    #[tokio::test]
+    async fn test_run_stop() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().to_path_buf();
+        let cli = Cli {
+            command: Commands::Stop,
+        };
+
+        // This should return an error because furnace is not running in the temp dir
+        let result = run_internal(cli, || vec![], path).await;
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("The Furnace is not running"));
+    }
+
     #[test]
     fn test_main_coverage() {
         let _guard = SERIAL_TEST.lock().unwrap();

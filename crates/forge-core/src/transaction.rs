@@ -36,6 +36,7 @@ impl<'a> AtomicTransaction<'a> {
         let _guard = lock.lock().unwrap();
 
         // Process-level synchronization
+        #[allow(clippy::suspicious_open_options)]
         let file = OpenOptions::new()
             .read(true)
             .write(true)

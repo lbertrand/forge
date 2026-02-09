@@ -517,4 +517,193 @@ mod tests {
         assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(result["content"][0]["text"].as_str().unwrap().contains("Error sanitizing"));
     }
+
+    #[test]
+    fn test_registry_tools_errors() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let non_existent = project_root.join("non_existent.json");
+
+        // read_manifest error
+        let result = call_tool("read_manifest", &json!({"path": non_existent.to_str().unwrap()}), &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Error reading manifest"));
+
+        // write_manifest invalid format
+        let result = call_tool("write_manifest", &json!({"path": "test.json", "manifest": {"invalid": "format"}}), &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Invalid manifest format"));
+
+        // read_blueprint error
+        let result = call_tool("read_blueprint", &json!({"path": non_existent.to_str().unwrap()}), &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Error reading blueprint"));
+
+        // write_blueprint invalid format
+        let result = call_tool("write_blueprint", &json!({"path": "test.json", "blueprint": {"invalid": "format"}}), &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Invalid blueprint format"));
+
+        // read_task error
+        let result = call_tool("read_task", &json!({"path": non_existent.to_str().unwrap()}), &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Error reading task"));
+
+        // write_task invalid format
+        let result = call_tool("write_task", &json!({"path": "test.json", "task": {"invalid": "format"}}), &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Invalid task format"));
+    }
+
+    #[test]
+    fn test_workspace_tools_errors() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+
+        // add_worktree error
+        let result = call_tool("add_worktree", &json!({"branch": "main", "path": "wt"}), &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Error adding worktree"));
+
+        // remove_worktree error
+        let result = call_tool("remove_worktree", &json!({"path": "wt"}), &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Error removing worktree"));
+    }
+
+    #[test]
+    fn test_subagent_tool_errors() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+
+        // Workspace directory does not exist
+        let args = json!({
+            "recipe": "smith",
+            "instruction": "test",
+            "taskId": "NONEXISTENT"
+        });
+        let result = call_tool("subagent", &args, &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Workspace directory does not exist"));
+
+        // Failed to spawn subagent (goose not in path)
+        let args = json!({
+            "recipe": "smith",
+            "instruction": "test",
+            "taskId": "B0001-T01"
+        });
+        let workspace_dir = project_root.join("forge/workspaces/B0001-T01");
+        std::fs::create_dir_all(&workspace_dir).unwrap();
+        
+        // Temporarily clear PATH to make goose fail to spawn
+        let old_path = std::env::var_os("PATH").unwrap();
+        unsafe { std::env::set_var("PATH", ""); }
+        
+        let result = call_tool("subagent", &args, &project_root);
+        
+        // Restore PATH
+        unsafe { std::env::set_var("PATH", old_path); }
+        
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Failed to spawn subagent"));
+    }
+
+    #[test]
+    fn test_unknown_tool() {
+        let temp = tempdir().unwrap();
+        let result = call_tool("unknown", &json!({}), &temp.path().to_path_buf());
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Unknown tool"));
+    }
+
+    #[test]
+    fn test_workspace_tools_success() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        
+        // Initialize a real git repo
+        std::process::Command::new("git")
+            .arg("init")
+            .current_dir(&project_root)
+            .output()
+            .unwrap();
+        
+        // Need at least one commit for some git operations
+        std::process::Command::new("git")
+            .arg("commit")
+            .arg("--allow-empty")
+            .arg("-m")
+            .arg("initial commit")
+            .current_dir(&project_root)
+            .output()
+            .unwrap();
+
+        // add_worktree success
+        let wt_path = project_root.join("wt1");
+        let result = call_tool("add_worktree", &json!({"branch": "test-branch", "path": wt_path.to_str().unwrap()}), &project_root);
+        if result["isError"].as_bool().unwrap_or(false) {
+            panic!("add_worktree failed: {}", result["content"][0]["text"]);
+        }
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+
+        // remove_worktree success
+        let result = call_tool("remove_worktree", &json!({"path": wt_path.to_str().unwrap()}), &project_root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+
+        // sanitize success
+        let result = call_tool("sanitize", &json!({}), &project_root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+    }
+
+    #[test]
+    fn test_tool_errors_io() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        
+        let manifest_path = project_root.join("manifest.json");
+        std::fs::write(&manifest_path, "{}").unwrap();
+        
+        // Make file read-only
+        let mut perms = std::fs::metadata(&manifest_path).unwrap().permissions();
+        perms.set_readonly(true);
+        std::fs::set_permissions(&manifest_path, perms).unwrap();
+
+        // write_manifest error (permission denied)
+        let manifest = json!({
+            "project": "test",
+            "version": "0.1.0",
+            "status": "active",
+            "specifications": []
+        });
+        let result = call_tool("write_manifest", &json!({"path": manifest_path.to_str().unwrap(), "manifest": manifest}), &project_root);
+        
+        // Restore permissions
+        let mut perms = std::fs::metadata(&manifest_path).unwrap().permissions();
+        perms.set_readonly(false);
+        std::fs::set_permissions(&manifest_path, perms).unwrap();
+        
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Error writing manifest"));
+
+        // blueprint and task tools errors
+        let blueprint_path = project_root.join("blueprint.json");
+        std::fs::write(&blueprint_path, "{}").unwrap();
+        let mut perms = std::fs::metadata(&blueprint_path).unwrap().permissions();
+        perms.set_readonly(true);
+        std::fs::set_permissions(&blueprint_path, perms).unwrap();
+
+        let result = call_tool("write_blueprint", &json!({"path": blueprint_path.to_str().unwrap(), "blueprint": {"id": "B", "title": "T", "specification": "S", "status": "APPROVED"}}), &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Error writing blueprint"));
+
+        let task_path = project_root.join("task.json");
+        std::fs::write(&task_path, "{}").unwrap();
+        let mut perms = std::fs::metadata(&task_path).unwrap().permissions();
+        perms.set_readonly(true);
+        std::fs::set_permissions(&task_path, perms).unwrap();
+
+        let result = call_tool("write_task", &json!({"path": task_path.to_str().unwrap(), "task": {"id": "T", "blueprint": "B", "title": "T", "status": "TODO", "depends_on": [], "blocks": [], "ears_requirements": []}}), &project_root);
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Error writing task"));
+    }
 }
