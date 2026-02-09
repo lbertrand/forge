@@ -108,6 +108,21 @@ pub fn list_tools() -> Value {
                     "properties": {},
                     "required": []
                 }
+            },
+            {
+                "name": "subagent",
+                "description": "Delegate technical work to a sub-agent",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "recipe": { 
+                            "type": "string",
+                            "enum": ["analyst", "planner", "smith", "foreman"]
+                        },
+                        "instruction": { "type": "string" }
+                    },
+                    "required": ["recipe", "instruction"]
+                }
             }
         ]
     })
@@ -192,6 +207,48 @@ pub fn call_tool(name: &str, arguments: &Value, project_root: &PathBuf) -> Value
                 Err(e) => tool_error(format!("Error sanitizing workspace: {}", e)),
             }
         },
+        "subagent" => {
+            let recipe = arguments["recipe"].as_str().unwrap_or_default();
+            let instruction = arguments["instruction"].as_str().unwrap_or_default();
+            
+            // Execute goose run --recipe <recipe> --no-session --quiet and pipe instruction to stdin
+            let child = std::process::Command::new("goose")
+                .arg("run")
+                .arg("--recipe")
+                .arg(recipe)
+                .arg("--no-session")
+                .arg("--quiet")
+                .arg("--instructions")
+                .arg("-")
+                .current_dir(project_root)
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped())
+                .spawn();
+
+            match child {
+                Ok(mut child) => {
+                    if let Some(mut stdin) = child.stdin.take() {
+                        use std::io::Write;
+                        stdin.write_all(instruction.as_bytes()).ok();
+                    }
+
+                    let output = child.wait_with_output();
+
+                    match output {
+                        Ok(out) => {
+                            if out.status.success() {
+                                tool_result(String::from_utf8_lossy(&out.stdout))
+                            } else {
+                                tool_error(format!("Subagent failed: {}", String::from_utf8_lossy(&out.stderr)))
+                            }
+                        }
+                        Err(e) => tool_error(format!("Failed to wait for subagent: {}", e)),
+                    }
+                }
+                Err(e) => tool_error(format!("Failed to spawn subagent: {}", e)),
+            }
+        },
         _ => tool_error(format!("Unknown tool: {}", name)),
     }
 }
@@ -217,4 +274,41 @@ fn tool_error<S: Into<String>>(message: S) -> Value {
             }
         ]
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_list_tools_includes_subagent() {
+        let tools = list_tools();
+        let tool_list = tools["tools"].as_array().unwrap();
+        assert!(tool_list.iter().any(|t| t["name"] == "subagent"));
+    }
+
+    #[test]
+    fn test_subagent_tool_includes_foreman_recipe() {
+        let tools = list_tools();
+        let tool_list = tools["tools"].as_array().unwrap();
+        let subagent_tool = tool_list.iter().find(|t| t["name"] == "subagent").unwrap();
+        let enum_values = subagent_tool["inputSchema"]["properties"]["recipe"]["enum"].as_array().unwrap();
+        assert!(enum_values.iter().any(|v| v.as_str() == Some("foreman")));
+    }
+
+    #[test]
+    fn test_call_subagent_tool() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let args = json!({
+            "recipe": "smith",
+            "instruction": "echo 'hello'"
+        });
+        let result = call_tool("subagent", &args, &project_root);
+        
+        if result["isError"].as_bool().unwrap_or(false) {
+            panic!("Subagent tool returned error: {}", result["content"][0]["text"]);
+        }
+    }
 }
