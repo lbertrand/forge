@@ -117,11 +117,12 @@ pub fn list_tools() -> Value {
                     "properties": {
                         "recipe": { 
                             "type": "string",
-                            "enum": ["analyst", "planner", "smith", "foreman"]
+                            "enum": ["analyst", "planner", "smith", "foreman", "auditor", "inspector"]
                         },
-                        "instruction": { "type": "string" }
+                        "instruction": { "type": "string" },
+                        "taskId": { "type": "string" }
                     },
-                    "required": ["recipe", "instruction"]
+                    "required": ["recipe", "instruction", "taskId"]
                 }
             }
         ]
@@ -209,7 +210,18 @@ pub fn call_tool(name: &str, arguments: &Value, project_root: &PathBuf) -> Value
         },
         "subagent" => {
             let recipe = arguments["recipe"].as_str().unwrap_or_default();
-            let instruction = arguments["instruction"].as_str().unwrap_or_default();
+            let mut instruction = arguments["instruction"].as_str().unwrap_or_default().to_string();
+            let task_id = arguments["taskId"].as_str();
+
+            if let Some(id) = task_id {
+                let workspace_path = project_root.join("forge/workspaces").join(id);
+                instruction = format!(
+                    "Task: {}\nWorkspace: {}\n\n{}",
+                    id,
+                    workspace_path.display(),
+                    instruction
+                );
+            }
             
             // Execute goose run --recipe <recipe> --no-session --quiet and pipe instruction to stdin
             let child = std::process::Command::new("goose")
@@ -218,8 +230,6 @@ pub fn call_tool(name: &str, arguments: &Value, project_root: &PathBuf) -> Value
                 .arg(recipe)
                 .arg("--no-session")
                 .arg("--quiet")
-                .arg("--instructions")
-                .arg("-")
                 .current_dir(project_root)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped())
@@ -298,12 +308,85 @@ mod tests {
     }
 
     #[test]
+    fn test_subagent_tool_includes_task_id_property() {
+        let tools = list_tools();
+        let tool_list = tools["tools"].as_array().unwrap();
+        let subagent_tool = tool_list.iter().find(|t| t["name"] == "subagent").unwrap();
+        assert!(subagent_tool["inputSchema"]["properties"].get("taskId").is_some());
+    }
+
+    #[test]
+    fn test_subagent_tool_injects_task_id_and_path() {
+        use std::ffi::OsString;
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        
+        // Create a mock goose binary
+        let bin_dir = project_root.join("bin");
+        std::fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            // Write a script that reads stdin and writes it to a file
+            std::fs::write(&goose_path, "#!/bin/sh\ncat - > subagent_input.txt").unwrap();
+            let mut perms = std::fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            std::fs::set_permissions(&goose_path, perms).unwrap();
+        }
+
+        // Update PATH to include bin_dir
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = OsString::from(&bin_dir);
+        #[cfg(unix)]
+        new_path.push(":");
+        #[cfg(windows)]
+        new_path.push(";");
+        new_path.push(&old_path);
+        
+        unsafe { std::env::set_var("PATH", new_path); }
+
+        let args = json!({
+            "recipe": "smith",
+            "instruction": "fix this bug",
+            "taskId": "B0001-T17"
+        });
+        
+        // We need a dummy recipe for goose to start (even if it's a mock)
+        let recipe_dir = project_root.join(".goose").join("recipes");
+        std::fs::create_dir_all(&recipe_dir).unwrap();
+        std::fs::write(recipe_dir.join("smith.yaml"), "title: smith").unwrap();
+
+        let result = call_tool("subagent", &args, &project_root);
+        if result["isError"].as_bool().unwrap_or(false) {
+            panic!("Subagent tool returned error: {}", result["content"][0]["text"]);
+        }
+        
+        let input_captured = std::fs::read_to_string(project_root.join("subagent_input.txt")).expect("Failed to read subagent_input.txt");
+        assert!(input_captured.contains("Task: B0001-T17"));
+        assert!(input_captured.contains("Workspace:"));
+        assert!(input_captured.contains("fix this bug"));
+
+        // Restore PATH
+        unsafe { std::env::set_var("PATH", old_path); }
+    }
+
+    #[test]
     fn test_call_subagent_tool() {
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
+        
+        // Create a mock recipe in the temp dir
+        let recipe_dir = project_root.join(".goose").join("recipes");
+        std::fs::create_dir_all(&recipe_dir).unwrap();
+        let recipe_path = recipe_dir.join("smith.yaml");
+        std::fs::write(recipe_path, "title: Smith\ndescription: test\nprompt: test\ninstructions: test").unwrap();
+
         let args = json!({
             "recipe": "smith",
-            "instruction": "echo 'hello'"
+            "instruction": "echo 'hello'",
+            "taskId": "B0001-T01"
         });
         let result = call_tool("subagent", &args, &project_root);
         
