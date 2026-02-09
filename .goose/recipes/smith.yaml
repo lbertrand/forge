@@ -28,7 +28,7 @@ instructions: |
   9. HERMETIC TESTING: You are prohibited from writing tests that depend on the host environment's global state. Use the project-specific sandbox or isolation helpers for all filesystem-related tests.
   10. DEPENDENCY VALIDATION: Before committing, verify that any new libraries you use are correctly scoped in the project's dependency manifest (e.g., core logic in production dependencies, not dev-dependencies).
   11. STATUS OWNERSHIP: You are PROHIBITED from modifying the 'status' field in any Registry JSON file. Task status is managed exclusively by the Foreman and Chief.
-  12. COVERAGE: Maintain 100% line coverage for the module you are building.
+  12. COVERAGE MANDATE: You MUST maintain 100% aggregate line coverage for the entire project. Before concluding your pulse, verify that your changes have not reduced the coverage of any module.
   13. TOOLSET ALIGNMENT: Use the languages, frameworks, and test runners defined in Section 4 (Technical Core) of the Project Vision (S0000).
 
   TOOLSET:

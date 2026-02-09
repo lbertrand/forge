@@ -20,6 +20,7 @@ instructions: |
      - Ensure no secrets or sensitive data are committed (RE-14).
      - Verify that the workspace is sanitary (RE-6).
      - Check that EARS syntax is used for all requirements (RE-13).
+     - **100% COVERAGE VERIFICATION (RE-4):** Execute the project-wide coverage tool. You MUST fail the task if the aggregate line coverage drops below 100%.
   3. SECURITY REVIEW: Identify potential security vulnerabilities or leaks.
   4. TRACEABILITY: Ensure the audit trail is clear and complete.
   5. ZERO TOLERANCE: Any violation of the Protocol must be reported as a failure.
