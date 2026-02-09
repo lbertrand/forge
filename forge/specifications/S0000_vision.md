@@ -32,19 +32,25 @@ Status: APPROVED
 * **Ubiquitous:** The system shall support both **CLI** and **UI-based** interactions (e.g., **Goose UI**).
 * **Ubiquitous:** The system shall provide a consistent API for orchestration that allows for different frontend implementations.
 
-### 3.5 Phase Transitions & Commands
-* **Ubiquitous:** The system shall provide a unified command interface (via CLI or UI) to trigger phase transitions.
-* **Ubiquitous:** The system shall automatically verify and launch the MCP Server (The Furnace) upon any forge command execution that requires tools, defaulting to **stdio** transport if an **SSE** instance is not already detected.
+### 3.5 Phase Transitions & Orchestration (The Governor)
+* **Ubiquitous:** The system shall implement a **Facility Governor**—a persistent orchestration loop that manages the facility's autonomous operation.
+* **Ubiquitous:** The system shall provide a unified command interface (via CLI or UI) to interact with the Governor and trigger high-level phase transitions.
+* **Ubiquitous:** The system shall automatically verify and launch the MCP Server (The Furnace) upon any forge command execution that requires tools.
 * **When the Director issues the 'init' command**, the system shall bootstrap the directory structure, Registry, and local Recipes.
 * **When the Director issues the 'vision' command**, the system shall initiate the Vision Phase (spawning the Analyst).
 * **When the Director issues the 'plan' command**, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner).
-* **When the Director issues the 'work' command**, the system shall transition from the Planning Phase to the Implementation Phase (spawning the Foreman).
-* **When the Director issues the 'status' command**, the system shall report the current phase and the real-time state of the Registry.
+* **When the Director issues the 'work' command**, the system shall activate the **Facility Governor** to autonomously manage the Implementation Phase.
+* **State-driven:** While the Facility Governor is active, it shall:
+    * Continuously monitor the Registry for `PENDING` tasks whose dependencies are satisfied.
+    * Autonomously spawn and manage isolated **Foreman** instances for all "Ready" tasks in parallel, up to a configurable concurrency limit.
+    * Handle Foreman lifecycle events (completion, failure, escalation).
+* **When the Director issues the 'status' command**, the system shall report the current phase, the real-time state of the Registry, and the status of the Governor's active workers.
 * **When the Director issues the 'review' command**, the system shall initiate the Quality Gate phase (spawning the Chief).
 * **When the Director issues the 'merge' command**, the system shall integrate approved tasks into the main branch and prune workspaces.
 
 ### 3.6 Hierarchical Orchestration (The Team)
-* **The Foreman (Orchestrator):** The system shall use a Foreman to manage task lifecycles and delegate to operational agents. **The Foreman shall perform a 'Post-Pulse Reflection'** at the conclusion of every task to evaluate architectural drift, performance, and lessons learned.
+* **The Facility Governor (The Brain):** The system shall use a Governor to maintain the high-level facility state and manage the swarm of operational agents.
+* **The Foreman (Orchestrator):** The system shall use a Foreman to manage individual task lifecycles and delegate work to sub-agents. The Foreman shall perform a 'Post-Pulse Reflection' at the conclusion of every task.
 * **The Smith (Builder):** The system shall use a Smith to execute the TDD pulse (Red-Green-Refactor).
 * **The Inspector (QA):** The system shall use an Inspector to validate functional correctness and logic against specifications.
 * **The Auditor (Critic):** The system shall use an Auditor to enforce protocol compliance, security standards, and performance metrics. **The Auditor shall strictly enforce the 'Zero Untracked Files' policy** before a task can be considered complete.

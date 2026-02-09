@@ -1,16 +1,19 @@
 {
   "id": "B0002-T05",
   "blueprint": "B0002",
-  "title": "Implement forge work command",
+  "title": "Implement Facility Governor (Autonomous Orchestration)",
   "status": "PENDING",
   "depends_on": [
-    "B0002-T01",
-    "B0002-T02",
-    "B0002-T03"
+    "B0001-T16",
+    "B0002-T01"
   ],
-  "blocks": [],
+  "blocks": [
+    "B0002-T06"
+  ],
   "ears_requirements": [
-    "When the Director issues the 'work' command, the system shall transition from the Planning Phase to the Implementation Phase (spawning the Foreman).",
-    "The system shall ensure resource isolation for parallel tasks by mandating ephemeral ports and isolated database instances."
+    "The system shall implement a Facility Governor that continuously monitors the Registry for PENDING tasks with satisfied dependencies.",
+    "While active, the Facility Governor shall autonomously spawn and manage isolated Foreman instances for all Ready tasks in parallel.",
+    "The Facility Governor shall respect a configurable concurrency limit for parallel Foremen.",
+    "The Governor shall report the real-time status of all active workers to the Director."
   ]
 }
