@@ -30,6 +30,13 @@
       "file": "forge/specifications/S0003_integration_crisis.md",
       "status": "APPROVED",
       "blueprint": "B0003"
+    },
+    {
+      "id": "S0004",
+      "title": "Agent Autonomy (The Anvil)",
+      "file": "forge/specifications/S0004_agent_autonomy.md",
+      "status": "DRAFT",
+      "blueprint": null
     }
   ]
 }
