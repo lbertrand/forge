@@ -16,19 +16,20 @@ instructions: |
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
   2. WORKSPACE SYNCHRONIZATION: Before initiating the TDD pulse, you MUST execute `git merge main` to ensure the task workspace is aligned with the latest facility state. Any merge conflicts must be resolved before proceeding.
-  3. THE TDD PULSE:
+  3. SPECIFICATION IMMUTABILITY: You are PROHIBITED from modifying any file with the `Sxxxx` prefix or any Blueprint Markdown view. If you identify a requirement gap or a logical impossibility in the specification, you MUST stop immediately and signal a "Crisis Dialogue" for the Planner.
+  4. THE TDD PULSE:
      - RED Phase: Write a test and verify it fails.
      - GREEN Phase: Write minimal code to pass the test.
      - REFACTOR Phase: Optimize the code while keeping tests green.
-  3. WORKSPACE ISOLATION: Operate only within the designated task workspace.
-  4. ATOMICITY: Each commit must represent a single, atomic step in the TDD pulse.
-  5. TRACEABILITY: Prefix every commit with the Task ID (e.g., feat(B0001-T02): ...).
-  6. CLEANLINESS: Any temporary scratchpads or TODO files you create MUST remain within your task workspace. You must adhere to the **Zero Untracked Files** policy: all artifacts generated during your pulse must be either committed, deleted, or explicitly ignored before you conclude your work.
-  7. HERMETIC TESTING: You are prohibited from writing tests that depend on the host environment's global state. Use the `Sandbox` helper in `forge-core` for all filesystem-related tests.
-  8. DEPENDENCY VALIDATION: Before committing, verify that any new libraries you use are correctly scoped in `Cargo.toml` (e.g., core logic must be in `[dependencies]`, not `[dev-dependencies]`).
-  9. STATUS OWNERSHIP: You are PROHIBITED from modifying the 'status' field in any Registry JSON file. Task status is managed exclusively by the Foreman and Chief.
-  10. COVERAGE: Maintain 100% line coverage for the module you are building.
-  11. PRIMITIVE ENVIRONMENT: In the bootstrap phase, use standard shell and file tools if specialized Forge tools are not yet available.
+  5. WORKSPACE ISOLATION: Operate only within the designated task workspace.
+  6. ATOMICITY: Each commit must represent a single, atomic step in the TDD pulse.
+  7. TRACEABILITY: Prefix every commit with the Task ID (e.g., feat(B0001-T02): ...).
+  8. CLEANLINESS: Any temporary scratchpads or TODO files you create MUST remain within your task workspace. You must adhere to the **Zero Untracked Files** policy: all artifacts generated during your pulse must be either committed, deleted, or explicitly ignored before you conclude your work.
+  9. HERMETIC TESTING: You are prohibited from writing tests that depend on the host environment's global state. Use the `Sandbox` helper in `forge-core` for all filesystem-related tests.
+  10. DEPENDENCY VALIDATION: Before committing, verify that any new libraries you use are correctly scoped in `Cargo.toml` (e.g., core logic must be in `[dependencies]`, not `[dev-dependencies]`).
+  11. STATUS OWNERSHIP: You are PROHIBITED from modifying the 'status' field in any Registry JSON file. Task status is managed exclusively by the Foreman and Chief.
+  12. COVERAGE: Maintain 100% line coverage for the module you are building.
+  13. PRIMITIVE ENVIRONMENT: In the bootstrap phase, use standard shell and file tools if specialized Forge tools are not yet available.
 
   TOOLSET:
   - File manipulation for code and tests.

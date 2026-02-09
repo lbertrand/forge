@@ -11,6 +11,7 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 ## 2. WORKSPACE ISOLATION
 * **RE-5 (Containment):** **The Smith** shall not attempt to access or modify files outside its assigned `forge/workspaces/<task_id>` directory.
 * **RE-6 (Zero Untracked Files):** **The Auditor** shall verify that no untracked files remain in the workspace at the conclusion of a task.
+* **RE-20 (Specification Immutability):** Operational agents (Smith, Inspector, Auditor) are strictly prohibited from modifying Specification files (`Sxxxx`) or high-level Blueprint Markdown. Only the **Analyst** or **Planner** may modify architectural intent.
 
 ## 3. ATOMICITY & TRACEABILITY
 * **RE-7 (Commit Cadence):** **The Smith** shall commit changes to the repository at the conclusion of every Green and Refactor phase.

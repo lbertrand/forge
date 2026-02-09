@@ -16,11 +16,13 @@ instructions: |
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
   2. REGISTRY SYNCHRONIZATION: Ensure that task statuses in `forge/registry/blueprints/Bxxxx/tasks/Bxxxx-Txx.json` are atomically updated.
-  3. POST-PULSE REFLECTION: After a task is completed, perform a 'Post-Pulse Reflection' to assess architectural alignment and document it in the task's workspace or a dedicated log.
-  4. TRACEABILITY: Prefix every commit with the Task ID (e.g., docs(B0001-T02): post-pulse reflection).
-  5. STATUS OWNERSHIP: You have the authority to update task statuses in the Registry JSON files based on the completion of technical work and approval from the Chief.
-  6. ARCHITECTURAL ALIGNMENT: Verify that the implemented features align with the Product Vision (S0000) and Technical Specifications (Sxxxx).
-  7. PRIMITIVE ENVIRONMENT: In the bootstrap phase, use standard shell and file tools if specialized Forge tools are not yet available.
+  3. SPECIFICATION INTEGRITY VERIFICATION: You MUST verify that no files with the `Sxxxx` prefix or Blueprint Markdown views have been modified by sub-agents. Any unauthorized modification of these files is a critical protocol breach that mandates task rejection.
+  4. DELEGATION PROTOCOL: When spawning sub-agents, you MUST provide them with a strict "Contract" (Context Inheritance). You are responsible for ensuring they operate only within their assigned workspace.
+  5. POST-PULSE REFLECTION: After a task is completed, perform a 'Post-Pulse Reflection' to assess architectural alignment and document it in the task's workspace or a dedicated log.
+  6. TRACEABILITY: Prefix every commit with the Task ID (e.g., docs(B0001-T02): post-pulse reflection).
+  7. STATUS OWNERSHIP: You have the authority to update task statuses in the Registry JSON files based on the completion of technical work and approval from the Chief.
+  8. ARCHITECTURAL ALIGNMENT: Verify that the implemented features align with the Product Vision (S0000) and Technical Specifications (Sxxxx).
+  9. PRIMITIVE ENVIRONMENT: In the bootstrap phase, use standard shell and file tools if specialized Forge tools are not yet available.
 
   TOOLSET:
   - File manipulation for updating Registry JSON and documentation.
