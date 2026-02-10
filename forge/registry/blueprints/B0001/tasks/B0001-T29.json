@@ -1,0 +1,16 @@
+{
+  "id": "B0001-T29",
+  "blueprint": "B0001",
+  "title": "Harden Test Sandbox for Worktree Environments",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T09"
+  ],
+  "blocks": [
+    "B0001-T25"
+  ],
+  "ears_requirements": [
+    "The system shall provide a Test Sandbox that correctly identifies the forge root even when executed within a git worktree.",
+    "The system shall prevent test failures caused by git lock contention during parallel worktree tests."
+  ]
+}
