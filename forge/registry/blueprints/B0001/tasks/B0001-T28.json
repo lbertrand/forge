@@ -2,7 +2,7 @@
   "id": "B0001-T28",
   "blueprint": "B0001",
   "title": "Standardize Task Statuses across Registry and Code",
-  "status": "PENDING",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T24"
   ],
