@@ -402,6 +402,65 @@ mod tests {
     }
 
     #[test]
+    fn test_sync_blueprint_manifest_missing() -> Result<()> {
+        let sandbox = Sandbox::new();
+        let project_root = sandbox.path();
+
+        let manifest_path = project_root.join("forge/registry/manifest.json");
+        std::fs::create_dir_all(manifest_path.parent().unwrap())?;
+        let manifest = Manifest {
+            project: "Forge".to_string(), version: "0.1.0".to_string(),
+            specifications: vec![SpecificationEntry {
+                id: "S0001".to_string(), title: "Title".to_string(), file: "S0001.md".to_string(), blueprint: Some("B0001".to_string()), ..Default::default()
+            }],
+            ..Default::default()
+        };
+        write_manifest(&manifest_path, &manifest)?;
+        std::fs::write(project_root.join("S0001.md"), "# S0001")?;
+
+        // Blueprint manifest.json is missing, but blueprint.md exists
+        let blueprint_md_path = project_root.join("forge/registry/blueprints/B0001/blueprint.md");
+        std::fs::create_dir_all(blueprint_md_path.parent().unwrap())?;
+        std::fs::write(&blueprint_md_path, "# B0001")?;
+
+        let sync_tool = SyncTool::new(project_root);
+        sync_tool.sync()?;
+        
+        let content = std::fs::read_to_string(&blueprint_md_path)?;
+        assert!(content.contains("Status: DRAFT"));
+        Ok(())
+    }
+
+    #[test]
+    fn test_sync_blueprint_no_header() -> Result<()> {
+        let sandbox = Sandbox::new();
+        let project_root = sandbox.path();
+
+        let manifest_path = project_root.join("forge/registry/manifest.json");
+        std::fs::create_dir_all(manifest_path.parent().unwrap())?;
+        let manifest = Manifest {
+            project: "Forge".to_string(), version: "0.1.0".to_string(),
+            specifications: vec![SpecificationEntry {
+                id: "S0001".to_string(), title: "Title".to_string(), file: "S0001.md".to_string(), blueprint: Some("B0001".to_string()), ..Default::default()
+            }],
+            ..Default::default()
+        };
+        write_manifest(&manifest_path, &manifest)?;
+        std::fs::write(project_root.join("S0001.md"), "# S0001")?;
+
+        let blueprint_path = project_root.join("forge/registry/blueprints/B0001/blueprint.md");
+        std::fs::create_dir_all(blueprint_path.parent().unwrap())?;
+        std::fs::write(&blueprint_path, "Just some text, no header")?;
+
+        let sync_tool = SyncTool::new(project_root);
+        sync_tool.sync()?;
+
+        let content = std::fs::read_to_string(&blueprint_path)?;
+        assert!(content.starts_with("Status: DRAFT\n\nJust some text"));
+        Ok(())
+    }
+
+    #[test]
     fn test_sync_existing_status() -> Result<()> {
         let sandbox = Sandbox::new();
         let project_root = sandbox.path();

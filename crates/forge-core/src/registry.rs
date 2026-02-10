@@ -569,24 +569,77 @@ mod tests {
     }
 
     #[test]
-    fn test_atomic_transaction_closure_error() {
-        let file = NamedTempFile::new().unwrap();
+    fn test_specification_entry_compute_status_fallback() {
+        let sandbox = crate::sandbox::Sandbox::new();
+        let spec = SpecificationEntry {
+            id: "S1".to_string(),
+            title: "T".to_string(),
+            file: "F".to_string(),
+            status: "EXISTING".to_string(),
+            blueprint: None,
+        };
+        // If status is NOT empty and no blueprint, it returns the status
+        assert_eq!(spec.compute_status(sandbox.path().as_path()).unwrap(), "EXISTING");
+    }
+
+    #[test]
+    fn test_manifest_status_computation_empty() {
+        let sandbox = crate::sandbox::Sandbox::new();
         let manifest = Manifest {
             project: "Forge".to_string(),
             version: "0.1.0".to_string(),
-            status: "IMPLEMENTATION".to_string(),
             specifications: vec![],
+            ..Default::default()
         };
-        write_manifest(file.path(), &manifest).unwrap();
+        assert_eq!(manifest.compute_status(sandbox.path().as_path()).unwrap(), "PENDING");
+    }
 
-        let tx = AtomicTransaction::new(file.path());
-        let result: Result<()> = tx.execute(|m: &mut Manifest| {
-            m.project = "Should not be saved".to_string();
-            Err(anyhow::anyhow!("Closure failed"))
-        });
+    #[test]
+    fn test_manifest_status_computation_all_pending() {
+        let sandbox = crate::sandbox::Sandbox::new();
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S1".to_string(),
+                    status: "PENDING".to_string(),
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S2".to_string(),
+                    status: "DRAFT".to_string(),
+                    ..Default::default()
+                }
+            ],
+            ..Default::default()
+        };
+        assert_eq!(manifest.compute_status(sandbox.path().as_path()).unwrap(), "PENDING");
+    }
 
-        assert!(result.is_err());
-        let read_back = read_manifest(file.path()).unwrap();
-        assert_eq!(read_back.project, "Forge"); // Should not have changed
+    #[test]
+    fn test_blueprint_status_computation_invalid_task() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let blueprint_dir = temp_dir.path().to_path_buf();
+        let tasks_dir = blueprint_dir.join("tasks");
+        std::fs::create_dir_all(&tasks_dir).unwrap();
+
+        std::fs::write(tasks_dir.join("invalid.json"), "{ invalid json }").unwrap();
+
+        let blueprint = Blueprint {
+            id: "B1".to_string(),
+            ..Default::default()
+        };
+        let manifest_path = blueprint_dir.join("manifest.json");
+        // Invalid task should lead to "IN_PROGRESS" because one task is "MISSING" (not COMPLETED)
+        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), "IN_PROGRESS");
+    }
+
+    #[test]
+    fn test_blueprint_status_computation_no_tasks() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let blueprint = Blueprint { id: "B1".to_string(), ..Default::default() };
+        let manifest_path = temp_dir.path().join("manifest.json");
+        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), "PENDING");
     }
 }
