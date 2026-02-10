@@ -4,18 +4,101 @@ use anyhow::Result;
 use std::io::{Read};
 use crate::transaction::{AtomicTransaction, get_thread_lock};
 
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum TaskStatus {
+    #[default]
+    Pending,
+    Ready,
+    InProgress,
+    Review,
+    Completed,
+    Stuck,
+    #[serde(rename = "DEAD-LETTER")]
+    DeadLetter,
+}
+
+impl std::fmt::Display for TaskStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            TaskStatus::Pending => "PENDING",
+            TaskStatus::Ready => "READY",
+            TaskStatus::InProgress => "IN_PROGRESS",
+            TaskStatus::Review => "REVIEW",
+            TaskStatus::Completed => "COMPLETED",
+            TaskStatus::Stuck => "STUCK",
+            TaskStatus::DeadLetter => "DEAD-LETTER",
+        };
+        write!(f, "{}", s)
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum BlueprintStatus {
+    #[default]
+    Draft,
+    Proposed,
+    Approved,
+    Implementation,
+    Verified,
+    Deprecated,
+}
+
+impl std::fmt::Display for BlueprintStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            BlueprintStatus::Draft => "DRAFT",
+            BlueprintStatus::Proposed => "PROPOSED",
+            BlueprintStatus::Approved => "APPROVED",
+            BlueprintStatus::Implementation => "IMPLEMENTATION",
+            BlueprintStatus::Verified => "VERIFIED",
+            BlueprintStatus::Deprecated => "DEPRECATED",
+        };
+        write!(f, "{}", s)
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ProjectPhase {
+    #[default]
+    Bootstrapping,
+    Vision,
+    Planning,
+    Implementation,
+    Review,
+    Stabilization,
+    Idle,
+}
+
+impl std::fmt::Display for ProjectPhase {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            ProjectPhase::Bootstrapping => "BOOTSTRAPPING",
+            ProjectPhase::Vision => "VISION",
+            ProjectPhase::Planning => "PLANNING",
+            ProjectPhase::Implementation => "IMPLEMENTATION",
+            ProjectPhase::Review => "REVIEW",
+            ProjectPhase::Stabilization => "STABILIZATION",
+            ProjectPhase::Idle => "IDLE",
+        };
+        write!(f, "{}", s)
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct SpecificationEntry {
     pub id: String,
     pub title: String,
     pub file: String,
     #[serde(default, skip_serializing)]
-    pub status: String,
+    pub status: BlueprintStatus,
     pub blueprint: Option<String>,
 }
 
 impl SpecificationEntry {
-    pub fn compute_status(&self, project_root: &Path) -> Result<String> {
+    pub fn compute_status(&self, project_root: &Path) -> Result<BlueprintStatus> {
         if let Some(blueprint_id) = &self.blueprint {
             let blueprint_path = project_root
                 .join("forge/registry/blueprints")
@@ -27,11 +110,7 @@ impl SpecificationEntry {
             }
         }
         // Fallback to "DRAFT" if no blueprint, or keep existing if it was loaded (though it should be skipped)
-        if self.status.is_empty() {
-            Ok("DRAFT".to_string())
-        } else {
-            Ok(self.status.clone())
-        }
+        Ok(self.status)
     }
 }
 
@@ -40,30 +119,30 @@ pub struct Manifest {
     pub project: String,
     pub version: String,
     #[serde(default, skip_serializing)]
-    pub status: String,
+    pub status: ProjectPhase,
     pub specifications: Vec<SpecificationEntry>,
 }
 
 impl Manifest {
-    pub fn compute_status(&self, project_root: &Path) -> Result<String> {
+    pub fn compute_status(&self, project_root: &Path) -> Result<ProjectPhase> {
         let mut statuses = Vec::new();
         for spec in &self.specifications {
             statuses.push(spec.compute_status(project_root)?);
         }
 
         if statuses.is_empty() {
-            return Ok("PENDING".to_string());
+            return Ok(ProjectPhase::Planning);
         }
 
-        let all_completed = statuses.iter().all(|s| s == "COMPLETED");
-        let all_pending = statuses.iter().all(|s| s == "PENDING" || s == "DRAFT");
+        let all_completed = statuses.iter().all(|s| *s == BlueprintStatus::Verified || *s == BlueprintStatus::Implementation); // This logic might need refinement based on new statuses
+        let all_pending = statuses.iter().all(|s| *s == BlueprintStatus::Draft || *s == BlueprintStatus::Proposed);
 
         if all_completed {
-            Ok("COMPLETED".to_string())
+            Ok(ProjectPhase::Review)
         } else if all_pending {
-            Ok("PENDING".to_string())
+            Ok(ProjectPhase::Planning)
         } else {
-            Ok("IMPLEMENTATION".to_string())
+            Ok(ProjectPhase::Implementation)
         }
     }
 }
@@ -74,7 +153,7 @@ pub struct Blueprint {
     pub title: String,
     pub specification: String,
     #[serde(default, skip_serializing)]
-    pub status: String,
+    pub status: BlueprintStatus,
     #[serde(default, skip_serializing)]
     pub tasks: Vec<String>,
 }
@@ -84,14 +163,14 @@ pub struct Task {
     pub id: String,
     pub blueprint: String,
     pub title: String,
-    pub status: String,
+    pub status: TaskStatus,
     pub depends_on: Vec<String>,
     pub blocks: Vec<String>,
     pub ears_requirements: Vec<String>,
 }
 
 impl Blueprint {
-    pub fn compute_status(&self, path: &Path) -> Result<String> {
+    pub fn compute_status(&self, path: &Path) -> Result<BlueprintStatus> {
         let mut tasks = Vec::new();
         if let Some(parent) = path.parent() {
             let tasks_dir = parent.join("tasks");
@@ -108,7 +187,7 @@ impl Blueprint {
                             // If task cannot be read, we treat it as an incomplete task
                             // by pushing a dummy task that is not COMPLETED
                             tasks.push(Task {
-                                status: "MISSING".to_string(),
+                                status: TaskStatus::Stuck,
                                 ..Default::default()
                             });
                         }
@@ -118,18 +197,18 @@ impl Blueprint {
         }
 
         if tasks.is_empty() {
-            return Ok("PENDING".to_string());
+            return Ok(BlueprintStatus::Draft);
         }
 
-        let all_completed = tasks.iter().all(|t| t.status == "COMPLETED");
-        let all_pending = tasks.iter().all(|t| t.status == "PENDING");
+        let all_completed = tasks.iter().all(|t| t.status == TaskStatus::Completed);
+        let all_pending = tasks.iter().all(|t| t.status == TaskStatus::Pending);
 
         if all_completed {
-            Ok("COMPLETED".to_string())
+            Ok(BlueprintStatus::Verified)
         } else if all_pending {
-            Ok("PENDING".to_string())
+            Ok(BlueprintStatus::Approved)
         } else {
-            Ok("IN_PROGRESS".to_string())
+            Ok(BlueprintStatus::Implementation)
         }
     }
 }
@@ -220,7 +299,7 @@ mod tests {
             id: "B0001".to_string(),
             title: "Test Blueprint".to_string(),
             specification: "S0001".to_string(),
-            status: "APPROVED".to_string(),
+            status: BlueprintStatus::Approved,
             tasks: vec!["B0001-T01".to_string()],
         };
 
@@ -272,23 +351,23 @@ mod tests {
         };
 
         // All tasks PENDING -> PENDING
-        let t1 = Task { id: "T1".to_string(), status: "PENDING".to_string(), ..Default::default() };
-        let t2 = Task { id: "T2".to_string(), status: "PENDING".to_string(), ..Default::default() };
+        let t1 = Task { id: "T1".to_string(), status: TaskStatus::Pending, ..Default::default() };
+        let t2 = Task { id: "T2".to_string(), status: TaskStatus::Pending, ..Default::default() };
         std::fs::write(tasks_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
         std::fs::write(tasks_dir.join("T2.json"), serde_json::to_string(&t2).unwrap()).unwrap();
         
         let manifest_path = blueprint_dir.join("manifest.json");
-        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), "PENDING");
+        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), BlueprintStatus::Approved);
 
         // Some COMPLETED -> IN_PROGRESS
-        let t1_done = Task { id: "T1".to_string(), status: "COMPLETED".to_string(), ..Default::default() };
+        let t1_done = Task { id: "T1".to_string(), status: TaskStatus::Completed, ..Default::default() };
         std::fs::write(tasks_dir.join("T1.json"), serde_json::to_string(&t1_done).unwrap()).unwrap();
-        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), "IN_PROGRESS");
+        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), BlueprintStatus::Implementation);
 
         // All COMPLETED -> COMPLETED
-        let t2_done = Task { id: "T2".to_string(), status: "COMPLETED".to_string(), ..Default::default() };
+        let t2_done = Task { id: "T2".to_string(), status: TaskStatus::Completed, ..Default::default() };
         std::fs::write(tasks_dir.join("T2.json"), serde_json::to_string(&t2_done).unwrap()).unwrap();
-        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), "COMPLETED");
+        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), BlueprintStatus::Verified);
     }
 
     #[test]
@@ -309,7 +388,7 @@ mod tests {
         });
         std::fs::write(&blueprint_manifest_path, blueprint_json.to_string()).unwrap();
 
-        let t1 = Task { id: "T1".to_string(), status: "COMPLETED".to_string(), ..Default::default() };
+        let t1 = Task { id: "T1".to_string(), status: TaskStatus::Completed, ..Default::default() };
         std::fs::write(tasks_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
 
         let manifest = Manifest {
@@ -327,7 +406,7 @@ mod tests {
             ..Default::default()
         };
 
-        assert_eq!(manifest.compute_status(project_root.as_path()).unwrap(), "COMPLETED");
+        assert_eq!(manifest.compute_status(project_root.as_path()).unwrap(), ProjectPhase::Review);
 
         // Add a pending spec
         let mut manifest2 = manifest.clone();
@@ -339,7 +418,7 @@ mod tests {
             ..Default::default()
         });
 
-        assert_eq!(manifest2.compute_status(project_root.as_path()).unwrap(), "IMPLEMENTATION");
+        assert_eq!(manifest2.compute_status(project_root.as_path()).unwrap(), ProjectPhase::Implementation);
     }
 
     #[test]
@@ -382,7 +461,7 @@ mod tests {
         let task = read_task(file.path()).unwrap();
         assert_eq!(task.id, "B0001-T01");
         assert_eq!(task.blueprint, "B0001");
-        assert_eq!(task.status, "PENDING");
+        assert_eq!(task.status, TaskStatus::Pending);
         assert_eq!(task.blocks, vec!["B0001-T02"]);
     }
 
@@ -435,7 +514,7 @@ mod tests {
             id: "B0001-T01".to_string(),
             blueprint: "B0001".to_string(),
             title: "Test Task".to_string(),
-            status: "PENDING".to_string(),
+            status: TaskStatus::Pending,
             depends_on: vec![],
             blocks: vec!["B0001-T02".to_string()],
             ears_requirements: vec!["The system shall work.".to_string()],
@@ -495,7 +574,7 @@ mod tests {
         let manifest = Manifest {
             project: "Forge".to_string(),
             version: "0.1.0".to_string(),
-            status: "IMPLEMENTATION".to_string(),
+            status: ProjectPhase::Implementation,
             specifications: vec![],
         };
         let result = write_manifest(path, &manifest);
@@ -508,7 +587,7 @@ mod tests {
         let manifest = Manifest {
             project: "Forge".to_string(),
             version: "0.1.0".to_string(),
-            status: "IMPLEMENTATION".to_string(),
+            status: ProjectPhase::Implementation,
             specifications: vec![],
         };
         write_manifest(file.path(), &manifest).unwrap();
@@ -524,6 +603,29 @@ mod tests {
     }
 
     #[test]
+    fn test_status_display() {
+        assert_eq!(TaskStatus::Pending.to_string(), "PENDING");
+        assert_eq!(TaskStatus::DeadLetter.to_string(), "DEAD-LETTER");
+        assert_eq!(BlueprintStatus::Draft.to_string(), "DRAFT");
+        assert_eq!(ProjectPhase::Bootstrapping.to_string(), "BOOTSTRAPPING");
+    }
+
+    #[test]
+    fn test_task_status_validation() {
+        let task_json = r#"{
+            "id": "T1",
+            "blueprint": "B1",
+            "title": "Task",
+            "status": "INVALID",
+            "depends_on": [],
+            "blocks": [],
+            "ears_requirements": []
+        }"#;
+        let result: serde_json::Result<Task> = serde_json::from_str(task_json);
+        assert!(result.is_err(), "Invalid status should be rejected");
+    }
+
+    #[test]
     fn test_atomic_transaction_concurrent() {
         use std::sync::{Arc, Barrier};
         use std::thread;
@@ -532,7 +634,7 @@ mod tests {
         let manifest = Manifest {
             project: "Forge".to_string(),
             version: "0.1.0".to_string(),
-            status: "IMPLEMENTATION".to_string(),
+            status: ProjectPhase::Implementation,
             specifications: vec![],
         };
         write_manifest(file.path(), &manifest).unwrap();
@@ -575,11 +677,11 @@ mod tests {
             id: "S1".to_string(),
             title: "T".to_string(),
             file: "F".to_string(),
-            status: "EXISTING".to_string(),
+            status: BlueprintStatus::Proposed,
             blueprint: None,
         };
         // If status is NOT empty and no blueprint, it returns the status
-        assert_eq!(spec.compute_status(sandbox.path().as_path()).unwrap(), "EXISTING");
+        assert_eq!(spec.compute_status(sandbox.path().as_path()).unwrap(), BlueprintStatus::Proposed);
     }
 
     #[test]
@@ -591,7 +693,7 @@ mod tests {
             specifications: vec![],
             ..Default::default()
         };
-        assert_eq!(manifest.compute_status(sandbox.path().as_path()).unwrap(), "PENDING");
+        assert_eq!(manifest.compute_status(sandbox.path().as_path()).unwrap(), ProjectPhase::Planning);
     }
 
     #[test]
@@ -603,18 +705,18 @@ mod tests {
             specifications: vec![
                 SpecificationEntry {
                     id: "S1".to_string(),
-                    status: "PENDING".to_string(),
+                    status: BlueprintStatus::Draft,
                     ..Default::default()
                 },
                 SpecificationEntry {
                     id: "S2".to_string(),
-                    status: "DRAFT".to_string(),
+                    status: BlueprintStatus::Draft,
                     ..Default::default()
                 }
             ],
             ..Default::default()
         };
-        assert_eq!(manifest.compute_status(sandbox.path().as_path()).unwrap(), "PENDING");
+        assert_eq!(manifest.compute_status(sandbox.path().as_path()).unwrap(), ProjectPhase::Planning);
     }
 
     #[test]
@@ -631,8 +733,8 @@ mod tests {
             ..Default::default()
         };
         let manifest_path = blueprint_dir.join("manifest.json");
-        // Invalid task should lead to "IN_PROGRESS" because one task is "MISSING" (not COMPLETED)
-        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), "IN_PROGRESS");
+        // Invalid task should lead to "Implementation" because one task is "Stuck" (not Completed)
+        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), BlueprintStatus::Implementation);
     }
 
     #[test]
@@ -640,6 +742,6 @@ mod tests {
         let temp_dir = tempfile::tempdir().unwrap();
         let blueprint = Blueprint { id: "B1".to_string(), ..Default::default() };
         let manifest_path = temp_dir.path().join("manifest.json");
-        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), "PENDING");
+        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), BlueprintStatus::Draft);
     }
 }

@@ -19,9 +19,9 @@ impl SyncTool {
 
         for spec in &manifest.specifications {
             let status = spec.compute_status(&self.project_root)?;
-            self.sync_specification(spec.file.as_str(), &status)?;
+            self.sync_specification(spec.file.as_str(), &status.to_string())?;
             if let Some(blueprint_id) = &spec.blueprint {
-                self.sync_blueprint(blueprint_id, &status)?;
+                self.sync_blueprint(blueprint_id, &status.to_string())?;
                 
                 // Write back blueprint manifest to eliminate redundant fields
                 let blueprint_path = self.project_root
@@ -228,7 +228,7 @@ mod tests {
             id: "B0001-T01".to_string(),
             blueprint: "B0001".to_string(),
             title: "Bootstrap Workspace".to_string(),
-            status: "COMPLETED".to_string(),
+            status: crate::registry::TaskStatus::Completed,
             depends_on: vec![],
             blocks: vec![],
             ears_requirements: vec![],
@@ -241,7 +241,7 @@ mod tests {
 
         // 5. Verify Spec Status
         let spec_content = std::fs::read_to_string(&spec_path)?;
-        assert!(spec_content.contains("Status: COMPLETED"), "Spec should contain status");
+        assert!(spec_content.contains("Status: VERIFIED"), "Spec should contain status");
 
         // 6. Verify Blueprint Task List
         let blueprint_content = std::fs::read_to_string(&blueprint_path)?;
@@ -356,7 +356,7 @@ mod tests {
         let task_dir = project_root.join("forge/registry/blueprints/B0001/tasks");
         std::fs::create_dir_all(&task_dir)?;
         let task = Task {
-            id: "B0001-T01".to_string(), blueprint: "B0001".to_string(), title: "T1".to_string(), status: "COMPLETED".to_string(),
+            id: "B0001-T01".to_string(), blueprint: "B0001".to_string(), title: "T1".to_string(), status: crate::registry::TaskStatus::Completed,
             depends_on: vec![], blocks: vec![], ears_requirements: vec![],
         };
         write_task(&task_dir.join("B0001-T01.json"), &task)?;
