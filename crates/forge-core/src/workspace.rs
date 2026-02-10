@@ -14,43 +14,94 @@ impl WorkspaceManager {
     }
 
     pub fn add_worktree<P: AsRef<Path>>(&self, branch: &str, path: P) -> Result<()> {
-        let output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .arg("worktree")
-            .arg("add")
-            .arg("-b")
-            .arg(branch)
-            .arg(path.as_ref())
-            .output()?;
+        self.with_git_lock(|| {
+            let output = Command::new("git")
+                .arg("-C")
+                .arg(&self.repo_path)
+                .arg("worktree")
+                .arg("add")
+                .arg("-b")
+                .arg(branch)
+                .arg(path.as_ref())
+                .output()?;
 
-        if !output.status.success() {
-            return Err(anyhow!(
-                "Failed to add worktree: {}",
-                String::from_utf8_lossy(&output.stderr)
-            ));
-        }
+            if !output.status.success() {
+                return Err(anyhow!(
+                    "Failed to add worktree: {}",
+                    String::from_utf8_lossy(&output.stderr)
+                ));
+            }
 
-        Ok(())
+            Ok(())
+        })
     }
 
     pub fn remove_worktree<P: AsRef<Path>>(&self, path: P) -> Result<()> {
-        let output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .arg("worktree")
-            .arg("remove")
-            .arg(path.as_ref())
-            .output()?;
+        self.with_git_lock(|| {
+            let output = Command::new("git")
+                .arg("-C")
+                .arg(&self.repo_path)
+                .arg("worktree")
+                .arg("remove")
+                .arg(path.as_ref())
+                .output()?;
 
-        if !output.status.success() {
-            return Err(anyhow!(
-                "Failed to remove worktree: {}",
-                String::from_utf8_lossy(&output.stderr)
-            ));
+            if !output.status.success() {
+                return Err(anyhow!(
+                    "Failed to remove worktree: {}",
+                    String::from_utf8_lossy(&output.stderr)
+                ));
+            }
+
+            Ok(())
+        })
+    }
+
+    fn with_git_lock<T, F>(&self, f: F) -> Result<T>
+    where
+        F: FnOnce() -> Result<T>,
+    {
+        use fs2::FileExt;
+        use std::fs::OpenOptions;
+
+        // Try to find the common git directory to place the lock
+        let mut git_dir = self.repo_path.join(".git");
+        
+        if git_dir.is_file() {
+            // It's a worktree, find the common dir
+            if let Ok(output) = Command::new("git")
+                .arg("-C")
+                .arg(&self.repo_path)
+                .arg("rev-parse")
+                .arg("--git-common-dir")
+                .output()
+            {
+                if output.status.success() {
+                    let dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
+                    let common_dir = PathBuf::from(dir);
+                    if common_dir.exists() {
+                        git_dir = common_dir;
+                    }
+                }
+            }
         }
 
-        Ok(())
+        if !git_dir.exists() {
+            // Not a git repo or couldn't find git dir, just execute without lock
+            return f();
+        }
+
+        let lock_file_path = git_dir.join("forge_git.lock");
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .open(&lock_file_path)?;
+
+        file.lock_exclusive()?;
+        let result = f();
+        let _ = file.unlock();
+        result
     }
 
     pub fn is_sanitary(&self) -> Result<bool> {
@@ -98,36 +149,12 @@ impl WorkspaceManager {
     }
 
     pub fn find_forge_root() -> PathBuf {
-        let mut git_root = None;
+        let start_path = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
-        // Try to find the root via git first
-        if let Ok(output) = Command::new("git")
-            .arg("rev-parse")
-            .arg("--git-common-dir")
-            .output()
-            && output.status.success()
-        {
-            let git_dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            let git_path = PathBuf::from(git_dir);
-            if let Some(parent) = git_path.parent() {
-                let p = if parent.as_os_str().is_empty() {
-                    Path::new(".")
-                } else {
-                    parent
-                };
-                // If git-common-dir returns a relative path like ".git", we need to make it absolute
-                git_root = Some(std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf()));
-            }
-        }
-
-        if let Some(root) = git_root {
-            return root;
-        }
-
-        // Fallback: search upwards for "forge" directory
-        let mut curr = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        // 1. Search upwards for "forge/registry" directory
+        let mut curr = start_path.clone();
         loop {
-            if curr.join("forge").is_dir() && curr.join("forge/registry").is_dir() {
+            if curr.join("forge/registry").is_dir() {
                 return curr;
             }
             if let Some(parent) = curr.parent() {
@@ -137,7 +164,24 @@ impl WorkspaceManager {
             }
         }
 
-        std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+        // 2. Try to find the root via git
+        if let Ok(output) = Command::new("git")
+            .arg("-C")
+            .arg(&start_path)
+            .arg("rev-parse")
+            .arg("--show-toplevel")
+            .output()
+        {
+            if output.status.success() {
+                let root_str = String::from_utf8_lossy(&output.stdout).trim().to_string();
+                let root_path = PathBuf::from(root_str);
+                if root_path.exists() {
+                    return std::fs::canonicalize(root_path).unwrap_or_else(|_| PathBuf::from("."));
+                }
+            }
+        }
+
+        start_path
     }
 }
 
@@ -146,9 +190,13 @@ mod tests {
     use super::*;
     use tempfile::tempdir;
     use std::process::Command;
+    use std::sync::Mutex;
+
+    static TEST_MUTEX: Mutex<()> = Mutex::new(());
 
     #[test]
     fn test_add_worktree() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         let worktree_dir = tempdir().unwrap();
         // git worktree add requires the directory to NOT exist or be empty and it will create it.
@@ -190,6 +238,7 @@ mod tests {
 
     #[test]
     fn test_remove_worktree() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         let worktree_path = repo_dir.path().parent().unwrap().join("wt2");
         
@@ -247,6 +296,7 @@ mod tests {
 
     #[test]
     fn test_workspace_sanitization() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         // Initialize a dummy git repo
         Command::new("git").arg("init").arg(repo_dir.path()).output().unwrap();
@@ -275,6 +325,7 @@ mod tests {
 
     #[test]
     fn test_verify_review_readiness() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         // Initialize a dummy git repo
         Command::new("git").arg("init").arg(repo_dir.path()).output().unwrap();
@@ -314,6 +365,7 @@ mod tests {
 
     #[test]
     fn test_find_forge_root_fallback() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let forge_dir = temp.path().join("forge");
         let registry_dir = forge_dir.join("registry");
@@ -337,6 +389,7 @@ mod tests {
 
     #[test]
     fn test_find_forge_root_final_fallback() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let sub_dir = temp.path().join("no_forge_here");
         std::fs::create_dir_all(&sub_dir).unwrap();
@@ -356,6 +409,7 @@ mod tests {
 
     #[test]
     fn test_find_forge_root_git_success() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path();
         
@@ -379,7 +433,113 @@ mod tests {
     }
 
     #[test]
+    fn test_add_worktree_concurrency() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        use std::sync::{Arc, Barrier};
+        use std::thread;
+
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        std::fs::create_dir_all(&repo_dir).unwrap();
+
+        Command::new("git").arg("init").current_dir(&repo_dir).output().unwrap();
+        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.email", "you@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.name", "Your Name"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&repo_dir).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
+
+        let manager = Arc::new(WorkspaceManager::new(&repo_dir));
+        let num_threads = 10;
+        let barrier = Arc::new(Barrier::new(num_threads));
+        let mut handles = vec![];
+
+        for i in 0..num_threads {
+            let m = manager.clone();
+            let b = barrier.clone();
+            let wt_path = temp.path().join(format!("wt-{}", i));
+            let branch = format!("branch-{}", i);
+            handles.push(thread::spawn(move || {
+                b.wait();
+                m.add_worktree(&branch, wt_path)
+            }));
+        }
+
+        let mut errors = 0;
+        for handle in handles {
+            if let Err(e) = handle.join().unwrap() {
+                println!("Concurrency error: {}", e);
+                errors += 1;
+            }
+        }
+
+        assert_eq!(errors, 0, "Concurrent worktree additions failed");
+    }
+
+    #[test]
+    fn test_add_worktree_from_worktree() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        let worktree1_dir = temp.path().join("wt1");
+        let worktree2_dir = temp.path().join("wt2");
+        std::fs::create_dir_all(&repo_dir).unwrap();
+
+        Command::new("git").arg("init").current_dir(&repo_dir).output().unwrap();
+        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.email", "you@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.name", "Your Name"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&repo_dir).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
+
+        // Create first worktree
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(&["worktree", "add", "-b", "branch1", worktree1_dir.to_str().unwrap()])
+            .output()
+            .unwrap();
+
+        // Now use WorkspaceManager FROM worktree1 to create worktree2
+        let manager = WorkspaceManager::new(&worktree1_dir);
+        manager.add_worktree("branch2", &worktree2_dir).unwrap();
+
+        assert!(worktree2_dir.exists());
+        assert!(worktree2_dir.join(".git").exists());
+    }
+
+    #[test]
+    fn test_find_forge_root_worktree() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        let worktree_dir = temp.path().join("worktree");
+        std::fs::create_dir_all(&repo_dir).unwrap();
+
+        Command::new("git").arg("init").current_dir(&repo_dir).output().unwrap();
+        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.email", "you@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.name", "Your Name"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&repo_dir).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
+
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(&["worktree", "add", "-b", "test-worktree", worktree_dir.to_str().unwrap()])
+            .output()
+            .unwrap();
+
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&worktree_dir).unwrap();
+        
+        let root = WorkspaceManager::find_forge_root();
+        
+        std::env::set_current_dir(original_dir).unwrap();
+
+        let root_canonical = std::fs::canonicalize(root).unwrap();
+        let worktree_canonical = std::fs::canonicalize(worktree_dir).unwrap();
+        
+        assert_eq!(root_canonical, worktree_canonical, "Should return worktree root, not repo root");
+    }
+
+    #[test]
     fn test_find_forge_root_git_no_parent() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path();
         

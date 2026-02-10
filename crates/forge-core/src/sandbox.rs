@@ -68,6 +68,10 @@ impl Sandbox {
     pub fn exists<P: AsRef<Path>>(&self, path: P) -> bool {
         self.join(path).map(|p| p.exists()).unwrap_or(false)
     }
+
+    pub fn forge_root() -> PathBuf {
+        crate::workspace::WorkspaceManager::find_forge_root()
+    }
 }
 
 #[cfg(test)]
@@ -136,12 +140,36 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn test_sandbox_curdir_component() -> Result<()> {
-        let sandbox = Sandbox::new();
-        let path = sandbox.join("a/./b")?;
-        assert!(path.to_string_lossy().ends_with("a/b"));
-        assert!(!path.to_string_lossy().contains("/./"));
-        Ok(())
+        #[test]
+
+        fn test_sandbox_curdir_component() -> Result<()> {
+
+            let sandbox = Sandbox::new();
+
+            let path = sandbox.join("a/./b")?;
+
+            assert!(path.to_string_lossy().ends_with("a/b"));
+
+            assert!(!path.to_string_lossy().contains("/./"));
+
+            Ok(())
+
+        }
+
+    
+
+        #[test]
+
+        fn test_sandbox_forge_root() {
+
+            let root = Sandbox::forge_root();
+
+            assert!(root.exists());
+
+            assert!(root.join("Cargo.toml").exists());
+
+        }
+
     }
-}
+
+    
