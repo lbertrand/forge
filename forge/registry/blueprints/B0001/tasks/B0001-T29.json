@@ -2,7 +2,7 @@
   "id": "B0001-T29",
   "blueprint": "B0001",
   "title": "Harden Test Sandbox for Worktree Environments",
-  "status": "PENDING",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T09"
   ],
