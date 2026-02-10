@@ -1,6 +1,6 @@
 # B0003: INTEGRATION & RECOVERY
 
-Status: PENDING
+Status: APPROVED
 
 ## 1. ARCHITECTURAL ROLE
 This blueprint defines the finalization and error-handling layers of Forge. It provides the logic for merging validated work into the main branch and the escalation paths for when the automated factory encounters a blocker.

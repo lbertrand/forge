@@ -1,6 +1,6 @@
 # B0002: FORGE OPERATIONAL AGENTS
 
-Status: PENDING
+Status: APPROVED
 
 ## 1. ARCHITECTURAL ROLE
 This blueprint defines the "Operational Swarm" of Forge. It establishes the specialized agent recipes and the delegation logic that allows the facility to manufacture software autonomously. It codifies the personas and their specific toolsets.
