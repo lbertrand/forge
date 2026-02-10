@@ -44,14 +44,17 @@ The Director (acting as Foreman) invokes **The Smith** to implement the infrastr
 - [x] **Smart Launcher**: Implement background Furnace with auto-ignition and stop (T03, T12).
 - [x] **Operational Safety**: Implement Test Sandbox and Workspace Sanitization (T09, T10).
 - [x] **Industrial Architecture**: Modular CLI refactor and Dynamic Task Discovery (T07, T11).
-- [ ] **Communication Layer**: Implement MCP Server (JSON-RPC/SSE) and Toolsets (T13-T17).
+- [x] **Communication Layer**: Implement MCP Server (JSON-RPC/SSE) and Toolsets (T13-T17).
+- [ ] **Industrial Hardening**: Implement Computed Status Engine and Registry Validation (T24, T28).
+- [ ] **Orchestration Loop**: Implement `vision`, `plan`, `work`, and `review` commands (T21).
 - **QA Gate**: In this phase, the **Director** acts as the manual Inspector and Auditor, verifying the TDD Pulse and approving merges.
 - **Protocol**: Every task follows the Red-Green-Refactor pulse.
 
 ## Phase 5: Escape Velocity
-Once the **MCP Toolserver** is complete and the **Foreman Recipe** is defined, we transition to:
+Once the **Orchestration Loop** is complete and the **Foreman Recipe** is defined, we transition to:
 - `forge work`: To build the Inspector, Auditor, and Chief recipes autonomously.
 - `forge merge`: To integrate features via the automated facility.
+- **Self-Correction**: The facility begins to monitor its own protocol adherence.
 
 ## 🛠️ Recipe Propagation (The Chain of Creation)
 To minimize manual intervention, recipes are created hierarchically:
