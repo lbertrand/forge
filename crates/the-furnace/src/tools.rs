@@ -451,7 +451,7 @@ mod tests {
         let manifest = json!({
             "project": "test",
             "version": "0.1.0",
-            "status": "active",
+            "status": "PLANNING",
             "specifications": []
         });
         let args = json!({
@@ -490,7 +490,7 @@ mod tests {
             "id": "T01",
             "blueprint": "B0001",
             "title": "Test Task",
-            "status": "TODO",
+            "status": "PENDING",
             "depends_on": [],
             "blocks": [],
             "ears_requirements": []
@@ -672,7 +672,7 @@ mod tests {
         let manifest = json!({
             "project": "test",
             "version": "0.1.0",
-            "status": "active",
+            "status": "PLANNING",
             "specifications": []
         });
         let result = call_tool("write_manifest", &json!({"path": manifest_path.to_str().unwrap(), "manifest": manifest}), &project_root);
@@ -702,7 +702,7 @@ mod tests {
         perms.set_readonly(true);
         std::fs::set_permissions(&task_path, perms).unwrap();
 
-        let result = call_tool("write_task", &json!({"path": task_path.to_str().unwrap(), "task": {"id": "T", "blueprint": "B", "title": "T", "status": "TODO", "depends_on": [], "blocks": [], "ears_requirements": []}}), &project_root);
+        let result = call_tool("write_task", &json!({"path": task_path.to_str().unwrap(), "task": {"id": "T", "blueprint": "B", "title": "T", "status": "PENDING", "depends_on": [], "blocks": [], "ears_requirements": []}}), &project_root);
         assert!(result["isError"].as_bool().unwrap());
         assert!(result["content"][0]["text"].as_str().unwrap().contains("Error writing task"));
     }
