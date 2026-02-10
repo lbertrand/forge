@@ -2,7 +2,7 @@
   "id": "B0001-T24",
   "blueprint": "B0001",
   "title": "Refactor SyncTool for Computed Registry State",
-  "status": "PENDING",
+  "status": "IN_PROGRESS",
   "depends_on": [
     "B0001-T04a",
     "B0001-T11"

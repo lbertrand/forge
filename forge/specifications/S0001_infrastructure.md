@@ -39,6 +39,7 @@ This specification defines the foundational infrastructure for the Forge softwar
 ### 2.3 Atomic Registry Management
 - **Ubiquitous:** The system shall maintain a hierarchical registry (Manifest -> Blueprints -> Tasks).
 - **Ubiquitous:** The Registry JSON files shall be treated as the absolute Primary Source of Truth for project state.
+- **Ubiquitous:** The registry logic shall enforce the standardized status vocabulary for Tasks, Blueprints, Specifications, and Project Phases as defined in the Product Vision (S0000).
 - **Ubiquitous:** The implementation status of higher-level entities (Blueprints, Specifications) shall be **computed dynamically** from the aggregate status of their constituent tasks.
 - **Ubiquitous:** Redundant status fields in structural manifests shall be eliminated to prevent synchronization drift.
 - **Ubiquitous:** All registry updates shall be performed via an **Atomic Transaction wrapper** that handles both process-level (file) locking and thread-level (memory) synchronization.

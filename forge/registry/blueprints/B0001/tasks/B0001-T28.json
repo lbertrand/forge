@@ -1,0 +1,18 @@
+{
+  "id": "B0001-T28",
+  "blueprint": "B0001",
+  "title": "Standardize Task Statuses across Registry and Code",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T24"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall support a standardized set of task statuses: PENDING, READY, IN_PROGRESS, REVIEW, COMPLETED, STUCK, DEAD-LETTER.",
+    "The system shall support a standardized set of Specification and Blueprint statuses: DRAFT, PROPOSED, APPROVED, IMPLEMENTATION, VERIFIED, DEPRECATED.",
+    "The system shall support a standardized set of Project phases: BOOTSTRAPPING, VISION, PLANNING, IMPLEMENTATION, REVIEW, STABILIZATION, IDLE.",
+    "The forge-core registry logic shall enforce these statuses as the only valid states for their respective entities.",
+    "The forge status command shall correctly report these standardized statuses.",
+    "All existing entities in the registry shall be migrated to use the standardized statuses."
+  ]
+}

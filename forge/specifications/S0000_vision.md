@@ -62,6 +62,35 @@ Status: APPROVED
 * **Ubiquitous:** The system shall implement **Context Inheritance**, where sub-agents receive a strict subset of the project context (the "Contract") required for their specific task.
 * **Event-driven:** When an agent invokes the `subagent` tool, the system shall inject the target Task ID and Workspace Path into the sub-agent's primary instruction.
 
+### 3.8 Facility Lifecycle & Status Vocabulary
+The system shall enforce a standardized vocabulary for state across all hierarchical levels.
+
+#### 3.8.1 Task Statuses (Txxx)
+*   **PENDING:** The task is defined, but its dependencies (upstream tasks) are not yet COMPLETED.
+*   **READY:** All dependencies are satisfied; the task is available for assignment to an agent.
+*   **IN_PROGRESS:** An agent is actively working on the task within an isolated workspace.
+*   **REVIEW:** Implementation is complete; the task is awaiting the Quality Gate (The Chief).
+*   **COMPLETED:** The task has passed the Quality Gate, been merged into the main branch, and is now immutable.
+*   **STUCK:** The task has failed the TDD pulse three times and requires Planner intervention.
+*   **DEAD-LETTER:** The task is determined to be logically impossible and requires a Blueprint revision.
+
+#### 3.8.2 Specification (Sxxxx) & Blueprint (Bxxxx) Statuses
+*   **DRAFT:** The entity is currently being authored or revised.
+*   **PROPOSED:** The entity is complete and awaiting Director approval.
+*   **APPROVED:** The architecture is frozen and ready for implementation.
+*   **IMPLEMENTATION:** Work is active on one or more constituent tasks.
+*   **VERIFIED:** All constituent tasks are COMPLETED and validated.
+*   **DEPRECATED:** The entity has been superseded or retired.
+
+#### 3.8.3 Project Phases (Facility State)
+*   **BOOTSTRAPPING:** Initial facility setup and environment verification.
+*   **VISION:** The Analyst is active, defining product goals and high-level specifications.
+*   **PLANNING:** The Planner is active, decomposing specifications into Blueprints and Tasks.
+*   **IMPLEMENTATION:** The Governor is active, managing the autonomous execution of tasks.
+*   **REVIEW:** The Chief is active, facilitating the Quality Gate for completed work.
+*   **STABILIZATION:** Final audits, documentation hardening, and performance tuning.
+*   **IDLE:** No active orchestration phases are running.
+
 ## 4. TECHNICAL CORE
 * **Orchestration Language:** **Rust** (The Forge framework itself is built as a multi-crate workspace: `forge-core`, `forge-cli`, `the-furnace-mcp`).
 * **Target Support:** Multi-language support (The agents shall be capable of writing code in any language mandated by a project's Vision).

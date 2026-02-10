@@ -2,7 +2,7 @@
   "id": "B0001-T04c",
   "blueprint": "B0001",
   "title": "Atomic Transaction Wrapper",
-  "status": "DONE",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T04b"
   ],

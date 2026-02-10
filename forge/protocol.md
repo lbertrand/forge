@@ -34,11 +34,11 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 
 * **RE-15 (Dependencies):** Agents shall obtain explicit human approval before adding or updating external libraries.
 
-* **RE-16 (The Quality Gate):** **The Chief** shall review all tasks. Only **The Chief** has the authority to mark a task as `READY FOR MERGE` or mandate `REWORK`.
+* **RE-16 (The Quality Gate):** **The Chief** shall review all tasks in the **REVIEW** phase. Only **The Chief** has the authority to approve a task for transition to **COMPLETED** or mandate **REWORK**.
 
-* **RE-17 (Human Gate):** No code shall be merged into the `main` branch without manual execution of `forge merge` by the Director, following **The Chief's** approval.
+* **RE-17 (Human Gate):** No code shall be merged into the `main` branch without manual execution of `forge merge` by the Director, which transitions tasks to the **COMPLETED** status.
 
-* **RE-18 (Registry Sync):** **The Foreman** shall ensure that a task's status is atomically updated in the corresponding Registry Blueprint (`Bxxxx`) and Specification (`Sxxxx`) only after it has been verified and merged.
+* **RE-18 (Registry Sync):** **The Foreman** shall ensure that a task's status is atomically updated to **COMPLETED** in the corresponding Registry Blueprint (`Bxxxx`) and Specification (`Sxxxx`) only after it has been verified and merged.
 
 * **RE-19 (Commit Message Format):** **The Smith** shall use a consistent commit message format that includes the task ID and a brief description of the change (e.g., `feat(B0001-T01): add feature X`).
 

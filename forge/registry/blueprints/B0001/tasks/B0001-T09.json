@@ -2,7 +2,7 @@
   "id": "B0001-T09",
   "blueprint": "B0001",
   "title": "Implement Test Sandbox Helper",
-  "status": "DONE",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T01"
   ],
