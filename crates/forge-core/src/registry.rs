@@ -9,16 +9,63 @@ pub struct SpecificationEntry {
     pub id: String,
     pub title: String,
     pub file: String,
+    #[serde(default, skip_serializing)]
     pub status: String,
     pub blueprint: Option<String>,
+}
+
+impl SpecificationEntry {
+    pub fn compute_status(&self, project_root: &Path) -> Result<String> {
+        if let Some(blueprint_id) = &self.blueprint {
+            let blueprint_path = project_root
+                .join("forge/registry/blueprints")
+                .join(blueprint_id)
+                .join("manifest.json");
+            if blueprint_path.exists() {
+                let blueprint = read_blueprint(&blueprint_path)?;
+                return blueprint.compute_status(&blueprint_path);
+            }
+        }
+        // Fallback to "DRAFT" if no blueprint, or keep existing if it was loaded (though it should be skipped)
+        if self.status.is_empty() {
+            Ok("DRAFT".to_string())
+        } else {
+            Ok(self.status.clone())
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Manifest {
     pub project: String,
     pub version: String,
+    #[serde(default, skip_serializing)]
     pub status: String,
     pub specifications: Vec<SpecificationEntry>,
+}
+
+impl Manifest {
+    pub fn compute_status(&self, project_root: &Path) -> Result<String> {
+        let mut statuses = Vec::new();
+        for spec in &self.specifications {
+            statuses.push(spec.compute_status(project_root)?);
+        }
+
+        if statuses.is_empty() {
+            return Ok("PENDING".to_string());
+        }
+
+        let all_completed = statuses.iter().all(|s| s == "COMPLETED");
+        let all_pending = statuses.iter().all(|s| s == "PENDING" || s == "DRAFT");
+
+        if all_completed {
+            Ok("COMPLETED".to_string())
+        } else if all_pending {
+            Ok("PENDING".to_string())
+        } else {
+            Ok("IMPLEMENTATION".to_string())
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -26,6 +73,7 @@ pub struct Blueprint {
     pub id: String,
     pub title: String,
     pub specification: String,
+    #[serde(default, skip_serializing)]
     pub status: String,
     #[serde(default, skip_serializing)]
     pub tasks: Vec<String>,
@@ -40,6 +88,50 @@ pub struct Task {
     pub depends_on: Vec<String>,
     pub blocks: Vec<String>,
     pub ears_requirements: Vec<String>,
+}
+
+impl Blueprint {
+    pub fn compute_status(&self, path: &Path) -> Result<String> {
+        let mut tasks = Vec::new();
+        if let Some(parent) = path.parent() {
+            let tasks_dir = parent.join("tasks");
+            if tasks_dir.is_dir() {
+                for entry in std::fs::read_dir(tasks_dir)? {
+                    let entry = entry?;
+                    let path = entry.path();
+                    if path.is_file()
+                        && path.extension().and_then(|s| s.to_str()) == Some("json")
+                    {
+                        if let Ok(task) = read_json::<Task>(&path) {
+                            tasks.push(task);
+                        } else {
+                            // If task cannot be read, we treat it as an incomplete task
+                            // by pushing a dummy task that is not COMPLETED
+                            tasks.push(Task {
+                                status: "MISSING".to_string(),
+                                ..Default::default()
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        if tasks.is_empty() {
+            return Ok("PENDING".to_string());
+        }
+
+        let all_completed = tasks.iter().all(|t| t.status == "COMPLETED");
+        let all_pending = tasks.iter().all(|t| t.status == "PENDING");
+
+        if all_completed {
+            Ok("COMPLETED".to_string())
+        } else if all_pending {
+            Ok("PENDING".to_string())
+        } else {
+            Ok("IN_PROGRESS".to_string())
+        }
+    }
 }
 
 pub fn read_manifest(path: &Path) -> Result<Manifest> {
@@ -122,7 +214,7 @@ mod tests {
     use tempfile::NamedTempFile;
 
     #[test]
-    fn test_blueprint_serialization_excludes_tasks() {
+    fn test_blueprint_serialization_excludes_status() {
         let file = NamedTempFile::new().unwrap();
         let blueprint = Blueprint {
             id: "B0001".to_string(),
@@ -135,6 +227,7 @@ mod tests {
         write_blueprint(file.path(), &blueprint).unwrap();
 
         let content = std::fs::read_to_string(file.path()).unwrap();
+        assert!(!content.contains("\"status\""));
         assert!(!content.contains("\"tasks\""));
     }
 
@@ -149,8 +242,7 @@ mod tests {
         let manifest_content = r#"{
             "id": "B0001",
             "title": "Test Blueprint",
-            "specification": "S0001",
-            "status": "APPROVED"
+            "specification": "S0001"
         }"#;
         std::fs::write(&manifest_path, manifest_content).unwrap();
 
@@ -160,10 +252,94 @@ mod tests {
 
         let blueprint = read_blueprint(&manifest_path).unwrap();
         
-        // This will fail because tasks is currently required in JSON and not dynamically discovered
         assert!(blueprint.tasks.contains(&"B0001-T01".to_string()));
         assert!(blueprint.tasks.contains(&"B0001-T02".to_string()));
         assert_eq!(blueprint.tasks.len(), 2);
+    }
+
+    #[test]
+    fn test_blueprint_status_computation() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let blueprint_dir = temp_dir.path().to_path_buf();
+        let tasks_dir = blueprint_dir.join("tasks");
+        std::fs::create_dir_all(&tasks_dir).unwrap();
+
+        let blueprint = Blueprint {
+            id: "B0001".to_string(),
+            title: "Test Blueprint".to_string(),
+            specification: "S0001".to_string(),
+            ..Default::default()
+        };
+
+        // All tasks PENDING -> PENDING
+        let t1 = Task { id: "T1".to_string(), status: "PENDING".to_string(), ..Default::default() };
+        let t2 = Task { id: "T2".to_string(), status: "PENDING".to_string(), ..Default::default() };
+        std::fs::write(tasks_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+        std::fs::write(tasks_dir.join("T2.json"), serde_json::to_string(&t2).unwrap()).unwrap();
+        
+        let manifest_path = blueprint_dir.join("manifest.json");
+        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), "PENDING");
+
+        // Some COMPLETED -> IN_PROGRESS
+        let t1_done = Task { id: "T1".to_string(), status: "COMPLETED".to_string(), ..Default::default() };
+        std::fs::write(tasks_dir.join("T1.json"), serde_json::to_string(&t1_done).unwrap()).unwrap();
+        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), "IN_PROGRESS");
+
+        // All COMPLETED -> COMPLETED
+        let t2_done = Task { id: "T2".to_string(), status: "COMPLETED".to_string(), ..Default::default() };
+        std::fs::write(tasks_dir.join("T2.json"), serde_json::to_string(&t2_done).unwrap()).unwrap();
+        assert_eq!(blueprint.compute_status(&manifest_path).unwrap(), "COMPLETED");
+    }
+
+    #[test]
+    fn test_manifest_status_computation() {
+        let sandbox = crate::sandbox::Sandbox::new();
+        let project_root = sandbox.path();
+
+        let blueprint_id = "B0001";
+        let blueprint_dir = project_root.join("forge/registry/blueprints").join(blueprint_id);
+        let tasks_dir = blueprint_dir.join("tasks");
+        std::fs::create_dir_all(&tasks_dir).unwrap();
+
+        let blueprint_manifest_path = blueprint_dir.join("manifest.json");
+        let blueprint_json = serde_json::json!({
+            "id": blueprint_id,
+            "title": "Test",
+            "specification": "S0001"
+        });
+        std::fs::write(&blueprint_manifest_path, blueprint_json.to_string()).unwrap();
+
+        let t1 = Task { id: "T1".to_string(), status: "COMPLETED".to_string(), ..Default::default() };
+        std::fs::write(tasks_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S0001".to_string(),
+                    title: "Test Spec".to_string(),
+                    file: "forge/specifications/S0001.md".to_string(),
+                    blueprint: Some(blueprint_id.to_string()),
+                    ..Default::default()
+                }
+            ],
+            ..Default::default()
+        };
+
+        assert_eq!(manifest.compute_status(project_root.as_path()).unwrap(), "COMPLETED");
+
+        // Add a pending spec
+        let mut manifest2 = manifest.clone();
+        manifest2.specifications.push(SpecificationEntry {
+            id: "S0002".to_string(),
+            title: "DRAFT Spec".to_string(),
+            file: "S0002.md".to_string(),
+            blueprint: None,
+            ..Default::default()
+        });
+
+        assert_eq!(manifest2.compute_status(project_root.as_path()).unwrap(), "IMPLEMENTATION");
     }
 
     #[test]
@@ -172,13 +348,11 @@ mod tests {
         let content = r#"{
             "project": "Forge",
             "version": "0.1.0",
-            "status": "IMPLEMENTATION",
             "specifications": [
                 {
                     "id": "S0001",
                     "title": "Test Spec",
                     "file": "forge/specifications/S0001.md",
-                    "status": "APPROVED",
                     "blueprint": "B0001"
                 }
             ]
@@ -238,14 +412,14 @@ mod tests {
         let manifest = Manifest {
             project: "Forge".to_string(),
             version: "0.1.0".to_string(),
-            status: "IMPLEMENTATION".to_string(),
             specifications: vec![SpecificationEntry {
                 id: "S0001".to_string(),
                 title: "Test Spec".to_string(),
                 file: "forge/specifications/S0001.md".to_string(),
-                status: "APPROVED".to_string(),
                 blueprint: Some("B0001".to_string()),
+                ..Default::default()
             }],
+            ..Default::default()
         };
 
         write_manifest(file.path(), &manifest).unwrap();
@@ -284,17 +458,17 @@ mod tests {
         std::fs::write(task_file, "{}").unwrap();
 
         let manifest_path = blueprint_dir.join("manifest.json");
-        let blueprint = Blueprint {
+        let mut blueprint = Blueprint {
             id: "B0001".to_string(),
             title: "Test Blueprint".to_string(),
             specification: "S0001".to_string(),
-            status: "APPROVED".to_string(),
-            tasks: vec!["B0001-T01".to_string()],
+            ..Default::default()
         };
 
         write_blueprint(&manifest_path, &blueprint).unwrap();
 
         let read_back = read_blueprint(&manifest_path).unwrap();
+        blueprint.tasks = vec!["B0001-T01".to_string()];
         assert_eq!(blueprint, read_back);
     }
 

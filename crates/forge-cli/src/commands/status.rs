@@ -9,15 +9,17 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     println!("Forge Status Report");
     println!("===================");
     println!("Project: {}", manifest.project);
-    println!("Phase:   {}", manifest.status);
+    println!("Phase:   {}", manifest.compute_status(&cwd)?);
     println!();
     println!("Registry State:");
     for spec in manifest.specifications {
-        println!("- [S{:0>4}] {}: {}", spec.id.replace("S", ""), spec.title, spec.status);
+        let spec_status = spec.compute_status(&cwd)?;
+        println!("- [S{:0>4}] {}: {}", spec.id.replace("S", ""), spec.title, spec_status);
         if let Some(blueprint_id) = &spec.blueprint {
             let blueprint_path = cwd.join(format!("forge/registry/blueprints/{}/manifest.json", blueprint_id));
             if let Ok(blueprint) = registry::read_blueprint(&blueprint_path) {
-                println!("  └─ Blueprint: {} ({})", blueprint.title, blueprint.status);
+                let blueprint_status = blueprint.compute_status(&blueprint_path)?;
+                println!("  └─ Blueprint: {} ({})", blueprint.title, blueprint_status);
                 for task_id in blueprint.tasks {
                     let task_path = cwd.join(format!("forge/registry/blueprints/{}/tasks/{}.json", blueprint_id, task_id));
                     if let Ok(task) = registry::read_task(&task_path) {
@@ -51,13 +53,11 @@ mod tests {
         let manifest_content = r#"{
             "project": "Forge",
             "version": "0.1.0",
-            "status": "IMPLEMENTATION",
             "specifications": [
                 {
                     "id": "S0001",
                     "title": "Infrastructure",
                     "file": "forge/specifications/S0001.md",
-                    "status": "APPROVED",
                     "blueprint": "B0001"
                 }
             ]
@@ -69,8 +69,7 @@ mod tests {
         let blueprint_content = r#"{
             "id": "B0001",
             "title": "Infrastructure Blueprint",
-            "specification": "S0001",
-            "status": "APPROVED"
+            "specification": "S0001"
         }"#;
         fs::write(blueprint_dir.join("manifest.json"), blueprint_content).unwrap();
 
@@ -108,13 +107,11 @@ mod tests {
         let manifest_content = r#"{
             "project": "Forge",
             "version": "0.1.0",
-            "status": "IMPLEMENTATION",
             "specifications": [
                 {
                     "id": "S0001",
                     "title": "Infrastructure",
                     "file": "forge/specifications/S0001.md",
-                    "status": "APPROVED",
                     "blueprint": "B0001"
                 }
             ]
@@ -135,13 +132,11 @@ mod tests {
         let manifest_content = r#"{
             "project": "Forge",
             "version": "0.1.0",
-            "status": "IMPLEMENTATION",
             "specifications": [
                 {
                     "id": "S0001",
                     "title": "Infrastructure",
                     "file": "forge/specifications/S0001.md",
-                    "status": "APPROVED",
                     "blueprint": "B0001"
                 }
             ]
@@ -153,8 +148,7 @@ mod tests {
         let blueprint_content = r#"{
             "id": "B0001",
             "title": "Infrastructure Blueprint",
-            "specification": "S0001",
-            "status": "APPROVED"
+            "specification": "S0001"
         }"#;
         fs::write(blueprint_dir.join("manifest.json"), blueprint_content).unwrap();
 
