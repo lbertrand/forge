@@ -1,5 +1,5 @@
 # S0001: INFRASTRUCTURE FOUNDATION
-Status: APPROVED
+Status: IN_PROGRESS
 ## 1. STATEMENT OF INTENT
 This specification defines the foundational infrastructure for the Forge software manufacturing facility. It covers the core CLI orchestration, the MCP-based toolserver (The Furnace), and the atomic registry management system. This infrastructure is essential for enabling the self-bootstrapping process and subsequent autonomous operations.
 

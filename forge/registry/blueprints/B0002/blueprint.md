@@ -1,5 +1,7 @@
 # B0002: FORGE OPERATIONAL AGENTS
 
+Status: PENDING
+
 ## 1. ARCHITECTURAL ROLE
 This blueprint defines the "Operational Swarm" of Forge. It establishes the specialized agent recipes and the delegation logic that allows the facility to manufacture software autonomously. It codifies the personas and their specific toolsets.
 
@@ -49,25 +51,14 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 ## 5. TASK LIST
 
 | ID | Title | Status |
-
 |----|-------|--------|
-
 | B0002-T01 | Define Foreman recipe | PENDING |
-
 | B0002-T02 | Define Smith recipe | PENDING |
-
 | B0002-T03 | Define Inspector and Auditor recipes | PENDING |
-
 | B0002-T04 | Define Chief recipe | PENDING |
-
 | B0002-T05 | Implement Facility Governor (Autonomous Orchestration) | PENDING |
-
 | B0002-T06 | Implement forge review command | PENDING |
-
 | B0002-T07 | Implement Post-Pulse Reflection logic | PENDING |
-
 | B0002-T08 | Implement Analyst Strategic Sync logic | PENDING |
-
 | B0002-T09 | Implement forge vision command | PENDING |
-
 | B0002-T10 | Implement forge plan command | PENDING |

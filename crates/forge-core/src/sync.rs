@@ -22,8 +22,21 @@ impl SyncTool {
             self.sync_specification(spec.file.as_str(), &status)?;
             if let Some(blueprint_id) = &spec.blueprint {
                 self.sync_blueprint(blueprint_id, &status)?;
+                
+                // Write back blueprint manifest to eliminate redundant fields
+                let blueprint_path = self.project_root
+                    .join("forge/registry/blueprints")
+                    .join(blueprint_id)
+                    .join("manifest.json");
+                if blueprint_path.exists() {
+                    let blueprint = crate::registry::read_blueprint(&blueprint_path)?;
+                    crate::registry::write_blueprint(&blueprint_path, &blueprint)?;
+                }
             }
         }
+
+        // Write back main manifest to eliminate redundant fields
+        crate::registry::write_manifest(&manifest_path, &manifest)?;
 
         Ok(())
     }
