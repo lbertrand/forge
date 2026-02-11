@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "config": {
     "gates": {
-      "style": "cargo fmt --all -- --check",
-      "test": "cargo test --workspace",
       "coverage": "cargo tarpaulin --workspace",
-      "static_analysis": "cargo clippy --workspace --all-targets -- -D warnings"
+      "static_analysis": "cargo clippy --workspace --all-targets -- -D warnings",
+      "style": "cargo fmt --all -- --check",
+      "test": "cargo test --workspace"
     }
   },
   "specifications": [
