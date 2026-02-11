@@ -57,12 +57,11 @@ impl<'a> AtomicTransaction<'a> {
 
         let result = f(&mut data)?;
 
-        let mut new_content = serde_json::to_string_pretty(&data)?;
-        new_content.push('\n');
         file.set_len(0)?;
         let mut f_write = &file;
         f_write.seek(SeekFrom::Start(0))?;
-        f_write.write_all(new_content.as_bytes())?;
+        serde_json::to_writer_pretty(&mut f_write, &data)?;
+        writeln!(&mut f_write)?;
         file.sync_all()?;
 
         file.unlock()?;

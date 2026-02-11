@@ -128,7 +128,7 @@ impl SpecificationEntry {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct FacilityConfig {
     #[serde(default)]
-    pub gates: std::collections::HashMap<String, String>,
+    pub gates: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
