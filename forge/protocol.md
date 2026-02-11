@@ -38,7 +38,7 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 
 * **RE-17 (Human Gate):** No code shall be merged into the `main` branch without manual execution of `forge merge` by the Director, which transitions tasks to the **COMPLETED** status.
 
-* **RE-18 (Registry Sync):** **The Foreman** shall ensure that a task's status is atomically updated to **COMPLETED** in the corresponding Registry Blueprint (`Bxxxx`) and Specification (`Sxxxx`) only after it has been verified and merged.
+* **RE-18 (Status Promotion):** The facility **automatically promotes** the status of Blueprints and Specifications based on the real-time state of their tasks. **The Foreman** shall only manage individual **Task statuses**. Manual status overrides in the Registry JSON (e.g., `DRAFT`, `PROPOSED`) act as administrative locks that the system respects until they are promoted to `APPROVED`.
 
 * **RE-19 (Commit Message Format):** **The Smith** shall use a consistent commit message format that includes the task ID and a brief description of the change (e.g., `feat(B0001-T01): add feature X`).
 
