@@ -86,14 +86,27 @@ impl std::fmt::Display for ProjectPhase {
     }
 }
 
+impl BlueprintStatus {
+    fn rank(&self) -> i32 {
+        match self {
+            BlueprintStatus::Draft => 0,
+            BlueprintStatus::Proposed => 1,
+            BlueprintStatus::Approved => 2,
+            BlueprintStatus::Implementation => 3,
+            BlueprintStatus::Verified => 4,
+            BlueprintStatus::Deprecated => 5,
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct SpecificationEntry {
     pub id: String,
     pub title: String,
     pub file: String,
-    #[serde(default)]
-    pub status: BlueprintStatus,
     pub blueprint: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<BlueprintStatus>,
 }
 
 impl SpecificationEntry {
@@ -105,16 +118,10 @@ impl SpecificationEntry {
                 .join("manifest.json");
             if blueprint_path.exists() {
                 let blueprint = read_blueprint(&blueprint_path)?;
-                let computed = blueprint.compute_status(&blueprint_path)?;
-                // If computed is Draft but stored is not, it might be because blueprint manifest
-                // exists but has no tasks yet. We prefer the manual status if it was specifically set.
-                if computed == BlueprintStatus::Draft && self.status != BlueprintStatus::Draft {
-                    return Ok(self.status);
-                }
-                return Ok(computed);
+                return blueprint.compute_status(&blueprint_path);
             }
         }
-        Ok(self.status)
+        Ok(self.status.unwrap_or(BlueprintStatus::Draft))
     }
 }
 
@@ -130,7 +137,7 @@ pub struct Manifest {
     pub version: String,
     #[serde(default)]
     pub config: FacilityConfig,
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub status: ProjectPhase,
     pub specifications: Vec<SpecificationEntry>,
 }
@@ -170,8 +177,8 @@ pub struct Blueprint {
     pub id: String,
     pub title: String,
     pub specification: String,
-    #[serde(default)]
-    pub status: BlueprintStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<BlueprintStatus>,
     #[serde(default, skip_serializing)]
     pub tasks: Vec<String>,
 }
@@ -189,6 +196,13 @@ pub struct Task {
 
 impl Blueprint {
     pub fn compute_status(&self, path: &Path) -> Result<BlueprintStatus> {
+        let manual = self.status.unwrap_or(BlueprintStatus::Approved);
+        
+        // DRAFT and PROPOSED are hard administrative locks
+        if manual == BlueprintStatus::Draft || manual == BlueprintStatus::Proposed {
+            return Ok(manual);
+        }
+
         let mut tasks = Vec::new();
         if let Some(parent) = path.parent() {
             let tasks_dir = parent.join("tasks");
@@ -211,18 +225,25 @@ impl Blueprint {
         }
 
         if tasks.is_empty() {
-            return Ok(BlueprintStatus::Draft);
+            return Ok(manual);
         }
 
         let all_completed = tasks.iter().all(|t| t.status == TaskStatus::Completed);
         let all_pending = tasks.iter().all(|t| t.status == TaskStatus::Pending);
 
-        if all_completed {
-            Ok(BlueprintStatus::Verified)
+        let computed = if all_completed {
+            BlueprintStatus::Verified
         } else if all_pending {
-            Ok(BlueprintStatus::Approved)
+            BlueprintStatus::Approved
         } else {
-            Ok(BlueprintStatus::Implementation)
+            BlueprintStatus::Implementation
+        };
+
+        // Automatic promotion: Take the higher of manual vs computed
+        if computed.rank() > manual.rank() {
+            Ok(computed)
+        } else {
+            Ok(manual)
         }
     }
 }
