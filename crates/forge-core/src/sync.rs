@@ -236,6 +236,7 @@ mod tests {
             id: "B0001".to_string(),
             title: "B1".to_string(),
             specification: "S0001".to_string(),
+            status: Some(crate::registry::BlueprintStatus::Approved),
             ..Default::default()
         };
         crate::registry::write_blueprint(&blueprint_manifest_path, &blueprint_manifest)?;
@@ -399,6 +400,7 @@ mod tests {
             id: "B0001".to_string(),
             title: "B1".to_string(),
             specification: "S0001".to_string(),
+            status: Some(crate::registry::BlueprintStatus::Approved),
             ..Default::default()
         };
         crate::registry::write_blueprint(&blueprint_manifest_path, &blueprint_manifest)?;

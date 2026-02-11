@@ -256,7 +256,8 @@ mod tests {
         assert!(temp_dir.join(".goose/recipes").exists());
         assert!(temp_dir.join("forge/registry/manifest.json").exists());
 
-        let manifest_content = std::fs::read_to_string(temp_dir.join("forge/registry/manifest.json")).unwrap();
+        let manifest_content =
+            std::fs::read_to_string(temp_dir.join("forge/registry/manifest.json")).unwrap();
         assert!(manifest_content.contains("\"project\":"));
         assert!(manifest_content.contains("\"config\":"));
         assert!(manifest_content.contains("\"gates\":"));

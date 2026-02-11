@@ -326,7 +326,10 @@ fn tool_error<S: Into<String>>(message: S) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Mutex;
     use tempfile::tempdir;
+
+    static SERIAL_TEST: Mutex<()> = Mutex::new(());
 
     #[test]
     fn test_list_tools_includes_subagent() {
@@ -361,6 +364,7 @@ mod tests {
 
     #[test]
     fn test_subagent_tool_injects_task_id_and_path() {
+        let _guard = SERIAL_TEST.lock().unwrap();
         use std::ffi::OsString;
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
@@ -461,6 +465,7 @@ mod tests {
 
     #[test]
     fn test_call_subagent_tool() {
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         setup_mock_goose(&project_root);
@@ -502,6 +507,7 @@ mod tests {
 
     #[test]
     fn test_subagent_tool_fails_on_invalid_recipe() {
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         // Even with mock goose, it should fail if goose itself returns non-zero (which we'll mock)
@@ -676,7 +682,7 @@ mod tests {
             &json!({"path": non_existent.to_str().unwrap()}),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -690,7 +696,7 @@ mod tests {
             &json!({"path": "test.json", "manifest": {"invalid": "format"}}),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -704,7 +710,7 @@ mod tests {
             &json!({"path": non_existent.to_str().unwrap()}),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -718,7 +724,7 @@ mod tests {
             &json!({"path": "test.json", "blueprint": {"invalid": "format"}}),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -732,7 +738,7 @@ mod tests {
             &json!({"path": non_existent.to_str().unwrap()}),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -746,7 +752,7 @@ mod tests {
             &json!({"path": "test.json", "task": {"invalid": "format"}}),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -766,7 +772,7 @@ mod tests {
             &json!({"branch": "main", "path": "wt"}),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -776,7 +782,7 @@ mod tests {
 
         // remove_worktree error
         let result = call_tool("remove_worktree", &json!({"path": "wt"}), &project_root);
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -797,7 +803,7 @@ mod tests {
             "taskId": "NONEXISTENT"
         });
         let result = call_tool("subagent", &args, &project_root);
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -827,7 +833,7 @@ mod tests {
             std::env::set_var("PATH", old_path);
         }
 
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -840,7 +846,7 @@ mod tests {
     fn test_unknown_tool() {
         let temp = tempdir().unwrap();
         let result = call_tool("unknown", &json!({}), &temp.path().to_path_buf());
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -851,8 +857,30 @@ mod tests {
 
     #[test]
     fn test_subagent_wait_error() {
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
+
+        // Setup mock goose that fails
+        let bin_dir = project_root.join("bin");
+        std::fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
+            let mut perms = std::fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            std::fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
         let workspace_dir = project_root.join("forge/workspaces/B1");
         std::fs::create_dir_all(&workspace_dir).unwrap();
 
@@ -866,11 +894,17 @@ mod tests {
             }),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
+
+        // Restore PATH
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
     }
 
     #[test]
     fn test_subagent_wait_error_mock() {
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let workspace_dir = project_root.join("forge/workspaces/B1");
@@ -886,7 +920,7 @@ mod tests {
             }),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -979,7 +1013,7 @@ mod tests {
         perms.set_readonly(false);
         std::fs::set_permissions(&manifest_path, perms).unwrap();
 
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -999,7 +1033,7 @@ mod tests {
             &json!({"path": blueprint_path.to_str().unwrap(), "blueprint": {"id": "B", "title": "T", "specification": "S", "status": "APPROVED"}}),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()
@@ -1018,7 +1052,7 @@ mod tests {
             &json!({"path": task_path.to_str().unwrap(), "task": {"id": "T", "blueprint": "B", "title": "T", "status": "PENDING", "depends_on": [], "blocks": [], "ears_requirements": []}}),
             &project_root,
         );
-        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["isError"].as_bool().unwrap_or(false));
         assert!(
             result["content"][0]["text"]
                 .as_str()

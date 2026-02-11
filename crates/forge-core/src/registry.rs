@@ -196,13 +196,12 @@ pub struct Task {
 
 impl Blueprint {
     pub fn compute_status(&self, path: &Path) -> Result<BlueprintStatus> {
-        let manual = self.status.unwrap_or(BlueprintStatus::Approved);
-        
+        let manual = self.status.unwrap_or(BlueprintStatus::Draft);
+
         // DRAFT and PROPOSED are hard administrative locks
         if manual == BlueprintStatus::Draft || manual == BlueprintStatus::Proposed {
             return Ok(manual);
         }
-
         let mut tasks = Vec::new();
         if let Some(parent) = path.parent() {
             let tasks_dir = parent.join("tasks");
@@ -333,7 +332,7 @@ mod tests {
             id: "B0001".to_string(),
             title: "Test Blueprint".to_string(),
             specification: "S0001".to_string(),
-            status: BlueprintStatus::Approved,
+            status: Some(BlueprintStatus::Approved),
             tasks: vec!["B0001-T01".to_string()],
         };
 
@@ -381,6 +380,7 @@ mod tests {
             id: "B0001".to_string(),
             title: "Test Blueprint".to_string(),
             specification: "S0001".to_string(),
+            status: Some(BlueprintStatus::Approved),
             ..Default::default()
         };
 
@@ -461,7 +461,8 @@ mod tests {
         let blueprint_json = serde_json::json!({
             "id": blueprint_id,
             "title": "Test",
-            "specification": "S0001"
+            "specification": "S0001",
+            "status": "APPROVED"
         });
         std::fs::write(&blueprint_manifest_path, blueprint_json.to_string()).unwrap();
 
@@ -829,7 +830,7 @@ mod tests {
             id: "S1".to_string(),
             title: "T".to_string(),
             file: "F".to_string(),
-            status: BlueprintStatus::Proposed,
+            status: Some(BlueprintStatus::Proposed),
             blueprint: None,
         };
         // If status is NOT empty and no blueprint, it returns the status
@@ -863,12 +864,12 @@ mod tests {
             specifications: vec![
                 SpecificationEntry {
                     id: "S1".to_string(),
-                    status: BlueprintStatus::Draft,
+                    status: Some(BlueprintStatus::Draft),
                     ..Default::default()
                 },
                 SpecificationEntry {
                     id: "S2".to_string(),
-                    status: BlueprintStatus::Draft,
+                    status: Some(BlueprintStatus::Draft),
                     ..Default::default()
                 },
             ],
@@ -891,8 +892,12 @@ mod tests {
 
         let blueprint = Blueprint {
             id: "B1".to_string(),
+
+            status: Some(BlueprintStatus::Approved),
+
             ..Default::default()
         };
+
         let manifest_path = blueprint_dir.join("manifest.json");
         // Invalid task should lead to "Implementation" because one task is "Stuck" (not Completed)
         assert_eq!(
@@ -946,6 +951,7 @@ mod tests {
 
         let blueprint = Blueprint {
             id: "B1".to_string(),
+            status: Some(BlueprintStatus::Approved),
             ..Default::default()
         };
         let manifest_path = blueprint_dir.join("manifest.json");
@@ -961,7 +967,7 @@ mod tests {
         let spec = SpecificationEntry {
             id: "S1".to_string(),
             blueprint: Some("B_MISSING".to_string()),
-            status: BlueprintStatus::Deprecated,
+            status: Some(BlueprintStatus::Deprecated),
             ..Default::default()
         };
         // Blueprint ID exists but the manifest.json file doesn't
