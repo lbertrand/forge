@@ -1,27 +1,47 @@
 use anyhow::Result;
-use std::path::PathBuf;
 use forge_core::registry;
+use std::path::PathBuf;
 
 pub fn run(cwd: PathBuf) -> Result<()> {
     let manifest_path = cwd.join("forge/registry/manifest.json");
     let manifest = registry::read_manifest(&manifest_path)?;
-    
+
     println!("Forge Status Report");
     println!("===================");
     println!("Project: {}", manifest.project);
     println!("Phase:   {}", manifest.compute_status(&cwd)?);
     println!();
+    println!("Facility Configuration:");
+    if manifest.config.gates.is_empty() {
+        println!("- No quality gates configured.");
+    } else {
+        for (gate, command) in &manifest.config.gates {
+            println!("- [Gate] {}: {}", gate, command);
+        }
+    }
+    println!();
     println!("Registry State:");
     for spec in manifest.specifications {
         let spec_status = spec.compute_status(&cwd)?;
-        println!("- [S{:0>4}] {}: {}", spec.id.replace("S", ""), spec.title, spec_status);
+        println!(
+            "- [S{:0>4}] {}: {}",
+            spec.id.replace("S", ""),
+            spec.title,
+            spec_status
+        );
         if let Some(blueprint_id) = &spec.blueprint {
-            let blueprint_path = cwd.join(format!("forge/registry/blueprints/{}/manifest.json", blueprint_id));
+            let blueprint_path = cwd.join(format!(
+                "forge/registry/blueprints/{}/manifest.json",
+                blueprint_id
+            ));
             if let Ok(blueprint) = registry::read_blueprint(&blueprint_path) {
                 let blueprint_status = blueprint.compute_status(&blueprint_path)?;
                 println!("  └─ Blueprint: {} ({})", blueprint.title, blueprint_status);
                 for task_id in blueprint.tasks {
-                    let task_path = cwd.join(format!("forge/registry/blueprints/{}/tasks/{}.json", blueprint_id, task_id));
+                    let task_path = cwd.join(format!(
+                        "forge/registry/blueprints/{}/tasks/{}.json",
+                        blueprint_id, task_id
+                    ));
                     if let Ok(task) = registry::read_task(&task_path) {
                         println!("     ├─ [Task] {}: {}", task.id, task.status);
                     } else {
@@ -33,21 +53,21 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             }
         }
     }
-    
+
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
     use std::fs;
+    use tempfile::tempdir;
 
     #[test]
     fn test_run_status_success() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
-        
+
         let manifest_dir = path.join("forge/registry");
         fs::create_dir_all(&manifest_dir).unwrap();
         let manifest_content = r#"{
@@ -92,7 +112,7 @@ mod tests {
     fn test_run_status_missing_manifest() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
-        
+
         let result = run(path);
         assert!(result.is_err());
     }
@@ -101,7 +121,7 @@ mod tests {
     fn test_run_status_missing_blueprint() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
-        
+
         let manifest_dir = path.join("forge/registry");
         fs::create_dir_all(&manifest_dir).unwrap();
         let manifest_content = r#"{
@@ -126,7 +146,7 @@ mod tests {
     fn test_run_status_missing_task() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
-        
+
         let manifest_dir = path.join("forge/registry");
         fs::create_dir_all(&manifest_dir).unwrap();
         let manifest_content = r#"{

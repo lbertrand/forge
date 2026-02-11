@@ -1,11 +1,8 @@
 use anyhow::{Result, bail};
-use std::path::PathBuf;
 use forge_core::init::{DependencyCheck, bootstrap};
+use std::path::PathBuf;
 
-pub fn run(
-    check_deps: fn() -> Vec<DependencyCheck>,
-    cwd: PathBuf
-) -> Result<()> {
+pub fn run(check_deps: fn() -> Vec<DependencyCheck>, cwd: PathBuf) -> Result<()> {
     println!("Verifying environment...");
     let checks = check_deps();
     let mut all_ok = true;
@@ -34,15 +31,17 @@ mod tests {
     use tempfile::tempdir;
 
     fn mock_check_success() -> Vec<DependencyCheck> {
-        vec![
-            DependencyCheck { name: "test".to_string(), status: true },
-        ]
+        vec![DependencyCheck {
+            name: "test".to_string(),
+            status: true,
+        }]
     }
 
     fn mock_check_fail() -> Vec<DependencyCheck> {
-        vec![
-            DependencyCheck { name: "test".to_string(), status: false },
-        ]
+        vec![DependencyCheck {
+            name: "test".to_string(),
+            status: false,
+        }]
     }
 
     #[test]
@@ -66,11 +65,7 @@ mod tests {
             assert!(path.join(".goose/recipes").join(recipe).exists());
         }
 
-        let core_assets = vec![
-            "forge/protocol.md",
-            ".goosehints",
-            ".gitignore",
-        ];
+        let core_assets = vec!["forge/protocol.md", ".goosehints", ".gitignore"];
         for asset in core_assets {
             let asset_path = path.join(asset);
             assert!(asset_path.exists());
@@ -89,6 +84,9 @@ mod tests {
         let path = temp_dir.path().to_path_buf();
         let result = run(mock_check_fail, path);
         assert!(result.is_err());
-        assert_eq!(result.unwrap_err().to_string(), "Environment verification failed. Please install missing dependencies.");
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "Environment verification failed. Please install missing dependencies."
+        );
     }
 }

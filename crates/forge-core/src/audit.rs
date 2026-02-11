@@ -1,8 +1,8 @@
-use serde::{Serialize, Deserialize};
-use std::path::{Path, PathBuf};
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
 use std::fs::OpenOptions;
 use std::io::Write;
-use anyhow::Result;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -25,7 +25,13 @@ impl AuditLog {
         }
     }
 
-    pub fn record(&self, tool: &str, parameters: &serde_json::Value, result: &serde_json::Value, duration_ms: u64) -> Result<()> {
+    pub fn record(
+        &self,
+        tool: &str,
+        parameters: &serde_json::Value,
+        result: &serde_json::Value,
+        duration_ms: u64,
+    ) -> Result<()> {
         let timestamp_secs = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
@@ -67,14 +73,14 @@ impl AuditLog {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
     use std::fs;
+    use tempfile::tempdir;
 
     #[test]
     fn test_record_audit_entry() {
         let forge_dir = tempdir().unwrap();
         let logger = AuditLog::new(forge_dir.path());
-        
+
         let tool = "test_tool";
         let params = serde_json::json!({"arg1": "val1"});
         let res = serde_json::json!({"status": "ok"});
@@ -83,8 +89,12 @@ mod tests {
         logger.record(tool, &params, &res, duration).unwrap();
 
         let log_path = forge_dir.path().join("audit").join("audit.log");
-        assert!(log_path.exists(), "Audit log should exist at {:?}", log_path);
-        
+        assert!(
+            log_path.exists(),
+            "Audit log should exist at {:?}",
+            log_path
+        );
+
         let log_content = fs::read_to_string(log_path).unwrap();
         let entry: AuditEntry = serde_json::from_str(log_content.trim()).unwrap();
 

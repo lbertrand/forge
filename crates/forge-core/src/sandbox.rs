@@ -1,5 +1,5 @@
+use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
-use anyhow::{anyhow, Result};
 
 pub struct Sandbox {
     #[allow(dead_code)]
@@ -16,7 +16,10 @@ impl Default for Sandbox {
 impl Sandbox {
     pub fn new() -> Self {
         let temp_dir = tempfile::tempdir().expect("Failed to create temp dir");
-        let root = temp_dir.path().canonicalize().expect("Failed to canonicalize temp dir");
+        let root = temp_dir
+            .path()
+            .canonicalize()
+            .expect("Failed to canonicalize temp dir");
         Self { temp_dir, root }
     }
 
@@ -26,8 +29,9 @@ impl Sandbox {
 
     pub fn join<P: AsRef<Path>>(&self, path: P) -> Result<PathBuf> {
         let joined = self.root.join(path);
-        
-        let normalized = joined.components()
+
+        let normalized = joined
+            .components()
             .filter(|c| !matches!(c, std::path::Component::CurDir))
             .fold(Vec::new(), |mut acc, component| {
                 if let std::path::Component::ParentDir = component {
@@ -36,12 +40,18 @@ impl Sandbox {
                     acc.push(component);
                 }
                 acc
-            }).into_iter().collect::<PathBuf>();
-        
+            })
+            .into_iter()
+            .collect::<PathBuf>();
+
         if normalized.starts_with(&self.root) {
             Ok(normalized)
         } else {
-            Err(anyhow!("Path escapes sandbox root: {:?} (root: {:?})", normalized, self.root))
+            Err(anyhow!(
+                "Path escapes sandbox root: {:?} (root: {:?})",
+                normalized,
+                self.root
+            ))
         }
     }
 
@@ -99,10 +109,10 @@ mod tests {
         let sandbox = Sandbox::new();
         let file_path = sandbox.join("test.txt")?;
         std::fs::write(&file_path, "hello").expect("Failed to write file");
-        
+
         assert!(file_path.exists());
         assert_eq!(std::fs::read_to_string(&file_path).unwrap(), "hello");
-        
+
         // Ensure it's not in the current working directory
         let cwd_file = std::path::Path::new("test.txt");
         assert!(!cwd_file.exists(), "File should not exist in CWD");
@@ -112,9 +122,12 @@ mod tests {
     #[test]
     fn test_sandbox_prevent_escaping() {
         let sandbox = Sandbox::new();
-        
+
         let result = sandbox.join("../escaped.txt");
-        assert!(result.is_err(), "Should not allow escaping the sandbox root");
+        assert!(
+            result.is_err(),
+            "Should not allow escaping the sandbox root"
+        );
     }
 
     #[test]
@@ -127,49 +140,40 @@ mod tests {
     #[test]
     fn test_sandbox_helpers() -> Result<()> {
         let sandbox = Sandbox::new();
-        
+
         sandbox.write_file("subdir/hello.txt", "content")?;
         assert!(sandbox.exists("subdir/hello.txt"));
         assert_eq!(sandbox.read_file("subdir/hello.txt")?, "content");
-        
+
         sandbox.create_dir("new_dir")?;
         assert!(sandbox.exists("new_dir"));
-        
+
         assert!(!sandbox.exists("nonexistent"));
-        
+
         Ok(())
     }
 
-        #[test]
+    #[test]
 
-        fn test_sandbox_curdir_component() -> Result<()> {
+    fn test_sandbox_curdir_component() -> Result<()> {
+        let sandbox = Sandbox::new();
 
-            let sandbox = Sandbox::new();
+        let path = sandbox.join("a/./b")?;
 
-            let path = sandbox.join("a/./b")?;
+        assert!(path.to_string_lossy().ends_with("a/b"));
 
-            assert!(path.to_string_lossy().ends_with("a/b"));
+        assert!(!path.to_string_lossy().contains("/./"));
 
-            assert!(!path.to_string_lossy().contains("/./"));
-
-            Ok(())
-
-        }
-
-    
-
-        #[test]
-
-        fn test_sandbox_forge_root() {
-
-            let root = Sandbox::forge_root();
-
-            assert!(root.exists());
-
-            assert!(root.join("Cargo.toml").exists());
-
-        }
-
+        Ok(())
     }
 
-    
+    #[test]
+
+    fn test_sandbox_forge_root() {
+        let root = Sandbox::forge_root();
+
+        assert!(root.exists());
+
+        assert!(root.join("Cargo.toml").exists());
+    }
+}

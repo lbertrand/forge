@@ -1,6 +1,6 @@
 use anyhow::Result;
-use std::path::PathBuf;
 use forge_core::sync::SyncTool;
+use std::path::PathBuf;
 
 pub fn run(cwd: PathBuf) -> Result<()> {
     println!("Synchronizing Specifications and Blueprints...");

@@ -21,6 +21,7 @@ This specification defines the foundational infrastructure for the Forge softwar
     - Use **Block-Based Merging** for shared configuration files (.gitignore, .goosehints), updating only the sections within Forge-defined markers while preserving project-specific content.
     - Refuse the update if the workspace contains uncommitted changes.
 - **When the Director issues orchestration commands (`vision`, `plan`, `work`, `review`, `merge`)**, the system shall trigger the corresponding phase transitions as defined in the Product Vision (S0000).
+- **When the Director issues the `review` command**, the system shall execute the project's mandated quality gates (e.g., for Rust: `cargo fmt`, `cargo clippy`, `cargo test`) and report a failure if any gate is not satisfied.
 - **When the Director issues the `status` command**, the system shall report the current phase and the real-time state of the Registry.
 
 ### 2.2 The Furnace (MCP Toolserver)

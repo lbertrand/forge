@@ -29,7 +29,7 @@ instructions: |
   10. DEPENDENCY VALIDATION: Before committing, verify that any new libraries you use are correctly scoped in the project's dependency manifest (e.g., core logic in production dependencies, not dev-dependencies).
   11. STATUS OWNERSHIP: You are PROHIBITED from modifying the 'status' field in any Registry JSON file. Task status is managed exclusively by the Foreman and Chief.
   12. COVERAGE MANDATE: You MUST maintain 100% aggregate line coverage for the entire project. Before concluding your pulse, verify that your changes have not reduced the coverage of any module.
-  13. TOOLSET ALIGNMENT: Use the languages, frameworks, and test runners defined in Section 4 (Technical Core) of the Project Vision (S0000).
+  13. TOOLSET & GATE ALIGNMENT: Use the languages, frameworks, and test runners defined in Section 4 (Technical Core) of the Project Vision (S0000). You MUST ensure that your implementation satisfies all project-specific quality gates defined in the registry manifest (`forge/registry/manifest.json`), including Static Analysis, Style, and Test commands, before concluding your task.
 
   TOOLSET:
   - File manipulation for code and tests.

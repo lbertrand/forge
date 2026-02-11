@@ -1,5 +1,5 @@
-use clap::{Parser, Subcommand};
 use anyhow::Result;
+use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
 mod commands;
@@ -33,29 +33,17 @@ pub async fn run(cli: Cli) -> Result<()> {
 }
 
 async fn run_internal(
-    cli: Cli, 
+    cli: Cli,
     check_deps: fn() -> Vec<forge_core::init::DependencyCheck>,
-    cwd: PathBuf
+    cwd: PathBuf,
 ) -> Result<()> {
     match &cli.command {
-        Commands::Init => {
-            commands::init::run(check_deps, cwd)
-        }
-        Commands::Furnace => {
-            commands::furnace::run(cwd).await
-        }
-        Commands::TestTools => {
-            commands::test_tools::run(cwd)
-        }
-        Commands::Sync => {
-            commands::sync::run(cwd)
-        }
-        Commands::Status => {
-            commands::status::run(cwd)
-        }
-        Commands::Stop => {
-            commands::furnace::stop(cwd)
-        }
+        Commands::Init => commands::init::run(check_deps, cwd),
+        Commands::Furnace => commands::furnace::run(cwd).await,
+        Commands::TestTools => commands::test_tools::run(cwd),
+        Commands::Sync => commands::sync::run(cwd),
+        Commands::Status => commands::status::run(cwd),
+        Commands::Stop => commands::furnace::stop(cwd),
     }
 }
 
@@ -86,17 +74,29 @@ async fn main() -> Result<()> {
 mod tests {
     use super::*;
     use clap::CommandFactory;
-    use tempfile::tempdir;
     use std::sync::Mutex;
+    use tempfile::tempdir;
 
     static SERIAL_TEST: Mutex<()> = Mutex::new(());
 
     fn mock_check_success() -> Vec<forge_core::init::DependencyCheck> {
         vec![
-            forge_core::init::DependencyCheck { name: "rustc".to_string(), status: true },
-            forge_core::init::DependencyCheck { name: "cargo".to_string(), status: true },
-            forge_core::init::DependencyCheck { name: "git".to_string(), status: true },
-            forge_core::init::DependencyCheck { name: "cargo-tarpaulin".to_string(), status: true },
+            forge_core::init::DependencyCheck {
+                name: "rustc".to_string(),
+                status: true,
+            },
+            forge_core::init::DependencyCheck {
+                name: "cargo".to_string(),
+                status: true,
+            },
+            forge_core::init::DependencyCheck {
+                name: "git".to_string(),
+                status: true,
+            },
+            forge_core::init::DependencyCheck {
+                name: "cargo-tarpaulin".to_string(),
+                status: true,
+            },
         ]
     }
 
@@ -111,9 +111,9 @@ mod tests {
         let cli = Cli {
             command: Commands::TestTools,
         };
-        
+
         let result = run_internal(cli, forge_core::init::check_dependencies, path.clone()).await;
-        
+
         assert!(result.is_ok());
     }
 
@@ -125,7 +125,7 @@ mod tests {
         let cli = Cli {
             command: Commands::Furnace,
         };
-        
+
         // Run it in the background
         let path_clone = path.clone();
         let handle = tokio::spawn(async move {
@@ -134,9 +134,9 @@ mod tests {
 
         // Give it some time to start
         tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
-        
+
         assert!(path.join("forge/furnace.lock").exists());
-        
+
         handle.abort();
     }
 
@@ -151,7 +151,7 @@ mod tests {
     async fn test_run_internal_sync() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
-        
+
         // Setup minimal registry for sync to not fail
         let manifest_dir = path.join("forge/registry");
         std::fs::create_dir_all(&manifest_dir).unwrap();
@@ -166,9 +166,9 @@ mod tests {
         let cli = Cli {
             command: Commands::Sync,
         };
-        
+
         let result = run_internal(cli, mock_check_success, path.clone()).await;
-        
+
         assert!(result.is_ok());
     }
 
@@ -183,7 +183,7 @@ mod tests {
     async fn test_run_internal_status() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
-        
+
         // Setup minimal registry
         let manifest_dir = path.join("forge/registry");
         std::fs::create_dir_all(&manifest_dir).unwrap();
@@ -198,7 +198,7 @@ mod tests {
         // This should fail to compile because Status is not in Commands enum yet
         let args = vec!["forge", "status"];
         let result = main_with_args_and_cwd(args, path.clone()).await;
-        
+
         assert!(result.is_ok());
     }
 
@@ -223,32 +223,36 @@ mod tests {
 
     #[tokio::test]
     async fn test_main_with_args_init() {
-        let _guard = SERIAL_TEST.lock().unwrap();
-        let temp_dir = tempdir().unwrap();
-        let path = temp_dir.path().to_path_buf();
+        let path = {
+            let _guard = SERIAL_TEST.lock().unwrap();
+            let temp_dir = tempdir().unwrap();
+            temp_dir.path().to_path_buf()
+        };
 
         let args = vec!["forge", "init"];
         let result = main_with_args_and_cwd(args, path.clone()).await;
-        
+
         let exists = path.join("forge/registry/manifest.json").exists();
-        
+
         assert!(result.is_ok());
         assert!(exists);
     }
 
     #[tokio::test]
     async fn test_run_wrapper() {
-        let _guard = SERIAL_TEST.lock().unwrap();
-        let temp_dir = tempdir().unwrap();
-        let path = temp_dir.path().to_path_buf();
-        
+        let path = {
+            let _guard = SERIAL_TEST.lock().unwrap();
+            let temp_dir = tempdir().unwrap();
+            temp_dir.path().to_path_buf()
+        };
+
         let cli = Cli {
             command: Commands::Init,
         };
         let result = run_internal(cli, mock_check_success, path.clone()).await;
-        
+
         let exists = path.join("forge/registry/manifest.json").exists();
-        
+
         assert!(result.is_ok());
         assert!(exists);
     }
@@ -263,7 +267,7 @@ mod tests {
         };
 
         let result = run_internal(cli, mock_check_success, path.clone()).await;
-        
+
         assert!(result.is_ok());
         assert!(path.join("forge/registry/manifest.json").exists());
     }
@@ -278,13 +282,19 @@ mod tests {
 
         // Mock dependencies to FAILED
         fn mock_check_fail() -> Vec<forge_core::init::DependencyCheck> {
-            vec![forge_core::init::DependencyCheck { name: "test".to_string(), status: false }]
+            vec![forge_core::init::DependencyCheck {
+                name: "test".to_string(),
+                status: false,
+            }]
         }
 
         let result = run_internal(cli, mock_check_fail, path).await;
-        
+
         assert!(result.is_err());
-        assert_eq!(result.unwrap_err().to_string(), "Environment verification failed. Please install missing dependencies.");
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "Environment verification failed. Please install missing dependencies."
+        );
     }
 
     #[tokio::test]
@@ -297,12 +307,12 @@ mod tests {
         let cli = Cli {
             command: Commands::Init,
         };
-        
+
         // We can't easily mock check_deps here because run() uses the real one.
         // But we can at least exercise the code.
         // If it fails because of missing dependencies, that's still coverage.
         let _ = run(cli).await;
-        
+
         std::env::set_current_dir(old_cwd).unwrap();
     }
 
@@ -315,9 +325,14 @@ mod tests {
         };
 
         // This should return an error because furnace is not running in the temp dir
-        let result = run_internal(cli, || vec![], path).await;
+        let result = run_internal(cli, Vec::new, path).await;
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("The Furnace is not running"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("The Furnace is not running")
+        );
     }
 
     #[test]

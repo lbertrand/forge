@@ -80,4 +80,4 @@ struct AtomicTransaction<T> {
 | B0001-T26 | Implement Facility Asset Embedding | COMPLETED |
 | B0001-T27 | Implement Facility Update/Migration Logic | PENDING |
 | B0001-T28 | Standardize Task Statuses across Registry and Code | COMPLETED |
-| B0001-T29 | Harden Test Sandbox for Worktree Environments | PENDING |
+| B0001-T29 | Harden Test Sandbox for Worktree Environments | COMPLETED |

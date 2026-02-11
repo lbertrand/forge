@@ -1,11 +1,11 @@
-use std::path::{Path, PathBuf};
 use anyhow::Result;
-use serde::{de::DeserializeOwned, Serialize};
-use std::sync::{Arc, Mutex, OnceLock};
+use fs2::FileExt;
+use serde::{Serialize, de::DeserializeOwned};
 use std::collections::HashMap;
 use std::fs::OpenOptions;
-use std::io::{Read, Write, Seek, SeekFrom};
-use fs2::FileExt;
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 
 pub(crate) fn get_thread_lock(path: &Path) -> Arc<Mutex<()>> {
     static LOCKS: OnceLock<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>> = OnceLock::new();
@@ -72,8 +72,8 @@ impl<'a> AtomicTransaction<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::NamedTempFile;
     use serde::{Deserialize, Serialize};
+    use tempfile::NamedTempFile;
 
     #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
     struct TestData {
@@ -83,14 +83,17 @@ mod tests {
     #[test]
     fn test_atomic_transaction_success() {
         let file = NamedTempFile::new().unwrap();
-        let data = TestData { name: "initial".to_string() };
+        let data = TestData {
+            name: "initial".to_string(),
+        };
         std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
         let tx = AtomicTransaction::new(file.path());
         tx.execute(|d: &mut TestData| {
             d.name = "updated".to_string();
             Ok(())
-        }).unwrap();
+        })
+        .unwrap();
 
         let content = std::fs::read_to_string(file.path()).unwrap();
         let updated: TestData = serde_json::from_str(&content).unwrap();
@@ -103,7 +106,9 @@ mod tests {
         use std::thread;
 
         let file = NamedTempFile::new().unwrap();
-        let data = TestData { name: "initial".to_string() };
+        let data = TestData {
+            name: "initial".to_string(),
+        };
         std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
         let path = file.path().to_path_buf();
@@ -119,7 +124,8 @@ mod tests {
                 b1.wait(); // Wait for thread 2 to reach the lock
                 std::thread::sleep(std::time::Duration::from_millis(50));
                 Ok(())
-            }).unwrap();
+            })
+            .unwrap();
         });
 
         b2.wait(); // Wait for thread 1 to have the lock
@@ -129,7 +135,8 @@ mod tests {
             assert_eq!(m.name, "Thread 1");
             m.name = "Thread 2".to_string();
             Ok(())
-        }).unwrap();
+        })
+        .unwrap();
 
         handle.join().unwrap();
 
@@ -141,7 +148,9 @@ mod tests {
     #[test]
     fn test_atomic_transaction_closure_error() {
         let file = NamedTempFile::new().unwrap();
-        let data = TestData { name: "initial".to_string() };
+        let data = TestData {
+            name: "initial".to_string(),
+        };
         std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
         let tx = AtomicTransaction::new(file.path());
@@ -158,12 +167,14 @@ mod tests {
 
     #[test]
     fn test_atomic_transaction_process_locking() {
+        use std::fs::OpenOptions;
         use std::sync::{Arc, Barrier};
         use std::thread;
-        use std::fs::OpenOptions;
 
         let file = NamedTempFile::new().unwrap();
-        let data = TestData { name: "initial".to_string() };
+        let data = TestData {
+            name: "initial".to_string(),
+        };
         std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
         let path = file.path().to_path_buf();
@@ -176,7 +187,7 @@ mod tests {
             // Bypass the thread-level lock by opening the file directly
             let f = OpenOptions::new().read(true).write(true).open(&p1).unwrap();
             f.lock_exclusive().unwrap();
-            
+
             b1.wait(); // Signal that we have the file lock
             std::thread::sleep(std::time::Duration::from_millis(100));
             // Data shouldn't have changed yet
@@ -184,13 +195,14 @@ mod tests {
         });
 
         b2.wait(); // Wait for thread 1 to have the file lock
-        
+
         let tx = AtomicTransaction::new(&path);
         // This should block until thread 1 releases the file lock
         tx.execute(|m: &mut TestData| {
             m.name = "Updated by process lock test".to_string();
             Ok(())
-        }).unwrap();
+        })
+        .unwrap();
 
         handle.join().unwrap();
 

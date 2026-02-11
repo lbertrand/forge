@@ -1,9 +1,9 @@
 use axum::{
+    Json, Router,
     extract::{Query, State},
     http::StatusCode,
     response::sse::{Event, Sse},
     routing::{get, post},
-    Json, Router,
 };
 use futures_util::stream::{self, Stream, StreamExt};
 use serde::{Deserialize, Serialize};
@@ -73,13 +73,17 @@ pub async fn sse_handler(
     let session_id = Uuid::new_v4().to_string();
     let (tx, rx) = mpsc::channel(100);
 
-    state.sessions.write().unwrap().insert(session_id.clone(), tx.clone());
+    state
+        .sessions
+        .write()
+        .unwrap()
+        .insert(session_id.clone(), tx.clone());
 
     let endpoint_url = format!("/messages?sessionId={}", session_id);
     let initial_event = Event::default().event("endpoint").data(endpoint_url);
 
-    let stream = stream::once(async move { Ok(initial_event) })
-        .chain(ReceiverStream::new(rx).map(Ok));
+    let stream =
+        stream::once(async move { Ok(initial_event) }).chain(ReceiverStream::new(rx).map(Ok));
 
     Sse::new(stream)
 }
@@ -127,11 +131,11 @@ pub async fn messages_handler(
             } else if request.method == "tools/call" {
                 let name = request.params["name"].as_str().unwrap_or_default();
                 let arguments = &request.params["arguments"];
-                
+
                 let start_time = std::time::Instant::now();
                 let result = tools::call_tool(name, arguments, &project_root);
                 let duration = start_time.elapsed().as_millis() as u64;
-                
+
                 let _ = audit_log.record(name, arguments, &result, duration);
 
                 let response = JsonRpcResponse {
@@ -178,7 +182,7 @@ mod tests {
     async fn test_mcp_initialize() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        
+
         tokio::spawn(async move {
             run_server(listener, AppState::default()).await;
         });
@@ -186,17 +190,18 @@ mod tests {
         let client = reqwest::Client::new();
         let url = format!("http://{}/sse", addr);
         let resp = client.get(url).send().await.unwrap();
-        
+
         let mut body = resp.bytes_stream();
-        
+
         // 1. Get endpoint
         let first_event_res = futures_util::StreamExt::next(&mut body).await.unwrap();
         let first_event = first_event_res.unwrap();
         let event_text = String::from_utf8(first_event.to_vec()).unwrap();
         assert!(event_text.contains("event: endpoint"));
-        
+
         // Extract endpoint from "data: /messages\n\n"
-        let endpoint = event_text.lines()
+        let endpoint = event_text
+            .lines()
             .find(|l| l.starts_with("data: "))
             .map(|l| &l[6..])
             .unwrap();
@@ -221,13 +226,14 @@ mod tests {
         let second_event_res = futures_util::StreamExt::next(&mut body).await.unwrap();
         let second_event = second_event_res.unwrap();
         let event_text = String::from_utf8(second_event.to_vec()).unwrap();
-        
+
         assert!(event_text.contains("event: message"));
-        let data = event_text.lines()
+        let data = event_text
+            .lines()
             .find(|l| l.starts_with("data: "))
             .map(|l| &l[6..])
             .unwrap();
-        
+
         let init_res: serde_json::Value = serde_json::from_str(data).unwrap();
         assert_eq!(init_res["id"], 1);
         assert_eq!(init_res["result"]["serverInfo"]["name"], "the-furnace");
@@ -237,7 +243,7 @@ mod tests {
     async fn test_mcp_list_tools() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        
+
         tokio::spawn(async move {
             run_server(listener, AppState::default()).await;
         });
@@ -245,15 +251,16 @@ mod tests {
         let client = reqwest::Client::new();
         let url = format!("http://{}/sse", addr);
         let resp = client.get(url).send().await.unwrap();
-        
+
         let mut body = resp.bytes_stream();
-        
+
         // 1. Get endpoint
         let first_event_res = futures_util::StreamExt::next(&mut body).await.unwrap();
         let first_event = first_event_res.unwrap();
         let event_text = String::from_utf8(first_event.to_vec()).unwrap();
-        
-        let endpoint = event_text.lines()
+
+        let endpoint = event_text
+            .lines()
             .find(|l| l.starts_with("data: "))
             .map(|l| &l[6..])
             .unwrap();
@@ -274,17 +281,20 @@ mod tests {
         let second_event_res = futures_util::StreamExt::next(&mut body).await.unwrap();
         let second_event = second_event_res.unwrap();
         let event_text = String::from_utf8(second_event.to_vec()).unwrap();
-        
+
         assert!(event_text.contains("event: message"));
-        let data = event_text.lines()
+        let data = event_text
+            .lines()
             .find(|l| l.starts_with("data: "))
             .map(|l| &l[6..])
             .unwrap();
-        
+
         let list_res: serde_json::Value = serde_json::from_str(data).unwrap();
         assert_eq!(list_res["id"], 2);
-        
-        let tools = list_res["result"]["tools"].as_array().expect("tools should be an array");
+
+        let tools = list_res["result"]["tools"]
+            .as_array()
+            .expect("tools should be an array");
         assert!(tools.iter().any(|t| t["name"] == "read_manifest"));
         assert!(tools.iter().any(|t| t["name"] == "add_worktree"));
     }
@@ -293,7 +303,7 @@ mod tests {
     async fn test_mcp_invalid_session() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        
+
         tokio::spawn(async move {
             run_server(listener, AppState::default()).await;
         });
@@ -325,7 +335,7 @@ mod tests {
 
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        
+
         tokio::spawn(async move {
             run_server(listener, state).await;
         });
@@ -334,11 +344,12 @@ mod tests {
         let url = format!("http://{}/sse", addr);
         let resp = client.get(url).send().await.unwrap();
         let mut body = resp.bytes_stream();
-        
+
         let first_event_res = futures_util::StreamExt::next(&mut body).await.unwrap();
         let first_event = first_event_res.unwrap();
         let event_text = String::from_utf8(first_event.to_vec()).unwrap();
-        let endpoint = event_text.lines()
+        let endpoint = event_text
+            .lines()
             .find(|l| l.starts_with("data: "))
             .map(|l| &l[6..])
             .unwrap();
@@ -364,7 +375,7 @@ mod tests {
         // 4. Verify audit log exists and contains the entry
         let audit_log_path = forge_path.join("audit").join("audit.log");
         assert!(audit_log_path.exists());
-        
+
         let log_content = std::fs::read_to_string(audit_log_path).unwrap();
         assert!(log_content.contains("\"tool\":\"sanitize\""));
         assert!(log_content.contains("\"parameters\":{}"));
@@ -372,7 +383,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_main() {
-        unsafe { std::env::set_var("FURNACE_PORT", "0"); }
+        unsafe {
+            std::env::set_var("FURNACE_PORT", "0");
+        }
         let handle = tokio::spawn(async {
             start().await;
         });

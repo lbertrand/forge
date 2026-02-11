@@ -1,17 +1,41 @@
 use std::process::Command;
 
 const RECIPES: &[(&str, &str)] = &[
-    ("analyst.yaml", include_str!("../../../.goose/recipes/analyst.yaml")),
-    ("auditor.yaml", include_str!("../../../.goose/recipes/auditor.yaml")),
-    ("chief.yaml", include_str!("../../../.goose/recipes/chief.yaml")),
-    ("foreman.yaml", include_str!("../../../.goose/recipes/foreman.yaml")),
-    ("inspector.yaml", include_str!("../../../.goose/recipes/inspector.yaml")),
-    ("planner.yaml", include_str!("../../../.goose/recipes/planner.yaml")),
-    ("smith.yaml", include_str!("../../../.goose/recipes/smith.yaml")),
+    (
+        "analyst.yaml",
+        include_str!("../../../.goose/recipes/analyst.yaml"),
+    ),
+    (
+        "auditor.yaml",
+        include_str!("../../../.goose/recipes/auditor.yaml"),
+    ),
+    (
+        "chief.yaml",
+        include_str!("../../../.goose/recipes/chief.yaml"),
+    ),
+    (
+        "foreman.yaml",
+        include_str!("../../../.goose/recipes/foreman.yaml"),
+    ),
+    (
+        "inspector.yaml",
+        include_str!("../../../.goose/recipes/inspector.yaml"),
+    ),
+    (
+        "planner.yaml",
+        include_str!("../../../.goose/recipes/planner.yaml"),
+    ),
+    (
+        "smith.yaml",
+        include_str!("../../../.goose/recipes/smith.yaml"),
+    ),
 ];
 
 const CORE_ASSETS: &[(&str, &str)] = &[
-    ("forge/protocol.md", include_str!("../../../forge/protocol.md")),
+    (
+        "forge/protocol.md",
+        include_str!("../../../forge/protocol.md"),
+    ),
     (".goosehints", include_str!("../../../.goosehints")),
     (".gitignore", include_str!("../../../.gitignore")),
 ];
@@ -70,9 +94,17 @@ pub fn bootstrap(path: &std::path::Path) -> anyhow::Result<()> {
         std::fs::write(
             &manifest_path,
             r#"{
-  "name": "Forge Project",
+  "project": "Forge Project",
   "version": "0.1.0",
-  "blueprints": []
+  "config": {
+    "gates": {
+      "static_analysis": "echo 'No static analysis command configured'",
+      "style": "echo 'No style command configured'",
+      "test": "echo 'No test command configured'",
+      "coverage": "echo 'No coverage command configured'"
+    }
+  },
+  "specifications": []
 }"#,
         )?;
     }
@@ -104,7 +136,7 @@ mod tests {
     #[test]
     fn test_check_dependencies_results_are_consistent() {
         let results = check_dependencies();
-        
+
         for check in results {
             let (cmd, args) = if check.name == "cargo-tarpaulin" {
                 ("cargo", vec!["tarpaulin", "--version"])
@@ -120,7 +152,11 @@ mod tests {
                 .map(|s| s.success())
                 .unwrap_or(false);
 
-            assert_eq!(check.status, expected_status, "Status mismatch for {}", check.name);
+            assert_eq!(
+                check.status, expected_status,
+                "Status mismatch for {}",
+                check.name
+            );
         }
     }
 
@@ -129,7 +165,11 @@ mod tests {
         let results = check_dependencies();
         let required = vec!["rustc", "cargo", "git", "cargo-tarpaulin"];
         for dep in required {
-            assert!(results.iter().any(|c| c.name == dep), "Missing check for {}", dep);
+            assert!(
+                results.iter().any(|c| c.name == dep),
+                "Missing check for {}",
+                dep
+            );
         }
     }
 
@@ -174,20 +214,12 @@ mod tests {
 
         bootstrap(&temp_dir).unwrap();
 
-        let core_assets = vec![
-            "forge/protocol.md",
-            ".goosehints",
-            ".gitignore",
-        ];
+        let core_assets = vec!["forge/protocol.md", ".goosehints", ".gitignore"];
 
         for asset in core_assets {
             let asset_path = temp_dir.join(asset);
-            assert!(
-                asset_path.exists(),
-                "Missing core asset: {}",
-                asset
-            );
-            
+            assert!(asset_path.exists(), "Missing core asset: {}", asset);
+
             let content = std::fs::read_to_string(asset_path).unwrap();
             assert!(!content.is_empty(), "Asset {} is empty", asset);
 
@@ -223,7 +255,12 @@ mod tests {
         assert!(temp_dir.join("forge/specifications").exists());
         assert!(temp_dir.join(".goose/recipes").exists());
         assert!(temp_dir.join("forge/registry/manifest.json").exists());
-        
+
+        let manifest_content = std::fs::read_to_string(temp_dir.join("forge/registry/manifest.json")).unwrap();
+        assert!(manifest_content.contains("\"project\":"));
+        assert!(manifest_content.contains("\"config\":"));
+        assert!(manifest_content.contains("\"gates\":"));
+
         // Cleanup
         std::fs::remove_dir_all(&temp_dir).unwrap();
     }

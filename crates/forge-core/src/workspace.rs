@@ -1,6 +1,6 @@
+use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use anyhow::{Result, anyhow};
 
 pub struct WorkspaceManager {
     repo_path: PathBuf,
@@ -66,7 +66,7 @@ impl WorkspaceManager {
 
         // Try to find the common git directory to place the lock
         let mut git_dir = self.repo_path.join(".git");
-        
+
         if git_dir.is_file() {
             // It's a worktree, find the common dir
             if let Ok(output) = Command::new("git")
@@ -75,13 +75,12 @@ impl WorkspaceManager {
                 .arg("rev-parse")
                 .arg("--git-common-dir")
                 .output()
+                && output.status.success()
             {
-                if output.status.success() {
-                    let dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
-                    let common_dir = PathBuf::from(dir);
-                    if common_dir.exists() {
-                        git_dir = common_dir;
-                    }
+                let dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
+                let common_dir = PathBuf::from(dir);
+                if common_dir.exists() {
+                    git_dir = common_dir;
                 }
             }
         }
@@ -96,6 +95,7 @@ impl WorkspaceManager {
             .read(true)
             .write(true)
             .create(true)
+            .truncate(false)
             .open(&lock_file_path)?;
 
         file.lock_exclusive()?;
@@ -171,13 +171,12 @@ impl WorkspaceManager {
             .arg("rev-parse")
             .arg("--show-toplevel")
             .output()
+            && output.status.success()
         {
-            if output.status.success() {
-                let root_str = String::from_utf8_lossy(&output.stdout).trim().to_string();
-                let root_path = PathBuf::from(root_str);
-                if root_path.exists() {
-                    return std::fs::canonicalize(root_path).unwrap_or_else(|_| PathBuf::from("."));
-                }
+            let root_str = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            let root_path = PathBuf::from(root_str);
+            if root_path.exists() {
+                return std::fs::canonicalize(root_path).unwrap_or_else(|_| PathBuf::from("."));
             }
         }
 
@@ -188,9 +187,9 @@ impl WorkspaceManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
     use std::process::Command;
     use std::sync::Mutex;
+    use tempfile::tempdir;
 
     static TEST_MUTEX: Mutex<()> = Mutex::new(());
 
@@ -201,37 +200,37 @@ mod tests {
         let worktree_dir = tempdir().unwrap();
         // git worktree add requires the directory to NOT exist or be empty and it will create it.
         let worktree_path = worktree_dir.path().join("wt1");
-        
+
         // Initialize a dummy git repo
         Command::new("git")
             .arg("init")
             .arg(repo_dir.path())
             .output()
             .unwrap();
-        
+
         // Need at least one commit to create a worktree
         Command::new("git")
             .arg("-C")
             .arg(repo_dir.path())
-            .args(&["config", "user.email", "you@example.com"])
+            .args(["config", "user.email", "you@example.com"])
             .output()
             .unwrap();
         Command::new("git")
             .arg("-C")
             .arg(repo_dir.path())
-            .args(&["config", "user.name", "Your Name"])
+            .args(["config", "user.name", "Your Name"])
             .output()
             .unwrap();
         Command::new("git")
             .arg("-C")
             .arg(repo_dir.path())
-            .args(&["commit", "--allow-empty", "-m", "initial commit"])
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
             .output()
             .unwrap();
 
         let manager = WorkspaceManager::new(repo_dir.path());
         manager.add_worktree("test-branch", &worktree_path).unwrap();
-        
+
         assert!(worktree_path.exists());
         assert!(worktree_path.join(".git").exists());
     }
@@ -241,35 +240,37 @@ mod tests {
         let _guard = TEST_MUTEX.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         let worktree_path = repo_dir.path().parent().unwrap().join("wt2");
-        
+
         // Initialize a dummy git repo
         Command::new("git")
             .arg("init")
             .arg(repo_dir.path())
             .output()
             .unwrap();
-        
+
         Command::new("git")
             .arg("-C")
             .arg(repo_dir.path())
-            .args(&["config", "user.email", "you@example.com"])
+            .args(["config", "user.email", "you@example.com"])
             .output()
             .unwrap();
         Command::new("git")
             .arg("-C")
             .arg(repo_dir.path())
-            .args(&["config", "user.name", "Your Name"])
+            .args(["config", "user.name", "Your Name"])
             .output()
             .unwrap();
         Command::new("git")
             .arg("-C")
             .arg(repo_dir.path())
-            .args(&["commit", "--allow-empty", "-m", "initial commit"])
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
             .output()
             .unwrap();
 
         let manager = WorkspaceManager::new(repo_dir.path());
-        manager.add_worktree("test-branch-2", &worktree_path).unwrap();
+        manager
+            .add_worktree("test-branch-2", &worktree_path)
+            .unwrap();
         assert!(worktree_path.exists());
 
         manager.remove_worktree(&worktree_path).unwrap();
@@ -299,25 +300,44 @@ mod tests {
         let _guard = TEST_MUTEX.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         // Initialize a dummy git repo
-        Command::new("git").arg("init").arg(repo_dir.path()).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["config", "user.email", "you@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["config", "user.name", "Your Name"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .arg(repo_dir.path())
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir.path())
+            .args(["config", "user.email", "you@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir.path())
+            .args(["config", "user.name", "Your Name"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir.path())
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
 
         let manager = WorkspaceManager::new(repo_dir.path());
-        
+
         // Initially sanitary
         assert!(manager.is_sanitary().expect("is_sanitary failed"));
-        
+
         // Create an untracked file
         std::fs::write(repo_dir.path().join("untracked.txt"), "hello").unwrap();
-        
+
         // Should not be sanitary
         assert!(!manager.is_sanitary().expect("is_sanitary failed"));
-        
+
         // Sanitize
         manager.sanitize().expect("sanitize failed");
-        
+
         // Should be sanitary again
         assert!(manager.is_sanitary().expect("is_sanitary failed"));
         assert!(!repo_dir.path().join("untracked.txt").exists());
@@ -328,23 +348,47 @@ mod tests {
         let _guard = TEST_MUTEX.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         // Initialize a dummy git repo
-        Command::new("git").arg("init").arg(repo_dir.path()).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["config", "user.email", "you@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["config", "user.name", "Your Name"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir.path()).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .arg(repo_dir.path())
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir.path())
+            .args(["config", "user.email", "you@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir.path())
+            .args(["config", "user.name", "Your Name"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir.path())
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
 
         let manager = WorkspaceManager::new(repo_dir.path());
-        
+
         // Sanitary, so ready for review
         assert!(manager.verify_review_readiness().is_ok());
-        
+
         // Create an untracked file
         std::fs::write(repo_dir.path().join("untracked.txt"), "hello").unwrap();
-        
+
         // Not sanitary, so should fail readiness check
         let result = manager.verify_review_readiness();
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Workspace is not sanitary"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Workspace is not sanitary")
+        );
     }
 
     #[test]
@@ -376,14 +420,14 @@ mod tests {
 
         let original_dir = std::env::current_dir().unwrap();
         std::env::set_current_dir(&sub_dir).unwrap();
-        
+
         let root = WorkspaceManager::find_forge_root();
-        
+
         std::env::set_current_dir(original_dir).unwrap();
 
         let root_canonical = std::fs::canonicalize(root).unwrap();
         let temp_canonical = std::fs::canonicalize(temp.path()).unwrap();
-        
+
         assert_eq!(root_canonical, temp_canonical);
     }
 
@@ -396,14 +440,14 @@ mod tests {
 
         let original_dir = std::env::current_dir().unwrap();
         std::env::set_current_dir(&sub_dir).unwrap();
-        
+
         let root = WorkspaceManager::find_forge_root();
-        
+
         std::env::set_current_dir(original_dir).unwrap();
 
         let root_canonical = std::fs::canonicalize(root).unwrap();
         let sub_dir_canonical = std::fs::canonicalize(sub_dir).unwrap();
-        
+
         assert_eq!(root_canonical, sub_dir_canonical);
     }
 
@@ -412,23 +456,23 @@ mod tests {
         let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path();
-        
+
         Command::new("git")
             .arg("init")
             .current_dir(repo_dir)
             .output()
             .unwrap();
-            
+
         let original_dir = std::env::current_dir().unwrap();
         std::env::set_current_dir(repo_dir).unwrap();
-        
+
         let root = WorkspaceManager::find_forge_root();
-        
+
         std::env::set_current_dir(original_dir).unwrap();
-        
+
         let root_canonical = std::fs::canonicalize(root).unwrap();
         let repo_canonical = std::fs::canonicalize(repo_dir).unwrap();
-        
+
         assert_eq!(root_canonical, repo_canonical);
     }
 
@@ -442,10 +486,29 @@ mod tests {
         let repo_dir = temp.path().join("repo");
         std::fs::create_dir_all(&repo_dir).unwrap();
 
-        Command::new("git").arg("init").current_dir(&repo_dir).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.email", "you@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.name", "Your Name"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(&repo_dir)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.email", "you@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.name", "Your Name"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
 
         let manager = Arc::new(WorkspaceManager::new(&repo_dir));
         let num_threads = 10;
@@ -483,16 +546,40 @@ mod tests {
         let worktree2_dir = temp.path().join("wt2");
         std::fs::create_dir_all(&repo_dir).unwrap();
 
-        Command::new("git").arg("init").current_dir(&repo_dir).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.email", "you@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.name", "Your Name"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
-
-        // Create first worktree
+        Command::new("git")
+            .arg("init")
+            .current_dir(&repo_dir)
+            .output()
+            .unwrap();
         Command::new("git")
             .arg("-C")
             .arg(&repo_dir)
-            .args(&["worktree", "add", "-b", "branch1", worktree1_dir.to_str().unwrap()])
+            .args(["config", "user.email", "you@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.name", "Your Name"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
+
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args([
+                "worktree",
+                "add",
+                "-b",
+                "branch1",
+                worktree1_dir.to_str().unwrap(),
+            ])
             .output()
             .unwrap();
 
@@ -512,29 +599,57 @@ mod tests {
         let worktree_dir = temp.path().join("worktree");
         std::fs::create_dir_all(&repo_dir).unwrap();
 
-        Command::new("git").arg("init").current_dir(&repo_dir).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.email", "you@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(&["config", "user.name", "Your Name"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(&["commit", "--allow-empty", "-m", "initial commit"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(&repo_dir)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.email", "you@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.name", "Your Name"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
 
         Command::new("git")
             .arg("-C")
             .arg(&repo_dir)
-            .args(&["worktree", "add", "-b", "test-worktree", worktree_dir.to_str().unwrap()])
+            .args([
+                "worktree",
+                "add",
+                "-b",
+                "test-worktree",
+                worktree_dir.to_str().unwrap(),
+            ])
             .output()
             .unwrap();
 
         let original_dir = std::env::current_dir().unwrap();
         std::env::set_current_dir(&worktree_dir).unwrap();
-        
+
         let root = WorkspaceManager::find_forge_root();
-        
+
         std::env::set_current_dir(original_dir).unwrap();
 
         let root_canonical = std::fs::canonicalize(root).unwrap();
         let worktree_canonical = std::fs::canonicalize(worktree_dir).unwrap();
-        
-        assert_eq!(root_canonical, worktree_canonical, "Should return worktree root, not repo root");
+
+        assert_eq!(
+            root_canonical, worktree_canonical,
+            "Should return worktree root, not repo root"
+        );
     }
 
     #[test]
@@ -542,12 +657,12 @@ mod tests {
         let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path();
-        
+
         // Create a mock git script that returns something without a parent (like "")
         let bin_dir = repo_dir.join("bin");
         std::fs::create_dir_all(&bin_dir).unwrap();
         let git_path = bin_dir.join("git");
-        
+
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -561,18 +676,22 @@ mod tests {
         let mut new_path = std::ffi::OsString::from(&bin_dir);
         new_path.push(":");
         new_path.push(&old_path);
-        
-        unsafe { std::env::set_var("PATH", new_path); }
-        
+
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
         let original_dir = std::env::current_dir().unwrap();
         std::env::set_current_dir(repo_dir).unwrap();
-        
+
         // This should fall back to upward search because git returns empty string (no parent)
         let root = WorkspaceManager::find_forge_root();
-        
+
         std::env::set_current_dir(original_dir).unwrap();
-        unsafe { std::env::set_var("PATH", old_path); }
-        
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+
         assert!(root.exists());
     }
 }

@@ -46,3 +46,5 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 
 * **RE-22 (Technical Audit):** **The Chief** shall verify that implementation code satisfies the *Technical Intent* of the Specification, not just the *Title* of the Task.
 * **RE-23 (Recursive Planning):** Whenever a Specification (Sxxxx) or Blueprint (Bxxxx) is updated to close an implementation gap, the system MUST execute a **Downward Planning Pass**. The Planner shall generate new, atomic Tasks (Txxx) for all missing mandates. Completed tasks are immutable and shall not be reused for implementation gaps.
+* **RE-24 (Static Analysis):** **The Auditor** shall verify that all implementation code passes the project's mandated static analysis and linting gates without warnings.
+* **RE-25 (Style Compliance):** **The Auditor** shall verify that all implementation code adheres to the project's mandated formatting and style guidelines.

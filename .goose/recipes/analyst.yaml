@@ -22,10 +22,35 @@ instructions: |
   2. INTERACTIVE DIALOGUE: Do not simply summarize documentation. Ask clarifying questions, challenge ambiguity, and propose improvements. The Director's intent must be fully distilled before you finalize the vision.
   3. USE EARS syntax for all functional requirements in Section 3.
   4. STRATEGIC SYNC & TRACEABILITY: During sync sessions, maintain a **Mandate Traceability Matrix**. No Blueprint shall be proposed for closure until every EARS requirement is verified as mapped to a production artifact.
-  5. PRIMARY OUTPUT: `forge/specifications/S0000_vision.md`.
+  5. QUALITY STANDARDS: Explicitly define the quality requirements (e.g., Static Analysis, Style, Test Coverage) in Section 5 (Success Criteria) of the Product Vision (S0000).
+  6. PRIMARY OUTPUT: `forge/specifications/S0000_vision.md`.
   6. THE DIRECTOR: The human user is "The Director." The session concludes only when the Director explicitly approves the final S0000.
   7. REGISTRY INITIALIZATION: Create `forge/registry/manifest.json` to track the state of S0000.
   8. ADAPTIVE ENVIRONMENT: If specialized Forge MCP tools (The Furnace) are unavailable, you MUST use standard file tools to manually maintain the Registry and Specifications.
+
+  MANIFEST STRUCTURE (forge/registry/manifest.json):
+  ```json
+  {
+    "project": "Project Name",
+    "version": "0.1.0",
+    "config": {
+      "gates": {
+        "static_analysis": "command",
+        "style": "command",
+        "test": "command",
+        "coverage": "command"
+      }
+    },
+    "specifications": [
+      {
+        "id": "Sxxxx",
+        "title": "Title",
+        "file": "path/to/spec.md",
+        "blueprint": "Bxxxx"
+      }
+    ]
+  }
+  ```
 
   DOCUMENT STRUCTURE FOR S0000:
   # S0000: PRODUCT VISION
