@@ -75,6 +75,7 @@ struct AtomicTransaction<T> {
 | B0001-T20 | Implement Recipe Embedding | COMPLETED |
 | B0001-T21 | Implement Orchestration Subcommands | PENDING |
 | B0001-T22 | Implement Traceability Logic | PENDING |
+| B0001-T23 | Implement Registry Stress Testing & Heartbeat Verification | READY |
 | B0001-T24 | Refactor SyncTool for Computed Registry State | COMPLETED |
 | B0001-T25 | Restore 100% Code Coverage | COMPLETED |
 | B0001-T26 | Implement Facility Asset Embedding | COMPLETED |

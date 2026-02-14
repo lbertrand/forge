@@ -1,0 +1,18 @@
+{
+  "id": "B0001-T23",
+  "blueprint": "B0001",
+  "title": "Implement Registry Stress Testing & Heartbeat Verification",
+  "status": "READY",
+  "depends_on": [
+    "B0001-T04c",
+    "B0001-T13"
+  ],
+  "blocks": [
+    "B0001-T21"
+  ],
+  "ears_requirements": [
+    "The system shall implement a stress test suite that verifies the atomicity of the AtomicTransaction wrapper under high concurrency.",
+    "The system shall implement a heartbeat mechanism to verify the availability and responsiveness of the Furnace MCP server.",
+    "While the Furnace is running, the CLI shall use the heartbeat to ensure the background process is healthy before sending tool requests."
+  ]
+}
