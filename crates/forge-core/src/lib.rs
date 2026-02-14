@@ -5,4 +5,5 @@ pub mod registry;
 pub mod sandbox;
 pub mod sync;
 pub mod transaction;
+pub mod validator;
 pub mod workspace;
