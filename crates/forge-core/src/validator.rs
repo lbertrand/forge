@@ -1,5 +1,4 @@
-use crate::audit::AuditLog;
-use anyhow::{Result, anyhow};
+use anyhow::{anyhow, Result};
 use std::path::{Path, PathBuf};
 
 pub struct ProtocolValidator {
@@ -24,8 +23,8 @@ impl ProtocolValidator {
         }
 
         let content = std::fs::read_to_string(log_path)?;
-        let mut failing_test_found = false;
-        let mut passing_test_found = false;
+        let mut first_fail_ts = None;
+        let mut first_pass_after_fail_ts = None;
 
         for line in content.lines() {
             if line.trim().is_empty() {
@@ -46,24 +45,29 @@ impl ProtocolValidator {
                         .and_then(|v| v.as_u64())
                         .unwrap_or(0);
                     if exit_code > 0 {
-                        failing_test_found = true;
-                    } else if failing_test_found && exit_code == 0 {
-                        passing_test_found = true;
+                        if first_fail_ts.is_none() {
+                            first_fail_ts = Some(entry.timestamp_secs);
+                        }
+                    } else if first_fail_ts.is_some() && exit_code == 0 {
+                        if first_pass_after_fail_ts.is_none() {
+                            first_pass_after_fail_ts = Some(entry.timestamp_secs);
+                        }
                     }
                 }
             }
         }
 
-        if !failing_test_found {
+        let Some(_) = first_fail_ts else {
             return Err(anyhow!(
                 "TDD compliance check failed: No failing test recorded in audit log"
             ));
-        }
-        if !passing_test_found {
+        };
+
+        let Some(pass_ts) = first_pass_after_fail_ts else {
             return Err(anyhow!(
                 "TDD compliance check failed: No passing test recorded after failing test"
             ));
-        }
+        };
 
         // Git history analysis
         let repo = git2::Repository::open(&self.repo_path)?;
@@ -74,8 +78,11 @@ impl ProtocolValidator {
                 for oid in revwalk {
                     let oid = oid?;
                     let commit = repo.find_commit(oid)?;
-                    if let Some(msg) = commit.message() {
-                        if msg.contains(task_id) {
+                    let message = commit.message().unwrap_or("");
+                    if message.contains(task_id) {
+                        // Check if commit happened after the passing test
+                        // git2 commit time is in seconds
+                        if commit.time().seconds() as u64 >= pass_ts {
                             commit_found = true;
                             break;
                         }
@@ -86,7 +93,7 @@ impl ProtocolValidator {
 
         if !commit_found {
             return Err(anyhow!(
-                "TDD compliance check failed: No commits found for task {}",
+                "TDD compliance check failed: No commit found after passing test for task {}",
                 task_id
             ));
         }
@@ -98,6 +105,7 @@ impl ProtocolValidator {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::audit::AuditLog;
     use tempfile::tempdir;
 
     #[test]
@@ -121,7 +129,23 @@ mod tests {
         let audit_log = AuditLog::new(forge_dir.path());
         let task_id = "B0001-T18";
 
-        // Initialize git repo and add a commit with the task ID to satisfy the new requirement
+        // 1. Record a failing test run
+        let params = serde_json::json!({"command": "cargo test"});
+        let failure_res =
+            serde_json::json!({"exit_code": 1, "stdout": "", "stderr": "test failed"});
+        audit_log
+            .record("run_shell_command", &params, &failure_res, 100)
+            .unwrap();
+
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        // 2. Record a passing test run
+        let success_res = serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
+        audit_log
+            .record("run_shell_command", &params, &success_res, 100)
+            .unwrap();
+
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        // 3. Commit with the task ID
         let repo = git2::Repository::init(repo_dir.path()).unwrap();
         let mut index = repo.index().unwrap();
         let id = index.write_tree().unwrap();
@@ -131,32 +155,18 @@ mod tests {
             Some("HEAD"),
             &sig,
             &sig,
-            &format!("feat({}): initial commit", task_id),
+            &format!("feat({}): valid commit", task_id),
             &tree,
             &[],
         )
         .unwrap();
-
-        // 1. Record a failing test run
-        let params = serde_json::json!({"command": "cargo test"});
-        let failure_res =
-            serde_json::json!({"exit_code": 1, "stdout": "", "stderr": "test failed"});
-        audit_log
-            .record("run_shell_command", &params, &failure_res, 100)
-            .unwrap();
-
-        // 2. Record a passing test run
-        let success_res = serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
-        audit_log
-            .record("run_shell_command", &params, &success_res, 100)
-            .unwrap();
 
         let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
         let result = validator.validate(task_id);
 
         assert!(
             result.is_ok(),
-            "Validator should succeed when failing then passing tests are recorded and a commit exists. Error: {:?}",
+            "Validator should succeed when failing then passing tests are recorded and a commit follows. Error: {:?}",
             result.err()
         );
     }
@@ -179,6 +189,7 @@ mod tests {
             .record("run_shell_command", &params, &failure_res, 100)
             .unwrap();
 
+        std::thread::sleep(std::time::Duration::from_secs(1));
         // 2. Record passing test
         let success_res = serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
         audit_log
@@ -193,17 +204,17 @@ mod tests {
         assert!(result
             .unwrap_err()
             .to_string()
-            .contains("No commits found for task"));
+            .contains("No commit found after passing test for task"));
     }
 
     #[test]
-    fn test_validator_fails_without_passing_test() {
+    fn test_validator_fails_if_commit_before_tests() {
         let repo_dir = tempdir().unwrap();
         let forge_dir = tempdir().unwrap();
         let audit_log = AuditLog::new(forge_dir.path());
         let task_id = "B0001-T18";
 
-        // Initialize git repo and add a commit
+        // 1. Commit first
         let repo = git2::Repository::init(repo_dir.path()).unwrap();
         let mut index = repo.index().unwrap();
         let id = index.write_tree().unwrap();
@@ -213,13 +224,14 @@ mod tests {
             Some("HEAD"),
             &sig,
             &sig,
-            &format!("feat({}): initial commit", task_id),
+            &format!("feat({}): premature commit", task_id),
             &tree,
             &[],
         )
         .unwrap();
 
-        // 1. Record only a failing test run
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        // 2. Record a failing test run
         let params = serde_json::json!({"command": "cargo test"});
         let failure_res =
             serde_json::json!({"exit_code": 1, "stdout": "", "stderr": "test failed"});
@@ -227,13 +239,23 @@ mod tests {
             .record("run_shell_command", &params, &failure_res, 100)
             .unwrap();
 
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        // 3. Record a passing test run
+        let success_res = serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
+        audit_log
+            .record("run_shell_command", &params, &success_res, 100)
+            .unwrap();
+
         let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
         let result = validator.validate(task_id);
 
-        assert!(result.is_err());
+        assert!(
+            result.is_err(),
+            "Validator should fail if commit is before tests"
+        );
         assert!(result
             .unwrap_err()
             .to_string()
-            .contains("No passing test recorded after failing test"));
+            .contains("No commit found after passing test"));
     }
 }
