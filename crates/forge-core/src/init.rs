@@ -491,6 +491,40 @@ mod inspector_auditor_recipe_tests {
     }
 
     #[test]
+    fn test_bootstrap_foreman_recipe_compliance() {
+        let temp = tempdir().unwrap();
+        bootstrap(temp.path()).unwrap();
+        let foreman_path = temp.path().join(".goose/recipes/foreman.yaml");
+        let content = std::fs::read_to_string(foreman_path).unwrap();
+
+        assert!(
+            content.contains("POST-PULSE REFLECTION"),
+            "Foreman recipe must mention Post-Pulse Reflection"
+        );
+        assert!(
+            content.contains("operational friction"),
+            "Foreman recipe must mention identifying operational friction"
+        );
+    }
+
+    #[test]
+    fn test_bootstrap_analyst_recipe_compliance() {
+        let temp = tempdir().unwrap();
+        bootstrap(temp.path()).unwrap();
+        let analyst_path = temp.path().join(".goose/recipes/analyst.yaml");
+        let content = std::fs::read_to_string(analyst_path).unwrap();
+
+        assert!(
+            content.contains("STRATEGIC SYNC"),
+            "Analyst recipe must mention Strategic Sync"
+        );
+        assert!(
+            content.contains("Mandate Traceability Matrix"),
+            "Analyst recipe must mention Mandate Traceability Matrix"
+        );
+    }
+
+    #[test]
     fn test_evolve_missing_new_block() {
         let temp = tempdir().unwrap();
         let file_path = temp.path().join("test.txt");

@@ -11,6 +11,8 @@
   "ears_requirements": [
     "When the Director issues the 'merge' command, the system shall integrate all tasks marked READY FOR MERGE into the main branch.",
     "The system shall perform merges in the correct order dictated by task dependencies.",
+    "The system shall execute a Registry Integrity Check (RE-26) to ensure dependencies are satisfied in main before merging.",
+    "The system shall perform integrations using a Merge Commit (RE-27) containing task metadata.",
     "When a merge conflict occurs, the system shall halt and spawn a Manual Conflict Resolution session (Chief)."
   ]
 }
