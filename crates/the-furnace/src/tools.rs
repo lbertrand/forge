@@ -120,7 +120,8 @@ pub fn list_tools() -> Value {
                             "enum": ["analyst", "planner", "smith", "foreman", "auditor", "inspector", "chief"]
                         },
                         "instruction": { "type": "string" },
-                        "taskId": { "type": "string" }
+                        "taskId": { "type": "string" },
+                        "recipeVersion": { "type": "string" }
                     },
                     "required": ["recipe", "instruction", "taskId"]
                 }
@@ -217,17 +218,20 @@ pub fn call_tool(name: &str, arguments: &Value, project_root: &PathBuf) -> Value
                 .unwrap_or_default()
                 .to_string();
             let task_id = arguments["taskId"].as_str();
+            let recipe_version = arguments["recipeVersion"].as_str();
 
             let mut run_dir = project_root.clone();
 
             if let Some(id) = task_id {
                 let workspace_path = project_root.join("forge/workspaces").join(id);
-                instruction = format!(
-                    "Task: {}\nWorkspace: {}\n\n{}",
-                    id,
-                    workspace_path.display(),
-                    instruction
-                );
+                
+                let mut contract_header = format!("Task: {}\nWorkspace: {}\n", id, workspace_path.display());
+                if let Some(version) = recipe_version {
+                    contract_header.push_str(&format!("Recipe Version: {}\n", version));
+                }
+                contract_header.push('\n');
+                
+                instruction = format!("{}{}", contract_header, instruction);
                 run_dir = workspace_path;
             }
 
@@ -400,7 +404,8 @@ mod tests {
         let args = json!({
             "recipe": "smith",
             "instruction": "fix this bug",
-            "taskId": "B0001-T17"
+            "taskId": "B0001-T17",
+            "recipeVersion": "1.2.3"
         });
 
         // We need a dummy recipe for goose to start (even if it's a mock)
@@ -422,6 +427,7 @@ mod tests {
             .expect("Failed to read subagent_input.txt");
         assert!(input_captured.contains("Task: B0001-T17"));
         assert!(input_captured.contains("Workspace:"));
+        assert!(input_captured.contains("Recipe Version: 1.2.3"));
         assert!(input_captured.contains("fix this bug"));
 
         // Restore PATH
@@ -815,9 +821,9 @@ mod tests {
         let args = json!({
             "recipe": "smith",
             "instruction": "test",
-            "taskId": "B0001-T01"
+            "taskId": "B0002-T01"
         });
-        let workspace_dir = project_root.join("forge/workspaces/B0001-T01");
+        let workspace_dir = project_root.join("forge/workspaces/B0002-T01");
         std::fs::create_dir_all(&workspace_dir).unwrap();
 
         // Temporarily clear PATH to make goose fail to spawn
