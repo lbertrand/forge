@@ -1,0 +1,15 @@
+{
+  "id": "B0001-T30",
+  "blueprint": "B0001",
+  "title": "Refine EARS Validation & Standardize Specifications",
+  "status": "IN_PROGRESS",
+  "depends_on": [
+    "B0001-T19"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The EARS validator shall ignore markdown formatting characters (**, *, _) when identifying requirement keywords.",
+    "The system shall standardize all existing Sxxxx specification files to ensure 100% compliance with EARS syntax.",
+    "The forge sync command shall report zero warnings upon successful execution."
+  ]
+}

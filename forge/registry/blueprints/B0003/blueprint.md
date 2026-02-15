@@ -10,7 +10,7 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
     - **Conflict Management:** The `forge merge` command shall detect potential file conflicts. If a conflict occurs, it shall trigger a **Manual Conflict Resolution** mode, spawning a **Chief** session for the user/director to resolve.
 - **Pruning Logic:** Automated removal of Git Worktrees and local branches after successful integration.
 - **Escalation Logic:** State machine to transition tasks from `RUNNING` to `STUCK` or `DEAD-LETTER` based on failure counters and agent reports.
-    - **Context Injection:** When a task is `STUCK`, the system shall automatically inject the **Failure Report (3.1)** into the Planner's primary context (e.g., via `.goosehints`) to ensure full visibility of the failure state.
+- Ubiquitous: Context Injection: When a task is `STUCK`, the system shall automatically inject the Failure Report (3.1) into the Planner's primary context (e.g., via `.goosehints`) to ensure full visibility of the failure state.
 - **Sync Tool (Registry-First):** The Registry (JSON) is the **Primary State**. The Markdown Specifications (`Sxxxx`) shall be treated as **Generated/Rendered Views**. The sync tool shall regenerate or update the Markdown specs from the Registry state to avoid corruption and ensure consistency.
 
 ## 3. DATA STRUCTURES & INTERFACES

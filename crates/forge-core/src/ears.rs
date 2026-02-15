@@ -1,7 +1,10 @@
 use anyhow::{anyhow, Result};
 
 pub fn validate_ears_syntax(text: &str) -> Result<()> {
-    let lower = text.to_lowercase();
+    // Strip markdown formatting characters from the start/end of keywords
+    let cleaned = text.replace("**", "").replace("*", "").replace("_", "");
+    let lower = cleaned.to_lowercase();
+    
     if lower.starts_with("ubiquitous:") || 
        lower.starts_with("event-driven:") || 
        lower.starts_with("state-driven:") || 
@@ -46,5 +49,16 @@ mod tests {
     #[test]
     fn test_validate_case_insensitive() {
         assert!(validate_ears_syntax("ubiquitous: the system shall work.").is_ok());
+    }
+
+    #[test]
+    fn test_validate_markdown_bold() {
+        assert!(validate_ears_syntax("**Ubiquitous:** The system shall support bolding.").is_ok());
+    }
+
+    #[test]
+    fn test_validate_markdown_italic() {
+        assert!(validate_ears_syntax("*Event-driven:* When trigger, the system shall work.").is_ok());
+        assert!(validate_ears_syntax("_State-driven:_ While active, the system shall work.").is_ok());
     }
 }

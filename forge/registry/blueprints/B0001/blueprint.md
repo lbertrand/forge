@@ -12,7 +12,7 @@ This blueprint defines the "Primordial Infrastructure" of Forge. It provides the
 - **Audit Trail:** The Furnace shall record every MCP tool call to `forge/audit.log` including parameters, results, and duration.
 - **Centralized Logic:** All Registry manipulation logic (parsing, EARS validation, and file locking) **must live exclusively in the `forge-core` crate**. `forge-cli` and `the-furnace-mcp` shall act as thin wrappers around `forge-core`.
 - **Atomic Transactions:** The `forge-core` crate shall implement an `AtomicTransaction` wrapper that combines `flock` (process-level) and `RwLock` (thread-level) to ensure registry integrity.
-- **Worktree Management:** The system shall execute `git worktree add` and `git worktree remove` commands to manage task isolation.
+- Ubiquitous: Worktree Management: The system shall execute `git worktree add` and `git worktree remove` commands to manage task isolation.
 
 ## 3. DATA STRUCTURES & INTERFACES
 
@@ -82,3 +82,4 @@ struct AtomicTransaction<T> {
 | B0001-T27 | Implement Facility Update/Migration Logic | PENDING |
 | B0001-T28 | Standardize Task Statuses across Registry and Code | COMPLETED |
 | B0001-T29 | Harden Test Sandbox for Worktree Environments | COMPLETED |
+| B0001-T30 | Refine EARS Validation & Standardize Specifications | IN_PROGRESS |

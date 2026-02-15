@@ -11,56 +11,56 @@ Status: APPROVED
 ## 3. CORE VALUES & FEATURES
 
 ### 3.1 Architectural Integrity (SDD)
-* **Ubiquitous:** The system shall require a numbered technical specification (Sxxxx) for every feature.
-* **Ubiquitous:** The system shall use **EARS syntax** for all functional requirements.
-* **Ubiquitous:** The system shall maintain a **Hierarchical Registry** where the project is decomposed into **Blueprints (Bxxxx)**, and each Blueprint is further decomposed into atomic **Tasks (Txxx)**.
-* **Ubiquitous:** The system shall treat the **Registry JSON as the Primary Source of Truth** for all state and configuration, with Markdown Specifications acting as human-readable views.
-* **Ubiquitous:** The system shall support the definition of generic technology stacks as specified in the Product Vision (S0000) of the target project.
+* Ubiquitous: The system shall require a numbered technical specification (Sxxxx) for every feature.
+* Ubiquitous: The system shall use EARS syntax for all functional requirements.
+* Ubiquitous: The system shall maintain a Hierarchical Registry where the project is decomposed into Blueprints (Bxxxx), and each Blueprint is further decomposed into atomic Tasks (Txxx).
+* Ubiquitous: The system shall treat the Registry JSON as the Primary Source of Truth for all state and configuration, with Markdown Specifications acting as human-readable views.
+* Ubiquitous: The system shall support the definition of generic technology stacks as specified in the Product Vision (S0000) of the target project.
 
 ### 3.2 Industrial Quality (TDD)
-* **Ubiquitous:** The system shall enforce a strict **Red-Green-Refactor** pulse.
-* **Ubiquitous:** The system shall prohibit implementation code from being written until a failing test is established.
-* **Ubiquitous:** The system shall maintain **100% line coverage** for all implementation modules.
-* **Ubiquitous:** The system shall mandate **Hermetic Testing**, ensuring all tests are isolated from the host environment and produce deterministic results without side effects or leaks.
+* Ubiquitous: The system shall enforce a strict Red-Green-Refactor pulse.
+* Ubiquitous: The system shall prohibit implementation code from being written until a failing test is established.
+* Ubiquitous: The system shall maintain 100% line coverage for all implementation modules.
+* Ubiquitous: The system shall mandate Hermetic Testing, ensuring all tests are isolated from the host environment and produce deterministic results without side effects or leaks.
 
 ### 3.3 Clean Room Isolation
-* **Ubiquitous:** The system shall isolate every task within a unique **Git Worktree**.
-* **Ubiquitous:** The system shall prevent agents from accessing files outside their assigned workspace.
-* **Ubiquitous:** The system shall enforce a **Zero Untracked Files** policy, requiring that all artifacts generated during a pulse are either committed, deleted, or explicitly ignored.
+* Ubiquitous: The system shall isolate every task within a unique Git Worktree.
+* Ubiquitous: The system shall prevent agents from accessing files outside their assigned workspace.
+* Ubiquitous: The system shall enforce a Zero Untracked Files policy, requiring that all artifacts generated during a pulse are either committed, deleted, or explicitly ignored.
 
 ### 3.4 Interface Agnosticism
-* **Ubiquitous:** The system shall support both **CLI** and **UI-based** interactions (e.g., **Goose UI**).
-* **Ubiquitous:** The system shall provide a consistent API for orchestration that allows for different frontend implementations.
+* Ubiquitous: The system shall support both CLI and UI-based interactions (e.g., Goose UI).
+* Ubiquitous: The system shall provide a consistent API for orchestration that allows for different frontend implementations.
 
 ### 3.5 Phase Transitions & Orchestration (The Governor)
-* **Ubiquitous:** The system shall implement a **Facility Governor**—a persistent orchestration loop that manages the facility's autonomous operation.
-* **Ubiquitous:** The system shall implement the full orchestration command suite (`init`, `update`, `vision`, `plan`, `work`, `status`, `review`, `merge`) as top-level CLI subcommands to interact with the Governor and trigger high-level phase transitions.
-* **Ubiquitous:** The system shall implement **Facility Evolution**, allowing existing project workspaces to be synchronized with updated facility code (recipes, protocols) while preserving project-specific configurations.
-* **When the Director issues the 'init' command**, the system shall bootstrap the directory structure, Registry, and local Recipes.
-* **When the Director issues the 'vision' command**, the system shall initiate the Vision Phase (spawning the Analyst).
-* **When the Director issues the 'plan' command**, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner).
-* **When the Director issues the 'work' command**, the system shall activate the **Facility Governor** to autonomously manage the Implementation Phase.
+* Ubiquitous: The system shall implement a Facility Governor—a persistent orchestration loop that manages the facility's autonomous operation.
+* Ubiquitous: The system shall implement the full orchestration command suite (`init`, `update`, `vision`, `plan`, `work`, `status`, `review`, `merge`) as top-level CLI subcommands to interact with the Governor and trigger high-level phase transitions.
+* Ubiquitous: The system shall implement Facility Evolution, allowing existing project workspaces to be synchronized with updated facility code (recipes, protocols) while preserving project-specific configurations.
+* Ubiquitous: When the Director issues the 'init' command, the system shall bootstrap the directory structure, Registry, and local Recipes.
+* Ubiquitous: When the Director issues the 'vision' command, the system shall initiate the Vision Phase (spawning the Analyst).
+* Ubiquitous: When the Director issues the 'plan' command, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner).
+* Ubiquitous: When the Director issues the 'work' command, the system shall activate the Facility Governor to autonomously manage the Implementation Phase.
 * **State-driven:** While the Facility Governor is active, it shall:
     * Continuously monitor the Registry for `PENDING` tasks whose dependencies are satisfied.
     * Autonomously spawn and manage isolated **Foreman** instances for all "Ready" tasks in parallel, up to a configurable concurrency limit.
     * Handle Foreman lifecycle events (completion, failure, escalation).
-* **When the Director issues the 'status' command**, the system shall report the current phase, the real-time state of the Registry, and the status of the Governor's active workers.
-* **When the Director issues the 'review' command**, the system shall initiate the Quality Gate phase (spawning the Chief).
-* **When the Director issues the 'merge' command**, the system shall integrate approved tasks into the main branch and prune workspaces.
+* Ubiquitous: When the Director issues the 'status' command, the system shall report the current phase, the real-time state of the Registry, and the status of the Governor's active workers.
+* Ubiquitous: When the Director issues the 'review' command, the system shall initiate the Quality Gate phase (spawning the Chief).
+* Ubiquitous: When the Director issues the 'merge' command, the system shall integrate approved tasks into the main branch and prune workspaces.
 
 ### 3.6 Hierarchical Orchestration (The Team)
-* **The Facility Governor (The Brain):** The system shall use a Governor to maintain the high-level facility state and manage the swarm of operational agents.
-* **The Foreman (Orchestrator):** The system shall use a Foreman to manage individual task lifecycles and delegate work to sub-agents. The Foreman shall perform a 'Post-Pulse Reflection' at the conclusion of every task.
-* **The Smith (Builder):** The system shall use a Smith to execute the TDD pulse (Red-Green-Refactor).
-* **The Inspector (QA):** The system shall use an Inspector to validate functional correctness and logic against specifications.
-* **The Auditor (Critic):** The system shall use an Auditor to enforce protocol compliance, security standards, and performance metrics. **The Auditor shall strictly enforce the 'Zero Untracked Files' policy** before a task can be considered complete.
-* **The Chief (Lead Engineer):** The system shall use a Chief to facilitate the Quality Gate and present a consolidated **Review Package** containing Git Diffs, Test Execution Logs, and Auditor Compliance Reports to the Director for final approval.
-* **Ubiquitous:** When an agent spawns a sub-agent, the system shall provision a dedicated workspace (Git worktree) and a specialized MCP session for that sub-agent.
+* Ubiquitous: The Facility Governor (The Brain): The system shall use a Governor to maintain the high-level facility state and manage the swarm of operational agents.
+* Ubiquitous: The Foreman (Orchestrator): The system shall use a Foreman to manage individual task lifecycles and delegate work to sub-agents. The Foreman shall perform a 'Post-Pulse Reflection' at the conclusion of every task.
+* Ubiquitous: The Smith (Builder): The system shall use a Smith to execute the TDD pulse (Red-Green-Refactor).
+* Ubiquitous: The Inspector (QA): The system shall use an Inspector to validate functional correctness and logic against specifications.
+* Ubiquitous: The Auditor (Critic): The system shall use an Auditor to enforce protocol compliance, security standards, and performance metrics. The Auditor shall strictly enforce the 'Zero Untracked Files' policy before a task can be considered complete.
+* Ubiquitous: The Chief (Lead Engineer): The system shall use a Chief to facilitate the Quality Gate and present a consolidated Review Package containing Git Diffs, Test Execution Logs, and Auditor Compliance Reports to the Director for final approval.
+* Ubiquitous: When an agent spawns a sub-agent, the system shall provision a dedicated workspace (Git worktree) and a specialized MCP session for that sub-agent.
 
 ### 3.7 The Delegation Contract
-* **Ubiquitous:** The system shall enforce **Tool Restriction**, granting agents only the specific tools defined in their role's recipe.
-* **Ubiquitous:** The system shall implement **Context Inheritance**, where sub-agents receive a strict subset of the project context (the "Contract") required for their specific task.
-* **Event-driven:** When an agent invokes the `subagent` tool, the system shall inject the target Task ID and Workspace Path into the sub-agent's primary instruction.
+* Ubiquitous: The system shall enforce Tool Restriction, granting agents only the specific tools defined in their role's recipe.
+* Ubiquitous: The system shall implement Context Inheritance, where sub-agents receive a strict subset of the project context (the "Contract") required for their specific task.
+* Event-driven: When an agent invokes the `subagent` tool, the system shall inject the target Task ID and Workspace Path into the sub-agent's primary instruction.
 
 ### 3.8 Facility Lifecycle & Status Vocabulary
 The system shall enforce a standardized vocabulary for state across all hierarchical levels.
@@ -96,14 +96,14 @@ The system shall enforce a standardized vocabulary for state across all hierarch
 * **Target Support:** Multi-language support (The agents shall be capable of writing code in any language mandated by a project's Vision).
 * **Platform:** Cross-platform Terminal Interface and Web/GUI support (Goose UI).
 * **Foundation:** Built atop **Goose AI Agent** and **Model Context Protocol (MCP)**.
-* **Transport Flexibility:** The system shall support both **stdio** and **SSE over HTTP** transport protocols for the MCP interface. **stdio** is prioritized for the initial bootstrapping phase to ensure immediate compatibility with the host environment.
+* Ubiquitous: Transport Flexibility: The system shall support both stdio and SSE over HTTP transport protocols for the MCP interface. stdio is prioritized for the initial bootstrapping phase to ensure immediate compatibility with the host environment.
 * **State Management:** **Registry JSON is the Primary Source of Truth** (Markdown Specifications are generated views). Hierarchical Parent-Child relationship (Manifest -> Blueprints -> Tasks).
 * **Testing Architecture:** **Hermetic Environment** (No host leaks, deterministic execution, containerized or sandboxed where possible).
-* **Recipe Portability:** The system shall support project-local agent recipes stored within the `.goose/recipes/` directory.
+* Ubiquitous: Recipe Portability: The system shall support project-local agent recipes stored within the `.goose/recipes/` directory.
 * **Recipe Embedding:** The `forge` binary shall embed all core Recipes (Analyst, Planner, Foreman, Smith, etc.) to ensure the facility is self-contained and portable.
 * **Protocol Enforcer:** The `forge-core` crate shall include an automated "Protocol Validator" that checks commit history and test logs for adherence to the TDD Pulse (RE-1 to RE-4).
-* **Config Resolution:** The system shall resolve configuration via a strict hierarchy: Environment Variables > Project `config.json` > Global `config.json` > System Defaults.
-* **Bootstrapping Path:** The system shall progress through three maturity phases:
+* Ubiquitous: Config Resolution: The system shall resolve configuration via a strict hierarchy: Environment Variables > Project `config.json` > Global `config.json` > System Defaults.
+* Ubiquitous: Bootstrapping Path: The system shall progress through three maturity phases:
     1. **The Furnace:** Minimum viable infrastructure (CLI/MCP).
     2. **The First Pour:** Autonomous build-out of core recipes.
     3. **The Masterpiece:** Delivery of a Unified Forge Binary.
@@ -118,15 +118,15 @@ The system shall enforce a standardized vocabulary for state across all hierarch
 * **Portability:** A single, standalone binary is capable of initializing a new Forge facility and passing 100% of its own infrastructure tests.
 
 ## 6. CONSTRAINTS & BOUNDARIES
-* **Safety:** The system shall never commit or transmit secrets, API keys, or PII.
-* **Governance:** When a task involves new external dependencies, the system shall include the dependency justification in the Blueprint for Director review during the planning or review phase.
-* **Recovery:** If a task fails the TDD pulse three times, the system shall escalate the task to 'STUCK' status and initiate a **Crisis Dialogue** with the Planner to evaluate technical blockers.
-* **Logic Gate:** If a task is determined to be logically impossible under current constraints, the system shall move the task to 'DEAD-LETTER' status and mandate a **Blueprint Revision** by the Planner before any further attempts.
-* **Recursive Feedback:** When a task is marked as STUCK or DEAD-LETTER, the system shall provide a mechanism to escalate the task back to the Planning Phase for architectural reassessment.
-* **Integrity:** While an agent is active in a workspace, the system shall prohibit any manual file modifications within that workspace's directory to prevent state drift.
-* **Cleanliness:** The system shall fail any task that results in untracked files within the workspace (Zero Untracked Files policy).
-* **Source of Truth:** The system shall ensure that the Registry JSON remains the definitive record of project state; Markdown views shall be synchronized to the JSON, not vice versa.
-* **Atomic Sync:** The system shall update a task's status in the Registry and Specifications only after the associated code has been successfully merged.
+* Ubiquitous: Safety: The system shall never commit or transmit secrets, API keys, or PII.
+* Ubiquitous: Governance: When a task involves new external dependencies, the system shall include the dependency justification in the Blueprint for Director review during the planning or review phase.
+* Ubiquitous: Recovery: If a task fails the TDD pulse three times, the system shall escalate the task to 'STUCK' status and initiate a Crisis Dialogue with the Planner to evaluate technical blockers.
+* Ubiquitous: Logic Gate: If a task is determined to be logically impossible under current constraints, the system shall move the task to 'DEAD-LETTER' status and mandate a Blueprint Revision by the Planner before any further attempts.
+* Ubiquitous: Recursive Feedback: When a task is marked as STUCK or DEAD-LETTER, the system shall provide a mechanism to escalate the task back to the Planning Phase for architectural reassessment.
+* Ubiquitous: Integrity: While an agent is active in a workspace, the system shall prohibit any manual file modifications within that workspace's directory to prevent state drift.
+* Ubiquitous: Cleanliness: The system shall fail any task that results in untracked files within the workspace (Zero Untracked Files policy).
+* Ubiquitous: Source of Truth: The system shall ensure that the Registry JSON remains the definitive record of project state; Markdown views shall be synchronized to the JSON, not vice versa.
+* Ubiquitous: Atomic Sync: The system shall update a task's status in the Registry and Specifications only after the associated code has been successfully merged.
 * **Traceability:** Every commit shall be prefixed with its hierarchical Registry ID (e.g., `feat(B0001-T01): ...`).
 
 ## 7. NON-GOALS
