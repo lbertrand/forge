@@ -7,3 +7,4 @@ pub mod sync;
 pub mod transaction;
 pub mod validator;
 pub mod workspace;
+pub mod ears;

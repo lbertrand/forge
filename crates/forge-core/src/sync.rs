@@ -1,4 +1,5 @@
 use crate::registry::read_manifest;
+use crate::ears::validate_ears_syntax;
 use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
 
@@ -49,6 +50,21 @@ impl SyncTool {
         }
 
         let content = std::fs::read_to_string(&full_path)?;
+        
+        // EARS Validation
+        for line in content.lines() {
+            let trimmed = line.trim();
+            if trimmed.starts_with('*') || trimmed.starts_with('-') {
+                let req = trimmed[1..].trim();
+                // Check if it looks like a requirement (contains "the system shall")
+                if req.to_lowercase().contains("the system shall") {
+                    if let Err(e) = validate_ears_syntax(req) {
+                        println!("Warning in {:?}: {}", full_path, e);
+                    }
+                }
+            }
+        }
+
         let lines: Vec<&str> = content.lines().collect();
 
         let mut new_lines: Vec<String> = Vec::new();
