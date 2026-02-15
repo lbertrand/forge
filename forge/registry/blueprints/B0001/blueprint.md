@@ -70,11 +70,11 @@ struct AtomicTransaction<T> {
 | B0001-T15 | Implement Workspace MCP Tools | COMPLETED |
 | B0001-T16 | Implement Subagent Spawn MCP Tool | COMPLETED |
 | B0001-T17 | Implement MCP Audit Trail | COMPLETED |
-| B0001-T18 | Implement Protocol Validator | PENDING |
-| B0001-T19 | Implement EARS Syntax Validation | PENDING |
+| B0001-T18 | Implement Protocol Validator | COMPLETED |
+| B0001-T19 | Implement EARS Syntax Validation | READY |
 | B0001-T20 | Implement Recipe Embedding | COMPLETED |
-| B0001-T21 | Implement Orchestration Subcommands | PENDING |
-| B0001-T22 | Implement Traceability Logic | PENDING |
+| B0001-T21 | Implement Orchestration Subcommands | READY |
+| B0001-T22 | Implement Traceability Logic | READY |
 | B0001-T23 | Implement Registry Stress Testing & Heartbeat Verification | READY |
 | B0001-T24 | Refactor SyncTool for Computed Registry State | COMPLETED |
 | B0001-T25 | Restore 100% Code Coverage | COMPLETED |
