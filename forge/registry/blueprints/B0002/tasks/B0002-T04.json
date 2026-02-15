@@ -1,13 +1,18 @@
 {
   "id": "B0002-T04",
   "blueprint": "B0002",
-  "title": "Define Chief recipe",
+  "title": "Define Inspector and Auditor recipes",
   "status": "PENDING",
-  "depends_on": [],
+  "depends_on": [
+    "B0002-T03"
+  ],
   "blocks": [
     "B0002-T06"
   ],
   "ears_requirements": [
-    "The Chief shall facilitate the Quality Gate by presenting a Review Package to the Director."
+    "The Inspector shall validate functional correctness against the EARS requirements.",
+    "The Auditor shall enforce protocol compliance.",
+    "The Auditor shall provide a coverage_check tool that parses LCOV/JSON output from tarpaulin.",
+    "The Auditor shall verify that 100% line coverage is maintained."
   ]
 }

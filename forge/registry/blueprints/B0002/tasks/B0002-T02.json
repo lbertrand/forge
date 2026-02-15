@@ -5,7 +5,7 @@
   "status": "PENDING",
   "depends_on": [],
   "blocks": [
-    "B0002-T05"
+    "B0002-T03"
   ],
   "ears_requirements": [
     "The Smith shall execute the TDD pulse (Red-Green-Refactor) strictly.",

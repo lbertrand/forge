@@ -1,19 +1,16 @@
 {
   "id": "B0002-T05",
   "blueprint": "B0002",
-  "title": "Implement Facility Governor (Autonomous Orchestration)",
+  "title": "Define Chief recipe (HITL Gate)",
   "status": "PENDING",
   "depends_on": [
-    "B0001-T16",
-    "B0002-T01"
+    "B0002-T04"
   ],
   "blocks": [
     "B0002-T06"
   ],
   "ears_requirements": [
-    "The system shall implement a Facility Governor that continuously monitors the Registry for PENDING tasks with satisfied dependencies.",
-    "While active, the Facility Governor shall autonomously spawn and manage isolated Foreman instances for all Ready tasks in parallel.",
-    "The Facility Governor shall respect a configurable concurrency limit for parallel Foremen.",
-    "The Governor shall report the real-time status of all active workers to the Director."
+    "The Chief shall facilitate the Quality Gate by presenting a Review Package to the Director.",
+    "The Chief shall enforce a Human-in-the-loop (HITL) Gate, requiring explicit Director approval before marking a task as READY FOR MERGE."
   ]
 }

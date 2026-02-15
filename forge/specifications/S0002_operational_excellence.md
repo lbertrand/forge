@@ -1,5 +1,5 @@
 # S0002: OPERATIONAL EXCELLENCE (THE TEAM)
-Status: APPROVED
+Status: IMPLEMENTATION
 ## 1. STATEMENT OF INTENT
 This specification defines the behaviors, responsibilities, and technical contracts for the decentralized team of agents within Forge. It formalizes the recipes for the Foreman, Smith, Inspector, Auditor, and Chief personas, ensuring strict adherence to the Forge Production Protocol.
 
@@ -7,10 +7,11 @@ This specification defines the behaviors, responsibilities, and technical contra
 
 ### 2.1 The Foreman (The Orchestrator)
 - **Ubiquitous:** The Foreman shall manage the lifecycle of a task from `PENDING` to `REVIEW`.
-- Ubiquitous: The system shall delegate technical work to sub-agents (Smith, Inspector, Auditor) via the `subagent` tool.
+- **Ubiquitous:** The system shall delegate technical work to sub-agents (Smith, Inspector, Auditor) via the `subagent` tool.
 - **Ubiquitous:** The Foreman shall provide a "Contract" to sub-agents containing the Task ID, Specification snippet, and Protocol.
+- **Ubiquitous:** The Foreman shall verify recipe versions against the Forge Registry before spawning sub-agents.
 - **Ubiquitous:** The Foreman shall perform a **"Post-Pulse Reflection"** after each task integration, identifying operational friction and proposing new tasks or recipe refinements to the Planner.
-- Ubiquitous: The system shall mandate a "Strategic Sync Session" with the Analyst at the conclusion of every Blueprint (Bxxxx) integration to ensure the Product Vision (S0000) remains aligned with the facility's evolved maturity.
+- **Ubiquitous:** The system shall mandate a "Strategic Sync Session" with the Analyst at the conclusion of every Blueprint (Bxxxx) integration to ensure the Product Vision (S0000) remains aligned with the facility's evolved maturity.
 - **When a task is blocked**, the Foreman shall skip it and move to the next available task in the dependency graph.
 
 ### 2.2 The Smith (The Builder)
@@ -26,6 +27,7 @@ This specification defines the behaviors, responsibilities, and technical contra
 
 ### 2.4 The Chief (The Lead Engineer)
 - **Ubiquitous:** The Chief shall facilitate the Quality Gate by presenting a **Review Package** to the Director.
+- **Ubiquitous:** The Chief shall implement a **Human-in-the-loop (HITL)** block, requiring explicit Director confirmation before a task can be transitioned to `READY FOR MERGE`.
 - **When the Director approves a task**, the Chief shall mark it as `READY FOR MERGE`.
 - **When a task is rejected**, the Chief shall provide feedback and transition it to `PENDING` (Implementation Rework) or escalate to `DEAD-LETTER` (Design Rework).
 - **Ubiquitous (Director Gate):** During the initial bootstrap phase (before the Chief is fully operational), the Director shall use the **Analyst Recipe** to perform technical reviews of the Infrastructure.
@@ -42,3 +44,4 @@ This specification defines the behaviors, responsibilities, and technical contra
 - 100% of tasks processed by the Foreman follow the TDD pulse.
 - 0% of code merged without Inspector/Auditor approval.
 - The Chief successfully generates Review Packages for all completed tasks.
+- 100% of merges require explicit Director approval via the Chief's HITL gate.

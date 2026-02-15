@@ -1,14 +1,16 @@
 {
   "id": "B0002-T01",
   "blueprint": "B0002",
-  "title": "Define Foreman recipe",
-  "status": "PENDING",
+  "title": "Define Foreman recipe (Delegation & Versioning)",
+  "status": "READY",
   "depends_on": [],
   "blocks": [
-    "B0002-T05"
+    "B0002-T03"
   ],
   "ears_requirements": [
     "The Foreman shall manage the lifecycle of a task from PENDING to REVIEW.",
-    "The system shall delegate technical work to sub-agents via the subagent tool."
+    "The system shall delegate technical work to sub-agents via the subagent tool.",
+    "The Foreman shall verify recipe versions against the Forge Registry before spawning sub-agents.",
+    "The Foreman shall implement the Delegation Protocol to inject Task ID and Specification snippets into sub-agent prompts."
   ]
 }

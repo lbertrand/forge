@@ -4,7 +4,7 @@
   "title": "Implement forge review command",
   "status": "PENDING",
   "depends_on": [
-    "B0002-T04"
+    "B0002-T05"
   ],
   "blocks": [],
   "ears_requirements": [
