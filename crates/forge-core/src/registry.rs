@@ -1027,7 +1027,8 @@ mod stress_tests {
                     tx.execute(|m: &mut Manifest| {
                         m.version = format!("{}-{}", i, j);
                         Ok(())
-                    }).unwrap();
+                    })
+                    .unwrap();
                 }
             }));
         }

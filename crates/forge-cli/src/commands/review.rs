@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use forge_core::registry::read_manifest;
 use forge_core::traceability::TraceabilityProvider;
 use std::path::PathBuf;

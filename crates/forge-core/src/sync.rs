@@ -1,5 +1,5 @@
-use crate::registry::read_manifest;
 use crate::ears::validate_ears_syntax;
+use crate::registry::read_manifest;
 use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
 
@@ -50,7 +50,7 @@ impl SyncTool {
         }
 
         let content = std::fs::read_to_string(&full_path)?;
-        
+
         // EARS Validation
         for line in content.lines() {
             let trimmed = line.trim();

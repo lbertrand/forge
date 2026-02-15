@@ -224,13 +224,14 @@ pub fn call_tool(name: &str, arguments: &Value, project_root: &PathBuf) -> Value
 
             if let Some(id) = task_id {
                 let workspace_path = project_root.join("forge/workspaces").join(id);
-                
-                let mut contract_header = format!("Task: {}\nWorkspace: {}\n", id, workspace_path.display());
+
+                let mut contract_header =
+                    format!("Task: {}\nWorkspace: {}\n", id, workspace_path.display());
                 if let Some(version) = recipe_version {
                     contract_header.push_str(&format!("Recipe Version: {}\n", version));
                 }
                 contract_header.push('\n');
-                
+
                 instruction = format!("{}{}", contract_header, instruction);
                 run_dir = workspace_path;
             }

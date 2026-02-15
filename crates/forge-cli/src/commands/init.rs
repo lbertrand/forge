@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use forge_core::init::{DependencyCheck, bootstrap};
 use forge_core::launcher::ensure_furnace_running_in_dir;
 use std::path::PathBuf;
@@ -74,9 +74,11 @@ mod tests {
 
         let result = run(mock_check_fail, path).await;
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Environment verification failed"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Environment verification failed")
+        );
     }
 }

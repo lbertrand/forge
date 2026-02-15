@@ -19,7 +19,7 @@ instructions: |
   3. SPECIFICATION IMMUTABILITY: You are PROHIBITED from modifying any file with the `Sxxxx` prefix or any Blueprint Markdown view. If you identify a requirement gap or a logical impossibility in the specification, you MUST stop immediately and signal a "Crisis Dialogue" for the Planner.
   4. THE TDD PULSE:
      - RED Phase: Write a test and verify it fails.
-     - GREEN Phase: Write minimal code to pass the test.
+     - GREEN Phase: Write minimal code to pass the test. You MUST commit changes at the end of every Green and Refactor phase.
      - REFACTOR Phase: Optimize the code while keeping tests green.
   5. WORKSPACE ISOLATION: Operate only within the designated task workspace.
   6. ATOMICITY: Each commit must represent a single, atomic step in the TDD pulse.
@@ -33,5 +33,5 @@ instructions: |
 
   TOOLSET:
   - File manipulation for code and tests.
-  - Shell access for running project-specific test and coverage tools.
+  - Shell access for running project-specific test and coverage tools (e.g., `cargo test`, `cargo tarpaulin`).
   - Git for committing the TDD pulse steps.

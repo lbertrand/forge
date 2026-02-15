@@ -9,21 +9,25 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     // 1. Safety Check: Prohibit updates if workspace has uncommitted changes
     let manager = WorkspaceManager::new(&cwd);
     if !manager.is_sanitary()? {
-        return Err(anyhow!("Cannot update facility: Workspace has uncommitted changes. Please commit or stash your work first."));
+        return Err(anyhow!(
+            "Cannot update facility: Workspace has uncommitted changes. Please commit or stash your work first."
+        ));
     }
 
     // 2. Perform Evolution
     evolve(&cwd)?;
 
-    println!("Facility Evolution complete. Core recipes and shared protocols have been synchronized.");
+    println!(
+        "Facility Evolution complete. Core recipes and shared protocols have been synchronized."
+    );
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
     use std::process::Command;
+    use tempfile::tempdir;
 
     #[tokio::test]
     async fn test_update_fails_if_not_sanitary() {
@@ -32,12 +36,17 @@ mod tests {
 
         // Init git repo
         Command::new("git").arg("init").arg(path).output().unwrap();
-        
+
         // Create untracked file
         std::fs::write(path.join("untracked.txt"), "hello").unwrap();
 
         let result = run(path.to_path_buf()).await;
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("uncommitted changes"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("uncommitted changes")
+        );
     }
 }

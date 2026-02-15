@@ -148,7 +148,10 @@ pub fn evolve(path: &Path) -> anyhow::Result<()> {
 
     // 3. Patch block-based files
     patch_forge_block(path.join(".gitignore"), include_str!("../../../.gitignore"))?;
-    patch_forge_block(path.join(".goosehints"), include_str!("../../../.goosehints"))?;
+    patch_forge_block(
+        path.join(".goosehints"),
+        include_str!("../../../.goosehints"),
+    )?;
 
     Ok(())
 }
@@ -357,12 +360,52 @@ mod tests {
         assert!(temp_dir.path().join("forge/registry/blueprints").exists());
         assert!(temp_dir.path().join("forge/specifications").exists());
         assert!(temp_dir.path().join(".goose/recipes").exists());
-        assert!(temp_dir.path().join("forge/registry/manifest.json").exists());
+        assert!(
+            temp_dir
+                .path()
+                .join("forge/registry/manifest.json")
+                .exists()
+        );
 
         let manifest_content =
             std::fs::read_to_string(temp_dir.path().join("forge/registry/manifest.json")).unwrap();
         assert!(manifest_content.contains("\"project\":"));
         assert!(manifest_content.contains("\"config\":"));
         assert!(manifest_content.contains("\"gates\":"));
+    }
+}
+
+#[cfg(test)]
+mod smith_recipe_tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_bootstrap_smith_recipe_compliance() {
+        let temp = tempdir().unwrap();
+        bootstrap(temp.path()).unwrap();
+        let smith_path = temp.path().join(".goose/recipes/smith.yaml");
+        let content = std::fs::read_to_string(smith_path).unwrap();
+
+        assert!(
+            content.contains("TDD pulse"),
+            "Smith recipe must mention TDD pulse"
+        );
+        assert!(
+            content.contains("Red-Green-Refactor"),
+            "Smith recipe must mention Red-Green-Refactor"
+        );
+        assert!(
+            content.contains("minimal code"),
+            "Smith recipe must mandate minimal code"
+        );
+        assert!(
+            content.contains("prohibited from writing implementation code until a failing test"),
+            "Smith recipe must prohibit early implementation"
+        );
+        assert!(
+            content.contains("commit changes at the end of every Green and Refactor phase"),
+            "Smith recipe must mandate commits after each pulse phase"
+        );
     }
 }

@@ -160,10 +160,12 @@ mod tests {
 
         let result = ensure_furnace_running_ext(temp_dir.path(), cmd).await;
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("exited unexpectedly"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("exited unexpectedly")
+        );
     }
 
     #[tokio::test]

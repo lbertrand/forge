@@ -1,6 +1,6 @@
-use anyhow::{anyhow, Result};
-use std::path::{Path, PathBuf};
 use crate::registry::read_task;
+use anyhow::{Result, anyhow};
+use std::path::{Path, PathBuf};
 
 pub struct TraceabilityProvider {
     project_root: PathBuf,
@@ -20,17 +20,18 @@ impl TraceabilityProvider {
             return Err(anyhow!("Invalid Task ID format: {}", task_id));
         }
         let blueprint_id = parts[0];
-        
-        let task_path = self.project_root
+
+        let task_path = self
+            .project_root
             .join("forge/registry/blueprints")
             .join(blueprint_id)
             .join("tasks")
             .join(format!("{}.json", task_id));
-            
+
         if !task_path.exists() {
             return Err(anyhow!("Task definition not found: {:?}", task_path));
         }
-        
+
         let task = read_task(&task_path)?;
         Ok(task.ears_requirements)
     }
@@ -44,14 +45,16 @@ impl TraceabilityProvider {
                 }
             }
         }
-        Err(anyhow!("No valid Task ID found in commit message for traceability"))
+        Err(anyhow!(
+            "No valid Task ID found in commit message for traceability"
+        ))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::registry::{write_task, Task};
+    use crate::registry::{Task, write_task};
     use tempfile::tempdir;
 
     #[test]
@@ -60,10 +63,13 @@ mod tests {
         let project_root = temp.path();
         let task_id = "B0001-T01";
         let blueprint_id = "B0001";
-        
-        let task_dir = project_root.join("forge/registry/blueprints").join(blueprint_id).join("tasks");
+
+        let task_dir = project_root
+            .join("forge/registry/blueprints")
+            .join(blueprint_id)
+            .join("tasks");
         std::fs::create_dir_all(&task_dir).unwrap();
-        
+
         let task = Task {
             id: task_id.to_string(),
             blueprint: blueprint_id.to_string(),
@@ -72,7 +78,7 @@ mod tests {
             ..Default::default()
         };
         write_task(&task_dir.join(format!("{}.json", task_id)), &task).unwrap();
-        
+
         let provider = TraceabilityProvider::new(project_root);
         let reqs = provider.get_requirements(task_id).unwrap();
         assert_eq!(reqs.len(), 1);
@@ -85,10 +91,13 @@ mod tests {
         let project_root = temp.path();
         let task_id = "B0001-T01";
         let blueprint_id = "B0001";
-        
-        let task_dir = project_root.join("forge/registry/blueprints").join(blueprint_id).join("tasks");
+
+        let task_dir = project_root
+            .join("forge/registry/blueprints")
+            .join(blueprint_id)
+            .join("tasks");
         std::fs::create_dir_all(&task_dir).unwrap();
-        
+
         let task = Task {
             id: task_id.to_string(),
             blueprint: blueprint_id.to_string(),
@@ -97,7 +106,7 @@ mod tests {
             ..Default::default()
         };
         write_task(&task_dir.join(format!("{}.json", task_id)), &task).unwrap();
-        
+
         let provider = TraceabilityProvider::new(project_root);
         let reqs = provider.trace_commit("feat(B0001-T01): add thing").unwrap();
         assert_eq!(reqs[0], "Requirement 1");
