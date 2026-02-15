@@ -1,6 +1,6 @@
 # B0001: INFRASTRUCTURE FOUNDATION
 
-Status: IMPLEMENTATION
+Status: VERIFIED
 
 ## 1. ARCHITECTURAL ROLE
 This blueprint defines the "Primordial Infrastructure" of Forge. It provides the CLI entry point, the background MCP server (The Furnace), and the atomic registry operations required for all other agents to function. It establishes the Rust-based multi-crate workspace and the initial command suite. **The facility shall be delivered as a single binary.**
@@ -79,7 +79,7 @@ struct AtomicTransaction<T> {
 | B0001-T24 | Refactor SyncTool for Computed Registry State | COMPLETED |
 | B0001-T25 | Restore 100% Code Coverage | COMPLETED |
 | B0001-T26 | Implement Facility Asset Embedding | COMPLETED |
-| B0001-T27 | Implement Facility Update/Migration Logic | PENDING |
+| B0001-T27 | Implement Facility Update/Migration Logic | COMPLETED |
 | B0001-T28 | Standardize Task Statuses across Registry and Code | COMPLETED |
 | B0001-T29 | Harden Test Sandbox for Worktree Environments | COMPLETED |
 | B0001-T30 | Refine EARS Validation & Standardize Specifications | COMPLETED |

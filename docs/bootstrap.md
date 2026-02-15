@@ -38,23 +38,24 @@ The Director manually initializes the Rust environment to provide a target for t
 - [x] Action: Create `crates/forge-core`, `crates/forge-cli`, and `crates/the-furnace` (Rust 2024).
 - [x] Action: Implement a **Skeleton CLI** with a basic `forge init` command. This provides the structural "hooks" for the Smith to implement real logic later.
 
-## Phase 4: First Pour (The Smith's Pulse)
+## Phase 4: First Pour (COMPLETE)
 The Director (acting as Foreman) invokes **The Smith** to implement the infrastructure.
 - [x] **Registry Foundation**: Implement Atomic Read/Write/Validation (T01-T04).
 - [x] **Smart Launcher**: Implement background Furnace with auto-ignition and stop (T03, T12).
 - [x] **Operational Safety**: Implement Test Sandbox and Workspace Sanitization (T09, T10).
 - [x] **Industrial Architecture**: Modular CLI refactor and Dynamic Task Discovery (T07, T11).
 - [x] **Communication Layer**: Implement MCP Server (JSON-RPC/SSE) and Toolsets (T13-T17).
-- [ ] **Industrial Hardening**: Implement Computed Status Engine and Registry Validation (T24, T28).
-- [ ] **Orchestration Loop**: Implement `vision`, `plan`, `work`, and `review` commands (T21).
-- **QA Gate**: In this phase, the **Director** acts as the manual Inspector and Auditor, verifying the TDD Pulse and approving merges.
-- **Protocol**: Every task follows the Red-Green-Refactor pulse.
+- [x] **Industrial Hardening**: Implement Computed Status Engine and Registry Validation (T24, T28).
+- [x] **Orchestration Loop**: Implement `vision`, `plan`, `work`, and `review` commands (T21).
+- [x] **QA Gate**: In this phase, the **Director** acts as the manual Inspector and Auditor, verifying the TDD Pulse and approving merges.
+- [x] **Facility Evolution**: Implement the `update` command for protocol/recipe synchronization (T27).
 
-## Phase 5: Escape Velocity
+## Phase 5: Escape Velocity (ACTIVE)
 Once the **Orchestration Loop** is complete and the **Foreman Recipe** is defined, we transition to:
-- `forge work`: To build the Inspector, Auditor, and Chief recipes autonomously.
-- `forge merge`: To integrate features via the automated facility.
-- **Self-Correction**: The facility begins to monitor its own protocol adherence.
+- [ ] **Autonomous Operation**: Implement the first generation of operational agents (Analyst, Planner, Foreman).
+- [ ] `forge work`: To build the Inspector, Auditor, and Chief recipes autonomously.
+- [ ] `forge merge`: To integrate features via the automated facility.
+- [ ] **Self-Correction**: The facility begins to monitor its own protocol adherence.
 
 ## 🛠️ Recipe Propagation (The Chain of Creation)
 To minimize manual intervention, recipes are created hierarchically:
