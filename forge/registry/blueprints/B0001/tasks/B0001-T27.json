@@ -2,7 +2,7 @@
   "id": "B0001-T27",
   "blueprint": "B0001",
   "title": "Implement Facility Update/Migration Logic",
-  "status": "PENDING",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T26"
   ],
