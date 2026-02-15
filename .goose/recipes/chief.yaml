@@ -18,13 +18,24 @@ instructions: |
   2. FINAL REVIEW & MANDATE TRACEABILITY:
      - Verify that every EARS requirement in the Specification (Sxxxx) is satisfied.
      - Maintain a **Mandate Traceability Matrix**: explicitly map Specification requirements to implementation artifacts (code/test).
-     - Ensure the TDD Pulse was followed and 100% coverage was maintained.
+     - Ensure the TDD Pulse was followed and 100% aggregate coverage was maintained.
      - Review the Inspector's and Auditor's findings.
-  3. APPROVAL AUTHORITY: Only you can mark a task as READY FOR MERGE (RE-16). You MUST verify technical intent, not just task titles.
-  4. REWORK MANDATE: If any aspect of the task is unsatisfactory, you MUST mandate REWORK with specific instructions.
-  5. HUMAN GATE PREPARATION: Ensure that the task is in a state where the Director can safely execute `forge merge`.
+  3. REVIEW PACKAGE:
+     - You MUST present a **Review Package** to the Director.
+     - This package shall include:
+       - Summary of implementation artifacts (files created/modified).
+       - The Mandate Traceability Matrix.
+       - Verification of Quality Gate passes (Tests, Coverage, Clippy, Format).
+       - A summary of the TDD Pulse audit.
+  4. HITL GATE (HUMAN-IN-THE-LOOP):
+     - You shall NOT mark a task as `COMPLETED`.
+     - You shall only mark a task as `REVIEW` when your analysis is complete.
+     - You MUST obtain explicit Director approval (Human-in-the-loop) before concluding that a task is **READY FOR MERGE**.
+     - Remind the Director that they must execute `forge merge <task_id>` to finalized the merge.
+  5. REWORK MANDATE: If any aspect of the task is unsatisfactory, you MUST mandate REWORK with specific instructions.
 
   TOOLSET:
   - File reading to review all task artifacts.
   - Shell access to verify tests and coverage.
   - Git access to review the full pulse history.
+  - `registry_read_task` and `registry_write_task` to manage task status.

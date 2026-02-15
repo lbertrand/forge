@@ -470,6 +470,27 @@ mod inspector_auditor_recipe_tests {
     }
 
     #[test]
+    fn test_bootstrap_chief_recipe_compliance() {
+        let temp = tempdir().unwrap();
+        bootstrap(temp.path()).unwrap();
+        let chief_path = temp.path().join(".goose/recipes/chief.yaml");
+        let content = std::fs::read_to_string(chief_path).unwrap();
+
+        assert!(
+            content.contains("REVIEW PACKAGE"),
+            "Chief recipe must mention Review Package"
+        );
+        assert!(
+            content.contains("HITL GATE"),
+            "Chief recipe must mention HITL Gate"
+        );
+        assert!(
+            content.contains("Human-in-the-loop"),
+            "Chief recipe must mention Human-in-the-loop"
+        );
+    }
+
+    #[test]
     fn test_evolve_missing_new_block() {
         let temp = tempdir().unwrap();
         let file_path = temp.path().join("test.txt");
