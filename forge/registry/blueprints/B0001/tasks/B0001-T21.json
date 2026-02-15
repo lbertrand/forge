@@ -2,7 +2,7 @@
   "id": "B0001-T21",
   "blueprint": "B0001",
   "title": "Implement Orchestration Subcommands",
-  "status": "READY",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T07"
   ],
