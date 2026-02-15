@@ -187,7 +187,7 @@ mod tests {
             "specifications": []
         }"#;
         std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
-        
+
         // Mock furnace lock
         std::fs::write(path.join("forge/furnace.lock"), "1234").unwrap();
 
@@ -254,7 +254,7 @@ mod tests {
             let temp_dir = tempdir().unwrap();
             temp_dir.path().to_path_buf()
         };
-        
+
         // Mock furnace lock
         let forge_dir = path.join("forge");
         std::fs::create_dir_all(&forge_dir).unwrap();
@@ -276,7 +276,7 @@ mod tests {
             let temp_dir = tempdir().unwrap();
             temp_dir.path().to_path_buf()
         };
-        
+
         // Mock furnace lock
         let forge_dir = path.join("forge");
         std::fs::create_dir_all(&forge_dir).unwrap();
@@ -297,7 +297,7 @@ mod tests {
     async fn test_run_internal_init() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
-        
+
         // Mock furnace lock
         let forge_dir = path.join("forge");
         std::fs::create_dir_all(&forge_dir).unwrap();
@@ -334,7 +334,7 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(
             result.unwrap_err().to_string(),
-            "Environment verification failed. Please install missing dependencies."
+            "Environment verification failed. Please install missing dependencies: test"
         );
     }
 
@@ -344,7 +344,7 @@ mod tests {
         let path = temp_dir.path().to_path_buf();
         let old_cwd = std::env::current_dir().unwrap();
         std::env::set_current_dir(&path).unwrap();
-        
+
         // Mock furnace lock
         let forge_dir = path.join("forge");
         std::fs::create_dir_all(&forge_dir).unwrap();
