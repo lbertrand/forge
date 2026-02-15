@@ -48,10 +48,10 @@ async fn run_internal(
     cwd: PathBuf,
 ) -> Result<()> {
     match &cli.command {
-        Commands::Init => commands::init::run(check_deps, cwd),
+        Commands::Init => commands::init::run(check_deps, cwd).await,
         Commands::Furnace => commands::furnace::run(cwd).await,
-        Commands::TestTools => commands::test_tools::run(cwd),
-        Commands::Sync => commands::sync::run(cwd),
+        Commands::TestTools => commands::test_tools::run(cwd).await,
+        Commands::Sync => commands::sync::run(cwd).await,
         Commands::Status => commands::status::run(cwd),
         Commands::Stop => commands::furnace::stop(cwd),
         Commands::Vision => commands::vision::run(cwd),
@@ -139,7 +139,6 @@ mod tests {
         };
 
         let result = run_internal(cli, forge_core::init::check_dependencies, path.clone()).await;
-
         assert!(result.is_ok());
     }
 
@@ -188,13 +187,15 @@ mod tests {
             "specifications": []
         }"#;
         std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
+        
+        // Mock furnace lock
+        std::fs::write(path.join("forge/furnace.lock"), "1234").unwrap();
 
         let cli = Cli {
             command: Commands::Sync,
         };
 
         let result = run_internal(cli, mock_check_success, path.clone()).await;
-
         assert!(result.is_ok());
     }
 
@@ -253,6 +254,11 @@ mod tests {
             let temp_dir = tempdir().unwrap();
             temp_dir.path().to_path_buf()
         };
+        
+        // Mock furnace lock
+        let forge_dir = path.join("forge");
+        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::write(forge_dir.join("furnace.lock"), "1234").unwrap();
 
         let args = vec!["forge", "init"];
         let result = main_with_args_and_cwd(args, path.clone()).await;
@@ -270,6 +276,11 @@ mod tests {
             let temp_dir = tempdir().unwrap();
             temp_dir.path().to_path_buf()
         };
+        
+        // Mock furnace lock
+        let forge_dir = path.join("forge");
+        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::write(forge_dir.join("furnace.lock"), "1234").unwrap();
 
         let cli = Cli {
             command: Commands::Init,
@@ -286,6 +297,11 @@ mod tests {
     async fn test_run_internal_init() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
+        
+        // Mock furnace lock
+        let forge_dir = path.join("forge");
+        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::write(forge_dir.join("furnace.lock"), "1234").unwrap();
 
         let cli = Cli {
             command: Commands::Init,
@@ -328,6 +344,11 @@ mod tests {
         let path = temp_dir.path().to_path_buf();
         let old_cwd = std::env::current_dir().unwrap();
         std::env::set_current_dir(&path).unwrap();
+        
+        // Mock furnace lock
+        let forge_dir = path.join("forge");
+        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::write(forge_dir.join("furnace.lock"), "1234").unwrap();
 
         let cli = Cli {
             command: Commands::Init,

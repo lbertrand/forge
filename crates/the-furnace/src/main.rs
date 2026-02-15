@@ -63,8 +63,13 @@ pub async fn run_server(listener: TcpListener, state: AppState) {
     let app = Router::new()
         .route("/sse", get(sse_handler))
         .route("/messages", post(messages_handler))
+        .route("/health", get(health_handler))
         .with_state(state);
     axum::serve(listener, app).await.unwrap();
+}
+
+pub async fn health_handler() -> &'static str {
+    "OK"
 }
 
 pub async fn sse_handler(
@@ -392,5 +397,21 @@ mod tests {
         // Just let it start and then abort
         tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
         handle.abort();
+    }
+
+    #[tokio::test]
+    async fn test_health_check() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        tokio::spawn(async move {
+            run_server(listener, AppState::default()).await;
+        });
+
+        let client = reqwest::Client::new();
+        let url = format!("http://{}/health", addr);
+        let resp = client.get(url).send().await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        assert_eq!(resp.text().await.unwrap(), "OK");
     }
 }

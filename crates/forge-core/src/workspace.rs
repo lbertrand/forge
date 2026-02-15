@@ -279,6 +279,7 @@ mod tests {
 
     #[test]
     fn test_add_worktree_fail() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         // Not a git repo
         let manager = WorkspaceManager::new(repo_dir.path());
@@ -288,6 +289,7 @@ mod tests {
 
     #[test]
     fn test_remove_worktree_fail() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         // Not a git repo
         let manager = WorkspaceManager::new(repo_dir.path());
@@ -393,17 +395,21 @@ mod tests {
 
     #[test]
     fn test_is_sanitary_fail() {
-        // Point to a directory that is definitely not in a git repo
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
-        let manager = WorkspaceManager::new(temp.path());
+        let sub = temp.path().join("no_git");
+        std::fs::create_dir(&sub).unwrap();
+        let manager = WorkspaceManager::new(&sub);
         assert!(manager.is_sanitary().is_err());
     }
 
     #[test]
     fn test_sanitize_fail() {
-        // Point to a directory that is definitely not in a git repo
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
-        let manager = WorkspaceManager::new(temp.path());
+        let sub = temp.path().join("no_git");
+        std::fs::create_dir(&sub).unwrap();
+        let manager = WorkspaceManager::new(&sub);
         assert!(manager.sanitize().is_err());
     }
 
