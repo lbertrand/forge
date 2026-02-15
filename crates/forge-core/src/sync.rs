@@ -57,10 +57,10 @@ impl SyncTool {
             if trimmed.starts_with('*') || trimmed.starts_with('-') {
                 let req = trimmed[1..].trim();
                 // Check if it looks like a requirement (contains "the system shall")
-                if req.to_lowercase().contains("the system shall") {
-                    if let Err(e) = validate_ears_syntax(req) {
-                        println!("Warning in {:?}: {}", full_path, e);
-                    }
+                if req.to_lowercase().contains("the system shall")
+                    && validate_ears_syntax(req).is_err()
+                {
+                    println!("Warning in {:?}: Invalid EARS syntax", full_path);
                 }
             }
         }

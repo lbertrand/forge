@@ -5,14 +5,13 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
     let cleaned = text.replace("**", "").replace("*", "").replace("_", "");
     let lower = cleaned.to_lowercase();
 
-    if lower.starts_with("ubiquitous:")
+    if (lower.starts_with("ubiquitous:")
         || lower.starts_with("event-driven:")
         || lower.starts_with("state-driven:")
-        || lower.starts_with("optional:")
+        || lower.starts_with("optional:"))
+        && lower.contains("the system shall")
     {
-        if lower.contains("the system shall") {
-            return Ok(());
-        }
+        return Ok(());
     }
     Err(anyhow!(
         "Invalid EARS syntax: {}. Requirements must start with 'Ubiquitous:', 'Event-driven:', 'State-driven:', or 'Optional:' and contain 'the system shall'.",

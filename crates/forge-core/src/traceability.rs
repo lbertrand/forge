@@ -39,10 +39,8 @@ impl TraceabilityProvider {
     /// Verifies if a commit message contains a task ID that maps to requirements
     pub fn trace_commit(&self, commit_message: &str) -> Result<Vec<String>> {
         for word in commit_message.split(|c: char| !c.is_alphanumeric() && c != '-') {
-            if word.contains("-T") && word.len() >= 9 {
-                if let Ok(reqs) = self.get_requirements(word) {
-                    return Ok(reqs);
-                }
+            if word.contains("-T") && word.len() >= 9 && self.get_requirements(word).is_ok() {
+                return self.get_requirements(word);
             }
         }
         Err(anyhow!(
