@@ -72,3 +72,99 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     println!("All Quality Gates PASSED. Task is ready for Director review.");
     Ok(())
 }
+
+#[cfg(test)]
+mod additional_review_tests {
+    use super::*;
+    use std::process::Command;
+    use tempfile::tempdir;
+
+    #[tokio::test]
+    async fn test_review_success() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        // 1. Setup Manifest
+        let reg_dir = path.join("forge/registry");
+        std::fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = r#"{
+            "project": "Test",
+            "version": "0.1.0",
+            "config": {
+                "gates": {
+                    "test": "echo PASS"
+                }
+            },
+            "specifications": []
+        }"#;
+        std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        // 2. Setup Git
+        Command::new("git").arg("init").arg(path).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["config", "user.name", "test"])
+            .output()
+            .unwrap();
+        std::fs::write(path.join("file.txt"), "content").unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .arg("add")
+            .arg(".")
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["commit", "-m", "feat(B0001-T01): commit"])
+            .output()
+            .unwrap();
+
+        let result = run(path.to_path_buf());
+        assert!(result.is_ok());
+    }
+}
+
+#[cfg(test)]
+mod review_failure_tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[tokio::test]
+    async fn test_review_gate_failure() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        // 1. Setup Manifest with FAILING gate
+        let reg_dir = path.join("forge/registry");
+        std::fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = r#"{
+            "project": "Fail",
+            "version": "0.1.0",
+            "config": {
+                "gates": {
+                    "fail": "exit 1"
+                }
+            },
+            "specifications": []
+        }"#;
+        std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        let result = run(path.to_path_buf());
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Quality Gate [fail] failed")
+        );
+    }
+}

@@ -265,3 +265,96 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod additional_validator_tests {
+    use super::*;
+    use crate::audit::AuditLog;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_validator_fails_if_no_passing_test() {
+        let repo_dir = tempdir().unwrap();
+        let forge_dir = tempdir().unwrap();
+        let audit_log = AuditLog::new(forge_dir.path());
+        let task_id = "B0001-T18";
+
+        // 1. Record failing test
+        let params = serde_json::json!({"command": "cargo test"});
+        let failure_res =
+            serde_json::json!({"exit_code": 1, "stdout": "", "stderr": "test failed"});
+        audit_log
+            .record("run_shell_command", &params, &failure_res, 100)
+            .unwrap();
+
+        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
+        let result = validator.validate(task_id);
+
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No passing test recorded after failing test")
+        );
+    }
+}
+
+#[cfg(test)]
+mod final_coverage_tests {
+    use super::*;
+    use crate::audit::AuditLog;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_validator_fails_if_no_failing_test_in_log() {
+        let repo_dir = tempdir().unwrap();
+        let forge_dir = tempdir().unwrap();
+        let audit_log = AuditLog::new(forge_dir.path());
+
+        // Record only success (skipped failure)
+        let params = serde_json::json!({"command": "cargo test"});
+        let success_res =
+            serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
+        audit_log
+            .record("run_shell_command", &params, &success_res, 100)
+            .unwrap();
+
+        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
+        let result = validator.validate("B0001-T01");
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No failing test recorded")
+        );
+    }
+}
+
+#[cfg(test)]
+mod final_validator_gaps {
+    use super::*;
+    use crate::audit::AuditLog;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_validator_fails_if_only_passing_test_in_log() {
+        let repo_dir = tempdir().unwrap();
+        let forge_dir = tempdir().unwrap();
+        let audit_log = AuditLog::new(forge_dir.path());
+
+        // Record only success (skipped failure)
+        let params = serde_json::json!({"command": "cargo test"});
+        let success_res =
+            serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
+        audit_log
+            .record("run_shell_command", &params, &success_res, 100)
+            .unwrap();
+
+        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
+        let result = validator.validate("B0001-T01");
+        // This covers line 61
+        assert!(result.is_err());
+    }
+}

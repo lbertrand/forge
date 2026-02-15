@@ -50,3 +50,49 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod additional_tests {
+    use super::*;
+    use std::process::Command;
+    use tempfile::tempdir;
+
+    #[tokio::test]
+    async fn test_update_success() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        Command::new("git").arg("init").arg(path).output().unwrap();
+        // Set name/email for commit to succeed
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["config", "user.name", "test"])
+            .output()
+            .unwrap();
+
+        std::fs::write(path.join("file.txt"), "content").unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .arg("add")
+            .arg(".")
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["commit", "-m", "init"])
+            .output()
+            .unwrap();
+
+        let result = run(path.to_path_buf()).await;
+        assert!(result.is_ok());
+    }
+}

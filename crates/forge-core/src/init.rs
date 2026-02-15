@@ -409,3 +409,23 @@ mod smith_recipe_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod coverage_init_tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_bootstrap_manifest_already_exists() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        std::fs::create_dir_all(path.join("forge/registry")).unwrap();
+        let manifest_path = path.join("forge/registry/manifest.json");
+        std::fs::write(&manifest_path, "EXISTING").unwrap();
+
+        bootstrap(path).unwrap();
+
+        let content = std::fs::read_to_string(&manifest_path).unwrap();
+        assert_eq!(content, "EXISTING");
+    }
+}

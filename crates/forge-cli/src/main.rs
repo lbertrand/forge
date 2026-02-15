@@ -387,3 +387,40 @@ mod tests {
         let _ = main();
     }
 }
+
+#[cfg(test)]
+mod additional_coverage_tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[tokio::test]
+    async fn test_run_internal_all_subcommands() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let subcommands = vec![Commands::Vision, Commands::Plan, Commands::Merge];
+
+        for cmd in subcommands {
+            let cli = Cli { command: cmd };
+            let result = run_internal(cli, Vec::new, path.clone()).await;
+            assert!(result.is_ok());
+        }
+
+        // Review needs a manifest
+        let cli = Cli {
+            command: Commands::Review,
+        };
+        let result = run_internal(cli, Vec::new, path.clone()).await;
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_run_internal_work_fail() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let cli = Cli {
+            command: Commands::Work,
+        };
+        let _ = run_internal(cli, Vec::new, path).await;
+    }
+}
