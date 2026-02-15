@@ -25,6 +25,16 @@ pub enum Commands {
     Status,
     /// Stop any existing background Furnace process
     Stop,
+    /// Initiate the Vision Phase (spawning the Analyst)
+    Vision,
+    /// Transition to the Planning Phase (spawning the Planner)
+    Plan,
+    /// Activate the Facility Governor to autonomously manage implementation
+    Work,
+    /// Initiate the Quality Gate phase (spawning the Chief)
+    Review,
+    /// Integrate approved tasks into the main branch
+    Merge,
 }
 
 pub async fn run(cli: Cli) -> Result<()> {
@@ -44,6 +54,11 @@ async fn run_internal(
         Commands::Sync => commands::sync::run(cwd),
         Commands::Status => commands::status::run(cwd),
         Commands::Stop => commands::furnace::stop(cwd),
+        Commands::Vision => commands::vision::run(cwd),
+        Commands::Plan => commands::plan::run(cwd),
+        Commands::Work => commands::work::run(cwd).await,
+        Commands::Review => commands::review::run(cwd),
+        Commands::Merge => commands::merge::run(cwd),
     }
 }
 
@@ -98,6 +113,17 @@ mod tests {
                 status: true,
             },
         ]
+    }
+
+    #[test]
+    fn test_orchestration_subcommands_exist() {
+        let cmd = Cli::command();
+        let subcommands: Vec<_> = cmd.get_subcommands().map(|c| c.get_name()).collect();
+        assert!(subcommands.contains(&"vision"));
+        assert!(subcommands.contains(&"plan"));
+        assert!(subcommands.contains(&"work"));
+        assert!(subcommands.contains(&"review"));
+        assert!(subcommands.contains(&"merge"));
     }
 
     #[tokio::test]
@@ -195,7 +221,6 @@ mod tests {
         }"#;
         std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
 
-        // This should fail to compile because Status is not in Commands enum yet
         let args = vec!["forge", "status"];
         let result = main_with_args_and_cwd(args, path.clone()).await;
 
@@ -308,9 +333,6 @@ mod tests {
             command: Commands::Init,
         };
 
-        // We can't easily mock check_deps here because run() uses the real one.
-        // But we can at least exercise the code.
-        // If it fails because of missing dependencies, that's still coverage.
         let _ = run(cli).await;
 
         std::env::set_current_dir(old_cwd).unwrap();
@@ -324,7 +346,6 @@ mod tests {
             command: Commands::Stop,
         };
 
-        // This should return an error because furnace is not running in the temp dir
         let result = run_internal(cli, Vec::new, path).await;
         assert!(result.is_err());
         assert!(
@@ -338,8 +359,6 @@ mod tests {
     #[test]
     fn test_main_coverage() {
         let _guard = SERIAL_TEST.lock().unwrap();
-        // Exercising the main function entry point.
-        // It will likely return an error due to unexpected arguments during test execution.
         let _ = main();
     }
 }
