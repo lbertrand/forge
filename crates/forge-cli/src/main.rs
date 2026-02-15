@@ -35,6 +35,8 @@ pub enum Commands {
     Review,
     /// Integrate approved tasks into the main branch
     Merge,
+    /// Synchronize existing projects with the latest facility assets
+    Update,
 }
 
 pub async fn run(cli: Cli) -> Result<()> {
@@ -59,6 +61,7 @@ async fn run_internal(
         Commands::Work => commands::work::run(cwd).await,
         Commands::Review => commands::review::run(cwd),
         Commands::Merge => commands::merge::run(cwd),
+        Commands::Update => commands::update::run(cwd).await,
     }
 }
 
@@ -124,6 +127,7 @@ mod tests {
         assert!(subcommands.contains(&"work"));
         assert!(subcommands.contains(&"review"));
         assert!(subcommands.contains(&"merge"));
+        assert!(subcommands.contains(&"update"));
     }
 
     #[tokio::test]

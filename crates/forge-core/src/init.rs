@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::process::Command;
 
 const RECIPES: &[(&str, &str)] = &[
@@ -78,7 +79,7 @@ pub fn check_dependencies() -> Vec<DependencyCheck> {
         .collect()
 }
 
-pub fn bootstrap(path: &std::path::Path) -> anyhow::Result<()> {
+pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
     let dirs = vec![
         "forge/registry/blueprints",
         "forge/specifications",
@@ -98,10 +99,10 @@ pub fn bootstrap(path: &std::path::Path) -> anyhow::Result<()> {
   "version": "0.1.0",
   "config": {
     "gates": {
-      "static_analysis": "echo 'No static analysis command configured'",
-      "style": "echo 'No style command configured'",
-      "test": "echo 'No test command configured'",
-      "coverage": "echo 'No coverage command configured'"
+      "static_analysis": "cargo clippy --workspace --all-targets -- -D warnings",
+      "style": "cargo fmt --all -- --check",
+      "test": "cargo test --workspace",
+      "coverage": "cargo tarpaulin --workspace"
     }
   },
   "specifications": []
@@ -129,9 +130,130 @@ pub fn bootstrap(path: &std::path::Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Facility Evolution: Synchronize existing projects with latest facility assets
+pub fn evolve(path: &Path) -> anyhow::Result<()> {
+    // 1. Force update recipes
+    let recipe_dir = path.join(".goose/recipes");
+    std::fs::create_dir_all(&recipe_dir)?;
+    for (name, content) in RECIPES {
+        std::fs::write(recipe_dir.join(name), content)?;
+    }
+
+    // 2. Force update protocol
+    let protocol_path = path.join("forge/protocol.md");
+    if let Some(parent) = protocol_path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(protocol_path, include_str!("../../../forge/protocol.md"))?;
+
+    // 3. Patch block-based files
+    patch_forge_block(path.join(".gitignore"), include_str!("../../../.gitignore"))?;
+    patch_forge_block(path.join(".goosehints"), include_str!("../../../.goosehints"))?;
+
+    Ok(())
+}
+
+fn patch_forge_block(file_path: std::path::PathBuf, new_content: &str) -> anyhow::Result<()> {
+    if !file_path.exists() {
+        std::fs::write(file_path, new_content)?;
+        return Ok(());
+    }
+
+    let existing = std::fs::read_to_string(&file_path)?;
+    let begin_marker = "# --- BEGIN FORGE BLOCK ---";
+    let end_marker = "# --- END FORGE BLOCK ---";
+
+    // Extract Forge block from new content
+    let new_forge_block = extract_block(new_content, begin_marker, end_marker);
+    if new_forge_block.is_empty() {
+        // If new content doesn't have markers, we can't safely patch
+        return Ok(());
+    }
+
+    let mut final_content = String::new();
+    if let (Some(start), Some(end)) = (existing.find(begin_marker), existing.find(end_marker)) {
+        // Replace existing block
+        final_content.push_str(&existing[..start]);
+        final_content.push_str(begin_marker);
+        final_content.push('\n');
+        final_content.push_str(&new_forge_block);
+        final_content.push('\n');
+        final_content.push_str(&existing[end..]);
+    } else {
+        // Append Forge block if markers not found
+        final_content.push_str(&existing);
+        if !existing.ends_with('\n') {
+            final_content.push('\n');
+        }
+        final_content.push_str(begin_marker);
+        final_content.push('\n');
+        final_content.push_str(&new_forge_block);
+        final_content.push('\n');
+        final_content.push_str(end_marker);
+        final_content.push('\n');
+    }
+
+    std::fs::write(file_path, final_content)?;
+    Ok(())
+}
+
+fn extract_block(content: &str, begin: &str, end: &str) -> String {
+    if let (Some(start), Some(stop)) = (content.find(begin), content.find(end)) {
+        let block_start = start + begin.len();
+        content[block_start..stop].trim().to_string()
+    } else {
+        String::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_evolve_basic() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        // 1. Manually setup an "old" state
+        let recipes_dir = path.join(".goose/recipes");
+        std::fs::create_dir_all(&recipes_dir).unwrap();
+        std::fs::write(recipes_dir.join("analyst.yaml"), "OLD CONTENT").unwrap();
+
+        let gitignore_path = path.join(".gitignore");
+        std::fs::write(&gitignore_path, "USER CONTENT\n# --- BEGIN FORGE BLOCK ---\nOLD FORGE CONTENT\n# --- END FORGE BLOCK ---\nMORE USER CONTENT").unwrap();
+
+        // 2. Evolve
+        evolve(path).unwrap();
+
+        // 3. Verify
+        let new_analyst = std::fs::read_to_string(recipes_dir.join("analyst.yaml")).unwrap();
+        assert_ne!(new_analyst, "OLD CONTENT");
+        assert!(new_analyst.contains("Analyst"));
+
+        let new_gitignore = std::fs::read_to_string(&gitignore_path).unwrap();
+        assert!(new_gitignore.contains("USER CONTENT"));
+        assert!(new_gitignore.contains("MORE USER CONTENT"));
+        assert!(new_gitignore.contains("# --- BEGIN FORGE BLOCK ---"));
+        assert!(!new_gitignore.contains("OLD FORGE CONTENT"));
+        assert!(new_gitignore.contains("forge/workspaces/")); // From new content
+    }
+
+    #[test]
+    fn test_evolve_no_existing_markers() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let gitignore_path = path.join(".gitignore");
+        std::fs::write(&gitignore_path, "USER CONTENT").unwrap();
+
+        evolve(path).unwrap();
+
+        let new_gitignore = std::fs::read_to_string(&gitignore_path).unwrap();
+        assert!(new_gitignore.contains("USER CONTENT"));
+        assert!(new_gitignore.contains("# --- BEGIN FORGE BLOCK ---"));
+        assert!(new_gitignore.contains("forge/workspaces/"));
+    }
 
     #[test]
     fn test_check_dependencies_results_are_consistent() {
@@ -175,13 +297,8 @@ mod tests {
 
     #[test]
     fn test_bootstrap_creates_all_recipes() {
-        let temp_dir = std::env::temp_dir().join("forge_test_recipes");
-        if temp_dir.exists() {
-            std::fs::remove_dir_all(&temp_dir).unwrap();
-        }
-        std::fs::create_dir_all(&temp_dir).unwrap();
-
-        bootstrap(&temp_dir).unwrap();
+        let temp_dir = tempdir().unwrap();
+        bootstrap(temp_dir.path()).unwrap();
 
         let recipes = vec![
             "analyst.yaml",
@@ -195,29 +312,22 @@ mod tests {
 
         for recipe in recipes {
             assert!(
-                temp_dir.join(".goose/recipes").join(recipe).exists(),
+                temp_dir.path().join(".goose/recipes").join(recipe).exists(),
                 "Missing recipe: {}",
                 recipe
             );
         }
-
-        std::fs::remove_dir_all(&temp_dir).unwrap();
     }
 
     #[test]
     fn test_bootstrap_creates_core_assets() {
-        let temp_dir = std::env::temp_dir().join("forge_test_assets");
-        if temp_dir.exists() {
-            std::fs::remove_dir_all(&temp_dir).unwrap();
-        }
-        std::fs::create_dir_all(&temp_dir).unwrap();
-
-        bootstrap(&temp_dir).unwrap();
+        let temp_dir = tempdir().unwrap();
+        bootstrap(temp_dir.path()).unwrap();
 
         let core_assets = vec!["forge/protocol.md", ".goosehints", ".gitignore"];
 
         for asset in core_assets {
-            let asset_path = temp_dir.join(asset);
+            let asset_path = temp_dir.path().join(asset);
             assert!(asset_path.exists(), "Missing core asset: {}", asset);
 
             let content = std::fs::read_to_string(asset_path).unwrap();
@@ -236,33 +346,23 @@ mod tests {
                 );
             }
         }
-
-        std::fs::remove_dir_all(&temp_dir).unwrap();
     }
 
     #[test]
     fn test_bootstrap_creates_directories_and_files() {
-        let temp_dir = std::env::temp_dir().join("forge_test_bootstrap");
-        if temp_dir.exists() {
-            std::fs::remove_dir_all(&temp_dir).unwrap();
-        }
-        std::fs::create_dir_all(&temp_dir).unwrap();
-
-        let result = bootstrap(&temp_dir);
+        let temp_dir = tempdir().unwrap();
+        let result = bootstrap(temp_dir.path());
         assert!(result.is_ok());
 
-        assert!(temp_dir.join("forge/registry/blueprints").exists());
-        assert!(temp_dir.join("forge/specifications").exists());
-        assert!(temp_dir.join(".goose/recipes").exists());
-        assert!(temp_dir.join("forge/registry/manifest.json").exists());
+        assert!(temp_dir.path().join("forge/registry/blueprints").exists());
+        assert!(temp_dir.path().join("forge/specifications").exists());
+        assert!(temp_dir.path().join(".goose/recipes").exists());
+        assert!(temp_dir.path().join("forge/registry/manifest.json").exists());
 
         let manifest_content =
-            std::fs::read_to_string(temp_dir.join("forge/registry/manifest.json")).unwrap();
+            std::fs::read_to_string(temp_dir.path().join("forge/registry/manifest.json")).unwrap();
         assert!(manifest_content.contains("\"project\":"));
         assert!(manifest_content.contains("\"config\":"));
         assert!(manifest_content.contains("\"gates\":"));
-
-        // Cleanup
-        std::fs::remove_dir_all(&temp_dir).unwrap();
     }
 }
