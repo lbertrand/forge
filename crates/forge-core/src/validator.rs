@@ -357,4 +357,35 @@ mod final_validator_gaps {
         // This covers line 61
         assert!(result.is_err());
     }
+
+    #[test]
+    fn test_validator_with_empty_line_in_audit_log() {
+        let repo_dir = tempdir().unwrap();
+        let forge_dir = tempdir().unwrap();
+        let audit_dir = forge_dir.path().join("audit");
+        std::fs::create_dir_all(&audit_dir).unwrap();
+        let log_path = audit_dir.join("audit.log");
+
+        // Valid entry followed by an empty line
+        let entry = serde_json::json!({
+            "timestamp_secs": 123456,
+            "tool": "run_shell_command",
+            "parameters": {"command": "cargo test"},
+            "result": {"exit_code": 1},
+            "duration_ms": 10
+        });
+        let content = format!("{}\n\n", entry);
+        std::fs::write(&log_path, content).unwrap();
+
+        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
+        let result = validator.validate("B0001-T01");
+        // This should skip the empty line and then fail because of missing passing test
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No passing test recorded after failing test")
+        );
+    }
 }

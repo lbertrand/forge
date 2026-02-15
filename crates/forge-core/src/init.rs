@@ -468,4 +468,30 @@ mod inspector_auditor_recipe_tests {
             "Auditor recipe must use coverage_check tool"
         );
     }
+
+    #[test]
+    fn test_evolve_missing_new_block() {
+        let temp = tempdir().unwrap();
+        let file_path = temp.path().join("test.txt");
+        std::fs::write(
+            &file_path,
+            "# --- BEGIN FORGE BLOCK ---\nOLD\n# --- END FORGE BLOCK ---\n",
+        )
+        .unwrap();
+
+        // New content WITHOUT markers
+        let new_content = "NO MARKERS HERE";
+        patch_forge_block(file_path.clone(), new_content).unwrap();
+
+        // Should NOT change the file
+        let content = std::fs::read_to_string(&file_path).unwrap();
+        assert!(content.contains("OLD"));
+    }
+
+    #[test]
+    fn test_extract_block_no_markers() {
+        let content = "Just some text without markers";
+        let block = extract_block(content, "START", "END");
+        assert!(block.is_empty());
+    }
 }

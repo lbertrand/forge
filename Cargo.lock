@@ -391,6 +391,8 @@ dependencies = [
  "anyhow",
  "clap",
  "forge-core",
+ "git2",
+ "serde_json",
  "tempfile",
  "tokio",
 ]

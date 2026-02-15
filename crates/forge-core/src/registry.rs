@@ -1041,3 +1041,35 @@ mod stress_tests {
         assert!(final_manifest.project == "StressTest");
     }
 }
+
+#[cfg(test)]
+mod final_registry_coverage_tests {
+    use super::*;
+
+    #[test]
+    fn test_blueprint_status_rankings() {
+        assert!(BlueprintStatus::Draft.rank() < BlueprintStatus::Proposed.rank());
+        assert!(BlueprintStatus::Proposed.rank() < BlueprintStatus::Approved.rank());
+        assert!(BlueprintStatus::Approved.rank() < BlueprintStatus::Implementation.rank());
+        assert!(BlueprintStatus::Implementation.rank() < BlueprintStatus::Verified.rank());
+        assert!(BlueprintStatus::Verified.rank() < BlueprintStatus::Deprecated.rank());
+    }
+
+    #[test]
+    fn test_compute_status_empty_tasks() {
+        let mut blueprint = Blueprint {
+            id: "B-EMPTY".to_string(),
+            status: Some(BlueprintStatus::Approved),
+            ..Default::default()
+        };
+        // Should return the manual status if no tasks found in the directory
+        // Status must not be Draft or Proposed to reach the empty check
+        let temp = tempfile::tempdir().unwrap();
+        let status = blueprint.compute_status(temp.path()).unwrap();
+        assert_eq!(status, BlueprintStatus::Approved);
+
+        blueprint.status = Some(BlueprintStatus::Verified);
+        let status = blueprint.compute_status(temp.path()).unwrap();
+        assert_eq!(status, BlueprintStatus::Verified);
+    }
+}

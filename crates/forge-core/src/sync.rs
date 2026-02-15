@@ -715,4 +715,20 @@ mod tests {
         assert!(!content.contains("Status: OLD"));
         Ok(())
     }
+
+    #[test]
+    fn test_sync_specification_invalid_ears_warning() {
+        let sandbox = Sandbox::new();
+        let project_root = sandbox.path();
+        let spec_path = project_root.join("S0001_test.md");
+        let content =
+            "# Test\n\n* THE SYSTEM SHALL BE BROKEN (Invalid EARS)\n\n## Status\nStatus: Pending\n";
+        std::fs::write(&spec_path, content).unwrap();
+
+        let sync_tool = SyncTool::new(project_root);
+        // This should trigger the warning print but not fail
+        sync_tool
+            .sync_specification("S0001_test.md", "Verified")
+            .unwrap();
+    }
 }

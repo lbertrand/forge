@@ -45,19 +45,19 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     for (name, command) in &manifest.config.gates {
         println!("Running Gate [{}]: {}", name, command);
 
-        let status = if cfg!(target_os = "windows") {
-            Command::new("cmd")
-                .arg("/C")
-                .arg(command)
-                .current_dir(&cwd)
-                .status()?
-        } else {
-            Command::new("sh")
-                .arg("-c")
-                .arg(command)
-                .current_dir(&cwd)
-                .status()?
-        };
+        #[cfg(target_os = "windows")]
+        let status = Command::new("cmd")
+            .arg("/C")
+            .arg(command)
+            .current_dir(&cwd)
+            .status()?;
+
+        #[cfg(not(target_os = "windows"))]
+        let status = Command::new("sh")
+            .arg("-c")
+            .arg(command)
+            .current_dir(&cwd)
+            .status()?;
 
         if !status.success() {
             return Err(anyhow!(
@@ -166,5 +166,75 @@ mod review_failure_tests {
                 .to_string()
                 .contains("Quality Gate [fail] failed")
         );
+    }
+
+    #[test]
+    fn test_review_with_traceability() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        // Init git repo
+        let repo = git2::Repository::init(path).unwrap();
+        let mut config = repo.config().unwrap();
+        config.set_str("user.name", "Test").unwrap();
+        config.set_str("user.email", "test@example.com").unwrap();
+
+        // Create manifest
+        let reg_dir = path.join("forge/registry");
+        std::fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = r#"{
+            "project": "Test",
+            "version": "0.1.0",
+            "config": {"gates": {}},
+            "specifications": [
+                {
+                    "id": "S0001",
+                    "title": "Spec 1",
+                    "file": "S0001.md",
+                    "blueprint": "B0001"
+                }
+            ]
+        }"#;
+        std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        // Create blueprint with a task
+        let b_dir = reg_dir.join("blueprints/B0001");
+        std::fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        let b_manifest = r#"{"id": "B0001", "title": "B1", "specification": "S0001"}"#;
+        std::fs::write(b_dir.join("manifest.json"), b_manifest).unwrap();
+
+        let task = forge_core::registry::Task {
+            id: "B0001-T01".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "T1".to_string(),
+            status: forge_core::registry::TaskStatus::Completed,
+            ears_requirements: vec!["REQ-1".to_string()],
+            ..Default::default()
+        };
+        std::fs::write(
+            b_dir.join("tasks/B0001-T01.json"),
+            serde_json::to_string(&task).unwrap(),
+        )
+        .unwrap();
+
+        // Verify traceability provider can find it
+        let provider = forge_core::traceability::TraceabilityProvider::new(path);
+        let reqs = provider
+            .get_requirements("B0001-T01")
+            .expect("Should find requirements");
+        assert_eq!(reqs.len(), 1);
+
+        // Commit with task ID
+        std::fs::write(path.join("dummy.txt"), "data").unwrap();
+        let mut index = repo.index().unwrap();
+        index.add_path(std::path::Path::new("dummy.txt")).unwrap();
+        let tree_id = index.write_tree().unwrap();
+        let tree = repo.find_tree(tree_id).unwrap();
+        let sig = repo.signature().unwrap();
+        repo.commit(Some("HEAD"), &sig, &sig, "B0001-T01", &tree, &[])
+            .unwrap();
+
+        let result = run(path.to_path_buf());
+        assert!(result.is_ok());
     }
 }

@@ -423,4 +423,16 @@ mod additional_coverage_tests {
         };
         let _ = run_internal(cli, Vec::new, path).await;
     }
+
+    #[tokio::test]
+    async fn test_run_internal_update() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let cli = Cli {
+            command: Commands::Update,
+        };
+        // Should fail because not a git repo
+        let result = run_internal(cli, Vec::new, path).await;
+        assert!(result.is_err());
+    }
 }

@@ -178,4 +178,27 @@ mod tests {
         let result = run(path);
         assert!(result.is_ok()); // Should still succeed but report MISSING for task
     }
+
+    #[test]
+    fn test_run_status_with_gates() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let manifest_dir = path.join("forge/registry");
+        fs::create_dir_all(&manifest_dir).unwrap();
+
+        let manifest_content = r#"{
+            "project": "TestProject",
+            "version": "0.1.0",
+            "config": {
+                "gates": {
+                    "TestGate": "echo 1"
+                }
+            },
+            "specifications": []
+        }"#;
+        fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
+
+        let result = run(path);
+        assert!(result.is_ok());
+    }
 }

@@ -1188,5 +1188,74 @@ mod tests {
             let tool_list = tools["tools"].as_array().unwrap();
             assert!(tool_list.iter().any(|t| t["name"] == "coverage_check"));
         }
+
+        #[test]
+        fn test_coverage_check_zero_total_lines() {
+            let temp = tempdir().unwrap();
+            let root = temp.path().to_path_buf();
+            let lcov_path = root.join("zero.info");
+            std::fs::write(&lcov_path, "SF:test.rs\nLF:0\nLH:0\nend_of_record\n").unwrap();
+
+            let result = call_tool("coverage_check", &json!({"path": "zero.info"}), &root);
+            assert!(!result["isError"].as_bool().unwrap_or(false));
+            assert!(
+                result["content"][0]["text"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Coverage: 0.00%")
+            );
+        }
+
+        #[test]
+        fn test_coverage_check_absolute_path() {
+            let temp = tempdir().unwrap();
+            let root = temp.path().to_path_buf();
+            let lcov_path = root.join("abs.info");
+            std::fs::write(&lcov_path, "SF:test.rs\nLF:10\nLH:10\nend_of_record\n").unwrap();
+
+            let result = call_tool(
+                "coverage_check",
+                &json!({"path": lcov_path.to_str().unwrap()}),
+                &root,
+            );
+            assert!(!result["isError"].as_bool().unwrap_or(false));
+            assert!(
+                result["content"][0]["text"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Coverage: 100.00%")
+            );
+        }
+
+        #[test]
+        fn test_coverage_check_read_error() {
+            let temp = tempdir().unwrap();
+            let root = temp.path().to_path_buf();
+            let lcov_path = root.join("unreadable.info");
+            std::fs::write(&lcov_path, "test").unwrap();
+
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let mut perms = std::fs::metadata(&lcov_path).unwrap().permissions();
+                perms.set_mode(0o000);
+                std::fs::set_permissions(&lcov_path, perms).unwrap();
+
+                let result =
+                    call_tool("coverage_check", &json!({"path": "unreadable.info"}), &root);
+                assert!(result["isError"].as_bool().unwrap_or(false));
+                assert!(
+                    result["content"][0]["text"]
+                        .as_str()
+                        .unwrap()
+                        .contains("Error reading coverage report")
+                );
+
+                // Reset permissions so tempdir can cleanup
+                let mut perms = std::fs::metadata(&lcov_path).unwrap().permissions();
+                perms.set_mode(0o644);
+                std::fs::set_permissions(&lcov_path, perms).unwrap();
+            }
+        }
     }
 }

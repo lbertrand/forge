@@ -5,17 +5,14 @@ edition.workspace = true
 authors.workspace = true
 
 [dependencies]
-
 forge-core = { path = "../forge-core" }
-
 tokio.workspace = true
-
 clap.workspace = true
-
 anyhow.workspace = true
+serde_json.workspace = true
 
 
 
 [dev-dependencies]
-
+git2.workspace = true
 tempfile = "3.10"
