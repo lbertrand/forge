@@ -2,7 +2,7 @@
   "id": "B0002-T06",
   "blueprint": "B0002",
   "title": "Implement forge review command",
-  "status": "PENDING",
+  "status": "COMPLETED",
   "depends_on": [
     "B0002-T05"
   ],

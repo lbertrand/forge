@@ -2,7 +2,7 @@
   "id": "B0002-T04",
   "blueprint": "B0002",
   "title": "Define Inspector and Auditor recipes",
-  "status": "PENDING",
+  "status": "COMPLETED",
   "depends_on": [
     "B0002-T03"
   ],

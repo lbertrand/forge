@@ -52,10 +52,10 @@ The Director (acting as Foreman) invokes **The Smith** to implement the infrastr
 
 ## Phase 5: Escape Velocity (ACTIVE)
 Once the **Orchestration Loop** is complete and the **Foreman Recipe** is defined, we transition to:
-- [ ] **Autonomous Operation**: Implement the first generation of operational agents (Analyst, Planner, Foreman).
-- [ ] `forge work`: To build the Inspector, Auditor, and Chief recipes autonomously.
-- [ ] `forge merge`: To integrate features via the automated facility.
-- [ ] **Self-Correction**: The facility begins to monitor its own protocol adherence.
+- [x] **Autonomous Operation**: Implement the first generation of operational agents (Analyst, Planner, Foreman).
+- [x] `forge work`: To build the Inspector, Auditor, and Chief recipes autonomously.
+- [ ] `forge merge`: To integrate approved tasks into the main branch via the automated facility.
+- [ ] **Self-Correction**: The facility begins to monitor its own protocol adherence (Coverage, TDD Pulse, Static Analysis).
 
 ## 🛠️ Recipe Propagation (The Chain of Creation)
 To minimize manual intervention, recipes are created hierarchically:
