@@ -2,7 +2,7 @@
   "id": "B0001-T19",
   "blueprint": "B0001",
   "title": "Implement EARS Syntax Validation",
-  "status": "READY",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T04a"
   ],
