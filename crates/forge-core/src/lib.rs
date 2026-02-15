@@ -1,10 +1,11 @@
 pub mod audit;
+pub mod ears;
 pub mod init;
 pub mod launcher;
 pub mod registry;
 pub mod sandbox;
 pub mod sync;
+pub mod traceability;
 pub mod transaction;
 pub mod validator;
 pub mod workspace;
-pub mod ears;
