@@ -55,7 +55,7 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 | ID | Title | Status |
 |----|-------|--------|
 | B0002-T01 | Define Foreman recipe (Delegation & Versioning) | COMPLETED |
-| B0002-T02 | Define Smith recipe | PENDING |
+| B0002-T02 | Define Smith recipe | COMPLETED |
 | B0002-T03 | Implement Facility Governor (Autonomous Orchestration) | PENDING |
 | B0002-T04 | Define Inspector and Auditor recipes | PENDING |
 | B0002-T05 | Define Chief recipe (HITL Gate) | PENDING |
