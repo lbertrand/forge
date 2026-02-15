@@ -429,3 +429,43 @@ mod coverage_init_tests {
         assert_eq!(content, "EXISTING");
     }
 }
+
+#[cfg(test)]
+mod inspector_auditor_recipe_tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_bootstrap_inspector_recipe_compliance() {
+        let temp = tempdir().unwrap();
+        bootstrap(temp.path()).unwrap();
+        let inspector_path = temp.path().join(".goose/recipes/inspector.yaml");
+        let content = std::fs::read_to_string(inspector_path).unwrap();
+
+        assert!(
+            content.contains("EARS VALIDATION"),
+            "Inspector recipe must mention EARS validation"
+        );
+        assert!(
+            content.contains("read_task"),
+            "Inspector recipe must use read_task tool"
+        );
+    }
+
+    #[test]
+    fn test_bootstrap_auditor_recipe_compliance() {
+        let temp = tempdir().unwrap();
+        bootstrap(temp.path()).unwrap();
+        let auditor_path = temp.path().join(".goose/recipes/auditor.yaml");
+        let content = std::fs::read_to_string(auditor_path).unwrap();
+
+        assert!(
+            content.contains("100% COVERAGE VERIFICATION"),
+            "Auditor recipe must mention 100% coverage"
+        );
+        assert!(
+            content.contains("coverage_check"),
+            "Auditor recipe must use coverage_check tool"
+        );
+    }
+}

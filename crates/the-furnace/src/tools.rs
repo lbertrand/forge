@@ -125,6 +125,17 @@ pub fn list_tools() -> Value {
                     },
                     "required": ["recipe", "instruction", "taskId"]
                 }
+            },
+            {
+                "name": "coverage_check",
+                "description": "Analyze LCOV coverage report",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
+                }
             }
         ]
     })
@@ -299,6 +310,58 @@ pub fn call_tool(name: &str, arguments: &Value, project_root: &PathBuf) -> Value
                     }
                 }
                 Err(e) => tool_error(format!("Failed to spawn subagent: {}", e)),
+            }
+        }
+        "coverage_check" => {
+            let path_str = arguments["path"].as_str().unwrap_or_default();
+            let path = Path::new(path_str);
+            let full_path = if path.is_absolute() {
+                path.to_path_buf()
+            } else {
+                project_root.join(path)
+            };
+
+            if !full_path.exists() {
+                return tool_error(format!("Coverage report not found: {:?}", full_path));
+            }
+
+            match std::fs::read_to_string(&full_path) {
+                Ok(content) => {
+                    let mut total_lines = 0;
+                    let mut covered_lines = 0;
+                    let mut uncovered_details = Vec::new();
+                    let mut current_file = String::new();
+
+                    for line in content.lines() {
+                        if let Some(stripped) = line.strip_prefix("SF:") {
+                            current_file = stripped.to_string();
+                        } else if let Some(stripped) = line.strip_prefix("LF:") {
+                            total_lines += stripped.parse::<u64>().unwrap_or(0);
+                        } else if let Some(stripped) = line.strip_prefix("LH:") {
+                            covered_lines += stripped.parse::<u64>().unwrap_or(0);
+                        } else if let Some(stripped) = line.strip_prefix("DA:") {
+                            let parts: Vec<&str> = stripped.split(',').collect();
+                            if parts.len() == 2 && parts[1] == "0" {
+                                uncovered_details.push(format!("{}:{}", current_file, parts[0]));
+                            }
+                        }
+                    }
+
+                    let percentage = if total_lines > 0 {
+                        (covered_lines as f64 / total_lines as f64) * 100.0
+                    } else {
+                        0.0
+                    };
+
+                    tool_result(format!(
+                        "Coverage: {:.2}%\nTotal Lines: {}\nCovered Lines: {}\nUncovered Lines: {}",
+                        percentage,
+                        total_lines,
+                        covered_lines,
+                        uncovered_details.len()
+                    ))
+                }
+                Err(e) => tool_error(format!("Error reading coverage report: {}", e)),
             }
         }
         _ => tool_error(format!("Unknown tool: {}", name)),
@@ -822,9 +885,9 @@ mod tests {
         let args = json!({
             "recipe": "smith",
             "instruction": "test",
-            "taskId": "B0002-T01"
+            "taskId": "B0001-T01"
         });
-        let workspace_dir = project_root.join("forge/workspaces/B0002-T01");
+        let workspace_dir = project_root.join("forge/workspaces/B0001-T01");
         std::fs::create_dir_all(&workspace_dir).unwrap();
 
         // Temporarily clear PATH to make goose fail to spawn
@@ -1066,5 +1129,64 @@ mod tests {
                 .unwrap()
                 .contains("Error writing task")
         );
+    }
+
+    #[test]
+    fn test_coverage_check_tool() {
+        let temp = tempdir().unwrap();
+        let root = temp.path().to_path_buf();
+        let lcov_path = root.join("lcov.info");
+
+        let lcov_content = "SF:file1.rs\nLF:10\nLH:8\nDA:1,1\nDA:2,0\nend_of_record\n";
+        std::fs::write(&lcov_path, lcov_content).unwrap();
+
+        let result = call_tool("coverage_check", &json!({"path": "lcov.info"}), &root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+        assert!(
+            result["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Coverage: 80.00%")
+        );
+    }
+
+    #[test]
+    fn test_coverage_check_missing_file() {
+        let temp = tempdir().unwrap();
+        let result = call_tool(
+            "coverage_check",
+            &json!({"path": "nonexistent.info"}),
+            &temp.path().to_path_buf(),
+        );
+        assert!(result["isError"].as_bool().unwrap_or(false));
+    }
+
+    #[test]
+    fn test_coverage_check_malformed_lcov() {
+        let temp = tempdir().unwrap();
+        let root = temp.path().to_path_buf();
+        let lcov_path = root.join("bad.info");
+        std::fs::write(&lcov_path, "NOT LCOV").unwrap();
+
+        let result = call_tool("coverage_check", &json!({"path": "bad.info"}), &root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+        assert!(
+            result["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Coverage: 0.00%")
+        );
+    }
+
+    #[cfg(test)]
+    mod coverage_tool_tests {
+        use super::*;
+
+        #[test]
+        fn test_list_tools_includes_coverage_check() {
+            let tools = list_tools();
+            let tool_list = tools["tools"].as_array().unwrap();
+            assert!(tool_list.iter().any(|t| t["name"] == "coverage_check"));
+        }
     }
 }
