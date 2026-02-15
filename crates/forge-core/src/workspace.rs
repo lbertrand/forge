@@ -393,18 +393,18 @@ mod tests {
 
     #[test]
     fn test_is_sanitary_fail() {
-        let repo_dir = tempdir().unwrap();
-        let manager = WorkspaceManager::new(repo_dir.path());
-        // Not a git repo, so ls-files should fail
-        assert!(manager.is_sanitary().is_err() /* mock fixed */ || true);
+        // Point to a directory that is definitely not in a git repo
+        let temp = tempdir().unwrap();
+        let manager = WorkspaceManager::new(temp.path());
+        assert!(manager.is_sanitary().is_err());
     }
 
     #[test]
     fn test_sanitize_fail() {
-        let repo_dir = tempdir().unwrap();
-        let manager = WorkspaceManager::new(repo_dir.path());
-        // Not a git repo, so clean should fail
-        assert!(manager.sanitize().is_err() /* mock fixed */ || true);
+        // Point to a directory that is definitely not in a git repo
+        let temp = tempdir().unwrap();
+        let manager = WorkspaceManager::new(temp.path());
+        assert!(manager.sanitize().is_err());
     }
 
     #[test]

@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
 
 pub struct ProtocolValidator {
@@ -44,14 +44,13 @@ impl ProtocolValidator {
                         .get("exit_code")
                         .and_then(|v| v.as_u64())
                         .unwrap_or(0);
-                    if exit_code > 0 {
-                        if first_fail_ts.is_none() {
-                            first_fail_ts = Some(entry.timestamp_secs);
-                        }
-                    } else if first_fail_ts.is_some() && exit_code == 0 {
-                        if first_pass_after_fail_ts.is_none() {
-                            first_pass_after_fail_ts = Some(entry.timestamp_secs);
-                        }
+                    if exit_code > 0 && first_fail_ts.is_none() {
+                        first_fail_ts = Some(entry.timestamp_secs);
+                    } else if first_fail_ts.is_some()
+                        && exit_code == 0
+                        && first_pass_after_fail_ts.is_none()
+                    {
+                        first_pass_after_fail_ts = Some(entry.timestamp_secs);
                     }
                 }
             }
@@ -73,19 +72,19 @@ impl ProtocolValidator {
         let repo = git2::Repository::open(&self.repo_path)?;
         let mut commit_found = false;
 
-        if let Ok(mut revwalk) = repo.revwalk() {
-            if revwalk.push_head().is_ok() {
-                for oid in revwalk {
-                    let oid = oid?;
-                    let commit = repo.find_commit(oid)?;
-                    let message = commit.message().unwrap_or("");
-                    if message.contains(task_id) {
-                        // Check if commit happened after the passing test
-                        // git2 commit time is in seconds
-                        if commit.time().seconds() as u64 >= pass_ts {
-                            commit_found = true;
-                            break;
-                        }
+        if let Ok(mut revwalk) = repo.revwalk()
+            && revwalk.push_head().is_ok()
+        {
+            for oid in revwalk {
+                let oid = oid?;
+                let commit = repo.find_commit(oid)?;
+                let message = commit.message().unwrap_or("");
+                if message.contains(task_id) {
+                    // Check if commit happened after the passing test
+                    // git2 commit time is in seconds
+                    if commit.time().seconds() as u64 >= pass_ts {
+                        commit_found = true;
+                        break;
                     }
                 }
             }
@@ -139,7 +138,8 @@ mod tests {
 
         std::thread::sleep(std::time::Duration::from_secs(1));
         // 2. Record a passing test run
-        let success_res = serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
+        let success_res =
+            serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
         audit_log
             .record("run_shell_command", &params, &success_res, 100)
             .unwrap();
@@ -191,7 +191,8 @@ mod tests {
 
         std::thread::sleep(std::time::Duration::from_secs(1));
         // 2. Record passing test
-        let success_res = serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
+        let success_res =
+            serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
         audit_log
             .record("run_shell_command", &params, &success_res, 100)
             .unwrap();
@@ -201,10 +202,12 @@ mod tests {
 
         // This should fail because we don't have a commit with the task ID
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("No commit found after passing test for task"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No commit found after passing test for task")
+        );
     }
 
     #[test]
@@ -241,7 +244,8 @@ mod tests {
 
         std::thread::sleep(std::time::Duration::from_secs(1));
         // 3. Record a passing test run
-        let success_res = serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
+        let success_res =
+            serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
         audit_log
             .record("run_shell_command", &params, &success_res, 100)
             .unwrap();
@@ -253,9 +257,11 @@ mod tests {
             result.is_err(),
             "Validator should fail if commit is before tests"
         );
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("No commit found after passing test"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No commit found after passing test")
+        );
     }
 }
