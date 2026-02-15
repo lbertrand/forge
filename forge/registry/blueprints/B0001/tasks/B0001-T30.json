@@ -2,7 +2,7 @@
   "id": "B0001-T30",
   "blueprint": "B0001",
   "title": "Refine EARS Validation & Standardize Specifications",
-  "status": "IN_PROGRESS",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T19"
   ],
