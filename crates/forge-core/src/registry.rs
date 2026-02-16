@@ -239,6 +239,8 @@ pub struct PulseContext {
     pub last_error: Option<ErrorContext>,
     #[serde(default)]
     pub planned_steps: Vec<String>,
+    #[serde(default)]
+    pub failure_count: u32,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -392,6 +394,19 @@ mod tests {
     use super::*;
     use std::io::Write;
     use tempfile::NamedTempFile;
+
+    #[test]
+    fn test_task_pulse_context_failure_count() {
+        let task = Task {
+            id: "T1".to_string(),
+            context: Some(PulseContext {
+                failure_count: 3,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        assert_eq!(task.context.unwrap().failure_count, 3);
+    }
 
     #[test]
     fn test_blueprint_serialization_includes_status() {
@@ -773,6 +788,7 @@ mod tests {
         assert_eq!(TaskStatus::Review.to_string(), "REVIEW");
         assert_eq!(TaskStatus::Completed.to_string(), "COMPLETED");
         assert_eq!(TaskStatus::Stuck.to_string(), "STUCK");
+        assert_eq!(TaskStatus::DeadLetter.to_string(), "DEAD-LETTER");
         assert_eq!(TaskStatus::DeadLetter.to_string(), "DEAD-LETTER");
 
         // BlueprintStatus

@@ -39,14 +39,14 @@
   "review": {
     "summary": "Implementation of B0003-T03 is complete and verified. The Crisis Management protocol is robustly implemented with 3-strike logic, Dashboard generation, and Planner dialogue.",
     "traceability": {
+      "STUCK Transition": "work.rs:236 + test_governor_stuck_after_three_failures",
       "Crisis Dashboard": "work.rs:290 + test_generate_crisis_dashboard_edge_cases",
-      "Crisis Dialogue": "work.rs:256 + test_governor_stuck_after_three_failures",
-      "STUCK Transition": "work.rs:236 + test_governor_stuck_after_three_failures"
+      "Crisis Dialogue": "work.rs:256 + test_governor_stuck_after_three_failures"
     },
     "quality_gates": {
+      "TDD Pulse": "PASS",
       "Code Coverage": "PASS (98.3%)",
-      "Protocol Compliance": "PASS",
-      "TDD Pulse": "PASS"
+      "Protocol Compliance": "PASS"
     },
     "verdict": "APPROVED"
   },
