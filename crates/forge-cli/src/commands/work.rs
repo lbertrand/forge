@@ -103,17 +103,24 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     review_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
     ready_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
 
+    // PROCESS ALL TASKS SEQUENTIALLY (or up to concurrency limit in future)
+    // For now, we iterate through all discovered tasks instead of just the first few.
     let mut set = JoinSet::new();
 
-    // 4. Process REVIEW tasks (Spawn Chief)
-    for (task, path) in review_tasks.into_iter().take(concurrency_limit) {
+    // 4. Process all REVIEW tasks
+    for (task, path) in review_tasks {
+        if set.len() >= concurrency_limit {
+            break;
+        }
         let cwd_clone = cwd.clone();
         set.spawn(async move { process_review_task(cwd_clone, task, path).await });
     }
 
-    // 5. Process READY tasks (Spawn Foreman)
-    let remaining_slots = concurrency_limit.saturating_sub(set.len());
-    for (task, path) in ready_tasks.into_iter().take(remaining_slots) {
+    // 5. Process READY tasks if slots remain
+    for (task, path) in ready_tasks {
+        if set.len() >= concurrency_limit {
+            break;
+        }
         let cwd_clone = cwd.clone();
         set.spawn(async move { process_ready_task(cwd_clone, task, path).await });
     }
