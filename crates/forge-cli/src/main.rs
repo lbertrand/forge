@@ -1,6 +1,6 @@
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 mod commands;
 
@@ -46,7 +46,7 @@ pub async fn run(cli: Cli) -> Result<()> {
 
 async fn run_internal(
     cli: Cli,
-    check_deps: fn() -> Vec<forge_core::init::DependencyCheck>,
+    check_deps: fn(&Path) -> Vec<forge_core::init::DependencyCheck>,
     cwd: PathBuf,
 ) -> Result<()> {
     match &cli.command {
@@ -97,7 +97,7 @@ mod tests {
 
     static SERIAL_TEST: Mutex<()> = Mutex::new(());
 
-    fn mock_check_success() -> Vec<forge_core::init::DependencyCheck> {
+    fn mock_check_success(_: &Path) -> Vec<forge_core::init::DependencyCheck> {
         vec![
             forge_core::init::DependencyCheck {
                 name: "rustc".to_string(),
@@ -326,7 +326,7 @@ mod tests {
         };
 
         // Mock dependencies to FAILED
-        fn mock_check_fail() -> Vec<forge_core::init::DependencyCheck> {
+        fn mock_check_fail(_: &Path) -> Vec<forge_core::init::DependencyCheck> {
             vec![forge_core::init::DependencyCheck {
                 name: "test".to_string(),
                 status: false,
@@ -371,7 +371,7 @@ mod tests {
             command: Commands::Stop,
         };
 
-        let result = run_internal(cli, Vec::new, path).await;
+        let result = run_internal(cli, |_| Vec::new(), path).await;
         assert!(result.is_err());
         assert!(
             result
@@ -456,7 +456,7 @@ mod additional_coverage_tests {
 
         for cmd in subcommands {
             let cli = Cli { command: cmd };
-            let result = run_internal(cli.clone(), Vec::new, path.clone()).await;
+            let result = run_internal(cli.clone(), |_| Vec::new(), path.clone()).await;
             assert!(
                 result.is_ok(),
                 "Command {:?} failed: {:?}",
@@ -473,7 +473,7 @@ mod additional_coverage_tests {
         let cli = Cli {
             command: Commands::Work,
         };
-        let _ = run_internal(cli, Vec::new, path).await;
+        let _ = run_internal(cli, |_| Vec::new(), path).await;
     }
 
     #[tokio::test]
@@ -484,7 +484,7 @@ mod additional_coverage_tests {
             command: Commands::Update,
         };
         // Should fail because not a git repo
-        let result = run_internal(cli, Vec::new, path).await;
+        let result = run_internal(cli, |_| Vec::new(), path).await;
         assert!(result.is_err());
     }
 }
