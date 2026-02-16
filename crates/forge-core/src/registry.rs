@@ -632,6 +632,7 @@ mod tests {
             depends_on: vec![],
             blocks: vec!["B0001-T02".to_string()],
             ears_requirements: vec!["The system shall work.".to_string()],
+            ..Default::default()
         };
 
         write_task(file.path(), &task).unwrap();

@@ -251,7 +251,7 @@ mod tests {
             id: task_id.to_string(),
             blueprint: "B0001".to_string(),
             title: "Test Task".to_string(),
-            status: TaskStatus::Review,
+            status: TaskStatus::Approved,
             ears_requirements: vec!["The system shall work.".to_string()],
             ..Default::default()
         };
@@ -261,7 +261,7 @@ mod tests {
         Command::new("git")
             .arg("-C")
             .arg(&path)
-            .args(["checkout", "-b", task_id])
+            .args(["checkout", "-b", &format!("task/{}", task_id)])
             .output()
             .unwrap();
         fs::write(path.join("feature.txt"), "feature data").unwrap();
@@ -304,7 +304,7 @@ mod tests {
             id: task_id.to_string(),
             blueprint: "B0001".to_string(),
             title: "Test Task".to_string(),
-            status: TaskStatus::Review,
+            status: TaskStatus::Approved,
             ..Default::default()
         };
         let task_path = path.join("forge/registry/blueprints/B0001/tasks/T1.json");
@@ -317,7 +317,7 @@ mod tests {
         Command::new("git")
             .arg("-C")
             .arg(&path)
-            .args(["checkout", "-b", task_id])
+            .args(["checkout", "-b", &format!("task/{}", task_id)])
             .output()
             .unwrap();
         Command::new("git")
@@ -343,7 +343,7 @@ mod tests {
                 "-b",
                 "dummy-branch",
                 workspace_path.to_str().unwrap(),
-                task_id,
+                &format!("task/{}", task_id),
             ])
             .output()
             .unwrap();
@@ -367,14 +367,14 @@ mod tests {
             id: "T1".to_string(),
             blueprint: "B0001".to_string(),
             title: "T1".to_string(),
-            status: TaskStatus::Review,
+            status: TaskStatus::Approved,
             ..Default::default()
         };
         let t2 = Task {
             id: "T2".to_string(),
             blueprint: "B0001".to_string(),
             title: "T2".to_string(),
-            status: TaskStatus::Review,
+            status: TaskStatus::Approved,
             depends_on: vec!["T1".to_string()],
             ..Default::default()
         };
@@ -385,7 +385,7 @@ mod tests {
             Command::new("git")
                 .arg("-C")
                 .arg(&path)
-                .args(["checkout", "-b", tid])
+                .args(["checkout", "-b", &format!("task/{}", tid)])
                 .output()
                 .unwrap();
             Command::new("git")
@@ -427,7 +427,7 @@ mod tests {
             id: "T1".to_string(),
             blueprint: "B0001".to_string(),
             title: "T1".to_string(),
-            status: TaskStatus::Review,
+            status: TaskStatus::Approved,
             depends_on: vec!["T2".to_string()],
             ..Default::default()
         };
@@ -435,7 +435,7 @@ mod tests {
             id: "T2".to_string(),
             blueprint: "B0001".to_string(),
             title: "T2".to_string(),
-            status: TaskStatus::Review,
+            status: TaskStatus::Approved,
             depends_on: vec!["T1".to_string()],
             ..Default::default()
         };
@@ -459,7 +459,7 @@ mod tests {
             id: "T1".to_string(),
             blueprint: "B0001".to_string(),
             title: "T1".to_string(),
-            status: TaskStatus::Review,
+            status: TaskStatus::Approved,
             depends_on: vec!["MISSING".to_string()],
             ..Default::default()
         };
@@ -496,7 +496,7 @@ mod tests {
         Command::new("git")
             .arg("-C")
             .arg(&path)
-            .args(["checkout", "-b", "T1"])
+            .args(["checkout", "-b", "task/T1"])
             .output()
             .unwrap();
         fs::write(path.join("conflict.txt"), "t1").unwrap();
@@ -541,7 +541,7 @@ mod tests {
             id: "T1".to_string(),
             blueprint: "B0001".to_string(),
             title: "T1".to_string(),
-            status: TaskStatus::Review,
+            status: TaskStatus::Approved,
             ..Default::default()
         };
         registry::write_task(&registry_dir.join("T1.json"), &t1).unwrap();
@@ -570,7 +570,7 @@ mod tests {
             id: "T2".to_string(),
             blueprint: "B0001".to_string(),
             title: "T2".to_string(),
-            status: TaskStatus::Review,
+            status: TaskStatus::Approved,
             depends_on: vec!["T1".to_string()],
             ..Default::default()
         };
@@ -580,7 +580,7 @@ mod tests {
         Command::new("git")
             .arg("-C")
             .arg(&path)
-            .args(["checkout", "-b", "T2"])
+            .args(["checkout", "-b", "task/T2"])
             .output()
             .unwrap();
         Command::new("git")
@@ -600,6 +600,6 @@ mod tests {
         run(path.clone()).unwrap();
 
         let updated_t2 = registry::read_task(&registry_dir.join("T2.json")).unwrap();
-        assert_eq!(updated_t2.status, TaskStatus::Review); // Should still be Review, not Completed
+        assert_eq!(updated_t2.status, TaskStatus::Approved); // Should still be Approved, not Completed
     }
 }

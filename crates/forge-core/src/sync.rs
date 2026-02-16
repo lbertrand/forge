@@ -267,6 +267,7 @@ mod tests {
             depends_on: vec![],
             blocks: vec![],
             ears_requirements: vec![],
+            ..Default::default()
         };
         write_task(&task_dir.join("B0001-T01.json"), &task)?;
 
@@ -431,6 +432,7 @@ mod tests {
             depends_on: vec![],
             blocks: vec![],
             ears_requirements: vec![],
+            ..Default::default()
         };
         write_task(&task_dir.join("B0001-T01.json"), &task)?;
 

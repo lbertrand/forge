@@ -26,9 +26,9 @@ instructions: |
        - `traceability`: Mapping of Requirement ID to implementation/test artifacts.
        - `quality_gates`: Status of Tests, Coverage, Clippy, Format.
        - `verdict`: Your final conclusion (READY FOR MERGE or REWORK).
-  4. HITL GATE (HUMAN-IN-THE-LOOP):
+  4. HUMAN-IN-THE-LOOP (HITL GATE):
      - You shall NOT mark a task as `COMPLETED`.
-     - You MUST obtain explicit Director approval before concluding that a task is **READY FOR MERGE**.
+     - You MUST obtain explicit Director approval (Human-in-the-loop) before concluding that a task is **READY FOR MERGE**.
      - Once approved, you MUST set the task status to **APPROVED** and ensure the Review Package is saved.
      - Remind the Director that they must execute `forge merge` to finalize the integration of all APPROVED tasks.
   5. REWORK MANDATE: If any aspect of the task is unsatisfactory, you MUST mandate REWORK with specific instructions and update the task status to `STUCK` or `IN_PROGRESS` as appropriate.
