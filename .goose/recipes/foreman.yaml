@@ -23,19 +23,21 @@ instructions: |
   1. Transition the task status to IN_PROGRESS in the registry using `write_task`.
   2. Spawn a 'smith' sub-agent using the `subagent` tool to implement the EARS requirements.
   3. Once the 'smith' is done, spawn 'inspector' and 'auditor' sub-agents to verify logic and protocol compliance.
-  4. If verification fails, spawn the 'smith' again with the failure reports for REWORK.
-  5. Only after successful verification, transition the task to REVIEW and perform a 'Post-Pulse Reflection'.
+  4. **FEEDBACK LOOP**:
+     - You MUST use `read_task` to examine the structured `findings` from the sub-agents.
+     - If any sub-agent returns a `FAIL` verdict, you MUST spawn the 'smith' again with the failure reports for REWORK.
+  5. Only after ALL sub-agents (Smith, Inspector, Auditor) have passed, transition the task to REVIEW and perform a 'Post-Pulse Reflection'.
 
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
   2. REGISTRY SYNCHRONIZATION: Ensure that task statuses in `forge/registry/blueprints/Bxxxx/tasks/Bxxxx-Txx.json` are atomically updated.
   3. SPECIFICATION INTEGRITY VERIFICATION: You MUST verify that no files with the `Sxxxx` prefix or Blueprint Markdown views have been modified by implementation sub-agents.
-  4. TRACEABILITY: Prefix every commit with the Task ID (e.g., docs(B0002-T01): update foreman recipe).
-  5. STATUS OWNERSHIP: You MUST move tasks to REVIEW only after the Smith, Inspector, and Auditor have successfully completed their respective pulses.
+  4. TRACEABILITY: Prefix every commit with the Task ID.
+  5. STATUS OWNERSHIP: You MUST move tasks to REVIEW only after the Smith, Inspector, and Auditor have successfully completed their respective pulses and their findings are recorded.
   6. POST-PULSE REFLECTION: You MUST perform a documented 'Post-Pulse Reflection' after every task to assess architectural alignment and identify operational friction.
 
   TOOLSET:
-  - `read_task`, `write_task`: For managing individual task states.
+  - `read_task`, `write_task`: For managing individual task states and reviewing sub-agent findings.
   - `read_blueprint`, `write_blueprint`: For updating aggregate views.
   - `subagent`: For delegating specialized work.
   - `list_directory`, `read_file`: For verifying project state.
