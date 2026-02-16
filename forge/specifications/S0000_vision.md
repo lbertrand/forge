@@ -148,17 +148,6 @@ The Forge operates as a circular factory where architectural intent is decompose
 | **5. Integration** | **Merge Engine** | Chief Approval | **Integrated main** | **Point 4:** Trigger `merge`. |
 
 ### 8.2 The Feedback Loops
-...
-
-### 8.4 Autonomous Delegation & Phase Transitions (The Chain of Command)
-
-To minimize operational friction, the Forge implements a "Handoff Chain" where agents possess the authority to trigger subsequent phases via specialized facility tools:
-
-1.  **Analyst Authority:** Upon Director approval of a Specification (`Sxxxx`), the Analyst shall invoke `facility_set_phase(PLANNING)` to autonomously spawn the **Planner**.
-2.  **Planner Authority:** Upon Director approval of a Blueprint (`Bxxxx`) or completion of task decomposition, the Planner shall invoke `facility_set_phase(IMPLEMENTATION)` and `facility_trigger_work()` to activate the **Governor**.
-3.  **Governor Authority:** The Governor shall possess the sole authority to spawn **Foremen** for all `READY` tasks.
-4.  **Foreman Authority:** The Foreman shall possess the authority to spawn the technical swarm (**Smith, Inspector, Auditor**) and, upon successful verification, spawn the **Chief** for the Quality Gate.
-5.  **Chief Authority:** Upon Director approval of the Review Package, the Chief shall authorize the final transition to the **Integration Phase**.
 
 The facility maintains three distinct loops to ensure stability and continuous improvement:
 
@@ -184,3 +173,13 @@ The facility maintains three distinct loops to ensure stability and continuous i
     2.  The **Isolated Workspace** path.
     3.  The **EARS Requirements** from the Specification.
     4.  The **Recipe Version** to ensure tool compliance.
+
+### 8.4 Autonomous Delegation & Phase Transitions (The Chain of Command)
+
+To minimize operational friction, the Forge implements a "Handoff Chain" where agents possess the authority to trigger subsequent phases via specialized facility tools:
+
+1.  **Analyst Authority:** Upon Director approval of a Specification (`Sxxxx`), the Analyst shall invoke `facility_set_phase(PLANNING)` to autonomously spawn the **Planner**.
+2.  **Planner Authority:** Upon Director approval of a Blueprint (`Bxxxx`) or completion of task decomposition, the Planner shall invoke `facility_set_phase(IMPLEMENTATION)` and `facility_trigger_work()` to activate the **Governor**.
+3.  **Governor Authority:** The Governor shall possess the sole authority to spawn **Foremen** for all `READY` tasks.
+4.  **Foreman Authority:** The Foreman shall possess the authority to spawn the technical swarm (**Smith, Inspector, Auditor**) and, upon successful verification, spawn the **Chief** for the Quality Gate.
+5.  **Chief Authority:** Upon Director approval of the Review Package, the Chief shall authorize the final transition to the **Integration Phase**.
