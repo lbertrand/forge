@@ -212,9 +212,9 @@ async fn process_review_task(cwd: PathBuf, task: registry::Task, path: PathBuf) 
 
 fn sync_status_from_workspace(
     task: &registry::Task,
-    root_path: &Path,
-    workspace_path: &Path,
-) -> Result<()> {
+    root_path: &std::path::Path,
+    workspace_path: &std::path::Path,
+) -> anyhow::Result<()> {
     let workspace_registry_path = workspace_path
         .join("forge/registry/blueprints")
         .join(&task.blueprint)
@@ -223,14 +223,12 @@ fn sync_status_from_workspace(
 
     if workspace_registry_path.exists() {
         let workspace_task = registry::read_task(&workspace_registry_path)?;
-        if workspace_task.status != task.status {
+        if workspace_task != *task {
             println!(
-                "Governor: Syncing status for {} from workspace: {} -> {}",
+                "Governor: Syncing task {} metadata from workspace (Status: {} -> {})",
                 task.id, task.status, workspace_task.status
             );
-            let mut updated_task = task.clone();
-            updated_task.status = workspace_task.status;
-            registry::write_task(root_path, &updated_task)?;
+            registry::write_task(root_path, &workspace_task)?;
         }
     }
     Ok(())
