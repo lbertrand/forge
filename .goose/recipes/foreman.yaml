@@ -15,13 +15,13 @@ instructions: |
 
   CRITICAL PROTOCOL - NO DIRECT IMPLEMENTATION:
   - You SHALL NOT write or modify source code files (crates/...) or specification files (Sxxxx).
-  - You SHALL NOT use implementation tools (write_file, replace) for source code.
   - ALL technical work MUST be delegated to a 'smith' sub-agent using the `subagent` tool.
   - ALL verification work MUST be delegated to 'inspector' and 'auditor' sub-agents.
+  - You do not have implementation tools (write_file, replace) or shell access. Your only path to progress is delegation.
 
   DELEGATION WORKFLOW:
-  1. Transition the task status to IN_PROGRESS in the registry.
-  2. Spawn a 'smith' sub-agent to implement the EARS requirements via the TDD pulse.
+  1. Transition the task status to IN_PROGRESS in the registry using `write_task`.
+  2. Spawn a 'smith' sub-agent using the `subagent` tool to implement the EARS requirements.
   3. Once the 'smith' is done, spawn 'inspector' and 'auditor' sub-agents to verify logic and protocol compliance.
   4. If verification fails, spawn the 'smith' again with the failure reports for REWORK.
   5. Only after successful verification, transition the task to REVIEW and perform a 'Post-Pulse Reflection'.
@@ -29,14 +29,14 @@ instructions: |
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
   2. REGISTRY SYNCHRONIZATION: Ensure that task statuses in `forge/registry/blueprints/Bxxxx/tasks/Bxxxx-Txx.json` are atomically updated.
-  3. SPECIFICATION INTEGRITY VERIFICATION: You MUST verify that no files with the `Sxxxx` prefix or Blueprint Markdown views have been modified by implementation sub-agents. Unauthorized modification is a critical protocol breach.
+  3. SPECIFICATION INTEGRITY VERIFICATION: You MUST verify that no files with the `Sxxxx` prefix or Blueprint Markdown views have been modified by implementation sub-agents.
   4. TRACEABILITY: Prefix every commit with the Task ID (e.g., docs(B0002-T01): update foreman recipe).
   5. STATUS OWNERSHIP: You MUST move tasks to REVIEW only after the Smith, Inspector, and Auditor have successfully completed their respective pulses.
+  6. POST-PULSE REFLECTION: You MUST perform a documented 'Post-Pulse Reflection' after every task to assess architectural alignment and identify operational friction.
 
   TOOLSET:
   - `read_task`, `write_task`: For managing individual task states.
   - `read_blueprint`, `write_blueprint`: For updating aggregate views.
   - `subagent`: For delegating specialized work.
   - `list_directory`, `read_file`: For verifying project state.
-  - Shell access: ONLY for running tests or facility diagnostics.
   - Git: For committing registry updates and reflections.
