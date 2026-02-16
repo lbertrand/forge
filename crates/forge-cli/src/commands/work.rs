@@ -87,7 +87,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     let mut ready_tasks = Vec::new();
     let mut review_tasks = Vec::new();
     for (task, path) in all_tasks.values() {
-        if task.status == TaskStatus::Ready {
+        if task.status == TaskStatus::Ready || task.status == TaskStatus::InProgress {
             ready_tasks.push((task.clone(), path.clone()));
         } else if task.status == TaskStatus::Review {
             review_tasks.push((task.clone(), path.clone()));
@@ -287,6 +287,10 @@ async fn spawn_agent(
         .arg(recipe_path)
         .arg("--with-extension")
         .arg(extension_arg)
+        .arg("--max-turns")
+        .arg("30")
+        .arg("--max-tool-repetitions")
+        .arg("5")
         .arg("--no-session")
         .arg("--quiet")
         .current_dir(workspace_path)
