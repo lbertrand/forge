@@ -271,9 +271,10 @@ pub fn call_tool(
             }
 
             // Automate extension injection
-            let forge_exe = std::env::current_exe().unwrap_or_default();
-            let forge_exe_abs = std::fs::canonicalize(forge_exe).unwrap_or_default();
-            let extension_arg = format!("stdio:{} furnace --stdio", forge_exe_abs.to_string_lossy());
+            let mut furnace_exe = std::env::current_exe().unwrap_or_default();
+            furnace_exe.set_file_name("the-furnace");
+            let furnace_exe_abs = std::fs::canonicalize(furnace_exe).unwrap_or_default();
+            let extension_arg = format!("{} --stdio", furnace_exe_abs.to_string_lossy());
 
             let child = Command::new("goose")
                 .arg("run")

@@ -271,10 +271,11 @@ async fn spawn_agent(
     );
     let full_instruction = format!("{}{}", contract_header, instruction);
 
-    // Resolve the current executable to call 'forge furnace --stdio'
-    let forge_exe = std::env::current_exe()?;
-    let forge_exe_abs = std::fs::canonicalize(forge_exe)?;
-    let extension_arg = format!("stdio:{} furnace --stdio", forge_exe_abs.to_string_lossy());
+    // Resolve the furnace executable path (relative to the current forge-cli exe)
+    let mut furnace_exe = std::env::current_exe()?;
+    furnace_exe.set_file_name("the-furnace");
+    let furnace_exe_abs = std::fs::canonicalize(furnace_exe)?;
+    let extension_arg = format!("{} --stdio", furnace_exe_abs.to_string_lossy());
 
     let mut child = Command::new("goose")
         .arg("run")
