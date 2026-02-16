@@ -11,6 +11,7 @@ pub enum TaskStatus {
     Ready,
     InProgress,
     Review,
+    Approved,
     Completed,
     Stuck,
     #[serde(rename = "DEAD-LETTER")]
@@ -24,6 +25,7 @@ impl std::fmt::Display for TaskStatus {
             TaskStatus::Ready => "READY",
             TaskStatus::InProgress => "IN_PROGRESS",
             TaskStatus::Review => "REVIEW",
+            TaskStatus::Approved => "APPROVED",
             TaskStatus::Completed => "COMPLETED",
             TaskStatus::Stuck => "STUCK",
             TaskStatus::DeadLetter => "DEAD-LETTER",

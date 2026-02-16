@@ -24,7 +24,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 
     // 1. Collect all tasks
     let mut all_tasks = HashMap::new();
-    let mut review_tasks = Vec::new();
+    let mut approved_tasks = Vec::new();
 
     for spec in &manifest.specifications {
         if let Some(blueprint_id) = &spec.blueprint {
@@ -41,20 +41,20 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                 if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
                     let task = registry::read_task(&path)?;
                     all_tasks.insert(task.id.clone(), (task.clone(), path));
-                    if task.status == TaskStatus::Review {
-                        review_tasks.push(task.id.clone());
+                    if task.status == TaskStatus::Approved {
+                        approved_tasks.push(task.id.clone());
                     }
                 }
             }
         }
     }
 
-    if review_tasks.is_empty() {
-        println!("No tasks ready for merge.");
+    if approved_tasks.is_empty() {
+        println!("No APPROVED tasks ready for merge.");
         return Ok(());
     }
 
-    // 2. Sort review tasks by dependencies (Simple topological sort subset)
+    // 2. Sort approved tasks by dependencies (Simple topological sort subset)
     let mut sorted_tasks = Vec::new();
     let mut visited = HashSet::new();
     let mut processing = HashSet::new();
@@ -62,7 +62,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     fn visit(
         id: &str,
         all_tasks: &HashMap<String, (Task, PathBuf)>,
-        review_tasks: &Vec<String>,
+        approved_tasks: &Vec<String>,
         sorted_tasks: &mut Vec<String>,
         visited: &mut HashSet<String>,
         processing: &mut HashSet<String>,
@@ -81,7 +81,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                 visit(
                     dep_id,
                     all_tasks,
-                    review_tasks,
+                    approved_tasks,
                     sorted_tasks,
                     visited,
                     processing,
@@ -92,24 +92,23 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         processing.remove(id);
         visited.insert(id.to_string());
 
-        if review_tasks.contains(&id.to_string()) {
+        if approved_tasks.contains(&id.to_string()) {
             sorted_tasks.push(id.to_string());
         }
         Ok(())
     }
 
-    for id in &review_tasks {
+    for id in &approved_tasks {
         visit(
             id,
             &all_tasks,
-            &review_tasks,
+            &approved_tasks,
             &mut sorted_tasks,
             &mut visited,
             &mut processing,
         )?;
     }
 
-    // 3. Integrate tasks
     for task_id in sorted_tasks {
         let (mut task, path) = all_tasks.get(&task_id).unwrap().clone();
 
