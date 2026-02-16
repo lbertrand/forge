@@ -273,7 +273,8 @@ async fn spawn_agent(
 
     // Resolve the current executable to call 'forge furnace --stdio'
     let forge_exe = std::env::current_exe()?;
-    let extension_arg = format!("stdio:{} furnace --stdio", forge_exe.to_string_lossy());
+    let forge_exe_abs = std::fs::canonicalize(forge_exe)?;
+    let extension_arg = format!("stdio:{} furnace --stdio", forge_exe_abs.to_string_lossy());
 
     let mut child = Command::new("goose")
         .arg("run")
