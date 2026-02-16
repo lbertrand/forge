@@ -457,7 +457,12 @@ mod additional_coverage_tests {
         for cmd in subcommands {
             let cli = Cli { command: cmd };
             let result = run_internal(cli.clone(), Vec::new, path.clone()).await;
-            assert!(result.is_ok(), "Command {:?} failed: {:?}", cli.command, result.err());
+            assert!(
+                result.is_ok(),
+                "Command {:?} failed: {:?}",
+                cli.command,
+                result.err()
+            );
         }
     }
 
