@@ -143,19 +143,23 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
     task.status = TaskStatus::InProgress;
     registry::write_task(&path, &task)?;
 
-    // Create Workspace
+    // Create Workspace if not exists
     let workspace_manager = WorkspaceManager::new(&cwd);
     let workspace_path = cwd.join("forge/workspaces").join(&task.id);
     let branch_name = format!("task/{}", task.id);
 
-    if let Err(e) = workspace_manager.add_worktree(&branch_name, &workspace_path) {
-        println!(
-            "Governor: Failed to create workspace for {}: {}",
-            task.id, e
-        );
-        task.status = TaskStatus::Stuck;
-        registry::write_task(&path, &task)?;
-        return Err(e);
+    if !workspace_path.exists() {
+        if let Err(e) = workspace_manager.add_worktree(&branch_name, &workspace_path) {
+            println!(
+                "Governor: Failed to create workspace for {}: {}",
+                task.id, e
+            );
+            task.status = TaskStatus::Stuck;
+            registry::write_task(&path, &task)?;
+            return Err(e);
+        }
+    } else {
+        println!("Governor: Workspace for {} already exists. Resuming pulse.", task.id);
     }
 
     // Spawn Foreman Subagent

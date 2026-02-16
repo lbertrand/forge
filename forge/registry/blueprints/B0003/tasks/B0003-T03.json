@@ -2,7 +2,7 @@
   "id": "B0003-T03",
   "blueprint": "B0003",
   "title": "Implement Crisis Dashboard (STUCK)",
-  "status": "IN_PROGRESS",
+  "status": "STUCK",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
