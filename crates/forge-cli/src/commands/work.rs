@@ -285,13 +285,16 @@ fn generate_crisis_dashboard(
 ) -> anyhow::Result<PathBuf> {
     let dashboard_path = workspace_path.join("crisis_dashboard.md");
     let mut content = format!("# CRISIS DASHBOARD: TASK {}\n\n", task.id);
+    let failure_count = task
+        .context
+        .as_ref()
+        .and_then(|c| c.last_error.as_ref())
+        .map(|e| e.retry_count)
+        .unwrap_or(0);
+
     content.push_str(&format!(
         "## Status: STUCK ({} failures)\n\n",
-        task.context
-            .as_ref()
-            .and_then(|c| c.last_error.as_ref())
-            .map(|e| e.retry_count)
-            .unwrap_or(0)
+        failure_count
     ));
     content.push_str(&format!("## Title: {}\n\n", task.title));
 
@@ -792,8 +795,8 @@ mod tests {
     #[tokio::test]
     async fn test_governor_resets_failure_count_on_success() {
         let _guard = SERIAL_TEST.lock().unwrap();
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
+        let tempdir = tempdir().unwrap();
+        let path = tempdir.path().to_path_buf();
 
         // 1. Setup registry
         let reg_dir = path.join("forge/registry");
@@ -904,12 +907,7 @@ mod tests {
         let workspace_path = path.join("forge/workspaces/T1");
         fs::create_dir_all(&workspace_path).unwrap();
         // Make workspace_path/crisis_dashboard.md unwriteable if possible, or just make git fail
-        // Actually, generate_crisis_dashboard fails if Command::new("git")...output() fails, 
-        // but it usually just returns non-zero exit status which we handle.
-        // It fails (returns Err) if the command fails to SPAWN.
-        
-        // Let's mock 'git' to fail to spawn or return error that we can't handle?
-        // Wait, generate_crisis_dashboard handles diff_output.status.success() but 
+        // Actually, generate_crisis_dashboard handles diff_output.status.success() but 
         // it returns Err if std::fs::write(&dashboard_path, content)? fails.
         // We can make dashboard_path a directory to make write fail.
         fs::create_dir_all(workspace_path.join("crisis_dashboard.md")).unwrap();
@@ -1294,7 +1292,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_governor_processes_pending_task() {
+    async fn test_governor_promotes_pending_task() {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
