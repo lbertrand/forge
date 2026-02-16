@@ -2,7 +2,7 @@
   "id": "B0003-T04",
   "blueprint": "B0003",
   "title": "Implement DEAD-LETTER escalation path",
-  "status": "READY",
+  "status": "IN_PROGRESS",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
