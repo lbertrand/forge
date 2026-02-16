@@ -259,6 +259,20 @@ pub fn call_tool(
             let task_id = arguments["taskId"].as_str();
             let _recipe_version = arguments["recipeVersion"].as_str();
 
+            // Validate recipe
+            let allowed_recipes = [
+                "analyst",
+                "planner",
+                "smith",
+                "foreman",
+                "auditor",
+                "inspector",
+                "chief",
+            ];
+            if !allowed_recipes.contains(&recipe) {
+                return tool_error(format!("Invalid recipe: {}", recipe));
+            }
+
             let mut run_dir = project_root.clone();
 
             if let Some(id) = task_id {
