@@ -139,10 +139,6 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> Result<()> {
     println!("Governor: Starting Implementation for Task {}", task.id);
 
-    // Transition to IN_PROGRESS in root registry
-    task.status = TaskStatus::InProgress;
-    registry::write_task(&path, &task)?;
-
     // Create Workspace if not exists
     let workspace_manager = WorkspaceManager::new(&cwd);
     let workspace_path = cwd.join("forge/workspaces").join(&task.id);
@@ -160,7 +156,15 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
         }
     } else {
         println!("Governor: Workspace for {} already exists. Resuming pulse.", task.id);
+        // PRE-FLIGHT SYNC: Bring metadata from workspace back to root before starting
+        sync_status_from_workspace(&task, &path, &workspace_path)?;
+        // Reload task after sync
+        task = registry::read_task(&path)?;
     }
+
+    // Transition to IN_PROGRESS in root registry
+    task.status = TaskStatus::InProgress;
+    registry::write_task(&path, &task)?;
 
     // Spawn Foreman Subagent
     println!("Governor: Spawning Foreman for {}", task.id);
@@ -172,18 +176,51 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
     match result {
         Ok(_) => {
             println!("Governor: Foreman for {} finished successfully.", task.id);
+            // Reset failure count on success
+            let mut updated_task = registry::read_task(&path)?;
+            if let Some(ctx) = &mut updated_task.context {
+                if let Some(err) = &mut ctx.last_error {
+                    err.retry_count = 0;
+                }
+            }
+            registry::write_task(&path, &updated_task)?;
             Ok(())
         }
         Err(e) => {
             println!("Governor: Foreman for {} failed: {}", task.id, e);
-            task.status = TaskStatus::Stuck;
-            registry::write_task(&path, &task)?;
+            
+            // FAILURE COUNTING (B0003-T03)
+            let mut updated_task = registry::read_task(&path)?;
+            let mut failure_count = 0;
+            
+            let mut context = updated_task.context.clone().unwrap_or_default();
+            let mut last_error = context.last_error.clone().unwrap_or_default();
+            last_error.agent = "foreman".to_string();
+            last_error.message = e.to_string();
+            last_error.retry_count += 1;
+            last_error.timestamp_secs = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+            
+            failure_count = last_error.retry_count;
+            context.last_error = Some(last_error);
+            updated_task.context = Some(context);
+
+            if failure_count >= 3 {
+                println!("Governor: Task {} has failed {} times. Moving to STUCK.", task.id, failure_count);
+                updated_task.status = TaskStatus::Stuck;
+            } else {
+                updated_task.status = TaskStatus::Ready; // Back to Ready for retry
+            }
+            
+            registry::write_task(&path, &updated_task)?;
             Err(e)
         }
     }
 }
 
-async fn process_review_task(cwd: PathBuf, task: registry::Task, path: PathBuf) -> Result<()> {
+async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> Result<()> {
     println!("Governor: Starting Quality Gate for Task {}", task.id);
 
     let workspace_path = cwd.join("forge/workspaces").join(&task.id);
@@ -195,6 +232,10 @@ async fn process_review_task(cwd: PathBuf, task: registry::Task, path: PathBuf) 
         return Err(anyhow!("Workspace missing for review task {}", task.id));
     }
 
+    // PRE-FLIGHT SYNC
+    sync_status_from_workspace(&task, &path, &workspace_path)?;
+    task = registry::read_task(&path)?;
+
     // Spawn Chief Subagent
     println!("Governor: Spawning Chief for {}", task.id);
     let result = spawn_agent(&cwd, &workspace_path, &task.id, "chief").await;
@@ -205,6 +246,14 @@ async fn process_review_task(cwd: PathBuf, task: registry::Task, path: PathBuf) 
     match result {
         Ok(_) => {
             println!("Governor: Chief for {} finished successfully.", task.id);
+            // Reset failure count on success
+            let mut updated_task = registry::read_task(&path)?;
+            if let Some(ctx) = &mut updated_task.context {
+                if let Some(err) = &mut ctx.last_error {
+                    err.retry_count = 0;
+                }
+            }
+            registry::write_task(&path, &updated_task)?;
             Ok(())
         }
         Err(e) => {
