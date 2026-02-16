@@ -292,22 +292,31 @@ pub fn call_tool(
 
             match child {
                 Ok(mut child) => {
-                    if let Some(mut stdin) = child.stdin.take() {
-                        let _ = stdin.write_all(instruction.as_bytes());
-                    }
-                    match child.wait() {
-                        Ok(status) => {
-                            if status.success() {
-                                tool_result(format!("Subagent {} finished successfully", recipe))
-                            } else {
-                                tool_error(format!(
-                                    "Subagent {} failed with status: {}",
-                                    recipe, status
-                                ))
-                            }
-                        }
-                        Err(e) => tool_error(format!("Failed to wait for subagent: {}", e)),
-                    }
+                                        if let Some(mut stdin) = child.stdin.take() {
+                                            let _ = stdin.write_all(instruction.as_bytes());
+                                        }
+                    
+                                        let wait_res = child.wait();
+                                        #[cfg(test)]
+                                        let wait_res = if instruction.contains("FORCE_WAIT_ERROR") {
+                                            Err(std::io::Error::new(std::io::ErrorKind::Other, "Mock error"))
+                                        } else {
+                                            wait_res
+                                        };
+                    
+                                        match wait_res {
+                                            Ok(status) => {
+                                                if status.success() {
+                                                    tool_result(format!("Subagent {} finished successfully", recipe))
+                                                } else {
+                                                    tool_error(format!(
+                                                        "Subagent {} failed with status: {}",
+                                                        recipe, status
+                                                    ))
+                                                }
+                                            }
+                                            Err(e) => tool_error(format!("Failed to wait for subagent: {}", e)),
+                                        }
                 }
                 Err(e) => tool_error(format!("Failed to spawn subagent: {}", e)),
             }
@@ -856,7 +865,51 @@ mod tests {
 
     #[test]
     fn test_subagent_wait_failure() {
-        // This is hard to trigger without a real process that fails to wait.
-        // But we can mock Command to some extent? No, Command is standard lib.
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Mock goose
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        let res = call_tool(
+            "subagent",
+            &json!({
+                "recipe": "smith",
+                "instruction": "FORCE_WAIT_ERROR",
+                "taskId": "T1"
+            }),
+            &path,
+        );
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Failed to wait for subagent")
+        );
     }
 }
