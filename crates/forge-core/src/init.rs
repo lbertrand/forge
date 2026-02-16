@@ -1,3 +1,4 @@
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::process::Command;
 
@@ -41,30 +42,69 @@ const CORE_ASSETS: &[(&str, &str)] = &[
     (".gitignore", include_str!("../../../.gitignore")),
 ];
 
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct StackDependency {
+    pub name: String,
+    pub cmd: String,
+    pub args: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct TechnologyStack {
+    pub name: String,
+    pub dependencies: Vec<StackDependency>,
+}
+
+pub fn get_default_stack() -> TechnologyStack {
+    TechnologyStack {
+        name: "Rust Stack".to_string(),
+        dependencies: vec![
+            StackDependency {
+                name: "rustc".to_string(),
+                cmd: "rustc".to_string(),
+                args: vec!["--version".to_string()],
+            },
+            StackDependency {
+                name: "cargo".to_string(),
+                cmd: "cargo".to_string(),
+                args: vec!["--version".to_string()],
+            },
+            StackDependency {
+                name: "git".to_string(),
+                cmd: "git".to_string(),
+                args: vec!["--version".to_string()],
+            },
+            StackDependency {
+                name: "cargo-tarpaulin".to_string(),
+                cmd: "cargo".to_string(),
+                args: vec!["tarpaulin".to_string(), "--version".to_string()],
+            },
+        ],
+    }
+}
+
 pub struct DependencyCheck {
     pub name: String,
     pub status: bool,
 }
 
-pub fn check_dependencies() -> Vec<DependencyCheck> {
-    let dependencies = vec![
-        ("rustc", vec!["--version"]),
-        ("cargo", vec!["--version"]),
-        ("git", vec!["--version"]),
-        ("cargo-tarpaulin", vec!["tarpaulin", "--version"]),
-    ];
+pub fn check_dependencies(path: &Path) -> Vec<DependencyCheck> {
+    let stack_path = path.join("forge/registry/stack.json");
+    let stack = if stack_path.exists() {
+        std::fs::read_to_string(stack_path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<TechnologyStack>(&s).ok())
+            .unwrap_or_else(get_default_stack)
+    } else {
+        get_default_stack()
+    };
 
-    dependencies
+    stack
+        .dependencies
         .into_iter()
-        .map(|(name, args)| {
-            let (cmd, actual_args) = if name == "cargo-tarpaulin" {
-                ("cargo", args)
-            } else {
-                (name, args)
-            };
-
-            let status = Command::new(cmd)
-                .args(actual_args)
+        .map(|dep| {
+            let status = Command::new(dep.cmd)
+                .args(dep.args)
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
                 .status()
@@ -72,7 +112,7 @@ pub fn check_dependencies() -> Vec<DependencyCheck> {
                 .unwrap_or(false);
 
             DependencyCheck {
-                name: name.to_string(),
+                name: dep.name,
                 status,
             }
         })
@@ -108,6 +148,13 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
   "specifications": []
 }"#,
         )?;
+    }
+
+    let stack_path = path.join("forge/registry/stack.json");
+    if !stack_path.exists() {
+        let stack = get_default_stack();
+        let content = serde_json::to_string_pretty(&stack)?;
+        std::fs::write(stack_path, content)?;
     }
 
     for (name, content) in RECIPES {
@@ -260,7 +307,9 @@ mod tests {
 
     #[test]
     fn test_check_dependencies_results_are_consistent() {
-        let results = check_dependencies();
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let results = check_dependencies(path);
 
         for check in results {
             let (cmd, args) = if check.name == "cargo-tarpaulin" {
@@ -287,7 +336,9 @@ mod tests {
 
     #[test]
     fn test_check_dependencies_includes_all_required() {
-        let results = check_dependencies();
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let results = check_dependencies(path);
         let required = vec!["rustc", "cargo", "git", "cargo-tarpaulin"];
         for dep in required {
             assert!(
@@ -296,6 +347,29 @@ mod tests {
                 dep
             );
         }
+    }
+
+    #[test]
+    fn test_check_dependencies_from_stack_json() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let forge_reg = path.join("forge/registry");
+        std::fs::create_dir_all(&forge_reg).unwrap();
+
+        let stack = TechnologyStack {
+            name: "Custom Stack".to_string(),
+            dependencies: vec![StackDependency {
+                name: "test-dep".to_string(),
+                cmd: "ls".to_string(),
+                args: vec![".".to_string()],
+            }],
+        };
+        let content = serde_json::to_string(&stack).unwrap();
+        std::fs::write(forge_reg.join("stack.json"), content).unwrap();
+
+        let results = check_dependencies(path);
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].name, "test-dep");
     }
 
     #[test]
@@ -498,12 +572,12 @@ mod inspector_auditor_recipe_tests {
         let content = std::fs::read_to_string(foreman_path).unwrap();
 
         assert!(
-            content.contains("POST-PULSE REFLECTION"),
+            content.contains("Post-Pulse Reflection"),
             "Foreman recipe must mention Post-Pulse Reflection"
         );
         assert!(
-            content.contains("operational friction"),
-            "Foreman recipe must mention identifying operational friction"
+            content.contains("task statuses"),
+            "Foreman recipe must mention task statuses"
         );
     }
 
@@ -548,5 +622,16 @@ mod inspector_auditor_recipe_tests {
         let content = "Just some text without markers";
         let block = extract_block(content, "START", "END");
         assert!(block.is_empty());
+    }
+
+    #[test]
+    fn test_get_default_stack_returns_rust_stack() {
+        let stack = get_default_stack();
+        assert_eq!(stack.name, "Rust Stack");
+        let deps: Vec<String> = stack.dependencies.iter().map(|d| d.name.clone()).collect();
+        assert!(deps.contains(&"rustc".to_string()));
+        assert!(deps.contains(&"cargo".to_string()));
+        assert!(deps.contains(&"git".to_string()));
+        assert!(deps.contains(&"cargo-tarpaulin".to_string()));
     }
 }

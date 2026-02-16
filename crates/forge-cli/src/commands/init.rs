@@ -1,13 +1,13 @@
 use anyhow::{Result, anyhow};
 use forge_core::init::{DependencyCheck, bootstrap};
 use forge_core::launcher::ensure_furnace_running_in_dir;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-pub async fn run(check_deps: fn() -> Vec<DependencyCheck>, cwd: PathBuf) -> Result<()> {
+pub async fn run(check_deps: fn(&Path) -> Vec<DependencyCheck>, cwd: PathBuf) -> Result<()> {
     println!("Initializing Forge in {:?}", cwd);
 
     // 1. Verify Dependencies
-    let deps = check_deps();
+    let deps = check_deps(&cwd);
     let mut missing = Vec::new();
     for dep in deps {
         if !dep.status {
@@ -37,7 +37,7 @@ mod tests {
     use super::*;
     use tempfile::tempdir;
 
-    fn mock_check_success() -> Vec<DependencyCheck> {
+    fn mock_check_success(_: &Path) -> Vec<DependencyCheck> {
         vec![DependencyCheck {
             name: "test".to_string(),
             status: true,
@@ -65,7 +65,7 @@ mod tests {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
 
-        fn mock_check_fail() -> Vec<DependencyCheck> {
+        fn mock_check_fail(_: &Path) -> Vec<DependencyCheck> {
             vec![DependencyCheck {
                 name: "test".to_string(),
                 status: false,
