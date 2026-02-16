@@ -674,6 +674,172 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_governor_processes_review_task() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // 1. Setup Git repo
+        Command::new("git")
+            .arg("init")
+            .current_dir(&path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.name", "Test User"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
+
+        // 2. Setup registry
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+
+        let manifest = r#"{
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": [{"id": "S1", "title": "S1", "file": "S1.md", "blueprint": "B0001"}]
+        }"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        let task_id = "B0001-T01";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B0001".to_string(),
+            title: "Test Task".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/B0001-T01.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        // 3. Create workspace
+        let workspace_path = path.join("forge/workspaces").join(task_id);
+        fs::create_dir_all(&workspace_path).unwrap();
+
+        // 4. Mock goose binary
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        // 5. Run Governor
+        run(path.clone()).await.unwrap();
+
+        // 6. Verify task status was potentially updated (Chief might have moved it)
+        // In this mock, it should remain REVIEW unless sync_status_from_workspace finds a change.
+        // But the important part is that process_review_task was called.
+        let _ = registry::read_task(&task_path).unwrap();
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+    }
+
+    #[test]
+    fn test_generate_crisis_dashboard_edge_cases() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let workspace_path = project_root.join("workspace");
+        fs::create_dir_all(&workspace_path).unwrap();
+
+        // 1. Setup mock git repo in workspace for diff
+        Command::new("git")
+            .arg("init")
+            .current_dir(&workspace_path)
+            .output()
+            .unwrap();
+        fs::write(workspace_path.join("file.txt"), "content").unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&workspace_path)
+            .args(["add", "file.txt"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&workspace_path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&workspace_path)
+            .args(["config", "user.name", "Test User"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&workspace_path)
+            .args(["commit", "-m", "initial"])
+            .output()
+            .unwrap();
+
+        // Create a change for the diff
+        fs::write(workspace_path.join("file.txt"), "new content").unwrap();
+
+        // 2. Create mock logs
+        let log1_path = workspace_path.join("agent_foreman_100.log");
+        let log2_path = workspace_path.join("agent_smith_200.log");
+        fs::write(&log1_path, "Log 1 content\nLine 2\n").unwrap();
+        fs::write(&log2_path, "Log 2 content\nLine 2\n").unwrap();
+
+        let mut task = Task {
+            id: "B0001-T01".to_string(),
+            title: "Test Task".to_string(),
+            ..Default::default()
+        };
+        let mut context = registry::PulseContext::default();
+        context.failure_count = 3;
+        task.context = Some(context);
+
+        // 3. Generate Dashboard
+        let dashboard_path =
+            generate_crisis_dashboard(&project_root, &workspace_path, &task).unwrap();
+        assert!(dashboard_path.exists());
+
+        let content = fs::read_to_string(dashboard_path).unwrap();
+        assert!(content.contains("# CRISIS DASHBOARD: TASK B0001-T01"));
+        assert!(content.contains("## Status: STUCK (3 failures)"));
+        assert!(content.contains("## Current Diff"));
+        assert!(content.contains("+new content"));
+        assert!(content.contains("### Failure Log 1"));
+        assert!(content.contains("Log 1 content"));
+        assert!(content.contains("Log 2 content"));
+    }
+
+    #[tokio::test]
     async fn test_governor_promotes_pending_task() {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();

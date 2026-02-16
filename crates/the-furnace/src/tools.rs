@@ -382,6 +382,7 @@ fn parse_lcov(path: &Path) -> Result<CoverageReport> {
 mod tests {
     use super::*;
     use serde_json::json;
+    use std::fs;
     use tempfile::tempdir;
 
     #[test]
@@ -410,5 +411,187 @@ mod tests {
         assert!(!result["isError"].as_bool().unwrap());
         let content = result["content"][0]["text"].as_str().unwrap();
         assert!(content.contains("\"percentage\": 80.0"));
+    }
+
+    #[test]
+    fn test_registry_tools() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let manifest_path = path.join("manifest.json");
+
+        // write_manifest
+        let manifest_json = json!({
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": []
+        });
+        let res = call_tool(
+            "write_manifest",
+            &json!({"path": manifest_path.to_str().unwrap(), "manifest": manifest_json}),
+            &path,
+        );
+        assert!(!res["isError"].as_bool().unwrap());
+
+        // read_manifest
+        let res = call_tool(
+            "read_manifest",
+            &json!({"path": manifest_path.to_str().unwrap()}),
+            &path,
+        );
+        assert!(!res["isError"].as_bool().unwrap());
+
+        // blueprint and task tools
+        let b_path = path.join("blueprint.json");
+        let b_json = json!({
+            "id": "B1",
+            "title": "B1",
+            "status": "PROPOSED",
+            "tasks": []
+        });
+        call_tool(
+            "write_blueprint",
+            &json!({"path": b_path.to_str().unwrap(), "blueprint": b_json}),
+            &path,
+        );
+        let res = call_tool(
+            "read_blueprint",
+            &json!({"path": b_path.to_str().unwrap()}),
+            &path,
+        );
+        assert!(!res["isError"].as_bool().unwrap());
+
+        let t_path = path.join("task.json");
+        let t_json = json!({
+            "id": "T1",
+            "blueprint": "B1",
+            "title": "T1",
+            "status": "READY",
+            "depends_on": [],
+            "blocks": [],
+            "ears_requirements": []
+        });
+        call_tool(
+            "write_task",
+            &json!({"path": t_path.to_str().unwrap(), "task": t_json}),
+            &path,
+        );
+        let res = call_tool(
+            "read_task",
+            &json!({"path": t_path.to_str().unwrap()}),
+            &path,
+        );
+        assert!(!res["isError"].as_bool().unwrap());
+    }
+
+    #[test]
+    fn test_workspace_tools() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Setup git repo
+        Command::new("git")
+            .arg("init")
+            .current_dir(&path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.name", "Test User"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "init"])
+            .output()
+            .unwrap();
+
+        let wt_path = path.join("wt1");
+
+        // add_worktree
+        let res = call_tool(
+            "add_worktree",
+            &json!({"branch": "b1", "path": wt_path.to_str().unwrap()}),
+            &path,
+        );
+        assert!(!res["isError"].as_bool().unwrap());
+
+        // sanitize
+        let res = call_tool("sanitize", &json!({}), &path);
+        assert!(!res["isError"].as_bool().unwrap());
+
+        // prune_worktree (should fail if not merged)
+        let res = call_tool(
+            "prune_worktree",
+            &json!({"path": wt_path.to_str().unwrap(), "mainBranch": "main"}),
+            &path,
+        );
+        assert!(res["isError"].as_bool().unwrap());
+
+        // remove_worktree
+        let res = call_tool(
+            "remove_worktree",
+            &json!({"path": wt_path.to_str().unwrap()}),
+            &path,
+        );
+        assert!(!res["isError"].as_bool().unwrap());
+    }
+
+    #[test]
+    fn test_subagent_tool() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Mock goose
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        let res = call_tool(
+            "subagent",
+            &json!({
+                "recipe": "smith",
+                "instruction": "do work",
+                "taskId": "T1"
+            }),
+            &path,
+        );
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+        assert!(!res["isError"].as_bool().unwrap());
+    }
+
+    #[test]
+    fn test_unknown_tool() {
+        let temp = tempdir().unwrap();
+        let res = call_tool("unknown", &json!({}), &temp.path().to_path_buf());
+        assert!(res["isError"].as_bool().unwrap());
     }
 }
