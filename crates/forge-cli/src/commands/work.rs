@@ -279,7 +279,7 @@ async fn spawn_agent(
         .arg("run")
         .arg("--recipe")
         .arg(recipe_path)
-        .arg("--extension")
+        .arg("--with-extension")
         .arg(extension_arg)
         .arg("--no-session")
         .arg("--quiet")

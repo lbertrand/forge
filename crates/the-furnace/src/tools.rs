@@ -278,7 +278,7 @@ pub fn call_tool(
                 .arg("run")
                 .arg("--recipe")
                 .arg(recipe)
-                .arg("--extension")
+                .arg("--with-extension")
                 .arg(extension_arg)
                 .arg("--no-session")
                 .arg("--quiet")
