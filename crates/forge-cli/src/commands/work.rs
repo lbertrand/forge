@@ -181,23 +181,46 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
             task.context = Some(context.clone());
 
             if context.failure_count >= 3 {
-                println!("Governor: Task {} reached failure threshold. Transitioning to STUCK.", task.id);
+                println!(
+                    "Governor: Task {} reached failure threshold. Transitioning to STUCK.",
+                    task.id
+                );
                 task.status = TaskStatus::Stuck;
 
                 // Generate Crisis Dashboard (RE-28)
                 match generate_crisis_dashboard(&cwd, &workspace_path, &task) {
                     Ok(dashboard_path) => {
-                        println!("Governor: Crisis Dashboard generated at {}", dashboard_path.display());
+                        println!(
+                            "Governor: Crisis Dashboard generated at {}",
+                            dashboard_path.display()
+                        );
                         // Initiate Crisis Dialogue with Planner
-                        let instruction = format!("CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and recommend a path forward.", task.id, dashboard_path.display());
-                        let _ = spawn_agent(&cwd, &workspace_path, &task.id, "planner", Some(&instruction)).await;
+                        let instruction = format!(
+                            "CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and recommend a path forward.",
+                            task.id,
+                            dashboard_path.display()
+                        );
+                        let _ = spawn_agent(
+                            &cwd,
+                            &workspace_path,
+                            &task.id,
+                            "planner",
+                            Some(&instruction),
+                        )
+                        .await;
                     }
                     Err(dashboard_err) => {
-                        println!("Governor: Failed to generate Crisis Dashboard: {}", dashboard_err);
+                        println!(
+                            "Governor: Failed to generate Crisis Dashboard: {}",
+                            dashboard_err
+                        );
                     }
                 }
             } else {
-                println!("Governor: Task {} failed {} times. Retrying.", task.id, context.failure_count);
+                println!(
+                    "Governor: Task {} failed {} times. Retrying.",
+                    task.id, context.failure_count
+                );
                 task.status = TaskStatus::Ready;
             }
 
@@ -207,10 +230,17 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
     }
 }
 
-fn generate_crisis_dashboard(_project_root: &Path, workspace_path: &Path, task: &registry::Task) -> anyhow::Result<PathBuf> {
+fn generate_crisis_dashboard(
+    _project_root: &Path,
+    workspace_path: &Path,
+    task: &registry::Task,
+) -> anyhow::Result<PathBuf> {
     let dashboard_path = workspace_path.join("crisis_dashboard.md");
     let mut content = format!("# CRISIS DASHBOARD: TASK {}\n\n", task.id);
-    content.push_str(&format!("## Status: STUCK ({} failures)\n\n", task.context.as_ref().map(|c| c.failure_count).unwrap_or(0)));
+    content.push_str(&format!(
+        "## Status: STUCK ({} failures)\n\n",
+        task.context.as_ref().map(|c| c.failure_count).unwrap_or(0)
+    ));
     content.push_str(&format!("## Title: {}\n\n", task.title));
 
     // 1. Dependency Analysis
@@ -244,14 +274,23 @@ fn generate_crisis_dashboard(_project_root: &Path, workspace_path: &Path, task: 
 
     // Sort logs by modified time descending
     logs.sort_by(|a, b| {
-        let a_time = a.metadata().and_then(|m| m.modified()).unwrap_or(std::time::SystemTime::UNIX_EPOCH);
-        let b_time = b.metadata().and_then(|m| m.modified()).unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+        let a_time = a
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+        let b_time = b
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
         b_time.cmp(&a_time)
     });
 
     for (i, log_entry) in logs.iter().take(3).enumerate() {
         content.push_str(&format!("### Failure Log {}\n", i + 1));
-        content.push_str(&format!("File: `{}`\n", log_entry.file_name().to_string_lossy()));
+        content.push_str(&format!(
+            "File: `{}`\n",
+            log_entry.file_name().to_string_lossy()
+        ));
         if let Ok(log_content) = std::fs::read_to_string(log_entry.path()) {
             content.push_str("```\n");
             // Take the last 50 lines of the log to keep the dashboard manageable
@@ -384,7 +423,14 @@ async fn spawn_agent(
     };
 
     // Capture output to a log file in the workspace
-    let log_path = workspace_path.join(format!("agent_{}_{}.log", recipe, std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()));
+    let log_path = workspace_path.join(format!(
+        "agent_{}_{}.log",
+        recipe,
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+    ));
     let log_file = std::fs::File::create(&log_path)?;
 
     let mut child = Command::new("goose")
@@ -422,10 +468,14 @@ mod tests {
     use super::*;
     use forge_core::registry::{Task, TaskStatus};
     use std::fs;
+    use std::sync::Mutex;
     use tempfile::tempdir;
+
+    static SERIAL_TEST: Mutex<()> = Mutex::new(());
 
     #[tokio::test]
     async fn test_governor_processes_ready_task() {
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -517,6 +567,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_stuck_after_three_failures() {
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -612,7 +663,8 @@ mod tests {
         // Verify Crisis Dashboard was created
         let workspace_path = path.join("forge/workspaces").join(task_id);
         assert!(workspace_path.join("crisis_dashboard.md").exists());
-        let dashboard_content = fs::read_to_string(workspace_path.join("crisis_dashboard.md")).unwrap();
+        let dashboard_content =
+            fs::read_to_string(workspace_path.join("crisis_dashboard.md")).unwrap();
         assert!(dashboard_content.contains("# CRISIS DASHBOARD: TASK B0001-T01"));
         assert!(dashboard_content.contains("## Status: STUCK (3 failures)"));
 
@@ -623,6 +675,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_promotes_pending_task() {
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 

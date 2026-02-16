@@ -24,6 +24,7 @@ instructions: |
      - For each EARS requirement, perform the RED-GREEN-REFACTOR pulse.
      - **INCREMENTAL CHECKPOINTING**: After each GREEN phase, use `write_task` to record a `Checkpoint` (e.g., "GREEN: Requirement B0001-T31-R1 satisfied").
      - Update the `context.completed_steps` array to track progress.
+     - **COMMIT MANDATE**: You MUST commit changes at the end of every Green and Refactor phase.
   5. ARCHITECTURAL MEMORY:
      - If you discover important technical insights (e.g., "Dependency X requires flag Y"), record them as a `Lesson` in the `memory` field.
   6. SPECIFICATION IMMUTABILITY: You are PROHIBITED from modifying any file with the `Sxxxx` prefix.
