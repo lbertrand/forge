@@ -10,21 +10,20 @@
     "When a task is STUCK, the system shall generate a Crisis Dashboard (RE-28) Failure Report containing the last 3 failing test logs, current diff, and dependency analysis.",
     "The system shall initiate a Crisis Dialogue with the Planner using the generated Dashboard."
   ],
-  "context": {
-    "current_phase": "REWORK",
-    "completed_steps": [
-      "Add failure_count to PulseContext in forge-core",
-      "Implement failure counting and conditional STUCK status in forge-cli",
-      "Implement Crisis Dashboard generation and Crisis Dialogue initiation"
-    ],
-    "planned_steps": [
-      "Commit all uncommitted changes (formatting and SERIAL_TEST fixes)",
-      "Remove untracked instruction files (RE-6)",
-      "Implement missing tests to reach 100% coverage in forge-cli/src/commands/work.rs",
-      "Implement missing tests to reach 100% coverage in the-furnace/src/tools.rs",
-      "Run cargo fmt to ensure style compliance (RE-25)"
-    ]
-  },
+  "findings": [
+    {
+      "agent": "Inspector",
+      "timestamp_secs": 1739731000,
+      "verdict": "PASS",
+      "details": "Verified implementation of Crisis Dashboard and 3-failure logic. 1. failure_count correctly tracks failures in PulseContext. 2. Governor transitions to STUCK after 3 failures and stays READY before that. 3. Crisis Dashboard contains Dependency Analysis, Git Diff, and Last 3 Failure Logs. 4. Crisis Dialogue correctly spawns a Planner with instructions pointing to the Dashboard. 5. All tests pass, including specific verification tests."
+    },
+    {
+      "agent": "Auditor",
+      "timestamp_secs": 1739731500,
+      "verdict": "FAIL",
+      "details": "RE-4 (FAIL): Aggregate line coverage is 89.24%, below the 100% mandate. Modules with gaps: crates/forge-cli/src/commands/work.rs (78.8%) and crates/the-furnace/src/tools.rs (62.1%). RE-7 (FAIL): Uncommitted changes exist in implementation code and task registry. RE-6 (FAIL): Untracked instruction files remain in the workspace. RE-25 (FAIL): Style check (cargo fmt) failed due to uncommitted formatting changes. RE-8/RE-19 (PASS): Commit messages follow mandated format. RE-20 (PASS): No Specifications (Sxxxx) modified."
+    }
+  ],
   "checkpoints": [
     {
       "timestamp_secs": 1739728440,
@@ -60,22 +59,28 @@
       "timestamp_secs": 1739732000,
       "phase": "REWORK",
       "description": "REWORK START: Spawning Smith to address coverage gaps (crates/forge-cli/src/commands/work.rs, crates/the-furnace/src/tools.rs) and protocol failures (RE-7, RE-6, RE-25)."
-    }
-  ],
-  "findings": [
-    {
-      "agent": "Inspector",
-      "timestamp_secs": 1739731000,
-      "verdict": "PASS",
-      "details": "Verified implementation of Crisis Dashboard and 3-failure logic. 1. failure_count correctly tracks failures in PulseContext. 2. Governor transitions to STUCK after 3 failures and stays READY before that. 3. Crisis Dashboard contains Dependency Analysis, Git Diff, and Last 3 Failure Logs. 4. Crisis Dialogue correctly spawns a Planner with instructions pointing to the Dashboard. 5. All tests pass, including specific verification tests."
     },
     {
-      "agent": "Auditor",
-      "timestamp_secs": 1739731500,
-      "verdict": "FAIL",
-      "details": "RE-4 (FAIL): Aggregate line coverage is 89.24%, below the 100% mandate. Modules with gaps: crates/forge-cli/src/commands/work.rs (78.8%) and crates/the-furnace/src/tools.rs (62.1%). RE-7 (FAIL): Uncommitted changes exist in implementation code and task registry. RE-6 (FAIL): Untracked instruction files remain in the workspace. RE-25 (FAIL): Style check (cargo fmt) failed due to uncommitted formatting changes. RE-8/RE-19 (PASS): Commit messages follow mandated format. RE-20 (PASS): No Specifications (Sxxxx) modified."
+      "timestamp_secs": 1771268001,
+      "phase": "REWORK",
+      "description": "Foreman B0003-T03 active: Synchronizing registry and initiating delegation."
     }
   ],
+  "context": {
+    "current_phase": "REWORK",
+    "completed_steps": [
+      "Add failure_count to PulseContext in forge-core",
+      "Implement failure counting and conditional STUCK status in forge-cli",
+      "Implement Crisis Dashboard generation and Crisis Dialogue initiation"
+    ],
+    "planned_steps": [
+      "Commit all uncommitted changes (formatting and SERIAL_TEST fixes)",
+      "Remove untracked instruction files (RE-6)",
+      "Implement missing tests to reach 100% coverage in forge-cli/src/commands/work.rs",
+      "Implement missing tests to reach 100% coverage in the-furnace/src/tools.rs",
+      "Run cargo fmt to ensure style compliance (RE-25)"
+    ]
+  },
   "memory": [
     {
       "agent": "Inspector",

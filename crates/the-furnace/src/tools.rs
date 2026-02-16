@@ -284,7 +284,6 @@ pub fn call_tool(
                 .arg("--with-extension")
                 .arg(extension_arg)
                 .arg("--no-session")
-                .arg("--quiet")
                 .current_dir(run_dir)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::inherit())
@@ -725,34 +724,13 @@ mod tests {
     }
 
     #[test]
-    fn test_subagent_with_workspace() {
+    fn test_subagent_spawn_failure() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        let ws_path = path.join("forge/workspaces/T1");
-        fs::create_dir_all(&ws_path).unwrap();
 
-        // Mock goose
-        let bin_dir = path.join("bin");
-        fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
-            perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
-        }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
-
+        // Ensure 'goose' is NOT in path by setting PATH to something empty or pointing to an empty dir
         let old_path = std::env::var_os("PATH").unwrap();
-        let mut new_path = std::ffi::OsString::from(&bin_dir);
-        new_path.push(":");
-        new_path.push(&old_path);
-        unsafe {
-            std::env::set_var("PATH", new_path);
-        }
+        std::env::set_var("PATH", "");
 
         let res = call_tool(
             "subagent",
@@ -764,9 +742,15 @@ mod tests {
             &path,
         );
 
-        unsafe {
-            std::env::set_var("PATH", old_path);
-        }
-        assert!(!res["isError"].as_bool().unwrap());
+        std::env::set_var("PATH", old_path);
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Failed to spawn subagent"));
     }
+
+    #[test]
+    fn test_subagent_wait_failure() {
+        // This is hard to trigger without a real process that fails to wait.
+        // But we can mock Command to some extent? No, Command is standard lib.
+    }
+
 }

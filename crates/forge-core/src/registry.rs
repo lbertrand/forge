@@ -789,6 +789,7 @@ mod tests {
         assert_eq!(TaskStatus::Completed.to_string(), "COMPLETED");
         assert_eq!(TaskStatus::Stuck.to_string(), "STUCK");
         assert_eq!(TaskStatus::DeadLetter.to_string(), "DEAD-LETTER");
+        assert_eq!(TaskStatus::DeadLetter.to_string(), "DEAD-LETTER");
 
         // BlueprintStatus
         assert_eq!(BlueprintStatus::Draft.to_string(), "DRAFT");

@@ -459,5 +459,16 @@ mod tests {
         let response = process_jsonrpc(init_req, &state.project_root, &state.audit_log).await;
         assert_eq!(response.id, 1);
         assert_eq!(response.result["serverInfo"]["name"], "the-furnace");
+
+        // Unknown method
+        let unknown_req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(2),
+            method: "unknown".to_string(),
+            params: serde_json::json!({}),
+        };
+        let response = process_jsonrpc(unknown_req, &state.project_root, &state.audit_log).await;
+        assert_eq!(response.id, 2);
+        assert!(response.result["error"]["message"].as_str().unwrap().contains("Method not found"));
     }
 }
