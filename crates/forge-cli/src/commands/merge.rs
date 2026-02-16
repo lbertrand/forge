@@ -140,6 +140,8 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 
         println!("Merging Task: {} - {}", task.id, task.title);
 
+        let branch_name = format!("task/{}", task.id);
+
         // RE-27: Merge Commit with metadata
         let mut commit_msg = format!(
             "merge({}): {}\n\nRequirements satisfied:\n",
@@ -152,7 +154,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         let output = Command::new("git")
             .arg("-C")
             .arg(&cwd)
-            .args(["merge", "--no-ff", "-m", &commit_msg, &task_id])
+            .args(["merge", "--no-ff", "-m", &commit_msg, &branch_name])
             .output()?;
 
         if !output.status.success() {
