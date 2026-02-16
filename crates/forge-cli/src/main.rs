@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 mod commands;
 
-#[derive(Parser, Debug)]
+#[derive(Parser, Debug, Clone)]
 #[command(author, version, about, long_about = None)]
 pub struct Cli {
     #[command(subcommand)]
@@ -391,6 +391,7 @@ mod tests {
 #[cfg(test)]
 mod additional_coverage_tests {
     use super::*;
+    use std::process::Command;
     use tempfile::tempdir;
 
     #[tokio::test]
@@ -398,20 +399,66 @@ mod additional_coverage_tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let subcommands = vec![Commands::Vision, Commands::Plan, Commands::Merge];
+        // 1. Setup minimal Git repo
+        Command::new("git")
+            .arg("init")
+            .current_dir(&path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.name", "test"])
+            .output()
+            .unwrap();
+        std::fs::write(path.join("initial.txt"), "data").unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("add")
+            .arg(".")
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "-m", "initial commit"])
+            .output()
+            .unwrap();
+
+        // 2. Setup manifest for commands that require it (like Merge and Review)
+        let manifest_dir = path.join("forge/registry");
+        std::fs::create_dir_all(&manifest_dir).unwrap();
+        let manifest_content = r#"{
+            "project": "Forge",
+            "version": "0.1.0",
+            "config": {
+                "gates": {
+                    "test": "echo PASS"
+                }
+            },
+            "specifications": []
+        }"#;
+        std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
+
+        let subcommands = vec![
+            Commands::Vision,
+            Commands::Plan,
+            Commands::Merge,
+            Commands::Review,
+        ];
 
         for cmd in subcommands {
             let cli = Cli { command: cmd };
-            let result = run_internal(cli, Vec::new, path.clone()).await;
-            assert!(result.is_ok());
+            let result = run_internal(cli.clone(), Vec::new, path.clone()).await;
+            assert!(result.is_ok(), "Command {:?} failed: {:?}", cli.command, result.err());
         }
-
-        // Review needs a manifest
-        let cli = Cli {
-            command: Commands::Review,
-        };
-        let result = run_internal(cli, Vec::new, path.clone()).await;
-        assert!(result.is_err());
     }
 
     #[tokio::test]

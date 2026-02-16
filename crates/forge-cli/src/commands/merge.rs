@@ -1,7 +1,519 @@
-use anyhow::Result;
+use anyhow::{Result, anyhow};
+use forge_core::registry::{self, Task, TaskStatus};
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::process::Command;
 
-pub fn run(_cwd: PathBuf) -> Result<()> {
+pub fn run(cwd: PathBuf) -> Result<()> {
     println!("Integration Started (Merging approved tasks)");
+
+    let manifest_path = cwd.join("forge/registry/manifest.json");
+    let manifest = registry::read_manifest(&manifest_path)?;
+
+    // 1. Collect all tasks
+    let mut all_tasks = HashMap::new();
+    let mut review_tasks = Vec::new();
+
+    for spec in &manifest.specifications {
+        if let Some(blueprint_id) = &spec.blueprint {
+            let blueprint_dir = cwd.join("forge/registry/blueprints").join(blueprint_id);
+            let tasks_dir = blueprint_dir.join("tasks");
+
+            if !tasks_dir.is_dir() {
+                continue;
+            }
+
+            for entry in std::fs::read_dir(tasks_dir)? {
+                let entry = entry?;
+                let path = entry.path();
+                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
+                    let task = registry::read_task(&path)?;
+                    all_tasks.insert(task.id.clone(), (task.clone(), path));
+                    if task.status == TaskStatus::Review {
+                        review_tasks.push(task.id.clone());
+                    }
+                }
+            }
+        }
+    }
+
+    if review_tasks.is_empty() {
+        println!("No tasks ready for merge.");
+        return Ok(());
+    }
+
+    // 2. Sort review tasks by dependencies (Simple topological sort subset)
+    let mut sorted_tasks = Vec::new();
+    let mut visited = HashSet::new();
+    let mut processing = HashSet::new();
+
+    fn visit(
+        id: &str,
+        all_tasks: &HashMap<String, (Task, PathBuf)>,
+        review_tasks: &Vec<String>,
+        sorted_tasks: &mut Vec<String>,
+        visited: &mut HashSet<String>,
+        processing: &mut HashSet<String>,
+    ) -> Result<()> {
+        if processing.contains(id) {
+            return Err(anyhow!("Dependency cycle detected involving {}", id));
+        }
+        if visited.contains(id) {
+            return Ok(());
+        }
+
+        processing.insert(id.to_string());
+
+        if let Some((task, _)) = all_tasks.get(id) {
+            for dep_id in &task.depends_on {
+                visit(
+                    dep_id,
+                    all_tasks,
+                    review_tasks,
+                    sorted_tasks,
+                    visited,
+                    processing,
+                )?;
+            }
+        }
+
+        processing.remove(id);
+        visited.insert(id.to_string());
+
+        if review_tasks.contains(&id.to_string()) {
+            sorted_tasks.push(id.to_string());
+        }
+        Ok(())
+    }
+
+    for id in &review_tasks {
+        visit(
+            id,
+            &all_tasks,
+            &review_tasks,
+            &mut sorted_tasks,
+            &mut visited,
+            &mut processing,
+        )?;
+    }
+
+    // 3. Integrate tasks
+    for task_id in sorted_tasks {
+        let (mut task, path) = all_tasks.get(&task_id).unwrap().clone();
+
+        // RE-26: Registry Integrity Check
+        let mut ready = true;
+        for dep_id in &task.depends_on {
+            if let Some((dep_task, _)) = all_tasks.get(dep_id) {
+                if dep_task.status != TaskStatus::Completed {
+                    println!(
+                        "Skipping {}: dependency {} is not COMPLETED (status: {})",
+                        task_id, dep_id, dep_task.status
+                    );
+                    ready = false;
+                    break;
+                }
+            } else {
+                return Err(anyhow!(
+                    "Task {} depends on missing task {}",
+                    task_id,
+                    dep_id
+                ));
+            }
+        }
+
+        if !ready {
+            continue;
+        }
+
+        println!("Merging Task: {} - {}", task.id, task.title);
+
+        // RE-27: Merge Commit with metadata
+        let mut commit_msg = format!(
+            "merge({}): {}\n\nRequirements satisfied:\n",
+            task.id, task.title
+        );
+        for req in &task.ears_requirements {
+            commit_msg.push_str(&format!("- {}\n", req));
+        }
+
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(&cwd)
+            .args(["merge", "--no-ff", "-m", &commit_msg, &task_id])
+            .output()?;
+
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if stderr.contains("CONFLICT") || output.status.code() != Some(0) {
+                println!(
+                    "MERGE CONFLICT in {}. Halting for manual resolution.",
+                    task_id
+                );
+                return Err(anyhow!("Merge conflict in {}: {}", task_id, stderr));
+            }
+            return Err(anyhow!("Failed to merge task {}: {}", task_id, stderr));
+        }
+
+        // Update status
+        task.status = TaskStatus::Completed;
+        registry::write_task(&path, &task)?;
+        println!("Task {} integrated successfully.", task.id);
+
+        // Update all_tasks in memory for subsequent dependency checks
+        if let Some(entry) = all_tasks.get_mut(&task_id) {
+            entry.0.status = TaskStatus::Completed;
+        }
+    }
+
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use forge_core::registry::{Task, TaskStatus};
+    use std::fs;
+    use std::path::Path;
+    use std::process::Command;
+    use tempfile::tempdir;
+
+    fn setup_basic_repo(path: &Path) {
+        Command::new("git")
+            .arg("init")
+            .current_dir(path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["config", "user.name", "Test User"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
+    }
+
+    fn setup_manifest(path: &Path) {
+        let registry_dir = path.join("forge/registry/blueprints/B0001/tasks");
+        fs::create_dir_all(&registry_dir).unwrap();
+        let manifest_path = path.join("forge/registry/manifest.json");
+        let manifest_json = serde_json::json!({
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": [{"id": "S1", "title": "S1", "file": "S1.md", "blueprint": "B0001"}]
+        });
+        fs::write(&manifest_path, manifest_json.to_string()).unwrap();
+    }
+
+    #[test]
+    fn test_merge_review_task() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        let task_id = "B0001-T01";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B0001".to_string(),
+            title: "Test Task".to_string(),
+            status: TaskStatus::Review,
+            ears_requirements: vec!["The system shall work.".to_string()],
+            ..Default::default()
+        };
+        let task_path = path.join("forge/registry/blueprints/B0001/tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["checkout", "-b", task_id])
+            .output()
+            .unwrap();
+        fs::write(path.join("feature.txt"), "feature data").unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("add")
+            .arg("feature.txt")
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "-m", "feat"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("checkout")
+            .arg("main")
+            .output()
+            .unwrap();
+
+        run(path.clone()).unwrap();
+
+        let updated_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(updated_task.status, TaskStatus::Completed);
+    }
+
+    #[test]
+    fn test_merge_order_dependencies() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        let registry_dir = path.join("forge/registry/blueprints/B0001/tasks");
+        let t1 = Task {
+            id: "T1".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "T1".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let t2 = Task {
+            id: "T2".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "T2".to_string(),
+            status: TaskStatus::Review,
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        };
+        registry::write_task(&registry_dir.join("T1.json"), &t1).unwrap();
+        registry::write_task(&registry_dir.join("T2.json"), &t2).unwrap();
+
+        for tid in &["T1", "T2"] {
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["checkout", "-b", tid])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["commit", "--allow-empty", "-m", tid])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .arg("checkout")
+                .arg("main")
+                .output()
+                .unwrap();
+        }
+
+        run(path.clone()).unwrap();
+
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["log", "--oneline"])
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&output.stdout);
+        assert!(log.find("merge(T2)").unwrap() < log.find("merge(T1)").unwrap());
+    }
+
+    #[test]
+    fn test_merge_cycle_detection() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        let registry_dir = path.join("forge/registry/blueprints/B0001/tasks");
+        let t1 = Task {
+            id: "T1".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "T1".to_string(),
+            status: TaskStatus::Review,
+            depends_on: vec!["T2".to_string()],
+            ..Default::default()
+        };
+        let t2 = Task {
+            id: "T2".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "T2".to_string(),
+            status: TaskStatus::Review,
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        };
+        registry::write_task(&registry_dir.join("T1.json"), &t1).unwrap();
+        registry::write_task(&registry_dir.join("T2.json"), &t2).unwrap();
+
+        let result = run(path);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("cycle"));
+    }
+
+    #[test]
+    fn test_merge_missing_dependency() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        let registry_dir = path.join("forge/registry/blueprints/B0001/tasks");
+        let t1 = Task {
+            id: "T1".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "T1".to_string(),
+            status: TaskStatus::Review,
+            depends_on: vec!["MISSING".to_string()],
+            ..Default::default()
+        };
+        registry::write_task(&registry_dir.join("T1.json"), &t1).unwrap();
+
+        let result = run(path);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("missing task"));
+    }
+
+    #[test]
+    fn test_merge_conflict() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        // Create conflict
+        fs::write(path.join("conflict.txt"), "base").unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("add")
+            .arg("conflict.txt")
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "-m", "base"])
+            .output()
+            .unwrap();
+
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["checkout", "-b", "T1"])
+            .output()
+            .unwrap();
+        fs::write(path.join("conflict.txt"), "t1").unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("add")
+            .arg("conflict.txt")
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "-m", "feat t1"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("checkout")
+            .arg("main")
+            .output()
+            .unwrap();
+
+        fs::write(path.join("conflict.txt"), "main").unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("add")
+            .arg("conflict.txt")
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "-m", "main change"])
+            .output()
+            .unwrap();
+
+        let registry_dir = path.join("forge/registry/blueprints/B0001/tasks");
+        let t1 = Task {
+            id: "T1".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "T1".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        registry::write_task(&registry_dir.join("T1.json"), &t1).unwrap();
+
+        let result = run(path);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("conflict"));
+    }
+
+    #[test]
+    fn test_merge_dependency_not_completed() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        let registry_dir = path.join("forge/registry/blueprints/B0001/tasks");
+        let t1 = Task {
+            id: "T1".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "T1".to_string(),
+            status: TaskStatus::Pending,
+            ..Default::default()
+        };
+        let t2 = Task {
+            id: "T2".to_string(),
+            blueprint: "B0001".to_string(),
+            title: "T2".to_string(),
+            status: TaskStatus::Review,
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        };
+        registry::write_task(&registry_dir.join("T1.json"), &t1).unwrap();
+        registry::write_task(&registry_dir.join("T2.json"), &t2).unwrap();
+
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["checkout", "-b", "T2"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "feat T2"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("checkout")
+            .arg("main")
+            .output()
+            .unwrap();
+
+        run(path.clone()).unwrap();
+
+        let updated_t2 = registry::read_task(&registry_dir.join("T2.json")).unwrap();
+        assert_eq!(updated_t2.status, TaskStatus::Review); // Should still be Review, not Completed
+    }
 }
