@@ -173,6 +173,13 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         registry::write_task(&path, &task)?;
         println!("Task {} integrated successfully.", task.id);
 
+        // Delete the task branch
+        let _ = Command::new("git")
+            .arg("-C")
+            .arg(&cwd)
+            .args(["branch", "-D", &branch_name])
+            .output();
+
         // RE-29: Prune Worktree safely
         let workspace_manager = WorkspaceManager::new(&cwd);
         let workspace_path = cwd.join("forge/workspaces").join(&task.id);
