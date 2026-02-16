@@ -7,99 +7,100 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub fn list_tools() -> serde_json::Value {
-    serde_json::json!([
-        {
-            "name": "read_manifest",
-            "description": "Read the project manifest",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "path": { "type": "string" }
-                },
-                "required": ["path"]
-            }
-        },
-        {
-            "name": "write_manifest",
-            "description": "Write the project manifest",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "path": { "type": "string" },
-                    "manifest": { "type": "object" }
-                },
-                "required": ["path", "manifest"]
-            }
-        },
-        {
-            "name": "read_blueprint",
-            "description": "Read a blueprint manifest",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "path": { "type": "string" }
-                },
-                "required": ["path"]
-            }
-        },
-        {
-            "name": "write_blueprint",
-            "description": "Write a blueprint manifest",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "path": { "type": "string" },
-                    "blueprint": { "type": "object" }
-                },
-                "required": ["path", "blueprint"]
-            }
-        },
-        {
-            "name": "read_task",
-            "description": "Read a task definition",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "path": { "type": "string" }
-                },
-                "required": ["path"]
-            }
-        },
-        {
-            "name": "write_task",
-            "description": "Write a task definition",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "path": { "type": "string" },
-                    "task": { "type": "object" }
-                },
-                "required": ["path", "task"]
-            }
-        },
-        {
-            "name": "add_worktree",
-            "description": "Add a new git worktree",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "branch": { "type": "string" },
-                    "path": { "type": "string" }
-                },
-                "required": ["branch", "path"]
-            }
-        },
-        {
-            "name": "remove_worktree",
-            "description": "Forcefully remove a git worktree (Bypasses safety checks)",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "path": { "type": "string" }
-                },
-                "required": ["path"]
-            }
-        },
+    serde_json::json!({
+        "tools": [
+            {
+                "name": "read_manifest",
+                "description": "Read the project manifest",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
+                }
+            },
+            {
+                "name": "write_manifest",
+                "description": "Write the project manifest",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" },
+                        "manifest": { "type": "object" }
+                    },
+                    "required": ["path", "manifest"]
+                }
+            },
+            {
+                "name": "read_blueprint",
+                "description": "Read a blueprint manifest",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
+                }
+            },
+            {
+                "name": "write_blueprint",
+                "description": "Write a blueprint manifest",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" },
+                        "blueprint": { "type": "object" }
+                    },
+                    "required": ["path", "blueprint"]
+                }
+            },
+            {
+                "name": "read_task",
+                "description": "Read a task definition",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
+                }
+            },
+            {
+                "name": "write_task",
+                "description": "Write a task definition",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" },
+                        "task": { "type": "object" }
+                    },
+                    "required": ["path", "task"]
+                }
+            },
+            {
+                "name": "add_worktree",
+                "description": "Add a new git worktree",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "branch": { "type": "string" },
+                        "path": { "type": "string" }
+                    },
+                    "required": ["branch", "path"]
+                }
+            },
+            {
+                "name": "remove_worktree",
+                "description": "Forcefully remove a git worktree (Bypasses safety checks)",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
+                }
+            },
         {
             "name": "prune_worktree",
             "description": "Safely remove a git worktree after verifying merge and cleanliness (RE-29)",
@@ -148,7 +149,7 @@ pub fn list_tools() -> serde_json::Value {
                 "required": ["path"]
             }
         }
-    ])
+    ]})
 }
 
 pub fn call_tool(
@@ -385,7 +386,7 @@ mod tests {
     fn test_list_tools_includes_subagent() {
         let tool_list = list_tools();
         assert!(
-            tool_list
+            tool_list["tools"]
                 .as_array()
                 .unwrap()
                 .iter()

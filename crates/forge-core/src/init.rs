@@ -358,13 +358,11 @@ mod tests {
 
         let stack = TechnologyStack {
             name: "Custom Stack".to_string(),
-            dependencies: vec![
-                StackDependency {
-                    name: "test-dep".to_string(),
-                    cmd: "ls".to_string(),
-                    args: vec![".".to_string()],
-                }
-            ],
+            dependencies: vec![StackDependency {
+                name: "test-dep".to_string(),
+                cmd: "ls".to_string(),
+                args: vec![".".to_string()],
+            }],
         };
         let content = serde_json::to_string(&stack).unwrap();
         std::fs::write(forge_reg.join("stack.json"), content).unwrap();
