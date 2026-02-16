@@ -171,7 +171,7 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
 
     // Spawn Foreman Subagent
     println!("Governor: Spawning Foreman for {}", task.id);
-    let result = spawn_agent(&cwd, &workspace_path, &task.id, "foreman").await;
+    let result = spawn_agent(&cwd, &workspace_path, &task.id, "foreman", None).await;
 
     // STATUS HAND-BACK
     sync_status_from_workspace(&task, &path, &workspace_path)?;
@@ -233,6 +233,36 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
                     task.id, failure_count
                 );
                 updated_task.status = TaskStatus::Stuck;
+
+                // Generate Crisis Dashboard (RE-28)
+                match generate_crisis_dashboard(&cwd, &workspace_path, &updated_task) {
+                    Ok(dashboard_path) => {
+                        println!(
+                            "Governor: Crisis Dashboard generated at {}",
+                            dashboard_path.display()
+                        );
+                        // Initiate Crisis Dialogue with Planner
+                        let instruction = format!(
+                            "CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and recommend a path forward.",
+                            task.id,
+                            dashboard_path.display()
+                        );
+                        let _ = spawn_agent(
+                            &cwd,
+                            &workspace_path,
+                            &task.id,
+                            "planner",
+                            Some(&instruction),
+                        )
+                        .await;
+                    }
+                    Err(dashboard_err) => {
+                        println!(
+                            "Governor: Failed to generate Crisis Dashboard: {}",
+                            dashboard_err
+                        );
+                    }
+                }
             } else {
                 println!(
                     "Governor: Incrementing failure count for {} ({} failures). Reverting to READY.",
@@ -265,7 +295,7 @@ async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathB
 
     // Spawn Chief Subagent
     println!("Governor: Spawning Chief for {}", task.id);
-    let result = spawn_agent(&cwd, &workspace_path, &task.id, "chief").await;
+    let result = spawn_agent(&cwd, &workspace_path, &task.id, "chief", None).await;
 
     // STATUS HAND-BACK (Chief might move task to COMPLETED or back to READY/IN_PROGRESS for rework)
     sync_status_from_workspace(&task, &path, &workspace_path)?;
@@ -321,10 +351,11 @@ async fn spawn_agent(
     workspace_path: &Path,
     task_id: &str,
     recipe: &str,
+    extra_instruction: Option<&str>,
 ) -> Result<()> {
     let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
 
-    let instruction = match recipe {
+    let base_instruction = match recipe {
         "foreman" => format!(
             "You are the Foreman for task {}. \
             Coordinate the technical swarm: \
@@ -341,7 +372,18 @@ async fn spawn_agent(
             3. If perfect, approve. If not, mandate REWORK.",
             task_id
         ),
+        "planner" => format!(
+            "You are the Planner for task {}. \
+            Analyze technical blockers and recommend revisions to the blueprint.",
+            task_id
+        ),
         _ => format!("Execute instructions for {} on task {}", recipe, task_id),
+    };
+
+    let instruction = if let Some(extra) = extra_instruction {
+        format!("{}\n\n{}", base_instruction, extra)
+    } else {
+        base_instruction
     };
 
     let contract_header = format!(
@@ -396,15 +438,104 @@ async fn spawn_agent(
     }
 }
 
+fn generate_crisis_dashboard(
+    _project_root: &Path,
+    workspace_path: &Path,
+    task: &registry::Task,
+) -> anyhow::Result<PathBuf> {
+    let dashboard_path = workspace_path.join("crisis_dashboard.md");
+    let mut content = format!("# CRISIS DASHBOARD: TASK {}\n\n", task.id);
+    let failure_count = task
+        .context
+        .as_ref()
+        .and_then(|c| c.last_error.as_ref())
+        .map(|e| e.retry_count)
+        .unwrap_or(0);
+
+    content.push_str(&format!(
+        "## Status: STUCK ({} failures)\n\n",
+        failure_count
+    ));
+    content.push_str(&format!("## Title: {}\n\n", task.title));
+
+    // 1. Dependency Analysis
+    content.push_str("## Dependency Analysis\n");
+    content.push_str(&format!("- **Depends on:** {:?}\n", task.depends_on));
+    content.push_str(&format!("- **Blocks:** {:?}\n\n", task.blocks));
+
+    // 2. Current Diff
+    content.push_str("## Current Diff\n");
+    let diff_output = Command::new("git")
+        .arg("-C")
+        .arg(workspace_path)
+        .arg("diff")
+        .arg("HEAD")
+        .output()?;
+    if diff_output.status.success() {
+        let diff = String::from_utf8_lossy(&diff_output.stdout);
+        content.push_str("```diff\n");
+        content.push_str(&diff);
+        content.push_str("\n```\n\n");
+    } else {
+        content.push_str("Error capturing diff.\n\n");
+    }
+
+    // 3. Last 3 Failing Test Logs
+    content.push_str("## Last 3 Failure Logs\n");
+    let mut logs = std::fs::read_dir(workspace_path)?
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_name().to_string_lossy().starts_with("agent_"))
+        .collect::<Vec<_>>();
+
+    // Sort logs by modified time descending
+    logs.sort_by(|a, b| {
+        let a_time = a
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+        let b_time = b
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+        b_time.cmp(&a_time)
+    });
+
+    for (i, log_entry) in logs.iter().take(3).enumerate() {
+        content.push_str(&format!("### Failure Log {}\n", i + 1));
+        content.push_str(&format!(
+            "File: `{}`\n",
+            log_entry.file_name().to_string_lossy()
+        ));
+        if let Ok(log_content) = std::fs::read_to_string(log_entry.path()) {
+            content.push_str("```\n");
+            // Take the last 50 lines of the log to keep the dashboard manageable
+            let lines: Vec<&str> = log_content.lines().collect();
+            let start = lines.len().saturating_sub(50);
+            for line in &lines[start..] {
+                content.push_str(line);
+                content.push_str("\n");
+            }
+            content.push_str("```\n\n");
+        }
+    }
+
+    std::fs::write(&dashboard_path, content)?;
+    Ok(dashboard_path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use forge_core::registry::{Task, TaskStatus};
     use std::fs;
+    use std::sync::Mutex;
     use tempfile::tempdir;
+
+    static SERIAL_TEST: Mutex<()> = Mutex::new(());
 
     #[tokio::test]
     async fn test_governor_processes_ready_task() {
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -495,6 +626,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_promotes_pending_task() {
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
