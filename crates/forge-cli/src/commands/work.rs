@@ -17,8 +17,9 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     let manifest = registry::read_manifest(&manifest_path)?;
 
     let mut ready_tasks = Vec::new();
+    let mut review_tasks = Vec::new();
 
-    // 1. Discover READY tasks
+    // 1. Discover tasks
     for spec in &manifest.specifications {
         if let Some(blueprint_id) = &spec.blueprint {
             let blueprint_dir = cwd.join("forge/registry/blueprints").join(blueprint_id);
@@ -35,25 +36,36 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
                     let task = registry::read_task(&path)?;
                     if task.status == TaskStatus::Ready {
                         ready_tasks.push((task, path));
+                    } else if task.status == TaskStatus::Review {
+                        review_tasks.push((task, path));
                     }
                 }
             }
         }
     }
 
-    if ready_tasks.is_empty() {
-        println!("No READY tasks found. Facility IDLE.");
+    if ready_tasks.is_empty() && review_tasks.is_empty() {
+        println!("No READY or REVIEW tasks found. Facility IDLE.");
         return Ok(());
     }
 
-    // Sort tasks by ID to ensure sequential order
+    // Prioritize REVIEW tasks (Quality Gate) over READY tasks (Implementation)
+    review_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
     ready_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
 
-    // 2. Process tasks in parallel up to concurrency limit
     let mut set = JoinSet::new();
-    for (task, path) in ready_tasks.into_iter().take(concurrency_limit) {
+
+    // 2. Process REVIEW tasks (Spawn Chief)
+    for (task, path) in review_tasks.into_iter().take(concurrency_limit) {
         let cwd_clone = cwd.clone();
-        set.spawn(async move { process_task(cwd_clone, task, path).await });
+        set.spawn(async move { process_review_task(cwd_clone, task, path).await });
+    }
+
+    // 3. Process READY tasks (Spawn Foreman)
+    let remaining_slots = concurrency_limit.saturating_sub(set.len());
+    for (task, path) in ready_tasks.into_iter().take(remaining_slots) {
+        let cwd_clone = cwd.clone();
+        set.spawn(async move { process_ready_task(cwd_clone, task, path).await });
     }
 
     while let Some(res) = set.join_next().await {
@@ -67,8 +79,8 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     Ok(())
 }
 
-async fn process_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> Result<()> {
-    println!("Governor: Starting Task {}", task.id);
+async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> Result<()> {
+    println!("Governor: Starting Implementation for Task {}", task.id);
 
     // Transition to IN_PROGRESS in root registry
     task.status = TaskStatus::InProgress;
@@ -91,33 +103,10 @@ async fn process_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> 
 
     // Spawn Foreman Subagent
     println!("Governor: Spawning Foreman for {}", task.id);
-    let result = spawn_foreman(&cwd, &workspace_path, &task.id).await;
+    let result = spawn_agent(&cwd, &workspace_path, &task.id, "foreman").await;
 
-    // --- RE-31: STATUS HAND-BACK ---
-    // After Foreman finishes, we must read the state from the workspace registry
-    // and sync it back to the root registry.
-    let workspace_registry_path = workspace_path
-        .join("forge/registry/blueprints")
-        .join(&task.blueprint)
-        .join("tasks")
-        .join(format!("{}.json", task.id));
-
-    if workspace_registry_path.exists() {
-        let workspace_task = registry::read_task(&workspace_registry_path)?;
-        println!(
-            "Governor: Hand-back status for {} is {}",
-            task.id, workspace_task.status
-        );
-
-        // Update root registry
-        task.status = workspace_task.status;
-        registry::write_task(&path, &task)?;
-    } else {
-        println!(
-            "Governor: Warning - Could not find workspace registry for {}. Status remains IN_PROGRESS.",
-            task.id
-        );
-    }
+    // STATUS HAND-BACK
+    sync_status_from_workspace(&task, &path, &workspace_path)?;
 
     match result {
         Ok(_) => {
@@ -126,7 +115,6 @@ async fn process_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> 
         }
         Err(e) => {
             println!("Governor: Foreman for {} failed: {}", task.id, e);
-            // If the process failed, the task is stuck
             task.status = TaskStatus::Stuck;
             registry::write_task(&path, &task)?;
             Err(e)
@@ -134,19 +122,90 @@ async fn process_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> 
     }
 }
 
-async fn spawn_foreman(project_root: &Path, workspace_path: &Path, task_id: &str) -> Result<()> {
-    let recipe_path = project_root.join(".goose/recipes/foreman.yaml");
+async fn process_review_task(cwd: PathBuf, task: registry::Task, path: PathBuf) -> Result<()> {
+    println!("Governor: Starting Quality Gate for Task {}", task.id);
 
-    // Explicit hierarchical instructions
-    let instruction = format!(
-        "You are the Foreman for task {}. \
-        Your goal is to coordinate the technical swarm. \
-        1. Spawn a 'smith' to implement the requirements. \
-        2. Spawn 'inspector' and 'auditor' to verify the work. \
-        3. Only move the task to REVIEW if ALL sub-agents pass. \
-        4. If they fail, send it back to the smith for rework.",
-        task_id
-    );
+    let workspace_path = cwd.join("forge/workspaces").join(&task.id);
+    if !workspace_path.exists() {
+        println!(
+            "Governor: Error - Workspace for {} not found. Cannot run Quality Gate.",
+            task.id
+        );
+        return Err(anyhow!("Workspace missing for review task {}", task.id));
+    }
+
+    // Spawn Chief Subagent
+    println!("Governor: Spawning Chief for {}", task.id);
+    let result = spawn_agent(&cwd, &workspace_path, &task.id, "chief").await;
+
+    // STATUS HAND-BACK (Chief might move task to COMPLETED or back to READY/IN_PROGRESS for rework)
+    sync_status_from_workspace(&task, &path, &workspace_path)?;
+
+    match result {
+        Ok(_) => {
+            println!("Governor: Chief for {} finished successfully.", task.id);
+            Ok(())
+        }
+        Err(e) => {
+            println!("Governor: Chief for {} failed: {}", task.id, e);
+            Err(e)
+        }
+    }
+}
+
+fn sync_status_from_workspace(
+    task: &registry::Task,
+    root_path: &Path,
+    workspace_path: &Path,
+) -> Result<()> {
+    let workspace_registry_path = workspace_path
+        .join("forge/registry/blueprints")
+        .join(&task.blueprint)
+        .join("tasks")
+        .join(format!("{}.json", task.id));
+
+    if workspace_registry_path.exists() {
+        let workspace_task = registry::read_task(&workspace_registry_path)?;
+        if workspace_task.status != task.status {
+            println!(
+                "Governor: Syncing status for {} from workspace: {} -> {}",
+                task.id, task.status, workspace_task.status
+            );
+            let mut updated_task = task.clone();
+            updated_task.status = workspace_task.status;
+            registry::write_task(root_path, &updated_task)?;
+        }
+    }
+    Ok(())
+}
+
+async fn spawn_agent(
+    project_root: &Path,
+    workspace_path: &Path,
+    task_id: &str,
+    recipe: &str,
+) -> Result<()> {
+    let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
+
+    let instruction = match recipe {
+        "foreman" => format!(
+            "You are the Foreman for task {}. \
+            Coordinate the technical swarm: \
+            1. Spawn a 'smith' to implement. \
+            2. Spawn 'inspector' and 'auditor' to verify. \
+            3. Only move to REVIEW if ALL pass.",
+            task_id
+        ),
+        "chief" => format!(
+            "You are the Chief for task {}. \
+            Perform the final Quality Gate: \
+            1. Review the implementation, tests, and audit logs. \
+            2. Prepare a Review Package for the Director. \
+            3. If perfect, approve. If not, mandate REWORK.",
+            task_id
+        ),
+        _ => format!("Execute instructions for {} on task {}", recipe, task_id),
+    };
 
     let contract_header = format!(
         "Task: {}\nWorkspace: {}\n\n",
@@ -175,7 +234,11 @@ async fn spawn_foreman(project_root: &Path, workspace_path: &Path, task_id: &str
     if status.success() {
         Ok(())
     } else {
-        Err(anyhow!("Foreman subagent exited with status: {}", status))
+        Err(anyhow!(
+            "{} subagent exited with status: {}",
+            recipe,
+            status
+        ))
     }
 }
 
@@ -265,7 +328,7 @@ mod tests {
         // 4. Run Governor
         run(path.clone()).await.unwrap();
 
-        // 5. Verify task status was updated (In this mock, it will be InProgress because handback failed to find workspace registry)
+        // 5. Verify task status was updated
         let updated_task = registry::read_task(&task_path).unwrap();
         assert_eq!(updated_task.status, TaskStatus::InProgress);
 

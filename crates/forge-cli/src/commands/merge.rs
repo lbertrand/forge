@@ -336,7 +336,14 @@ mod tests {
         Command::new("git")
             .arg("-C")
             .arg(&path)
-            .args(["worktree", "add", "-b", "dummy-branch", workspace_path.to_str().unwrap(), task_id])
+            .args([
+                "worktree",
+                "add",
+                "-b",
+                "dummy-branch",
+                workspace_path.to_str().unwrap(),
+                task_id,
+            ])
             .output()
             .unwrap();
 
