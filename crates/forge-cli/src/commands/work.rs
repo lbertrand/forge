@@ -10,11 +10,15 @@ use tokio::task::JoinSet;
 pub async fn run(cwd: PathBuf) -> Result<()> {
     println!("Facility Governor Active (Implementation Phase)");
 
+    // Configurable concurrency limit
+    let concurrency_limit = 1;
+
+    // TODO: Implement watcher for true daemon mode
     loop {
         let processed = pulse(cwd.clone()).await?;
         if !processed {
             println!("No active tasks. Facility IDLE.");
-            break;
+            break; // Exit loop if nothing to do
         }
         // Brief pause between loops to prevent tight-looping
         tokio::time::sleep(tokio::time::Duration::from_secs(1)).await;
@@ -324,9 +328,14 @@ async fn spawn_agent(
     // Resolve the furnace executable path (relative to the current forge-cli exe)
     let furnace_exe_abs = if let Ok(mut exe) = std::env::current_exe() {
         exe.set_file_name("the-furnace");
-        std::fs::canonicalize(exe).ok()
+        if exe.exists() {
+            std::fs::canonicalize(exe).ok()
+        } else {
+            // Fallback for tests or unconventional installs: search in PATH
+            Some(PathBuf::from("the-furnace"))
+        }
     } else {
-        None
+        Some(PathBuf::from("the-furnace"))
     };
 
     let extension_arg = if let Some(path) = furnace_exe_abs {
@@ -481,6 +490,11 @@ mod tests {
             let mut f_perms = fs::metadata(&furnace_path).unwrap().permissions();
             f_perms.set_mode(0o755);
             fs::set_permissions(&furnace_path, f_perms).unwrap();
+        }
+        #[cfg(windows)]
+        {
+            fs::write(&goose_path.with_extension("bat"), format!("@exit /b {}", exit_code)).unwrap();
+            fs::write(&furnace_path.with_extension("bat"), "@exit /b 0").unwrap();
         }
         let old_path = std::env::var_os("PATH").unwrap();
         let mut new_path = std::ffi::OsString::from(&bin_dir);

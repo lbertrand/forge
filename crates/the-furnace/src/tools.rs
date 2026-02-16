@@ -272,10 +272,23 @@ pub fn call_tool(
             }
 
             // Automate extension injection
-            let mut furnace_exe = std::env::current_exe().unwrap_or_default();
-            furnace_exe.set_file_name("the-furnace");
-            let furnace_exe_abs = std::fs::canonicalize(furnace_exe).unwrap_or_default();
-            let extension_arg = format!("{} --stdio", furnace_exe_abs.to_string_lossy());
+            let furnace_exe_abs = if let Ok(mut exe) = std::env::current_exe() {
+                exe.set_file_name("the-furnace");
+                if exe.exists() {
+                    std::fs::canonicalize(exe).ok()
+                } else {
+                    // Fallback: search in PATH
+                    Some(PathBuf::from("the-furnace"))
+                }
+            } else {
+                Some(PathBuf::from("the-furnace"))
+            };
+
+            let extension_arg = if let Some(path) = furnace_exe_abs {
+                format!("{} --stdio", path.to_string_lossy())
+            } else {
+                "the-furnace --stdio".to_string()
+            };
 
             let child = Command::new("goose")
                 .arg("run")
