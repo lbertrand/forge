@@ -430,6 +430,9 @@ mod tests {
             &json!({"path": manifest_path.to_str().unwrap(), "manifest": manifest_json}),
             &path,
         );
+        if res["isError"].as_bool().unwrap() {
+            panic!("write_manifest error: {}", res["content"][0]["text"]);
+        }
         assert!(!res["isError"].as_bool().unwrap());
 
         // read_manifest
@@ -445,20 +448,27 @@ mod tests {
         let b_json = json!({
             "id": "B1",
             "title": "B1",
+            "specification": "S1.md",
             "status": "PROPOSED",
             "tasks": []
         });
-        call_tool(
+        let res = call_tool(
             "write_blueprint",
             &json!({"path": b_path.to_str().unwrap(), "blueprint": b_json}),
             &path,
         );
+        if res["isError"].as_bool().unwrap() {
+            panic!("write_blueprint error: {}", res["content"][0]["text"]);
+        }
+
         let res = call_tool(
             "read_blueprint",
             &json!({"path": b_path.to_str().unwrap()}),
             &path,
         );
-        assert!(!res["isError"].as_bool().unwrap());
+        if res["isError"].as_bool().unwrap() {
+            panic!("read_blueprint error: {}", res["content"][0]["text"]);
+        }
 
         let t_path = path.join("task.json");
         let t_json = json!({
@@ -470,17 +480,23 @@ mod tests {
             "blocks": [],
             "ears_requirements": []
         });
-        call_tool(
+        let res = call_tool(
             "write_task",
             &json!({"path": t_path.to_str().unwrap(), "task": t_json}),
             &path,
         );
+        if res["isError"].as_bool().unwrap() {
+            panic!("write_task error: {}", res["content"][0]["text"]);
+        }
+
         let res = call_tool(
             "read_task",
             &json!({"path": t_path.to_str().unwrap()}),
             &path,
         );
-        assert!(!res["isError"].as_bool().unwrap());
+        if res["isError"].as_bool().unwrap() {
+            panic!("read_task error: {}", res["content"][0]["text"]);
+        }
     }
 
     #[test]
@@ -523,6 +539,21 @@ mod tests {
         );
         assert!(!res["isError"].as_bool().unwrap());
 
+        // Make an unmerged commit on b1
+        fs::write(wt_path.join("unmerged.txt"), "unmerged").unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&wt_path)
+            .args(["add", "unmerged.txt"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&wt_path)
+            .args(["commit", "-m", "unmerged"])
+            .output()
+            .unwrap();
+
         // sanitize
         let res = call_tool("sanitize", &json!({}), &path);
         assert!(!res["isError"].as_bool().unwrap());
@@ -535,10 +566,32 @@ mod tests {
         );
         assert!(res["isError"].as_bool().unwrap());
 
-        // remove_worktree
+        // Merge b1 into main to test success
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["merge", "b1"])
+            .output()
+            .unwrap();
+
+        // Now prune should succeed
+        let res = call_tool(
+            "prune_worktree",
+            &json!({"path": wt_path.to_str().unwrap(), "mainBranch": "main"}),
+            &path,
+        );
+        assert!(!res["isError"].as_bool().unwrap());
+
+        // add another worktree to test remove_worktree success
+        let wt2_path = path.join("wt2");
+        call_tool(
+            "add_worktree",
+            &json!({"branch": "b2", "path": wt2_path.to_str().unwrap()}),
+            &path,
+        );
         let res = call_tool(
             "remove_worktree",
-            &json!({"path": wt_path.to_str().unwrap()}),
+            &json!({"path": wt2_path.to_str().unwrap()}),
             &path,
         );
         assert!(!res["isError"].as_bool().unwrap());
@@ -593,5 +646,127 @@ mod tests {
         let temp = tempdir().unwrap();
         let res = call_tool("unknown", &json!({}), &temp.path().to_path_buf());
         assert!(res["isError"].as_bool().unwrap());
+    }
+
+    #[test]
+    fn test_tool_error_paths() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // read_manifest error
+        let res = call_tool("read_manifest", &json!({"path": "nonexistent.json"}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error reading manifest"));
+
+        // write_manifest error (invalid JSON)
+        let res = call_tool("write_manifest", &json!({"path": "m.json", "manifest": {"invalid": true}}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Invalid manifest format"));
+
+        // write_manifest error (invalid path)
+        let manifest_json = json!({"project": "P", "version": "1", "specifications": []});
+        let res = call_tool("write_manifest", &json!({"path": "/invalid/path/m.json", "manifest": manifest_json}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error writing manifest"));
+
+        // read_blueprint error
+        let res = call_tool("read_blueprint", &json!({"path": "nonexistent.json"}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error reading blueprint"));
+
+        // write_blueprint error (invalid JSON)
+        let res = call_tool("write_blueprint", &json!({"path": "b.json", "blueprint": {"invalid": true}}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Invalid blueprint format"));
+
+        // write_blueprint error (invalid path)
+        let b_json = json!({"id": "B1", "title": "T", "specification": "S.md"});
+        let res = call_tool("write_blueprint", &json!({"path": "/invalid/path/b.json", "blueprint": b_json}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error writing blueprint"));
+
+        // read_task error
+        let res = call_tool("read_task", &json!({"path": "nonexistent.json"}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error reading task"));
+
+        // write_task error (invalid JSON)
+        let res = call_tool("write_task", &json!({"path": "t.json", "task": {"invalid": true}}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Invalid task format"));
+
+        // write_task error (invalid path)
+        let t_json = json!({"id": "T1", "blueprint": "B1", "title": "T", "status": "READY", "depends_on": [], "blocks": [], "ears_requirements": []});
+        let res = call_tool("write_task", &json!({"path": "/invalid/path/t.json", "task": t_json}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error writing task"));
+
+        // add_worktree error (invalid path)
+        let res = call_tool("add_worktree", &json!({"branch": "b1", "path": "/invalid/path/here"}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+
+        // remove_worktree error (invalid path)
+        let res = call_tool("remove_worktree", &json!({"path": "/invalid/path/here"}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+
+        // coverage_check error (nonexistent file)
+        let res = call_tool("coverage_check", &json!({"path": "nonexistent.info"}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+
+        // coverage_check empty
+        let lcov_path = path.join("empty.info");
+        fs::write(&lcov_path, "TN:\nSF:file.rs\nend_of_record\n").unwrap();
+        let res = call_tool("coverage_check", &json!({"path": lcov_path.to_str().unwrap()}), &path);
+        assert!(!res["isError"].as_bool().unwrap());
+
+        // subagent error (failed spawn)
+        let res = call_tool("subagent", &json!({"recipe": "invalid", "instruction": "do", "taskId": "T1"}), &path);
+        assert!(res["isError"].as_bool().unwrap());
+    }
+
+    #[test]
+    fn test_subagent_with_workspace() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let ws_path = path.join("forge/workspaces/T1");
+        fs::create_dir_all(&ws_path).unwrap();
+
+        // Mock goose
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        let res = call_tool(
+            "subagent",
+            &json!({
+                "recipe": "smith",
+                "instruction": "do work",
+                "taskId": "T1"
+            }),
+            &path,
+        );
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+        assert!(!res["isError"].as_bool().unwrap());
     }
 }

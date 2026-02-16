@@ -55,6 +55,11 @@
       "timestamp_secs": 1739731800,
       "phase": "REWORK",
       "description": "Task transitioned back to IN_PROGRESS for REWORK based on Auditor FAIL verdict"
+    },
+    {
+      "timestamp_secs": 1739732000,
+      "phase": "REWORK",
+      "description": "REWORK START: Spawning Smith to address coverage gaps (crates/forge-cli/src/commands/work.rs, crates/the-furnace/src/tools.rs) and protocol failures (RE-7, RE-6, RE-25)."
     }
   ],
   "findings": [

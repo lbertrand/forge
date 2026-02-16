@@ -840,7 +840,217 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_governor_promotes_pending_task() {
+    async fn test_governor_additional_coverage() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // 1. Setup registry
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+
+        // 2. Blueprint with NO tasks dir (triggers line 27 continue)
+        let b2_dir = reg_dir.join("blueprints/B2");
+        fs::create_dir_all(&b2_dir).unwrap(); // No tasks dir here
+
+        let manifest = r#"{
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": [
+                {"id": "S1", "title": "S1", "file": "S1.md", "blueprint": "B1"},
+                {"id": "S2", "title": "S2", "file": "S2.md", "blueprint": "B2"}
+            ]
+        }"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        // 3. Three tasks to trigger concurrency limit and error paths
+        // Task 1: REVIEW (No workspace -> triggers line 316/320 Err)
+        let t1 = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        // Task 2: REVIEW (Has workspace, but mock goose will fail -> triggers line 335 Chief fail)
+        let t2 = Task {
+            id: "T2".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        registry::write_task(&b_dir.join("tasks/T2.json"), &t2).unwrap();
+        fs::create_dir_all(path.join("forge/workspaces/T2")).unwrap();
+
+        // Task 3: READY (Will be skipped by concurrency limit break at line 113 or 122)
+        let t3 = Task {
+            id: "T3".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        registry::write_task(&b_dir.join("tasks/T3.json"), &t3).unwrap();
+
+        // 4. Mock goose to FAIL for Chief
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        // Mock to fail with status 1
+        #[cfg(unix)]
+        fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        run(path.clone()).await.unwrap();
+
+        // 5. Test spawn_agent default recipe (line 397)
+        let res = spawn_agent(&path, &path, "T1", "unknown", None).await;
+        // Mock goose failed with 1, so we expect Err
+        assert!(res.is_err());
+
+        // 6. Test generate_crisis_dashboard git diff failure (line 265)
+        // We do this by giving a path that is not a git repo
+        let non_git_path = path.join("non_git");
+        fs::create_dir_all(&non_git_path).unwrap();
+        let mut task = t2.clone();
+        task.context = Some(registry::PulseContext {
+            failure_count: 3,
+            ..Default::default()
+        });
+        generate_crisis_dashboard(&path, &non_git_path, &task).unwrap();
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+    }
+
+    #[tokio::test]
+    async fn test_governor_no_tasks() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Setup registry with no blueprints/tasks
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(reg_dir).unwrap();
+        let manifest = r#"{
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": []
+        }"#;
+        fs::write(path.join("forge/registry/manifest.json"), manifest).unwrap();
+
+        let result = run(path).await;
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_governor_dependency_missing_or_not_completed() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+
+        let manifest = r#"{
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": [{"id": "S1", "title": "S1", "file": "S1.md", "blueprint": "B1"}]
+        }"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        // T1: PENDING, depends on T_MISSING
+        let t1 = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T_MISSING".to_string()],
+            ..Default::default()
+        };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        // T2: PENDING, depends on T3 (which is IN_PROGRESS)
+        let t2 = Task {
+            id: "T2".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T3".to_string()],
+            ..Default::default()
+        };
+        registry::write_task(&b_dir.join("tasks/T2.json"), &t2).unwrap();
+
+        let t3 = Task {
+            id: "T3".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        registry::write_task(&b_dir.join("tasks/T3.json"), &t3).unwrap();
+
+        run(path.clone()).await.unwrap();
+
+        // T1 and T2 should still be PENDING
+        assert_eq!(registry::read_task(&b_dir.join("tasks/T1.json")).unwrap().status, TaskStatus::Pending);
+        assert_eq!(registry::read_task(&b_dir.join("tasks/T2.json")).unwrap().status, TaskStatus::Pending);
+    }
+
+    #[tokio::test]
+    async fn test_sync_status_from_workspace_logic() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+
+        let task_id = "T1";
+        let original_task = Task {
+            id: task_id.to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let root_task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&root_task_path, &original_task).unwrap();
+
+        // Create workspace registry with different status
+        let workspace_path = path.join("forge/workspaces").join(task_id);
+        let ws_task_dir = workspace_path.join("forge/registry/blueprints/B1/tasks");
+        fs::create_dir_all(&ws_task_dir).unwrap();
+        
+        let mut ws_task = original_task.clone();
+        ws_task.status = TaskStatus::Completed;
+        let ws_task_path = ws_task_dir.join("T1.json");
+        registry::write_task(&ws_task_path, &ws_task).unwrap();
+
+        sync_status_from_workspace(&original_task, &root_task_path, &workspace_path).unwrap();
+
+        // Root task should now be COMPLETED
+        assert_eq!(registry::read_task(&root_task_path).unwrap().status, TaskStatus::Completed);
+    }
+
+    #[tokio::test]
+    async fn test_governor_processes_pending_task() {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
