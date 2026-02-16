@@ -1,5 +1,5 @@
 # S0001: INFRASTRUCTURE FOUNDATION
-Status: VERIFIED
+Status: IMPLEMENTATION
 ## 1. STATEMENT OF INTENT
 This specification defines the foundational infrastructure for the Forge software manufacturing facility. It covers the core CLI orchestration, the MCP-based toolserver (The Furnace), and the atomic registry management system. This infrastructure is essential for enabling the self-bootstrapping process and subsequent autonomous operations.
 
@@ -12,7 +12,7 @@ This specification defines the foundational infrastructure for the Forge softwar
 - **Ubiquitous:** The `forge` binary shall embed the core Forge Recipes (Analyst, Planner, Foreman, Smith, Inspector, Auditor, Chief) as internal assets.
 - Ubiquitous: When the Furnace is not running via SSE, the system shall launch it via stdio (or background process for SSE if configured) and verify its availability via a heartbeat check.
 - Ubiquitous: When the Director issues the `init` command, the system shall:
-    - Verify the environment for required dependencies (`rustc`, `cargo`, `git`, `cargo-tarpaulin`).
+    - **Verify the environment for the required dependencies defined in the project's Technology Stack Manifest.**
     - Bootstrap the directory structure and deploy recipes (extracting embedded ones if not present).
     - Initialize the project manifest.
 - Ubiquitous: When the Director issues the `update` command, the system shall:
@@ -21,8 +21,9 @@ This specification defines the foundational infrastructure for the Forge softwar
     - Use **Block-Based Merging** for shared configuration files (.gitignore, .goosehints), updating only the sections within Forge-defined markers while preserving project-specific content.
     - Refuse the update if the workspace contains uncommitted changes.
 - Ubiquitous: When the Director issues orchestration commands (`vision`, `plan`, `work`, `review`, `merge`), the system shall trigger the corresponding phase transitions as defined in the Product Vision (S0000).
-- Ubiquitous: When the Director issues the `review` command, the system shall execute the project's mandated quality gates (e.g., for Rust: `cargo fmt`, `cargo clippy`, `cargo test`) and report a failure if any gate is not satisfied.
+- Ubiquitous: When the Director issues the `review` command, the system shall execute the project's mandated quality gates (e.g., `test`, `style`, `static_analysis`, `coverage`) as defined in the facility configuration and report a failure if any gate is not satisfied.
 - Ubiquitous: When the Director issues the `status` command, the system shall report the current phase and the real-time state of the Registry.
+- **Ubiquitous:** (RE-30) The system shall require a **Technology Stack Manifest** in the Project Registry that explicitly defines the compilers, package managers, and runtime environments allowed for the project.
 
 ### 2.2 The Furnace (MCP Toolserver)
 - **Ubiquitous:** The Furnace shall expose a Model Context Protocol (MCP) interface for agents.

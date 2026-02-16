@@ -1,0 +1,14 @@
+{
+  "id": "B0001-T31",
+  "blueprint": "B0001",
+  "title": "Implement Technology Stack Manifest and Environment Verification",
+  "status": "READY",
+  "depends_on": [
+    "B0001-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "When the Director issues the 'init' command, the system shall verify the environment for the required dependencies defined in the Technology Stack Manifest (RE-30).",
+    "The system shall provide a default Technology Stack Manifest for Rust-based projects if none is provided."
+  ]
+}
