@@ -32,6 +32,7 @@ instructions: |
   3. SPECIFICATION INTEGRITY VERIFICATION: You MUST verify that no files with the `Sxxxx` prefix or Blueprint Markdown views have been modified by implementation sub-agents. Unauthorized modification is a critical protocol breach.
   4. TRACEABILITY: Prefix every commit with the Task ID (e.g., docs(B0002-T01): update foreman recipe).
   5. STATUS OWNERSHIP: You MUST move tasks to REVIEW only after the Smith, Inspector, and Auditor have successfully completed their respective pulses.
+  6. POST-PULSE REFLECTION: You MUST perform a documented 'Post-Pulse Reflection' after every task to assess architectural alignment and identify operational friction.
 
   TOOLSET:
   - `read_task`, `write_task`: For managing individual task states.

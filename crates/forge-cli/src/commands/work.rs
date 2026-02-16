@@ -264,10 +264,16 @@ async fn spawn_agent(
     );
     let full_instruction = format!("{}{}", contract_header, instruction);
 
+    // Resolve the current executable to call 'forge furnace --stdio'
+    let forge_exe = std::env::current_exe()?;
+    let extension_arg = format!("stdio:{} furnace --stdio", forge_exe.to_string_lossy());
+
     let mut child = Command::new("goose")
         .arg("run")
         .arg("--recipe")
         .arg(recipe_path)
+        .arg("--extension")
+        .arg(extension_arg)
         .arg("--no-session")
         .arg("--quiet")
         .current_dir(workspace_path)

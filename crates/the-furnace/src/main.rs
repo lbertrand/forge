@@ -12,6 +12,7 @@ use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
+use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
@@ -104,55 +105,11 @@ pub async fn messages_handler(
         let project_root = state.project_root.clone();
         let audit_log = state.audit_log.clone();
         tokio::spawn(async move {
-            if request.method == "initialize" {
-                let response = JsonRpcResponse {
-                    jsonrpc: "2.0".to_string(),
-                    id: request.id,
-                    result: serde_json::json!({
-                        "protocolVersion": "2024-11-05",
-                        "capabilities": {
-                            "tools": {}
-                        },
-                        "serverInfo": {
-                            "name": "the-furnace",
-                            "version": "0.1.0"
-                        }
-                    }),
-                };
-                let event = Event::default()
-                    .event("message")
-                    .data(serde_json::to_string(&response).unwrap());
-                let _ = tx.send(event).await;
-            } else if request.method == "tools/list" {
-                let response = JsonRpcResponse {
-                    jsonrpc: "2.0".to_string(),
-                    id: request.id,
-                    result: tools::list_tools(),
-                };
-                let event = Event::default()
-                    .event("message")
-                    .data(serde_json::to_string(&response).unwrap());
-                let _ = tx.send(event).await;
-            } else if request.method == "tools/call" {
-                let name = request.params["name"].as_str().unwrap_or_default();
-                let arguments = &request.params["arguments"];
-
-                let start_time = std::time::Instant::now();
-                let result = tools::call_tool(name, arguments, &project_root);
-                let duration = start_time.elapsed().as_millis() as u64;
-
-                let _ = audit_log.record(name, arguments, &result, duration);
-
-                let response = JsonRpcResponse {
-                    jsonrpc: "2.0".to_string(),
-                    id: request.id,
-                    result,
-                };
-                let event = Event::default()
-                    .event("message")
-                    .data(serde_json::to_string(&response).unwrap());
-                let _ = tx.send(event).await;
-            }
+            let response = process_jsonrpc(request, &project_root, &audit_log).await;
+            let event = Event::default()
+                .event("message")
+                .data(serde_json::to_string(&response).unwrap());
+            let _ = tx.send(event).await;
         });
         StatusCode::ACCEPTED
     } else {
@@ -160,15 +117,78 @@ pub async fn messages_handler(
     }
 }
 
+async fn process_jsonrpc(
+    request: JsonRpcRequest,
+    project_root: &PathBuf,
+    audit_log: &forge_core::audit::AuditLog,
+) -> JsonRpcResponse {
+    let result = if request.method == "initialize" {
+        serde_json::json!({
+            "protocolVersion": "2024-11-05",
+            "capabilities": {
+                "tools": {}
+            },
+            "serverInfo": {
+                "name": "the-furnace",
+                "version": "0.1.0"
+            }
+        })
+    } else if request.method == "tools/list" {
+        tools::list_tools()
+    } else if request.method == "tools/call" {
+        let name = request.params["name"].as_str().unwrap_or_default();
+        let arguments = &request.params["arguments"];
+
+        let start_time = std::time::Instant::now();
+        let result = tools::call_tool(name, arguments, project_root);
+        let duration = start_time.elapsed().as_millis() as u64;
+
+        let _ = audit_log.record(name, arguments, &result, duration);
+        result
+    } else {
+        serde_json::json!({
+            "error": {
+                "code": -32601,
+                "message": format!("Method not found: {}", request.method)
+            }
+        })
+    };
+
+    JsonRpcResponse {
+        jsonrpc: "2.0".to_string(),
+        id: request.id,
+        result,
+    }
+}
+
+pub async fn run_stdio(state: AppState) -> anyhow::Result<()> {
+    let mut lines = BufReader::new(tokio::io::stdin()).lines();
+    while let Some(line) = lines.next_line().await? {
+        if let Ok(request) = serde_json::from_str::<JsonRpcRequest>(&line) {
+            let response = process_jsonrpc(request, &state.project_root, &state.audit_log).await;
+            let response_json = serde_json::to_string(&response)?;
+            println!("{}", response_json);
+        }
+    }
+    Ok(())
+}
+
 pub async fn start() {
-    let port = std::env::var("FURNACE_PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(3000);
-    let addr = SocketAddr::from(([127, 0, 0, 1], port));
-    if let Ok(listener) = TcpListener::bind(addr).await {
-        println!("The Furnace is burning on {}", addr);
-        run_server(listener, AppState::default()).await;
+    let args: Vec<String> = std::env::args().collect();
+    let state = AppState::default();
+
+    if args.iter().any(|arg| arg == "--stdio") {
+        let _ = run_stdio(state).await;
+    } else {
+        let port = std::env::var("FURNACE_PORT")
+            .ok()
+            .and_then(|p| p.parse().ok())
+            .unwrap_or(3000);
+        let addr = SocketAddr::from(([127, 0, 0, 1], port));
+        if let Ok(listener) = TcpListener::bind(addr).await {
+            println!("The Furnace is burning on {}", addr);
+            run_server(listener, state).await;
+        }
     }
 }
 
@@ -413,5 +433,31 @@ mod tests {
         let resp = client.get(url).send().await.unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
         assert_eq!(resp.text().await.unwrap(), "OK");
+    }
+
+    #[tokio::test]
+    async fn test_stdio_mode() {
+        let forge_dir = tempfile::tempdir().unwrap();
+        let project_root = forge_dir.path().to_path_buf();
+        let forge_path = project_root.join("forge");
+        std::fs::create_dir(&forge_path).unwrap();
+
+        let state = AppState {
+            sessions: Arc::new(RwLock::new(HashMap::new())),
+            project_root: project_root.clone(),
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(&forge_path)),
+        };
+
+        // Initialize request
+        let init_req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "initialize".to_string(),
+            params: serde_json::json!({}),
+        };
+
+        let response = process_jsonrpc(init_req, &state.project_root, &state.audit_log).await;
+        assert_eq!(response.id, 1);
+        assert_eq!(response.result["serverInfo"]["name"], "the-furnace");
     }
 }
