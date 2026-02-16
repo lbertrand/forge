@@ -1,11 +1,23 @@
 use anyhow::{Result, anyhow};
 use forge_core::registry::{self, Task, TaskStatus};
+use forge_core::workspace::WorkspaceManager;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::process::Command;
 
 pub fn run(cwd: PathBuf) -> Result<()> {
     println!("Integration Started (Merging approved tasks)");
+
+    let main_branch = String::from_utf8_lossy(
+        &Command::new("git")
+            .arg("-C")
+            .arg(&cwd)
+            .args(["rev-parse", "--abbrev-ref", "HEAD"])
+            .output()?
+            .stdout,
+    )
+    .trim()
+    .to_string();
 
     let manifest_path = cwd.join("forge/registry/manifest.json");
     let manifest = registry::read_manifest(&manifest_path)?;
@@ -160,6 +172,16 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         registry::write_task(&path, &task)?;
         println!("Task {} integrated successfully.", task.id);
 
+        // RE-29: Prune Worktree safely
+        let workspace_manager = WorkspaceManager::new(&cwd);
+        let workspace_path = cwd.join("forge/workspaces").join(&task.id);
+        if workspace_path.exists() {
+            println!("Pruning worktree for {}...", task.id);
+            if let Err(e) = workspace_manager.prune_worktree_safe(&workspace_path, &main_branch) {
+                println!("Warning: Failed to prune worktree for {}: {}", task.id, e);
+            }
+        }
+
         // Update all_tasks in memory for subsequent dependency checks
         if let Some(entry) = all_tasks.get_mut(&task_id) {
             entry.0.status = TaskStatus::Completed;
@@ -267,6 +289,62 @@ mod tests {
 
         let updated_task = registry::read_task(&task_path).unwrap();
         assert_eq!(updated_task.status, TaskStatus::Completed);
+    }
+
+    #[test]
+    fn test_merge_prunes_worktree() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        let task_id = "B0001-T01";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B0001".to_string(),
+            title: "Test Task".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let task_path = path.join("forge/registry/blueprints/B0001/tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        // Create worktree
+        let workspace_path = path.join("forge/workspaces").join(task_id);
+        fs::create_dir_all(workspace_path.parent().unwrap()).unwrap();
+
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["checkout", "-b", task_id])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "feat"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("checkout")
+            .arg("main")
+            .output()
+            .unwrap();
+
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["worktree", "add", "-b", "dummy-branch", workspace_path.to_str().unwrap(), task_id])
+            .output()
+            .unwrap();
+
+        assert!(workspace_path.exists());
+
+        run(path.clone()).unwrap();
+
+        assert!(!workspace_path.exists());
     }
 
     #[test]
