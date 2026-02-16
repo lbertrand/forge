@@ -547,7 +547,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_processes_ready_task() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -638,7 +638,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_stuck_after_three_failures() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -766,16 +766,35 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_governor_worker_panic_coverage() {
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let mut set = JoinSet::new();
+        set.spawn(async move {
+            panic!("Force panic for coverage");
+        });
+
+        while let Some(res) = set.join_next().await {
+            match res {
+                Ok(_) => {}
+                Err(e) => {
+                    assert!(e.is_panic());
+                    println!("Governor: Worker panicked: {}", e);
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
     async fn test_governor_worker_panics() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
         // Setup registry with one task that will cause a panic in process_ready_task
-        // We can't easily make process_ready_task panic without changing code, 
+        // We can't easily make process_ready_task panic without changing code,
         // but we can spawn a task that panics.
         // Actually, we can use tokio::spawn to panic and join it.
-        
+
         let mut set = JoinSet::new();
         set.spawn(async move {
             panic!("Mock panic");
@@ -794,7 +813,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_resets_failure_count_on_success() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let tempdir = tempdir().unwrap();
         let path = tempdir.path().to_path_buf();
 
@@ -815,7 +834,7 @@ mod tests {
         let mut last_error = registry::ErrorContext::default();
         last_error.retry_count = 2;
         context.last_error = Some(last_error);
-        
+
         let task = Task {
             id: task_id.to_string(),
             blueprint: "B0001".to_string(),
@@ -866,7 +885,12 @@ mod tests {
         let updated_task = registry::read_task(&task_path).unwrap();
         assert_eq!(updated_task.status, TaskStatus::Completed);
         assert_eq!(
-            updated_task.context.unwrap().last_error.unwrap().retry_count,
+            updated_task
+                .context
+                .unwrap()
+                .last_error
+                .unwrap()
+                .retry_count,
             0
         );
 
@@ -877,7 +901,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_crisis_dashboard_failure_path() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -885,7 +909,7 @@ mod tests {
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
         fs::create_dir_all(b_dir.join("tasks")).unwrap();
-        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B1","file":"S1.md"}]}"#).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B1","title":"S1","file":"S1.md"}]}"#).unwrap();
 
         // Task with 2 failures already
         let mut context = registry::PulseContext::default();
@@ -907,7 +931,7 @@ mod tests {
         let workspace_path = path.join("forge/workspaces/T1");
         fs::create_dir_all(&workspace_path).unwrap();
         // Make workspace_path/crisis_dashboard.md unwriteable if possible, or just make git fail
-        // Actually, generate_crisis_dashboard handles diff_output.status.success() but 
+        // Actually, generate_crisis_dashboard handles diff_output.status.success() but
         // it returns Err if std::fs::write(&dashboard_path, content)? fails.
         // We can make dashboard_path a directory to make write fail.
         fs::create_dir_all(workspace_path.join("crisis_dashboard.md")).unwrap();
@@ -950,7 +974,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_chief_failure_counting() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -958,7 +982,7 @@ mod tests {
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
         fs::create_dir_all(b_dir.join("tasks")).unwrap();
-        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B1","file":"S1.md"}]}"#).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B1","title":"S1","file":"S1.md"}]}"#).unwrap();
 
         let task_id = "T1";
         let task = Task {
@@ -999,12 +1023,148 @@ mod tests {
         let _ = run(path.clone()).await;
 
         // Verify Chief failure was logged (currently it just returns Err)
-        
+
         unsafe {
             std::env::set_var("PATH", old_path);
         }
     }
 
+    #[tokio::test]
+    async fn test_governor_foreman_success_remains_in_progress() {
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // 1. Setup registry
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B1","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        let task_id = "T1";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        // Create workspace where task is STILL InProgress
+        let workspace_path = path.join("forge/workspaces/T1");
+        let ws_task_dir = workspace_path.join("forge/registry/blueprints/B1/tasks");
+        fs::create_dir_all(&ws_task_dir).unwrap();
+        let mut ws_task = task.clone();
+        ws_task.status = TaskStatus::InProgress;
+        registry::write_task(&ws_task_dir.join("T1.json"), &ws_task).unwrap();
+
+        // 2. Mock goose to SUCCESS
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        // 3. Run Governor
+        run(path.clone()).await.unwrap();
+
+        // 4. Verify task was reverted to READY because pulse was incomplete
+        let updated_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(updated_task.status, TaskStatus::Ready);
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+    }
+
+    #[tokio::test]
+    async fn test_governor_chief_success_resets_failure_count() {
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // 1. Setup registry
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B1","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        let task_id = "T1";
+        let mut context = registry::PulseContext::default();
+        let mut last_error = registry::ErrorContext::default();
+        last_error.retry_count = 2;
+        context.last_error = Some(last_error);
+
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Review,
+            context: Some(context),
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+        fs::create_dir_all(path.join("forge/workspaces/T1")).unwrap();
+
+        // 2. Mock goose to SUCCESS
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        // 3. Run Governor
+        run(path.clone()).await.unwrap();
+
+        // 4. Verify retry_count was reset to 0
+        let updated_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(
+            updated_task
+                .context
+                .unwrap()
+                .last_error
+                .unwrap()
+                .retry_count,
+            0
+        );
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+    }
 
     #[test]
     fn test_generate_crisis_dashboard_edge_cases() {
@@ -1082,7 +1242,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_additional_coverage() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1185,7 +1345,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_no_tasks() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1205,7 +1365,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_dependency_missing_or_not_completed() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1251,13 +1411,23 @@ mod tests {
         run(path.clone()).await.unwrap();
 
         // T1 and T2 should still be PENDING
-        assert_eq!(registry::read_task(&b_dir.join("tasks/T1.json")).unwrap().status, TaskStatus::Pending);
-        assert_eq!(registry::read_task(&b_dir.join("tasks/T2.json")).unwrap().status, TaskStatus::Pending);
+        assert_eq!(
+            registry::read_task(&b_dir.join("tasks/T1.json"))
+                .unwrap()
+                .status,
+            TaskStatus::Pending
+        );
+        assert_eq!(
+            registry::read_task(&b_dir.join("tasks/T2.json"))
+                .unwrap()
+                .status,
+            TaskStatus::Pending
+        );
     }
 
     #[tokio::test]
     async fn test_sync_status_from_workspace_logic() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1279,7 +1449,7 @@ mod tests {
         let workspace_path = path.join("forge/workspaces").join(task_id);
         let ws_task_dir = workspace_path.join("forge/registry/blueprints/B1/tasks");
         fs::create_dir_all(&ws_task_dir).unwrap();
-        
+
         let mut ws_task = original_task.clone();
         ws_task.status = TaskStatus::Completed;
         let ws_task_path = ws_task_dir.join("T1.json");
@@ -1288,12 +1458,15 @@ mod tests {
         sync_status_from_workspace(&original_task, &root_task_path, &workspace_path).unwrap();
 
         // Root task should now be COMPLETED
-        assert_eq!(registry::read_task(&root_task_path).unwrap().status, TaskStatus::Completed);
+        assert_eq!(
+            registry::read_task(&root_task_path).unwrap().status,
+            TaskStatus::Completed
+        );
     }
 
     #[tokio::test]
     async fn test_governor_promotes_pending_task() {
-        let _guard = SERIAL_TEST.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 

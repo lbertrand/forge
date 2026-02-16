@@ -601,6 +601,10 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
+        // Create workspace to cover lines 267-270
+        let workspace_path = path.join("forge/workspaces/T1");
+        fs::create_dir_all(&workspace_path).unwrap();
+
         // Mock goose
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
@@ -655,71 +659,165 @@ mod tests {
         // read_manifest error
         let res = call_tool("read_manifest", &json!({"path": "nonexistent.json"}), &path);
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error reading manifest"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Error reading manifest")
+        );
 
         // write_manifest error (invalid JSON)
-        let res = call_tool("write_manifest", &json!({"path": "m.json", "manifest": {"invalid": true}}), &path);
+        let res = call_tool(
+            "write_manifest",
+            &json!({"path": "m.json", "manifest": {"invalid": true}}),
+            &path,
+        );
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Invalid manifest format"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Invalid manifest format")
+        );
 
         // write_manifest error (invalid path)
         let manifest_json = json!({"project": "P", "version": "1", "specifications": []});
-        let res = call_tool("write_manifest", &json!({"path": "/invalid/path/m.json", "manifest": manifest_json}), &path);
+        let res = call_tool(
+            "write_manifest",
+            &json!({"path": "/invalid/path/m.json", "manifest": manifest_json}),
+            &path,
+        );
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error writing manifest"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Error writing manifest")
+        );
 
         // read_blueprint error
-        let res = call_tool("read_blueprint", &json!({"path": "nonexistent.json"}), &path);
+        let res = call_tool(
+            "read_blueprint",
+            &json!({"path": "nonexistent.json"}),
+            &path,
+        );
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error reading blueprint"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Error reading blueprint")
+        );
 
         // write_blueprint error (invalid JSON)
-        let res = call_tool("write_blueprint", &json!({"path": "b.json", "blueprint": {"invalid": true}}), &path);
+        let res = call_tool(
+            "write_blueprint",
+            &json!({"path": "b.json", "blueprint": {"invalid": true}}),
+            &path,
+        );
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Invalid blueprint format"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Invalid blueprint format")
+        );
 
         // write_blueprint error (invalid path)
         let b_json = json!({"id": "B1", "title": "T", "specification": "S.md"});
-        let res = call_tool("write_blueprint", &json!({"path": "/invalid/path/b.json", "blueprint": b_json}), &path);
+        let res = call_tool(
+            "write_blueprint",
+            &json!({"path": "/invalid/path/b.json", "blueprint": b_json}),
+            &path,
+        );
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error writing blueprint"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Error writing blueprint")
+        );
 
         // read_task error
         let res = call_tool("read_task", &json!({"path": "nonexistent.json"}), &path);
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error reading task"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Error reading task")
+        );
 
         // write_task error (invalid JSON)
-        let res = call_tool("write_task", &json!({"path": "t.json", "task": {"invalid": true}}), &path);
+        let res = call_tool(
+            "write_task",
+            &json!({"path": "t.json", "task": {"invalid": true}}),
+            &path,
+        );
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Invalid task format"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Invalid task format")
+        );
 
         // write_task error (invalid path)
         let t_json = json!({"id": "T1", "blueprint": "B1", "title": "T", "status": "READY", "depends_on": [], "blocks": [], "ears_requirements": []});
-        let res = call_tool("write_task", &json!({"path": "/invalid/path/t.json", "task": t_json}), &path);
+        let res = call_tool(
+            "write_task",
+            &json!({"path": "/invalid/path/t.json", "task": t_json}),
+            &path,
+        );
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Error writing task"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Error writing task")
+        );
 
         // add_worktree error (invalid path)
-        let res = call_tool("add_worktree", &json!({"branch": "b1", "path": "/invalid/path/here"}), &path);
+        let res = call_tool(
+            "add_worktree",
+            &json!({"branch": "b1", "path": "/invalid/path/here"}),
+            &path,
+        );
         assert!(res["isError"].as_bool().unwrap());
 
         // remove_worktree error (invalid path)
-        let res = call_tool("remove_worktree", &json!({"path": "/invalid/path/here"}), &path);
+        let res = call_tool(
+            "remove_worktree",
+            &json!({"path": "/invalid/path/here"}),
+            &path,
+        );
         assert!(res["isError"].as_bool().unwrap());
 
         // coverage_check error (nonexistent file)
-        let res = call_tool("coverage_check", &json!({"path": "nonexistent.info"}), &path);
+        let res = call_tool(
+            "coverage_check",
+            &json!({"path": "nonexistent.info"}),
+            &path,
+        );
         assert!(res["isError"].as_bool().unwrap());
 
         // coverage_check empty
         let lcov_path = path.join("empty.info");
         fs::write(&lcov_path, "TN:\nSF:file.rs\nend_of_record\n").unwrap();
-        let res = call_tool("coverage_check", &json!({"path": lcov_path.to_str().unwrap()}), &path);
+        let res = call_tool(
+            "coverage_check",
+            &json!({"path": lcov_path.to_str().unwrap()}),
+            &path,
+        );
         assert!(!res["isError"].as_bool().unwrap());
 
         // subagent error (failed spawn)
-        let res = call_tool("subagent", &json!({"recipe": "invalid", "instruction": "do", "taskId": "T1"}), &path);
+        let res = call_tool(
+            "subagent",
+            &json!({"recipe": "invalid", "instruction": "do", "taskId": "T1"}),
+            &path,
+        );
+        println!("Subagent result: {:?}", res);
         assert!(res["isError"].as_bool().unwrap());
     }
 
@@ -730,7 +828,9 @@ mod tests {
 
         // Ensure 'goose' is NOT in path by setting PATH to something empty or pointing to an empty dir
         let old_path = std::env::var_os("PATH").unwrap();
-        std::env::set_var("PATH", "");
+        unsafe {
+            std::env::set_var("PATH", "");
+        }
 
         let res = call_tool(
             "subagent",
@@ -742,9 +842,16 @@ mod tests {
             &path,
         );
 
-        std::env::set_var("PATH", old_path);
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Failed to spawn subagent"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Failed to spawn subagent")
+        );
     }
 
     #[test]
@@ -752,5 +859,4 @@ mod tests {
         // This is hard to trigger without a real process that fails to wait.
         // But we can mock Command to some extent? No, Command is standard lib.
     }
-
 }

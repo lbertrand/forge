@@ -469,6 +469,11 @@ mod tests {
         };
         let response = process_jsonrpc(unknown_req, &state.project_root, &state.audit_log).await;
         assert_eq!(response.id, 2);
-        assert!(response.result["error"]["message"].as_str().unwrap().contains("Method not found"));
+        assert!(
+            response.result["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("Method not found")
+        );
     }
 }
