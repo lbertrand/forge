@@ -173,25 +173,38 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
     // STATUS HAND-BACK
     sync_status_from_workspace(&task, &path, &workspace_path)?;
 
+    // Reload task state after sync to see what the agent actually did
+    let final_task = registry::read_task(&path)?;
+
     match result {
         Ok(_) => {
-            println!("Governor: Foreman for {} finished successfully.", task.id);
-            // Reset failure count on success
-            let mut updated_task = registry::read_task(&path)?;
-            if let Some(ctx) = &mut updated_task.context {
-                if let Some(err) = &mut ctx.last_error {
-                    err.retry_count = 0;
+            if final_task.status == TaskStatus::InProgress {
+                println!("Governor: Foreman for {} exited successfully but task remains IN_PROGRESS (Pulse incomplete). Reverting to READY.", task.id);
+                let mut updated_task = final_task.clone();
+                updated_task.status = TaskStatus::Ready;
+                registry::write_task(&path, &updated_task)?;
+            } else {
+                println!(
+                    "Governor: Foreman for {} finished pulse successfully (Status: {}).",
+                    task.id, final_task.status
+                );
+                // Reset failure count on success
+                let mut updated_task = final_task.clone();
+                if let Some(ctx) = &mut updated_task.context {
+                    if let Some(err) = &mut ctx.last_error {
+                        err.retry_count = 0;
+                    }
                 }
+                registry::write_task(&path, &updated_task)?;
             }
-            registry::write_task(&path, &updated_task)?;
             Ok(())
         }
         Err(e) => {
             println!("Governor: Foreman for {} failed: {}", task.id, e);
-            
+
             // FAILURE COUNTING (B0003-T03)
             let mut updated_task = registry::read_task(&path)?;
-            
+
             let mut context = updated_task.context.clone().unwrap_or_default();
             let mut last_error = context.last_error.clone().unwrap_or_default();
             last_error.agent = "foreman".to_string();
@@ -201,18 +214,25 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default()
                 .as_secs();
-            
+
             let failure_count = last_error.retry_count;
             context.last_error = Some(last_error);
             updated_task.context = Some(context);
 
             if failure_count >= 3 {
-                println!("Governor: Task {} has failed {} times. Moving to STUCK.", task.id, failure_count);
+                println!(
+                    "Governor: Task {} has failed {} times. Moving to STUCK.",
+                    task.id, failure_count
+                );
                 updated_task.status = TaskStatus::Stuck;
             } else {
+                println!(
+                    "Governor: Incrementing failure count for {} ({} failures). Reverting to READY.",
+                    task.id, failure_count
+                );
                 updated_task.status = TaskStatus::Ready; // Back to Ready for retry
             }
-            
+
             registry::write_task(&path, &updated_task)?;
             Err(e)
         }
