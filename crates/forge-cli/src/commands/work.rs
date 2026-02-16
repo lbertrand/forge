@@ -10,7 +10,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     println!("Facility Governor Active (Implementation Phase)");
 
     // Configurable concurrency limit (could be moved to config.json later)
-    let concurrency_limit = 4;
+    let concurrency_limit = 1;
 
     // TODO: Implement persistent daemon loop with sleep/watcher
     let manifest_path = cwd.join("forge/registry/manifest.json");
@@ -45,6 +45,9 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
         println!("No READY tasks found. Facility IDLE.");
         return Ok(());
     }
+
+    // Sort tasks by ID to ensure we take the earliest one first
+    ready_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
 
     // 2. Process tasks in parallel up to concurrency limit
     let mut set = JoinSet::new();

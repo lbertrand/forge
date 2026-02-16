@@ -20,7 +20,7 @@ impl WorkspaceManager {
                 .arg(&self.repo_path)
                 .arg("worktree")
                 .arg("add")
-                .arg("-b")
+                .arg("-B")
                 .arg(branch)
                 .arg(path.as_ref())
                 .output()?;

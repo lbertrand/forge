@@ -2,7 +2,7 @@
   "id": "B0003-T02",
   "blueprint": "B0003",
   "title": "Implement Worktree pruning safety",
-  "status": "PENDING",
+  "status": "IN_PROGRESS",
   "depends_on": [
     "B0003-T01"
   ],

@@ -2,7 +2,7 @@
   "id": "B0003-T01",
   "blueprint": "B0003",
   "title": "Implement forge merge command",
-  "status": "PENDING",
+  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
     "B0003-T02",
