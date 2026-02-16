@@ -284,7 +284,6 @@ pub fn call_tool(
                 .arg("--with-extension")
                 .arg(extension_arg)
                 .arg("--no-session")
-                .arg("--quiet")
                 .current_dir(run_dir)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::inherit())

@@ -2,12 +2,87 @@
   "id": "B0003-T03",
   "blueprint": "B0003",
   "title": "Implement Crisis Dashboard (STUCK)",
-  "status": "STUCK",
+  "status": "IN_PROGRESS",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
     "When a task fails the TDD pulse three times, the system shall transition the task to STUCK status.",
     "When a task is STUCK, the system shall generate a Crisis Dashboard (RE-28) Failure Report containing the last 3 failing test logs, current diff, and dependency analysis.",
     "The system shall initiate a Crisis Dialogue with the Planner using the generated Dashboard."
+  ],
+  "findings": [
+    {
+      "agent": "Inspector",
+      "timestamp_secs": 1739731000,
+      "verdict": "PASS",
+      "details": "Verified implementation of Crisis Dashboard and 3-failure logic. 1. failure_count correctly tracks failures in PulseContext. 2. Governor transitions to STUCK after 3 failures and stays READY before that. 3. Crisis Dashboard contains Dependency Analysis, Git Diff, and Last 3 Failure Logs. 4. Crisis Dialogue correctly spawns a Planner with instructions pointing to the Dashboard. 5. All tests pass, including specific verification tests."
+    },
+    {
+      "agent": "Auditor",
+      "timestamp_secs": 1739731500,
+      "verdict": "FAIL",
+      "details": "RE-4 (FAIL): Aggregate line coverage is 89.24%, below the 100% mandate. Modules with gaps: crates/forge-cli/src/commands/work.rs (78.8%) and crates/the-furnace/src/tools.rs (62.1%). RE-7 (FAIL): Uncommitted changes exist in implementation code and task registry. RE-6 (FAIL): Untracked instruction files remain in the workspace. RE-25 (FAIL): Style check (cargo fmt) failed due to uncommitted formatting changes. RE-8/RE-19 (PASS): Commit messages follow mandated format. RE-20 (PASS): No Specifications (Sxxxx) modified."
+    }
+  ],
+  "checkpoints": [
+    {
+      "timestamp_secs": 1739728440,
+      "phase": "START",
+      "description": "Task B0003-T03 transitioned to IN_PROGRESS"
+    },
+    {
+      "timestamp_secs": 1739728800,
+      "phase": "GREEN",
+      "description": "GREEN: Requirement B0003-T03 failure_count added to PulseContext"
+    },
+    {
+      "timestamp_secs": 1739729200,
+      "phase": "GREEN",
+      "description": "GREEN: Requirement B0003-T03 implemented failure counting in forge-cli"
+    },
+    {
+      "timestamp_secs": 1739729600,
+      "phase": "GREEN",
+      "description": "GREEN: Requirement B0003-T03 implemented Crisis Dashboard generation and dialogue initiation"
+    },
+    {
+      "timestamp_secs": 1739730000,
+      "phase": "FINALIZE",
+      "description": "Task B0003-T03 transitioned to REVIEW"
+    },
+    {
+      "timestamp_secs": 1739731800,
+      "phase": "REWORK",
+      "description": "Task transitioned back to IN_PROGRESS for REWORK based on Auditor FAIL verdict"
+    }
+  ],
+  "context": {
+    "current_phase": "REWORK",
+    "completed_steps": [
+      "Add failure_count to PulseContext in forge-core",
+      "Implement failure counting and conditional STUCK status in forge-cli",
+      "Implement Crisis Dashboard generation and Crisis Dialogue initiation"
+    ],
+    "planned_steps": [
+      "Commit all uncommitted changes (formatting and SERIAL_TEST fixes)",
+      "Remove untracked instruction files (RE-6)",
+      "Implement missing tests to reach 100% coverage in forge-cli/src/commands/work.rs",
+      "Implement missing tests to reach 100% coverage in the-furnace/src/tools.rs",
+      "Run cargo fmt to ensure style compliance (RE-25)"
+    ]
+  },
+  "memory": [
+    {
+      "agent": "Inspector",
+      "timestamp_secs": 1739731000,
+      "insight": "Recipe compliance tests in forge-core are sensitive to exact string matching and casing (e.g., 'HITL GATE' vs 'Human-in-the-loop').",
+      "category": "technical"
+    },
+    {
+      "agent": "Auditor",
+      "timestamp_secs": 1739731500,
+      "insight": "The Smith failed to commit final formatting and test fixes before transitioning to REVIEW, leading to multiple protocol failures. Coverage gaps exist specifically in the new Crisis Dashboard generation logic and the Furnace MCP tools.",
+      "category": "technical"
+    }
   ]
 }

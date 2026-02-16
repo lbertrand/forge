@@ -191,7 +191,6 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
             
             // FAILURE COUNTING (B0003-T03)
             let mut updated_task = registry::read_task(&path)?;
-            let mut failure_count = 0;
             
             let mut context = updated_task.context.clone().unwrap_or_default();
             let mut last_error = context.last_error.clone().unwrap_or_default();
@@ -203,7 +202,7 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
                 .unwrap_or_default()
                 .as_secs();
             
-            failure_count = last_error.retry_count;
+            let failure_count = last_error.retry_count;
             context.last_error = Some(last_error);
             updated_task.context = Some(context);
 
@@ -345,7 +344,6 @@ async fn spawn_agent(
         .arg("--max-tool-repetitions")
         .arg("5")
         .arg("--no-session")
-        .arg("--quiet")
         .current_dir(workspace_path)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::inherit())
