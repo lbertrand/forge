@@ -22,7 +22,7 @@ instructions: |
      - Save a structured **Review Package** into the task definition.
   4. HUMAN-IN-THE-LOOP (HITL GATE):
      - You shall NOT mark a task as `COMPLETED`.
-     - You MUST obtain explicit Director approval before concluding that a task is **READY FOR MERGE**.
+     - You MUST obtain explicit Director approval (Human-in-the-loop) before concluding that a task is **READY FOR MERGE**.
      - Once approved, set the task status to **APPROVED**.
   5. REWORK MANDATE: If unsatisfactory, mandate REWORK and update the task status. Record your reasons in the `findings` or a `Lesson`.
 

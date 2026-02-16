@@ -155,7 +155,10 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
             return Err(e);
         }
     } else {
-        println!("Governor: Workspace for {} already exists. Resuming pulse.", task.id);
+        println!(
+            "Governor: Workspace for {} already exists. Resuming pulse.",
+            task.id
+        );
         // PRE-FLIGHT SYNC: Bring metadata from workspace back to root before starting
         sync_status_from_workspace(&task, &path, &workspace_path)?;
         // Reload task after sync
@@ -179,7 +182,10 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
     match result {
         Ok(_) => {
             if final_task.status == TaskStatus::InProgress {
-                println!("Governor: Foreman for {} exited successfully but task remains IN_PROGRESS (Pulse incomplete). Reverting to READY.", task.id);
+                println!(
+                    "Governor: Foreman for {} exited successfully but task remains IN_PROGRESS (Pulse incomplete). Reverting to READY.",
+                    task.id
+                );
                 let mut updated_task = final_task.clone();
                 updated_task.status = TaskStatus::Ready;
                 registry::write_task(&path, &updated_task)?;
@@ -190,10 +196,12 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
                 );
                 // Reset failure count on success
                 let mut updated_task = final_task.clone();
-                if let Some(ctx) = &mut updated_task.context {
-                    if let Some(err) = &mut ctx.last_error {
-                        err.retry_count = 0;
-                    }
+                if let Some(err) = updated_task
+                    .context
+                    .as_mut()
+                    .and_then(|ctx| ctx.last_error.as_mut())
+                {
+                    err.retry_count = 0;
                 }
                 registry::write_task(&path, &updated_task)?;
             }
@@ -267,10 +275,12 @@ async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathB
             println!("Governor: Chief for {} finished successfully.", task.id);
             // Reset failure count on success
             let mut updated_task = registry::read_task(&path)?;
-            if let Some(ctx) = &mut updated_task.context {
-                if let Some(err) = &mut ctx.last_error {
-                    err.retry_count = 0;
-                }
+            if let Some(err) = updated_task
+                .context
+                .as_mut()
+                .and_then(|ctx| ctx.last_error.as_mut())
+            {
+                err.retry_count = 0;
             }
             registry::write_task(&path, &updated_task)?;
             Ok(())
@@ -472,10 +482,9 @@ mod tests {
         // 4. Run Governor
         run(path.clone()).await.unwrap();
 
-        // 5. Verify task status was updated
+        // 5. Verify task status was updated (reverted to READY because mock pulse is incomplete)
         let updated_task = registry::read_task(&task_path).unwrap();
-        assert_eq!(updated_task.status, TaskStatus::InProgress);
-
+        assert_eq!(updated_task.status, TaskStatus::Ready);
         // 6. Verify worktree was created
         assert!(path.join("forge/workspaces").join(task_id).exists());
 
