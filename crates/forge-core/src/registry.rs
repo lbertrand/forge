@@ -204,6 +204,44 @@ pub struct Finding {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct Lesson {
+    pub agent: String,
+    pub timestamp_secs: u64,
+    pub insight: String,
+    pub category: String, // e.g., "technical", "procedural", "environment"
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct Checkpoint {
+    pub timestamp_secs: u64,
+    pub phase: String,
+    pub description: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct ErrorContext {
+    pub agent: String,
+    pub timestamp_secs: u64,
+    pub message: String,
+    pub retry_count: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub diagnostic_data: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct PulseContext {
+    pub current_phase: String,
+    #[serde(default)]
+    pub completed_steps: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_error: Option<ErrorContext>,
+    #[serde(default)]
+    pub planned_steps: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Task {
     pub id: String,
     pub blueprint: String,
@@ -216,6 +254,12 @@ pub struct Task {
     pub findings: Vec<Finding>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub review: Option<ReviewPackage>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub checkpoints: Vec<Checkpoint>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context: Option<PulseContext>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub memory: Vec<Lesson>,
 }
 
 impl Blueprint {

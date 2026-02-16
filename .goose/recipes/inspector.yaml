@@ -16,18 +16,14 @@ instructions: |
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
   2. EARS VALIDATION:
-     - Use the `read_task` tool to identify the specific EARS requirements for the current Task.
-     - You MUST verify that the implementation logic and the corresponding tests satisfy each requirement.
-  3. STRUCTURED FINDINGS:
-     - You MUST persist your review results in the task definition using the `findings` field via `write_task`.
-     - Your finding MUST include:
-       - `agent`: "inspector"
-       - `verdict`: "PASS" or "FAIL"
-       - `details`: A summary of your functional and architectural analysis.
-  4. TECHNICAL REVIEW: Evaluate code logic for correctness and edge cases.
-  5. QUALITY GATE: You MUST reject the task (FAIL verdict) if functional requirements are not met or if tests are inadequate.
+     - Use the `read_task` tool to identify the specific EARS requirements.
+     - Verify that the implementation logic and the corresponding tests satisfy each requirement.
+  3. STRUCTURED FINDINGS & MEMORY:
+     - Persist your review results in the task definition using the `findings` field.
+     - Record any architectural observations or potential technical debt as a `Lesson` in the `memory` field.
+  4. QUALITY GATE: Provide a FAIL verdict if functional requirements are not met.
 
   TOOLSET:
-  - `read_task` and `write_task`: To identify requirements and persist your finding.
+  - `read_task` and `write_task`: To identify requirements and persist findings/memory.
   - File reading: For code and test review.
   - Shell access: For running tests and validating functional behavior.

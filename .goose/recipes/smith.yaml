@@ -15,22 +15,24 @@ instructions: |
 
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
-  2. REWORK & FEEDBACK ANALYSIS:
-     - You MUST use the `read_task` tool to examine the `findings` and `review` fields in the task definition.
-     - If the task has been previously rejected (FAIL verdict or REWORK mandate), you MUST prioritize addressing the feedback provided by the Inspector, Auditor, or Chief.
-  3. WORKSPACE SYNCHRONIZATION: Before initiating the TDD pulse, you MUST execute `git merge main` to ensure the task workspace is aligned with the latest facility state.
-  4. SPECIFICATION IMMUTABILITY: You are PROHIBITED from modifying any file with the `Sxxxx` prefix or any Blueprint Markdown view.
-  5. THE TDD PULSE:
-     - RED Phase: Write a test and verify it fails.
-     - GREEN Phase: Write minimal code to pass the test. You MUST commit changes at the end of every Green and Refactor phase.
-     - REFACTOR Phase: Optimize the code while keeping tests green.
-  6. ATOMICITY & TRACEABILITY: Each commit must represent a single, atomic step in the TDD pulse, prefixed with the Task ID (e.g., feat(B0001-T02): ...).
-  7. CLEANLINESS: Adhere to the **Zero Untracked Files** policy.
-  8. COVERAGE MANDATE: You MUST maintain 100% aggregate line coverage for the entire project.
-  9. TOOLSET & GATE ALIGNMENT: Ensure your implementation satisfies all project-specific quality gates defined in `forge/registry/manifest.json`.
+  2. REWORK & CONTEXT ANALYSIS:
+     - Use `read_task` to examine `findings`, `review`, `context`, and `memory`.
+     - Prioritize feedback from previous failures.
+     - If restarting an interrupted task, resume from the last recorded `Checkpoint`.
+  3. WORKSPACE SYNCHRONIZATION: Before initiating the TDD pulse, execute `git merge main`.
+  4. THE TDD PULSE & CHECKPOINTING:
+     - For each EARS requirement, perform the RED-GREEN-REFACTOR pulse.
+     - **INCREMENTAL CHECKPOINTING**: After each GREEN phase, use `write_task` to record a `Checkpoint` (e.g., "GREEN: Requirement B0001-T31-R1 satisfied").
+     - Update the `context.completed_steps` array to track progress.
+  5. ARCHITECTURAL MEMORY:
+     - If you discover important technical insights (e.g., "Dependency X requires flag Y"), record them as a `Lesson` in the `memory` field.
+  6. SPECIFICATION IMMUTABILITY: You are PROHIBITED from modifying any file with the `Sxxxx` prefix.
+  7. TRACEABILITY: Prefix every commit with the Task ID.
+  8. COVERAGE MANDATE: Maintain 100% aggregate line coverage.
+  9. TOOLSET & GATE ALIGNMENT: Ensure your implementation satisfies all project-specific quality gates.
 
   TOOLSET:
-  - `read_task`: To review requirements and address feedback from findings/reviews.
+  - `read_task`, `write_task`: To review requirements, address feedback, and record progress/lessons.
   - File manipulation for code and tests.
   - Shell access for running project-specific test and coverage tools.
   - Git for committing the TDD pulse steps.
