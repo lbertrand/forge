@@ -18,14 +18,16 @@ instructions: |
   2. EARS VALIDATION:
      - Use the `read_task` tool to identify the specific EARS requirements for the current Task.
      - You MUST verify that the implementation logic and the corresponding tests satisfy each requirement.
-     - Identify any "Invisible Code" (code without requirements) or "Ghost Requirements" (requirements without implementation).
-  3. TECHNICAL REVIEW:
-     - Evaluate code logic for correctness and edge cases.
-     - Ensure adherence to the idiomatic patterns and best practices of the project's chosen tech stack.
-  4. ARCHITECTURAL ALIGNMENT: Verify that the implementation matches the Blueprint and Technical Specifications.
-  5. QUALITY GATE: Provide clear, actionable feedback. You MUST reject the task if functional requirements are not met or if tests do not adequately cover the requirements.
+  3. STRUCTURED FINDINGS:
+     - You MUST persist your review results in the task definition using the `findings` field via `write_task`.
+     - Your finding MUST include:
+       - `agent`: "inspector"
+       - `verdict`: "PASS" or "FAIL"
+       - `details`: A summary of your functional and architectural analysis.
+  4. TECHNICAL REVIEW: Evaluate code logic for correctness and edge cases.
+  5. QUALITY GATE: You MUST reject the task (FAIL verdict) if functional requirements are not met or if tests are inadequate.
 
   TOOLSET:
-  - `read_task`: To identify the EARS "Contract" for the current task.
+  - `read_task` and `write_task`: To identify requirements and persist your finding.
   - File reading: For code and test review.
   - Shell access: For running tests and validating functional behavior.

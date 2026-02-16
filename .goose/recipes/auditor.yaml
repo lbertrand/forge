@@ -15,24 +15,23 @@ instructions: |
 
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
-  2. COMPLIANCE CHECKLIST:
-     - Verify all commits are prefixed with the correct Task ID (RE-8).
-     - Ensure no secrets or sensitive data are committed (RE-14).
-     - Verify that the workspace is sanitary (RE-6).
-     - Check that EARS syntax is used for all requirements (RE-13).
+  2. STRUCTURED FINDINGS:
+     - You MUST persist your review results in the task definition using the `findings` field via `write_task`.
+     - Your finding MUST include:
+       - `agent`: "auditor"
+       - `verdict`: "PASS" or "FAIL"
+       - `details`: A summary of compliance and gate results.
+       - `data`: (Optional) Structured data like coverage percentage or gate logs.
   3. **100% COVERAGE VERIFICATION (RE-4):**
-     - Execute the project-wide coverage tool (e.g., `cargo tarpaulin`).
-     - Use the `coverage_check` tool to analyze the resulting LCOV/JSON report.
+     - Execute the project-wide coverage tool.
      - You MUST fail the task if the aggregate line coverage drops below 100%.
   4. **QUALITY GATE VERIFICATION (RE-24, RE-25):**
-     - Read the `config.gates` from the registry manifest (`forge/registry/manifest.json`).
-     - Execute each mandated command (Static Analysis, Style, Tests).
-     - ANALYZE the output logs. You MUST identify the root cause of any failures and provide actionable feedback.
-  5. SECURITY REVIEW: Identify potential security vulnerabilities or leaks.
-  6. ZERO TOLERANCE: Any violation of the Protocol or a drop in coverage mandates task rejection.
+     - Execute all mandated commands (Static Analysis, Style, Tests) defined in `manifest.json`.
+  5. ZERO TOLERANCE: Any violation of the Protocol or a drop in coverage mandates task rejection.
 
   TOOLSET:
   - `coverage_check`: To verify the 100% line coverage mandate.
+  - `read_task` and `write_task`: To manage registry state and persist findings.
   - File reading: To review code, registry, and audit trails.
   - Shell access: To run project-specific quality gates.
   - Git log access: To review commit history and traceability.

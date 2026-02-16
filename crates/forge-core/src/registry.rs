@@ -184,6 +184,24 @@ pub struct Blueprint {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct ReviewPackage {
+    pub summary: String,
+    pub traceability: std::collections::BTreeMap<String, String>,
+    pub quality_gates: std::collections::BTreeMap<String, String>,
+    pub verdict: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct Finding {
+    pub agent: String,
+    pub timestamp_secs: u64,
+    pub verdict: String,
+    pub details: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Task {
     pub id: String,
     pub blueprint: String,
@@ -192,6 +210,10 @@ pub struct Task {
     pub depends_on: Vec<String>,
     pub blocks: Vec<String>,
     pub ears_requirements: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub findings: Vec<Finding>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub review: Option<ReviewPackage>,
 }
 
 impl Blueprint {
