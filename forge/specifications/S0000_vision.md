@@ -132,3 +132,55 @@ The system shall enforce a standardized vocabulary for state across all hierarch
 ## 7. NON-GOALS
 * **General Purpose Chat:** Forge is not a chatbot; it is a software manufacturing facility.
 * **Direct Main Access:** No agent shall ever have write access to the `main` branch.
+
+## 8. OPERATIONAL WORKFLOW (THE CIRCULAR LIFECYCLE)
+
+The Forge operates as a circular factory where architectural intent is decomposed, implemented, verified, and integrated through a series of specialized hand-offs.
+
+### 8.1 The Five-Phase Lifecycle
+
+| Phase | Primary Agent | Trigger | Output | Director Involvement |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Vision** | **Analyst** | `vision` | **Sxxxx** (Spec) | **Point 1:** Approval of Spec. |
+| **2. Planning** | **Planner** | Analyst Sync | **Bxxxx** (Blueprint) | **Point 2:** Optional review. |
+| **3. Execution** | **Governor** | Planner Approval | **Verified Worktree** | **Monitoring:** `forge status`. |
+| **4. Quality Gate** | **Chief** | Verification | **Review Package** | **Point 3:** Approval of Review Package. |
+| **5. Integration** | **Merge Engine** | Chief Approval | **Integrated main** | **Point 4:** Trigger `merge`. |
+
+### 8.2 The Feedback Loops
+...
+
+### 8.4 Autonomous Delegation & Phase Transitions (The Chain of Command)
+
+To minimize operational friction, the Forge implements a "Handoff Chain" where agents possess the authority to trigger subsequent phases via specialized facility tools:
+
+1.  **Analyst Authority:** Upon Director approval of a Specification (`Sxxxx`), the Analyst shall invoke `facility_set_phase(PLANNING)` to autonomously spawn the **Planner**.
+2.  **Planner Authority:** Upon Director approval of a Blueprint (`Bxxxx`) or completion of task decomposition, the Planner shall invoke `facility_set_phase(IMPLEMENTATION)` and `facility_trigger_work()` to activate the **Governor**.
+3.  **Governor Authority:** The Governor shall possess the sole authority to spawn **Foremen** for all `READY` tasks.
+4.  **Foreman Authority:** The Foreman shall possess the authority to spawn the technical swarm (**Smith, Inspector, Auditor**) and, upon successful verification, spawn the **Chief** for the Quality Gate.
+5.  **Chief Authority:** Upon Director approval of the Review Package, the Chief shall authorize the final transition to the **Integration Phase**.
+
+The facility maintains three distinct loops to ensure stability and continuous improvement:
+
+1.  **The Inner Loop (The TDD Pulse):**
+    *   *Agent:* **The Smith**.
+    *   *Mechanism:* Red (Fail) -> Green (Pass) -> Refactor.
+    *   *Exit:* Atomic commit per phase.
+
+2.  **The Middle Loop (Quality Enforcement):**
+    *   *Agents:* **Foreman + Inspector + Auditor**.
+    *   *Mechanism:* Post-pulse verification of logic and protocol.
+    *   *Correction:* If logic fails or coverage drops, the Foreman mandates **REWORK** back to the Smith.
+
+3.  **The Outer Loop (Recursive Improvement):**
+    *   *Agents:* **Foreman + Analyst + Planner**.
+    *   *Mechanism:* The **Post-Pulse Reflection** identifies operational friction (e.g., "this recipe is too vague").
+    *   *Correction:* The Analyst and Planner update the facility's own specifications and recipes in the next cycle.
+
+### 8.3 The Hand-off Protocol
+
+*   **Contractual Delegation:** No agent is "told what to do" vaguely. Every hand-off is a **Contract** consisting of:
+    1.  The specific **Task ID**.
+    2.  The **Isolated Workspace** path.
+    3.  The **EARS Requirements** from the Specification.
+    4.  The **Recipe Version** to ensure tool compliance.

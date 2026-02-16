@@ -1,0 +1,14 @@
+{
+  "id": "B0003-T07",
+  "blueprint": "B0003",
+  "title": "Implement Autonomous Phase Transition Tools",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T17"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall provide a facility_set_phase(PHASE) tool to allow authorized agents to update the global Project Phase.",
+    "The system shall provide a facility_trigger_work() tool to allow the Planner to activate the Facility Governor autonomously."
+  ]
+}
