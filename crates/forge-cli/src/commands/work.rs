@@ -148,14 +148,16 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
     let workspace_path = cwd.join("forge/workspaces").join(&task.id);
     let branch_name = format!("task/{}", task.id);
 
-    if let Err(e) = workspace_manager.add_worktree(&branch_name, &workspace_path) {
-        println!(
-            "Governor: Failed to create workspace for {}: {}",
-            task.id, e
-        );
-        task.status = TaskStatus::Stuck;
-        registry::write_task(&path, &task)?;
-        return Err(e);
+    if !workspace_path.exists() {
+        if let Err(e) = workspace_manager.add_worktree(&branch_name, &workspace_path) {
+            println!(
+                "Governor: Failed to create workspace for {}: {}",
+                task.id, e
+            );
+            task.status = TaskStatus::Stuck;
+            registry::write_task(&path, &task)?;
+            return Err(e);
+        }
     }
 
     // Spawn Foreman Subagent
@@ -172,7 +174,20 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
         }
         Err(e) => {
             println!("Governor: Foreman for {} failed: {}", task.id, e);
-            task.status = TaskStatus::Stuck;
+
+            // Increment failure count
+            let mut context = task.context.unwrap_or_default();
+            context.failure_count += 1;
+            task.context = Some(context.clone());
+
+            if context.failure_count >= 3 {
+                println!("Governor: Task {} reached failure threshold. Transitioning to STUCK.", task.id);
+                task.status = TaskStatus::Stuck;
+            } else {
+                println!("Governor: Task {} failed {} times. Retrying.", task.id, context.failure_count);
+                task.status = TaskStatus::Ready;
+            }
+
             registry::write_task(&path, &task)?;
             Err(e)
         }
@@ -403,6 +418,105 @@ mod tests {
 
         // 6. Verify worktree was created
         assert!(path.join("forge/workspaces").join(task_id).exists());
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+    }
+
+    #[tokio::test]
+    async fn test_governor_stuck_after_three_failures() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // 1. Setup Git repo
+        Command::new("git")
+            .arg("init")
+            .current_dir(&path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.name", "Test User"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
+
+        // 2. Setup registry
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+
+        let manifest = r#"{
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": [{"id": "S1", "title": "S1", "file": "S1.md", "blueprint": "B0001"}]
+        }"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        let task_id = "B0001-T01";
+        let mut task = Task {
+            id: task_id.to_string(),
+            blueprint: "B0001".to_string(),
+            title: "Test Task".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/B0001-T01.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        // 3. Mock goose binary to FAIL
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        // 4. Run Governor 1st time
+        let _ = run(path.clone()).await;
+        task = registry::read_task(&task_path).unwrap();
+        assert_eq!(task.status, TaskStatus::Ready); // Should be back to READY
+        assert_eq!(task.context.unwrap().failure_count, 1);
+
+        // 5. Run Governor 2nd time
+        let _ = run(path.clone()).await;
+        task = registry::read_task(&task_path).unwrap();
+        assert_eq!(task.status, TaskStatus::Ready);
+        assert_eq!(task.context.unwrap().failure_count, 2);
+
+        // 6. Run Governor 3rd time
+        let _ = run(path.clone()).await;
+        task = registry::read_task(&task_path).unwrap();
+        assert_eq!(task.status, TaskStatus::Stuck);
+        assert_eq!(task.context.unwrap().failure_count, 3);
 
         unsafe {
             std::env::set_var("PATH", old_path);
