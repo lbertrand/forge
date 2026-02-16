@@ -9,7 +9,7 @@ use tokio::task::JoinSet;
 pub async fn run(cwd: PathBuf) -> Result<()> {
     println!("Facility Governor Active (Implementation Phase)");
 
-    // Configurable concurrency limit (could be moved to config.json later)
+    // Configurable concurrency limit
     let concurrency_limit = 1;
 
     // TODO: Implement persistent daemon loop with sleep/watcher
@@ -46,7 +46,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
         return Ok(());
     }
 
-    // Sort tasks by ID to ensure we take the earliest one first
+    // Sort tasks by ID to ensure sequential order
     ready_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
 
     // 2. Process tasks in parallel up to concurrency limit
@@ -70,7 +70,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 async fn process_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> Result<()> {
     println!("Governor: Starting Task {}", task.id);
 
-    // Transition to IN_PROGRESS
+    // Transition to IN_PROGRESS in root registry
     task.status = TaskStatus::InProgress;
     registry::write_task(&path, &task)?;
 
@@ -93,6 +93,32 @@ async fn process_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> 
     println!("Governor: Spawning Foreman for {}", task.id);
     let result = spawn_foreman(&cwd, &workspace_path, &task.id).await;
 
+    // --- RE-31: STATUS HAND-BACK ---
+    // After Foreman finishes, we must read the state from the workspace registry
+    // and sync it back to the root registry.
+    let workspace_registry_path = workspace_path
+        .join("forge/registry/blueprints")
+        .join(&task.blueprint)
+        .join("tasks")
+        .join(format!("{}.json", task.id));
+
+    if workspace_registry_path.exists() {
+        let workspace_task = registry::read_task(&workspace_registry_path)?;
+        println!(
+            "Governor: Hand-back status for {} is {}",
+            task.id, workspace_task.status
+        );
+
+        // Update root registry
+        task.status = workspace_task.status;
+        registry::write_task(&path, &task)?;
+    } else {
+        println!(
+            "Governor: Warning - Could not find workspace registry for {}. Status remains IN_PROGRESS.",
+            task.id
+        );
+    }
+
     match result {
         Ok(_) => {
             println!("Governor: Foreman for {} finished successfully.", task.id);
@@ -100,6 +126,7 @@ async fn process_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> 
         }
         Err(e) => {
             println!("Governor: Foreman for {} failed: {}", task.id, e);
+            // If the process failed, the task is stuck
             task.status = TaskStatus::Stuck;
             registry::write_task(&path, &task)?;
             Err(e)
@@ -109,8 +136,15 @@ async fn process_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> 
 
 async fn spawn_foreman(project_root: &Path, workspace_path: &Path, task_id: &str) -> Result<()> {
     let recipe_path = project_root.join(".goose/recipes/foreman.yaml");
+
+    // Explicit hierarchical instructions
     let instruction = format!(
-        "You are the Foreman for task {}. Execute the TDD pulse and verify compliance.",
+        "You are the Foreman for task {}. \
+        Your goal is to coordinate the technical swarm. \
+        1. Spawn a 'smith' to implement the requirements. \
+        2. Spawn 'inspector' and 'auditor' to verify the work. \
+        3. Only move the task to REVIEW if ALL sub-agents pass. \
+        4. If they fail, send it back to the smith for rework.",
         task_id
     );
 
@@ -202,7 +236,7 @@ mod tests {
             status: TaskStatus::Ready,
             ..Default::default()
         };
-        let task_path = b_dir.join("tasks/T1.json");
+        let task_path = b_dir.join("tasks/B0001-T01.json");
         registry::write_task(&task_path, &task).unwrap();
 
         // 3. Mock goose binary
@@ -231,9 +265,9 @@ mod tests {
         // 4. Run Governor
         run(path.clone()).await.unwrap();
 
-        // 5. Verify task status was updated
+        // 5. Verify task status was updated (In this mock, it will be InProgress because handback failed to find workspace registry)
         let updated_task = registry::read_task(&task_path).unwrap();
-        assert!(updated_task.status != TaskStatus::Ready);
+        assert_eq!(updated_task.status, TaskStatus::InProgress);
 
         // 6. Verify worktree was created
         assert!(path.join("forge/workspaces").join(task_id).exists());

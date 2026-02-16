@@ -57,6 +57,92 @@ impl WorkspaceManager {
         })
     }
 
+    pub fn prune_worktree_safe<P: AsRef<Path>>(&self, path: P, main_branch: &str) -> Result<()> {
+        let path = path.as_ref();
+        if !path.exists() {
+            return Err(anyhow!("Worktree path does not exist: {:?}", path));
+        }
+
+        // 1. Check for untracked files in the worktree
+        if !self.is_path_sanitary(path)? {
+            return Err(anyhow!(
+                "Worktree at {:?} has untracked files and cannot be safely pruned.",
+                path
+            ));
+        }
+
+        // 2. Identify the branch at the worktree path
+        let branch = self.get_worktree_branch(path)?;
+
+        // 3. Verify the branch is merged into main_branch
+        if !self.is_branch_merged(&branch, main_branch)? {
+            return Err(anyhow!(
+                "Branch '{}' at {:?} is not merged into '{}' and cannot be safely pruned.",
+                branch,
+                path,
+                main_branch
+            ));
+        }
+
+        // 4. Remove the worktree
+        self.remove_worktree(path)
+    }
+
+    fn is_path_sanitary<P: AsRef<Path>>(&self, path: P) -> Result<bool> {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(path.as_ref())
+            .arg("ls-files")
+            .arg("--others")
+            .arg("--exclude-standard")
+            .output()?;
+
+        if !output.status.success() {
+            // If it's not a git repo/worktree, it might fail, but we should treat it as an error
+            return Err(anyhow!(
+                "Failed to check workspace sanity at {:?}: {}",
+                path.as_ref(),
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+
+        Ok(output.stdout.is_empty())
+    }
+
+    fn get_worktree_branch<P: AsRef<Path>>(&self, path: P) -> Result<String> {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(path.as_ref())
+            .arg("rev-parse")
+            .arg("--abbrev-ref")
+            .arg("HEAD")
+            .output()?;
+
+        if !output.status.success() {
+            return Err(anyhow!(
+                "Failed to get branch for worktree at {:?}: {}",
+                path.as_ref(),
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    }
+
+    fn is_branch_merged(&self, branch: &str, main_branch: &str) -> Result<bool> {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("merge-base")
+            .arg("--is-ancestor")
+            .arg(branch)
+            .arg(main_branch)
+            .output()?;
+
+        // git merge-base --is-ancestor returns 0 if true, 1 if false
+        Ok(output.status.success())
+    }
+
     fn with_git_lock<T, F>(&self, f: F) -> Result<T>
     where
         F: FnOnce() -> Result<T>,
@@ -699,5 +785,198 @@ mod tests {
         }
 
         assert!(root.exists());
+    }
+
+    #[test]
+    fn test_prune_worktree_safe_success() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        let worktree_dir = temp.path().join("wt");
+        std::fs::create_dir_all(&repo_dir).unwrap();
+
+        Command::new("git")
+            .arg("init")
+            .current_dir(&repo_dir)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.email", "you@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.name", "Your Name"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
+
+        let manager = WorkspaceManager::new(&repo_dir);
+        manager.add_worktree("feature", &worktree_dir).unwrap();
+
+        // Commit something in the worktree
+        Command::new("git")
+            .arg("-C")
+            .arg(&worktree_dir)
+            .args(["commit", "--allow-empty", "-m", "feature commit"])
+            .output()
+            .unwrap();
+
+        // Merge feature into master (or main)
+        // Note: git init creates 'master' or 'main' depending on config. Let's find out what it is.
+        let main_branch = String::from_utf8_lossy(
+            &Command::new("git")
+                .arg("-C")
+                .arg(&repo_dir)
+                .args(["rev-parse", "--abbrev-ref", "HEAD"])
+                .output()
+                .unwrap()
+                .stdout,
+        )
+        .trim()
+        .to_string();
+
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["merge", "feature"])
+            .output()
+            .unwrap();
+
+        // Now prune safely
+        manager
+            .prune_worktree_safe(&worktree_dir, &main_branch)
+            .expect("Safe prune failed");
+
+        assert!(!worktree_dir.exists());
+    }
+
+    #[test]
+    fn test_prune_worktree_safe_untracked_files() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        let worktree_dir = temp.path().join("wt");
+        std::fs::create_dir_all(&repo_dir).unwrap();
+
+        Command::new("git")
+            .arg("init")
+            .current_dir(&repo_dir)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.email", "you@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.name", "Your Name"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
+
+        let manager = WorkspaceManager::new(&repo_dir);
+        manager.add_worktree("feature", &worktree_dir).unwrap();
+
+        // Create untracked file
+        std::fs::write(worktree_dir.join("untracked.txt"), "hello").unwrap();
+
+        let main_branch = String::from_utf8_lossy(
+            &Command::new("git")
+                .arg("-C")
+                .arg(&repo_dir)
+                .args(["rev-parse", "--abbrev-ref", "HEAD"])
+                .output()
+                .unwrap()
+                .stdout,
+        )
+        .trim()
+        .to_string();
+
+        // Should fail because of untracked files
+        let result = manager.prune_worktree_safe(&worktree_dir, &main_branch);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("untracked files"));
+
+        assert!(worktree_dir.exists());
+    }
+
+    #[test]
+    fn test_prune_worktree_safe_not_merged() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        let worktree_dir = temp.path().join("wt");
+        std::fs::create_dir_all(&repo_dir).unwrap();
+
+        Command::new("git")
+            .arg("init")
+            .current_dir(&repo_dir)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.email", "you@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.name", "Your Name"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["commit", "--allow-empty", "-m", "initial commit"])
+            .output()
+            .unwrap();
+
+        let manager = WorkspaceManager::new(&repo_dir);
+        manager.add_worktree("feature", &worktree_dir).unwrap();
+
+        // Commit something in the worktree BUT don't merge it
+        Command::new("git")
+            .arg("-C")
+            .arg(&worktree_dir)
+            .args(["commit", "--allow-empty", "-m", "feature commit"])
+            .output()
+            .unwrap();
+
+        let main_branch = String::from_utf8_lossy(
+            &Command::new("git")
+                .arg("-C")
+                .arg(&repo_dir)
+                .args(["rev-parse", "--abbrev-ref", "HEAD"])
+                .output()
+                .unwrap()
+                .stdout,
+        )
+        .trim()
+        .to_string();
+
+        // Should fail because it's not merged
+        let result = manager.prune_worktree_safe(&worktree_dir, &main_branch);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("not merged"));
+
+        assert!(worktree_dir.exists());
     }
 }

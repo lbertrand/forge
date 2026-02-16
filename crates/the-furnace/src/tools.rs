@@ -91,13 +91,25 @@ pub fn list_tools() -> Value {
             },
             {
                 "name": "remove_worktree",
-                "description": "Remove a git worktree",
+                "description": "Forcefully remove a git worktree (Bypasses safety checks)",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "path": { "type": "string" }
                     },
                     "required": ["path"]
+                }
+            },
+            {
+                "name": "prune_worktree",
+                "description": "Safely remove a git worktree after verifying merge and cleanliness (RE-29)",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" },
+                        "mainBranch": { "type": "string", "description": "The branch to verify merge into (e.g., 'main')" }
+                    },
+                    "required": ["path", "mainBranch"]
                 }
             },
             {
@@ -212,8 +224,20 @@ pub fn call_tool(name: &str, arguments: &Value, project_root: &PathBuf) -> Value
             let path = arguments["path"].as_str().unwrap_or_default();
             let manager = WorkspaceManager::new(project_root);
             match manager.remove_worktree(path) {
-                Ok(_) => tool_result(format!("Worktree at path {} removed", path)),
+                Ok(_) => tool_result(format!("Worktree at path {} removed forcefully", path)),
                 Err(e) => tool_error(format!("Error removing worktree: {}", e)),
+            }
+        }
+        "prune_worktree" => {
+            let path = arguments["path"].as_str().unwrap_or_default();
+            let main_branch = arguments["mainBranch"].as_str().unwrap_or_default();
+            let manager = WorkspaceManager::new(project_root);
+            match manager.prune_worktree_safe(path, main_branch) {
+                Ok(_) => tool_result(format!(
+                    "Worktree at path {} pruned safely (verified merge into {})",
+                    path, main_branch
+                )),
+                Err(e) => tool_error(format!("Safety Check Failed: {}", e)),
             }
         }
         "sanitize" => {
@@ -1043,6 +1067,57 @@ mod tests {
 
         // sanitize success
         let result = call_tool("sanitize", &json!({}), &project_root);
+        assert!(!result["isError"].as_bool().unwrap_or(false));
+
+        // prune_worktree success (need to setup branch and merge)
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(&project_root)
+            .args(["checkout", "-b", "feature-p"])
+            .output()
+            .unwrap();
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(&project_root)
+            .args(["commit", "--allow-empty", "-m", "feature commit"])
+            .output()
+            .unwrap();
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(&project_root)
+            .args(["checkout", "main"])
+            .output()
+            .unwrap();
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(&project_root)
+            .args(["merge", "feature-p"])
+            .output()
+            .unwrap();
+
+        let wt_path_p = project_root.join("wt-p");
+        // We need to add the worktree first so it can be pruned
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(&project_root)
+            .args([
+                "worktree",
+                "add",
+                "-b",
+                "feature-p-wt",
+                wt_path_p.to_str().unwrap(),
+            ])
+            .output()
+            .unwrap();
+
+        let result = call_tool(
+            "prune_worktree",
+            &json!({"path": wt_path_p.to_str().unwrap(), "mainBranch": "main"}),
+            &project_root,
+        );
+        if result["isError"].as_bool().unwrap_or(false) {
+            panic!("prune_worktree failed: {}", result["content"][0]["text"]);
+        }
         assert!(!result["isError"].as_bool().unwrap_or(false));
     }
 
