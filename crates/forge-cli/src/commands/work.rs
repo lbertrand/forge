@@ -1,6 +1,7 @@
 use anyhow::{Result, anyhow};
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -16,31 +17,80 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     let manifest_path = cwd.join("forge/registry/manifest.json");
     let manifest = registry::read_manifest(&manifest_path)?;
 
-    let mut ready_tasks = Vec::new();
-    let mut review_tasks = Vec::new();
-
-    // 1. Discover tasks
+    // 1. Load all tasks into memory for dependency checking
+    let mut all_tasks = HashMap::new();
     for spec in &manifest.specifications {
         if let Some(blueprint_id) = &spec.blueprint {
             let blueprint_dir = cwd.join("forge/registry/blueprints").join(blueprint_id);
             let tasks_dir = blueprint_dir.join("tasks");
-
             if !tasks_dir.is_dir() {
                 continue;
             }
-
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
                 if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
                     let task = registry::read_task(&path)?;
-                    if task.status == TaskStatus::Ready {
-                        ready_tasks.push((task, path));
-                    } else if task.status == TaskStatus::Review {
-                        review_tasks.push((task, path));
-                    }
+                    all_tasks.insert(task.id.clone(), (task, path));
                 }
             }
+        }
+    }
+
+    // 2. Autonomous Task Promotion (PENDING -> READY)
+    let mut promoted_count = 0;
+
+    // Work on a clone of the keys to avoid borrow checker issues during updates
+    let task_ids: Vec<String> = all_tasks.keys().cloned().collect();
+
+    for id in task_ids {
+        let (task, path) = all_tasks.get(&id).unwrap();
+
+        if task.status == TaskStatus::Pending {
+            let mut all_deps_satisfied = true;
+            for dep_id in &task.depends_on {
+                if let Some((dep_task, _)) = all_tasks.get(dep_id) {
+                    if dep_task.status != TaskStatus::Completed {
+                        all_deps_satisfied = false;
+                        break;
+                    }
+                } else {
+                    // Dependency missing? Treat as unsatisfied
+                    all_deps_satisfied = false;
+                    break;
+                }
+            }
+
+            if all_deps_satisfied {
+                println!(
+                    "Governor: Promoting Task {} to READY (Dependencies satisfied)",
+                    id
+                );
+                let mut updated_task = task.clone();
+                updated_task.status = TaskStatus::Ready;
+                registry::write_task(path, &updated_task)?;
+
+                // Update in-memory state
+                if let Some(entry) = all_tasks.get_mut(&id) {
+                    entry.0.status = TaskStatus::Ready;
+                }
+                promoted_count += 1;
+            }
+        }
+    }
+
+    if promoted_count > 0 {
+        println!("Governor: Promoted {} tasks to READY.", promoted_count);
+    }
+
+    // 3. Discover tasks for current pulse
+    let mut ready_tasks = Vec::new();
+    let mut review_tasks = Vec::new();
+    for (task, path) in all_tasks.values() {
+        if task.status == TaskStatus::Ready {
+            ready_tasks.push((task.clone(), path.clone()));
+        } else if task.status == TaskStatus::Review {
+            review_tasks.push((task.clone(), path.clone()));
         }
     }
 
@@ -55,13 +105,13 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
     let mut set = JoinSet::new();
 
-    // 2. Process REVIEW tasks (Spawn Chief)
+    // 4. Process REVIEW tasks (Spawn Chief)
     for (task, path) in review_tasks.into_iter().take(concurrency_limit) {
         let cwd_clone = cwd.clone();
         set.spawn(async move { process_review_task(cwd_clone, task, path).await });
     }
 
-    // 3. Process READY tasks (Spawn Foreman)
+    // 5. Process READY tasks (Spawn Foreman)
     let remaining_slots = concurrency_limit.saturating_sub(set.len());
     for (task, path) in ready_tasks.into_iter().take(remaining_slots) {
         let cwd_clone = cwd.clone();
@@ -338,5 +388,50 @@ mod tests {
         unsafe {
             std::env::set_var("PATH", old_path);
         }
+    }
+
+    #[tokio::test]
+    async fn test_governor_promotes_pending_task() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // 1. Setup registry
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+
+        let manifest = r#"{
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": [{"id": "S1", "title": "S1", "file": "S1.md", "blueprint": "B0001"}]
+        }"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        // Task 1: COMPLETED
+        let t1 = Task {
+            id: "T1".to_string(),
+            blueprint: "B0001".to_string(),
+            status: TaskStatus::Completed,
+            ..Default::default()
+        };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        // Task 2: PENDING (depends on T1)
+        let t2 = Task {
+            id: "T2".to_string(),
+            blueprint: "B0001".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        };
+        let t2_path = b_dir.join("tasks/T2.json");
+        registry::write_task(&t2_path, &t2).unwrap();
+
+        // 2. Run Governor
+        let _ = run(path.clone()).await;
+
+        // 3. Verify task 2 was promoted to READY (or further)
+        let updated_t2 = registry::read_task(&t2_path).unwrap();
+        assert!(updated_t2.status != TaskStatus::Pending);
     }
 }

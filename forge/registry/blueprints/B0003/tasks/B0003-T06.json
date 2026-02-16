@@ -2,7 +2,7 @@
   "id": "B0003-T06",
   "blueprint": "B0003",
   "title": "Strategic Audit Archiving",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "B0001-T17"
   ],
