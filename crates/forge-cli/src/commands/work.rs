@@ -10,9 +10,6 @@ use tokio::task::JoinSet;
 pub async fn run(cwd: PathBuf) -> Result<()> {
     println!("Facility Governor Active (Implementation Phase)");
 
-    // Configurable concurrency limit
-    let concurrency_limit = 1;
-
     // TODO: Implement watcher for true daemon mode
     loop {
         let processed = pulse(cwd.clone()).await?;
