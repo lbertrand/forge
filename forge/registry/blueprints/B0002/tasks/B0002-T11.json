@@ -1,0 +1,22 @@
+{
+  "id": "B0002-T11",
+  "blueprint": "B0002",
+  "title": "Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34)",
+  "status": "IN_PROGRESS",
+  "depends_on": [
+    "B0002-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall provide a shared `test_utils` module in `forge-core` to standardize binary path resolution and SERIAL_TEST lock management.",
+    "The `subagent` tool shall accept an optional `timeout_minutes` parameter to allow the Foreman to override the default 5-minute limit.",
+    "The Foreman recipe shall be updated to automatically double the timeout for tasks in the REWORK current_phase."
+  ],
+  "context": {
+    "planned_steps": [
+      "1. Standardize test utilities in forge-core.",
+      "2. Add timeout_minutes parameter to subagent tool.",
+      "3. Update Foreman recipe for adaptive timeouts."
+    ]
+  }
+}

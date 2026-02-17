@@ -1,3 +1,4 @@
+pub mod test_utils;
 pub mod audit;
 pub mod ears;
 pub mod init;

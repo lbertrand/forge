@@ -133,7 +133,8 @@ pub fn list_tools() -> serde_json::Value {
                     },
                     "instruction": { "type": "string" },
                     "taskId": { "type": "string" },
-                    "recipeVersion": { "type": "string" }
+                    "recipeVersion": { "type": "string" },
+                    "timeout_minutes": { "type": "integer", "description": "Maximum execution time in minutes" }
                 },
                 "required": ["recipe", "instruction", "taskId"]
             }
@@ -152,7 +153,7 @@ pub fn list_tools() -> serde_json::Value {
     ]})
 }
 
-pub fn call_tool(
+pub async fn call_tool(
     name: &str,
     arguments: &serde_json::Value,
     project_root: &PathBuf,
@@ -258,6 +259,7 @@ pub fn call_tool(
             let recipe = arguments["recipe"].as_str().unwrap_or_default();
             let task_id = arguments["taskId"].as_str();
             let _recipe_version = arguments["recipeVersion"].as_str();
+            let timeout_minutes = arguments["timeout_minutes"].as_u64();
 
             // Validate recipe
             let allowed_recipes = [
@@ -304,7 +306,7 @@ pub fn call_tool(
                 "the-furnace --stdio".to_string()
             };
 
-            let child = Command::new("goose")
+            let child = tokio::process::Command::new("goose")
                 .arg("run")
                 .arg("--recipe")
                 .arg(recipe)
@@ -319,31 +321,36 @@ pub fn call_tool(
 
             match child {
                 Ok(mut child) => {
-                                        if let Some(mut stdin) = child.stdin.take() {
-                                            let _ = stdin.write_all(instruction.as_bytes());
-                                        }
-                    
-                                        let wait_res = child.wait();
-                                        #[cfg(test)]
-                                        let wait_res = if instruction.contains("FORCE_WAIT_ERROR") {
-                                            Err(std::io::Error::new(std::io::ErrorKind::Other, "Mock error"))
-                                        } else {
-                                            wait_res
-                                        };
-                    
-                                        match wait_res {
-                                            Ok(status) => {
-                                                if status.success() {
-                                                    tool_result(format!("Subagent {} finished successfully", recipe))
-                                                } else {
-                                                    tool_error(format!(
-                                                        "Subagent {} failed with status: {}",
-                                                        recipe, status
-                                                    ))
-                                                }
-                                            }
-                                            Err(e) => tool_error(format!("Failed to wait for subagent: {}", e)),
-                                        }
+                    use tokio::io::AsyncWriteExt;
+                    if let Some(mut stdin) = child.stdin.take() {
+                        let _ = stdin.write_all(instruction.as_bytes()).await;
+                    }
+
+                    let timeout = std::time::Duration::from_secs(timeout_minutes.unwrap_or(5) * 60);
+                    let mut wait_res = tokio::time::timeout(timeout, child.wait()).await;
+
+                    #[cfg(test)]
+                    if instruction.contains("FORCE_WAIT_ERROR") {
+                        wait_res = Ok(Err(std::io::Error::new(std::io::ErrorKind::Other, "Mock error")));
+                    }
+
+                    match wait_res {
+                        Ok(Ok(status)) => {
+                            if status.success() {
+                                tool_result(format!("Subagent {} finished successfully", recipe))
+                            } else {
+                                tool_error(format!(
+                                    "Subagent {} failed with status: {}",
+                                    recipe, status
+                                ))
+                            }
+                        }
+                        Ok(Err(e)) => tool_error(format!("Failed to wait for subagent: {}", e)),
+                        Err(_) => {
+                            let _ = child.kill().await;
+                            tool_error(format!("Subagent {} timed out after {} minutes", recipe, timeout_minutes.unwrap_or(5)))
+                        }
+                    }
                 }
                 Err(e) => tool_error(format!("Failed to spawn subagent: {}", e)),
             }
@@ -432,8 +439,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn test_coverage_check_tool() {
+    #[tokio::test]
+    async fn test_coverage_check_tool() {
         let temp = tempdir().unwrap();
         let lcov_path = temp.path().join("lcov.info");
         std::fs::write(&lcov_path, "LF:100\nLH:80\n").unwrap();
@@ -442,14 +449,14 @@ mod tests {
             "coverage_check",
             &json!({"path": lcov_path.to_str().unwrap()}),
             &temp.path().to_path_buf(),
-        );
+        ).await;
         assert!(!result["isError"].as_bool().unwrap());
         let content = result["content"][0]["text"].as_str().unwrap();
         assert!(content.contains("\"percentage\": 80.0"));
     }
 
-    #[test]
-    fn test_registry_tools() {
+    #[tokio::test]
+    async fn test_registry_tools() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         let manifest_path = path.join("manifest.json");
@@ -464,7 +471,7 @@ mod tests {
             "write_manifest",
             &json!({"path": manifest_path.to_str().unwrap(), "manifest": manifest_json}),
             &path,
-        );
+        ).await;
         if res["isError"].as_bool().unwrap() {
             panic!("write_manifest error: {}", res["content"][0]["text"]);
         }
@@ -475,7 +482,7 @@ mod tests {
             "read_manifest",
             &json!({"path": manifest_path.to_str().unwrap()}),
             &path,
-        );
+        ).await;
         assert!(!res["isError"].as_bool().unwrap());
 
         // blueprint and task tools
@@ -491,7 +498,7 @@ mod tests {
             "write_blueprint",
             &json!({"path": b_path.to_str().unwrap(), "blueprint": b_json}),
             &path,
-        );
+        ).await;
         if res["isError"].as_bool().unwrap() {
             panic!("write_blueprint error: {}", res["content"][0]["text"]);
         }
@@ -500,7 +507,7 @@ mod tests {
             "read_blueprint",
             &json!({"path": b_path.to_str().unwrap()}),
             &path,
-        );
+        ).await;
         if res["isError"].as_bool().unwrap() {
             panic!("read_blueprint error: {}", res["content"][0]["text"]);
         }
@@ -519,7 +526,7 @@ mod tests {
             "write_task",
             &json!({"path": t_path.to_str().unwrap(), "task": t_json}),
             &path,
-        );
+        ).await;
         if res["isError"].as_bool().unwrap() {
             panic!("write_task error: {}", res["content"][0]["text"]);
         }
@@ -528,14 +535,14 @@ mod tests {
             "read_task",
             &json!({"path": t_path.to_str().unwrap()}),
             &path,
-        );
+        ).await;
         if res["isError"].as_bool().unwrap() {
             panic!("read_task error: {}", res["content"][0]["text"]);
         }
     }
 
-    #[test]
-    fn test_workspace_tools() {
+    #[tokio::test]
+    async fn test_workspace_tools() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -571,7 +578,7 @@ mod tests {
             "add_worktree",
             &json!({"branch": "b1", "path": wt_path.to_str().unwrap()}),
             &path,
-        );
+        ).await;
         assert!(!res["isError"].as_bool().unwrap());
 
         // Make an unmerged commit on b1
@@ -590,7 +597,7 @@ mod tests {
             .unwrap();
 
         // sanitize
-        let res = call_tool("sanitize", &json!({}), &path);
+        let res = call_tool("sanitize", &json!({}), &path).await;
         assert!(!res["isError"].as_bool().unwrap());
 
         // prune_worktree (should fail if not merged)
@@ -598,7 +605,7 @@ mod tests {
             "prune_worktree",
             &json!({"path": wt_path.to_str().unwrap(), "mainBranch": "main"}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
 
         // Merge b1 into main to test success
@@ -614,7 +621,7 @@ mod tests {
             "prune_worktree",
             &json!({"path": wt_path.to_str().unwrap(), "mainBranch": "main"}),
             &path,
-        );
+        ).await;
         assert!(!res["isError"].as_bool().unwrap());
 
         // add another worktree to test remove_worktree success
@@ -623,17 +630,17 @@ mod tests {
             "add_worktree",
             &json!({"branch": "b2", "path": wt2_path.to_str().unwrap()}),
             &path,
-        );
+        ).await;
         let res = call_tool(
             "remove_worktree",
             &json!({"path": wt2_path.to_str().unwrap()}),
             &path,
-        );
+        ).await;
         assert!(!res["isError"].as_bool().unwrap());
     }
 
-    #[test]
-    fn test_subagent_tool() {
+    #[tokio::test]
+    async fn test_subagent_tool() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -672,7 +679,7 @@ mod tests {
                 "taskId": "T1"
             }),
             &path,
-        );
+        ).await;
 
         unsafe {
             std::env::set_var("PATH", old_path);
@@ -680,20 +687,20 @@ mod tests {
         assert!(!res["isError"].as_bool().unwrap());
     }
 
-    #[test]
-    fn test_unknown_tool() {
+    #[tokio::test]
+    async fn test_unknown_tool() {
         let temp = tempdir().unwrap();
-        let res = call_tool("unknown", &json!({}), &temp.path().to_path_buf());
+        let res = call_tool("unknown", &json!({}), &temp.path().to_path_buf()).await;
         assert!(res["isError"].as_bool().unwrap());
     }
 
-    #[test]
-    fn test_tool_error_paths() {
+    #[tokio::test]
+    async fn test_tool_error_paths() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
         // read_manifest error
-        let res = call_tool("read_manifest", &json!({"path": "nonexistent.json"}), &path);
+        let res = call_tool("read_manifest", &json!({"path": "nonexistent.json"}), &path).await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -707,7 +714,7 @@ mod tests {
             "write_manifest",
             &json!({"path": "m.json", "manifest": {"invalid": true}}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -722,7 +729,7 @@ mod tests {
             "write_manifest",
             &json!({"path": "/invalid/path/m.json", "manifest": manifest_json}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -736,7 +743,7 @@ mod tests {
             "read_blueprint",
             &json!({"path": "nonexistent.json"}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -750,7 +757,7 @@ mod tests {
             "write_blueprint",
             &json!({"path": "b.json", "blueprint": {"invalid": true}}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -765,7 +772,7 @@ mod tests {
             "write_blueprint",
             &json!({"path": "/invalid/path/b.json", "blueprint": b_json}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -775,7 +782,7 @@ mod tests {
         );
 
         // read_task error
-        let res = call_tool("read_task", &json!({"path": "nonexistent.json"}), &path);
+        let res = call_tool("read_task", &json!({"path": "nonexistent.json"}), &path).await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -789,7 +796,7 @@ mod tests {
             "write_task",
             &json!({"path": "t.json", "task": {"invalid": true}}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -804,7 +811,7 @@ mod tests {
             "write_task",
             &json!({"path": "/invalid/path/t.json", "task": t_json}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -818,7 +825,7 @@ mod tests {
             "add_worktree",
             &json!({"branch": "b1", "path": "/invalid/path/here"}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
 
         // remove_worktree error (invalid path)
@@ -826,7 +833,7 @@ mod tests {
             "remove_worktree",
             &json!({"path": "/invalid/path/here"}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
 
         // coverage_check error (nonexistent file)
@@ -834,7 +841,7 @@ mod tests {
             "coverage_check",
             &json!({"path": "nonexistent.info"}),
             &path,
-        );
+        ).await;
         assert!(res["isError"].as_bool().unwrap());
 
         // coverage_check empty
@@ -844,7 +851,7 @@ mod tests {
             "coverage_check",
             &json!({"path": lcov_path.to_str().unwrap()}),
             &path,
-        );
+        ).await;
         assert!(!res["isError"].as_bool().unwrap());
 
         // subagent error (failed spawn)
@@ -852,13 +859,13 @@ mod tests {
             "subagent",
             &json!({"recipe": "invalid", "instruction": "do", "taskId": "T1"}),
             &path,
-        );
+        ).await;
         println!("Subagent result: {:?}", res);
         assert!(res["isError"].as_bool().unwrap());
     }
 
-    #[test]
-    fn test_subagent_spawn_failure() {
+    #[tokio::test]
+    async fn test_subagent_spawn_failure() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -876,7 +883,7 @@ mod tests {
                 "taskId": "T1"
             }),
             &path,
-        );
+        ).await;
 
         unsafe {
             std::env::set_var("PATH", old_path);
@@ -890,8 +897,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn test_subagent_wait_failure() {
+    #[tokio::test]
+    async fn test_subagent_wait_failure() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -926,7 +933,7 @@ mod tests {
                 "taskId": "T1"
             }),
             &path,
-        );
+        ).await;
 
         unsafe {
             std::env::set_var("PATH", old_path);

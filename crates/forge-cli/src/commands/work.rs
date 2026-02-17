@@ -177,8 +177,7 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
 
     // Spawn Foreman Subagent
     println!("Governor: Spawning Foreman for {}", task.id);
-    let result = spawn_agent(&cwd, &workspace_path, &task.id, "foreman", None).await;
-
+                let result = spawn_agent(&cwd, &workspace_path, &task.id, "foreman", None, None).await;
     // STATUS HAND-BACK
     sync_status_from_workspace(&task, &path, &workspace_path)?;
 
@@ -259,6 +258,7 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
                             &task.id,
                             "planner",
                             Some(&instruction),
+                            None,
                         )
                         .await;
                     }
@@ -386,8 +386,7 @@ async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathB
 
     // Spawn Chief Subagent
     println!("Governor: Spawning Chief for {}", task.id);
-    let result = spawn_agent(&cwd, &workspace_path, &task.id, "chief", None).await;
-
+                let result = spawn_agent(&cwd, &workspace_path, &task.id, "chief", None, None).await;
     // STATUS HAND-BACK (Chief might move task to COMPLETED or back to READY/IN_PROGRESS for rework)
     sync_status_from_workspace(&task, &path, &workspace_path)?;
 
@@ -438,123 +437,268 @@ fn sync_status_from_workspace(
 }
 
 async fn spawn_agent(
+
     project_root: &Path,
+
     workspace_path: &Path,
+
     task_id: &str,
+
     recipe: &str,
+
     extra_instruction: Option<&str>,
+
+    timeout_minutes: Option<u64>,
+
 ) -> Result<()> {
+
     let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
 
+
+
     let base_instruction = match recipe {
+
         "foreman" => format!(
+
             "You are the Foreman for task {}. \
+
             Coordinate the technical swarm: \
+
             1. Spawn a 'smith' to implement. \
+
             2. Spawn 'inspector' and 'auditor' to verify. \
+
             3. Only move to REVIEW if ALL pass.",
+
             task_id
+
         ),
+
         "chief" => format!(
+
             "You are the Chief for task {}. \
+
             Perform the final Quality Gate: \
+
             1. Review the implementation, tests, and audit logs. \
+
             2. Prepare a Review Package for the Director. \
+
             3. If perfect, approve. If not, mandate REWORK.",
+
             task_id
+
         ),
+
         "planner" => format!(
+
             "You are the Planner for task {}. \
+
             Analyze technical blockers and recommend revisions to the blueprint.",
+
             task_id
+
         ),
+
         _ => format!("Execute instructions for {} on task {}", recipe, task_id),
+
     };
+
+
 
     let instruction = if let Some(extra) = extra_instruction {
+
         format!("{}\n\n{}", base_instruction, extra)
+
     } else {
+
         base_instruction
+
     };
+
+
 
     let contract_header = format!(
+
         "Task: {}\nWorkspace: {}\n\n",
+
         task_id,
+
         workspace_path.display()
+
     );
+
     let full_instruction = format!("{}{}", contract_header, instruction);
 
+
+
     // Resolve the furnace executable path (relative to the current forge-cli exe)
+
     let current_exe_res = std::env::current_exe();
+
     #[cfg(test)]
+
     let current_exe_res = if std::env::var("FORCE_CURRENT_EXE_FAIL").is_ok() {
+
         Err(std::io::Error::new(std::io::ErrorKind::Other, "Mock error"))
+
     } else {
+
         current_exe_res
+
     };
+
+
 
     let extension_arg = if let Ok(mut furnace_exe) = current_exe_res {
+
         furnace_exe.set_file_name("the-furnace");
+
         let canonical_res = std::fs::canonicalize(furnace_exe);
+
         #[cfg(test)]
+
         let canonical_res = if std::env::var("FORCE_EXTENSION_FALLBACK").is_ok() {
+
             Err(std::io::Error::new(std::io::ErrorKind::Other, "Mock error"))
+
         } else {
+
             canonical_res
+
         };
 
+
+
         if let Ok(furnace_exe_abs) = canonical_res {
+
             format!("{} --stdio", furnace_exe_abs.to_string_lossy())
+
         } else {
+
             "true".to_string() // Fallback for tests
+
         }
+
     } else {
+
         "true".to_string() // Fallback for tests
+
     };
 
+
+
     // Capture output to a log file in the workspace
+
     let log_path = workspace_path.join(format!(
+
         "agent_{}_{}.log",
+
         recipe,
+
         std::time::SystemTime::now()
+
             .duration_since(std::time::UNIX_EPOCH)
+
             .unwrap()
+
             .as_secs()
+
     ));
+
     let log_file = std::fs::File::create(&log_path)?;
 
-    let mut child = Command::new("goose")
+
+
+    let mut child = tokio::process::Command::new("goose")
+
         .arg("run")
+
         .arg("--recipe")
+
         .arg(recipe_path)
+
         .arg("--with-extension")
+
         .arg(extension_arg)
+
         .arg("--max-turns")
+
         .arg("30")
+
         .arg("--max-tool-repetitions")
+
         .arg("5")
+
         .arg("--no-session")
+
         .current_dir(workspace_path)
+
         .stdin(std::process::Stdio::piped())
+
         .stdout(log_file.try_clone()?)
+
         .stderr(log_file)
+
         .spawn()?;
 
+
+
     if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(full_instruction.as_bytes())?;
+
+        use tokio::io::AsyncWriteExt;
+
+        stdin.write_all(full_instruction.as_bytes()).await?;
+
     }
 
-    let status = child.wait()?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(anyhow!(
-            "{} subagent exited with status: {}",
-            recipe,
-            status
-        ))
+
+
+    let timeout = std::time::Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
+
+    let wait_res = tokio::time::timeout(timeout, child.wait()).await;
+
+
+
+    match wait_res {
+
+        Ok(Ok(status)) => {
+
+            if status.success() {
+
+                Ok(())
+
+            } else {
+
+                Err(anyhow!("{} subagent exited with status: {}", recipe, status))
+
+            }
+
+        }
+
+        Ok(Err(e)) => Err(anyhow!("Failed to wait for subagent: {}", e)),
+
+        Err(_) => {
+
+            let _ = child.kill().await;
+
+            Err(anyhow!(
+
+                "{} subagent timed out after {} minutes",
+
+                recipe,
+
+                timeout_minutes.unwrap_or(10)
+
+            ))
+
+        }
+
     }
+
 }
+
+
 
 #[cfg(test)]
 mod tests {
@@ -1343,7 +1487,7 @@ mod tests {
         run(path.clone()).await.unwrap();
 
         // 5. Test spawn_agent default recipe (line 397)
-        let res = spawn_agent(&path, &path, "T1", "unknown", None).await;
+        let res = spawn_agent(&path, &path, "T1", "unknown", None, None).await;
         // Mock goose failed with 1, so we expect Err
         assert!(res.is_err());
 
@@ -1495,7 +1639,7 @@ mod tests {
         unsafe {
             std::env::set_var("FORCE_CURRENT_EXE_FAIL", "1");
         }
-        let res = spawn_agent(&path, &path, "T1", "foreman", None).await;
+        let res = spawn_agent(&path, &path, "T1", "foreman", None, None).await;
         unsafe {
             std::env::remove_var("FORCE_CURRENT_EXE_FAIL");
         }
@@ -1506,7 +1650,7 @@ mod tests {
         unsafe {
             std::env::set_var("FORCE_EXTENSION_FALLBACK", "1");
         }
-        let res = spawn_agent(&path, &path, "T1", "foreman", None).await;
+        let res = spawn_agent(&path, &path, "T1", "foreman", None, None).await;
         unsafe {
             std::env::remove_var("FORCE_EXTENSION_FALLBACK");
         }

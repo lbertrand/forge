@@ -140,7 +140,7 @@ async fn process_jsonrpc(
         let arguments = &request.params["arguments"];
 
         let start_time = std::time::Instant::now();
-        let result = tools::call_tool(name, arguments, project_root);
+        let result = tools::call_tool(name, arguments, project_root).await;
         let duration = start_time.elapsed().as_millis() as u64;
 
         let _ = audit_log.record(name, arguments, &result, duration);
