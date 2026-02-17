@@ -1,0 +1,13 @@
+{
+  "id": "B0003-T07b",
+  "blueprint": "B0003",
+  "title": "Implement autonomous Governor activation trigger",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T07a"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall provide a `facility_trigger_work()` tool to allow the Planner to activate the Facility Governor autonomously."
+  ]
+}

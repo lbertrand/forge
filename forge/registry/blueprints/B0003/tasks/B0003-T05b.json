@@ -1,0 +1,13 @@
+{
+  "id": "B0003-T05b",
+  "blueprint": "B0003",
+  "title": "Implement automated Markdown specification updates",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T05a"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall provide a tool to update specific Markdown sections (like Task lists) directly from the Registry JSON content."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "B0003-T06b",
+  "blueprint": "B0003",
+  "title": "Implement automated archive retention pruning",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T06a"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall prune archives older than the retention period defined in the facility configuration."
+  ]
+}

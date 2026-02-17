@@ -34,6 +34,8 @@ This specification defines the behaviors, responsibilities, and technical contra
 
 ### 2.5 Resource Isolation
 - **Ubiquitous:** All tasks running in parallel shall use ephemeral/randomized network ports and isolated database instances to prevent collision.
+- **Ubiquitous:** (RE-33) The system shall provide **Standardized Workspace Test Utilities** to ensure consistent binary resolution and environment setup across all modules.
+- **Ubiquitous:** (RE-34) The system shall support **Adaptive Subagent Timeouts**, allowing the Foreman to increase the execution limit for complex REWORK or TDD pulses.
 
 ## 3. TECHNICAL CONSTRAINTS
 - **Recipe Format:** YAML files stored in `.goose/recipes/`.

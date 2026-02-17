@@ -12,7 +12,8 @@ This specification defines the protocols for integrating validated code into the
 - **Ubiquitous:** (RE-27) The system shall perform integrations using a **Merge Commit** that includes the Task ID and a brief summary of requirements satisfied.
 - **Ubiquitous:** The system shall prune the associated Git Worktrees after a successful merge.
 - **Ubiquitous:** (RE-29) The system shall only prune a workspace after verifying that the merge was successfully verified in `main` and no untracked files remain.
-- **Ubiquitous:** When a merge conflict occurs, the system shall halt and spawn a Manual Conflict Resolution session (Chief).
+- **Ubiquitous:** (RE-32) When a merge conflict occurs in Registry JSON files, the system shall attempt an autonomous **Semantic Merge** (reconciling findings, context, and memory) or delegate resolution to a specialized Auditor/Smith sub-agent.
+- **Ubiquitous:** When a merge conflict occurs in source code, the system shall halt and spawn a Manual Conflict Resolution session (Chief).
 
 ### 2.2 Crisis Management (STUCK)
 - **Ubiquitous:** When a task fails the TDD pulse three times, the system shall transition the task to `STUCK` status.
