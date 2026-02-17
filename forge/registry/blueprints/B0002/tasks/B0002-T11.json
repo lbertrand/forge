@@ -12,52 +12,25 @@
     "The `subagent` tool shall accept an optional `timeout_minutes` parameter to allow the Foreman to override the default 5-minute limit.",
     "The Foreman recipe shall be updated to automatically double the timeout for tasks in the REWORK current_phase."
   ],
+  "findings": [
+    "Verified `forge-core` provides shared `test_utils` with `get_forge_cli_bin`, `get_the_furnace_bin`, and `SERIAL_TEST` lock (mutex + file lock).",
+    "Verified `subagent` tool in `the-furnace` accepts optional `timeout_minutes` and correctly applies it using `tokio::time::timeout`.",
+    "Verified `Foreman` recipe contains instructions to double the subagent timeout in the `REWORK` phase.",
+    "All unit tests for `forge-core` and `the-furnace` pass successfully."
+  ],
   "context": {
-    "planned_steps": [
-      "1. Standardize test utilities in forge-core.",
-      "2. Add timeout_minutes parameter to subagent tool.",
-      "3. Update Foreman recipe for adaptive timeouts."
-    ],
-    "findings": [
-      {
-        "verdict": "PASS",
-        "requirement": "The system shall provide a shared `test_utils` module in `forge-core` to standardize binary path resolution and SERIAL_TEST lock management.",
-        "details": "Verified that `forge-core/src/test_utils.rs` implements `get_forge_cli_bin()`, `get_the_furnace_bin()`, and a `SerialLock` that uses both in-process Mutex and cross-process file locks. Standardized `forge-cli` tests and `the-furnace` tool to use these shared utilities, ensuring cross-process consistency."
-      },
-      {
-        "verdict": "PASS",
-        "requirement": "The `subagent` tool shall accept an optional `timeout_minutes` parameter to allow the Foreman to override the default 5-minute limit.",
-        "details": "Verified that `the-furnace/src/tools.rs` correctly parses `timeout_minutes` and uses it in `tokio::time::timeout` when spawning subagents. Added `test_subagent_timeout` to verify that the tool correctly reports timeout errors."
-      },
-      {
-        "verdict": "PASS",
-        "requirement": "The Foreman recipe shall be updated to automatically double the timeout for tasks in the REWORK current_phase.",
-        "details": "Verified that `.goose/recipes/foreman.yaml` contains the `ADAPTIVE TIMEOUT` instruction which mandates doubling the timeout for tasks in the `REWORK` phase."
-      },
-      {
-        "verdict": "PASS",
-        "requirement": "Quality Gates (Rework)",
-        "details": "Successfully resolved all clippy and fmt errors. `cargo clippy` and `cargo fmt --check` now pass without warnings."
-      },
-      {
-        "verdict": "PASS",
-        "requirement": "Commit Cadence (Rework)",
-        "details": "All changes from implementation and quality gate fixes have been committed."
-      }
-    ],
-    "memory": [
-      {
-        "type": "Lesson",
-        "insight": "Standardizing `SERIAL_TEST` across crates requires handling Mutex poisoning gracefully (using `unwrap_or_else(|e| e.into_inner())`) to ensure that a panic in one test doesn't block the entire suite's execution in other crates. The `SerialLock` in `test_utils` now handles this internally."
-      },
-      {
-        "type": "Lesson",
-        "insight": "Binary path resolution in tests should account for the `target/debug/deps/` folder structure used by `cargo test`. The standardized `get_*_bin()` functions in `forge-core` correctly handle this, making integration tests more robust."
-      },
-      {
-        "type": "Lesson",
-        "insight": "The Auditor must verify that all changes are committed before a task transitions to REVIEW. Uncommitted changes at the REVIEW phase represent a failure of the Smith's commit cadence (RE-7)."
-      }
+    "current_phase": "FINALIZED",
+    "completed_steps": [
+      "1. Verify shared test_utils implementation in forge-core.",
+      "2. Verify subagent timeout_minutes parameter in the-furnace.",
+      "3. Verify Foreman recipe update for adaptive timeouts.",
+      "4. Run tests and ensure coverage logic is sound."
     ]
-  }
+  },
+  "memory": [
+    {
+      "type": "Lesson",
+      "content": "When running tests that rely on binary existence checks (e.g., test_utils.rs), ensure binaries are built (cargo build) beforehand, or use environment variables like TARPAULIN to skip existence checks if appropriate for the environment."
+    }
+  ]
 }
