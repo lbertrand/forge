@@ -92,10 +92,8 @@ async fn main() -> Result<()> {
 mod tests {
     use super::*;
     use clap::CommandFactory;
-    use std::sync::Mutex;
+    use forge_core::test_utils::SERIAL_TEST;
     use tempfile::tempdir;
-
-    static SERIAL_TEST: Mutex<()> = Mutex::new(());
 
     fn mock_check_success(_: &Path) -> Vec<forge_core::init::DependencyCheck> {
         vec![

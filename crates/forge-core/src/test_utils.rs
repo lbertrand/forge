@@ -1,8 +1,8 @@
-use std::path::PathBuf;
+use fs2::FileExt;
 use std::env;
 use std::fs::File;
+use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
-use fs2::FileExt;
 
 /// Resolves the forge-cli executable path relative to the current executable.
 pub fn get_forge_cli_bin() -> Option<PathBuf> {
@@ -20,12 +20,12 @@ pub fn get_forge_cli_bin() -> Option<PathBuf> {
     } else {
         return None;
     }
-    exe.push(if cfg!(windows) { "forge-cli.exe" } else { "forge-cli" });
-    if exe.exists() {
-        Some(exe)
+    exe.push(if cfg!(windows) {
+        "forge-cli.exe"
     } else {
-        None
-    }
+        "forge-cli"
+    });
+    if exe.exists() { Some(exe) } else { None }
 }
 
 /// Resolves the the-furnace executable path relative to the current executable.
@@ -42,12 +42,12 @@ pub fn get_the_furnace_bin() -> Option<PathBuf> {
     } else {
         return None;
     }
-    exe.push(if cfg!(windows) { "the-furnace.exe" } else { "the-furnace" });
-    if exe.exists() {
-        Some(exe)
+    exe.push(if cfg!(windows) {
+        "the-furnace.exe"
     } else {
-        None
-    }
+        "the-furnace"
+    });
+    if exe.exists() { Some(exe) } else { None }
 }
 
 /// A global lock for tests that must run serially.
@@ -62,8 +62,8 @@ static TEST_MUTEX: Mutex<()> = Mutex::new(());
 
 impl SerialLock {
     pub fn lock(&self) -> anyhow::Result<SerialLockGuard<'static>> {
-        // First acquire the in-process mutex
-        let guard = TEST_MUTEX.lock().map_err(|e| anyhow::anyhow!("Mutex poisoned: {}", e))?;
+        // First acquire the in-process mutex, handling poisoning gracefully
+        let guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
 
         // Then acquire the cross-process file lock
         let lock_path = env::temp_dir().join("forge-serial-test.lock");

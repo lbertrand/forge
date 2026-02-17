@@ -2,9 +2,7 @@ use anyhow::Result;
 use forge_core::registry;
 use forge_core::workspace::WorkspaceManager;
 use serde::Serialize;
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 pub fn list_tools() -> serde_json::Value {
     serde_json::json!({
@@ -288,17 +286,7 @@ pub async fn call_tool(
             }
 
             // Automate extension injection
-            let furnace_exe_abs = if let Ok(mut exe) = std::env::current_exe() {
-                exe.set_file_name("the-furnace");
-                if exe.exists() {
-                    std::fs::canonicalize(exe).ok()
-                } else {
-                    // Fallback: search in PATH
-                    Some(PathBuf::from("the-furnace"))
-                }
-            } else {
-                Some(PathBuf::from("the-furnace"))
-            };
+            let furnace_exe_abs = forge_core::test_utils::get_the_furnace_bin();
 
             let extension_arg = if let Some(path) = furnace_exe_abs {
                 format!("{} --stdio", path.to_string_lossy())
@@ -327,12 +315,14 @@ pub async fn call_tool(
                     }
 
                     let timeout = std::time::Duration::from_secs(timeout_minutes.unwrap_or(5) * 60);
-                    let mut wait_res = tokio::time::timeout(timeout, child.wait()).await;
+                    let wait_res = tokio::time::timeout(timeout, child.wait()).await;
 
                     #[cfg(test)]
-                    if instruction.contains("FORCE_WAIT_ERROR") {
-                        wait_res = Ok(Err(std::io::Error::new(std::io::ErrorKind::Other, "Mock error")));
-                    }
+                    let wait_res = if instruction.contains("FORCE_WAIT_ERROR") {
+                        Ok(Err(std::io::Error::other("Mock error")))
+                    } else {
+                        wait_res
+                    };
 
                     match wait_res {
                         Ok(Ok(status)) => {
@@ -348,7 +338,11 @@ pub async fn call_tool(
                         Ok(Err(e)) => tool_error(format!("Failed to wait for subagent: {}", e)),
                         Err(_) => {
                             let _ = child.kill().await;
-                            tool_error(format!("Subagent {} timed out after {} minutes", recipe, timeout_minutes.unwrap_or(5)))
+                            tool_error(format!(
+                                "Subagent {} timed out after {} minutes",
+                                recipe,
+                                timeout_minutes.unwrap_or(5)
+                            ))
                         }
                     }
                 }
@@ -425,6 +419,7 @@ mod tests {
     use super::*;
     use serde_json::json;
     use std::fs;
+    use std::process::Command;
     use tempfile::tempdir;
 
     #[test]
@@ -449,7 +444,8 @@ mod tests {
             "coverage_check",
             &json!({"path": lcov_path.to_str().unwrap()}),
             &temp.path().to_path_buf(),
-        ).await;
+        )
+        .await;
         assert!(!result["isError"].as_bool().unwrap());
         let content = result["content"][0]["text"].as_str().unwrap();
         assert!(content.contains("\"percentage\": 80.0"));
@@ -471,7 +467,8 @@ mod tests {
             "write_manifest",
             &json!({"path": manifest_path.to_str().unwrap(), "manifest": manifest_json}),
             &path,
-        ).await;
+        )
+        .await;
         if res["isError"].as_bool().unwrap() {
             panic!("write_manifest error: {}", res["content"][0]["text"]);
         }
@@ -482,7 +479,8 @@ mod tests {
             "read_manifest",
             &json!({"path": manifest_path.to_str().unwrap()}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(!res["isError"].as_bool().unwrap());
 
         // blueprint and task tools
@@ -498,7 +496,8 @@ mod tests {
             "write_blueprint",
             &json!({"path": b_path.to_str().unwrap(), "blueprint": b_json}),
             &path,
-        ).await;
+        )
+        .await;
         if res["isError"].as_bool().unwrap() {
             panic!("write_blueprint error: {}", res["content"][0]["text"]);
         }
@@ -507,7 +506,8 @@ mod tests {
             "read_blueprint",
             &json!({"path": b_path.to_str().unwrap()}),
             &path,
-        ).await;
+        )
+        .await;
         if res["isError"].as_bool().unwrap() {
             panic!("read_blueprint error: {}", res["content"][0]["text"]);
         }
@@ -526,7 +526,8 @@ mod tests {
             "write_task",
             &json!({"path": t_path.to_str().unwrap(), "task": t_json}),
             &path,
-        ).await;
+        )
+        .await;
         if res["isError"].as_bool().unwrap() {
             panic!("write_task error: {}", res["content"][0]["text"]);
         }
@@ -535,7 +536,8 @@ mod tests {
             "read_task",
             &json!({"path": t_path.to_str().unwrap()}),
             &path,
-        ).await;
+        )
+        .await;
         if res["isError"].as_bool().unwrap() {
             panic!("read_task error: {}", res["content"][0]["text"]);
         }
@@ -578,7 +580,8 @@ mod tests {
             "add_worktree",
             &json!({"branch": "b1", "path": wt_path.to_str().unwrap()}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(!res["isError"].as_bool().unwrap());
 
         // Make an unmerged commit on b1
@@ -605,7 +608,8 @@ mod tests {
             "prune_worktree",
             &json!({"path": wt_path.to_str().unwrap(), "mainBranch": "main"}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
 
         // Merge b1 into main to test success
@@ -621,7 +625,8 @@ mod tests {
             "prune_worktree",
             &json!({"path": wt_path.to_str().unwrap(), "mainBranch": "main"}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(!res["isError"].as_bool().unwrap());
 
         // add another worktree to test remove_worktree success
@@ -630,12 +635,14 @@ mod tests {
             "add_worktree",
             &json!({"branch": "b2", "path": wt2_path.to_str().unwrap()}),
             &path,
-        ).await;
+        )
+        .await;
         let res = call_tool(
             "remove_worktree",
             &json!({"path": wt2_path.to_str().unwrap()}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(!res["isError"].as_bool().unwrap());
     }
 
@@ -679,7 +686,8 @@ mod tests {
                 "taskId": "T1"
             }),
             &path,
-        ).await;
+        )
+        .await;
 
         unsafe {
             std::env::set_var("PATH", old_path);
@@ -714,7 +722,8 @@ mod tests {
             "write_manifest",
             &json!({"path": "m.json", "manifest": {"invalid": true}}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -729,7 +738,8 @@ mod tests {
             "write_manifest",
             &json!({"path": "/invalid/path/m.json", "manifest": manifest_json}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -743,7 +753,8 @@ mod tests {
             "read_blueprint",
             &json!({"path": "nonexistent.json"}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -757,7 +768,8 @@ mod tests {
             "write_blueprint",
             &json!({"path": "b.json", "blueprint": {"invalid": true}}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -772,7 +784,8 @@ mod tests {
             "write_blueprint",
             &json!({"path": "/invalid/path/b.json", "blueprint": b_json}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -796,7 +809,8 @@ mod tests {
             "write_task",
             &json!({"path": "t.json", "task": {"invalid": true}}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -811,7 +825,8 @@ mod tests {
             "write_task",
             &json!({"path": "/invalid/path/t.json", "task": t_json}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
         assert!(
             res["content"][0]["text"]
@@ -825,7 +840,8 @@ mod tests {
             "add_worktree",
             &json!({"branch": "b1", "path": "/invalid/path/here"}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
 
         // remove_worktree error (invalid path)
@@ -833,7 +849,8 @@ mod tests {
             "remove_worktree",
             &json!({"path": "/invalid/path/here"}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
 
         // coverage_check error (nonexistent file)
@@ -841,7 +858,8 @@ mod tests {
             "coverage_check",
             &json!({"path": "nonexistent.info"}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
 
         // coverage_check empty
@@ -851,7 +869,8 @@ mod tests {
             "coverage_check",
             &json!({"path": lcov_path.to_str().unwrap()}),
             &path,
-        ).await;
+        )
+        .await;
         assert!(!res["isError"].as_bool().unwrap());
 
         // subagent error (failed spawn)
@@ -859,7 +878,8 @@ mod tests {
             "subagent",
             &json!({"recipe": "invalid", "instruction": "do", "taskId": "T1"}),
             &path,
-        ).await;
+        )
+        .await;
         println!("Subagent result: {:?}", res);
         assert!(res["isError"].as_bool().unwrap());
     }
@@ -883,7 +903,8 @@ mod tests {
                 "taskId": "T1"
             }),
             &path,
-        ).await;
+        )
+        .await;
 
         unsafe {
             std::env::set_var("PATH", old_path);
@@ -933,7 +954,8 @@ mod tests {
                 "taskId": "T1"
             }),
             &path,
-        ).await;
+        )
+        .await;
 
         unsafe {
             std::env::set_var("PATH", old_path);
@@ -944,6 +966,59 @@ mod tests {
                 .as_str()
                 .unwrap()
                 .contains("Failed to wait for subagent")
+        );
+    }
+
+    #[tokio::test]
+    async fn test_subagent_timeout() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Mock goose that hangs
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nsleep 10").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@timeout /t 10").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        // Call tool with a 0-minute timeout (should time out immediately)
+        let res = call_tool(
+            "subagent",
+            &json!({
+                "recipe": "smith",
+                "instruction": "do work",
+                "taskId": "T1",
+                "timeout_minutes": 0
+            }),
+            &path,
+        )
+        .await;
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("timed out after 0 minutes")
         );
     }
 }

@@ -273,8 +273,8 @@ impl WorkspaceManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::process::Command;
     use crate::test_utils::SERIAL_TEST;
+    use std::process::Command;
     use tempfile::tempdir;
 
     #[test]

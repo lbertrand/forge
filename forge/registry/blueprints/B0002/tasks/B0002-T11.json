@@ -2,7 +2,7 @@
   "id": "B0002-T11",
   "blueprint": "B0002",
   "title": "Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34)",
-  "status": "IN_PROGRESS",
+  "status": "REWORK",
   "depends_on": [
     "B0002-T01"
   ],
@@ -17,6 +17,62 @@
       "1. Standardize test utilities in forge-core.",
       "2. Add timeout_minutes parameter to subagent tool.",
       "3. Update Foreman recipe for adaptive timeouts."
+    ],
+    "findings": [
+      {
+        "verdict": "PASS",
+        "requirement": "The system shall provide a shared `test_utils` module in `forge-core` to standardize binary path resolution and SERIAL_TEST lock management.",
+        "details": "Verified that `forge-core/src/test_utils.rs` implements `get_forge_cli_bin()`, `get_the_furnace_bin()`, and a `SerialLock` that uses both in-process Mutex and cross-process file locks. Standardized `forge-cli` tests and `the-furnace` tool to use these shared utilities, ensuring cross-process consistency."
+      },
+      {
+        "verdict": "PASS",
+        "requirement": "The `subagent` tool shall accept an optional `timeout_minutes` parameter to allow the Foreman to override the default 5-minute limit.",
+        "details": "Verified that `the-furnace/src/tools.rs` correctly parses `timeout_minutes` and uses it in `tokio::time::timeout` when spawning subagents. Added `test_subagent_timeout` to verify that the tool correctly reports timeout errors."
+      },
+      {
+        "verdict": "PASS",
+        "requirement": "The Foreman recipe shall be updated to automatically double the timeout for tasks in the REWORK current_phase.",
+        "details": "Verified that `.goose/recipes/foreman.yaml` contains the `ADAPTIVE TIMEOUT` instruction which mandates doubling the timeout for tasks in the `REWORK` phase."
+      },
+      {
+        "verdict": "PASS",
+        "requirement": "Inspector Functional Verification",
+        "details": "Successfully ran all tests in `forge-core` and `the-furnace`. Verified shared utility usage in `forge-cli` and `the-furnace`. Confirmed that adaptive timeout instructions are present in the Foreman recipe and correctly implemented in the subagent tool."
+      },
+      {
+        "verdict": "FAIL",
+        "requirement": "RE-1, RE-2, RE-7 (TDD Pulse & Commit Cadence)",
+        "details": "Protocol Violation: Implementation was pushed in a single massive commit (de50f44) rather than following the Red-Green-Refactor pulse with atomic commits at each phase. This prevents verification of TDD integrity."
+      },
+      {
+        "verdict": "FAIL",
+        "requirement": "RE-7 (Uncommitted Changes in REVIEW)",
+        "details": "Protocol Violation: Multiple files (work.rs, main.rs, test_utils.rs, tools.rs) remain modified in the workspace but are not committed, despite the task being transitioned to REVIEW status."
+      },
+      {
+        "verdict": "FAIL",
+        "requirement": "RE-24 (Static Analysis)",
+        "details": "Quality Gate Failure: `cargo clippy` reported multiple errors and warnings across `forge-cli` and `the-furnace`, including unused imports and mutable variables."
+      },
+      {
+        "verdict": "FAIL",
+        "requirement": "RE-25 (Style Compliance)",
+        "details": "Quality Gate Failure: `cargo fmt --check` failed across multiple modules, indicating inconsistent formatting in the implementation."
+      }
+    ],
+    "memory": [
+      {
+        "type": "Lesson",
+        "insight": "Standardizing `SERIAL_TEST` across crates requires handling Mutex poisoning gracefully (using `unwrap_or_else(|e| e.into_inner())`) to ensure that a panic in one test doesn't block the entire suite's execution in other crates. The `SerialLock` in `test_utils` now handles this internally."
+      },
+      {
+        "type": "Lesson",
+        "insight": "Binary path resolution in tests should account for the `target/debug/deps/` folder structure used by `cargo test`. The standardized `get_*_bin()` functions in `forge-core` correctly handle this, making integration tests more robust."
+      },
+      {
+        "type": "Lesson",
+        "insight": "The Auditor must verify that all changes are committed before a task transitions to REVIEW. Uncommitted changes at the REVIEW phase represent a failure of the Smith's commit cadence (RE-7)."
+      }
     ]
   }
 }
