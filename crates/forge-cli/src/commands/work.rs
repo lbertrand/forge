@@ -452,34 +452,25 @@ async fn spawn_agent(
 
     let base_instruction = match recipe {
         "foreman" => format!(
-            "You are the Foreman for task {}. \
-
-            Coordinate the technical swarm: \
-
-            1. Spawn a 'smith' to implement. \
-
-            2. Spawn 'inspector' and 'auditor' to verify. \
-
+            "You are the Foreman for task {}.\n\
+            Coordinate the technical swarm:\n\
+            1. Spawn a 'smith' to implement.\n\
+            2. Spawn 'inspector' and 'auditor' to verify.\n\
             3. Only move to REVIEW if ALL pass.",
             task_id
         ),
 
         "chief" => format!(
-            "You are the Chief for task {}. \
-
-            Perform the final Quality Gate: \
-
-            1. Review the implementation, tests, and audit logs. \
-
-            2. Prepare a Review Package for the Director. \
-
+            "You are the Chief for task {}.\n\
+            Perform the final Quality Gate:\n\
+            1. Review the implementation, tests, and audit logs.\n\
+            2. Prepare a Review Package for the Director.\n\
             3. If perfect, approve. If not, mandate REWORK.",
             task_id
         ),
 
         "planner" => format!(
-            "You are the Planner for task {}. \
-
+            "You are the Planner for task {}.\n\
             Analyze technical blockers and recommend revisions to the blueprint.",
             task_id
         ),
