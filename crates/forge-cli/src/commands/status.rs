@@ -1,17 +1,17 @@
 use anyhow::Result;
-use forge_core::registry;
+use forge_core::registry::{self, TaskStatus};
 use std::path::PathBuf;
 
 pub fn run(cwd: PathBuf) -> Result<()> {
     let manifest_path = cwd.join("forge/registry/manifest.json");
     let manifest = registry::read_manifest(&manifest_path)?;
 
-    println!("Forge Status Report");
+    println!("\x1b[1mForge Status Report\x1b[0m");
     println!("===================");
-    println!("Project: {}", manifest.project);
-    println!("Phase:   {}", manifest.compute_status(&cwd)?);
+    println!("Project: \x1b[36m{}\x1b[0m", manifest.project);
+    println!("Phase:   \x1b[35m{}\x1b[0m", manifest.compute_status(&cwd)?);
     println!();
-    println!("Facility Configuration:");
+    println!("\x1b[1mFacility Configuration:\x1b[0m");
     if manifest.config.gates.is_empty() {
         println!("- No quality gates configured.");
     } else {
@@ -20,14 +20,14 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         }
     }
     println!();
-    println!("Registry State:");
+    println!("\x1b[1mRegistry State:\x1b[0m");
     for spec in manifest.specifications {
         let spec_status = spec.compute_status(&cwd)?;
         println!(
-            "- [S{:0>4}] {}: {}",
+            "- [S{:0>4}] \x1b[1m{}\x1b[0m: {}",
             spec.id.replace("S", ""),
             spec.title,
-            spec_status
+            format_status(&spec_status.to_string())
         );
         if let Some(blueprint_id) = &spec.blueprint {
             let blueprint_path = cwd.join(format!(
@@ -36,25 +36,58 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             ));
             if let Ok(blueprint) = registry::read_blueprint(&blueprint_path) {
                 let blueprint_status = blueprint.compute_status(&blueprint_path)?;
-                println!("  └─ Blueprint: {} ({})", blueprint.title, blueprint_status);
+                
+                let mut completed_count = 0;
+                let mut active_tasks = Vec::new();
+
                 for task_id in blueprint.tasks {
                     let task_path = cwd.join(format!(
                         "forge/registry/blueprints/{}/tasks/{}.json",
                         blueprint_id, task_id
                     ));
                     if let Ok(task) = registry::read_task(&task_path) {
-                        println!("     ├─ [Task] {}: {}", task.id, task.status);
-                    } else {
-                        println!("     ├─ [Task] {}: MISSING", task_id);
+                        if task.status == TaskStatus::Completed {
+                            completed_count += 1;
+                        } else {
+                            active_tasks.push(task);
+                        }
                     }
                 }
+
+                print!("  └─ Blueprint: {} ({})", blueprint.title, format_status(&blueprint_status.to_string()));
+                if completed_count > 0 && active_tasks.is_empty() {
+                    println!(" -> \x1b[32m{} tasks completed\x1b[0m", completed_count);
+                } else if completed_count > 0 {
+                    println!(" (\x1b[32m{} completed\x1b[0m)", completed_count);
+                } else {
+                    println!();
+                }
+
+                for task in active_tasks {
+                    println!(
+                        "     ├─ [Task] {}: {}",
+                        task.id,
+                        format_status(&task.status.to_string())
+                    );
+                }
             } else {
-                println!("  └─ Blueprint: {} (MISSING)", blueprint_id);
+                println!("  └─ Blueprint: {} (\x1b[31mMISSING\x1b[0m)", blueprint_id);
             }
         }
     }
 
     Ok(())
+}
+
+fn format_status(status: &str) -> String {
+    match status {
+        "COMPLETED" | "VERIFIED" => format!("\x1b[32m{}\x1b[0m", status),
+        "IN_PROGRESS" | "IMPLEMENTATION" => format!("\x1b[33m{}\x1b[0m", status),
+        "REVIEW" => format!("\x1b[35m{}\x1b[0m", status),
+        "READY" | "APPROVED" => format!("\x1b[36m{}\x1b[0m", status),
+        "STUCK" | "DEAD-LETTER" | "MISSING" => format!("\x1b[31;1m{}\x1b[0m", status),
+        _ => status.to_string(),
+    }
 }
 
 #[cfg(test)]
