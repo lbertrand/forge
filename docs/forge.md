@@ -126,7 +126,49 @@ Forge leverages Goose's native sub-agent capabilities to create a hierarchical s
 
 ---
 
-## 8. THE FORGE FLOW DIAGRAM
+## 8. THE OPERATIONAL LIFECYCLE (THE CIRCULAR FLOW)
+
+The Forge operates as a circular factory where architectural intent is decomposed, implemented, verified, and integrated through a series of specialized hand-offs.
+
+### 8.1 The Hierarchical Loops
+
+1.  **The Outer Loop (Strategic Alignment):**
+    *   **Trigger:** `forge vision` / `forge plan`
+    *   **Agents:** Analyst + Planner
+    *   **Goal:** Continuous alignment of technical Blueprints with the Product Vision.
+
+2.  **The Middle Loop (Operational Orchestration):**
+    *   **Trigger:** `forge work`
+    *   **Agents:** Governor + Foreman + Chief
+    *   **Goal:** Management of the task lifecycle from PENDING to APPROVED.
+
+3.  **The Inner Loop (Technical Execution - The TDD Pulse):**
+    *   **Trigger:** Foreman Delegation
+    *   **Agents:** Smith + Inspector + Auditor
+    *   **Goal:** Atomic implementation of EARS requirements with 100% test coverage.
+
+### 8.2 The Director's Command Suite
+
+| Command | Phase | Primary Agent | Outcome |
+| :--- | :--- | :--- | :--- |
+| `forge vision` | **Vision** | Analyst | Creates/Updates **Specifications (Sxxxx)**. |
+| `forge plan` | **Planning** | Planner | Decomposes Specs into **Blueprints (Bxxxx)** and **Tasks (Txxx)**. |
+| `forge work` | **Execution** | Governor | Autonomously drives the **Smith**, **Inspector**, and **Auditor**. |
+| `forge status` | **Monitoring** | N/A | Provides a condensed view of the Registry and active pulses. |
+| `forge review` | **Quality Gate** | Chief | Spawns the Chief to present a **Review Package** for a completed task. |
+| `forge merge` | **Integration** | Merge Engine | Integrates code into `main`, prunes workspaces, and syncs Registry. |
+
+### 8.3 Autonomous Hand-offs (Level 4 Autonomy)
+
+To minimize Director intervention, the facility implements automated escalation paths:
+
+1.  **Governor -> Planner (Crisis Recovery):** When a task becomes `STUCK` (3 failures), the Governor autonomously spawns the **Planner** to analyze the Crisis Dashboard and revise the Blueprint.
+2.  **Planner -> Analyst (Vision Realignment):** When a Blueprint revision requires a fundamental change to the Product Vision (`S0000`), the Planner spawns the **Analyst** for a Strategic Alignment pulse.
+3.  **Governor (Idle) -> Heartbeat:** When in `--continuous` mode and the queue is empty, the Governor enters a polling state to await new work without exiting.
+
+---
+
+## 9. THE FORGE FLOW DIAGRAM
 The following diagram illustrates the lifecycle of a feature within the Forge facility.
 
 ```mermaid
