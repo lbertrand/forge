@@ -106,7 +106,13 @@ impl WorkspaceManager {
             ));
         }
 
-        Ok(output.stdout.is_empty())
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let untracked_files: Vec<&str> = stdout
+            .lines()
+            .filter(|line| !line.ends_with(".log"))
+            .collect();
+
+        Ok(untracked_files.is_empty())
     }
 
     fn get_worktree_branch<P: AsRef<Path>>(&self, path: P) -> Result<String> {

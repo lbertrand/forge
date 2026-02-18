@@ -64,3 +64,4 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 | B0002-T08 | Implement Analyst Strategic Sync logic | COMPLETED |
 | B0002-T09 | Implement forge vision command | COMPLETED |
 | B0002-T10 | Implement forge plan command | COMPLETED |
+| B0002-T11 | Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34) | COMPLETED |

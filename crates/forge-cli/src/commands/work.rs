@@ -133,8 +133,57 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
             }
         }
 
-        // Brief pause to prevent tight loops if status doesn't change as expected
-        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        // Brief pause to allow any file system synchronization
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+
+        // Re-scan to see what's next for the prompt
+        let next_manifest = registry::read_manifest(&cwd.join("forge/registry/manifest.json"))?;
+        let mut next_ready = Vec::new();
+        let mut next_review = Vec::new();
+        
+        for spec in &next_manifest.specifications {
+            if let Some(blueprint_id) = &spec.blueprint {
+                let tasks_dir = cwd.join("forge/registry/blueprints").join(blueprint_id).join("tasks");
+                if tasks_dir.is_dir() {
+                    for entry in std::fs::read_dir(tasks_dir)? {
+                        let entry = entry?;
+                        let path = entry.path();
+                        if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
+                            let task = registry::read_task(&path)?;
+                            if task.status == TaskStatus::Review {
+                                next_review.push(task.id);
+                            } else if task.status == TaskStatus::Ready || task.status == TaskStatus::InProgress {
+                                next_ready.push(task.id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        next_review.sort();
+        next_ready.sort();
+
+        if next_review.is_empty() && next_ready.is_empty() {
+            println!("Governor: Pulse complete. No more tasks found. Facility IDLE.");
+            break;
+        }
+
+        println!("\nGovernor: Pulse complete.");
+        if !next_review.is_empty() {
+            println!("Next Quality Gate: {}", next_review[0]);
+        } else if !next_ready.is_empty() {
+            println!("Next Implementation: {}", next_ready[0]);
+        }
+
+        print!("Continue to next task? (Y/n): ");
+        let _ = std::io::stdout().flush();
+        let mut input = String::new();
+        std::io::stdin().read_line(&mut input)?;
+        let choice = input.trim().to_lowercase();
+        if choice == "n" || choice == "no" {
+            println!("Governor: Standing down. Facility IDLE.");
+            break;
+        }
     }
 
     Ok(())

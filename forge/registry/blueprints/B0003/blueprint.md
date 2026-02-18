@@ -1,6 +1,6 @@
 # B0003: INTEGRATION & RECOVERY
 
-Status: APPROVED
+Status: IMPLEMENTATION
 
 ## 1. ARCHITECTURAL ROLE
 This blueprint defines the finalization and error-handling layers of Forge. It provides the logic for merging validated work into the main branch and the escalation paths for when the automated factory encounters a blocker.
@@ -37,10 +37,14 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 
 | ID | Title | Status |
 |----|-------|--------|
-| B0003-T01 | Implement forge merge command | PENDING |
-| B0003-T02 | Implement Worktree pruning safety | REVIEW |
-| B0003-T03 | Implement Crisis Dashboard (STUCK) | PENDING |
-| B0003-T04 | Implement DEAD-LETTER escalation path | PENDING |
-| B0003-T05 | Implement Specification sync logic (Registry-First) | PENDING |
-| B0003-T06 | Strategic Audit Archiving | PENDING |
-| B0003-T07 | Implement Autonomous Phase Transition Tools | PENDING |
+| B0003-T01 | Implement forge merge command | COMPLETED |
+| B0003-T02 | Implement Worktree pruning safety | COMPLETED |
+| B0003-T03 | Implement Crisis Dashboard (STUCK) | COMPLETED |
+| B0003-T04 | Implement DEAD-LETTER escalation path | IN_PROGRESS |
+| B0003-T05a | Enforce Registry-First state protocol | READY |
+| B0003-T05b | Implement automated Markdown specification updates | PENDING |
+| B0003-T06a | Implement Blueprint-linked Audit Archiving | READY |
+| B0003-T06b | Implement automated archive retention pruning | PENDING |
+| B0003-T07a | Implement Project Phase transition tool | READY |
+| B0003-T07b | Implement autonomous Governor activation trigger | PENDING |
+| B0003-T08 | Implement Autonomous Conflict Resolution (RE-32) | READY |
