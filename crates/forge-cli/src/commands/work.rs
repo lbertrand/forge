@@ -2,7 +2,6 @@ use anyhow::{Result, anyhow};
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
 use std::collections::HashMap;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::SystemTime;
@@ -181,8 +180,7 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
 
     // Spawn Foreman Subagent
     println!("Governor: Spawning Foreman for {}", task.id);
-    let result = spawn_agent(&cwd, &workspace_path, &task.id, "foreman", None).await;
-
+    let result = spawn_agent(&cwd, &workspace_path, &task.id, "foreman", None, None).await;
     // STATUS HAND-BACK
     sync_status_from_workspace(&task, &path, &workspace_path)?;
 
@@ -263,6 +261,7 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
                             &task.id,
                             "planner",
                             Some(&instruction),
+                            None,
                         )
                         .await;
                     }
@@ -362,7 +361,7 @@ fn generate_crisis_dashboard(
             let start = lines.len().saturating_sub(50);
             for line in &lines[start..] {
                 content.push_str(line);
-                content.push_str("\n");
+                content.push('\n');
             }
             content.push_str("```\n\n");
         }
@@ -390,8 +389,7 @@ async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathB
 
     // Spawn Chief Subagent
     println!("Governor: Spawning Chief for {}", task.id);
-    let result = spawn_agent(&cwd, &workspace_path, &task.id, "chief", None).await;
-
+    let result = spawn_agent(&cwd, &workspace_path, &task.id, "chief", None, None).await;
     // STATUS HAND-BACK (Chief might move task to COMPLETED or back to READY/IN_PROGRESS for rework)
     sync_status_from_workspace(&task, &path, &workspace_path)?;
 
@@ -443,35 +441,44 @@ fn sync_status_from_workspace(
 
 async fn spawn_agent(
     project_root: &Path,
+
     workspace_path: &Path,
+
     task_id: &str,
+
     recipe: &str,
+
     extra_instruction: Option<&str>,
+
+    timeout_minutes: Option<u64>,
 ) -> Result<()> {
     let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
 
     let base_instruction = match recipe {
         "foreman" => format!(
-            "You are the Foreman for task {}. \
-            Coordinate the technical swarm: \
-            1. Spawn a 'smith' to implement. \
-            2. Spawn 'inspector' and 'auditor' to verify. \
+            "You are the Foreman for task {}.\n\
+            Coordinate the technical swarm:\n\
+            1. Spawn a 'smith' to implement.\n\
+            2. Spawn 'inspector' and 'auditor' to verify.\n\
             3. Only move to REVIEW if ALL pass.",
             task_id
         ),
+
         "chief" => format!(
-            "You are the Chief for task {}. \
-            Perform the final Quality Gate: \
-            1. Review the implementation, tests, and audit logs. \
-            2. Prepare a Review Package for the Director. \
+            "You are the Chief for task {}.\n\
+            Perform the final Quality Gate:\n\
+            1. Review the implementation, tests, and audit logs.\n\
+            2. Prepare a Review Package for the Director.\n\
             3. If perfect, approve. If not, mandate REWORK.",
             task_id
         ),
+
         "planner" => format!(
-            "You are the Planner for task {}. \
+            "You are the Planner for task {}.\n\
             Analyze technical blockers and recommend revisions to the blueprint.",
             task_id
         ),
+
         _ => format!("Execute instructions for {} on task {}", recipe, task_id),
     };
 
@@ -486,23 +493,28 @@ async fn spawn_agent(
         task_id,
         workspace_path.display()
     );
+
     let full_instruction = format!("{}{}", contract_header, instruction);
 
     // Resolve the furnace executable path (relative to the current forge-cli exe)
+
     let current_exe_res = std::env::current_exe();
+
     #[cfg(test)]
     let current_exe_res = if std::env::var("FORCE_CURRENT_EXE_FAIL").is_ok() {
-        Err(std::io::Error::new(std::io::ErrorKind::Other, "Mock error"))
+        Err(std::io::Error::other("Mock error"))
     } else {
         current_exe_res
     };
 
     let extension_arg = if let Ok(mut furnace_exe) = current_exe_res {
         furnace_exe.set_file_name("the-furnace");
+
         let canonical_res = std::fs::canonicalize(furnace_exe);
+
         #[cfg(test)]
         let canonical_res = if std::env::var("FORCE_EXTENSION_FALLBACK").is_ok() {
-            Err(std::io::Error::new(std::io::ErrorKind::Other, "Mock error"))
+            Err(std::io::Error::other("Mock error"))
         } else {
             canonical_res
         };
@@ -517,6 +529,7 @@ async fn spawn_agent(
     };
 
     // Capture output to a log file in the workspace
+
     let log_path = workspace_path.join(format!(
         "agent_{}_{}.log",
         recipe,
@@ -525,9 +538,10 @@ async fn spawn_agent(
             .unwrap()
             .as_secs()
     ));
+
     let log_file = std::fs::File::create(&log_path)?;
 
-    let mut child = Command::new("goose")
+    let mut child = tokio::process::Command::new("goose")
         .arg("run")
         .arg("--recipe")
         .arg(recipe_path)
@@ -545,18 +559,39 @@ async fn spawn_agent(
         .spawn()?;
 
     if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(full_instruction.as_bytes())?;
+        use tokio::io::AsyncWriteExt;
+
+        stdin.write_all(full_instruction.as_bytes()).await?;
     }
 
-    let status = child.wait()?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(anyhow!(
-            "{} subagent exited with status: {}",
-            recipe,
-            status
-        ))
+    let timeout = std::time::Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
+
+    let wait_res = tokio::time::timeout(timeout, child.wait()).await;
+
+    match wait_res {
+        Ok(Ok(status)) => {
+            if status.success() {
+                Ok(())
+            } else {
+                Err(anyhow!(
+                    "{} subagent exited with status: {}",
+                    recipe,
+                    status
+                ))
+            }
+        }
+
+        Ok(Err(e)) => Err(anyhow!("Failed to wait for subagent: {}", e)),
+
+        Err(_) => {
+            let _ = child.kill().await;
+
+            Err(anyhow!(
+                "{} subagent timed out after {} minutes",
+                recipe,
+                timeout_minutes.unwrap_or(10)
+            ))
+        }
     }
 }
 
@@ -564,15 +599,13 @@ async fn spawn_agent(
 mod tests {
     use super::*;
     use forge_core::registry::{Task, TaskStatus};
+    use forge_core::test_utils::SERIAL_TEST;
     use std::fs;
-    use std::sync::Mutex;
     use tempfile::tempdir;
-
-    static SERIAL_TEST: Mutex<()> = Mutex::new(());
 
     #[tokio::test]
     async fn test_governor_processes_ready_task() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -663,7 +696,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_stuck_after_three_failures() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -792,7 +825,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_worker_panic_coverage() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let mut set = JoinSet::new();
         set.spawn(async move {
             panic!("Force panic for coverage");
@@ -811,9 +844,8 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_worker_panics() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
+        let _temp = tempdir().unwrap();
 
         // Setup registry with one task that will cause a panic in process_ready_task
         // We can't easily make process_ready_task panic without changing code,
@@ -838,7 +870,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_resets_failure_count_on_success() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let tempdir = tempdir().unwrap();
         let path = tempdir.path().to_path_buf();
 
@@ -856,8 +888,10 @@ mod tests {
 
         let task_id = "B0001-T01";
         let mut context = registry::PulseContext::default();
-        let mut last_error = registry::ErrorContext::default();
-        last_error.retry_count = 2;
+        let last_error = registry::ErrorContext {
+            retry_count: 2,
+            ..Default::default()
+        };
         context.last_error = Some(last_error);
 
         let task = Task {
@@ -926,7 +960,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_crisis_dashboard_failure_path() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -938,8 +972,10 @@ mod tests {
 
         // Task with 2 failures already
         let mut context = registry::PulseContext::default();
-        let mut last_error = registry::ErrorContext::default();
-        last_error.retry_count = 2;
+        let last_error = registry::ErrorContext {
+            retry_count: 2,
+            ..Default::default()
+        };
         context.last_error = Some(last_error);
 
         let task = Task {
@@ -999,7 +1035,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_chief_failure_counting() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1056,7 +1092,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_foreman_success_remains_in_progress() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1121,7 +1157,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_chief_success_resets_failure_count() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1133,8 +1169,10 @@ mod tests {
 
         let task_id = "T1";
         let mut context = registry::PulseContext::default();
-        let mut last_error = registry::ErrorContext::default();
-        last_error.retry_count = 2;
+        let last_error = registry::ErrorContext {
+            retry_count: 2,
+            ..Default::default()
+        };
         context.last_error = Some(last_error);
 
         let task = Task {
@@ -1245,8 +1283,10 @@ mod tests {
             ..Default::default()
         };
         let mut context = registry::PulseContext::default();
-        let mut last_error = registry::ErrorContext::default();
-        last_error.retry_count = 3;
+        let last_error = registry::ErrorContext {
+            retry_count: 3,
+            ..Default::default()
+        };
         context.last_error = Some(last_error);
         task.context = Some(context);
 
@@ -1267,7 +1307,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_additional_coverage() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1347,7 +1387,7 @@ mod tests {
         run(path.clone()).await.unwrap();
 
         // 5. Test spawn_agent default recipe (line 397)
-        let res = spawn_agent(&path, &path, "T1", "unknown", None).await;
+        let res = spawn_agent(&path, &path, "T1", "unknown", None, None).await;
         // Mock goose failed with 1, so we expect Err
         assert!(res.is_err());
 
@@ -1357,8 +1397,10 @@ mod tests {
         fs::create_dir_all(&non_git_path).unwrap();
         let mut task = t2.clone();
         let mut context = registry::PulseContext::default();
-        let mut last_error = registry::ErrorContext::default();
-        last_error.retry_count = 3;
+        let last_error = registry::ErrorContext {
+            retry_count: 3,
+            ..Default::default()
+        };
         context.last_error = Some(last_error);
         task.context = Some(context);
         generate_crisis_dashboard(&path, &non_git_path, &task).unwrap();
@@ -1370,7 +1412,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_no_tasks() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1390,7 +1432,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_dependency_missing_or_not_completed() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1452,7 +1494,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_sync_status_from_workspace_logic() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1491,7 +1533,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_spawn_agent_fallbacks() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1499,7 +1541,7 @@ mod tests {
         unsafe {
             std::env::set_var("FORCE_CURRENT_EXE_FAIL", "1");
         }
-        let res = spawn_agent(&path, &path, "T1", "foreman", None).await;
+        let res = spawn_agent(&path, &path, "T1", "foreman", None, None).await;
         unsafe {
             std::env::remove_var("FORCE_CURRENT_EXE_FAIL");
         }
@@ -1510,7 +1552,7 @@ mod tests {
         unsafe {
             std::env::set_var("FORCE_EXTENSION_FALLBACK", "1");
         }
-        let res = spawn_agent(&path, &path, "T1", "foreman", None).await;
+        let res = spawn_agent(&path, &path, "T1", "foreman", None, None).await;
         unsafe {
             std::env::remove_var("FORCE_EXTENSION_FALLBACK");
         }
@@ -1519,7 +1561,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_worker_panic_in_run() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1544,7 +1586,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_governor_promotes_pending_task() {
-        let _guard = SERIAL_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().expect("Failed to acquire serial lock");
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 

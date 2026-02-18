@@ -5,6 +5,7 @@ pub mod launcher;
 pub mod registry;
 pub mod sandbox;
 pub mod sync;
+pub mod test_utils;
 pub mod traceability;
 pub mod transaction;
 pub mod validator;

@@ -273,15 +273,13 @@ impl WorkspaceManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_utils::SERIAL_TEST;
     use std::process::Command;
-    use std::sync::Mutex;
     use tempfile::tempdir;
-
-    static TEST_MUTEX: Mutex<()> = Mutex::new(());
 
     #[test]
     fn test_add_worktree() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         let worktree_dir = tempdir().unwrap();
         // git worktree add requires the directory to NOT exist or be empty and it will create it.
@@ -323,7 +321,7 @@ mod tests {
 
     #[test]
     fn test_remove_worktree() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         let worktree_path = repo_dir.path().parent().unwrap().join("wt2");
 
@@ -365,7 +363,7 @@ mod tests {
 
     #[test]
     fn test_add_worktree_fail() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         // Not a git repo
         let manager = WorkspaceManager::new(repo_dir.path());
@@ -375,7 +373,7 @@ mod tests {
 
     #[test]
     fn test_remove_worktree_fail() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         // Not a git repo
         let manager = WorkspaceManager::new(repo_dir.path());
@@ -385,7 +383,7 @@ mod tests {
 
     #[test]
     fn test_workspace_sanitization() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         // Initialize a dummy git repo
         Command::new("git")
@@ -433,7 +431,7 @@ mod tests {
 
     #[test]
     fn test_verify_review_readiness() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let repo_dir = tempdir().unwrap();
         // Initialize a dummy git repo
         Command::new("git")
@@ -481,7 +479,7 @@ mod tests {
 
     #[test]
     fn test_is_sanitary_fail() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let sub = temp.path().join("no_git");
         std::fs::create_dir(&sub).unwrap();
@@ -491,7 +489,7 @@ mod tests {
 
     #[test]
     fn test_sanitize_fail() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let sub = temp.path().join("no_git");
         std::fs::create_dir(&sub).unwrap();
@@ -501,7 +499,7 @@ mod tests {
 
     #[test]
     fn test_find_forge_root_fallback() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let forge_dir = temp.path().join("forge");
         let registry_dir = forge_dir.join("registry");
@@ -525,7 +523,7 @@ mod tests {
 
     #[test]
     fn test_find_forge_root_final_fallback() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let sub_dir = temp.path().join("no_forge_here");
         std::fs::create_dir_all(&sub_dir).unwrap();
@@ -545,7 +543,7 @@ mod tests {
 
     #[test]
     fn test_find_forge_root_git_success() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path();
 
@@ -570,7 +568,7 @@ mod tests {
 
     #[test]
     fn test_add_worktree_concurrency() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         use std::sync::{Arc, Barrier};
         use std::thread;
 
@@ -631,7 +629,7 @@ mod tests {
 
     #[test]
     fn test_add_worktree_from_worktree() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path().join("repo");
         let worktree1_dir = temp.path().join("wt1");
@@ -685,7 +683,7 @@ mod tests {
 
     #[test]
     fn test_find_forge_root_worktree() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path().join("repo");
         let worktree_dir = temp.path().join("worktree");
@@ -746,7 +744,7 @@ mod tests {
 
     #[test]
     fn test_find_forge_root_git_no_parent() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path();
 
@@ -789,7 +787,7 @@ mod tests {
 
     #[test]
     fn test_prune_worktree_safe_success() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path().join("repo");
         let worktree_dir = temp.path().join("wt");
@@ -861,7 +859,7 @@ mod tests {
 
     #[test]
     fn test_prune_worktree_safe_untracked_files() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path().join("repo");
         let worktree_dir = temp.path().join("wt");
@@ -919,7 +917,7 @@ mod tests {
 
     #[test]
     fn test_prune_worktree_safe_not_merged() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path().join("repo");
         let worktree_dir = temp.path().join("wt");
