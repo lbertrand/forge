@@ -14,124 +14,128 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     // Configurable concurrency limit
     let concurrency_limit = 1;
 
-    // TODO: Implement persistent daemon loop with sleep/watcher
-    let manifest_path = cwd.join("forge/registry/manifest.json");
-    let manifest = registry::read_manifest(&manifest_path)?;
+    loop {
+        let manifest_path = cwd.join("forge/registry/manifest.json");
+        let manifest = registry::read_manifest(&manifest_path)?;
 
-    // 1. Load all tasks into memory for dependency checking
-    let mut all_tasks = HashMap::new();
-    for spec in &manifest.specifications {
-        if let Some(blueprint_id) = &spec.blueprint {
-            let blueprint_dir = cwd.join("forge/registry/blueprints").join(blueprint_id);
-            let tasks_dir = blueprint_dir.join("tasks");
-            if !tasks_dir.is_dir() {
-                continue;
-            }
-            for entry in std::fs::read_dir(tasks_dir)? {
-                let entry = entry?;
-                let path = entry.path();
-                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
-                    let task = registry::read_task(&path)?;
-                    all_tasks.insert(task.id.clone(), (task, path));
+        // 1. Load all tasks into memory for dependency checking
+        let mut all_tasks = HashMap::new();
+        for spec in &manifest.specifications {
+            if let Some(blueprint_id) = &spec.blueprint {
+                let blueprint_dir = cwd.join("forge/registry/blueprints").join(blueprint_id);
+                let tasks_dir = blueprint_dir.join("tasks");
+                if !tasks_dir.is_dir() {
+                    continue;
+                }
+                for entry in std::fs::read_dir(tasks_dir)? {
+                    let entry = entry?;
+                    let path = entry.path();
+                    if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
+                        let task = registry::read_task(&path)?;
+                        all_tasks.insert(task.id.clone(), (task, path));
+                    }
                 }
             }
         }
-    }
 
-    // 2. Autonomous Task Promotion (PENDING -> READY)
-    let mut promoted_count = 0;
+        // 2. Autonomous Task Promotion (PENDING -> READY)
+        let mut promoted_count = 0;
 
-    // Work on a clone of the keys to avoid borrow checker issues during updates
-    let task_ids: Vec<String> = all_tasks.keys().cloned().collect();
+        // Work on a clone of the keys to avoid borrow checker issues during updates
+        let task_ids: Vec<String> = all_tasks.keys().cloned().collect();
 
-    for id in task_ids {
-        let (task, path) = all_tasks.get(&id).unwrap();
+        for id in task_ids {
+            let (task, path) = all_tasks.get(&id).unwrap();
 
-        if task.status == TaskStatus::Pending {
-            let mut all_deps_satisfied = true;
-            for dep_id in &task.depends_on {
-                if let Some((dep_task, _)) = all_tasks.get(dep_id) {
-                    if dep_task.status != TaskStatus::Completed {
+            if task.status == TaskStatus::Pending {
+                let mut all_deps_satisfied = true;
+                for dep_id in &task.depends_on {
+                    if let Some((dep_task, _)) = all_tasks.get(dep_id) {
+                        if dep_task.status != TaskStatus::Completed {
+                            all_deps_satisfied = false;
+                            break;
+                        }
+                    } else {
+                        // Dependency missing? Treat as unsatisfied
                         all_deps_satisfied = false;
                         break;
                     }
-                } else {
-                    // Dependency missing? Treat as unsatisfied
-                    all_deps_satisfied = false;
-                    break;
+                }
+
+                if all_deps_satisfied {
+                    println!(
+                        "Governor: Promoting Task {} to READY (Dependencies satisfied)",
+                        id
+                    );
+                    let mut updated_task = task.clone();
+                    updated_task.status = TaskStatus::Ready;
+                    registry::write_task(path, &updated_task)?;
+
+                    // Update in-memory state
+                    if let Some(entry) = all_tasks.get_mut(&id) {
+                        entry.0.status = TaskStatus::Ready;
+                    }
+                    promoted_count += 1;
                 }
             }
+        }
 
-            if all_deps_satisfied {
-                println!(
-                    "Governor: Promoting Task {} to READY (Dependencies satisfied)",
-                    id
-                );
-                let mut updated_task = task.clone();
-                updated_task.status = TaskStatus::Ready;
-                registry::write_task(path, &updated_task)?;
+        if promoted_count > 0 {
+            println!("Governor: Promoted {} tasks to READY.", promoted_count);
+        }
 
-                // Update in-memory state
-                if let Some(entry) = all_tasks.get_mut(&id) {
-                    entry.0.status = TaskStatus::Ready;
-                }
-                promoted_count += 1;
+        // 3. Discover tasks for current pulse
+        let mut ready_tasks = Vec::new();
+        let mut review_tasks = Vec::new();
+        for (task, path) in all_tasks.values() {
+            if task.status == TaskStatus::Ready || task.status == TaskStatus::InProgress {
+                ready_tasks.push((task.clone(), path.clone()));
+            } else if task.status == TaskStatus::Review {
+                review_tasks.push((task.clone(), path.clone()));
             }
         }
-    }
 
-    if promoted_count > 0 {
-        println!("Governor: Promoted {} tasks to READY.", promoted_count);
-    }
-
-    // 3. Discover tasks for current pulse
-    let mut ready_tasks = Vec::new();
-    let mut review_tasks = Vec::new();
-    for (task, path) in all_tasks.values() {
-        if task.status == TaskStatus::Ready || task.status == TaskStatus::InProgress {
-            ready_tasks.push((task.clone(), path.clone()));
-        } else if task.status == TaskStatus::Review {
-            review_tasks.push((task.clone(), path.clone()));
-        }
-    }
-
-    if ready_tasks.is_empty() && review_tasks.is_empty() {
-        println!("No READY or REVIEW tasks found. Facility IDLE.");
-        return Ok(());
-    }
-
-    // Prioritize REVIEW tasks (Quality Gate) over READY tasks (Implementation)
-    review_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
-    ready_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
-
-    // PROCESS ALL TASKS SEQUENTIALLY (or up to concurrency limit in future)
-    // For now, we iterate through all discovered tasks instead of just the first few.
-    let mut set = JoinSet::new();
-
-    // 4. Process all REVIEW tasks
-    for (task, path) in review_tasks {
-        if set.len() >= concurrency_limit {
+        if ready_tasks.is_empty() && review_tasks.is_empty() {
+            println!("No READY or REVIEW tasks found. Facility IDLE.");
             break;
         }
-        let cwd_clone = cwd.clone();
-        set.spawn(async move { process_review_task(cwd_clone, task, path).await });
-    }
 
-    // 5. Process READY tasks if slots remain
-    for (task, path) in ready_tasks {
-        if set.len() >= concurrency_limit {
-            break;
-        }
-        let cwd_clone = cwd.clone();
-        set.spawn(async move { process_ready_task(cwd_clone, task, path).await });
-    }
+        // Prioritize REVIEW tasks (Quality Gate) over READY tasks (Implementation)
+        review_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
+        ready_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
 
-    while let Some(res) = set.join_next().await {
-        match res {
-            Ok(Ok(_)) => {}
-            Ok(Err(e)) => println!("Governor: Task processing error: {}", e),
-            Err(e) => println!("Governor: Worker panicked: {}", e),
+        // PROCESS ALL TASKS SEQUENTIALLY (or up to concurrency limit in future)
+        // For now, we iterate through all discovered tasks instead of just the first few.
+        let mut set = JoinSet::new();
+
+        // 4. Process all REVIEW tasks
+        for (task, path) in review_tasks {
+            if set.len() >= concurrency_limit {
+                break;
+            }
+            let cwd_clone = cwd.clone();
+            set.spawn(async move { process_review_task(cwd_clone, task, path).await });
         }
+
+        // 5. Process READY tasks if slots remain
+        for (task, path) in ready_tasks {
+            if set.len() >= concurrency_limit {
+                break;
+            }
+            let cwd_clone = cwd.clone();
+            set.spawn(async move { process_ready_task(cwd_clone, task, path).await });
+        }
+
+        while let Some(res) = set.join_next().await {
+            match res {
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => println!("Governor: Task processing error: {}", e),
+                Err(e) => println!("Governor: Worker panicked: {}", e),
+            }
+        }
+
+        // Brief pause to prevent tight loops if status doesn't change as expected
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
     }
 
     Ok(())
