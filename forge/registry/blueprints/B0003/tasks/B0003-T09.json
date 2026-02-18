@@ -1,0 +1,15 @@
+{
+  "id": "B0003-T09",
+  "blueprint": "B0003",
+  "title": "Implement --continuous mode for non-interactive operation",
+  "status": "READY",
+  "depends_on": [],
+  "blocks": [
+    "B0003-T10",
+    "B0003-T11"
+  ],
+  "ears_requirements": [
+    "The system shall provide a `--continuous` (alias `-c`) flag to the `work` command.",
+    "While the Governor is in continuous mode, it shall bypass human confirmation (Y/n) between task pulses."
+  ]
+}

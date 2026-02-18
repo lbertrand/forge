@@ -1,0 +1,15 @@
+{
+  "id": "B0003-T11",
+  "blueprint": "B0003",
+  "title": "Implement Autonomous Escalation (Governor-to-Planner)",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T09",
+    "B0003-T03"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "When a task transitions to STUCK, the Governor shall autonomously spawn a Planner sub-agent.",
+    "The Planner shall be provided with the path to the Crisis Dashboard and instructions to perform a recovery pulse."
+  ]
+}

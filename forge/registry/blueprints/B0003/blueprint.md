@@ -48,3 +48,6 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 | B0003-T07a | Implement Project Phase transition tool | READY |
 | B0003-T07b | Implement autonomous Governor activation trigger | PENDING |
 | B0003-T08 | Implement Autonomous Conflict Resolution (RE-32) | READY |
+| B0003-T09 | Implement --continuous mode for non-interactive operation | PENDING |
+| B0003-T10 | Implement Facility Heartbeat (Idle Polling) | PENDING |
+| B0003-T11 | Implement Autonomous Escalation (Governor-to-Planner) | PENDING |

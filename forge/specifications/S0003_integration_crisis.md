@@ -27,6 +27,11 @@ This specification defines the protocols for integrating validated code into the
 ### 2.4 Recursive Feedback
 - **Ubiquitous:** The system shall provide a mechanism to escalate any task back to the Planning Phase for architectural reassessment.
 
+### 2.5 The Continuous Governor (Level 4 Autonomy)
+- **State-driven:** While the Governor is in `--continuous` mode, the system shall execute the next available task pulse (Implementation or Review) without requiring human confirmation.
+- **State-driven:** While the Governor is active and no `READY` or `REVIEW` tasks are found, the system shall enter a **Facility Heartbeat** state, polling the Registry at regular intervals for new work.
+- **Event-driven:** When a task transitions to `STUCK` (3 failures), the Governor shall autonomously spawn the **Planner** to perform an architectural review of the Crisis Dashboard.
+
 ## 3. TECHNICAL CONSTRAINTS
 - **Git Operations:** Use `git merge` and `git worktree remove`.
 - **State Sync:** Atomic updates to multiple JSON files using file locks.
