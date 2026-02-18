@@ -14,6 +14,11 @@ This specification defines the behaviors, responsibilities, and technical contra
 - **Ubiquitous:** The system shall mandate a "Strategic Sync Session" with the Analyst at the conclusion of every Blueprint (Bxxxx) integration to ensure the Product Vision (S0000) remains aligned with the facility's evolved maturity.
 - **When a task is blocked**, the Foreman shall skip it and move to the next available task in the dependency graph.
 
+### 2.2 The Planner (The Architect)
+- **Ubiquitous:** The Planner shall decompose Specifications (Sxxxx) into Blueprints (Bxxxx) and atomic Tasks (Txxx).
+- **Ubiquitous:** The Planner shall resolve technical blockers by revising Blueprints and resetting Task statuses.
+- **Event-driven:** When a Blueprint revision impacts the high-level Product Vision (S0000), the Planner shall possess the authority to spawn the **Analyst** for a Strategic alignment pulse.
+
 ### 2.2 The Smith (The Builder)
 - **Ubiquitous:** The Smith shall execute the TDD pulse (Red-Green-Refactor) strictly.
 - **Ubiquitous:** The Smith shall be prohibited from writing implementation code until a failing test is established.

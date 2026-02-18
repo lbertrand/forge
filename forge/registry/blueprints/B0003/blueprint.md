@@ -51,3 +51,4 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 | B0003-T09 | Implement --continuous mode for non-interactive operation | PENDING |
 | B0003-T10 | Implement Facility Heartbeat (Idle Polling) | PENDING |
 | B0003-T11 | Implement Autonomous Escalation (Governor-to-Planner) | PENDING |
+| B0003-T12 | Implement Recursive Vision escalation (Planner-to-Analyst) | PENDING |
