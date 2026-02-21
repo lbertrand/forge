@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH, Instant, Duration};
 use tokio::task::JoinSet;
+use tokio::io::AsyncBufReadExt;
 
 fn timestamp() -> String {
     let now = SystemTime::now()
@@ -680,8 +681,8 @@ async fn spawn_agent(
         .arg("--no-session")
         .current_dir(workspace_path)
         .stdin(std::process::Stdio::piped())
-        .stdout(log_file.try_clone()?)
-        .stderr(log_file)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
         .spawn()?;
 
     if let Some(mut stdin) = child.stdin.take() {
@@ -689,55 +690,77 @@ async fn spawn_agent(
         stdin.write_all(full_instruction.as_bytes()).await?;
     }
 
+    let stdout = child.stdout.take().unwrap();
+    let stderr = child.stderr.take().unwrap();
+    let mut stdout_reader = tokio::io::BufReader::new(stdout).lines();
+    let mut stderr_reader = tokio::io::BufReader::new(stderr).lines();
+    let mut log_file_clone = log_file.try_clone()?;
+
     let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
-    let heartbeat_interval = Duration::from_secs(60);
     
     let mut current_wait = Duration::from_secs(0);
+    let pulse_start = Instant::now();
     
     loop {
-        let sleep_time = if current_wait + heartbeat_interval < timeout_duration {
-            heartbeat_interval
-        } else {
-            timeout_duration - current_wait
-        };
-
-        let wait_res = tokio::time::timeout(sleep_time, child.wait()).await;
-
-        match wait_res {
-            Ok(Ok(status)) => {
-                let duration = start_instant.elapsed();
-                let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
-                if status.success() {
-                    println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, task_id, duration_str);
-                    return Ok(());
-                } else {
-                    println!("[{}] [{}] [{}] pulse FAILED (Status: {}, Duration: {})", timestamp(), agent_tag, task_id, status, duration_str);
-                    return Err(anyhow!(
-                        "{} subagent exited with status: {}",
-                        recipe,
-                        status
-                    ));
+        tokio::select! {
+            line = stdout_reader.next_line() => {
+                if let Ok(Some(l)) = line {
+                    process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
                 }
             }
-            Ok(Err(e)) => {
-                println!("[{}] [GOVERNOR] [{}] ERROR waiting for {}: {}", timestamp(), task_id, agent_tag, e);
-                return Err(anyhow!("Failed to wait for subagent: {}", e));
+            line = stderr_reader.next_line() => {
+                if let Ok(Some(l)) = line {
+                    process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
+                }
             }
-            Err(_) => {
-                current_wait += sleep_time;
+            status = child.wait() => {
+                let duration = start_instant.elapsed();
+                let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
+                match status {
+                    Ok(s) if s.success() => {
+                        println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, task_id, duration_str);
+                        return Ok(());
+                    }
+                    Ok(s) => {
+                        println!("[{}] [{}] [{}] pulse FAILED (Status: {}, Duration: {})", timestamp(), agent_tag, task_id, s, duration_str);
+                        return Err(anyhow!("{} subagent exited with status: {}", recipe, s));
+                    }
+                    Err(e) => {
+                        println!("[{}] [GOVERNOR] [{}] ERROR waiting for {}: {}", timestamp(), task_id, agent_tag, e);
+                        return Err(anyhow!("Failed to wait for subagent: {}", e));
+                    }
+                }
+            }
+            _ = tokio::time::sleep(Duration::from_secs(1)) => {
+                current_wait = pulse_start.elapsed();
                 if current_wait >= timeout_duration {
                     let _ = child.kill().await;
                     println!("[{}] [GOVERNOR] [{}] {} subagent TIMEOUT after {} minutes", timestamp(), task_id, agent_tag, timeout_duration.as_secs() / 60);
-                    return Err(anyhow!(
-                        "{} subagent timed out after {} minutes",
-                        recipe,
-                        timeout_duration.as_secs() / 60
-                    ));
-                } else {
-                    println!("[{}] [{}] [{}] ... still active (Elapsed: {}m)", timestamp(), agent_tag, task_id, current_wait.as_secs() / 60);
+                    return Err(anyhow!("{} subagent timed out after {} minutes", recipe, timeout_duration.as_secs() / 60));
                 }
             }
         }
+    }
+}
+
+fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, task_id: &str) {
+    use std::io::Write;
+    let _ = writeln!(log_file, "{}", line);
+    
+    let trimmed = line.trim();
+    if trimmed.is_empty() { return; }
+    
+    // Filter noise (MCP JSON-RPC, extremely long lines)
+    if trimmed.starts_with('{') && trimmed.contains("\"jsonrpc\"") { return; }
+    if trimmed.len() > 1000 { return; } 
+
+    // High-signal indicators
+    let is_tool_call = line.starts_with("  ") && (line.contains('(') || line.contains(':'));
+    let is_session_marker = trimmed.starts_with('●');
+    let is_important = is_tool_call || is_session_marker || trimmed.starts_with("Director") || trimmed.starts_with("Error");
+
+    if is_important || (!line.starts_with(' ') && trimmed.len() > 5) {
+        println!("[{}] [{}] [{}] {}", timestamp(), agent_tag, task_id, trimmed);
     }
 }
 
