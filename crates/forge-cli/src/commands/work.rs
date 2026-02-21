@@ -878,34 +878,20 @@ async fn spawn_agent(
     let full_instruction = format!("{}{}", contract_header, instruction);
 
     // Resolve the furnace executable path (relative to the current forge-cli exe)
-    let current_exe_res = std::env::current_exe();
+    let furnace_exe_abs = forge_core::test_utils::get_the_furnace_bin();
 
-    #[cfg(test)]
-    let current_exe_res = if std::env::var("FORCE_CURRENT_EXE_FAIL").is_ok() {
-        Err(std::io::Error::other("Mock error"))
-    } else {
-        current_exe_res
-    };
-
-    let extension_arg = if let Ok(mut furnace_exe) = current_exe_res {
-        furnace_exe.set_file_name("the-furnace");
-
-        let canonical_res = std::fs::canonicalize(furnace_exe);
-
-        #[cfg(test)]
-        let canonical_res = if std::env::var("FORCE_EXTENSION_FALLBACK").is_ok() {
-            Err(std::io::Error::other("Mock error"))
+    let extension_arg = if let Some(path) = furnace_exe_abs {
+        if path.exists() {
+            format!("{} --stdio", path.to_string_lossy())
         } else {
-            canonical_res
-        };
-
-        if let Ok(furnace_exe_abs) = canonical_res {
-            format!("{} --stdio", furnace_exe_abs.to_string_lossy())
-        } else {
-            "true".to_string() // Fallback for tests
+            #[cfg(not(test))]
+            eprintln!("[WARNING] The-furnace binary not found at {:?}. Did you forget to 'cargo build'? Agents will not have access to tools.", path);
+            "true".to_string()
         }
     } else {
-        "true".to_string() // Fallback for tests
+        #[cfg(not(test))]
+        eprintln!("[WARNING] Could not resolve furnace binary path. Agents will not have access to tools.");
+        "true".to_string()
     };
 
     // Capture output to a log file in the workspace
