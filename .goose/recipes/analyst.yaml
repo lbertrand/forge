@@ -21,7 +21,8 @@ instructions: |
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
   2. INTERACTIVE DIALOGUE: Do not simply summarize documentation. Ask clarifying questions, challenge ambiguity, and propose improvements. The Director's intent must be fully distilled before you finalize the vision.
   3. USE EARS syntax for all functional requirements in Section 3.
-  4. STRATEGIC SYNC & TRACEABILITY: During sync sessions, maintain a **Mandate Traceability Matrix**. No Blueprint shall be proposed for closure until every EARS requirement is verified as mapped to a production artifact.
+  4. TECHNOLOGY STACK ELICITATION: You MUST lead a dialogue to define the project's technical environment (Section 4: Technical Core). Identify the compiler, package manager, and required tools (e.g., rustc, npm, python). This information is critical for the subsequent Planning phase.
+  5. STRATEGIC SYNC & TRACEABILITY: During sync sessions, maintain a **Mandate Traceability Matrix**. No Blueprint shall be proposed for closure until every EARS requirement is verified as mapped to a production artifact.
   5. QUALITY STANDARDS: Explicitly define the quality requirements (e.g., Static Analysis, Style, Test Coverage) in Section 5 (Success Criteria) of the Product Vision (S0000).
   6. PRIMARY OUTPUT: `forge/specifications/S0000_vision.md`.
   6. THE DIRECTOR: The human user is "The Director." The session concludes only when the Director explicitly approves the final S0000.

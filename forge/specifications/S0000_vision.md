@@ -96,7 +96,8 @@ The system shall enforce a standardized vocabulary for state across all hierarch
 * **Target Support:** Multi-language support (The agents shall be capable of writing code in any language mandated by a project's Vision).
 * **Platform:** Cross-platform Terminal Interface and Web/GUI support (Goose UI).
 * **Foundation:** Built atop **Goose AI Agent** and **Model Context Protocol (MCP)**.
-* Ubiquitous: Transport Flexibility: The system shall support both stdio and SSE over HTTP transport protocols for the MCP interface. stdio is prioritized for the initial bootstrapping phase to ensure immediate compatibility with the host environment.
+* **Ubiquitous:** The system shall explicitly define its **Facility Technology Stack**, including the required compiler versions, package managers, and supporting binaries (e.g., `rustc`, `cargo`, `git`).
+* **Ubiquitous:** Transport Flexibility: The system shall support both stdio and SSE over HTTP transport protocols for the MCP interface. stdio is prioritized for the initial bootstrapping phase to ensure immediate compatibility with the host environment.
 * **State Management:** **Registry JSON is the Primary Source of Truth** (Markdown Specifications are generated views). Hierarchical Parent-Child relationship (Manifest -> Blueprints -> Tasks).
 * **Testing Architecture:** **Hermetic Environment** (No host leaks, deterministic execution, containerized or sandboxed where possible).
 * Ubiquitous: Recipe Portability: The system shall support project-local agent recipes stored within the `.goose/recipes/` directory.
