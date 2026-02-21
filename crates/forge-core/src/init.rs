@@ -39,7 +39,7 @@ const CORE_ASSETS: &[(&str, &str)] = &[
         include_str!("../../../forge/protocol.md"),
     ),
     (".goosehints", include_str!("../../../.goosehints")),
-    (".gitignore", include_str!("../../../.gitignore")),
+    (".gitignore", include_str!("../../../forge/templates/gitignore.template")),
 ];
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -135,14 +135,14 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
         std::fs::write(
             &manifest_path,
             r#"{
-  "project": "Forge Project",
+  "project": "New Forge Project",
   "version": "0.1.0",
   "config": {
     "gates": {
-      "static_analysis": "cargo clippy --workspace --all-targets -- -D warnings",
-      "style": "cargo fmt --all -- --check",
-      "test": "cargo test --workspace",
-      "coverage": "cargo tarpaulin --workspace --out Lcov --output-dir target/"
+      "static_analysis": "echo 'RE-25: Define static analysis command'",
+      "style": "echo 'RE-26: Define style compliance command'",
+      "test": "echo 'RE-1: Define test runner command'",
+      "coverage": "echo 'RE-4: Define coverage tool command'"
     }
   },
   "specifications": []
@@ -152,9 +152,13 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
 
     let stack_path = path.join("forge/registry/stack.json");
     if !stack_path.exists() {
-        let stack = get_default_stack();
-        let content = serde_json::to_string_pretty(&stack)?;
-        std::fs::write(stack_path, content)?;
+        std::fs::write(
+            &stack_path,
+            r#"{
+  "name": "Undefined Stack",
+  "dependencies": []
+}"#,
+        )?;
     }
 
     for (name, content) in RECIPES {

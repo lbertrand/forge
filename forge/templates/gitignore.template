@@ -1,0 +1,7 @@
+# --- BEGIN FORGE BLOCK ---
+# Forge Facility Essentials
+forge/workspaces/
+forge/audit/
+forge/furnace.lock
+crisis_dashboard.md
+# --- END FORGE BLOCK ---
