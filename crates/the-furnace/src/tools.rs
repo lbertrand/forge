@@ -294,20 +294,30 @@ pub async fn call_tool(
                 "the-furnace --stdio".to_string()
             };
 
-            let child = tokio::process::Command::new("goose")
-                .arg("run")
-                .arg("--recipe")
-                .arg(recipe)
-                .arg("--with-extension")
-                .arg(extension_arg)
+            // Load recipe instructions manually to avoid --recipe / -i conflict
+            let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
+            let recipe_content = std::fs::read_to_string(&recipe_path).unwrap_or_default();
+            
+            // Extract 'instructions:' from YAML (Simple approximation)
+            let recipe_instructions = if let Some(idx) = recipe_content.find("instructions: |") {
+                &recipe_content[idx + 15..]
+            } else {
+                ""
+            };
+
+            let mut cmd = tokio::process::Command::new("goose");
+            cmd.arg("run")
+                .arg("-i").arg("-")
+                .arg("--system").arg(recipe_instructions)
+                .arg("--with-extension").arg(extension_arg)
+                .arg("--max-turns").arg("100")
                 .arg("--no-session")
                 .current_dir(run_dir)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::inherit())
-                .stderr(std::process::Stdio::inherit())
-                .spawn();
+                .stderr(std::process::Stdio::inherit());
 
-            match child {
+            match cmd.spawn() {
                 Ok(mut child) => {
                     use tokio::io::AsyncWriteExt;
                     if let Some(mut stdin) = child.stdin.take() {
@@ -655,6 +665,11 @@ mod tests {
         let workspace_path = path.join("forge/workspaces/T1");
         fs::create_dir_all(&workspace_path).unwrap();
 
+        // Create mock recipe
+        let recipe_dir = path.join(".goose/recipes");
+        fs::create_dir_all(&recipe_dir).unwrap();
+        fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
+
         // Mock goose
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
@@ -876,11 +891,11 @@ mod tests {
         // subagent error (failed spawn)
         let res = call_tool(
             "subagent",
-            &json!({"recipe": "invalid", "instruction": "do", "taskId": "T1"}),
+            &json!({"recipe": "smith", "instruction": "do", "taskId": "T1"}),
             &path,
         )
         .await;
-        println!("Subagent result: {:?}", res);
+        // Should error because recipe not found or spawn fails (recipe NOT found in this path)
         assert!(res["isError"].as_bool().unwrap());
     }
 
@@ -889,7 +904,7 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        // Ensure 'goose' is NOT in path by setting PATH to something empty or pointing to an empty dir
+        // Ensure 'goose' is NOT in path by setting PATH to something empty
         let old_path = std::env::var_os("PATH").unwrap();
         unsafe {
             std::env::set_var("PATH", "");
@@ -922,6 +937,11 @@ mod tests {
     async fn test_subagent_wait_failure() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
+
+        // Create mock recipe
+        let recipe_dir = path.join(".goose/recipes");
+        fs::create_dir_all(&recipe_dir).unwrap();
+        fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
 
         // Mock goose
         let bin_dir = path.join("bin");
@@ -973,6 +993,11 @@ mod tests {
     async fn test_subagent_timeout() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
+
+        // Create mock recipe
+        let recipe_dir = path.join(".goose/recipes");
+        fs::create_dir_all(&recipe_dir).unwrap();
+        fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
 
         // Mock goose that hangs
         let bin_dir = path.join("bin");

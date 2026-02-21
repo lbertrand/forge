@@ -2,7 +2,7 @@
   "id": "B0003-T04",
   "blueprint": "B0003",
   "title": "Implement DEAD-LETTER escalation path",
-  "status": "IN_PROGRESS",
+  "status": "READY",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
@@ -27,6 +27,19 @@
       "timestamp_secs": 1771663165,
       "verdict": "PASS",
       "details": "All EARS requirements met. Code quality is high. Tests are comprehensive."
+    },
+    {
+      "agent": "auditor",
+      "timestamp_secs": 1771664738,
+      "verdict": "FAIL",
+      "details": "Protocol violations found: 1. RE-24: Clippy failed with 4 errors (clippy::clone_on_copy). 2. RE-4: Tests failed (commands::work::tests::test_governor_concurrency_limit), preventing coverage verification. 3. RE-6: Untracked files found (agent_foreman_*.log, auditor_instructions.txt)."
+    }
+  ],
+  "checkpoints": [
+    {
+      "timestamp_secs": 1771664160,
+      "phase": "Refactor",
+      "description": "Spawning Auditor for protocol verification"
     }
   ],
   "context": {
@@ -35,17 +48,22 @@
       "Analyze current DEAD-LETTER handling in forge-cli/src/commands/work.rs",
       "Implement automatic transition to DEAD-LETTER when a sub-agent reports logical impossibility",
       "Verify that DEAD-LETTER status triggers a Planner session",
-      "Add unit tests for DEAD-LETTER escalation logic",
-      "REWORK: Fix clippy warnings (RE-24)",
-      "REWORK: Fix formatting (RE-25)",
-      "REWORK: Increase coverage to 100% for work.rs (RE-4) by adding failure test case",
-      "REWORK: Clean untracked files (RE-6)",
-      "Spawn Inspector to verify DEAD-LETTER logic and tests"
+      "Add unit tests for DEAD-LETTER escalation logic"
     ],
+    "last_error": {
+      "agent": "foreman",
+      "timestamp_secs": 1771669678,
+      "message": "foreman subagent exited with status: exit status: 2",
+      "retry_count": 1
+    },
     "planned_steps": [
+      "REWORK: Fix clippy warnings (clippy::clone_on_copy) (RE-24)",
+      "REWORK: Fix failing test commands::work::tests::test_governor_concurrency_limit (RE-4)",
+      "REWORK: Clean untracked files (RE-6)",
+      "Spawn Inspector to verify fixes",
       "Spawn Auditor to verify protocol compliance (Strict Mandatory Pulse)",
       "Transition to REVIEW"
     ],
-    "failure_count": 0
+    "failure_count": 1
   }
 }

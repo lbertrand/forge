@@ -201,15 +201,15 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             break;
         }
 
-        println!("\n[{}] [GOVERNOR] [SYSTEM] Pulse complete.", timestamp());
+        writeln!(writer, "\n[{}] [GOVERNOR] [SYSTEM] Pulse complete.", timestamp())?;
         if !next_review.is_empty() {
-            println!("[{}] [GOVERNOR] [SYSTEM] Next Quality Gate: {}", timestamp(), next_review[0]);
+            writeln!(writer, "Next Quality Gate: {}", next_review[0])?;
         } else if !next_ready.is_empty() {
-            println!("[{}] [GOVERNOR] [SYSTEM] Next Implementation: {}", timestamp(), next_ready[0]);
+            writeln!(writer, "Next Implementation: {}", next_ready[0])?;
         }
 
-        print!("[{}] [GOVERNOR] [SYSTEM] Continue to next task? (Y/n): ", timestamp());
-        let _ = std::io::stdout().flush();
+        write!(writer, "[{}] [GOVERNOR] [SYSTEM] Continue to next task? (Y/n): ", timestamp())?;
+        let _ = writer.flush();
         let mut input = String::new();
         std::io::stdin().read_line(&mut input)?;
         let choice = input.trim().to_lowercase();
@@ -578,7 +578,15 @@ async fn spawn_agent(
     timeout_minutes: Option<u64>,
 ) -> Result<()> {
     let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
+    let recipe_content = std::fs::read_to_string(&recipe_path).unwrap_or_default();
     let agent_tag = recipe.to_uppercase();
+
+    // Extract 'instructions:' from YAML (Simple approximation)
+    let recipe_instructions = if let Some(idx) = recipe_content.find("instructions: |") {
+        &recipe_content[idx + 15..]
+    } else {
+        ""
+    };
 
     let base_instruction = match recipe {
         "foreman" => format!(
@@ -670,25 +678,25 @@ async fn spawn_agent(
 
     let mut cmd = tokio::process::Command::new("goose");
     cmd.arg("run")
-        .arg("--recipe")
-        .arg(recipe_path)
-        .arg("-t")
-        .arg(&full_instruction) // Pass full context as the starting text
-        .arg("--with-extension")
-        .arg(&extension_arg)
-        .arg("--max-turns")
-        .arg("100")
-        .arg("--max-tool-repetitions")
-        .arg("5")
+        .arg("-i").arg("-")
+        .arg("--system").arg(recipe_instructions)
+        .arg("--with-extension").arg(&extension_arg)
+        .arg("--max-turns").arg("100")
         .arg("--no-session")
         .current_dir(workspace_path)
+        .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    println!("[{}] [GOVERNOR] [{}] EXEC: goose run --recipe {} -t \"...\" --with-extension {}", 
-        timestamp(), task_id, recipe, extension_arg);
+    println!("[{}] [GOVERNOR] [{}] EXEC: goose run -i - --system \"...\" --with-extension {}", 
+        timestamp(), task_id, extension_arg);
 
     let mut child = cmd.spawn()?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        use tokio::io::AsyncWriteExt;
+        stdin.write_all(full_instruction.as_bytes()).await?;
+    }
 
     let stdout = child.stdout.take().unwrap();
     let stderr = child.stderr.take().unwrap();
