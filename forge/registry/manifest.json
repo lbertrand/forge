@@ -7,6 +7,31 @@
       "static_analysis": "cargo clippy --workspace --all-targets -- -D warnings",
       "style": "cargo fmt --all -- --check",
       "test": "cargo test --workspace"
+    },
+    "stack": {
+      "name": "Rust Stack",
+      "dependencies": [
+        {
+          "name": "rustc",
+          "cmd": "rustc",
+          "args": ["--version"]
+        },
+        {
+          "name": "cargo",
+          "cmd": "cargo",
+          "args": ["--version"]
+        },
+        {
+          "name": "git",
+          "cmd": "git",
+          "args": ["--version"]
+        },
+        {
+          "name": "cargo-tarpaulin",
+          "cmd": "cargo",
+          "args": ["tarpaulin", "--version"]
+        }
+      ]
     }
   },
   "specifications": [
