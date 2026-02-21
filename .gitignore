@@ -16,3 +16,4 @@ forge/audit/
 # Rust
 /target/
 **/*.rs.bk
+lcov.info
