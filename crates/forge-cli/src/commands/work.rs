@@ -201,15 +201,15 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             break;
         }
 
-        writeln!(writer, "\n[{}] [GOVERNOR] [SYSTEM] Pulse complete.", timestamp())?;
+        println!("\n[{}] [GOVERNOR] [SYSTEM] Pulse complete.", timestamp());
         if !next_review.is_empty() {
-            writeln!(writer, "Next Quality Gate: {}", next_review[0])?;
+            println!("[{}] [GOVERNOR] [SYSTEM] Next Quality Gate: {}", timestamp(), next_review[0]);
         } else if !next_ready.is_empty() {
-            writeln!(writer, "Next Implementation: {}", next_ready[0])?;
+            println!("[{}] [GOVERNOR] [SYSTEM] Next Implementation: {}", timestamp(), next_ready[0]);
         }
 
-        write!(writer, "Continue to next task? (Y/n): ")?;
-        let _ = writer.flush();
+        print!("[{}] [GOVERNOR] [SYSTEM] Continue to next task? (Y/n): ", timestamp());
+        let _ = std::io::stdout().flush();
         let mut input = String::new();
         std::io::stdin().read_line(&mut input)?;
         let choice = input.trim().to_lowercase();
