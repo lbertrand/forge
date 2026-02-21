@@ -30,7 +30,11 @@ pub enum Commands {
     /// Transition to the Planning Phase (spawning the Planner)
     Plan,
     /// Activate the Facility Governor to autonomously manage implementation
-    Work,
+    Work {
+        /// Run in non-interactive mode, bypassing confirmation prompts
+        #[arg(short, long)]
+        continuous: bool,
+    },
     /// Initiate the Quality Gate phase (spawning the Chief)
     Review,
     /// Integrate approved tasks into the main branch
@@ -58,7 +62,7 @@ async fn run_internal(
         Commands::Stop => commands::furnace::stop(cwd),
         Commands::Vision => commands::vision::run(cwd),
         Commands::Plan => commands::plan::run(cwd),
-        Commands::Work => commands::work::run(cwd).await,
+        Commands::Work { continuous } => commands::work::run(cwd, *continuous).await,
         Commands::Review => commands::review::run(cwd),
         Commands::Merge => commands::merge::run(cwd),
         Commands::Update => commands::update::run(cwd).await,
@@ -469,7 +473,7 @@ mod additional_coverage_tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         let cli = Cli {
-            command: Commands::Work,
+            command: Commands::Work { continuous: false },
         };
         let _ = run_internal(cli, |_| Vec::new(), path).await;
     }

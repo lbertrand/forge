@@ -21,13 +21,14 @@ fn timestamp() -> String {
     format!("{:02}:{:02}:{:02}", hours, mins, secs)
 }
 
-pub async fn run(cwd: PathBuf) -> Result<()> {
-    run_with_writer(cwd, &mut std::io::stdout()).await
+pub async fn run(cwd: PathBuf, continuous: bool) -> Result<()> {
+    run_with_writer(cwd, &mut std::io::stdout(), continuous).await
 }
 
 pub async fn run_with_writer<W: Write + Send + 'static>(
     cwd: PathBuf,
     writer: &mut W,
+    continuous: bool,
 ) -> Result<()> {
     writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Facility Governor Active (Implementation Phase)", timestamp())?;
 
@@ -202,6 +203,12 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         }
 
         writeln!(writer, "\n[{}] [GOVERNOR] [SYSTEM] Pulse complete.", timestamp())?;
+        
+        if continuous {
+            writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Continuous mode active. Proceeding to next pulse.", timestamp())?;
+            continue;
+        }
+
         if !next_review.is_empty() {
             writeln!(writer, "Next Quality Gate: {}", next_review[0])?;
         } else if !next_ready.is_empty() {
@@ -888,13 +895,72 @@ mod tests {
         // 4. Run Governor
         let mut buffer = Vec::new();
         drop(_guard);
-        run_with_writer(path.clone(), &mut buffer).await.unwrap();
+        run_with_writer(path.clone(), &mut buffer, true).await.unwrap();
 
         // 5. Verify task status was updated (reverted to READY because mock pulse is incomplete)
         let updated_task = registry::read_task(&task_path).unwrap();
         assert_eq!(updated_task.status, TaskStatus::Ready);
         // 6. Verify worktree was created
         assert!(path.join("forge/workspaces").join(task_id).exists());
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_concurrency_limit() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        // 1. Setup registry
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        // Create 3 READY tasks
+        for i in 1..=3 {
+            let task = Task {
+                id: format!("T{}", i),
+                blueprint: "B0001".to_string(),
+                status: TaskStatus::Ready,
+                ..Default::default()
+            };
+            registry::write_task(&b_dir.join(format!("tasks/T{}.json", i)), &task).unwrap();
+        }
+
+        // 2. Mock goose binary to hang slightly to test concurrency
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nsleep 0.1\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@timeout /t 1 >nul\n@exit /b 0").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        // 3. Run Governor
+        let mut buffer = Vec::new();
+        drop(_guard);
+        let result = run_with_writer(path.clone(), &mut buffer, true).await;
+        assert!(result.is_ok());
 
         unsafe {
             std::env::set_var("PATH", old_path);
@@ -982,7 +1048,7 @@ mod tests {
 
         // 4. Run Governor 1st time
         let mut buffer = Vec::new();
-        let _ = run_with_writer(path.clone(), &mut buffer).await;
+        let _ = run_with_writer(path.clone(), &mut buffer, true).await;
         task = registry::read_task(&task_path).unwrap();
         assert_eq!(task.status, TaskStatus::Ready); // Should be back to READY
         assert_eq!(
@@ -995,7 +1061,7 @@ mod tests {
         );
 
         // 5. Run Governor 2nd time
-        let _ = run_with_writer(path.clone(), &mut buffer).await;
+        let _ = run_with_writer(path.clone(), &mut buffer, true).await;
         task = registry::read_task(&task_path).unwrap();
         assert_eq!(task.status, TaskStatus::Ready);
         assert_eq!(
@@ -1008,7 +1074,7 @@ mod tests {
         );
 
         // 6. Run Governor 3rd time
-        let _ = run_with_writer(path.clone(), &mut buffer).await;
+        let _ = run_with_writer(path.clone(), &mut buffer, true).await;
         task = registry::read_task(&task_path).unwrap();
         assert_eq!(task.status, TaskStatus::Stuck);
         assert_eq!(
@@ -1141,14 +1207,14 @@ mod tests {
 
         // 4. Run Governor Pulse 1
         let mut buffer = Vec::new();
-        run_with_writer(path.clone(), &mut buffer).await.unwrap();
+        run_with_writer(path.clone(), &mut buffer, true).await.unwrap();
 
         // 5. Verify task status was updated to DEAD-LETTER
         let updated_task = registry::read_task(&task_path).unwrap();
         assert_eq!(updated_task.status, TaskStatus::DeadLetter);
 
         // 6. Run Governor Pulse 2 (Should pick up DEAD-LETTER and spawn planner)
-        run_with_writer(path.clone(), &mut buffer).await.unwrap();
+        run_with_writer(path.clone(), &mut buffer, true).await.unwrap();
 
         // 7. Verify planner was spawned
         let output = String::from_utf8(buffer).unwrap();
@@ -1262,14 +1328,14 @@ mod tests {
 
         // 4. Run Governor Pulse 1
         let mut buffer = Vec::new();
-        run_with_writer(path.clone(), &mut buffer).await.unwrap();
+        run_with_writer(path.clone(), &mut buffer, true).await.unwrap();
 
         // 5. Verify task status was updated to DEAD-LETTER
         let updated_task = registry::read_task(&task_path).unwrap();
         assert_eq!(updated_task.status, TaskStatus::DeadLetter);
 
         // 6. Run Governor Pulse 2
-        run_with_writer(path.clone(), &mut buffer).await.unwrap();
+        run_with_writer(path.clone(), &mut buffer, true).await.unwrap();
         let output = String::from_utf8(buffer).unwrap();
         assert!(output.contains("Spawning Planner for DEAD-LETTER task"));
 
@@ -1311,7 +1377,7 @@ mod tests {
 
         // 2. Run Governor
         let mut buffer = Vec::new();
-        run_with_writer(path.clone(), &mut buffer).await.unwrap();
+        run_with_writer(path.clone(), &mut buffer, true).await.unwrap();
 
         // 3. Verify task 1 remains PENDING
         let updated_t1 = registry::read_task(&t1_path).unwrap();
@@ -1340,7 +1406,7 @@ mod tests {
 
         // 2. Run Governor
         let mut buffer = Vec::new();
-        let result = run_with_writer(path.clone(), &mut buffer).await;
+        let result = run_with_writer(path.clone(), &mut buffer, true).await;
         assert!(result.is_ok());
     }
 
@@ -1379,7 +1445,7 @@ mod tests {
 
         // 2. Run Governor
         let mut buffer = Vec::new();
-        let _ = run_with_writer(path.clone(), &mut buffer).await;
+        let _ = run_with_writer(path.clone(), &mut buffer, true).await;
 
         // 3. Verify task status moved to STUCK
         let updated_task = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();

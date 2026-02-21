@@ -2,7 +2,7 @@
   "id": "B0003-T04",
   "blueprint": "B0003",
   "title": "Implement DEAD-LETTER escalation path",
-  "status": "IN_PROGRESS",
+  "status": "READY",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
@@ -45,10 +45,15 @@
       "timestamp_secs": 1771665000,
       "phase": "Refactor",
       "description": "Spawning Smith for REWORK: Fix clippy warnings and failing test"
+    },
+    {
+      "timestamp_secs": 1771670219,
+      "phase": "REWORK",
+      "description": "Foreman initiating rework pulse. Spawning Smith."
     }
   ],
   "context": {
-    "current_phase": "Refactor",
+    "current_phase": "REWORK",
     "completed_steps": [
       "Analyze current DEAD-LETTER handling in forge-cli/src/commands/work.rs",
       "Implement automatic transition to DEAD-LETTER when a sub-agent reports logical impossibility",
@@ -63,6 +68,6 @@
       "Spawn Auditor to verify protocol compliance (Strict Mandatory Pulse)",
       "Transition to REVIEW"
     ],
-    "failure_count": 1
+    "failure_count": 2
   }
 }
