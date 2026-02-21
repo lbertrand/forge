@@ -48,3 +48,15 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 * **RE-23 (Recursive Planning):** Whenever a Specification (Sxxxx) or Blueprint (Bxxxx) is updated to close an implementation gap, the system MUST execute a **Downward Planning Pass**. The Planner shall generate new, atomic Tasks (Txxx) for all missing mandates. Completed tasks are immutable and shall not be reused for implementation gaps.
 * **RE-24 (Static Analysis):** **The Auditor** shall verify that all implementation code passes the project's mandated static analysis and linting gates without warnings.
 * **RE-25 (Style Compliance):** **The Auditor** shall verify that all implementation code adheres to the project's mandated formatting and style guidelines.
+
+## 6. THE INDUSTRIAL WORKFLOW (CONTINUOUS PRODUCTION)
+
+The Forge operates as an autonomous manufacturing line where "Work Orders" (Tasks) flow from Vision to Completion via a continuous feedback loop.
+
+* **RE-26 (The Continuous Pulse):** The Facility Governor shall operate in a continuous loop, re-scanning the Registry at the conclusion of every task to discover and prioritize new work without requiring a facility restart.
+* **RE-27 (Bi-Directional Evolution):** The facility shall support simultaneous top-down and bottom-up evolution:
+    - **Top-Down:** The Director, Analyst, or Planner may inject new Specifications or Tasks into the Registry at any time.
+    - **Bottom-Up:** Implementation agents (Smith, Foreman) shall autonomously trigger re-planning or maintenance pulses when architectural friction or failures are encountered.
+* **RE-28 (Non-Blocking Autonomy):** All facility components (Governor, Sub-agents, Tools) shall support a non-interactive, autonomous mode. Interactive confirmation prompts are prohibited in production pulses.
+* **RE-29 (Isolated Manufacturing):** Every task pulse shall occur in a dedicated, ephemeral workspace (git worktree). This ensures that implementation work remains hermetic and does not interfere with simultaneous planning pulses or the stability of the `main` branch.
+* **RE-30 (Registry-Driven Orchestration):** The Registry is the only valid mechanism for communication between planning and implementation. Agents shall not rely on transient state; all hand-offs must be persisted in Task or Blueprint JSON artifacts.
