@@ -22,7 +22,14 @@ fn timestamp() -> String {
 }
 
 pub async fn run(cwd: PathBuf) -> Result<()> {
-    println!("[{}] [GOVERNOR] [SYSTEM] Facility Governor Active (Implementation Phase)", timestamp());
+    run_with_writer(cwd, &mut std::io::stdout()).await
+}
+
+pub async fn run_with_writer<W: Write + Send + 'static>(
+    cwd: PathBuf,
+    writer: &mut W,
+) -> Result<()> {
+    writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Facility Governor Active (Implementation Phase)", timestamp())?;
 
     // Configurable concurrency limit
     let concurrency_limit = 1;
@@ -691,7 +698,6 @@ async fn spawn_agent(
 
     let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
     
-    let mut current_wait = Duration::from_secs(0);
     let pulse_start = Instant::now();
     
     loop {
@@ -725,7 +731,7 @@ async fn spawn_agent(
                 }
             }
             _ = tokio::time::sleep(Duration::from_secs(1)) => {
-                current_wait = pulse_start.elapsed();
+                let current_wait = pulse_start.elapsed();
                 if current_wait >= timeout_duration {
                     let _ = child.kill().await;
                     println!("[{}] [GOVERNOR] [{}] {} subagent TIMEOUT after {} minutes", timestamp(), task_id, agent_tag, timeout_duration.as_secs() / 60);
