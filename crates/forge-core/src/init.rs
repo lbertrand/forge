@@ -142,7 +142,7 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
       "static_analysis": "cargo clippy --workspace --all-targets -- -D warnings",
       "style": "cargo fmt --all -- --check",
       "test": "cargo test --workspace",
-      "coverage": "cargo tarpaulin --workspace"
+      "coverage": "cargo tarpaulin --workspace --out Lcov --output-dir target/"
     }
   },
   "specifications": []
