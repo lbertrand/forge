@@ -306,7 +306,8 @@ pub async fn call_tool(
                 ""
             };
 
-            let mut cmd = tokio::process::Command::new("goose");
+            let goose_bin = std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| "goose".to_string());
+            let mut cmd = tokio::process::Command::new(goose_bin);
             cmd.arg("run")
                 .arg("-i").arg("-")
                 .arg("--system").arg(recipe_instructions)
