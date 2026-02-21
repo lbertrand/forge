@@ -1,4 +1,4 @@
-![The Facility](header.png)
+![The Facility](assets/header.png)
 
 # FORGE: THE INDUSTRIAL SOFTWARE FACILITY
 
