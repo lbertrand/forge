@@ -174,7 +174,12 @@ mod review_failure_tests {
         let path = temp.path().to_path_buf();
         let result = run(path);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Manifest not found"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Manifest not found")
+        );
     }
 
     #[test]

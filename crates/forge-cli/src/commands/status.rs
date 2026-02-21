@@ -284,7 +284,11 @@ mod tests {
                 }
             ]
         });
-        fs::write(manifest_dir.join("manifest.json"), manifest_json.to_string()).unwrap();
+        fs::write(
+            manifest_dir.join("manifest.json"),
+            manifest_json.to_string(),
+        )
+        .unwrap();
 
         let blueprint_dir = path.join("forge/registry/blueprints/B0001");
         fs::create_dir_all(blueprint_dir.join("tasks")).unwrap();

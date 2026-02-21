@@ -85,8 +85,7 @@ impl WorkspaceManager {
         }
 
         // 4. Remove the worktree
-        let res = self.remove_worktree(path);
-        res
+        self.remove_worktree(path)
     }
 
     fn is_path_sanitary<P: AsRef<Path>>(&self, path: P) -> Result<bool> {
@@ -768,12 +767,42 @@ mod tests {
         let worktree_dir = temp.path().join("wt");
         std::fs::create_dir_all(&repo_dir).unwrap();
 
-        Command::new("git").arg("init").current_dir(&repo_dir).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(["config", "user.email", "you@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(["config", "user.name", "Your Name"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(&repo_dir)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.email", "you@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["config", "user.name", "Your Name"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["commit", "--allow-empty", "-m", "init"])
+            .output()
+            .unwrap();
 
-        Command::new("git").arg("-C").arg(&repo_dir).args(["worktree", "add", "-b", "wt-branch", worktree_dir.to_str().unwrap()]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args([
+                "worktree",
+                "add",
+                "-b",
+                "wt-branch",
+                worktree_dir.to_str().unwrap(),
+            ])
+            .output()
+            .unwrap();
 
         let manager = WorkspaceManager::new(&worktree_dir);
         // This should trigger the 'git_dir.is_file()' branch in with_git_lock
@@ -807,7 +836,11 @@ mod tests {
         let path = temp.path().to_path_buf().join("empty_git");
         std::fs::create_dir(&path).unwrap();
         // Initialize git but NO commits, so HEAD doesn't exist
-        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(&path)
+            .output()
+            .unwrap();
         let manager = WorkspaceManager::new(temp.path());
         let res = manager.get_worktree_branch(&path);
         assert!(res.is_err());

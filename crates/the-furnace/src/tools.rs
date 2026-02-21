@@ -437,8 +437,8 @@ mod tests {
     use serde_json::json;
     use std::fs;
     use std::process::Command;
-    use tempfile::tempdir;
     use std::sync::Mutex;
+    use tempfile::tempdir;
 
     static TEST_MUTEX: Mutex<()> = Mutex::new(());
 
@@ -683,6 +683,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
     async fn test_subagent_tool() {
         let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
@@ -926,6 +927,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
     async fn test_subagent_spawn_failure() {
         let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
@@ -961,6 +963,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
     async fn test_subagent_wait_failure() {
         let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
@@ -1018,6 +1021,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
     async fn test_subagent_timeout() {
         let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
@@ -1077,6 +1081,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
     async fn test_subagent_no_instructions() {
         let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
@@ -1128,6 +1133,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
     async fn test_subagent_failure() {
         let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
@@ -1176,6 +1182,11 @@ mod tests {
             std::env::set_var("PATH", old_path);
         }
         assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("failed with status"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("failed with status")
+        );
     }
 }

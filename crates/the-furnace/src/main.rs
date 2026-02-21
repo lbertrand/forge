@@ -162,7 +162,7 @@ async fn process_jsonrpc(
 }
 
 pub async fn run_stdio<R: tokio::io::AsyncBufRead + Unpin>(
-    mut reader: R,
+    reader: R,
     state: AppState,
 ) -> anyhow::Result<()> {
     let mut lines = reader.lines();
@@ -499,7 +499,12 @@ mod tests {
             params: serde_json::json!({}),
         };
         let res = process_jsonrpc(req, &project_root, &audit_log).await;
-        assert!(res.result["error"]["message"].as_str().unwrap().contains("Method not found"));
+        assert!(
+            res.result["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("Method not found")
+        );
     }
 
     #[tokio::test]

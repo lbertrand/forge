@@ -25,7 +25,7 @@ fn get_forge_cli_bin_from(mut exe: PathBuf) -> Option<PathBuf> {
     exe.push("forge-cli.exe");
     #[cfg(not(windows))]
     exe.push("forge-cli");
-    
+
     Some(exe)
 }
 

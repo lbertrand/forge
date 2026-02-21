@@ -164,9 +164,19 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     "MERGE CONFLICT in {}. Halting for manual resolution.",
                     task_id
                 );
-                return Err(anyhow!("Merge conflict in {}: {}\n{}", task_id, stdout, stderr));
+                return Err(anyhow!(
+                    "Merge conflict in {}: {}\n{}",
+                    task_id,
+                    stdout,
+                    stderr
+                ));
             }
-            return Err(anyhow!("Failed to merge task {}: {}\n{}", task_id, stdout, stderr));
+            return Err(anyhow!(
+                "Failed to merge task {}: {}\n{}",
+                task_id,
+                stdout,
+                stderr
+            ));
         }
 
         // Update status
@@ -640,7 +650,12 @@ mod tests {
         // We don't create the branch 'task/T1', so git merge task/T1 will fail with "not a commit"
         let result = run(path);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Failed to merge task"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Failed to merge task")
+        );
     }
 
     #[test]
@@ -652,21 +667,67 @@ mod tests {
 
         // Create conflict
         fs::write(path.join("file.txt"), "base").unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["add", "file.txt"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["commit", "-m", "base"]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["add", "file.txt"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "-m", "base"])
+            .output()
+            .unwrap();
 
-        Command::new("git").arg("-C").arg(&path).args(["checkout", "-b", "task/T1"]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["checkout", "-b", "task/T1"])
+            .output()
+            .unwrap();
         fs::write(path.join("file.txt"), "t1").unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["add", "file.txt"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["commit", "-m", "t1"]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["add", "file.txt"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "-m", "t1"])
+            .output()
+            .unwrap();
 
-        Command::new("git").arg("-C").arg(&path).arg("checkout").arg("main").output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("checkout")
+            .arg("main")
+            .output()
+            .unwrap();
         fs::write(path.join("file.txt"), "main").unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["add", "file.txt"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["commit", "-m", "main"]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["add", "file.txt"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "-m", "main"])
+            .output()
+            .unwrap();
 
         let registry_dir = path.join("forge/registry/blueprints/B0001/tasks");
-        let t1 = Task { id: "T1".to_string(), blueprint: "B0001".to_string(), status: TaskStatus::Approved, ..Default::default() };
+        let t1 = Task {
+            id: "T1".to_string(),
+            blueprint: "B0001".to_string(),
+            status: TaskStatus::Approved,
+            ..Default::default()
+        };
         registry::write_task(&registry_dir.join("T1.json"), &t1).unwrap();
 
         let result = run(path);
@@ -687,7 +748,11 @@ mod tests {
             "version": "0.1.0",
             "specifications": [{"id": "S1", "title": "S1", "file": "S1.md", "blueprint": "B0001"}]
         });
-        fs::write(manifest_dir.join("manifest.json"), manifest_json.to_string()).unwrap();
+        fs::write(
+            manifest_dir.join("manifest.json"),
+            manifest_json.to_string(),
+        )
+        .unwrap();
 
         // Create blueprint dir but NO tasks dir
         fs::create_dir_all(path.join("forge/registry/blueprints/B0001")).unwrap();
@@ -718,16 +783,42 @@ mod tests {
         let workspace_path = path.join("forge/workspaces").join(task_id);
         fs::create_dir_all(&workspace_path).unwrap();
 
-        Command::new("git").arg("-C").arg(&path).args(["checkout", "-b", &format!("task/{}", task_id)]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "feat"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).arg("checkout").arg("main").output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["checkout", "-b", &format!("task/{}", task_id)])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "feat"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("checkout")
+            .arg("main")
+            .output()
+            .unwrap();
 
         // Add worktree for real so pruning can fail if we mess with it
-        Command::new("git").arg("-C").arg(&path).args(["worktree", "add", workspace_path.to_str().unwrap(), &format!("task/{}", task_id)]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args([
+                "worktree",
+                "add",
+                workspace_path.to_str().unwrap(),
+                &format!("task/{}", task_id),
+            ])
+            .output()
+            .unwrap();
 
         // Create untracked file in worktree to force prune failure (RE-29)
         fs::write(workspace_path.join("untracked.txt"), "data").unwrap();
-        
+
         run(path.clone()).unwrap();
         // Warning is printed, but merge succeeds.
     }
