@@ -663,7 +663,7 @@ async fn spawn_agent(
                 current_wait += sleep_time;
                 if current_wait >= timeout_duration {
                     let _ = child.kill().await;
-                    println!("[{}] [{}] TIMEOUT after {} minutes", timestamp(), task_id, recipe, timeout_duration.as_secs() / 60);
+                    println!("[{}] [{}] {} subagent TIMEOUT after {} minutes", timestamp(), task_id, recipe, timeout_duration.as_secs() / 60);
                     return Err(anyhow!(
                         "{} subagent timed out after {} minutes",
                         recipe,
