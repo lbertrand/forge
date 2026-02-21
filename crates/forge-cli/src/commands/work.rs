@@ -670,6 +670,8 @@ async fn spawn_agent(
 
     let mut cmd = tokio::process::Command::new("goose");
     cmd.arg("run")
+        .arg("-i")
+        .arg("-") // MANDATORY for reading instructions from stdin pipe
         .arg("--recipe")
         .arg(recipe_path)
         .arg("--with-extension")
@@ -684,7 +686,7 @@ async fn spawn_agent(
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    println!("[{}] [GOVERNOR] [{}] EXEC: goose run --recipe {} --with-extension {}", 
+    println!("[{}] [GOVERNOR] [{}] EXEC: goose run -i - --recipe {} --with-extension {}", 
         timestamp(), task_id, recipe, extension_arg);
 
     let mut child = cmd.spawn()?;
