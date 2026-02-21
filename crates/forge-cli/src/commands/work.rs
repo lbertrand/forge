@@ -668,22 +668,27 @@ async fn spawn_agent(
 
     println!("[{}] [GOVERNOR] [{}] DELEGATING to {}...", timestamp(), task_id, agent_tag);
 
-    let mut child = tokio::process::Command::new("goose")
-        .arg("run")
+    let mut cmd = tokio::process::Command::new("goose");
+    cmd.arg("run")
         .arg("--recipe")
         .arg(recipe_path)
         .arg("--with-extension")
-        .arg(extension_arg)
+        .arg(&extension_arg)
         .arg("--max-turns")
         .arg("30")
         .arg("--max-tool-repetitions")
         .arg("5")
         .arg("--no-session")
+        .arg("--yolo") // MANDATORY for autonomous operation
         .current_dir(workspace_path)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()?;
+        .stderr(std::process::Stdio::piped());
+
+    println!("[{}] [GOVERNOR] [{}] EXEC: goose run --recipe {} --with-extension {} --yolo", 
+        timestamp(), task_id, recipe, extension_arg);
+
+    let mut child = cmd.spawn()?;
 
     if let Some(mut stdin) = child.stdin.take() {
         use tokio::io::AsyncWriteExt;
@@ -755,8 +760,9 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
 
     // High-signal indicators
     let is_tool_call = line.starts_with("  ") && (line.contains('(') || line.contains(':'));
+    let is_executing = trimmed.contains("Executing tool") || trimmed.contains("Confirming");
     let is_session_marker = trimmed.starts_with('●');
-    let is_important = is_tool_call || is_session_marker || trimmed.starts_with("Director") || trimmed.starts_with("Error");
+    let is_important = is_tool_call || is_executing || is_session_marker || trimmed.starts_with("Director") || trimmed.starts_with("Error");
 
     if is_important || (!line.starts_with(' ') && trimmed.len() > 5) {
         println!("[{}] [{}] [{}] {}", timestamp(), agent_tag, task_id, trimmed);
