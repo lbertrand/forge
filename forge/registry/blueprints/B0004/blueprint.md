@@ -25,6 +25,7 @@ The implementation of the Facility Governor and subagent orchestration has resul
 - [ ] **B0004-T06:** Refactor `review.rs`, `merge.rs`, and `plan.rs` to use shared services.
 - [ ] **B0004-T07:** Standardize Git workflows across all command modules.
 - [ ] **B0004-T08:** Implement Directed Autonomy (Task/Blueprint Filtering).
+- [ ] **B0004-T09:** Refine Industrial Reporting (Log Filtering & Error Collapsing).
 
 ## 4. SUCCESS GATES
 - [ ] All tests PASS across the workspace.
@@ -43,3 +44,4 @@ The implementation of the Facility Governor and subagent orchestration has resul
 | B0004-T06 | Refactor facility commands to use shared services | PENDING |
 | B0004-T07 | Standardize Git workflows across all command modules | READY |
 | B0004-T08 | Implement Directed Autonomy (Task/Blueprint Filtering) | READY |
+| B0004-T09 | Refine Industrial Reporting (Log Filtering & Error Collapsing) | READY |
