@@ -160,6 +160,34 @@ pub fn evolve(path: &Path) -> anyhow::Result<()> {
         include_str!("../../../.goosehints"),
     )?;
 
+    // 4. Update manifest schema if needed (preserving project-specific values)
+    patch_manifest(path.join("forge/registry/manifest.json"))?;
+
+    Ok(())
+}
+
+fn patch_manifest(path: PathBuf) -> anyhow::Result<()> {
+    if !path.exists() {
+        return Ok(());
+    }
+
+    let mut manifest = registry::read_manifest(&path)?;
+    let mut modified = false;
+
+    // Ensure 'stack' field exists in config (Schema Evolution)
+    // We don't overwrite if it already has a value, but we ensure the structure is there
+    if manifest.config.stack.is_none() {
+        manifest.config.stack = Some(registry::TechnologyStack {
+            name: "Undefined Stack".to_string(),
+            dependencies: Vec::new(),
+        });
+        modified = true;
+    }
+
+    if modified {
+        registry::write_manifest(&path, &manifest)?;
+    }
+
     Ok(())
 }
 
