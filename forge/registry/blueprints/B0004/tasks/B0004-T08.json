@@ -1,0 +1,19 @@
+{
+  "id": "B0004-T08",
+  "blueprint": "B0004",
+  "title": "Implement Directed Autonomy (Task/Blueprint Filtering)",
+  "status": "READY",
+  "depends_on": [],
+  "blocks": [],
+  "ears_requirements": [
+    "The Director shall be able to restrict the Governor to a specific Task ID via the --task parameter.",
+    "The Director shall be able to restrict the Governor to a specific Blueprint ID via the --blueprint parameter."
+  ],
+  "findings": [],
+  "checkpoints": [],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

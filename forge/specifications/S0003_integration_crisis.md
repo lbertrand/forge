@@ -6,21 +6,21 @@ This specification defines the protocols for integrating validated code into the
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
 ### 2.1 Task Integration (Merge)
-- **Ubiquitous:** When the Director issues the `merge` command, the system shall integrate all tasks marked `APPROVED` into the `main` branch (RE-18).
-- **Ubiquitous:** The system shall perform merges in the correct order dictated by task dependencies.
-- **Ubiquitous:** Before performing a merge, the system shall execute a final **Registry Integrity Check** to ensure all dependencies are COMPLETED in the `main` branch.
-- **Ubiquitous:** The system shall prune the associated Git Worktrees after a successful merge (RE-7).
-- **Ubiquitous:** When a merge conflict occurs in Registry JSON files, the system shall attempt an autonomous **Semantic Merge** (reconciling findings, context, and memory).
-- **Ubiquitous:** When a merge conflict occurs in source code, the system shall halt and spawn a Manual Conflict Resolution session (Chief).
+- Event-driven: When the Director issues the `merge` command, the system shall integrate all tasks marked `APPROVED` into the `main` branch (RE-18).
+- Ubiquitous: The system shall perform merges in the correct order dictated by task dependencies.
+- Ubiquitous: The system shall execute a final **Registry Integrity Check** before performing a merge to ensure all dependencies are COMPLETED in the `main` branch.
+- Ubiquitous: The system shall prune the associated Git Worktrees after a successful merge (RE-7).
+- Event-driven: When a merge conflict occurs in Registry JSON files, the system shall attempt an autonomous **Semantic Merge** (reconciling findings, context, and memory).
+- Event-driven: When a merge conflict occurs in source code, the system shall halt and spawn a Manual Conflict Resolution session (Chief).
 
 ### 2.2 Crisis Management (STUCK)
-- **Ubiquitous:** When a task fails the TDD pulse three times, the system shall transition the task to `STUCK` status.
-- **Ubiquitous:** When a task is STUCK, the system shall generate a **Crisis Dashboard** Failure Report (logs, diffs, dependency analysis) and initiate a Crisis Dialogue with the Planner.
+- Event-driven: When a task fails the TDD pulse three times, the system shall transition the task to `STUCK` status.
+- Event-driven: When a task is STUCK, the system shall generate a **Crisis Dashboard** Failure Report (logs, diffs, dependency analysis) and initiate a Crisis Dialogue with the Planner.
 
 ### 2.3 Logical Blockers (DEAD-LETTER)
-- **Ubiquitous:** When a task is determined to be logically impossible, the system shall transition the task to `DEAD-LETTER` status.
-- **Ubiquitous:** When a task is DEAD-LETTER, the system shall mandate a Blueprint Revision by the Planner.
-- **Ubiquitous:** The system shall prohibit further implementation attempts on a DEAD-LETTER task until the Blueprint is updated and approved.
+- Event-driven: When a task is determined to be logically impossible, the system shall transition the task to `DEAD-LETTER` status.
+- Event-driven: When a task is DEAD-LETTER, the system shall mandate a Blueprint Revision by the Planner.
+- State-driven: While a task is in DEAD-LETTER status, the system shall prohibit further implementation attempts until the Blueprint is updated and approved.
 
 ### 2.4 Recursive Feedback
 - **Ubiquitous:** The system shall provide a mechanism to escalate any task back to the Planning Phase for architectural reassessment.

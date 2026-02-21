@@ -36,26 +36,26 @@ Status: APPROVED
 * Ubiquitous: The system shall implement a Facility Governor—a persistent orchestration loop that manages the facility's autonomous operation.
 * Ubiquitous: The system shall implement the full orchestration command suite (`init`, `update`, `vision`, `plan`, `work`, `status`, `review`, `merge`) as top-level CLI subcommands to interact with the Governor and trigger high-level phase transitions.
 * Ubiquitous: The system shall implement Facility Evolution, allowing existing project workspaces to be synchronized with updated facility code (recipes, protocols) while preserving project-specific configurations.
-* Ubiquitous: When the Director issues the 'init' command, the system shall bootstrap the directory structure, Registry, and local Recipes.
-* Ubiquitous: When the Director issues the 'vision' command, the system shall initiate the Vision Phase (spawning the Analyst).
-* Ubiquitous: When the Director issues the 'plan' command, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner).
-* Ubiquitous: When the Director issues the 'work' command, the system shall activate the Facility Governor to autonomously manage the Implementation Phase.
-* **State-driven:** While the Facility Governor is active, it shall:
+* Event-driven: When the Director issues the 'init' command, the system shall bootstrap the directory structure, Registry, and local Recipes.
+* Event-driven: When the Director issues the 'vision' command, the system shall initiate the Vision Phase (spawning the Analyst).
+* Event-driven: When the Director issues the 'plan' command, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner).
+* Event-driven: When the Director issues the 'work' command, the system shall activate the Facility Governor to autonomously manage the Implementation Phase.
+* State-driven: While the Facility Governor is active, it shall:
     * Continuously monitor the Registry for `PENDING` tasks whose dependencies are satisfied.
     * Autonomously spawn and manage isolated **Foreman** instances for all "Ready" tasks in parallel, up to a configurable concurrency limit.
     * Handle Foreman lifecycle events (completion, failure, escalation).
-* Ubiquitous: When the Director issues the 'status' command, the system shall report the current phase, the real-time state of the Registry, and the status of the Governor's active workers.
-* Ubiquitous: When the Director issues the 'review' command, the system shall initiate the Quality Gate phase (spawning the Chief).
-* Ubiquitous: When the Director issues the 'merge' command, the system shall integrate approved tasks into the main branch and prune workspaces.
+* Event-driven: When the Director issues the 'status' command, the system shall report the current phase, the real-time state of the Registry, and the status of the Governor's active workers.
+* Event-driven: When the Director issues the 'review' command, the system shall initiate the Quality Gate phase (spawning the Chief).
+* Event-driven: When the Director issues the 'merge' command, the system shall integrate approved tasks into the main branch and prune workspaces.
 
 ### 3.6 Hierarchical Orchestration (The Team)
-* Ubiquitous: The Facility Governor (The Brain): The system shall use a Governor to maintain the high-level facility state and manage the swarm of operational agents.
-* Ubiquitous: The Foreman (Orchestrator): The system shall use a Foreman to manage individual task lifecycles and delegate work to sub-agents. The Foreman shall perform a 'Post-Pulse Reflection' at the conclusion of every task.
-* Ubiquitous: The Smith (Builder): The system shall use a Smith to execute the TDD pulse (Red-Green-Refactor).
-* Ubiquitous: The Inspector (QA): The system shall use an Inspector to validate functional correctness and logic against specifications.
-* Ubiquitous: The Auditor (Critic): The system shall use an Auditor to enforce protocol compliance, security standards, and performance metrics. The Auditor shall strictly enforce the 'Zero Untracked Files' policy before a task can be considered complete.
-* Ubiquitous: The Chief (Lead Engineer): The system shall use a Chief to facilitate the Quality Gate and present a consolidated Review Package containing Git Diffs, Test Execution Logs, and Auditor Compliance Reports to the Director for final approval.
-* Ubiquitous: When an agent spawns a sub-agent, the system shall provision a dedicated workspace (Git worktree) and a specialized MCP session for that sub-agent.
+* Ubiquitous: The system shall use a Facility Governor (The Brain) to maintain the high-level facility state and manage the swarm of operational agents.
+* Ubiquitous: The system shall use a Foreman (Orchestrator) to manage individual task lifecycles and delegate work to sub-agents. The Foreman shall perform a 'Post-Pulse Reflection' at the conclusion of every task.
+* Ubiquitous: The system shall use a Smith (Builder) to execute the TDD pulse (Red-Green-Refactor).
+* Ubiquitous: The system shall use an Inspector (QA) to validate functional correctness and logic against specifications.
+* Ubiquitous: The system shall use an Auditor (Critic) to enforce protocol compliance, security standards, and performance metrics. The Auditor shall strictly enforce the 'Zero Untracked Files' policy before a task can be considered complete.
+* Ubiquitous: The system shall use a Chief (Lead Engineer) to facilitate the Quality Gate and present a consolidated Review Package containing Git Diffs, Test Execution Logs, and Auditor Compliance Reports to the Director for final approval.
+* Event-driven: When an agent spawns a sub-agent, the system shall provision a dedicated workspace (Git worktree) and a specialized MCP session for that sub-agent.
 
 ### 3.7 The Delegation Contract
 * Ubiquitous: The system shall enforce Tool Restriction, granting agents only the specific tools defined in their role's recipe.

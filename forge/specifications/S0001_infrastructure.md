@@ -6,21 +6,21 @@ This specification defines the foundational infrastructure for the Forge softwar
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
 ### 2.1 CLI Orchestration (The Smart Launcher)
-- **Ubiquitous:** The `forge` CLI shall provide a unified entry point for all facility operations as a **single binary**.
+- Ubiquitous: The system shall provide the `forge` CLI as a unified entry point for all facility operations as a **single binary**.
 - Ubiquitous: The system shall automatically verify if the MCP Server (The Furnace) is available before executing any command that requires tools.
-- **Ubiquitous:** The binary shall include a subcommand (`forge furnace`) that the Smart Launcher invokes to start the facility's toolset via **stdio** or **SSE**.
-- **Ubiquitous:** The `forge` binary shall embed the core Forge Recipes as internal assets.
-- Ubiquitous: When the Director issues the `init` command, the system shall bootstrap the directory structure and initialize the project manifest.
-- Ubiquitous: When the Director issues the `update` command, the system shall synchronize recipes and protocols by overwriting with updated templates while preserving project markers.
-- Ubiquitous: When the Director issues orchestration commands (`vision`, `plan`, `work`, `review`, `merge`), the system shall trigger the corresponding phase transitions.
-- Ubiquitous: When the Director issues the `review` command, the system shall execute mandated quality gates (RE-25, RE-26).
-- Ubiquitous: When the Director issues the `status` command, the system shall report the real-time state of the Registry.
+- Ubiquitous: The system shall provide a subcommand (`forge furnace`) that the Smart Launcher invokes to start the facility's toolset via **stdio** or **SSE**.
+- Ubiquitous: The system shall ensure the `forge` binary embeds the core Forge Recipes as internal assets.
+- Event-driven: When the Director issues the `init` command, the system shall bootstrap the directory structure and initialize the project manifest.
+- Event-driven: When the Director issues the `update` command, the system shall synchronize recipes and protocols by overwriting with updated templates while preserving project markers.
+- Event-driven: When the Director issues orchestration commands (`vision`, `plan`, `work`, `review`, `merge`), the system shall trigger the corresponding phase transitions.
+- Event-driven: When the Director issues the `review` command, the system shall execute mandated quality gates (RE-25, RE-26).
+- Event-driven: When the Director issues the `status` command, the system shall report the real-time state of the Registry.
 
 ### 2.2 The Furnace (MCP Toolserver)
-- **Ubiquitous:** The Furnace shall expose a Model Context Protocol (MCP) interface for agents.
-- **Ubiquitous:** The Furnace shall maintain an `audit.log` in the `forge/` directory that records every MCP tool call (Ref: B0003-T13).
-- **Ubiquitous:** All Registry manipulation logic shall reside exclusively in the **`forge-core`** crate to ensure a single source of truth (RE-11).
-- **Ubiquitous:** The `forge-core` crate shall implement a **Protocol Validator** that analyzes git history and test logs to enforce TDD compliance (RE-1 to RE-4).
+- Ubiquitous: The system shall ensure The Furnace exposes a Model Context Protocol (MCP) interface for agents.
+- Ubiquitous: The system shall ensure The Furnace maintains an `audit.log` in the `forge/` directory that records every MCP tool call (Ref: B0003-T13).
+- Ubiquitous: The system shall ensure all Registry manipulation logic resides exclusively in the **`forge-core`** crate to ensure a single source of truth (RE-11).
+- Ubiquitous: The system shall implement a **Protocol Validator** within the `forge-core` crate that analyzes git history and test logs to enforce TDD compliance (RE-1 to RE-4).
 - Ubiquitous: The system shall provide a `registryops` toolset for atomic, thread-safe updates to the JSON registry.
 - Ubiquitous: The system shall provide a `workspaceops` toolset for managing Git Worktrees (RE-7).
 - Ubiquitous: The system shall provide a `subagent` tool for spawning isolated agent sessions.
