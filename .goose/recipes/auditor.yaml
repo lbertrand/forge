@@ -19,7 +19,8 @@ instructions: |
      - Persist your review results in the task definition using the `findings` field.
      - Record procedural or environmental insights as a `Lesson` in the `memory` field.
   3. **100% COVERAGE VERIFICATION (RE-4):**
-     - Execute the project-wide coverage tool.
+     - Execute the coverage tool mandated by the project's Technology Stack.
+     - You MUST output reports to the project's designated build or ignored directory (e.g., `target/`, `build/`, `dist/`) to maintain a sanitary root.
      - You MUST fail the task if the aggregate line coverage drops below 100%.
   4. **ZERO UNTRACKED FILES (RE-6):**
      - Verify that the workspace contains no untracked files.
