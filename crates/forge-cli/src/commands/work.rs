@@ -706,58 +706,73 @@ async fn spawn_agent(
                 stdin.write_all(full_instruction.as_bytes()).await?;
             }
         
-            let stdout = child.stdout.take().unwrap();
-            let stderr = child.stderr.take().unwrap();
-            let mut stdout_reader = tokio::io::BufReader::new(stdout).lines();
-            let mut stderr_reader = tokio::io::BufReader::new(stderr).lines();
-            let mut log_file_clone = log_file.try_clone()?;
-        
-            let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
+                let stdout = child.stdout.take().unwrap();
+                let stderr = child.stderr.take().unwrap();
+                let mut stdout_reader = Some(tokio::io::BufReader::new(stdout).lines());
+                let mut stderr_reader = Some(tokio::io::BufReader::new(stderr).lines());
+                let mut log_file_clone = log_file.try_clone()?;
             
-            let pulse_start = Instant::now();
-            
-            loop {
-                tokio::select! {
-                    line = stdout_reader.next_line() => {
-                        if let Ok(Some(l)) = line {
-                            process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
-                        }
-                    }
-                    line = stderr_reader.next_line() => {
-                        if let Ok(Some(l)) = line {
-                            process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
-                        }
-                    }
-                    status = child.wait() => {
-                        let duration = start_instant.elapsed();
-                        let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
-                        match status {
-                            Ok(s) if s.success() => {
-                                println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, task_id, duration_str);
-                                return Ok(());
+                let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
+                
+                let pulse_start = Instant::now();
+                
+                loop {
+                    tokio::select! {
+                        line = async {
+                            if let Some(ref mut r) = stdout_reader {
+                                r.next_line().await
+                            } else {
+                                std::future::pending().await
                             }
-                            Ok(s) => {
-                                println!("[{}] [{}] [{}] pulse FAILED (Status: {}, Duration: {})", timestamp(), agent_tag, task_id, s, duration_str);
-                                return Err(anyhow!("{} subagent exited with status: {}", recipe, s));
-                            }
-                            Err(e) => {
-                                println!("[{}] [GOVERNOR] [{}] ERROR waiting for {}: {}", timestamp(), task_id, agent_tag, e);
-                                return Err(anyhow!("Failed to wait for subagent: {}", e));
+                        } => {
+                            match line {
+                                Ok(Some(l)) => process_log_line(&l, &mut log_file_clone, &agent_tag, task_id),
+                                Ok(None) => stdout_reader = None, // EOF
+                                Err(_) => stdout_reader = None,
                             }
                         }
-                    }
-                    _ = tokio::time::sleep(Duration::from_secs(1)) => {
-                        let elapsed = pulse_start.elapsed();
-                        if elapsed >= timeout_duration {
-                            let _ = child.kill().await;
-                            println!("[{}] [GOVERNOR] [{}] {} subagent TIMEOUT after {} minutes", timestamp(), task_id, agent_tag, timeout_duration.as_secs() / 60);
-                            return Err(anyhow!("{} subagent timed out after {} minutes", recipe, timeout_duration.as_secs() / 60));
+                        line = async {
+                            if let Some(ref mut r) = stderr_reader {
+                                r.next_line().await
+                            } else {
+                                std::future::pending().await
+                            }
+                        } => {
+                            match line {
+                                Ok(Some(l)) => process_log_line(&l, &mut log_file_clone, &agent_tag, task_id),
+                                Ok(None) => stderr_reader = None, // EOF
+                                Err(_) => stderr_reader = None,
+                            }
+                        }
+                        status = child.wait() => {
+                            let duration = start_instant.elapsed();
+                            let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
+                            match status {
+                                Ok(s) if s.success() => {
+                                    println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, task_id, duration_str);
+                                    return Ok(());
+                                }
+                                Ok(s) => {
+                                    println!("[{}] [{}] [{}] pulse FAILED (Status: {}, Duration: {})", timestamp(), agent_tag, task_id, s, duration_str);
+                                    return Err(anyhow!("{} subagent exited with status: {}", recipe, s));
+                                }
+                                Err(e) => {
+                                    println!("[{}] [GOVERNOR] [{}] ERROR waiting for {}: {}", timestamp(), task_id, agent_tag, e);
+                                    return Err(anyhow!("Failed to wait for subagent: {}", e));
+                                }
+                            }
+                        }
+                        _ = tokio::time::sleep(Duration::from_secs(1)) => {
+                            let elapsed = pulse_start.elapsed();
+                            if elapsed >= timeout_duration {
+                                let _ = child.kill().await;
+                                println!("[{}] [GOVERNOR] [{}] {} subagent TIMEOUT after {} minutes", timestamp(), task_id, agent_tag, timeout_duration.as_secs() / 60);
+                                return Err(anyhow!("{} subagent timed out after {} minutes", recipe, timeout_duration.as_secs() / 60));
+                            }
                         }
                     }
                 }
-            }
-        }
-        
+            }        
         fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, task_id: &str) {
             use std::io::Write;
             let _ = writeln!(log_file, "{}", line);
@@ -774,7 +789,6 @@ async fn spawn_agent(
 mod tests {
     use super::*;
     use forge_core::registry::{Task, TaskStatus};
-    use forge_core::test_utils::SERIAL_TEST;
     use std::fs;
     use std::path::Path;
     use tempfile::tempdir;
