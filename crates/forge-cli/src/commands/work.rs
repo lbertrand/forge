@@ -435,11 +435,13 @@ async fn escalate_dead_letter<W: Write + Send + 'static>(
 }
 
 fn generate_crisis_dashboard(
-    _project_root: &Path,
+    project_root: &Path,
     workspace_path: &Path,
     task: &registry::Task,
 ) -> anyhow::Result<PathBuf> {
-    let dashboard_path = workspace_path.join("crisis_dashboard.md");
+    let crisis_dir = project_root.join("forge/crisis");
+    std::fs::create_dir_all(&crisis_dir)?;
+    let dashboard_path = crisis_dir.join(format!("{}.md", task.id));
     let mut content = format!("# CRISIS DASHBOARD: TASK {}\n\n", task.id);
     let failure_count = task
         .context

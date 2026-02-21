@@ -1,7 +1,8 @@
 # --- BEGIN FORGE BLOCK ---
-# Forge Facility Essentials
+# Forge Execution Area
 forge/workspaces/
-forge/audit/
+
+# Forge Runtime Artifacts
 forge/furnace.lock
-crisis_dashboard.md
+forge/audit/
 # --- END FORGE BLOCK ---

@@ -5,8 +5,6 @@ forge/workspaces/
 # Forge Runtime Artifacts
 forge/furnace.lock
 forge/audit/
-lcov.info
-
 # --- END FORGE BLOCK ---
 
 # IDEs
