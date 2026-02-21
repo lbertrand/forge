@@ -1,0 +1,18 @@
+{
+  "id": "B0004-T04",
+  "blueprint": "B0004",
+  "title": "Decompose work.rs implementation into sub-modules",
+  "status": "PENDING",
+  "depends_on": ["B0004-T01", "B0004-T02", "B0004-T03"],
+  "blocks": ["B0004-T05"],
+  "ears_requirements": [
+    "The system shall decompose large command modules (e.g., work.rs) into discrete sub-modules based on logical domains."
+  ],
+  "findings": [],
+  "checkpoints": [],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "B0004-T05",
+  "blueprint": "B0004",
+  "title": "Externalize Governor test suite to commands/work/tests.rs",
+  "status": "PENDING",
+  "depends_on": ["B0004-T04"],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall externalize large test suites into dedicated tests.rs files."
+  ],
+  "findings": [],
+  "checkpoints": [],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

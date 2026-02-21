@@ -1,0 +1,18 @@
+{
+  "id": "B0004-T07",
+  "blueprint": "B0004",
+  "title": "Standardize Git workflows across all command modules",
+  "status": "READY",
+  "depends_on": [],
+  "blocks": [],
+  "ears_requirements": [
+    "Common Git operations used across the facility shall be abstracted into shared utilities within forge-core."
+  ],
+  "findings": [],
+  "checkpoints": [],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

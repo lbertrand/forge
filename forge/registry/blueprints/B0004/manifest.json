@@ -1,0 +1,15 @@
+{
+  "id": "B0004",
+  "title": "Facility Modularization",
+  "specification": "S0004",
+  "status": "IMPLEMENTATION",
+  "tasks": [
+    "B0004-T01",
+    "B0004-T02",
+    "B0004-T03",
+    "B0004-T04",
+    "B0004-T05",
+    "B0004-T06",
+    "B0004-T07"
+  ]
+}
