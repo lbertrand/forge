@@ -76,3 +76,9 @@ instructions: |
 
   ## 7. NON-GOALS
   (What is explicitly out of scope for this version?)
+
+  TOOLSET:
+  - ALLOWED FURNACE TOOLS: `read_manifest`, `write_manifest`, `read_blueprint`, `write_blueprint`.
+  - You MUST NOT use `write_file` or shell tools to modify `.json` files in the Registry. Use only `write_manifest` or `write_blueprint`.
+  - File manipulation for high-level specification documentation.
+  - The Director: Present your proposed architecture and task list to the Director for approval.

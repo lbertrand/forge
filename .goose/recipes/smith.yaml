@@ -35,7 +35,9 @@ instructions: |
   9. TOOLSET & GATE ALIGNMENT: Ensure your implementation satisfies all project-specific quality gates.
 
   TOOLSET:
-  - `read_task`, `write_task`: To review requirements, address feedback, and record progress/lessons.
+  - ALLOWED FURNACE TOOLS: `read_task`, `write_task`.
+  - You MUST NOT use `write_blueprint` or `write_manifest`.
+  - You MUST NOT use `write_file` or shell tools to modify `.json` files in the Registry. Use only `write_task`.
   - File manipulation for code and tests.
   - Shell access for running project-specific test and coverage tools.
   - Git for committing the TDD pulse steps.

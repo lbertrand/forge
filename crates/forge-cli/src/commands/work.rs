@@ -5,11 +5,23 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::SystemTime;
+use std::time::{SystemTime, UNIX_EPOCH, Instant, Duration};
 use tokio::task::JoinSet;
 
+fn timestamp() -> String {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    // Simple HH:MM:SS approximation for display
+    let secs = now % 60;
+    let mins = (now / 60) % 60;
+    let hours = (now / 3600) % 24;
+    format!("{:02}:{:02}:{:02}", hours, mins, secs)
+}
+
 pub async fn run(cwd: PathBuf) -> Result<()> {
-    println!("Facility Governor Active (Implementation Phase)");
+    println!("[{}] [SYSTEM] Facility Governor Active (Implementation Phase)", timestamp());
 
     // Configurable concurrency limit
     let concurrency_limit = 1;
@@ -193,10 +205,10 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> Result<()> {
     #[cfg(test)]
     if task.id == "PANIC_TASK" {
-        panic!("Forced panic for coverage");
+        panic!("Force panic for coverage");
     }
 
-    println!("Governor: Starting Implementation for Task {}", task.id);
+    println!("[{}] [{}] Starting Implementation pulse", timestamp(), task.id);
 
     // Create Workspace if not exists
     let workspace_manager = WorkspaceManager::new(&cwd);
@@ -206,8 +218,8 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
     if !workspace_path.exists() {
         if let Err(e) = workspace_manager.add_worktree(&branch_name, &workspace_path) {
             println!(
-                "Governor: Failed to create workspace for {}: {}",
-                task.id, e
+                "[{}] [{}] FAILED to create workspace: {}",
+                timestamp(), task.id, e
             );
             task.status = TaskStatus::Stuck;
             registry::write_task(&path, &task)?;
@@ -215,8 +227,8 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
         }
     } else {
         println!(
-            "Governor: Workspace for {} already exists. Resuming pulse.",
-            task.id
+            "[{}] [{}] Workspace exists. Resuming pulse.",
+            timestamp(), task.id
         );
         // PRE-FLIGHT SYNC: Bring metadata from workspace back to root before starting
         sync_status_from_workspace(&task, &path, &workspace_path)?;
@@ -229,7 +241,6 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
     registry::write_task(&path, &task)?;
 
     // Spawn Foreman Subagent
-    println!("Governor: Spawning Foreman for {}", task.id);
     let result = spawn_agent(&cwd, &workspace_path, &task.id, "foreman", None, None).await;
     // STATUS HAND-BACK
     sync_status_from_workspace(&task, &path, &workspace_path)?;
@@ -241,16 +252,16 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
         Ok(_) => {
             if final_task.status == TaskStatus::InProgress {
                 println!(
-                    "Governor: Foreman for {} exited successfully but task remains IN_PROGRESS (Pulse incomplete). Reverting to READY.",
-                    task.id
+                    "[{}] [{}] Pulse incomplete (Remaining: IN_PROGRESS). Reverting to READY.",
+                    timestamp(), task.id
                 );
                 let mut updated_task = final_task.clone();
                 updated_task.status = TaskStatus::Ready;
                 registry::write_task(&path, &updated_task)?;
             } else {
                 println!(
-                    "Governor: Foreman for {} finished pulse successfully (Status: {}).",
-                    task.id, final_task.status
+                    "[{}] [{}] Implementation pulse SUCCESS (Status: {}).",
+                    timestamp(), task.id, final_task.status
                 );
                 // Reset failure count on success
                 let mut updated_task = final_task.clone();
@@ -266,7 +277,7 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
             Ok(())
         }
         Err(e) => {
-            println!("Governor: Foreman for {} failed: {}", task.id, e);
+            println!("[{}] [{}] Implementation pulse FAILED: {}", timestamp(), task.id, e);
 
             // FAILURE COUNTING (B0003-T03)
             let mut updated_task = registry::read_task(&path)?;
@@ -287,8 +298,8 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
 
             if failure_count >= 3 {
                 println!(
-                    "Governor: Task {} has failed {} times. Moving to STUCK.",
-                    task.id, failure_count
+                    "[{}] [{}] Task has failed {} times. Moving to STUCK.",
+                    timestamp(), task.id, failure_count
                 );
                 updated_task.status = TaskStatus::Stuck;
 
@@ -296,8 +307,8 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
                 match generate_crisis_dashboard(&cwd, &workspace_path, &updated_task) {
                     Ok(dashboard_path) => {
                         println!(
-                            "Governor: Crisis Dashboard generated at {}",
-                            dashboard_path.display()
+                            "[{}] [{}] Crisis Dashboard generated at {}",
+                            timestamp(), task.id, dashboard_path.display()
                         );
                         // Initiate Crisis Dialogue with Planner
                         let instruction = format!(
@@ -317,15 +328,15 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
                     }
                     Err(dashboard_err) => {
                         println!(
-                            "Governor: Failed to generate Crisis Dashboard: {}",
-                            dashboard_err
+                            "[{}] [{}] Failed to generate Crisis Dashboard: {}",
+                            timestamp(), task.id, dashboard_err
                         );
                     }
                 }
             } else {
                 println!(
-                    "Governor: Incrementing failure count for {} ({} failures). Reverting to READY.",
-                    task.id, failure_count
+                    "[{}] [{}] Incrementing failure count ({} failures). Reverting to READY.",
+                    timestamp(), task.id, failure_count
                 );
                 updated_task.status = TaskStatus::Ready; // Back to Ready for retry
             }
@@ -422,13 +433,13 @@ fn generate_crisis_dashboard(
 }
 
 async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> Result<()> {
-    println!("Governor: Starting Quality Gate for Task {}", task.id);
+    println!("[{}] [{}] Starting Quality Gate", timestamp(), task.id);
 
     let workspace_path = cwd.join("forge/workspaces").join(&task.id);
     if !workspace_path.exists() {
         println!(
-            "Governor: Error - Workspace for {} not found. Cannot run Quality Gate.",
-            task.id
+            "[{}] [{}] ERROR: Workspace missing. Cannot run Quality Gate.",
+            timestamp(), task.id
         );
         return Err(anyhow!("Workspace missing for review task {}", task.id));
     }
@@ -438,14 +449,13 @@ async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathB
     task = registry::read_task(&path)?;
 
     // Spawn Chief Subagent
-    println!("Governor: Spawning Chief for {}", task.id);
     let result = spawn_agent(&cwd, &workspace_path, &task.id, "chief", None, None).await;
     // STATUS HAND-BACK (Chief might move task to COMPLETED or back to READY/IN_PROGRESS for rework)
     sync_status_from_workspace(&task, &path, &workspace_path)?;
 
     match result {
         Ok(_) => {
-            println!("Governor: Chief for {} finished successfully.", task.id);
+            println!("[{}] [{}] Quality Gate SUCCESS.", timestamp(), task.id);
             // Reset failure count on success
             let mut updated_task = registry::read_task(&path)?;
             if let Some(err) = updated_task
@@ -459,7 +469,7 @@ async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathB
             Ok(())
         }
         Err(e) => {
-            println!("Governor: Chief for {} failed: {}", task.id, e);
+            println!("[{}] [{}] Quality Gate FAILED: {}", timestamp(), task.id, e);
             Err(e)
         }
     }
@@ -579,7 +589,6 @@ async fn spawn_agent(
     };
 
     // Capture output to a log file in the workspace
-
     let log_path = workspace_path.join(format!(
         "agent_{}_{}.log",
         recipe,
@@ -590,6 +599,9 @@ async fn spawn_agent(
     ));
 
     let log_file = std::fs::File::create(&log_path)?;
+    let start_instant = Instant::now();
+
+    println!("[{}] [{}] DELEGATING to {}...", timestamp(), task_id, recipe);
 
     let mut child = tokio::process::Command::new("goose")
         .arg("run")
@@ -610,37 +622,57 @@ async fn spawn_agent(
 
     if let Some(mut stdin) = child.stdin.take() {
         use tokio::io::AsyncWriteExt;
-
         stdin.write_all(full_instruction.as_bytes()).await?;
     }
 
-    let timeout = std::time::Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
+    let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
+    let heartbeat_interval = Duration::from_secs(60);
+    
+    let mut current_wait = Duration::from_secs(0);
+    
+    loop {
+        let sleep_time = if current_wait + heartbeat_interval < timeout_duration {
+            heartbeat_interval
+        } else {
+            timeout_duration - current_wait
+        };
 
-    let wait_res = tokio::time::timeout(timeout, child.wait()).await;
+        let wait_res = tokio::time::timeout(sleep_time, child.wait()).await;
 
-    match wait_res {
-        Ok(Ok(status)) => {
-            if status.success() {
-                Ok(())
-            } else {
-                Err(anyhow!(
-                    "{} subagent exited with status: {}",
-                    recipe,
-                    status
-                ))
+        match wait_res {
+            Ok(Ok(status)) => {
+                let duration = start_instant.elapsed();
+                let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
+                if status.success() {
+                    println!("[{}] [{}] COMPLETED {} pulse (Duration: {})", timestamp(), task_id, recipe, duration_str);
+                    return Ok(());
+                } else {
+                    println!("[{}] [{}] FAILED {} pulse (Status: {}, Duration: {})", timestamp(), task_id, recipe, status, duration_str);
+                    return Err(anyhow!(
+                        "{} subagent exited with status: {}",
+                        recipe,
+                        status
+                    ));
+                }
             }
-        }
-
-        Ok(Err(e)) => Err(anyhow!("Failed to wait for subagent: {}", e)),
-
-        Err(_) => {
-            let _ = child.kill().await;
-
-            Err(anyhow!(
-                "{} subagent timed out after {} minutes",
-                recipe,
-                timeout_minutes.unwrap_or(10)
-            ))
+            Ok(Err(e)) => {
+                println!("[{}] [{}] ERROR waiting for {}: {}", timestamp(), task_id, recipe, e);
+                return Err(anyhow!("Failed to wait for subagent: {}", e));
+            }
+            Err(_) => {
+                current_wait += sleep_time;
+                if current_wait >= timeout_duration {
+                    let _ = child.kill().await;
+                    println!("[{}] [{}] TIMEOUT after {} minutes", timestamp(), task_id, recipe, timeout_duration.as_secs() / 60);
+                    return Err(anyhow!(
+                        "{} subagent timed out after {} minutes",
+                        recipe,
+                        timeout_duration.as_secs() / 60
+                    ));
+                } else {
+                    println!("[{}] [{}] ... still active (Elapsed: {}m)", timestamp(), task_id, current_wait.as_secs() / 60);
+                }
+            }
         }
     }
 }

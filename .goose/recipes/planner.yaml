@@ -89,3 +89,10 @@ instructions: |
 
   ## 5. TASK LIST
   *The task list is managed dynamically in the `tasks/` directory as individual JSON files.*
+
+  TOOLSET:
+  - ALLOWED FURNACE TOOLS: `read_manifest`, `read_blueprint`, `write_blueprint`, `read_task`, `write_task`, `subagent`.
+  - You MUST NOT use `write_manifest`.
+  - You MUST NOT use `write_file` or shell tools to modify `.json` files in the Registry. Use only `write_task` or `write_blueprint`.
+  - File manipulation for high-level specification documentation.
+  - The Director: Present your proposed architecture and task list to the Director for approval.
