@@ -654,16 +654,14 @@ async fn spawn_agent(
             canonical_res
         };
 
-                if let Ok(furnace_exe_abs) = canonical_res {
-                    let path_str = furnace_exe_abs.to_string_lossy().to_string();
-                    let clean_path = path_str.trim_start_matches('@');
-                    format!("{} --stdio", clean_path)
-                } else {
-                    "true".to_string() // Fallback for tests
-                }
-            } else {
-                "true".to_string() // Fallback for tests
-            };
+        if let Ok(furnace_exe_abs) = canonical_res {
+            format!("{} --stdio", furnace_exe_abs.to_string_lossy())
+        } else {
+            "true".to_string() // Fallback for tests
+        }
+    } else {
+        "true".to_string() // Fallback for tests
+    };
         
             // Capture output to a log file in the workspace
             let log_path = workspace_path.join(format!(
