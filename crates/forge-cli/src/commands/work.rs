@@ -581,9 +581,11 @@ async fn spawn_agent(
     let recipe_content = std::fs::read_to_string(&recipe_path).unwrap_or_default();
     let agent_tag = recipe.to_uppercase();
 
-    // Extract 'instructions:' from YAML (Simple approximation)
+    // Extract 'instructions:' from YAML (Slightly better approximation)
     let recipe_instructions = if let Some(idx) = recipe_content.find("instructions: |") {
-        &recipe_content[idx + 15..]
+        let content = &recipe_content[idx + 15..];
+        // Clean up leading newlines and common indentation if any
+        content.trim_start_matches('\n').trim_start_matches('\r')
     } else {
         ""
     };
@@ -674,6 +676,12 @@ async fn spawn_agent(
     let log_file = std::fs::File::create(&log_path)?;
     let start_instant = Instant::now();
 
+    let system_preview = if recipe_instructions.len() > 50 {
+        format!("{}...", &recipe_instructions[..50].replace('\n', " "))
+    } else {
+        recipe_instructions.replace('\n', " ")
+    };
+
     println!("[{}] [GOVERNOR] [{}] DELEGATING to {}...", timestamp(), task_id, agent_tag);
 
     let mut cmd = tokio::process::Command::new("goose");
@@ -688,8 +696,8 @@ async fn spawn_agent(
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    println!("[{}] [GOVERNOR] [{}] EXEC: goose run -i - --system \"...\" --with-extension {}", 
-        timestamp(), task_id, extension_arg);
+    println!("[{}] [GOVERNOR] [{}] EXEC: goose run -i - --system \"{}\" --with-extension {}", 
+        timestamp(), task_id, system_preview, extension_arg);
 
     let mut child = cmd.spawn()?;
 

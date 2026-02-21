@@ -298,9 +298,10 @@ pub async fn call_tool(
             let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
             let recipe_content = std::fs::read_to_string(&recipe_path).unwrap_or_default();
             
-            // Extract 'instructions:' from YAML (Simple approximation)
+            // Extract 'instructions:' from YAML (Slightly better approximation)
             let recipe_instructions = if let Some(idx) = recipe_content.find("instructions: |") {
-                &recipe_content[idx + 15..]
+                let content = &recipe_content[idx + 15..];
+                content.trim_start_matches('\n').trim_start_matches('\r')
             } else {
                 ""
             };
