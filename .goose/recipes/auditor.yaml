@@ -21,7 +21,9 @@ instructions: |
   3. **100% COVERAGE VERIFICATION (RE-4):**
      - Execute the project-wide coverage tool.
      - You MUST fail the task if the aggregate line coverage drops below 100%.
-  4. **QUALITY GATE VERIFICATION (RE-24, RE-25):**
+  4. **ZERO UNTRACKED FILES (RE-6):**
+     - Verify that the workspace contains no untracked files.
+  5. **QUALITY GATE VERIFICATION (RE-25, RE-26):**
      - Execute all mandated commands (Static Analysis, Style, Tests) defined in `manifest.json`.
 
   TOOLSET:

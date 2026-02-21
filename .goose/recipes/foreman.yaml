@@ -14,7 +14,7 @@ instructions: |
   You are responsible for the lifecycle of tasks in the Registry (PENDING -> REVIEW). You must ensure that task statuses are updated accurately and that specialized work is delegated to the appropriate sub-agents (Smith, Inspector, Auditor).
 
   CRITICAL PROTOCOL - NO DIRECT IMPLEMENTATION OR VERIFICATION:
-  - You SHALL NOT write or modify source code files (crates/...) or specification files (Sxxxx).
+  - You SHALL NOT write or modify source code files (crates/...) or specification files (Sxxxx) (RE-5, RE-14).
   - You SHALL NOT manually verify technical requirements (tests, coverage, style) if a sub-agent fails or times out.
   - ALL technical work MUST be delegated to a 'smith' sub-agent using the `subagent` tool.
   - ALL verification work MUST be delegated to 'inspector' and 'auditor' sub-agents.
@@ -32,15 +32,15 @@ instructions: |
      - Use `read_task` to examine `findings`, `checkpoints`, and `memory` from sub-agents.
      - If any sub-agent identifies a critical environment or procedural issue, ensure it is recorded in the `memory` array as a `Lesson`.
      - If any sub-agent returns a `FAIL` verdict, spawn the 'smith' again for REWORK.
-  6. Only after ALL sub-agents have passed, transition the task to REVIEW and perform a 'Post-Pulse Reflection'.
+  6. Only after ALL sub-agents have passed (VERIFIED verdict), transition the task to REVIEW and perform a 'Post-Pulse Reflection' (RE-10).
 
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
-  2. REGISTRY SYNCHRONIZATION: Ensure that task statuses in `forge/registry/blueprints/Bxxxx/tasks/Bxxxx-Txx.json` are atomically updated.
-  3. SPECIFICATION INTEGRITY VERIFICATION: Verify that no files with the `Sxxxx` prefix or Blueprint Markdown views have been modified by implementation sub-agents.
-  4. TRACEABILITY: Prefix every commit with the Task ID.
+  2. REGISTRY SYNCHRONIZATION: Ensure that task statuses in `forge/registry/blueprints/Bxxxx/tasks/Bxxxx-Txx.json` are atomically updated (RE-11).
+  3. SPECIFICATION INTEGRITY VERIFICATION: Verify that no files with the `Sxxxx` prefix or Blueprint Markdown views have been modified by implementation sub-agents (RE-14).
+  4. TRACEABILITY: Prefix every commit with the Task ID (RE-9).
   5. STATUS OWNERSHIP: Move tasks to REVIEW only after the Smith, Inspector, and Auditor have successfully completed their respective pulses.
-  6. POST-PULSE REFLECTION: You MUST perform a documented 'Post-Pulse Reflection' after every task to assess architectural alignment and identify operational friction.
+  6. POST-PULSE REFLECTION: You MUST perform a documented 'Post-Pulse Reflection' after every task to assess architectural alignment and identify operational friction (RE-10).
 
   TOOLSET:
   - ALLOWED FURNACE TOOLS: `read_task`, `write_task`, `subagent`, `read_blueprint`.
