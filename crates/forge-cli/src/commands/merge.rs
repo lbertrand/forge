@@ -157,15 +157,16 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             .output()?;
 
         if !output.status.success() {
+            let stdout = String::from_utf8_lossy(&output.stdout);
             let stderr = String::from_utf8_lossy(&output.stderr);
-            if stderr.contains("CONFLICT") || output.status.code() != Some(0) {
+            if stdout.contains("CONFLICT") || stderr.contains("CONFLICT") {
                 println!(
                     "MERGE CONFLICT in {}. Halting for manual resolution.",
                     task_id
                 );
-                return Err(anyhow!("Merge conflict in {}: {}", task_id, stderr));
+                return Err(anyhow!("Merge conflict in {}: {}\n{}", task_id, stdout, stderr));
             }
-            return Err(anyhow!("Failed to merge task {}: {}", task_id, stderr));
+            return Err(anyhow!("Failed to merge task {}: {}\n{}", task_id, stdout, stderr));
         }
 
         // Update status
@@ -608,5 +609,126 @@ mod tests {
 
         let updated_t2 = registry::read_task(&registry_dir.join("T2.json")).unwrap();
         assert_eq!(updated_t2.status, TaskStatus::Approved); // Should still be Approved, not Completed
+    }
+
+    #[test]
+    fn test_merge_rev_parse_fail() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        // No git repo initialized
+        let result = run(path);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_merge_git_failure_not_conflict() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        let task_id = "T1";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B0001".to_string(),
+            status: TaskStatus::Approved,
+            ..Default::default()
+        };
+        let task_path = path.join("forge/registry/blueprints/B0001/tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        // We don't create the branch 'task/T1', so git merge task/T1 will fail with "not a commit"
+        let result = run(path);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Failed to merge task"));
+    }
+
+    #[test]
+    fn test_merge_conflict_manual_resolution() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        // Create conflict
+        fs::write(path.join("file.txt"), "base").unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["add", "file.txt"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "-m", "base"]).output().unwrap();
+
+        Command::new("git").arg("-C").arg(&path).args(["checkout", "-b", "task/T1"]).output().unwrap();
+        fs::write(path.join("file.txt"), "t1").unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["add", "file.txt"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "-m", "t1"]).output().unwrap();
+
+        Command::new("git").arg("-C").arg(&path).arg("checkout").arg("main").output().unwrap();
+        fs::write(path.join("file.txt"), "main").unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["add", "file.txt"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "-m", "main"]).output().unwrap();
+
+        let registry_dir = path.join("forge/registry/blueprints/B0001/tasks");
+        let t1 = Task { id: "T1".to_string(), blueprint: "B0001".to_string(), status: TaskStatus::Approved, ..Default::default() };
+        registry::write_task(&registry_dir.join("T1.json"), &t1).unwrap();
+
+        let result = run(path);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("conflict"));
+    }
+
+    #[test]
+    fn test_merge_skips_blueprint_without_tasks_dir() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+
+        let manifest_dir = path.join("forge/registry");
+        fs::create_dir_all(&manifest_dir).unwrap();
+        let manifest_json = serde_json::json!({
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": [{"id": "S1", "title": "S1", "file": "S1.md", "blueprint": "B0001"}]
+        });
+        fs::write(manifest_dir.join("manifest.json"), manifest_json.to_string()).unwrap();
+
+        // Create blueprint dir but NO tasks dir
+        fs::create_dir_all(path.join("forge/registry/blueprints/B0001")).unwrap();
+
+        let result = run(path);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_merge_prune_failure_warning() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        let task_id = "B0001-T01";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B0001".to_string(),
+            title: "Test Task".to_string(),
+            status: TaskStatus::Approved,
+            ..Default::default()
+        };
+        let task_path = path.join("forge/registry/blueprints/B0001/tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        // Create worktree
+        let workspace_path = path.join("forge/workspaces").join(task_id);
+        fs::create_dir_all(&workspace_path).unwrap();
+
+        Command::new("git").arg("-C").arg(&path).args(["checkout", "-b", &format!("task/{}", task_id)]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "feat"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).arg("checkout").arg("main").output().unwrap();
+
+        // Add worktree for real so pruning can fail if we mess with it
+        Command::new("git").arg("-C").arg(&path).args(["worktree", "add", workspace_path.to_str().unwrap(), &format!("task/{}", task_id)]).output().unwrap();
+
+        // Create untracked file in worktree to force prune failure (RE-29)
+        fs::write(workspace_path.join("untracked.txt"), "data").unwrap();
+        
+        run(path.clone()).unwrap();
+        // Warning is printed, but merge succeeds.
     }
 }

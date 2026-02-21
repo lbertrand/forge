@@ -169,6 +169,15 @@ mod review_failure_tests {
     }
 
     #[test]
+    fn test_review_missing_manifest() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let result = run(path);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Manifest not found"));
+    }
+
+    #[test]
     fn test_review_with_traceability() {
         let temp = tempdir().unwrap();
         let path = temp.path();

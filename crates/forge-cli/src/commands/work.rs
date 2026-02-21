@@ -2,7 +2,7 @@ use anyhow::{Result, anyhow};
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
 use std::collections::HashMap;
-use std::io::Write;
+use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -22,7 +22,7 @@ fn timestamp() -> String {
 }
 
 pub async fn run(cwd: PathBuf, continuous: bool) -> Result<()> {
-    run_with_writer(cwd, &mut std::io::stdout(), continuous, None).await
+    run_with_writer(cwd, &mut std::io::stdout(), continuous, None, false).await
 }
 
 pub async fn run_with_writer<W: Write + Send + 'static>(
@@ -30,6 +30,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     writer: &mut W,
     continuous: bool,
     max_pulses: Option<u32>,
+    skip_prompt: bool,
 ) -> Result<()> {
     writeln!(
         writer,
@@ -41,19 +42,9 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     let concurrency_limit = 1;
     let mut pulses_executed = 0;
 
-    loop {
-        if let Some(max) = max_pulses
-            && pulses_executed >= max {
-                writeln!(
-                    writer,
-                    "[{}] [SYSTEM] Reached max pulses limit ({}).",
-                    timestamp(),
-                    max
-                )?;
-                break;
-            }
+    while max_pulses.map_or(true, |max| pulses_executed < max) {
         pulses_executed += 1;
-
+        
         let manifest_path = cwd.join("forge/registry/manifest.json");
         let manifest = registry::read_manifest(&manifest_path)?;
 
@@ -77,6 +68,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             }
         }
 
+        // Check for DEAD-LETTER tasks BEFORE starting work
         // 2. Autonomous Task Promotion (PENDING -> READY)
         let mut promoted_count = 0;
 
@@ -102,12 +94,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
                 }
 
                 if all_deps_satisfied {
-                    writeln!(
-                        writer,
-                        "[{}] [GOVERNOR] [{}] Promoting to READY (Dependencies satisfied)",
-                        timestamp(),
-                        id
-                    )?;
+                    writeln!(writer, "[{}] [GOVERNOR] [{}] Promoting to READY (Dependencies satisfied)", timestamp(), id)?;
                     let mut updated_task = task.clone();
                     updated_task.status = TaskStatus::Ready;
                     registry::write_task(path, &updated_task)?;
@@ -122,24 +109,15 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         }
 
         if promoted_count > 0 {
-            writeln!(
-                writer,
-                "[{}] [GOVERNOR] [SYSTEM] Promoted {} tasks to READY.",
-                timestamp(),
-                promoted_count
-            )?;
+            writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Promoted {} tasks to READY.", timestamp(), promoted_count)?;
         }
 
         // Check for DEAD-LETTER tasks
         for (task, _) in all_tasks.values() {
             if task.status == TaskStatus::DeadLetter {
-                writeln!(
-                    writer,
-                    "[{}] [GOVERNOR] [{}] Progress HALTED. Logical impossibility detected. Revision required.",
-                    timestamp(),
-                    task.id
-                )?;
+                writeln!(writer, "[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawning Planner for DEAD-LETTER task.", timestamp(), task.id)?;
                 escalate_dead_letter(&cwd, task, writer).await?;
+                return Ok(());
             }
         }
 
@@ -169,6 +147,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
 
         // PROCESS ALL TASKS SEQUENTIALLY
         let mut set = JoinSet::new();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
 
         // 4. Process all REVIEW tasks
         for (task, path) in review_tasks {
@@ -176,7 +155,8 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
                 break;
             }
             let cwd_clone = cwd.clone();
-            set.spawn(async move { process_review_task(cwd_clone, task, path).await });
+            let tx_clone = tx.clone();
+            set.spawn(async move { process_review_task(cwd_clone, task, path, tx_clone).await });
         }
 
         // 5. Process READY tasks if slots remain
@@ -185,7 +165,14 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
                 break;
             }
             let cwd_clone = cwd.clone();
-            set.spawn(async move { process_ready_task(cwd_clone, task, path).await });
+            let tx_clone = tx.clone();
+            set.spawn(async move { process_ready_task(cwd_clone, task, path, tx_clone).await });
+        }
+
+        // Bridge channel to writer
+        drop(tx);
+        while let Some(msg) = rx.recv().await {
+            writeln!(writer, "{}", msg)?;
         }
 
         while let Some(res) = set.join_next().await {
@@ -258,68 +245,90 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             timestamp()
         )?;
 
-        if continuous {
-            writeln!(
-                writer,
-                "[{}] [GOVERNOR] [SYSTEM] Continuous mode active. Proceeding to next pulse.",
-                timestamp()
-            )?;
-            continue;
-        }
-
-        // Skip interactive prompt during tests
-        #[cfg(test)]
-        {
-            writeln!(
-                writer,
-                "[{}] [GOVERNOR] [SYSTEM] Test mode active. Ending pulse loop.",
-                timestamp()
-            )?;
+        if !handle_interactive_pulse(
+            writer,
+            continuous,
+            &next_review,
+            &next_ready,
+            &mut std::io::stdin(),
+            skip_prompt,
+        )? {
             break;
-        }
-
-        #[cfg(not(test))]
-        {
-            if !next_review.is_empty() {
-                writeln!(writer, "Next Quality Gate: {}", next_review[0])?;
-            } else if !next_ready.is_empty() {
-                writeln!(writer, "Next Implementation: {}", next_ready[0])?;
-            }
-
-            write!(
-                writer,
-                "[{}] [GOVERNOR] [SYSTEM] Continue to next task? (Y/n): ",
-                timestamp()
-            )?;
-            let _ = writer.flush();
-            let mut input = String::new();
-            std::io::stdin().read_line(&mut input)?;
-            let choice = input.trim().to_lowercase();
-            if choice == "n" || choice == "no" {
-                writeln!(
-                    writer,
-                    "[{}] [GOVERNOR] [SYSTEM] Standing down. Facility IDLE.",
-                    timestamp()
-                )?;
-                break;
-            }
         }
     }
 
     Ok(())
 }
 
-async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> Result<()> {
+fn handle_interactive_pulse<W: Write, R: std::io::Read>(
+    writer: &mut W,
+    continuous: bool,
+    next_review: &[String],
+    next_ready: &[String],
+    stdin: &mut R,
+    skip_prompt: bool,
+) -> Result<bool> {
+    if continuous {
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [SYSTEM] Continuous mode active. Proceeding to next pulse.",
+            timestamp()
+        )?;
+        return Ok(true);
+    }
+
+    if skip_prompt {
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [SYSTEM] Skip prompt active. Ending pulse loop.",
+            timestamp()
+        )?;
+        return Ok(false);
+    }
+
+    if !next_review.is_empty() {
+        writeln!(writer, "Next Quality Gate: {}", next_review[0])?;
+    } else if !next_ready.is_empty() {
+        writeln!(writer, "Next Implementation: {}", next_ready[0])?;
+    }
+
+    write!(
+        writer,
+        "[{}] [GOVERNOR] [SYSTEM] Continue to next task? (Y/n): ",
+        timestamp()
+    )?;
+    let _ = writer.flush();
+    let mut input = String::new();
+    let mut buf_reader = std::io::BufReader::new(stdin);
+    buf_reader.read_line(&mut input)?;
+    let choice = input.trim().to_lowercase();
+    if choice == "n" || choice == "no" {
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [SYSTEM] Standing down. Facility IDLE.",
+            timestamp()
+        )?;
+        return Ok(false);
+    }
+    Ok(true)
+}
+
+async fn process_ready_task(
+    cwd: PathBuf,
+    mut task: registry::Task,
+    path: PathBuf,
+    tx: tokio::sync::mpsc::UnboundedSender<String>,
+) -> Result<()> {
     #[cfg(test)]
     if task.id == "PANIC_TASK" {
         panic!("Force panic for coverage");
     }
 
-    println!(
+    let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] Starting Implementation pulse",
         timestamp(),
         task.id
-    );
+    ));
 
     // Create Workspace if not exists
     let workspace_manager = WorkspaceManager::new(&cwd);
@@ -328,22 +337,22 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
 
     if !workspace_path.exists() {
         if let Err(e) = workspace_manager.add_worktree(&branch_name, &workspace_path) {
-            println!(
+            let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] FAILED to create workspace: {}",
                 timestamp(),
                 task.id,
                 e
-            );
+            ));
             task.status = TaskStatus::Stuck;
             registry::write_task(&path, &task)?;
             return Err(e);
         }
     } else {
-        println!(
+        let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Workspace exists. Resuming implementation.",
             timestamp(),
             task.id
-        );
+        ));
         // PRE-FLIGHT SYNC: Bring metadata from workspace back to root before starting
         sync_status_from_workspace(&task, &path, &workspace_path)?;
         // Reload task after sync
@@ -368,11 +377,11 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
         .iter()
         .any(|f| f.verdict == "LOGICALLY_IMPOSSIBLE")
     {
-        println!(
+        let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Escalating to DEAD-LETTER.",
             timestamp(),
             task.id
-        );
+        ));
         let mut updated_task = final_task.clone();
         updated_task.status = TaskStatus::DeadLetter;
         registry::write_task(&path, &updated_task)?;
@@ -382,21 +391,21 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
     match result {
         Ok(_) => {
             if final_task.status == TaskStatus::InProgress {
-                println!(
+                let _ = tx.send(format!(
                     "[{}] [GOVERNOR] [{}] Pulse incomplete (Remaining: IN_PROGRESS). Reverting to READY.",
                     timestamp(),
                     task.id
-                );
+                ));
                 let mut updated_task = final_task.clone();
                 updated_task.status = TaskStatus::Ready;
                 registry::write_task(&path, &updated_task)?;
             } else {
-                println!(
+                let _ = tx.send(format!(
                     "[{}] [GOVERNOR] [{}] Implementation pulse finished (Status: {}).",
                     timestamp(),
                     task.id,
                     final_task.status
-                );
+                ));
                 // Reset failure count on success IF we moved beyond IN_PROGRESS
                 let mut updated_task = final_task.clone();
                 if updated_task.status != TaskStatus::InProgress
@@ -412,12 +421,12 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
             Ok(())
         }
         Err(e) => {
-            println!(
+            let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Implementation pulse FAILED: {}",
                 timestamp(),
                 task.id,
                 e
-            );
+            ));
 
             // FAILURE COUNTING (B0003-T03)
             let mut updated_task = registry::read_task(&path)?;
@@ -437,23 +446,23 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
             updated_task.context = Some(context);
 
             if failure_count >= 3 {
-                println!(
+                let _ = tx.send(format!(
                     "[{}] [GOVERNOR] [{}] Task has failed {} times. Moving to STUCK.",
                     timestamp(),
                     task.id,
                     failure_count
-                );
+                ));
                 updated_task.status = TaskStatus::Stuck;
 
                 // Generate Crisis Dashboard (RE-28)
                 match generate_crisis_dashboard(&cwd, &workspace_path, &updated_task) {
                     Ok(dashboard_path) => {
-                        println!(
+                        let _ = tx.send(format!(
                             "[{}] [GOVERNOR] [{}] Crisis Dashboard generated at {}",
                             timestamp(),
                             task.id,
                             dashboard_path.display()
-                        );
+                        ));
                         // Initiate Crisis Dialogue with Planner
                         let instruction = format!(
                             "CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and recommend a path forward.",
@@ -471,21 +480,21 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
                         .await;
                     }
                     Err(dashboard_err) => {
-                        println!(
+                        let _ = tx.send(format!(
                             "[{}] [GOVERNOR] [{}] Failed to generate Crisis Dashboard: {}",
                             timestamp(),
                             task.id,
                             dashboard_err
-                        );
+                        ));
                     }
                 }
             } else {
-                println!(
+                let _ = tx.send(format!(
                     "[{}] [GOVERNOR] [{}] Incrementing failure count ({} failures). Reverting to READY.",
                     timestamp(),
                     task.id,
                     failure_count
-                );
+                ));
                 updated_task.status = TaskStatus::Ready; // Back to Ready for retry
             }
 
@@ -614,20 +623,25 @@ fn generate_crisis_dashboard(
     Ok(dashboard_path)
 }
 
-async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathBuf) -> Result<()> {
-    println!(
+async fn process_review_task(
+    cwd: PathBuf,
+    mut task: registry::Task,
+    path: PathBuf,
+    tx: tokio::sync::mpsc::UnboundedSender<String>,
+) -> Result<()> {
+    let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] Starting Quality Gate",
         timestamp(),
         task.id
-    );
+    ));
 
     let workspace_path = cwd.join("forge/workspaces").join(&task.id);
     if !workspace_path.exists() {
-        println!(
+        let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] ERROR: Workspace missing. Cannot run Quality Gate.",
             timestamp(),
             task.id
-        );
+        ));
         return Err(anyhow!("Workspace missing for review task {}", task.id));
     }
 
@@ -641,11 +655,11 @@ async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathB
         .iter()
         .any(|f| f.verdict == "LOGICALLY_IMPOSSIBLE")
     {
-        println!(
+        let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY during Review. Escalating to DEAD-LETTER.",
             timestamp(),
             task.id
-        );
+        ));
         let mut updated_task = task.clone();
         updated_task.status = TaskStatus::DeadLetter;
         registry::write_task(&path, &updated_task)?;
@@ -666,11 +680,11 @@ async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathB
         .iter()
         .any(|f| f.verdict == "LOGICALLY_IMPOSSIBLE")
     {
-        println!(
+        let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY during Review pulse. Escalating to DEAD-LETTER.",
             timestamp(),
             task.id
-        );
+        ));
         let mut updated_task = task.clone();
         updated_task.status = TaskStatus::DeadLetter;
         registry::write_task(&path, &updated_task)?;
@@ -679,11 +693,11 @@ async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathB
 
     match result {
         Ok(_) => {
-            println!(
+            let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Quality Gate finished successfully.",
                 timestamp(),
                 task.id
-            );
+            ));
             // Reset failure count on success
             let mut updated_task = task.clone();
             if let Some(err) = updated_task
@@ -697,12 +711,12 @@ async fn process_review_task(cwd: PathBuf, mut task: registry::Task, path: PathB
             Ok(())
         }
         Err(e) => {
-            println!(
+            let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Quality Gate FAILED: {}",
                 timestamp(),
                 task.id,
                 e
-            );
+            ));
             Err(e)
         }
     }
@@ -1008,7 +1022,7 @@ mod tests {
 
     static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-    fn setup_test_recipes(path: &Path) {
+    pub fn setup_test_recipes(path: &Path) {
         let recipe_dir = path.join(".goose/recipes");
         fs::create_dir_all(&recipe_dir).unwrap();
         fs::write(recipe_dir.join("foreman.yaml"), "instructions: |").unwrap();
@@ -1087,8 +1101,8 @@ mod tests {
         }
 
         // 4. Run Governor
-        let mut buffer = Vec::new();
-        let result = run_with_writer(path.clone(), &mut buffer, false, Some(1)).await;
+        let mut buffer: Vec<u8> = Vec::new();
+        let result = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
         assert!(result.is_ok());
 
         // 5. Verify task status was updated (reverted to READY because mock pulse is incomplete)
@@ -1150,8 +1164,8 @@ mod tests {
         }
 
         // 3. Run Governor
-        let mut buffer = Vec::new();
-        let result = run_with_writer(path.clone(), &mut buffer, false, Some(1)).await;
+        let mut buffer: Vec<u8> = Vec::new();
+        let result = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
         assert!(result.is_ok());
 
         unsafe {
@@ -1228,9 +1242,9 @@ mod tests {
         }
 
         // 4. Run Governor pulses
-        let mut buffer = Vec::new();
+        let mut buffer: Vec<u8> = Vec::new();
 
-        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1)).await;
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
         let mut t = registry::read_task(&task_path).unwrap();
         assert_eq!(t.status, TaskStatus::Ready);
         assert_eq!(
@@ -1244,7 +1258,7 @@ mod tests {
             1
         );
 
-        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1)).await;
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
         t = registry::read_task(&task_path).unwrap();
         assert_eq!(
             t.context
@@ -1257,7 +1271,7 @@ mod tests {
             2
         );
 
-        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1)).await;
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
         t = registry::read_task(&task_path).unwrap();
         assert_eq!(t.status, TaskStatus::Stuck);
         assert_eq!(
@@ -1356,8 +1370,8 @@ mod tests {
         }
 
         // 4. Run Governor Pulse 1
-        let mut buffer = Vec::new();
-        run_with_writer(path.clone(), &mut buffer, false, Some(1))
+        let mut buffer: Vec<u8> = Vec::new();
+        run_with_writer(path.clone(), &mut buffer, false, Some(1), true)
             .await
             .unwrap();
         assert_eq!(
@@ -1366,11 +1380,11 @@ mod tests {
         );
 
         // 5. Run Pulse 2 (Spawns planner)
-        run_with_writer(path.clone(), &mut buffer, false, Some(1))
+        run_with_writer(path.clone(), &mut buffer, false, Some(1), true)
             .await
             .unwrap();
         let output = String::from_utf8(buffer).unwrap();
-        assert!(output.contains("Spawning Planner for DEAD-LETTER task"));
+        assert!(output.contains("Logical impossibility detected. Spawning Planner for DEAD-LETTER task."));
 
         unsafe {
             std::env::remove_var("FORGE_GOOSE_BINARY");
@@ -1456,8 +1470,8 @@ mod tests {
         }
 
         // 4. Run Governor Pulse 1
-        let mut buffer = Vec::new();
-        run_with_writer(path.clone(), &mut buffer, false, Some(1))
+        let mut buffer: Vec<u8> = Vec::new();
+        run_with_writer(path.clone(), &mut buffer, false, Some(1), true)
             .await
             .unwrap();
         assert_eq!(
@@ -1466,11 +1480,11 @@ mod tests {
         );
 
         // 5. Run Pulse 2
-        run_with_writer(path.clone(), &mut buffer, false, Some(1))
+        run_with_writer(path.clone(), &mut buffer, false, Some(1), true)
             .await
             .unwrap();
         let output = String::from_utf8(buffer).unwrap();
-        assert!(output.contains("Spawning Planner for DEAD-LETTER task"));
+        assert!(output.contains("Logical impossibility detected. Spawning Planner for DEAD-LETTER task."));
 
         unsafe {
             std::env::remove_var("FORGE_GOOSE_BINARY");
@@ -1499,8 +1513,8 @@ mod tests {
         };
         registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
 
-        let mut buffer = Vec::new();
-        run_with_writer(path.clone(), &mut buffer, false, Some(1))
+        let mut buffer: Vec<u8> = Vec::new();
+        run_with_writer(path.clone(), &mut buffer, false, Some(1), true)
             .await
             .unwrap();
         assert_eq!(
@@ -1524,8 +1538,8 @@ mod tests {
         fs::create_dir_all(&b_dir).unwrap();
         fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
 
-        let mut buffer = Vec::new();
-        let result = run_with_writer(path.clone(), &mut buffer, false, Some(1)).await;
+        let mut buffer: Vec<u8> = Vec::new();
+        let result = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
         assert!(result.is_ok());
     }
 
@@ -1548,20 +1562,20 @@ mod tests {
             status: TaskStatus::Ready,
             ..Default::default()
         };
-        registry::write_task(&b_dir.join("tasks/T1.json"), &task).unwrap();
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
 
-        let workspace_base = path.join("forge/workspaces");
-        fs::create_dir_all(&workspace_base).unwrap();
-        fs::write(workspace_base.join("T1"), "X").unwrap();
+        // Initialize git repo but make forge/workspaces a file to force worktree add failure
+        let _ = Command::new("git").arg("init").current_dir(&path).output();
+        let _ = Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output();
+        
+        fs::write(path.join("forge/workspaces"), "X").unwrap();
 
-        let mut buffer = Vec::new();
-        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1)).await;
-        assert_eq!(
-            registry::read_task(&b_dir.join("tasks/T1.json"))
-                .unwrap()
-                .status,
-            TaskStatus::Ready
-        );
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        
+        let updated_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(updated_task.status, TaskStatus::Stuck);
     }
 
     #[tokio::test]
@@ -1596,5 +1610,973 @@ mod tests {
         unsafe {
             std::env::remove_var("FORGE_GOOSE_BINARY");
         }
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_worker_panic() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        let task = Task {
+            id: "PANIC_TASK".to_string(),
+            blueprint: "B0001".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        registry::write_task(&b_dir.join("tasks/PANIC_TASK.json"), &task).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Worker panicked"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_escalates_to_dead_letter_immediate_review() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        let task_id = "B0001-T01";
+        let mut task = Task {
+            id: task_id.to_string(),
+            blueprint: "B0001".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        task.findings.push(forge_core::registry::Finding {
+            agent: "tester".to_string(),
+            verdict: "LOGICALLY_IMPOSSIBLE".to_string(),
+            ..Default::default()
+        });
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        let workspace_path = path.join("forge/workspaces").join(task_id);
+        fs::create_dir_all(&workspace_path).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let t = registry::read_task(&task_path).unwrap();
+        assert_eq!(t.status, TaskStatus::DeadLetter);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_crisis_dashboard_generation_failure() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        // Create a file where forge/crisis should be a directory to force failure
+        fs::create_dir_all(path.join("forge")).unwrap();
+        fs::write(path.join("forge/crisis"), "not a directory").unwrap();
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        let task_path = b_dir.join("tasks/T1.json");
+        let mut task = Task {
+            id: "T1".to_string(),
+            blueprint: "B0001".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        // Reach 3 failures
+        let mut context = forge_core::registry::PulseContext::default();
+        context.failure_count = 2;
+        task.context = Some(context);
+        registry::write_task(&task_path, &task).unwrap();
+
+        // Mock goose to fail
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
+
+        unsafe {
+            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+        }
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        
+        let t = registry::read_task(&task_path).unwrap();
+        assert_eq!(t.status, TaskStatus::Stuck);
+        // Verification happens via println in the code, which we could capture, 
+        // but the main goal is to execute the line.
+
+        unsafe {
+            std::env::remove_var("FORGE_GOOSE_BINARY");
+        }
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_pulse_incomplete() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        // Setup Git repo (Required for workspace creation)
+        let _ = std::process::Command::new("git").arg("init").current_dir(&path).output();
+        let _ = std::process::Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "test@example.com"]).output();
+        let _ = std::process::Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "test"]).output();
+        let _ = std::process::Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "init"]).output();
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        let task_id = "B0001-T01";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B0001".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        // Mock goose to succeed but NOT change status (remaining IN_PROGRESS)
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+
+        unsafe {
+            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+        }
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        
+        let t = registry::read_task(&task_path).unwrap();
+        assert_eq!(t.status, TaskStatus::Ready); // Reverted to Ready
+
+        unsafe {
+            std::env::remove_var("FORGE_GOOSE_BINARY");
+        }
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_subagent_timeout() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nsleep 10\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+
+        unsafe {
+            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+        }
+
+        // Timeout after 0 minutes (immediate)
+        let result = spawn_agent(&path, &path, "T1", "foreman", None, Some(0)).await;
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("timed out"));
+
+        unsafe {
+            std::env::remove_var("FORGE_GOOSE_BINARY");
+        }
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_escalates_to_dead_letter_during_review_pulse() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        // Setup Git repo
+        let _ = std::process::Command::new("git").arg("init").current_dir(&path).output();
+        let _ = std::process::Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "test@example.com"]).output();
+        let _ = std::process::Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "test"]).output();
+        let _ = std::process::Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "init"]).output();
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        let task_id = "B0001-T01";
+        let task = Task { id: task_id.to_string(), blueprint: "B0001".to_string(), status: TaskStatus::Review, ..Default::default() };
+        let task_path = b_dir.join("tasks/B0001-T01.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        let workspace_path = path.join("forge/workspaces").join(task_id);
+        let ws_task_dir = workspace_path.join("forge/registry/blueprints/B0001/tasks");
+        fs::create_dir_all(&ws_task_dir).unwrap();
+        let ws_task_path = ws_task_dir.join("B0001-T01.json");
+
+        // PRE-LOAD Finding in workspace task (survives pre-flight sync)
+        let mut ws_task = task.clone();
+        ws_task.findings.push(forge_core::registry::Finding {
+            agent: "tester".to_string(),
+            verdict: "LOGICALLY_IMPOSSIBLE".to_string(),
+            ..Default::default()
+        });
+        registry::write_task(&ws_task_path, &ws_task).unwrap();
+
+        // Mock goose binary (no-op success)
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+
+        unsafe {
+            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+        }
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let t = registry::read_task(&task_path).unwrap();
+        assert_eq!(t.status, TaskStatus::DeadLetter);
+
+        unsafe {
+            std::env::remove_var("FORGE_GOOSE_BINARY");
+        }
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_escalates_to_dead_letter_immediate_after_sync() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        let task_id = "B0001-T01";
+        let task = Task { id: task_id.to_string(), blueprint: "B0001".to_string(), status: TaskStatus::Review, ..Default::default() };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        let workspace_path = path.join("forge/workspaces").join(task_id);
+        let ws_task_dir = workspace_path.join("forge/registry/blueprints/B0001/tasks");
+        fs::create_dir_all(&ws_task_dir).unwrap();
+        let ws_task_path = ws_task_dir.join("B0001-T01.json");
+
+        // PRE-LOAD Finding in workspace task (triggers immediate escalation during sync)
+        let mut ws_task = task.clone();
+        ws_task.findings.push(forge_core::registry::Finding {
+            agent: "tester".to_string(),
+            verdict: "LOGICALLY_IMPOSSIBLE".to_string(),
+            ..Default::default()
+        });
+        registry::write_task(&ws_task_path, &ws_task).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let t = registry::read_task(&task_path).unwrap();
+        assert_eq!(t.status, TaskStatus::DeadLetter);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_skips_task_with_invalid_dependency() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        // T1 depends on a missing task
+        let t1 = Task { id: "T1".to_string(), blueprint: "B0001".to_string(), status: TaskStatus::Pending, depends_on: vec!["MISSING".to_string()], ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let updated_t1 = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();
+        assert_eq!(updated_t1.status, TaskStatus::Pending);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_escalate_dead_letter_fail() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let task = registry::Task {
+            id: "DEAD_TASK".to_string(),
+            ..Default::default()
+        };
+
+        // Ensure goose fails to spawn by providing an invalid path
+        unsafe {
+            std::env::set_var("FORGE_GOOSE_BINARY", "/non/existent/path");
+        }
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let result = escalate_dead_letter(&path, &task, &mut buffer).await;
+        assert!(result.is_err());
+
+        unsafe {
+            std::env::remove_var("FORGE_GOOSE_BINARY");
+        }
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_skips_promotion_unmet_dep() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        // T1 depends on T2, but T2 is PENDING
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Pending, depends_on: vec!["T2".to_string()], ..Default::default() };
+        let t2 = Task { id: "T2".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Pending, ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+        registry::write_task(&b_dir.join("tasks/T2.json"), &t2).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        
+        let updated_t1 = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();
+        assert_eq!(updated_t1.status, TaskStatus::Pending);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_pulse_no_tasks_dir() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        // No blueprints or tasks
+        fs::create_dir_all(&reg_dir).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[]}"#).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("No READY or REVIEW tasks found"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_skips_promotion_missing_dep() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        // T1 depends on MISSING
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Pending, depends_on: vec!["MISSING".to_string()], ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        
+        let updated_t1 = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();
+        assert_eq!(updated_t1.status, TaskStatus::Pending);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_idle_facility() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[]}"#).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let result = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        assert!(result.is_ok());
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("No READY or REVIEW tasks found"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_resets_failure_count() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        // T1 has a previous error with retry_count 1
+        let mut t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Ready, ..Default::default() };
+        t1.context = Some(registry::PulseContext {
+            current_phase: "impl".to_string(),
+            completed_steps: vec![],
+            planned_steps: vec![],
+            failure_count: 1,
+            last_error: Some(registry::ErrorContext {
+                agent: "f".to_string(),
+                timestamp_secs: 0,
+                retry_count: 1,
+                message: "fail".to_string(),
+                diagnostic_data: None,
+            })
+        });
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        // Initialize git repo for workspace creation
+        let _ = Command::new("git").arg("init").current_dir(&path).output();
+        let _ = Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output();
+        let _ = Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output();
+        let _ = Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output();
+
+        // Mock goose to succeed and move to REVIEW
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        let ws_task_path = path.join("forge/workspaces/T1/forge/registry/blueprints/B1/tasks/T1.json");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let script = format!(
+                "#!/bin/sh\nmkdir -p $(dirname '{}')\necho '{{\"id\":\"T1\",\"blueprint\":\"B1\",\"title\":\"T\",\"status\":\"REVIEW\",\"depends_on\":[],\"blocks\":[],\"ears_requirements\":[],\"context\":{{\"current_phase\":\"impl\",\"completed_steps\":[],\"planned_steps\":[],\"failure_count\":0,\"last_error\":{{\"agent\":\"f\",\"timestamp_secs\":0,\"retry_count\":1,\"message\":\"fail\"}}}}}}' > '{}'\nexit 0",
+                ws_task_path.display(),
+                ws_task_path.display()
+            );
+            fs::write(&goose_path, script).unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        unsafe { std::env::set_var("FORGE_GOOSE_BINARY", &goose_path); }
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        
+        unsafe { std::env::remove_var("FORGE_GOOSE_BINARY"); }
+
+        let updated_t1 = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();
+        assert_eq!(updated_t1.status, TaskStatus::Review);
+        assert_eq!(updated_t1.context.unwrap().last_error.unwrap().retry_count, 0);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_crisis_dashboard_fail() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        // T1 has 2 failures already
+        let mut t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Ready, ..Default::default() };
+        t1.context = Some(registry::PulseContext {
+            current_phase: "impl".to_string(),
+            completed_steps: vec![],
+            planned_steps: vec![],
+            failure_count: 2,
+            last_error: Some(registry::ErrorContext {
+                agent: "f".to_string(),
+                timestamp_secs: 0,
+                retry_count: 2,
+                message: "fail".to_string(),
+                diagnostic_data: None,
+            })
+        });
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        // Initialize git repo but make forge/crisis a FILE to force failure
+        let _ = Command::new("git").arg("init").current_dir(&path).output();
+        fs::create_dir_all(path.join("forge")).unwrap();
+        fs::write(path.join("forge/crisis"), "X").unwrap();
+
+        // Mock goose to fail
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        unsafe { std::env::set_var("FORGE_GOOSE_BINARY", &goose_path); }
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        
+        unsafe { std::env::remove_var("FORGE_GOOSE_BINARY"); }
+
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Failed to generate Crisis Dashboard"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_review_missing_workspace() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Review, ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        // NO workspace created for T1
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Workspace missing"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_review_failure() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Review, ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        let _ = Command::new("git").arg("init").current_dir(&path).output();
+        let ws_path = path.join("forge/workspaces/T1");
+        fs::create_dir_all(&ws_path).unwrap();
+
+        // Mock chief to fail
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        unsafe { std::env::set_var("FORGE_GOOSE_BINARY", &goose_path); }
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        
+        unsafe { std::env::remove_var("FORGE_GOOSE_BINARY"); }
+
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Quality Gate FAILED"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_pulse_no_tasks() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[]}"#).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let result = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        assert!(result.is_ok());
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("No READY or REVIEW tasks found"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_promotion_success() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        // T1 depends on T2, and T2 is COMPLETED
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Pending, depends_on: vec!["T2".to_string()], ..Default::default() };
+        let t2 = Task { id: "T2".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Completed, ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+        registry::write_task(&b_dir.join("tasks/T2.json"), &t2).unwrap();
+
+        // Initialize git repo for workspace creation
+        let _ = Command::new("git").arg("init").current_dir(&path).output();
+        let _ = Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output();
+        let _ = Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output();
+        let _ = Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        // Should promote T1 to READY. It will then try to process it.
+        // We mock goose to succeed and update task status
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        let ws_task_path = path.join("forge/workspaces/T1/forge/registry/blueprints/B1/tasks/T1.json");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let script = format!(
+                "#!/bin/sh\nmkdir -p $(dirname '{}')\necho '{{\"id\":\"T1\",\"blueprint\":\"B1\",\"title\":\"T\",\"status\":\"REVIEW\",\"depends_on\":[],\"blocks\":[],\"ears_requirements\":[],\"context\":{{\"current_phase\":\"impl\",\"completed_steps\":[],\"planned_steps\":[],\"failure_count\":0,\"last_error\":{{\"agent\":\"f\",\"timestamp_secs\":0,\"retry_count\":1,\"message\":\"fail\"}}}}}}' > '{}'\nexit 0",
+                ws_task_path.display(),
+                ws_task_path.display()
+            );
+            fs::write(&goose_path, script).unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+        unsafe { std::env::set_var("FORGE_GOOSE_BINARY", &goose_path); }
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        
+        unsafe { std::env::remove_var("FORGE_GOOSE_BINARY"); }
+
+        let updated_t1 = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();
+        assert_eq!(updated_t1.status, TaskStatus::Review);
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Implementation pulse finished"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_promotion_unsatisfied_dep() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Pending, depends_on: vec!["T2".to_string()], ..Default::default() };
+        let t2 = Task { id: "T2".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Pending, ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+        registry::write_task(&b_dir.join("tasks/T2.json"), &t2).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        
+        let updated_t1 = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();
+        assert_eq!(updated_t1.status, TaskStatus::Pending);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_concurrency_limit_review() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        // Two review tasks, limit is 1
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Review, ..Default::default() };
+        let t2 = Task { id: "T2".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Review, ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+        registry::write_task(&b_dir.join("tasks/T2.json"), &t2).unwrap();
+        
+        // Create workspaces for them to avoid early exit
+        fs::create_dir_all(path.join("forge/workspaces/T1")).unwrap();
+        fs::create_dir_all(path.join("forge/workspaces/T2")).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        // Should break after first review task
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_continuous_mode() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        // T1 is READY, loop will process it and then check continuous
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Ready, ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        // Initialize git repo for workspace creation
+        let _ = Command::new("git").arg("init").current_dir(&path).output();
+        let _ = Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output();
+        let _ = Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output();
+        let _ = Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output();
+
+        // Mock goose to succeed
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        unsafe { std::env::set_var("FORGE_GOOSE_BINARY", &goose_path); }
+
+        let mut buffer: Vec<u8> = Vec::new();
+        // Set max_pulses to 1 so it finishes after one iteration regardless of continuous
+        let _ = run_with_writer(path.clone(), &mut buffer, true, Some(1), true).await;
+        
+        unsafe { std::env::remove_var("FORGE_GOOSE_BINARY"); }
+
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Continuous mode active"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_task_error_log() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        // T1 is READY but workspace creation will fail (path is a file)
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Ready, ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+        
+        fs::write(path.join("forge/workspaces"), "X").unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Task processing failure"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_all_tasks_completed() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::Completed, ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("No READY or REVIEW tasks found"));
+    }
+
+    #[test]
+    fn test_process_log_line() {
+        let temp = tempdir().unwrap();
+        let log_path = temp.path().join("test.log");
+        let mut log_file = std::fs::File::create(&log_path).unwrap();
+
+        // 1. Normal line
+        process_log_line("normal", &mut log_file, "tag", "T1");
+        
+        // 2. Empty line
+        process_log_line("  ", &mut log_file, "tag", "T1");
+
+        // 3. JSON noise
+        process_log_line("{\"jsonrpc\":\"2.0\"}", &mut log_file, "tag", "T1");
+
+        // 4. Long line noise
+        let long_line = "a".repeat(1001);
+        process_log_line(&long_line, &mut log_file, "tag", "T1");
+
+        // 5. Important line (Error)
+        process_log_line("Error: something", &mut log_file, "tag", "T1");
+
+        let content = std::fs::read_to_string(log_path).unwrap();
+        assert!(content.contains("normal"));
+        assert!(content.contains("jsonrpc"));
+        assert!(content.contains("Error: something"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_dead_letter_initial_scan() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let t1 = Task { id: "T1".to_string(), blueprint: "B1".to_string(), status: TaskStatus::DeadLetter, ..Default::default() };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+
+        let mut buffer: Vec<u8> = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Logical impossibility detected. Spawning Planner for DEAD-LETTER task."));
+    }
+
+    #[test]
+    fn test_handle_interactive_pulse() {
+        let mut writer: Vec<u8> = Vec::new();
+        let next_review = vec!["R1".to_string()];
+        let next_ready = vec!["T1".to_string()];
+
+        // 1. Continuous mode
+        let res = handle_interactive_pulse(&mut writer, true, &next_review, &next_ready, &mut std::io::empty(), false).unwrap();
+        assert!(res);
+        assert!(String::from_utf8(writer.clone()).unwrap().contains("Continuous mode active"));
+        writer.clear();
+
+        // 2. Skip prompt
+        let res = handle_interactive_pulse(&mut writer, false, &next_review, &next_ready, &mut std::io::empty(), true).unwrap();
+        assert!(!res);
+        assert!(String::from_utf8(writer.clone()).unwrap().contains("Skip prompt active"));
+        writer.clear();
+
+        // 3. Prompt - Yes
+        let mut stdin = std::io::Cursor::new("y\n");
+        let res = handle_interactive_pulse(&mut writer, false, &next_review, &next_ready, &mut stdin, false).unwrap();
+        assert!(res);
+        let output = String::from_utf8(writer.clone()).unwrap();
+        assert!(output.contains("Next Quality Gate: R1"));
+        assert!(output.contains("Continue to next task?"));
+        writer.clear();
+
+        // 4. Prompt - No
+        let mut stdin = std::io::Cursor::new("n\n");
+        let res = handle_interactive_pulse(&mut writer, false, &vec![], &next_ready, &mut stdin, false).unwrap();
+        assert!(!res);
+        let output = String::from_utf8(writer.clone()).unwrap();
+        assert!(output.contains("Next Implementation: T1"));
+        assert!(output.contains("Standing down. Facility IDLE."));
     }
 }

@@ -161,8 +161,11 @@ async fn process_jsonrpc(
     }
 }
 
-pub async fn run_stdio(state: AppState) -> anyhow::Result<()> {
-    let mut lines = BufReader::new(tokio::io::stdin()).lines();
+pub async fn run_stdio<R: tokio::io::AsyncBufRead + Unpin>(
+    mut reader: R,
+    state: AppState,
+) -> anyhow::Result<()> {
+    let mut lines = reader.lines();
     while let Some(line) = lines.next_line().await? {
         if let Ok(request) = serde_json::from_str::<JsonRpcRequest>(&line) {
             let response = process_jsonrpc(request, &state.project_root, &state.audit_log).await;
@@ -178,7 +181,9 @@ pub async fn start() {
     let state = AppState::default();
 
     if args.iter().any(|arg| arg == "--stdio") {
-        let _ = run_stdio(state).await;
+        let stdin = tokio::io::stdin();
+        let reader = BufReader::new(stdin);
+        let _ = run_stdio(reader, state).await;
     } else {
         let port = std::env::var("FURNACE_PORT")
             .ok()
@@ -475,5 +480,42 @@ mod tests {
                 .unwrap()
                 .contains("Method not found")
         );
+    }
+
+    #[tokio::test]
+    async fn test_app_state_default() {
+        let state = AppState::default();
+        assert!(state.project_root.exists());
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_unknown() {
+        let project_root = PathBuf::from(".");
+        let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "unknown".to_string(),
+            params: serde_json::json!({}),
+        };
+        let res = process_jsonrpc(req, &project_root, &audit_log).await;
+        assert!(res.result["error"]["message"].as_str().unwrap().contains("Method not found"));
+    }
+
+    #[tokio::test]
+    async fn test_run_stdio_logic() {
+        let forge_dir = tempfile::tempdir().unwrap();
+        let project_root = forge_dir.path().to_path_buf();
+        let state = AppState {
+            sessions: Arc::new(RwLock::new(HashMap::new())),
+            project_root: project_root.clone(),
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge"))),
+        };
+
+        let input = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}\n";
+        let reader = tokio::io::BufReader::new(input.as_bytes());
+
+        let result = run_stdio(reader, state).await;
+        assert!(result.is_ok());
     }
 }

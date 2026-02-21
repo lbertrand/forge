@@ -238,4 +238,71 @@ mod tests {
         let result = run(path);
         assert!(result.is_ok());
     }
+
+    #[test]
+    fn test_run_status_task_missing() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let manifest_dir = path.join("forge/registry");
+        fs::create_dir_all(&manifest_dir).unwrap();
+        let manifest_content = r#"{
+            "project":"T",
+            "version":"1",
+            "specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]
+        }"#;
+        fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
+
+        let blueprint_dir = path.join("forge/registry/blueprints/B1");
+        fs::create_dir_all(blueprint_dir.join("tasks")).unwrap();
+        let blueprint_content = r#"{"id":"B1","title":"T","specification":"S1"}"#;
+        fs::write(blueprint_dir.join("manifest.json"), blueprint_content).unwrap();
+
+        // Create invalid task file (invalid JSON)
+        fs::write(blueprint_dir.join("tasks/T1.json"), "invalid").unwrap();
+
+        let result = run(path);
+        // It succeeds because the loop in run() ignores the Err from read_task
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_run_status_with_active_tasks() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().to_path_buf();
+
+        let manifest_dir = path.join("forge/registry");
+        fs::create_dir_all(&manifest_dir).unwrap();
+        let manifest_json = serde_json::json!({
+            "project": "Forge",
+            "version": "0.1.0",
+            "specifications": [
+                {
+                    "id": "S0001",
+                    "title": "Infrastructure",
+                    "file": "forge/specifications/S0001.md",
+                    "blueprint": "B0001"
+                }
+            ]
+        });
+        fs::write(manifest_dir.join("manifest.json"), manifest_json.to_string()).unwrap();
+
+        let blueprint_dir = path.join("forge/registry/blueprints/B0001");
+        fs::create_dir_all(blueprint_dir.join("tasks")).unwrap();
+        let blueprint_content = r#"{
+            "id": "B0001",
+            "title": "Infrastructure Blueprint",
+            "specification": "S0001",
+            "tasks": ["T1", "T2"]
+        }"#;
+        fs::write(blueprint_dir.join("manifest.json"), blueprint_content).unwrap();
+
+        // One completed, one active
+        let t1 = r#"{"id":"T1","blueprint":"B0001","title":"T1","status":"COMPLETED","depends_on":[],"blocks":[],"ears_requirements":[]}"#;
+        let t2 = r#"{"id":"T2","blueprint":"B0001","title":"T2","status":"IN_PROGRESS","depends_on":[],"blocks":[],"ears_requirements":[]}"#;
+        fs::write(blueprint_dir.join("tasks/T1.json"), t1).unwrap();
+        fs::write(blueprint_dir.join("tasks/T2.json"), t2).unwrap();
+
+        let result = run(path);
+        assert!(result.is_ok());
+    }
 }

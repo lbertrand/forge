@@ -438,6 +438,9 @@ mod tests {
     use std::fs;
     use std::process::Command;
     use tempfile::tempdir;
+    use std::sync::Mutex;
+
+    static TEST_MUTEX: Mutex<()> = Mutex::new(());
 
     #[test]
     fn test_list_tools_includes_subagent() {
@@ -466,6 +469,22 @@ mod tests {
         assert!(!result["isError"].as_bool().unwrap());
         let content = result["content"][0]["text"].as_str().unwrap();
         assert!(content.contains("\"percentage\": 80.0"));
+    }
+
+    #[test]
+    fn test_parse_lcov_fail() {
+        let path = std::path::Path::new("/non/existent/path");
+        let result = parse_lcov(path);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_parse_lcov_no_prefixes() {
+        let temp = tempdir().unwrap();
+        let lcov_path = temp.path().join("lcov.info");
+        std::fs::write(&lcov_path, "not prefix\n").unwrap();
+        let result = parse_lcov(&lcov_path).unwrap();
+        assert_eq!(result.total_lines, 0);
     }
 
     #[tokio::test]
@@ -665,6 +684,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_subagent_tool() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -895,19 +915,19 @@ mod tests {
         .await;
         assert!(!res["isError"].as_bool().unwrap());
 
-        // subagent error (failed spawn)
+        // subagent error (invalid recipe)
         let res = call_tool(
             "subagent",
-            &json!({"recipe": "smith", "instruction": "do", "taskId": "T1"}),
+            &json!({"recipe": "invalid_recipe", "instruction": "do", "taskId": "T1"}),
             &path,
         )
         .await;
-        // Should error because recipe not found or spawn fails (recipe NOT found in this path)
         assert!(res["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
     async fn test_subagent_spawn_failure() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -942,6 +962,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_subagent_wait_failure() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -998,6 +1019,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_subagent_timeout() {
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1052,5 +1074,108 @@ mod tests {
                 .unwrap()
                 .contains("timed out after 0 minutes")
         );
+    }
+
+    #[tokio::test]
+    async fn test_subagent_no_instructions() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Create mock recipe WITHOUT instructions block
+        let recipe_dir = path.join(".goose/recipes");
+        fs::create_dir_all(&recipe_dir).unwrap();
+        fs::write(recipe_dir.join("smith.yaml"), "name: smith").unwrap();
+
+        // Mock goose
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        let res = call_tool(
+            "subagent",
+            &json!({
+                "recipe": "smith",
+                "instruction": "do work",
+                "taskId": "T1"
+            }),
+            &path,
+        )
+        .await;
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+        assert!(!res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_subagent_failure() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Create mock recipe
+        let recipe_dir = path.join(".goose/recipes");
+        fs::create_dir_all(&recipe_dir).unwrap();
+        fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
+
+        // Mock goose failure
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        let res = call_tool(
+            "subagent",
+            &json!({
+                "recipe": "smith",
+                "instruction": "do work",
+                "taskId": "T1"
+            }),
+            &path,
+        )
+        .await;
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("failed with status"));
     }
 }

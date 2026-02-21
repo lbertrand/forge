@@ -325,7 +325,81 @@ mod tests {
     }
 
     #[test]
+    fn test_patch_manifest_evolution() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("manifest.json");
+        // Manifest WITHOUT stack
+        let content = r#"{"project":"T","version":"1","config":{"gates":{}},"specifications":[]}"#;
+        std::fs::write(&path, content).unwrap();
+        patch_manifest(path.clone()).unwrap();
+        let updated = crate::registry::read_manifest(&path).unwrap();
+        assert!(updated.config.stack.is_some());
+    }
+
+    #[test]
+    fn test_patch_forge_block_new_content_no_markers() {
+        let temp = tempdir().unwrap();
+        let file_path = temp.path().join("test.txt");
+        std::fs::write(&file_path, "existing").unwrap();
+        // new_content has no markers
+        patch_forge_block(file_path.clone(), "no markers here").unwrap();
+        let content = std::fs::read_to_string(&file_path).unwrap();
+        assert_eq!(content, "existing"); // Should return early
+    }
+
+    #[test]
     fn test_extract_block_no_markers() {
         assert_eq!(extract_block("no markers", "START", "END"), "");
+    }
+
+    #[test]
+    fn test_patch_forge_block_start_only() {
+        let temp = tempdir().unwrap();
+        let file_path = temp.path().join("test.txt");
+        let content = "# --- BEGIN FORGE BLOCK ---\nexisting data";
+        std::fs::write(&file_path, content).unwrap();
+
+        let new_content = "# --- BEGIN FORGE BLOCK ---\nnew data\n# --- END FORGE BLOCK ---";
+        patch_forge_block(file_path.clone(), new_content).unwrap();
+
+        let patched = std::fs::read_to_string(file_path).unwrap();
+        assert!(patched.contains("new data"));
+        assert!(patched.contains("# --- END FORGE BLOCK ---"));
+    }
+
+    #[test]
+    fn test_patch_forge_block_no_markers() {
+        let temp = tempdir().unwrap();
+        let file_path = temp.path().join("test.txt");
+        let content = "existing data";
+        std::fs::write(&file_path, content).unwrap();
+
+        let new_content = "# --- BEGIN FORGE BLOCK ---\nnew data\n# --- END FORGE BLOCK ---";
+        patch_forge_block(file_path.clone(), new_content).unwrap();
+
+        let patched = std::fs::read_to_string(file_path).unwrap();
+        assert!(patched.contains("new data"));
+        assert!(patched.starts_with("# --- BEGIN FORGE BLOCK ---"));
+        assert!(patched.contains("existing data"));
+    }
+
+    #[test]
+    fn test_patch_manifest_no_op() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let manifest_path = path.join("manifest.json");
+        let manifest = Manifest {
+            project: "Test".to_string(),
+            version: "0.1.0".to_string(),
+            config: FacilityConfig {
+                stack: Some(TechnologyStack::default()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
+
+        let result = patch_manifest(manifest_path);
+        assert!(result.is_ok());
     }
 }
