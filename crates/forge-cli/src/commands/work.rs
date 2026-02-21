@@ -675,17 +675,16 @@ async fn spawn_agent(
         .arg("--with-extension")
         .arg(&extension_arg)
         .arg("--max-turns")
-        .arg("30")
+        .arg("100") // Increased for autonomous pulses
         .arg("--max-tool-repetitions")
         .arg("5")
         .arg("--no-session")
-        .arg("--yolo") // MANDATORY for autonomous operation
         .current_dir(workspace_path)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    println!("[{}] [GOVERNOR] [{}] EXEC: goose run --recipe {} --with-extension {} --yolo", 
+    println!("[{}] [GOVERNOR] [{}] EXEC: goose run --recipe {} --with-extension {}", 
         timestamp(), task_id, recipe, extension_arg);
 
     let mut child = cmd.spawn()?;
