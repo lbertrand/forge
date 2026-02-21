@@ -128,9 +128,24 @@ impl SpecificationEntry {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct StackDependency {
+    pub name: String,
+    pub cmd: String,
+    pub args: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct TechnologyStack {
+    pub name: String,
+    pub dependencies: Vec<StackDependency>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct FacilityConfig {
     #[serde(default)]
     pub gates: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
+    pub stack: Option<TechnologyStack>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
