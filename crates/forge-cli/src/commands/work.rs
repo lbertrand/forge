@@ -42,8 +42,8 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     let mut pulses_executed = 0;
 
     loop {
-        if let Some(max) = max_pulses {
-            if pulses_executed >= max {
+        if let Some(max) = max_pulses
+            && pulses_executed >= max {
                 writeln!(
                     writer,
                     "[{}] [SYSTEM] Reached max pulses limit ({}).",
@@ -52,7 +52,6 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
                 )?;
                 break;
             }
-        }
         pulses_executed += 1;
 
         let manifest_path = cwd.join("forge/registry/manifest.json");
@@ -400,15 +399,14 @@ async fn process_ready_task(cwd: PathBuf, mut task: registry::Task, path: PathBu
                 );
                 // Reset failure count on success IF we moved beyond IN_PROGRESS
                 let mut updated_task = final_task.clone();
-                if updated_task.status != TaskStatus::InProgress {
-                    if let Some(err) = updated_task
+                if updated_task.status != TaskStatus::InProgress
+                    && let Some(err) = updated_task
                         .context
                         .as_mut()
                         .and_then(|ctx| ctx.last_error.as_mut())
                     {
                         err.retry_count = 0;
                     }
-                }
                 registry::write_task(&path, &updated_task)?;
             }
             Ok(())

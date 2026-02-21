@@ -1,5 +1,4 @@
-use crate::registry::{self, TechnologyStack};
-use serde::{Deserialize, Serialize};
+use crate::registry::{self};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -59,8 +58,8 @@ pub fn check_dependencies(path: &Path) -> Vec<DependencyCheck> {
         None
     };
 
-    if let Some(m) = manifest {
-        if let Some(stack) = m.config.stack {
+    if let Some(m) = manifest
+        && let Some(stack) = m.config.stack {
             return stack
                 .dependencies
                 .into_iter()
@@ -80,7 +79,6 @@ pub fn check_dependencies(path: &Path) -> Vec<DependencyCheck> {
                 })
                 .collect();
         }
-    }
 
     Vec::new() // No stack defined yet, nothing to check
 }
@@ -221,7 +219,7 @@ fn patch_forge_block(file_path: std::path::PathBuf, new_content: &str) -> anyhow
             final_content.push_str(&existing[..begin_idx]);
             final_content.push_str(begin_marker);
             final_content.push('\n');
-            final_content.push_str(&new_forge_block);
+            final_content.push_str(new_forge_block);
             final_content.push('\n');
             final_content.push_str(end_marker);
             final_content.push_str(&existing[end_idx + end_marker.len()..]);
@@ -230,7 +228,7 @@ fn patch_forge_block(file_path: std::path::PathBuf, new_content: &str) -> anyhow
             final_content.push_str(&existing[..begin_idx]);
             final_content.push_str(begin_marker);
             final_content.push('\n');
-            final_content.push_str(&new_forge_block);
+            final_content.push_str(new_forge_block);
             final_content.push('\n');
             final_content.push_str(end_marker);
             final_content.push('\n');
@@ -240,7 +238,7 @@ fn patch_forge_block(file_path: std::path::PathBuf, new_content: &str) -> anyhow
         // No markers found, prepend new block
         final_content.push_str(begin_marker);
         final_content.push('\n');
-        final_content.push_str(&new_forge_block);
+        final_content.push_str(new_forge_block);
         final_content.push('\n');
         final_content.push_str(end_marker);
         final_content.push('\n');
@@ -253,14 +251,13 @@ fn patch_forge_block(file_path: std::path::PathBuf, new_content: &str) -> anyhow
 }
 
 fn extract_block<'a>(content: &'a str, begin: &str, end: &str) -> &'a str {
-    if let Some(start_idx) = content.find(begin) {
-        if let Some(end_idx) = content.find(end) {
+    if let Some(start_idx) = content.find(begin)
+        && let Some(end_idx) = content.find(end) {
             let block_start = start_idx + begin.len();
             if end_idx > block_start {
                 return content[block_start..end_idx].trim();
             }
         }
-    }
     ""
 }
 
