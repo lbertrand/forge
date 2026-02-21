@@ -90,33 +90,36 @@ pub struct DependencyCheck {
 
 pub fn check_dependencies(path: &Path) -> Vec<DependencyCheck> {
     let stack_path = path.join("forge/registry/stack.json");
-    let stack = if stack_path.exists() {
+    let stack_res = if stack_path.exists() {
         std::fs::read_to_string(stack_path)
             .ok()
             .and_then(|s| serde_json::from_str::<TechnologyStack>(&s).ok())
-            .unwrap_or_else(get_default_stack)
     } else {
-        get_default_stack()
+        None
     };
 
-    stack
-        .dependencies
-        .into_iter()
-        .map(|dep| {
-            let status = Command::new(dep.cmd)
-                .args(dep.args)
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .status()
-                .map(|s| s.success())
-                .unwrap_or(false);
+    if let Some(stack) = stack_res {
+        stack
+            .dependencies
+            .into_iter()
+            .map(|dep| {
+                let status = Command::new(dep.cmd)
+                    .args(dep.args)
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .status()
+                    .map(|s| s.success())
+                    .unwrap_or(false);
 
-            DependencyCheck {
-                name: dep.name,
-                status,
-            }
-        })
-        .collect()
+                DependencyCheck {
+                    name: dep.name,
+                    status,
+                }
+            })
+            .collect()
+    } else {
+        Vec::new() // No stack defined yet, nothing to check
+    }
 }
 
 pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
@@ -146,17 +149,6 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
     }
   },
   "specifications": []
-}"#,
-        )?;
-    }
-
-    let stack_path = path.join("forge/registry/stack.json");
-    if !stack_path.exists() {
-        std::fs::write(
-            &stack_path,
-            r#"{
-  "name": "Undefined Stack",
-  "dependencies": []
 }"#,
         )?;
     }
