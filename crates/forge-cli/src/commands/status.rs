@@ -36,7 +36,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             ));
             if let Ok(blueprint) = registry::read_blueprint(&blueprint_path) {
                 let blueprint_status = blueprint.compute_status(&blueprint_path)?;
-                
+
                 let mut completed_count = 0;
                 let mut active_tasks = Vec::new();
 
@@ -54,7 +54,11 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     }
                 }
 
-                print!("  └─ Blueprint: {} ({})", blueprint.title, format_status(&blueprint_status.to_string()));
+                print!(
+                    "  └─ Blueprint: {} ({})",
+                    blueprint.title,
+                    format_status(&blueprint_status.to_string())
+                );
                 if completed_count > 0 && active_tasks.is_empty() {
                     println!(" -> \x1b[32m{} tasks completed\x1b[0m", completed_count);
                 } else if completed_count > 0 {

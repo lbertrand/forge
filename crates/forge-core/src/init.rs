@@ -40,7 +40,10 @@ const CORE_ASSETS: &[(&str, &str)] = &[
         include_str!("../../../forge/protocol.md"),
     ),
     (".goosehints", include_str!("../../../.goosehints")),
-    (".gitignore", include_str!("../../../forge/templates/gitignore.template")),
+    (
+        ".gitignore",
+        include_str!("../../../forge/templates/gitignore.template"),
+    ),
 ];
 
 pub struct DependencyCheck {
@@ -78,7 +81,7 @@ pub fn check_dependencies(path: &Path) -> Vec<DependencyCheck> {
                 .collect();
         }
     }
-    
+
     Vec::new() // No stack defined yet, nothing to check
 }
 
@@ -154,7 +157,10 @@ pub fn evolve(path: &Path) -> anyhow::Result<()> {
     std::fs::write(protocol_path, include_str!("../../../forge/protocol.md"))?;
 
     // 3. Patch block-based files
-    patch_forge_block(path.join(".gitignore"), include_str!("../../../forge/templates/gitignore.template"))?;
+    patch_forge_block(
+        path.join(".gitignore"),
+        include_str!("../../../forge/templates/gitignore.template"),
+    )?;
     patch_forge_block(
         path.join(".goosehints"),
         include_str!("../../../.goosehints"),
@@ -261,7 +267,7 @@ fn extract_block<'a>(content: &'a str, begin: &str, end: &str) -> &'a str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::registry::{Manifest, FacilityConfig, TechnologyStack, StackDependency};
+    use crate::registry::{FacilityConfig, Manifest, StackDependency, TechnologyStack};
     use std::fs;
     use tempfile::tempdir;
 

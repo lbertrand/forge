@@ -297,7 +297,7 @@ pub async fn call_tool(
             // Load recipe instructions manually to avoid --recipe / -i conflict
             let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
             let recipe_content = std::fs::read_to_string(&recipe_path).unwrap_or_default();
-            
+
             // Extract 'instructions:' from YAML (Slightly better approximation)
             let recipe_instructions = if let Some(idx) = recipe_content.find("instructions: |") {
                 let content = &recipe_content[idx + 15..];
@@ -306,13 +306,18 @@ pub async fn call_tool(
                 ""
             };
 
-            let goose_bin = std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| "goose".to_string());
+            let goose_bin =
+                std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| "goose".to_string());
             let mut cmd = tokio::process::Command::new(goose_bin);
             cmd.arg("run")
-                .arg("-i").arg("-")
-                .arg("--system").arg(recipe_instructions)
-                .arg("--with-extension").arg(extension_arg)
-                .arg("--max-turns").arg("100")
+                .arg("-i")
+                .arg("-")
+                .arg("--system")
+                .arg(recipe_instructions)
+                .arg("--with-extension")
+                .arg(extension_arg)
+                .arg("--max-turns")
+                .arg("100")
                 .arg("--no-session")
                 .current_dir(run_dir)
                 .stdin(std::process::Stdio::piped())
