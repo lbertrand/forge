@@ -22,14 +22,7 @@ fn timestamp() -> String {
 }
 
 pub async fn run(cwd: PathBuf) -> Result<()> {
-    run_with_writer(cwd, &mut std::io::stdout()).await
-}
-
-pub async fn run_with_writer<W: Write + Send + 'static>(
-    cwd: PathBuf,
-    writer: &mut W,
-) -> Result<()> {
-    writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Facility Governor Active (Implementation Phase)", timestamp())?;
+    println!("[{}] [GOVERNOR] [SYSTEM] Facility Governor Active (Implementation Phase)", timestamp());
 
     // Configurable concurrency limit
     let concurrency_limit = 1;
@@ -161,7 +154,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         while let Some(res) = set.join_next().await {
             match res {
                 Ok(Ok(_)) => {}
-                Ok(Err(e)) => writeln!(writer, "[{}] [GOVERNOR] [ERROR] Task processing error: {}", timestamp(), e)?,
+                Ok(Err(e)) => writeln!(writer, "[{}] [GOVERNOR] [ERROR] Task processing failure: {}", timestamp(), e)?,
                 Err(e) => writeln!(writer, "[{}] [GOVERNOR] [PANIC] Worker panicked: {}", timestamp(), e)?,
             }
         }
@@ -1070,22 +1063,25 @@ mod tests {
         registry::write_task(&task_path, &task).unwrap();
 
         // 3. Mock goose binary to simulate sub-agent adding a 'LOGICALLY_IMPOSSIBLE' finding
+        // We do this by having the mock write to the task file in the workspace
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
         let goose_path = bin_dir.join("goose");
 
         let workspace_path = path.join("forge/workspaces").join(task_id);
-        let ws_task_dir = workspace_path.join("forge/registry/blueprints/B0001/tasks");
-        fs::create_dir_all(&ws_task_dir).unwrap();
-        let ws_task_path = ws_task_dir.join(format!("{}.json", task_id));
+        let ws_task_path = workspace_path
+            .join("forge/registry/blueprints/B0001/tasks")
+            .join(format!("{}.json", task_id));
 
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let script = format!(
                 "#!/bin/sh\n\
+                mkdir -p $(dirname {})\n\
                 echo '{{\"id\":\"{}\",\"blueprint\":\"B0001\",\"title\":\"Test Task\",\"status\":\"IN_PROGRESS\",\"depends_on\":[],\"blocks\":[],\"ears_requirements\":[],\"findings\":[{{\"agent\":\"foreman\",\"timestamp_secs\":0,\"verdict\":\"LOGICALLY_IMPOSSIBLE\",\"details\":\"Impossible!\"}}]}}' > {}\n\
                 exit 0",
+                ws_task_path.display(),
                 task_id,
                 ws_task_path.display()
             );
@@ -1098,8 +1094,10 @@ mod tests {
         {
             let script = format!(
                 "@echo off\n\
+                mkdir \"{}\" 2>nul\n\
                 echo {{\"id\":\"{}\",\"blueprint\":\"B0001\",\"title\":\"Test Task\",\"status\":\"IN_PROGRESS\",\"depends_on\":[],\"blocks\":[],\"ears_requirements\":[],\"findings\":[{{\"agent\":\"foreman\",\"timestamp_secs\":0,\"verdict\":\"LOGICALLY_IMPOSSIBLE\",\"details\":\"Impossible!\"}}]}} > \"{}\"\n\
                 exit /b 0",
+                ws_task_path.parent().unwrap().display(),
                 task_id,
                 ws_task_path.display()
             );
