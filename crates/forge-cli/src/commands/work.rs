@@ -670,31 +670,25 @@ async fn spawn_agent(
 
     let mut cmd = tokio::process::Command::new("goose");
     cmd.arg("run")
-        .arg("-i")
-        .arg("-") // MANDATORY for reading instructions from stdin pipe
         .arg("--recipe")
         .arg(recipe_path)
+        .arg("-t")
+        .arg(&full_instruction) // Pass full context as the starting text
         .arg("--with-extension")
         .arg(&extension_arg)
         .arg("--max-turns")
-        .arg("100") // Increased for autonomous pulses
+        .arg("100")
         .arg("--max-tool-repetitions")
         .arg("5")
         .arg("--no-session")
         .current_dir(workspace_path)
-        .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    println!("[{}] [GOVERNOR] [{}] EXEC: goose run -i - --recipe {} --with-extension {}", 
+    println!("[{}] [GOVERNOR] [{}] EXEC: goose run --recipe {} -t \"...\" --with-extension {}", 
         timestamp(), task_id, recipe, extension_arg);
 
     let mut child = cmd.spawn()?;
-
-    if let Some(mut stdin) = child.stdin.take() {
-        use tokio::io::AsyncWriteExt;
-        stdin.write_all(full_instruction.as_bytes()).await?;
-    }
 
     let stdout = child.stdout.take().unwrap();
     let stderr = child.stderr.take().unwrap();
