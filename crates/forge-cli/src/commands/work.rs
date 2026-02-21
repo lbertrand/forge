@@ -654,131 +654,123 @@ async fn spawn_agent(
             canonical_res
         };
 
-        if let Ok(furnace_exe_abs) = canonical_res {
-            format!("{} --stdio", furnace_exe_abs.to_string_lossy())
-        } else {
-            "true".to_string() // Fallback for tests
+                if let Ok(furnace_exe_abs) = canonical_res {
+                    let path_str = furnace_exe_abs.to_string_lossy().to_string();
+                    let clean_path = path_str.trim_start_matches('@');
+                    format!("{} --stdio", clean_path)
+                } else {
+                    "true".to_string() // Fallback for tests
+                }
+            } else {
+                "true".to_string() // Fallback for tests
+            };
+        
+            // Capture output to a log file in the workspace
+            let log_path = workspace_path.join(format!(
+                "agent_{}_{}.log",
+                recipe,
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_secs()
+            ));
+        
+            let log_file = std::fs::File::create(&log_path)?;
+            let start_instant = Instant::now();
+        
+            let system_preview = if recipe_instructions.len() > 50 {
+                format!("{}...", &recipe_instructions[..50].replace('\n', " "))
+            } else {
+                recipe_instructions.replace('\n', " ")
+            };
+        
+            println!("[{}] [GOVERNOR] [{}] DELEGATING to {}...", timestamp(), task_id, agent_tag);
+        
+            let mut cmd = tokio::process::Command::new("goose");
+            cmd.arg("run")
+                .arg("-i").arg("-")
+                .arg("--system").arg(recipe_instructions)
+                .arg("--with-extension").arg(&extension_arg)
+                .arg("--max-turns").arg("100")
+                .arg("--no-session")
+                .current_dir(workspace_path)
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped());
+        
+            println!("[{}] [GOVERNOR] [{}] EXEC: goose run -i - --system \"{}\" --with-extension {}", 
+                timestamp(), task_id, system_preview, extension_arg);
+        
+            let mut child = cmd.spawn()?;
+        
+            if let Some(mut stdin) = child.stdin.take() {
+                use tokio::io::AsyncWriteExt;
+                stdin.write_all(full_instruction.as_bytes()).await?;
+            }
+        
+            let stdout = child.stdout.take().unwrap();
+            let stderr = child.stderr.take().unwrap();
+            let mut stdout_reader = tokio::io::BufReader::new(stdout).lines();
+            let mut stderr_reader = tokio::io::BufReader::new(stderr).lines();
+            let mut log_file_clone = log_file.try_clone()?;
+        
+            let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
+            
+            let pulse_start = Instant::now();
+            
+            loop {
+                tokio::select! {
+                    line = stdout_reader.next_line() => {
+                        if let Ok(Some(l)) = line {
+                            process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
+                        }
+                    }
+                    line = stderr_reader.next_line() => {
+                        if let Ok(Some(l)) = line {
+                            process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
+                        }
+                    }
+                    status = child.wait() => {
+                        let duration = start_instant.elapsed();
+                        let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
+                        match status {
+                            Ok(s) if s.success() => {
+                                println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, task_id, duration_str);
+                                return Ok(());
+                            }
+                            Ok(s) => {
+                                println!("[{}] [{}] [{}] pulse FAILED (Status: {}, Duration: {})", timestamp(), agent_tag, task_id, s, duration_str);
+                                return Err(anyhow!("{} subagent exited with status: {}", recipe, s));
+                            }
+                            Err(e) => {
+                                println!("[{}] [GOVERNOR] [{}] ERROR waiting for {}: {}", timestamp(), task_id, agent_tag, e);
+                                return Err(anyhow!("Failed to wait for subagent: {}", e));
+                            }
+                        }
+                    }
+                    _ = tokio::time::sleep(Duration::from_secs(1)) => {
+                        let elapsed = pulse_start.elapsed();
+                        if elapsed >= timeout_duration {
+                            let _ = child.kill().await;
+                            println!("[{}] [GOVERNOR] [{}] {} subagent TIMEOUT after {} minutes", timestamp(), task_id, agent_tag, timeout_duration.as_secs() / 60);
+                            return Err(anyhow!("{} subagent timed out after {} minutes", recipe, timeout_duration.as_secs() / 60));
+                        }
+                    }
+                }
+            }
         }
-    } else {
-        "true".to_string() // Fallback for tests
-    };
-
-    // Capture output to a log file in the workspace
-    let log_path = workspace_path.join(format!(
-        "agent_{}_{}.log",
-        recipe,
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_secs()
-    ));
-
-    let log_file = std::fs::File::create(&log_path)?;
-    let start_instant = Instant::now();
-
-    let system_preview = if recipe_instructions.len() > 50 {
-        format!("{}...", &recipe_instructions[..50].replace('\n', " "))
-    } else {
-        recipe_instructions.replace('\n', " ")
-    };
-
-    println!("[{}] [GOVERNOR] [{}] DELEGATING to {}...", timestamp(), task_id, agent_tag);
-
-    let mut cmd = tokio::process::Command::new("goose");
-    cmd.arg("run")
-        .arg("-i").arg("-")
-        .arg("--system").arg(recipe_instructions)
-        .arg("--with-extension").arg(&extension_arg)
-        .arg("--max-turns").arg("100")
-        .arg("--no-session")
-        .current_dir(workspace_path)
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped());
-
-    println!("[{}] [GOVERNOR] [{}] EXEC: goose run -i - --system \"{}\" --with-extension {}", 
-        timestamp(), task_id, system_preview, extension_arg);
-
-    let mut child = cmd.spawn()?;
-
-    if let Some(mut stdin) = child.stdin.take() {
-        use tokio::io::AsyncWriteExt;
-        stdin.write_all(full_instruction.as_bytes()).await?;
-    }
-
-    let stdout = child.stdout.take().unwrap();
-    let stderr = child.stderr.take().unwrap();
-    let mut stdout_reader = tokio::io::BufReader::new(stdout).lines();
-    let mut stderr_reader = tokio::io::BufReader::new(stderr).lines();
-    let mut log_file_clone = log_file.try_clone()?;
-
-    let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
-    
-    let pulse_start = Instant::now();
-    
-    loop {
-        tokio::select! {
-            line = stdout_reader.next_line() => {
-                if let Ok(Some(l)) = line {
-                    process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
-                }
-            }
-            line = stderr_reader.next_line() => {
-                if let Ok(Some(l)) = line {
-                    process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
-                }
-            }
-            status = child.wait() => {
-                let duration = start_instant.elapsed();
-                let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
-                match status {
-                    Ok(s) if s.success() => {
-                        println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, task_id, duration_str);
-                        return Ok(());
-                    }
-                    Ok(s) => {
-                        println!("[{}] [{}] [{}] pulse FAILED (Status: {}, Duration: {})", timestamp(), agent_tag, task_id, s, duration_str);
-                        return Err(anyhow!("{} subagent exited with status: {}", recipe, s));
-                    }
-                    Err(e) => {
-                        println!("[{}] [GOVERNOR] [{}] ERROR waiting for {}: {}", timestamp(), task_id, agent_tag, e);
-                        return Err(anyhow!("Failed to wait for subagent: {}", e));
-                    }
-                }
-            }
-            _ = tokio::time::sleep(Duration::from_secs(1)) => {
-                let current_wait = pulse_start.elapsed();
-                if current_wait >= timeout_duration {
-                    let _ = child.kill().await;
-                    println!("[{}] [GOVERNOR] [{}] {} subagent TIMEOUT after {} minutes", timestamp(), task_id, agent_tag, timeout_duration.as_secs() / 60);
-                    return Err(anyhow!("{} subagent timed out after {} minutes", recipe, timeout_duration.as_secs() / 60));
-                }
-            }
+        
+        fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, task_id: &str) {
+            use std::io::Write;
+            let _ = writeln!(log_file, "{}", line);
+            
+            let trimmed = line.trim();
+            if trimmed.is_empty() { return; }
+            
+            // TEMPORARY: NO FILTERING to debug silence
+            println!("[{}] [{}] [{}] {}", timestamp(), agent_tag, task_id, trimmed);
         }
-    }
-}
-
-fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, task_id: &str) {
-    use std::io::Write;
-    let _ = writeln!(log_file, "{}", line);
-    
-    let trimmed = line.trim();
-    if trimmed.is_empty() { return; }
-    
-    // Filter noise (MCP JSON-RPC, extremely long lines)
-    if trimmed.starts_with('{') && trimmed.contains("\"jsonrpc\"") { return; }
-    if trimmed.len() > 1000 { return; } 
-
-    // High-signal indicators
-    let is_tool_call = line.starts_with("  ") && (line.contains('(') || line.contains(':'));
-    let is_executing = trimmed.contains("Executing tool") || trimmed.contains("Confirming");
-    let is_session_marker = trimmed.starts_with('●');
-    let is_important = is_tool_call || is_executing || is_session_marker || trimmed.starts_with("Director") || trimmed.starts_with("Error");
-
-    if is_important || (!line.starts_with(' ') && trimmed.len() > 5) {
-        println!("[{}] [{}] [{}] {}", timestamp(), agent_tag, task_id, trimmed);
-    }
-}
+        
 
 #[cfg(test)]
 mod tests {
