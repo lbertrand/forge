@@ -1,0 +1,19 @@
+{
+  "id": "B0003-T19",
+  "blueprint": "B0003",
+  "title": "Refactor forge review to Agent Launcher",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T18"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall refactor the 'forge review' CLI command into a thin launcher that spawns the Chief Agent.",
+    "The system shall remove all hardcoded quality gate logic from the CLI binary, delegating gate execution to the Chief Agent via the Furnace toolset."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

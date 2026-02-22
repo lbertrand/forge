@@ -1,0 +1,21 @@
+{
+  "id": "B0003-T18",
+  "blueprint": "B0003",
+  "title": "Implement facility_run_gates Furnace Tool",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T26"
+  ],
+  "blocks": [
+    "B0003-T19"
+  ],
+  "ears_requirements": [
+    "The system shall provide a 'facility_run_gates' tool in the Furnace that executes the project's mandated quality gates (Tests, Style, Coverage, Static Analysis).",
+    "The tool shall return a structured JSON report containing the exit status and output of each gate for agent interpretation."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

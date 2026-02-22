@@ -4,7 +4,7 @@
   "title": "Implement Facility Heartbeat (Idle Polling)",
   "status": "PENDING",
   "depends_on": [
-    "B0004-T10"
+    "B0003-T26"
   ],
   "blocks": [],
   "ears_requirements": [

@@ -1,4 +1,4 @@
-# S0006: AGENT AUTONOMY (THE ANVIL)
+# S0005: AGENT AUTONOMY (THE ANVIL)
 Status: DRAFT
 ## 1. STATEMENT OF INTENT
 This specification defines the evolution of the Forge from an external-agent dependent framework to a fully self-contained software manufacturing facility. It outlines the requirements for **The Anvil**, a native Rust-based execution engine that will eventually replace the need for the external `goose` binary.

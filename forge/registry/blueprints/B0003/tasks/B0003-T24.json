@@ -1,0 +1,18 @@
+{
+  "id": "B0003-T24",
+  "blueprint": "B0003",
+  "title": "Refactor forge sync to Agent Launcher",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T23"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall refactor the 'forge sync' CLI command into a thin launcher that executes a specialized Utility pulse to reconcile Specification and Registry state via the Furnace toolset."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "B0003-T21",
+  "blueprint": "B0003",
+  "title": "Refactor forge vision to Agent Launcher",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T26"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall refactor the 'forge vision' CLI command into a thin launcher that spawns the Analyst Agent.",
+    "The system shall ensure the Analyst Agent is provided with the project's S0000 vision and protocol context upon ignition."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

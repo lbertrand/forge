@@ -4,7 +4,7 @@
   "title": "Implement --continuous mode for non-interactive operation",
   "status": "COMPLETED",
   "depends_on": [
-    "B0004-T10"
+    "B0003-T26"
   ],
   "blocks": [
     "B0003-T10",

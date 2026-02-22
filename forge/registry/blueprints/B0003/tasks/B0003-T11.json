@@ -11,5 +11,22 @@
   "ears_requirements": [
     "When a task transitions to STUCK, the Governor shall autonomously spawn a Planner sub-agent.",
     "The Planner shall be provided with the path to the Crisis Dashboard and instructions to perform a recovery pulse."
-  ]
+  ],
+  "context": {
+    "current_phase": "Implementation",
+    "completed_steps": [],
+    "last_error": {
+      "agent": "foreman",
+      "timestamp_secs": 1771773597,
+      "message": "Pulse incomplete: Task remained IN_PROGRESS after execution",
+      "retry_count": 2
+    },
+    "planned_steps": [
+      "Verify existing logic for STUCK transition and Planner spawning.",
+      "Add regression test to ensure Planner is spawned with correct arguments.",
+      "Refine test with Smith.",
+      "Verify with Inspector and Auditor."
+    ],
+    "failure_count": 2
+  }
 }

@@ -1,0 +1,21 @@
+{
+  "id": "B0003-T20",
+  "blueprint": "B0003",
+  "title": "Implement facility_get_ready_tasks Furnace Tool",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T26"
+  ],
+  "blocks": [
+    "B0003-T14"
+  ],
+  "ears_requirements": [
+    "The system shall provide a 'facility_get_ready_tasks' tool in the Furnace that scans the Registry and performs dependency resolution.",
+    "The tool shall return a list of Tasks eligible for implementation (READY) or review (REVIEW), prioritized by task metadata."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

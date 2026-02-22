@@ -1,0 +1,21 @@
+{
+  "id": "B0003-T30",
+  "blueprint": "B0003",
+  "title": "Implement Registry Integrity & Self-Healing",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T23"
+  ],
+  "blocks": [
+    "B0003-T14"
+  ],
+  "ears_requirements": [
+    "The system shall provide a 'facility_check_integrity' tool that validates the complete Registry for broken dependency chains, missing files, or invalid task states.",
+    "The tool shall provide 'Self-Healing' recommendations or automatic repairs for common Registry inconsistencies."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

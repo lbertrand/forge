@@ -42,7 +42,6 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 | B0003-T03 | Implement Crisis Dashboard (STUCK) | COMPLETED |
 | B0003-T04 | Implement DEAD-LETTER escalation path | COMPLETED |
 | B0003-T05a | Enforce Registry-First state protocol | COMPLETED |
-| B0003-T05b | Implement automated Markdown specification updates | PENDING |
 | B0003-T06a | Implement Blueprint-linked Audit Archiving | PENDING |
 | B0003-T06b | Implement automated archive retention pruning | PENDING |
 | B0003-T07a | Implement Project Phase transition tool | PENDING |
@@ -55,5 +54,18 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 | B0003-T13 | Harden Observability & Audit Visibility | PENDING |
 | B0003-T14 | Agentize the Facility Governor | PENDING |
 | B0003-T15 | Implement automated Git commits for Registry status transitions | READY |
-| B0003-T16 | Robust Recipe Loading and Persona Preservation | PENDING |
+| B0003-T16 | Implement Centralized Subagent Spawning and Robust Recipe Loading | PENDING |
 | B0003-T17 | Implement Priority-Driven Orchestration and Emergency Escalation | PENDING |
+| B0003-T18 | Implement facility_run_gates Furnace Tool | PENDING |
+| B0003-T19 | Refactor forge review to Agent Launcher | PENDING |
+| B0003-T20 | Implement facility_get_ready_tasks Furnace Tool | PENDING |
+| B0003-T21 | Refactor forge vision to Agent Launcher | PENDING |
+| B0003-T22 | Refactor forge plan to Agent Launcher | PENDING |
+| B0003-T23 | Implement facility_sync_registry Furnace Tool | PENDING |
+| B0003-T24 | Refactor forge sync to Agent Launcher | PENDING |
+| B0003-T25 | Implement facility_merge_task Furnace Tool | PENDING |
+| B0003-T26 | Enable Subagent Feedback and Enforce Foreman Delegation Protocol | PENDING |
+| B0003-T27 | Implement Asynchronous Subagent Management | PENDING |
+| B0003-T28 | Implement Agent-led HITL Approval Gate | PENDING |
+| B0003-T29 | Refactor forge merge to Integrator Launcher | PENDING |
+| B0003-T30 | Implement Registry Integrity & Self-Healing | PENDING |

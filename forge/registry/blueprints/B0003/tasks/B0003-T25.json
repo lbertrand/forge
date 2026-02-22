@@ -1,0 +1,19 @@
+{
+  "id": "B0003-T25",
+  "blueprint": "B0003",
+  "title": "Implement facility_merge_task Furnace Tool",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T26"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall provide a 'facility_merge_task' tool in the Furnace that executes the Git integration of a specific Task worktree into the main branch.",
+    "The tool shall handle topological dependency checks and worktree pruning after successful integration."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

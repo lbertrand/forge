@@ -1,0 +1,22 @@
+{
+  "id": "B0003-T23",
+  "blueprint": "B0003",
+  "title": "Implement facility_sync_registry Furnace Tool",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T26"
+  ],
+  "blocks": [
+    "B0003-T24"
+  ],
+  "ears_requirements": [
+    "The system shall provide a 'facility_sync_registry' tool in the Furnace that synchronizes Markdown Specification views with the Registry JSON (Registry-First).",
+    "The tool shall automatically generate and update Task list tables in blueprint.md files based on the Registry JSON state.",
+    "The tool shall perform bi-directional updates where authorized (e.g., updating Task JSONs from Markdown edits during planning pulses)."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}

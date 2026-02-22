@@ -71,22 +71,15 @@
     },
     {
       "id": "S0004",
-      "title": "Architectural Integrity",
-      "file": "forge/specifications/S0004_architectural_integrity.md",
-      "blueprint": "B0004",
-      "status": "APPROVED"
-    },
-    {
-      "id": "S0005",
       "title": "Self-Bootstrapping",
-      "file": "forge/specifications/S0005_bootstrapping.md",
+      "file": "forge/specifications/S0004_bootstrapping.md",
       "blueprint": null,
       "status": "APPROVED"
     },
     {
-      "id": "S0006",
+      "id": "S0005",
       "title": "Agent Autonomy (The Anvil)",
-      "file": "forge/specifications/S0006_agent_autonomy.md",
+      "file": "forge/specifications/S0005_agent_autonomy.md",
       "blueprint": null,
       "status": "DRAFT"
     }

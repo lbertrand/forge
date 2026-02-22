@@ -5,7 +5,9 @@
   "status": "PENDING",
   "depends_on": [
     "B0003-T10",
-    "B0003-T13"
+    "B0003-T13",
+    "B0003-T18",
+    "B0003-T20"
   ],
   "blocks": [],
   "ears_requirements": [

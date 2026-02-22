@@ -1,4 +1,4 @@
-# FORGE: SELF-BOOTSTRAPPING PLAN
+# S0004: SELF-BOOTSTRAPPING PLAN
 Status: APPROVED
 This document outlines the "Primordial Pulse"—the sequence of steps required for Forge to build itself from a manual foundation into an autonomous agency.
 
@@ -45,7 +45,7 @@ Transition to autonomous implementation of the facility's own secondary agents.
 ## Phase 6: Level 4 Autonomy (ACTIVE)
 The transition to a zero-dependency, self-evolving software manufacturing facility.
 - [ ] **Facility Agent**: Replaces hardcoded Rust orchestration with cognitive reasoning (B0003-T14).
-- [ ] **The Anvil Engine**: Implement native Rust-based execution to remove the `goose` binary dependency (S0004).
+- [ ] **The Anvil Engine**: Implement native Rust-based execution to remove the `goose` binary dependency (S0003).
 - [ ] **Autonomous Release**: Implement the Integrator agent for conflict resolution and global integration.
 - [ ] **Self-Evolution**: The facility begins to monitor its own protocol adherence and evolves its own toolset (Toolsmith).
 

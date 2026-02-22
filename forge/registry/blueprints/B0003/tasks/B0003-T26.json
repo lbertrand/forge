@@ -1,12 +1,18 @@
 {
-  "id": "B0004-T10",
-  "blueprint": "B0004",
+  "id": "B0003-T26",
+  "blueprint": "B0003",
   "title": "Enable Subagent Feedback and Enforce Foreman Delegation Protocol",
   "status": "PENDING",
   "depends_on": [
-    "B0004-T02"
+    "B0003-T16"
   ],
-  "blocks": [],
+  "blocks": [
+    "B0003-T10",
+    "B0003-T18",
+    "B0003-T20",
+    "B0003-T23",
+    "B0003-T25"
+  ],
   "ears_requirements": [
     "The subagent tool shall return a 'Pulse Summary' containing the sub-agent's verdict and key findings to the parent agent.",
     "The system shall update the Foreman recipe to strictly prohibit manual implementation or verification, mandating delegation for all technical gates.",
