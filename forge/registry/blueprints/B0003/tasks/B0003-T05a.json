@@ -2,7 +2,7 @@
   "id": "B0003-T05a",
   "blueprint": "B0003",
   "title": "Enforce Registry-First state protocol",
-  "status": "READY",
+  "status": "REVIEW",
   "depends_on": [
     "B0003-T01"
   ],
