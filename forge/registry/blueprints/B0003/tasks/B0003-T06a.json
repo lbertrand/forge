@@ -4,7 +4,6 @@
   "title": "Implement Blueprint-linked Audit Archiving",
   "status": "APPROVED",
   "depends_on": [
-    "B0003-T26",
     "B0001-T17"
   ],
   "blocks": [
