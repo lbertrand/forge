@@ -2,9 +2,9 @@
   "id": "B0003-T05b",
   "blueprint": "B0003",
   "title": "Implement automated Markdown specification updates",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
-    "B0003-T05a"
+    "B0003-T16"
   ],
   "blocks": [],
   "ears_requirements": [

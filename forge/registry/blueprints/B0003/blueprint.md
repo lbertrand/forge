@@ -56,3 +56,4 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 | B0003-T14 | Agentize the Facility Governor | PENDING |
 | B0003-T15 | Implement automated Git commits for Registry status transitions | READY |
 | B0003-T16 | Robust Recipe Loading and Persona Preservation | PENDING |
+| B0003-T17 | Priority-Driven Orchestration | PENDING |

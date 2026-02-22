@@ -31,6 +31,11 @@ This specification defines the protocols for integrating validated code into the
 - **Event-driven:** When the Governor updates a task status in the Registry JSON, the system shall automatically commit the change to Git to ensure traceability and prevent local state drift (B0003-T15).
 - **Event-driven:** When a task transitions to `STUCK`, the Governor shall autonomously spawn the **Planner** to perform an architectural review of the Crisis Dashboard.
 
+### 2.6 Priority-Driven Orchestration (Emergency Escalation)
+- **Ubiquitous:** The system shall support a 'priority' metadata field for Tasks to allow for non-sequential execution when critical fixes are identified.
+- **State-driven:** The Facility Governor shall select the task with the highest priority from the pool of 'READY' tasks.
+- **Event-driven:** When an agent identifies 'Critical Operational Friction' (e.g., a protocol blocker), the system shall support the immediate insertion of a high-priority task into the implementation pipeline (B0003-T17).
+
 ## 3. TECHNICAL CONSTRAINTS
 - **Git Operations:** Use `git merge` and `git worktree remove`.
 - **State Sync:** Atomic updates to multiple JSON files using file locks.

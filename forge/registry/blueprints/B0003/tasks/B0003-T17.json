@@ -1,0 +1,21 @@
+{
+  "id": "B0003-T17",
+  "blueprint": "B0003",
+  "title": "Implement Priority-Driven Orchestration and Emergency Escalation",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T14"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall add an optional 'priority' field to the Task Registry JSON to allow for non-alphabetical task selection.",
+    "The Facility Governor shall prioritize 'READY' tasks with higher priority values over feature work during the implementation pulse.",
+    "The system shall provide a mechanism for agents to identify 'Critical Friction' during Post-Pulse Reflections and autonomously propose 'Emergency' tasks that jump to the top of the implementation queue.",
+    "The Planner shall have the authority to reorganize dependencies of existing tasks to unblock critical path fixes."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}
