@@ -3053,4 +3053,111 @@ mod tests {
         assert_eq!(updated_t1.status, TaskStatus::Stuck);
         assert!(updated_t1.context.unwrap().failure_count >= 3);
     }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_escalation_triggers_planner() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        // 1. Setup Git repo
+        Command::new("git")
+            .arg("init")
+            .current_dir(&path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.name", "test"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "init"])
+            .output()
+            .unwrap();
+
+        // 2. Setup registry
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
+
+        let task_id = "B0001-T01";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B0001".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/B0001-T01.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        // 3. Mock goose binary to log calls and fail (simulating stuck task)
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        let log_path = path.join("goose_calls.log");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let script = format!(
+                "#!/bin/sh\necho \"ARGS: $@\" >> {}\ncat - >> {}\necho \"\\n---\" >> {}\nexit 1",
+                log_path.display(),
+                log_path.display(),
+                log_path.display()
+            );
+            fs::write(&goose_path, script).unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        {
+             fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
+        }
+
+        unsafe {
+            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+        }
+
+        // 4. Run Governor pulses
+        // We need 3 failures to trigger STUCK + Planner
+        let mut buffer: Vec<u8> = Vec::new();
+
+        // Pulse 1
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        // Pulse 2
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        // Pulse 3 (Triggers STUCK and Planner)
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let t = registry::read_task(&task_path).unwrap();
+        assert_eq!(t.status, TaskStatus::Stuck);
+
+        // 5. Verify Planner was spawned
+        if log_path.exists() {
+             let logs = fs::read_to_string(&log_path).unwrap();
+             assert!(logs.contains("CRISIS DIALOGUE"), "Planner was not spawned with Crisis Dialogue");
+             assert!(logs.contains("Review the Crisis Dashboard at"), "Crisis Dashboard path missing");
+        } else {
+             #[cfg(unix)]
+             panic!("goose_calls.log not found");
+        }
+
+        unsafe {
+            std::env::remove_var("FORGE_GOOSE_BINARY");
+        }
+    }
 }
