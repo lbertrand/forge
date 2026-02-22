@@ -298,9 +298,19 @@ fn handle_interactive_pulse<W: Write, R: std::io::Read>(
     }
 
     if !next_review.is_empty() {
-        writeln!(writer, "Next Quality Gate: {}", next_review[0])?;
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [SYSTEM] Next Quality Gate: {}",
+            timestamp(),
+            next_review[0]
+        )?;
     } else if !next_ready.is_empty() {
-        writeln!(writer, "Next Implementation: {}", next_ready[0])?;
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [SYSTEM] Next Implementation: {}",
+            timestamp(),
+            next_ready[0]
+        )?;
     }
 
     write!(
@@ -2884,7 +2894,7 @@ mod tests {
         .unwrap();
         assert!(res);
         let output = String::from_utf8(writer.clone()).unwrap();
-        assert!(output.contains("Next Quality Gate: R1"));
+        assert!(output.contains("[GOVERNOR] [SYSTEM] Next Quality Gate: R1"));
         assert!(output.contains("Continue to next task?"));
         writer.clear();
 
@@ -2894,7 +2904,7 @@ mod tests {
             .unwrap();
         assert!(!res);
         let output = String::from_utf8(writer.clone()).unwrap();
-        assert!(output.contains("Next Implementation: T1"));
+        assert!(output.contains("[GOVERNOR] [SYSTEM] Next Implementation: T1"));
         assert!(output.contains("Standing down. Facility IDLE."));
     }
 
