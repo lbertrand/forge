@@ -37,7 +37,7 @@ The implementation of the Facility Governor and subagent orchestration has resul
 | ID | Title | Status |
 |----|-------|--------|
 | B0004-T01 | Extract Industrial Logging & Error Handling to forge-core | READY |
-| B0004-T02 | Centralize Subagent Spawning logic in forge-core | READY |
+| B0004-T02 | Centralize Subagent Spawning logic in forge-core | PENDING |
 | B0004-T03 | Implement Task State Machine transitions in forge-core | READY |
 | B0004-T04 | Decompose work.rs implementation into sub-modules | PENDING |
 | B0004-T05 | Externalize Governor test suite to commands/work/tests.rs | PENDING |
@@ -45,3 +45,4 @@ The implementation of the Facility Governor and subagent orchestration has resul
 | B0004-T07 | Standardize Git workflows across all command modules | READY |
 | B0004-T08 | Implement Directed Autonomy (Task/Blueprint Filtering) | READY |
 | B0004-T09 | Refine Industrial Reporting (Log Filtering & Error Collapsing) | READY |
+| B0004-T10 | Enable Subagent Feedback and Enforce Foreman Delegation Protocol | PENDING |

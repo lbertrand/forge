@@ -2,12 +2,24 @@
   "id": "B0003-T05b",
   "blueprint": "B0003",
   "title": "Implement automated Markdown specification updates",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "B0003-T05a"
   ],
   "blocks": [],
   "ears_requirements": [
     "The system shall provide a tool to update specific Markdown sections (like Task lists) directly from the Registry JSON content."
-  ]
+  ],
+  "context": {
+    "current_phase": "",
+    "completed_steps": [],
+    "last_error": {
+      "agent": "foreman",
+      "timestamp_secs": 1771770891,
+      "message": "foreman subagent timed out after 10 minutes",
+      "retry_count": 1
+    },
+    "planned_steps": [],
+    "failure_count": 1
+  }
 }

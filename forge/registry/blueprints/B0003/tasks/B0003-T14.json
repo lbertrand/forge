@@ -2,8 +2,9 @@
   "id": "B0003-T14",
   "blueprint": "B0003",
   "title": "Agentize the Facility Governor",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
+    "B0003-T10",
     "B0003-T13"
   ],
   "blocks": [],

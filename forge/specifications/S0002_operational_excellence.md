@@ -8,6 +8,7 @@ This specification defines the behaviors, responsibilities, and technical contra
 ### 2.1 The Foreman (The Orchestrator)
 - Ubiquitous: The system shall ensure the Foreman manages the lifecycle of a task from `PENDING` to `REVIEW`.
 - Ubiquitous: The system shall delegate technical work to sub-agents (Smith, Inspector, Auditor) via the `subagent` tool.
+- **Ubiquitous:** The system shall strictly prohibit the Foreman from performing manual implementation or technical verification; all industrial gates MUST be satisfied via specialized sub-agents.
 - Ubiquitous: The system shall provide a "Contract" to sub-agents containing the Task ID, Specification snippet, and Protocol.
 - Ubiquitous: The system shall verify recipe versions against the Forge Registry before spawning sub-agents.
 - Ubiquitous: The system shall ensure the Foreman performs a **"Post-Pulse Reflection"** after each task integration, identifying operational friction and proposing new tasks or recipe refinements to the Planner.

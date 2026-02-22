@@ -2,8 +2,10 @@
   "id": "B0004-T02",
   "blueprint": "B0004",
   "title": "Centralize Subagent Spawning logic in forge-core",
-  "status": "READY",
-  "depends_on": [],
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T16"
+  ],
   "blocks": ["B0004-T04", "B0004-T06"],
   "ears_requirements": [
     "The system shall provide a standardized Subagent Spawning Interface accessible to all facility commands."

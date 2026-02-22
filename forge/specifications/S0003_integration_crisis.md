@@ -28,6 +28,7 @@ This specification defines the protocols for integrating validated code into the
 ### 2.5 The Facility Governor (Industrial Autonomy)
 - **State-driven:** While the Governor is in `--continuous` mode, the system shall execute the next available task pulse (Implementation or Review) without requiring human confirmation (RE-21, RE-23).
 - **State-driven:** While the Governor is active and no `READY` or `REVIEW` tasks are found, the system shall enter a **Facility Heartbeat** state, polling the Registry at regular intervals for new work.
+- **Event-driven:** When the Governor updates a task status in the Registry JSON, the system shall automatically commit the change to Git to ensure traceability and prevent local state drift (B0003-T15).
 - **Event-driven:** When a task transitions to `STUCK`, the Governor shall autonomously spawn the **Planner** to perform an architectural review of the Crisis Dashboard.
 
 ## 3. TECHNICAL CONSTRAINTS

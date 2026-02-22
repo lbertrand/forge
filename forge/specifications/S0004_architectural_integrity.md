@@ -12,7 +12,9 @@ As the Forge facility evolves, its core orchestration components—specifically 
 
 ### 2.2 Shared Industrial Services
 - **Ubiquitous:** The facility shall centralize core orchestration services (Logging, Timestamping, Error Handling) into `forge-core` to ensure consistent industrial reporting across all phases (Vision, Plan, Work, Review).
-- **Ubiquitous:** The system shall provide a standardized **Subagent Spawning Interface** accessible to all facility commands, eliminating redundant implementations of `goose` execution logic.
+- **Ubiquitous:** The system shall provide a standardized **Subagent Spawning Interface** accessible to all facility commands, eliminating redundant implementations of `goose` execution logic (B0004-T02).
+- **Ubiquitous:** The system shall use a **Robust Recipe Loader** that parses YAML assets to preserve the agent's full persona (`prompt` and `instructions`) during sub-agent initialization (B0003-T16).
+- **Ubiquitous:** The system shall implement a **Subagent Feedback Loop** where the `subagent` tool returns a structured "Pulse Summary" (Findings, Verdict, Context) to the parent agent (B0004-T10).
 
 ### 2.3 State Machine Formalization
 - **Ubiquitous:** The system shall formalize task state transitions within `forge-core`, ensuring that status updates (e.g., `PENDING` -> `READY`) are validated against industrial protocols before being persisted.

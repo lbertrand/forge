@@ -1,0 +1,21 @@
+{
+  "id": "B0003-T16",
+  "blueprint": "B0003",
+  "title": "Robust Recipe Loading and Persona Preservation",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T15"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall use a robust YAML parser to load agent recipes, ensuring that 'prompt', 'instructions', and 'metadata' fields are correctly extracted.",
+    "The system shall combine the 'prompt' and 'instructions' fields from the recipe into the agent's system message to preserve identity and protocol details.",
+    "The system shall prioritize the native 'goose run --recipe' flag where possible, falling back to manual system message injection only when dynamic customization is required.",
+    "The system shall eliminate brittle string-based parsing ('instructions: |') from the agent launcher."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
+}
