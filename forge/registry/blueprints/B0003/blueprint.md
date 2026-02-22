@@ -41,7 +41,7 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 | B0003-T02 | Implement Worktree pruning safety | COMPLETED |
 | B0003-T03 | Implement Crisis Dashboard (STUCK) | COMPLETED |
 | B0003-T04 | Implement DEAD-LETTER escalation path | COMPLETED |
-| B0003-T05a | Enforce Registry-First state protocol | READY |
+| B0003-T05a | Enforce Registry-First state protocol | APPROVED |
 | B0003-T05b | Implement automated Markdown specification updates | PENDING |
 | B0003-T06a | Implement Blueprint-linked Audit Archiving | READY |
 | B0003-T06b | Implement automated archive retention pruning | PENDING |

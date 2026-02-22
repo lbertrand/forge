@@ -75,6 +75,14 @@ impl SyncTool {
             if i == 1 && line.is_empty() {
                 // Skip and insert status later
             } else if line.starts_with("Status: ") {
+                if *line != status_line {
+                    println!(
+                        "[{}] Status divergence detected. Updating: '{}' -> '{}'",
+                        file_path,
+                        line.trim_start_matches("Status: "),
+                        status
+                    );
+                }
                 new_lines.push(status_line.clone());
                 status_updated = true;
             } else {
@@ -135,6 +143,14 @@ impl SyncTool {
 
         for line in content.lines() {
             if line.starts_with("Status: ") {
+                if line != status_line {
+                    println!(
+                        "[{}] Status divergence detected. Updating: '{}' -> '{}'",
+                        blueprint_id,
+                        line.trim_start_matches("Status: "),
+                        status
+                    );
+                }
                 new_lines.push(status_line.clone());
                 status_updated = true;
                 continue;
