@@ -2,8 +2,10 @@
   "id": "B0004-T08",
   "blueprint": "B0004",
   "title": "Implement Directed Autonomy (Task/Blueprint Filtering)",
-  "status": "READY",
-  "depends_on": [],
+  "status": "PENDING",
+  "depends_on": [
+    "B0004-T10"
+  ],
   "blocks": [],
   "ears_requirements": [
     "The Director shall be able to restrict the Governor to a specific Task ID via the --task parameter.",

@@ -2,8 +2,9 @@
   "id": "B0003-T08",
   "blueprint": "B0003",
   "title": "Implement Autonomous Conflict Resolution (RE-32)",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
+    "B0004-T10",
     "B0003-T01"
   ],
   "blocks": [],

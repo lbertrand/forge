@@ -2,11 +2,14 @@
   "id": "B0003-T06a",
   "blueprint": "B0003",
   "title": "Implement Blueprint-linked Audit Archiving",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
+    "B0004-T10",
     "B0001-T17"
   ],
-  "blocks": ["B0003-T06b"],
+  "blocks": [
+    "B0003-T06b"
+  ],
   "ears_requirements": [
     "The system shall provide a tool to move all logs from `forge/audit/` to a structured archive path `forge/archives/Bxxxx/audit/` upon Blueprint completion."
   ]

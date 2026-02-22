@@ -2,9 +2,9 @@
   "id": "B0004-T09",
   "blueprint": "B0004",
   "title": "Refine Industrial Reporting (Log Filtering & Error Collapsing)",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
-    "B0004-T04"
+    "B0004-T10"
   ],
   "blocks": [],
   "ears_requirements": [

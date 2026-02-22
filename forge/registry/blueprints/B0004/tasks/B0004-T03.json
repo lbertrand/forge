@@ -2,8 +2,10 @@
   "id": "B0004-T03",
   "blueprint": "B0004",
   "title": "Implement Task State Machine transitions in forge-core",
-  "status": "READY",
-  "depends_on": [],
+  "status": "PENDING",
+  "depends_on": [
+    "B0004-T10"
+  ],
   "blocks": ["B0004-T04"],
   "ears_requirements": [
     "The system shall formalize task state transitions within forge-core, ensuring that status updates are validated against industrial protocols."

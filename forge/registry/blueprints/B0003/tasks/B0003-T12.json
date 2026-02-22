@@ -2,8 +2,9 @@
   "id": "B0003-T12",
   "blueprint": "B0003",
   "title": "Implement Recursive Vision escalation (Planner-to-Analyst)",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
+    "B0004-T10",
     "B0003-T07a"
   ],
   "blocks": [],
