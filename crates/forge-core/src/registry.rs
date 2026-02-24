@@ -141,11 +141,18 @@ pub struct TechnologyStack {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct RetentionPolicy {
+    pub archive_retention_days: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct FacilityConfig {
     #[serde(default)]
     pub gates: std::collections::BTreeMap<String, String>,
     #[serde(default)]
     pub stack: Option<TechnologyStack>,
+    #[serde(default)]
+    pub retention: Option<RetentionPolicy>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -1171,5 +1178,21 @@ mod final_registry_coverage_tests {
         blueprint.status = Some(BlueprintStatus::Verified);
         let status = blueprint.compute_status(temp.path()).unwrap();
         assert_eq!(status, BlueprintStatus::Verified);
+    }
+}
+
+#[cfg(test)]
+mod retention_tests {
+    use super::*;
+
+    #[test]
+    fn test_facility_config_retention() {
+        let json = r#"{
+            "retention": {
+                "archive_retention_days": 30
+            }
+        }"#;
+        let config: FacilityConfig = serde_json::from_str(json).unwrap();
+        assert_eq!(config.retention.unwrap().archive_retention_days, 30);
     }
 }
