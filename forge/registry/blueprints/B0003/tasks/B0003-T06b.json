@@ -2,12 +2,29 @@
   "id": "B0003-T06b",
   "blueprint": "B0003",
   "title": "Implement automated archive retention pruning",
-  "status": "PENDING",
+  "status": "REVIEW",
   "depends_on": [
     "B0003-T06a"
   ],
   "blocks": [],
   "ears_requirements": [
     "The system shall prune archives older than the retention period defined in the facility configuration."
+  ],
+  "context": {
+    "current_phase": "GREEN",
+    "completed_steps": [
+      "Modify crates/forge-core/src/registry.rs to add RetentionPolicy to FacilityConfig",
+      "Modify crates/forge-core/src/audit.rs to implement prune_archives logic",
+      "Verify with tests"
+    ],
+    "planned_steps": [],
+    "failure_count": 0
+  },
+  "checkpoints": [
+    {
+      "timestamp_secs": 1771976056,
+      "phase": "GREEN",
+      "description": "Implemented retention policy and pruning logic with tests"
+    }
   ]
 }
