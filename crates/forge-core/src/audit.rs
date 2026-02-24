@@ -70,12 +70,17 @@ impl AuditLog {
     }
 
     pub fn archive(&self, blueprint_id: &str) -> Result<()> {
-        let audit_dir = self.log_path.parent().ok_or_else(|| anyhow::anyhow!("Audit log directory not found"))?;
+        let audit_dir = self
+            .log_path
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("Audit log directory not found"))?;
         if !audit_dir.exists() {
             return Ok(());
         }
 
-        let forge_dir = audit_dir.parent().ok_or_else(|| anyhow::anyhow!("Forge directory not found"))?;
+        let forge_dir = audit_dir
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("Forge directory not found"))?;
         let archive_base = forge_dir.join("archives").join(blueprint_id).join("audit");
         std::fs::create_dir_all(&archive_base)?;
 
@@ -107,7 +112,9 @@ impl AuditLog {
         }
 
         let cutoff_time = SystemTime::now()
-            .checked_sub(std::time::Duration::from_secs(retention_days * 24 * 60 * 60))
+            .checked_sub(std::time::Duration::from_secs(
+                retention_days * 24 * 60 * 60,
+            ))
             .unwrap_or(UNIX_EPOCH);
 
         for entry in std::fs::read_dir(archives_dir)? {
@@ -121,12 +128,11 @@ impl AuditLog {
                         let log_entry = log_entry?;
                         let log_path = log_entry.path();
                         if log_path.is_file() {
-                            if let Ok(metadata) = log_path.metadata() {
-                                if let Ok(modified) = metadata.modified() {
-                                    if modified < cutoff_time {
-                                        std::fs::remove_file(log_path)?;
-                                    }
+                            match log_path.metadata().and_then(|m| m.modified()) {
+                                Ok(modified) if modified < cutoff_time => {
+                                    std::fs::remove_file(log_path)?;
                                 }
+                                _ => {}
                             }
                         }
                     }
@@ -182,8 +188,10 @@ mod tests {
         let logger = AuditLog::new(forge_dir.path());
 
         // 1. Create multiple audit files
-        logger.record("tool1", &serde_json::json!({}), &serde_json::json!({}), 10).unwrap();
-        
+        logger
+            .record("tool1", &serde_json::json!({}), &serde_json::json!({}), 10)
+            .unwrap();
+
         let extra_log = forge_dir.path().join("audit").join("extra.log");
         fs::write(&extra_log, "extra log content").unwrap();
 
@@ -191,7 +199,11 @@ mod tests {
         logger.archive("B0001").expect("Archive should succeed");
 
         // 3. Verify files moved
-        let archive_dir = forge_dir.path().join("archives").join("B0001").join("audit");
+        let archive_dir = forge_dir
+            .path()
+            .join("archives")
+            .join("B0001")
+            .join("audit");
         assert!(archive_dir.join("audit.log").exists());
         assert!(archive_dir.join("extra.log").exists());
 
@@ -203,9 +215,13 @@ mod tests {
     #[test]
     fn test_prune_archives() {
         let forge_dir = tempdir().unwrap();
-        
+
         // Create archives/B0001/audit/old.log
-        let archive_b1 = forge_dir.path().join("archives").join("B0001").join("audit");
+        let archive_b1 = forge_dir
+            .path()
+            .join("archives")
+            .join("B0001")
+            .join("audit");
         std::fs::create_dir_all(&archive_b1).unwrap();
         let old_log = archive_b1.join("old.log");
         std::fs::write(&old_log, "old content").unwrap();
@@ -221,7 +237,11 @@ mod tests {
         assert!(status.success());
 
         // Create archives/B0002/audit/new.log
-        let archive_b2 = forge_dir.path().join("archives").join("B0002").join("audit");
+        let archive_b2 = forge_dir
+            .path()
+            .join("archives")
+            .join("B0002")
+            .join("audit");
         std::fs::create_dir_all(&archive_b2).unwrap();
         let new_log = archive_b2.join("new.log");
         std::fs::write(&new_log, "new content").unwrap();
@@ -236,8 +256,12 @@ mod tests {
     #[test]
     fn test_prune_archives_disabled() {
         let forge_dir = tempdir().unwrap();
-        
-        let archive_b1 = forge_dir.path().join("archives").join("B0001").join("audit");
+
+        let archive_b1 = forge_dir
+            .path()
+            .join("archives")
+            .join("B0001")
+            .join("audit");
         std::fs::create_dir_all(&archive_b1).unwrap();
         let old_log = archive_b1.join("old.log");
         std::fs::write(&old_log, "old content").unwrap();
@@ -254,6 +278,9 @@ mod tests {
         // Prune with 0 days (disabled)
         AuditLog::prune_archives(forge_dir.path(), 0).unwrap();
 
-        assert!(old_log.exists(), "Old log should NOT be pruned when retention is 0");
+        assert!(
+            old_log.exists(),
+            "Old log should NOT be pruned when retention is 0"
+        );
     }
 }

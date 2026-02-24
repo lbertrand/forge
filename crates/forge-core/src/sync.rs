@@ -18,6 +18,16 @@ impl SyncTool {
         let manifest_path = self.project_root.join("forge/registry/manifest.json");
         let manifest = read_manifest(&manifest_path)?;
 
+        // Prune archives if retention policy is defined
+        if let Some(retention) = &manifest.config.retention {
+            crate::audit::AuditLog::prune_archives(
+                &self.project_root,
+                retention.archive_retention_days,
+            )
+            .map_err(|e| println!("Warning: Failed to prune archives: {}", e))
+            .ok();
+        }
+
         for spec in &manifest.specifications {
             let status = spec.compute_status(&self.project_root)?;
             self.sync_specification(spec.file.as_str(), &status.to_string())?;
@@ -748,5 +758,53 @@ mod tests {
         sync_tool
             .sync_specification("S0001_test.md", "Verified")
             .unwrap();
+    }
+
+    #[test]
+    fn test_sync_prunes_archives() -> Result<()> {
+        let sandbox = Sandbox::new();
+        let project_root = sandbox.path();
+
+        // 1. Setup Manifest with Retention Policy
+        let manifest_dir = project_root.join("forge/registry");
+        std::fs::create_dir_all(&manifest_dir)?;
+        let manifest_path = manifest_dir.join("manifest.json");
+
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            config: crate::registry::FacilityConfig {
+                retention: Some(crate::registry::RetentionPolicy {
+                    archive_retention_days: 10,
+                }),
+                ..Default::default()
+            },
+            specifications: vec![],
+            ..Default::default()
+        };
+        write_manifest(&manifest_path, &manifest)?;
+
+        // 2. Create an old archive log
+        let audit_dir = project_root.join("archives/B0001/audit");
+        std::fs::create_dir_all(&audit_dir)?;
+        let old_log = audit_dir.join("old.log");
+        std::fs::write(&old_log, "old content")?;
+
+        // Set mtime to 20 days ago
+        let status = std::process::Command::new("touch")
+            .arg("-t")
+            .arg("202001010000") // Very old date
+            .arg(&old_log)
+            .status()?;
+        assert!(status.success());
+
+        // 3. Run Sync
+        let sync_tool = SyncTool::new(project_root);
+        sync_tool.sync()?;
+
+        // 4. Verify old log is gone
+        assert!(!old_log.exists(), "Old log should be pruned during sync");
+
+        Ok(())
     }
 }
