@@ -42,14 +42,14 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 | B0003-T03 | Implement Crisis Dashboard (STUCK) | COMPLETED |
 | B0003-T04 | Implement DEAD-LETTER escalation path | COMPLETED |
 | B0003-T05a | Enforce Registry-First state protocol | COMPLETED |
-| B0003-T06a | Implement Blueprint-linked Audit Archiving | PENDING |
-| B0003-T06b | Implement automated archive retention pruning | PENDING |
+| B0003-T06a | Implement Blueprint-linked Audit Archiving | COMPLETED |
+| B0003-T06b | Implement automated archive retention pruning | APPROVED |
 | B0003-T07a | Implement Project Phase transition tool | PENDING |
 | B0003-T07b | Implement autonomous Governor activation trigger | PENDING |
 | B0003-T08 | Implement Autonomous Conflict Resolution (RE-32) | PENDING |
 | B0003-T09 | Implement --continuous mode for non-interactive operation | COMPLETED |
 | B0003-T10 | Implement Facility Heartbeat (Idle Polling) | PENDING |
-| B0003-T11 | Implement Autonomous Escalation (Governor-to-Planner) | READY |
+| B0003-T11 | Implement Autonomous Escalation (Governor-to-Planner) | COMPLETED |
 | B0003-T12 | Implement Recursive Vision escalation (Planner-to-Analyst) | PENDING |
 | B0003-T13 | Harden Observability & Audit Visibility | PENDING |
 | B0003-T14 | Agentize the Facility Governor | PENDING |
