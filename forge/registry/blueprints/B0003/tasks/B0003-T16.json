@@ -2,7 +2,7 @@
   "id": "B0003-T16",
   "blueprint": "B0003",
   "title": "Implement Centralized Subagent Spawning and Robust Recipe Loading",
-  "status": "READY",
+  "status": "IN_PROGRESS",
   "depends_on": [
     "B0003-T15"
   ],
