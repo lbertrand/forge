@@ -2,7 +2,7 @@
   "id": "B0003-T16",
   "blueprint": "B0003",
   "title": "Implement Centralized Subagent Spawning and Robust Recipe Loading",
-  "status": "IN_PROGRESS",
+  "status": "READY",
   "depends_on": [
     "B0003-T15"
   ],
@@ -16,9 +16,19 @@
     "The system shall eliminate brittle string-based parsing ('instructions: |') from the agent launcher."
   ],
   "context": {
-    "current_phase": "PLANNING",
+    "current_phase": "IMPLEMENTATION",
     "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
+    "last_error": {
+      "agent": "foreman",
+      "timestamp_secs": 1772063941,
+      "message": "foreman subagent timed out after 10 minutes",
+      "retry_count": 1
+    },
+    "planned_steps": [
+      "Spawn Smith sub-agent to implement EARS requirements.",
+      "Spawn Inspector to verify logic.",
+      "Spawn Auditor to verify protocol compliance."
+    ],
+    "failure_count": 1
   }
 }
