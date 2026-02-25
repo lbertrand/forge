@@ -2,7 +2,7 @@
   "id": "B0003-T06b",
   "blueprint": "B0003",
   "title": "Implement automated archive retention pruning",
-  "status": "PENDING",
+  "status": "APPROVED",
   "depends_on": [
     "B0003-T06a"
   ],

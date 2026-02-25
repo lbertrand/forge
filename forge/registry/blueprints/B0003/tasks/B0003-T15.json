@@ -2,7 +2,7 @@
   "id": "B0003-T15",
   "blueprint": "B0003",
   "title": "Implement automated Git commits for Registry status transitions",
-  "status": "READY",
+  "status": "APPROVED",
   "depends_on": [
     "B0003-T01"
   ],
