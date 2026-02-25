@@ -289,9 +289,17 @@ pub async fn call_tool(
             let furnace_exe_abs = forge_core::test_utils::get_the_furnace_bin();
 
             let extension_arg = if let Some(path) = furnace_exe_abs {
-                format!("{} --stdio", path.to_string_lossy())
+                if path.exists() {
+                    Some(format!("{} --stdio", path.to_string_lossy()))
+                } else {
+                    #[cfg(not(test))]
+                    eprintln!("[WARNING] The-furnace binary not found at {:?}. Did you forget to 'cargo build'? Subagents will not have access to tools.", path);
+                    None
+                }
             } else {
-                "the-furnace --stdio".to_string()
+                #[cfg(not(test))]
+                eprintln!("[WARNING] Could not resolve furnace binary path. Subagents will not have access to tools.");
+                None
             };
 
             // Load recipe instructions manually to avoid --recipe / -i conflict
@@ -313,10 +321,13 @@ pub async fn call_tool(
                 .arg("-i")
                 .arg("-")
                 .arg("--system")
-                .arg(recipe_instructions)
-                .arg("--with-extension")
-                .arg(extension_arg)
-                .arg("--max-turns")
+                .arg(recipe_instructions);
+
+            if let Some(ext) = &extension_arg {
+                cmd.arg("--with-extension").arg(ext);
+            }
+
+            cmd.arg("--max-turns")
                 .arg("100")
                 .arg("--no-session")
                 .current_dir(run_dir)

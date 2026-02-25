@@ -892,16 +892,16 @@ async fn spawn_agent(
 
     let extension_arg = if let Some(path) = furnace_exe_abs {
         if path.exists() {
-            format!("{} --stdio", path.to_string_lossy())
+            Some(format!("{} --stdio", path.to_string_lossy()))
         } else {
             #[cfg(not(test))]
-            eprintln!("[WARNING] The-furnace binary not found at {:?}. Did you forget to 'cargo build'? Agents will not have access to tools.", path);
-            "true".to_string()
+            eprintln!("[{}] [WARNING] The-furnace binary not found at {:?}. Did you forget to 'cargo build'? Agents will not have access to tools.", timestamp(), path);
+            None
         }
     } else {
         #[cfg(not(test))]
-        eprintln!("[WARNING] Could not resolve furnace binary path. Agents will not have access to tools.");
-        "true".to_string()
+        eprintln!("[{}] [WARNING] Could not resolve furnace binary path. Agents will not have access to tools.", timestamp());
+        None
     };
 
     // Capture output to a log file in the workspace
@@ -936,10 +936,13 @@ async fn spawn_agent(
         .arg("-i")
         .arg("-")
         .arg("--system")
-        .arg(recipe_instructions)
-        .arg("--with-extension")
-        .arg(&extension_arg)
-        .arg("--max-turns")
+        .arg(recipe_instructions);
+
+    if let Some(ext) = &extension_arg {
+        cmd.arg("--with-extension").arg(ext);
+    }
+
+    cmd.arg("--max-turns")
         .arg("100")
         .arg("--no-session")
         .current_dir(workspace_path)
@@ -952,13 +955,20 @@ async fn spawn_agent(
     } else {
         &system_preview
     };
+
+    let extension_log = if let Some(ext) = &extension_arg {
+        format!(" --with-extension {}", ext)
+    } else {
+        "".to_string()
+    };
+
     println!(
-        "[{}] [GOVERNOR] [{}] EXEC: {} run -i - --system \"{}\" --with-extension {}",
+        "[{}] [GOVERNOR] [{}] EXEC: {} run -i - --system \"{}\"{}",
         timestamp(),
         task_id,
         goose_bin,
         system_preview_log,
-        extension_arg
+        extension_log
     );
 
     let mut child = cmd.spawn()?;
