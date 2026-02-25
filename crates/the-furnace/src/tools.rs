@@ -1200,4 +1200,142 @@ mod tests {
                 .contains("failed with status")
         );
     }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_subagent_path_exists_not_exe() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Create mock recipe
+        let recipe_dir = path.join(".goose/recipes");
+        fs::create_dir_all(&recipe_dir).unwrap();
+        fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
+
+        // Create a directory where the binary should be to make path.exists() true but it's not a file
+        let fake_bin = path.join("not_a_file");
+        fs::create_dir(&fake_bin).unwrap();
+        
+        let old_val = std::env::var("FORGE_FURNACE_BINARY").ok();
+        unsafe {
+            std::env::set_var("FORGE_FURNACE_BINARY", fake_bin.to_str().unwrap());
+        }
+
+        let res = call_tool(
+            "subagent",
+            &json!({
+                "recipe": "smith",
+                "instruction": "do work",
+                "taskId": "T1"
+            }),
+            &path,
+        )
+        .await;
+
+        unsafe {
+            if let Some(val) = old_val {
+                std::env::set_var("FORGE_FURNACE_BINARY", val);
+            } else {
+                std::env::remove_var("FORGE_FURNACE_BINARY");
+            }
+        }
+        
+        assert!(!res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_subagent_none_furnace_path() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Create mock recipe
+        let recipe_dir = path.join(".goose/recipes");
+        fs::create_dir_all(&recipe_dir).unwrap();
+        fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
+
+        // Ensure we don't find it
+        let old_val = std::env::var("FORGE_FURNACE_BINARY").ok();
+        unsafe {
+            std::env::set_var("FORGE_FURNACE_BINARY", "/dev/null/not_exists");
+        }
+
+        let res = call_tool(
+            "subagent",
+            &json!({
+                "recipe": "smith",
+                "instruction": "do work",
+                "taskId": "T1"
+            }),
+            &path,
+        )
+        .await;
+
+        unsafe {
+            if let Some(val) = old_val {
+                std::env::set_var("FORGE_FURNACE_BINARY", val);
+            } else {
+                std::env::remove_var("FORGE_FURNACE_BINARY");
+            }
+        }
+        
+        assert!(!res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_subagent_no_furnace_bin() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Create mock recipe
+        let recipe_dir = path.join(".goose/recipes");
+        fs::create_dir_all(&recipe_dir).unwrap();
+        fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
+
+        // Mock goose
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        // We can't easily force get_the_furnace_bin() to return None, 
+        // but we can ensure the current environment doesn't have it in the expected relative path.
+        // Actually, we are in a sandbox tempdir, so it won't find it.
+        let res = call_tool(
+            "subagent",
+            &json!({
+                "recipe": "smith",
+                "instruction": "do work",
+                "taskId": "T1"
+            }),
+            &path,
+        )
+        .await;
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+        assert!(!res["isError"].as_bool().unwrap());
+    }
 }

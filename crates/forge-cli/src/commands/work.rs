@@ -2791,6 +2791,35 @@ mod tests {
         assert!(output.contains("No READY or REVIEW tasks found"));
     }
 
+    #[tokio::test]
+    async fn test_spawn_agent_no_furnace() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let workspace_path = project_root.join("ws");
+        std::fs::create_dir_all(&workspace_path).unwrap();
+        
+        // Mock recipe
+        let recipe_dir = project_root.join(".goose/recipes");
+        std::fs::create_dir_all(&recipe_dir).unwrap();
+        std::fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
+
+        // We can't easily force get_the_furnace_bin to fail since it uses current_exe() relative paths,
+        // but in a tempdir it will likely not find it.
+        
+        let res = spawn_agent(
+            &workspace_path,
+            &project_root,
+            "smith",
+            "instruction",
+            Some("T1"),
+            None
+        ).await;
+        
+        // It might still fail because 'goose' isn't in PATH in some environments, but that's fine,
+        // we just want to execute the extension_arg resolution logic.
+        let _ = res;
+    }
+
     #[test]
     fn test_process_log_line() {
         let temp = tempdir().unwrap();

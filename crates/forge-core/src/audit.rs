@@ -213,6 +213,58 @@ mod tests {
     }
 
     #[test]
+    fn test_prune_archives_empty_dir_cleanup() {
+        let temp = tempdir().unwrap();
+        let archive_b1 = temp.path().join("archives/B1/audit");
+        std::fs::create_dir_all(&archive_b1).unwrap();
+        
+        // Initially exists
+        assert!(archive_b1.exists());
+        
+        // Prune (nothing to prune but should cleanup empty dir)
+        AuditLog::prune_archives(temp.path(), 30).unwrap();
+        
+        // Directory should be removed if empty
+        assert!(!archive_b1.exists());
+    }
+
+    #[test]
+    fn test_prune_archives_metadata_fail() {
+        let temp = tempdir().unwrap();
+        let archives_dir = temp.path().join("archives/B1/audit");
+        std::fs::create_dir_all(&archives_dir).unwrap();
+        let log_path = archives_dir.join("fail.log");
+        std::fs::write(&log_path, "fail").unwrap();
+        
+        // On Unix, we can try to make it inaccessible to force metadata fail or mtime fail
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = std::fs::metadata(&log_path).unwrap().permissions();
+            perms.set_mode(0o000);
+            std::fs::set_permissions(&log_path, perms).unwrap();
+        }
+
+        // Should skip gracefully
+        assert!(AuditLog::prune_archives(temp.path(), 30).is_ok());
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = std::fs::metadata(&log_path).unwrap().permissions();
+            perms.set_mode(0o644);
+            std::fs::set_permissions(&log_path, perms).unwrap();
+        }
+    }
+
+    #[test]
+    fn test_prune_archives_missing_dir() {
+        let temp = tempdir().unwrap();
+        // Should return Ok(()) if archives dir doesn't exist
+        assert!(AuditLog::prune_archives(temp.path(), 30).is_ok());
+    }
+
+    #[test]
     fn test_prune_archives() {
         let forge_dir = tempdir().unwrap();
 

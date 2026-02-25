@@ -607,6 +607,129 @@ mod tests {
     }
 
     #[test]
+    fn test_find_git_root_from_fail() {
+        let temp = tempfile::tempdir().unwrap();
+        // On macOS /private/var/... might eventually hit / and fail
+        assert!(WorkspaceManager::find_git_root_from(temp.path()).is_none());
+    }
+
+    #[test]
+    fn test_commit_file_no_git() {
+        let temp = tempdir().unwrap();
+        // workspace_manager.repo_path must NOT be a git repo
+        let manager = WorkspaceManager::new(temp.path());
+        let file_path = temp.path().join("test.txt");
+        std::fs::write(&file_path, "content").unwrap();
+        // Should return Ok(()) (graceful skip) if not a repo
+        let res = manager.commit_file(&file_path, "msg");
+        assert!(res.is_ok());
+    }
+
+    #[test]
+    fn test_commit_file_add_fail() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path();
+        Command::new("git").arg("init").current_dir(repo_dir).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.email", "test@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.name", "Test"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+
+        let manager = WorkspaceManager::new(repo_dir);
+        // Path that doesn't exist to make git add fail
+        let file_path = repo_dir.join("missing.txt");
+        let res = manager.commit_file(&file_path, "msg");
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn test_commit_file_no_changes() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path();
+        Command::new("git").arg("init").current_dir(repo_dir).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.email", "test@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.name", "Test"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+
+        let manager = WorkspaceManager::new(repo_dir);
+        let file_path = repo_dir.join("test.txt");
+        std::fs::write(&file_path, "content").unwrap();
+        
+        // First commit
+        manager.commit_file(&file_path, "first").unwrap();
+        
+        // Second commit with NO changes
+        let res = manager.commit_file(&file_path, "second");
+        assert!(res.is_ok()); // Should return Ok(()) early
+    }
+
+    #[test]
+    fn test_get_worktree_branch_not_found() {
+        let temp = tempdir().unwrap();
+        let manager = WorkspaceManager::new(temp.path());
+        // Not a git repo
+        assert!(manager.get_worktree_branch(temp.path()).is_err());
+    }
+
+    #[test]
+    fn test_commit_file_final_commit_fail() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path();
+        Command::new("git").arg("init").current_dir(repo_dir).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.email", "test@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.name", "Test"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+
+        let manager = WorkspaceManager::new(repo_dir);
+        let file_path = repo_dir.join("test.txt");
+        std::fs::write(&file_path, "content").unwrap();
+        
+        // We can make git commit fail by removing the index or similar,
+        // but easier is to use a commit message that is empty if --allow-empty-message is not used.
+        // Actually, git commit with empty message fails by default.
+        let res = manager.commit_file(&file_path, "");
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn test_remove_worktree_git_fail() {
+        let temp = tempdir().unwrap();
+        let manager = WorkspaceManager::new(temp.path());
+        // Path that is not a worktree
+        assert!(manager.remove_worktree(temp.path()).is_err());
+    }
+
+    #[test]
+    fn test_is_sanitary_git_fail() {
+        let temp = tempdir().unwrap();
+        // Not a git repo
+        let manager = WorkspaceManager::new(temp.path());
+        assert!(manager.is_sanitary().is_err());
+    }
+
+    #[test]
+    fn test_commit_file_no_changes_early_return() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path();
+        Command::new("git").arg("init").current_dir(repo_dir).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.email", "test@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.name", "Test"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_dir).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+
+        let manager = WorkspaceManager::new(repo_dir);
+        let file_path = repo_dir.join("existing.txt");
+        std::fs::write(&file_path, "same content").unwrap();
+        manager.commit_file(&file_path, "first").unwrap();
+        
+        // This time, it should hit the "status.success()" early return after git diff
+        let res = manager.commit_file(&file_path, "no-op");
+        assert!(res.is_ok());
+    }
+
+    #[test]
     fn test_find_forge_root_fallback() {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();

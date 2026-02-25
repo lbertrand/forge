@@ -432,7 +432,7 @@ fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
 mod tests {
     use super::*;
     use std::io::Write;
-    use tempfile::NamedTempFile;
+    use tempfile::{NamedTempFile, tempdir};
 
     #[test]
     fn test_task_pulse_context_failure_count() {
@@ -717,6 +717,56 @@ mod tests {
 
         let read_back = read_manifest(file.path()).unwrap();
         assert_eq!(manifest, read_back);
+    }
+
+    #[test]
+    fn test_read_manifest_not_found() {
+        let path = Path::new("completely_missing_manifest.json");
+        let result = read_manifest(path);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_write_manifest_fail() {
+        let path = Path::new("/non_existent_dir/manifest.json");
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            ..Default::default()
+        };
+        let result = write_manifest(path, &manifest);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_write_task_commit_fail() {
+        let _guard = crate::test_utils::SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        std::fs::create_dir(&repo_dir).unwrap();
+        
+        // Create .git directory to make it look like a repo but without actually initializing it properly
+        // so that git commands fail.
+        std::fs::create_dir(repo_dir.join(".git")).unwrap();
+        
+        let task_path = repo_dir.join("task.json");
+        let task = Task { id: "T1".to_string(), ..Default::default() };
+        
+        // write_task should still return Ok(()) even if commit fails (graceful degradation)
+        write_task(&task_path, &task).unwrap();
+    }
+
+    #[test]
+    fn test_write_task_no_git() {
+        let temp = tempfile::tempdir().unwrap();
+        let task_path = temp.path().join("task.json");
+        let task = Task {
+            id: "T1".to_string(),
+            ..Default::default()
+        };
+        // Should succeed even if not a git repo
+        write_task(&task_path, &task).unwrap();
+        assert!(task_path.exists());
     }
 
     #[test]
