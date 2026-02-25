@@ -70,12 +70,17 @@ impl AuditLog {
     }
 
     pub fn archive(&self, blueprint_id: &str) -> Result<()> {
-        let audit_dir = self.log_path.parent().ok_or_else(|| anyhow::anyhow!("Audit log directory not found"))?;
+        let audit_dir = self
+            .log_path
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("Audit log directory not found"))?;
         if !audit_dir.exists() {
             return Ok(());
         }
 
-        let forge_dir = audit_dir.parent().ok_or_else(|| anyhow::anyhow!("Forge directory not found"))?;
+        let forge_dir = audit_dir
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("Forge directory not found"))?;
         let archive_base = forge_dir.join("archives").join(blueprint_id).join("audit");
         std::fs::create_dir_all(&archive_base)?;
 
@@ -93,6 +98,51 @@ impl AuditLog {
             std::fs::remove_dir(audit_dir)?;
         }
 
+        Ok(())
+    }
+
+    pub fn prune_archives(forge_root: &Path, retention_days: u64) -> Result<()> {
+        if retention_days == 0 {
+            return Ok(());
+        }
+
+        let archives_dir = forge_root.join("archives");
+        if !archives_dir.exists() {
+            return Ok(());
+        }
+
+        let cutoff_time = SystemTime::now()
+            .checked_sub(std::time::Duration::from_secs(
+                retention_days * 24 * 60 * 60,
+            ))
+            .unwrap_or(UNIX_EPOCH);
+
+        for entry in std::fs::read_dir(archives_dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.is_dir() {
+                // path is archives/Bxxxx
+                let audit_dir = path.join("audit");
+                if audit_dir.exists() && audit_dir.is_dir() {
+                    for log_entry in std::fs::read_dir(&audit_dir)? {
+                        let log_entry = log_entry?;
+                        let log_path = log_entry.path();
+                        if log_path.is_file() {
+                            match log_path.metadata().and_then(|m| m.modified()) {
+                                Ok(modified) if modified < cutoff_time => {
+                                    std::fs::remove_file(log_path)?;
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                    // Clean up empty audit directory if empty
+                    if std::fs::read_dir(&audit_dir)?.count() == 0 {
+                        std::fs::remove_dir(&audit_dir)?;
+                    }
+                }
+            }
+        }
         Ok(())
     }
 }
@@ -138,8 +188,10 @@ mod tests {
         let logger = AuditLog::new(forge_dir.path());
 
         // 1. Create multiple audit files
-        logger.record("tool1", &serde_json::json!({}), &serde_json::json!({}), 10).unwrap();
-        
+        logger
+            .record("tool1", &serde_json::json!({}), &serde_json::json!({}), 10)
+            .unwrap();
+
         let extra_log = forge_dir.path().join("audit").join("extra.log");
         fs::write(&extra_log, "extra log content").unwrap();
 
@@ -147,12 +199,88 @@ mod tests {
         logger.archive("B0001").expect("Archive should succeed");
 
         // 3. Verify files moved
-        let archive_dir = forge_dir.path().join("archives").join("B0001").join("audit");
+        let archive_dir = forge_dir
+            .path()
+            .join("archives")
+            .join("B0001")
+            .join("audit");
         assert!(archive_dir.join("audit.log").exists());
         assert!(archive_dir.join("extra.log").exists());
 
         // 4. Verify source directory is empty or removed
         let source_dir = forge_dir.path().join("audit");
         assert!(!source_dir.exists() || fs::read_dir(source_dir).unwrap().count() == 0);
+    }
+
+    #[test]
+    fn test_prune_archives() {
+        let forge_dir = tempdir().unwrap();
+
+        // Create archives/B0001/audit/old.log
+        let archive_b1 = forge_dir
+            .path()
+            .join("archives")
+            .join("B0001")
+            .join("audit");
+        std::fs::create_dir_all(&archive_b1).unwrap();
+        let old_log = archive_b1.join("old.log");
+        std::fs::write(&old_log, "old content").unwrap();
+
+        // Set mtime to 2020 (old)
+        // touch -t YYYYMMDDhhmm
+        let status = std::process::Command::new("touch")
+            .arg("-t")
+            .arg("202001010000")
+            .arg(&old_log)
+            .status()
+            .expect("failed to execute touch");
+        assert!(status.success());
+
+        // Create archives/B0002/audit/new.log
+        let archive_b2 = forge_dir
+            .path()
+            .join("archives")
+            .join("B0002")
+            .join("audit");
+        std::fs::create_dir_all(&archive_b2).unwrap();
+        let new_log = archive_b2.join("new.log");
+        std::fs::write(&new_log, "new content").unwrap();
+
+        // Prune older than 30 days
+        AuditLog::prune_archives(forge_dir.path(), 30).unwrap();
+
+        assert!(!old_log.exists(), "Old log should be pruned");
+        assert!(new_log.exists(), "New log should remain");
+    }
+
+    #[test]
+    fn test_prune_archives_disabled() {
+        let forge_dir = tempdir().unwrap();
+
+        let archive_b1 = forge_dir
+            .path()
+            .join("archives")
+            .join("B0001")
+            .join("audit");
+        std::fs::create_dir_all(&archive_b1).unwrap();
+        let old_log = archive_b1.join("old.log");
+        std::fs::write(&old_log, "old content").unwrap();
+
+        // Set mtime to old
+        let status = std::process::Command::new("touch")
+            .arg("-t")
+            .arg("202001010000")
+            .arg(&old_log)
+            .status()
+            .expect("failed to execute touch");
+        assert!(status.success());
+
+        // Prune with 0 days (disabled)
+        AuditLog::prune_archives(forge_dir.path(), 0).unwrap();
+
+        assert!(
+            old_log.exists(),
+            "Old log should NOT be pruned when retention is 0"
+        );
     }
 }

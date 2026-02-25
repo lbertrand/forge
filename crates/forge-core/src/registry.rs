@@ -142,11 +142,18 @@ pub struct TechnologyStack {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct RetentionPolicy {
+    pub archive_retention_days: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct FacilityConfig {
     #[serde(default)]
     pub gates: std::collections::BTreeMap<String, String>,
     #[serde(default)]
     pub stack: Option<TechnologyStack>,
+    #[serde(default)]
+    pub retention: Option<RetentionPolicy>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -1241,5 +1248,21 @@ mod final_registry_coverage_tests {
         // But the file should have changed (uncommitted changes)
         let status = Command::new("git").arg("-C").arg(repo_path).args(["status", "--porcelain"]).output().unwrap();
         assert!(!status.stdout.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod retention_tests {
+    use super::*;
+
+    #[test]
+    fn test_facility_config_retention() {
+        let json = r#"{
+            "retention": {
+                "archive_retention_days": 30
+            }
+        }"#;
+        let config: FacilityConfig = serde_json::from_str(json).unwrap();
+        assert_eq!(config.retention.unwrap().archive_retention_days, 30);
     }
 }
