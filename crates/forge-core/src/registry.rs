@@ -1,4 +1,5 @@
 use crate::transaction::{AtomicTransaction, get_thread_lock};
+use crate::workspace::WorkspaceManager;
 use anyhow::Result;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::path::Path;
@@ -383,11 +384,27 @@ pub fn write_blueprint(path: &Path, blueprint: &Blueprint) -> Result<()> {
 }
 
 pub fn write_task(path: &Path, task: &Task) -> Result<()> {
+    let old_task: Option<Task> = read_task(path).ok();
+
     let tx = AtomicTransaction::new(path);
     tx.execute(|t: &mut Task| {
         *t = task.clone();
         Ok(())
-    })
+    })?;
+
+    if let Some(old) = old_task
+        && old.status != task.status
+    {
+        let message = format!("docs({}): promote to {}", task.id, task.status);
+        // Attempt to commit
+        if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
+            let ws = WorkspaceManager::new(repo_root);
+            // We ignore errors here as per requirement: "gracefully skip commits... or when no changes are detected"
+            let _ = ws.commit_file(path, &message);
+        }
+    }
+
+    Ok(())
 }
 
 fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
@@ -1171,5 +1188,58 @@ mod final_registry_coverage_tests {
         blueprint.status = Some(BlueprintStatus::Verified);
         let status = blueprint.compute_status(temp.path()).unwrap();
         assert_eq!(status, BlueprintStatus::Verified);
+    }
+
+    #[test]
+    fn test_write_task_commits_status_change() {
+        use std::process::Command;
+        let temp = tempfile::tempdir().unwrap();
+        let repo_path = temp.path();
+
+        // Init git repo
+        Command::new("git").arg("init").current_dir(repo_path).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_path).args(["config", "user.email", "test@example.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_path).args(["config", "user.name", "Test User"]).output().unwrap();
+        
+        // Initial commit
+        Command::new("git").arg("-C").arg(repo_path).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+
+        let task_path = repo_path.join("task.json");
+        let task = Task {
+            id: "T1".to_string(),
+            status: TaskStatus::Pending,
+            ..Default::default()
+        };
+        
+        // Write initial task
+        write_task(&task_path, &task).unwrap();
+        
+        // Ensure it is tracked
+        Command::new("git").arg("-C").arg(repo_path).args(["add", "task.json"]).output().unwrap();
+        Command::new("git").arg("-C").arg(repo_path).args(["commit", "-m", "add task"]).output().unwrap();
+
+        // Update task status
+        let mut updated_task = task.clone();
+        updated_task.status = TaskStatus::InProgress;
+        write_task(&task_path, &updated_task).unwrap();
+
+        // Verify commit happened
+        let log = Command::new("git").arg("-C").arg(repo_path).args(["log", "-1", "--pretty=%s"]).output().unwrap();
+        let msg = String::from_utf8_lossy(&log.stdout).trim().to_string();
+        assert_eq!(msg, "docs(T1): promote to IN_PROGRESS");
+        
+        // Update task without status change
+        let mut updated_task_2 = updated_task.clone();
+        updated_task_2.title = "New Title".to_string();
+        write_task(&task_path, &updated_task_2).unwrap();
+        
+        // Verify NO new commit (msg should be same as before)
+        let log = Command::new("git").arg("-C").arg(repo_path).args(["log", "-1", "--pretty=%s"]).output().unwrap();
+        let msg = String::from_utf8_lossy(&log.stdout).trim().to_string();
+        assert_eq!(msg, "docs(T1): promote to IN_PROGRESS");
+        
+        // But the file should have changed (uncommitted changes)
+        let status = Command::new("git").arg("-C").arg(repo_path).args(["status", "--porcelain"]).output().unwrap();
+        assert!(!status.stdout.is_empty());
     }
 }
