@@ -240,6 +240,85 @@ impl WorkspaceManager {
         Ok(())
     }
 
+    pub fn commit_file<P: AsRef<Path>>(&self, file_path: P, message: &str) -> Result<()> {
+        // 1. Check if git is available and repo exists
+        if !self.repo_path.join(".git").exists() && !self.repo_path.join(".git").is_file() {
+            // Not a git repository, skip gracefully
+            return Ok(());
+        }
+
+        let file_path = file_path.as_ref();
+
+        // 2. Check for changes
+        let status = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("diff")
+            .arg("--quiet")
+            .arg(file_path)
+            .status();
+
+        // If status is success (0), it means no changes (diff is empty).
+        // If status is not success (1), it means there are changes.
+        // We also need to check if the file is untracked.
+        let is_changed = match status {
+            Ok(s) => !s.success(),
+            Err(_) => false,
+        };
+
+        // Check if untracked
+        let is_untracked = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("ls-files")
+            .arg("--error-unmatch")
+            .arg(file_path)
+            .output()
+            .map(|o| !o.status.success())
+            .unwrap_or(false);
+
+        if !is_changed && !is_untracked {
+            return Ok(());
+        }
+
+        self.with_git_lock(|| {
+            // 3. Stage the file
+            let add_output = Command::new("git")
+                .arg("-C")
+                .arg(&self.repo_path)
+                .arg("add")
+                .arg(file_path)
+                .output()?;
+
+            if !add_output.status.success() {
+                return Err(anyhow!(
+                    "Failed to add file: {}",
+                    String::from_utf8_lossy(&add_output.stderr)
+                ));
+            }
+
+            // 4. Commit
+            let commit_output = Command::new("git")
+                .arg("-C")
+                .arg(&self.repo_path)
+                .arg("commit")
+                .arg("-m")
+                .arg(message)
+                .output()?;
+
+            if !commit_output.status.success() {
+                // Check if it failed because there was nothing to commit (race condition or something)
+                let stderr = String::from_utf8_lossy(&commit_output.stderr);
+                if stderr.contains("nothing to commit") {
+                    return Ok(());
+                }
+                return Err(anyhow!("Failed to commit: {}", stderr));
+            }
+
+            Ok(())
+        })
+    }
+
     pub fn find_forge_root() -> PathBuf {
         let start_path = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
@@ -257,9 +336,35 @@ impl WorkspaceManager {
         }
 
         // 2. Try to find the root via git
+        if let Some(root) = Self::find_git_root_from(&start_path)
+            && root.exists()
+        {
+            return std::fs::canonicalize(root).unwrap_or_else(|_| PathBuf::from("."));
+        }
+
+        start_path
+    }
+
+    pub fn find_git_root_from(start_path: &Path) -> Option<PathBuf> {
+        let mut curr = if start_path.is_file() {
+            start_path.parent()?.to_path_buf()
+        } else {
+             start_path.to_path_buf()
+        };
+
+        loop {
+            if curr.join(".git").exists() {
+                return Some(curr);
+            }
+            if !curr.pop() {
+                break;
+            }
+        }
+        
+        // Also try git rev-parse if .git is not found (e.g. worktree with .git file, or weird setup)
         if let Ok(output) = Command::new("git")
             .arg("-C")
-            .arg(&start_path)
+            .arg(start_path)
             .arg("rev-parse")
             .arg("--show-toplevel")
             .output()
@@ -267,12 +372,10 @@ impl WorkspaceManager {
         {
             let root_str = String::from_utf8_lossy(&output.stdout).trim().to_string();
             let root_path = PathBuf::from(root_str);
-            if root_path.exists() {
-                return std::fs::canonicalize(root_path).unwrap_or_else(|_| PathBuf::from("."));
-            }
+            return Some(root_path);
         }
 
-        start_path
+        None
     }
 }
 
