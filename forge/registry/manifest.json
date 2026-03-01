@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "config": {
     "gates": {
-      "coverage": "cargo tarpaulin --workspace --out Lcov --output-dir target/",
+      "coverage": "cargo tarpaulin --workspace --out Lcov --output-dir target/ --exclude-files \"forge/workspaces/**\" --exclude-files \"target/**\"",
       "formal_verification": "cargo kani --workspace",
       "mutation_testing": "cargo mutants --workspace --all-targets",
       "static_analysis": "cargo clippy --workspace --all-targets -- -D warnings",

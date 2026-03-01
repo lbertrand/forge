@@ -38,8 +38,8 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 * **RE-22 (Bi-Directional Evolution):** The facility shall support simultaneous top-down (Director/Analyst) and bottom-up (Smith/Foreman) evolution of the Registry.
 * **RE-23 (Non-Blocking Autonomy):** All facility components shall support a non-interactive mode. Interactive confirmation prompts are prohibited in production pulses.
 * **RE-24 (Registry-Driven Orchestration):** All agent hand-offs must be persisted in Registry JSON artifacts. Agents shall not rely on transient state.
-* **RE-25 (Static Analysis Gate):** All implementation code must pass mandated static analysis and linting gates without warnings.
-* **RE-26 (Style Compliance Gate):** All implementation code must adhere to project-mandated formatting and style guidelines.
+* **RE-25 (Static Analysis Gate):** All implementation code must pass quality gates mandated in the project's `manifest.json` (e.g., clippy, linting) without warnings.
+* **RE-26 (Style Compliance Gate):** All implementation code must adhere to formatting guidelines as enforced by the mandated style gate in `manifest.json`.
 * **RE-27 (Architectural Purity):** **The Smith** shall ensure that all business logic resides in side-effect-free "Pure Core" modules. **The Auditor** shall verify that no impurity leaks exist from the "Effectful Shell" into the Core.
 * **RE-28 (Adversarial Context Isolation):** **The Foreman** shall ensure that **The Inspector** and **The Auditor** receive a fresh context window for every review pulse, containing only the Specification (Sxxxx) and the implementation diff.
 * **RE-29 (Formal Hardening):** **The Smith** shall apply formal verification or property-based testing (e.g., Kani, Proptest) to all critical logic within the Pure Core. **The Inspector** shall verify the coverage and rigor of these formal proofs.
