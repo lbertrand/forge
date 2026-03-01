@@ -1,4 +1,4 @@
-use crate::ears::validate_ears_syntax;
+use crate::pure::ears_parser::validate_ears_syntax;
 use crate::registry::read_manifest;
 use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};

@@ -41,7 +41,7 @@ pub mod pure {
 |----|-------|--------|
 | B0007-T01 | Audit forge-core for Impurity Leaks | COMPLETED |
 | B0007-T02 | Refactor Task State Machine to Pure Core | COMPLETED |
-| B0007-T03 | Refactor EARS Parser to Pure Core | PENDING |
+| B0007-T03 | Refactor EARS Parser to Pure Core | COMPLETED |
 | B0007-T04 | Refactor Dependency Resolver to Pure Core | PENDING |
 | B0007-T05 | Implement Kani Harnesses for Task State Machine | PENDING |
 | B0007-T06 | Implement Proptests for Registry Serialization | PENDING |
