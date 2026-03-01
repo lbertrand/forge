@@ -1,5 +1,5 @@
 use crate::registry::read_manifest;
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
 
 pub struct ProtocolValidator {
@@ -271,22 +271,28 @@ mod tests {
         let repo_dir = tempdir().unwrap();
         let forge_dir = tempdir().unwrap();
         let audit_log = AuditLog::new(forge_dir.path());
-        
+
         // 1. Missing failure
         let params = serde_json::json!({"command": "cargo test"});
         let success_res = serde_json::json!({"exit_code": 0});
-        audit_log.record("run_shell_command", &params, &success_res, 100).unwrap();
+        audit_log
+            .record("run_shell_command", &params, &success_res, 100)
+            .unwrap();
         let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
         assert!(validator.validate("T1", "cargo test").is_err());
 
         // 2. Missing success
         let failure_res = serde_json::json!({"exit_code": 1});
-        audit_log.record("run_shell_command", &params, &failure_res, 100).unwrap();
+        audit_log
+            .record("run_shell_command", &params, &failure_res, 100)
+            .unwrap();
         // Since first_fail_ts will be set from the previous successful run's failure? No, it looks for first fail.
         // I'll use a fresh log.
         let forge_dir2 = tempdir().unwrap();
         let audit_log2 = AuditLog::new(forge_dir2.path());
-        audit_log2.record("run_shell_command", &params, &failure_res, 100).unwrap();
+        audit_log2
+            .record("run_shell_command", &params, &failure_res, 100)
+            .unwrap();
         let validator2 = ProtocolValidator::new(repo_dir.path(), forge_dir2.path());
         assert!(validator2.validate("T1", "cargo test").is_err());
     }
@@ -307,7 +313,7 @@ mod tests {
         assert_eq!(report.caught, 8);
         assert_eq!(report.missed, 2);
         assert_eq!(report.percentage, 80.0);
-        
+
         // Missing fields case
         std::fs::write(&report_path, "{}").unwrap();
         let report = MutationValidator::parse_summary(&report_path).unwrap();
@@ -319,9 +325,13 @@ mod tests {
         let temp = tempdir().unwrap();
         let manifest_path = temp.path().join("forge/registry/manifest.json");
         std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
-        
+
         // 1. No config
-        std::fs::write(&manifest_path, r#"{"project":"T","version":"1","specifications":[],"config":{}}"#).unwrap();
+        std::fs::write(
+            &manifest_path,
+            r#"{"project":"T","version":"1","specifications":[],"config":{}}"#,
+        )
+        .unwrap();
         assert!(PurityValidator::check(temp.path()).is_ok());
 
         // 2. Empty pure_directories
@@ -345,7 +355,7 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().join("empty.info");
         std::fs::write(&path, "TN:\nSF:file.rs\nend_of_record\n").unwrap();
-        
+
         let report = CoverageValidator::parse_lcov(&path).unwrap();
         assert_eq!(report.total_lines, 0);
         assert_eq!(report.percentage, 0.0);
