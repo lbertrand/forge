@@ -1619,13 +1619,13 @@ mod property_tests {
                 prop::collection::vec(".*", 0..5), // forbidden_patterns
                 prop::collection::vec(".*", 0..3), // extensions
             )
-                .prop_map(|(pure_directories, forbidden_patterns, extensions)| {
-                    PurityConfig {
+                .prop_map(
+                    |(pure_directories, forbidden_patterns, extensions)| PurityConfig {
                         pure_directories,
                         forbidden_patterns,
                         extensions,
-                    }
-                })
+                    },
+                )
                 .boxed()
         }
     }

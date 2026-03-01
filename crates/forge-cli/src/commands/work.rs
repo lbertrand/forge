@@ -528,8 +528,8 @@ async fn handle_task_error(
                     );
                     let fresh_context = agent_name == "inspector" || agent_name == "auditor";
                     let _ = spawn_agent(
-                        &paths.cwd,
-                        &paths.workspace_path,
+                        paths.cwd,
+                        paths.workspace_path,
                         paths.task_id,
                         agent_name,
                         Some(&instruction),
@@ -537,7 +537,6 @@ async fn handle_task_error(
                         fresh_context,
                     )
                     .await;
-
                 }
                 Err(dashboard_err) => {
                     let _ = tx.send(format!(
