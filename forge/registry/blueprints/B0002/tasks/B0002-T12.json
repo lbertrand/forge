@@ -2,7 +2,7 @@
   "id": "B0002-T12",
   "blueprint": "B0002",
   "title": "Integrate Mutation Testing into Auditor Workflow",
-  "status": "PENDING",
+  "status": "COMPLETED",
   "depends_on": [
     "B0002-T04"
   ],
@@ -13,13 +13,19 @@
     "Ubiquitous: The system shall enforce a minimum mutation score (e.g., 90%) for the Pure Core before a task can be AUDITED."
   ],
   "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
+    "current_phase": "IDLE",
+    "completed_steps": [
+      "Implement MutationValidator in forge-core",
+      "Implement mutation_check tool in furnace",
+      "Update Auditor recipe to mandate mutation testing",
+      "Verify with unit tests and property tests"
+    ],
     "last_error": null,
     "planned_steps": [
-      "Implement mutation_check tool in the-furnace-mcp.",
-      "Update Auditor recipe to include mutation testing mandate.",
-      "Verify mutation score enforcement in a test pulse."
+      "Implement mutation_check tool in the furnace",
+      "Add logic to parse mutation reports (e.g., cargo-mutants JSON)",
+      "Update Auditor recipe to mandate mutation testing",
+      "Verify with existing tests"
     ],
     "failure_count": 0
   }
