@@ -1,5 +1,5 @@
 use crate::registry::read_manifest;
-use anyhow::{Result, anyhow};
+use anyhow::{anyhow, Result};
 use std::path::{Path, PathBuf};
 
 pub struct ProtocolValidator {
@@ -267,6 +267,31 @@ mod tests {
     }
 
     #[test]
+    fn test_protocol_validator_errors() {
+        let repo_dir = tempdir().unwrap();
+        let forge_dir = tempdir().unwrap();
+        let audit_log = AuditLog::new(forge_dir.path());
+        
+        // 1. Missing failure
+        let params = serde_json::json!({"command": "cargo test"});
+        let success_res = serde_json::json!({"exit_code": 0});
+        audit_log.record("run_shell_command", &params, &success_res, 100).unwrap();
+        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
+        assert!(validator.validate("T1", "cargo test").is_err());
+
+        // 2. Missing success
+        let failure_res = serde_json::json!({"exit_code": 1});
+        audit_log.record("run_shell_command", &params, &failure_res, 100).unwrap();
+        // Since first_fail_ts will be set from the previous successful run's failure? No, it looks for first fail.
+        // I'll use a fresh log.
+        let forge_dir2 = tempdir().unwrap();
+        let audit_log2 = AuditLog::new(forge_dir2.path());
+        audit_log2.record("run_shell_command", &params, &failure_res, 100).unwrap();
+        let validator2 = ProtocolValidator::new(repo_dir.path(), forge_dir2.path());
+        assert!(validator2.validate("T1", "cargo test").is_err());
+    }
+
+    #[test]
     fn test_mutation_validator_parse_summary() {
         let temp = tempdir().unwrap();
         let report_path = temp.path().join("mutants.json");
@@ -282,16 +307,37 @@ mod tests {
         assert_eq!(report.caught, 8);
         assert_eq!(report.missed, 2);
         assert_eq!(report.percentage, 80.0);
+        
+        // Missing fields case
+        std::fs::write(&report_path, "{}").unwrap();
+        let report = MutationValidator::parse_summary(&report_path).unwrap();
+        assert_eq!(report.total_mutants, 0);
     }
 
     #[test]
-    fn test_purity_validator_no_config() {
+    fn test_purity_validator_extensive() {
         let temp = tempdir().unwrap();
         let manifest_path = temp.path().join("forge/registry/manifest.json");
         std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
-        std::fs::write(&manifest_path, r#"{"project":"Test","version":"0.1.0","specifications":[],"config":{}}"#).unwrap();
         
+        // 1. No config
+        std::fs::write(&manifest_path, r#"{"project":"T","version":"1","specifications":[],"config":{}}"#).unwrap();
         assert!(PurityValidator::check(temp.path()).is_ok());
+
+        // 2. Empty pure_directories
+        std::fs::write(&manifest_path, r#"{"project":"T","version":"1","specifications":[],"config":{"purity":{"pure_directories":[],"forbidden_patterns":[],"extensions":[]}}}"#).unwrap();
+        assert!(PurityValidator::check(temp.path()).is_ok());
+
+        // 3. Directory missing
+        std::fs::write(&manifest_path, r#"{"project":"T","version":"1","specifications":[],"config":{"purity":{"pure_directories":["missing"],"forbidden_patterns":[],"extensions":[]}}}"#).unwrap();
+        assert!(PurityValidator::check(temp.path()).is_ok());
+
+        // 4. Pattern detected
+        let pure_dir = temp.path().join("src");
+        std::fs::create_dir_all(&pure_dir).unwrap();
+        std::fs::write(pure_dir.join("core.rs"), "use std::fs;").unwrap();
+        std::fs::write(&manifest_path, r#"{"project":"T","version":"1","specifications":[],"config":{"purity":{"pure_directories":["src"],"forbidden_patterns":["std::fs"],"extensions":["rs"]}}}"#).unwrap();
+        assert!(PurityValidator::check(temp.path()).is_err());
     }
 
     #[test]

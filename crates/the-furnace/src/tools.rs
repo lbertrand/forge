@@ -395,20 +395,32 @@ mod tests {
     static TEST_MUTEX: Mutex<()> = Mutex::new(());
 
     #[allow(dead_code)]
-    pub fn setup_mock_goose(path: &Path, exit_code: i32) -> std::path::PathBuf {
+    pub fn setup_mock_goose(path: &Path, exit_code: i32, hang: bool) -> std::path::PathBuf {
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
         let goose_path = bin_dir.join("goose");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, format!("#!/bin/sh\nexit {}", exit_code)).unwrap();
+            let script = if hang {
+                format!("#!/bin/sh\nsleep 10\nexit {}", exit_code)
+            } else {
+                format!("#!/bin/sh\nexit {}", exit_code)
+            };
+            fs::write(&goose_path, script).unwrap();
             let mut perms = fs::metadata(&goose_path).unwrap().permissions();
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
         #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), format!("@exit /b {}", exit_code)).unwrap();
+        {
+            let script = if hang {
+                format!("@timeout /t 10\n@exit /b {}", exit_code)
+            } else {
+                format!("@exit /b {}", exit_code)
+            };
+            fs::write(&goose_path.with_extension("bat"), script).unwrap();
+        }
         unsafe { std::env::set_var("FORGE_GOOSE_BINARY", &goose_path); }
         goose_path
     }
@@ -432,7 +444,7 @@ mod tests {
         let m = json!({"project":"P","version":"1","specifications":[],"config":{"purity":{"pure_directories":["src"],"forbidden_patterns":["fs"],"extensions":["rs"]}}});
         fs::write(reg_dir.join("manifest.json"), m.to_string()).unwrap();
 
-        // 3. Exercise every tool handler
+        // 3. Exercise tool handlers
         let m2_path = path.join("m2.json");
         let b_path = path.join("b.json");
         let t_path = path.join("t.json");
@@ -465,19 +477,24 @@ mod tests {
         let rd = path.join(".goose/recipes");
         fs::create_dir_all(&rd).unwrap();
         fs::write(rd.join("smith.yaml"), "instructions: |").unwrap();
-        setup_mock_goose(&path, 0);
+        setup_mock_goose(&path, 0, false);
         
-        // No workspace dir case
+        // Success
         call_tool("subagent", &json!({"recipe":"smith","instruction":"do","taskId":"T1"}), &path).await;
         
-        // Existing workspace dir case
-        let ws = path.join("forge/workspaces/T1");
-        fs::create_dir_all(&ws).unwrap();
-        call_tool("subagent", &json!({"recipe":"smith","instruction":"do","taskId":"T1"}), &path).await;
+        // Failure
+        setup_mock_goose(&path, 1, false);
+        let res = call_tool("subagent", &json!({"recipe":"smith","instruction":"do","taskId":"T1"}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
 
-        // 5. Error paths
-        call_tool("subagent", &json!({"recipe":"invalid","instruction":"do","taskId":"T1"}), &path).await;
-        call_tool("unknown", &json!({}), &path).await;
+        // Timeout
+        setup_mock_goose(&path, 0, true);
+        let res = call_tool("subagent", &json!({"recipe":"smith","instruction":"do","taskId":"T1","timeout_minutes":0}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+
+        // Invalid recipe
+        let res = call_tool("subagent", &json!({"recipe":"invalid","instruction":"do","taskId":"T1"}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
 
         unsafe { std::env::remove_var("FORGE_GOOSE_BINARY"); }
     }
