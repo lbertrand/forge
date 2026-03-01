@@ -433,16 +433,20 @@ mod tests {
         fs::write(reg_dir.join("manifest.json"), m.to_string()).unwrap();
 
         // 3. Exercise every tool handler
-        call_tool("read_manifest", &json!({"path":"forge/registry/manifest.json"}), &path).await;
-        call_tool("write_manifest", &json!({"path":"m2.json","manifest":m}), &path).await;
+        let m2_path = path.join("m2.json");
+        let b_path = path.join("b.json");
+        let t_path = path.join("t.json");
+
+        call_tool("read_manifest", &json!({"path": reg_dir.join("manifest.json").to_str().unwrap()}), &path).await;
+        call_tool("write_manifest", &json!({"path": m2_path.to_str().unwrap(), "manifest": m}), &path).await;
         
         let b = json!({"id":"B1","title":"T","specification":"S.md","tasks":[]});
-        call_tool("write_blueprint", &json!({"path":"b.json","blueprint":b}), &path).await;
-        call_tool("read_blueprint", &json!({"path":"b.json"}), &path).await;
+        call_tool("write_blueprint", &json!({"path": b_path.to_str().unwrap(), "blueprint": b}), &path).await;
+        call_tool("read_blueprint", &json!({"path": b_path.to_str().unwrap()}), &path).await;
 
         let t = json!({"id":"T1","blueprint":"B1","title":"T","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]});
-        call_tool("write_task", &json!({"path":"t.json","task":t}), &path).await;
-        call_tool("read_task", &json!({"path":"t.json"}), &path).await;
+        call_tool("write_task", &json!({"path": t_path.to_str().unwrap(), "task": t}), &path).await;
+        call_tool("read_task", &json!({"path": t_path.to_str().unwrap()}), &path).await;
 
         call_tool("add_worktree", &json!({"branch":"b1","path":"wt"}), &path).await;
         call_tool("prune_worktree", &json!({"path":"wt","mainBranch":"main"}), &path).await;
