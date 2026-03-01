@@ -36,7 +36,7 @@ instructions: |
 
 
   TOOLSET:
-  - ALLOWED FURNACE TOOLS: `read_task`, `write_task`, `coverage_check`, `purity_check`.
+  - ALLOWED FURNACE TOOLS: `read_task`, `write_task`, `coverage_check`, `purity_check`, `mutation_check`.
   - You MUST NOT use `write_blueprint` or `write_manifest`.
   - You MUST NOT use `write_file` or shell tools to modify `.json` files in the Registry. Use only `write_task`.
   - File reading: To review code, registry, and audit trails.

@@ -1,5 +1,5 @@
-use anyhow::{anyhow, Result};
 use crate::registry::read_manifest;
+use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
 
 pub struct ProtocolValidator {
@@ -81,11 +81,9 @@ impl ProtocolValidator {
             let oid = oid?;
             let commit = repo.find_commit(oid)?;
             let message = commit.message().unwrap_or("");
-            if message.contains(task_id) {
-                if commit.time().seconds() as u64 >= pass_ts {
-                    commit_found = true;
-                    break;
-                }
+            if message.contains(task_id) && commit.time().seconds() as u64 >= pass_ts {
+                commit_found = true;
+                break;
             }
         }
 
@@ -179,6 +177,42 @@ impl CoverageValidator {
     }
 }
 
+pub struct MutationValidator;
+
+#[derive(serde::Serialize, Debug, PartialEq, Clone)]
+pub struct MutationReport {
+    pub total_mutants: u64,
+    pub caught: u64,
+    pub missed: u64,
+    pub percentage: f64,
+}
+
+impl MutationValidator {
+    /// Parses a JSON mutation report (compatible with cargo-mutants summary format).
+    pub fn parse_summary(path: &Path) -> Result<MutationReport> {
+        let content = std::fs::read_to_string(path)?;
+        let json: serde_json::Value = serde_json::from_str(&content)?;
+
+        // cargo-mutants --json-summary format
+        let total = json["total_mutants"].as_u64().unwrap_or(0);
+        let caught = json["caught"].as_u64().unwrap_or(0);
+        let missed = json["missed"].as_u64().unwrap_or(0);
+
+        let percentage = if total > 0 {
+            (caught as f64 / total as f64) * 100.0
+        } else {
+            0.0
+        };
+
+        Ok(MutationReport {
+            total_mutants: total,
+            caught,
+            missed,
+            percentage,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -201,20 +235,52 @@ mod tests {
         let audit_log = AuditLog::new(forge_dir.path());
         let task_id = "B0001-T18";
         let params = serde_json::json!({"command": "cargo test"});
-        let failure_res = serde_json::json!({"exit_code": 1, "stdout": "", "stderr": "test failed"});
-        audit_log.record("run_shell_command", &params, &failure_res, 100).unwrap();
+        let failure_res =
+            serde_json::json!({"exit_code": 1, "stdout": "", "stderr": "test failed"});
+        audit_log
+            .record("run_shell_command", &params, &failure_res, 100)
+            .unwrap();
         std::thread::sleep(std::time::Duration::from_secs(1));
-        let success_res = serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
-        audit_log.record("run_shell_command", &params, &success_res, 100).unwrap();
+        let success_res =
+            serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
+        audit_log
+            .record("run_shell_command", &params, &success_res, 100)
+            .unwrap();
         std::thread::sleep(std::time::Duration::from_secs(1));
         let repo = git2::Repository::init(repo_dir.path()).unwrap();
         let mut index = repo.index().unwrap();
         let id = index.write_tree().unwrap();
         let tree = repo.find_tree(id).unwrap();
         let sig = repo.signature().unwrap();
-        repo.commit(Some("HEAD"), &sig, &sig, &format!("feat({}): valid commit", task_id), &tree, &[]).unwrap();
+        repo.commit(
+            Some("HEAD"),
+            &sig,
+            &sig,
+            &format!("feat({}): valid commit", task_id),
+            &tree,
+            &[],
+        )
+        .unwrap();
         let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
         let result = validator.validate(task_id, "cargo test");
         assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_mutation_validator_parse_summary() {
+        let temp = tempdir().unwrap();
+        let report_path = temp.path().join("mutants.json");
+        let report_json = serde_json::json!({
+            "total_mutants": 10,
+            "caught": 8,
+            "missed": 2
+        });
+        std::fs::write(&report_path, report_json.to_string()).unwrap();
+
+        let report = MutationValidator::parse_summary(&report_path).unwrap();
+        assert_eq!(report.total_mutants, 10);
+        assert_eq!(report.caught, 8);
+        assert_eq!(report.missed, 2);
+        assert_eq!(report.percentage, 80.0);
     }
 }
