@@ -88,9 +88,9 @@ mod property_tests {
             if res.is_ok() {
                 let lower = s.to_lowercase();
                 // PROVE: A passing result MUST start with a keyword and contain "the system shall"
-                let has_keyword = lower.starts_with("ubiquitous:") || 
-                                 lower.starts_with("event-driven:") || 
-                                 lower.starts_with("state-driven:") || 
+                let has_keyword = lower.starts_with("ubiquitous:") ||
+                                 lower.starts_with("event-driven:") ||
+                                 lower.starts_with("state-driven:") ||
                                  lower.starts_with("optional:");
                 assert!(has_keyword);
                 assert!(lower.contains("the system shall"));
