@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 997522217e30dae559a3eb73d06f5bab82769a09e7d20088e933357dbde821d8 # shrinks to task = Task { id: "", blueprint: "", title: "", status: Pending, depends_on: [], blocks: [], ears_requirements: [], findings: [], review: None, checkpoints: [], context: Some(PulseContext { current_phase: "", completed_steps: [], last_error: Some(ErrorContext { agent: "", timestamp_secs: 0, message: "", retry_count: 0, diagnostic_data: Some(Null) }), planned_steps: [], failure_count: 0 }), memory: [] }
+cc ab7614d94c9ca0bf878b1077d581001a695cfe6dc58d9074f810b8b8fa8234d1 # shrinks to task = Task { id: "", blueprint: "", title: "", status: Pending, depends_on: [], blocks: [], ears_requirements: [], findings: [Finding { agent: "", timestamp_secs: 0, verdict: "", details: "", data: Some(Number(-9.097470847846144e+198)) }], review: None, checkpoints: [], context: None, memory: [] }

@@ -129,10 +129,7 @@ mod tests {
         assert_eq!(ProjectPhase::Bootstrapping.to_string(), "BOOTSTRAPPING");
         assert_eq!(ProjectPhase::Vision.to_string(), "VISION");
         assert_eq!(ProjectPhase::Planning.to_string(), "PLANNING");
-        assert_eq!(
-            ProjectPhase::Implementation.to_string(),
-            "IMPLEMENTATION"
-        );
+        assert_eq!(ProjectPhase::Implementation.to_string(), "IMPLEMENTATION");
         assert_eq!(ProjectPhase::Review.to_string(), "REVIEW");
         assert_eq!(ProjectPhase::Stabilization.to_string(), "STABILIZATION");
         assert_eq!(ProjectPhase::Idle.to_string(), "IDLE");
@@ -207,6 +204,63 @@ mod proofs {
                 7 => TaskStatus::Deprecated,
                 _ => TaskStatus::DeadLetter,
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn test_task_status_serialization_roundtrip(status in any::<TaskStatus>()) {
+            let serialized = serde_json::to_string(&status).unwrap();
+            let deserialized: TaskStatus = serde_json::from_str(&serialized).unwrap();
+            assert_eq!(status, deserialized);
+        }
+
+        #[test]
+        fn test_blueprint_status_serialization_roundtrip(status in any::<BlueprintStatus>()) {
+            let serialized = serde_json::to_string(&status).unwrap();
+            let deserialized: BlueprintStatus = serde_json::from_str(&serialized).unwrap();
+            assert_eq!(status, deserialized);
+        }
+    }
+
+    impl Arbitrary for TaskStatus {
+        type Parameters = ();
+        type Strategy = BoxedStrategy<Self>;
+        fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+            prop_oneof![
+                Just(TaskStatus::Pending),
+                Just(TaskStatus::Ready),
+                Just(TaskStatus::InProgress),
+                Just(TaskStatus::Review),
+                Just(TaskStatus::Approved),
+                Just(TaskStatus::Completed),
+                Just(TaskStatus::Stuck),
+                Just(TaskStatus::Deprecated),
+                Just(TaskStatus::DeadLetter),
+            ]
+            .boxed()
+        }
+    }
+
+    impl Arbitrary for BlueprintStatus {
+        type Parameters = ();
+        type Strategy = BoxedStrategy<Self>;
+        fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+            prop_oneof![
+                Just(BlueprintStatus::Draft),
+                Just(BlueprintStatus::Proposed),
+                Just(BlueprintStatus::Approved),
+                Just(BlueprintStatus::Implementation),
+                Just(BlueprintStatus::Verified),
+                Just(BlueprintStatus::Deprecated),
+            ]
+            .boxed()
         }
     }
 }

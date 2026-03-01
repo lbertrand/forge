@@ -44,6 +44,6 @@ pub mod pure {
 | B0007-T03 | Refactor EARS Parser to Pure Core | COMPLETED |
 | B0007-T04 | Refactor Dependency Resolver to Pure Core | COMPLETED |
 | B0007-T05 | Implement Kani Harnesses for Task State Machine | COMPLETED |
-| B0007-T06 | Implement Proptests for Registry Serialization | PENDING |
+| B0007-T06 | Implement Proptests for Registry Serialization | COMPLETED |
 | B0007-T07 | Enforce Context Isolation in Subagent Tooling | PENDING |
 | B0007-T08 | Implement automated Purity Check in Auditor | PENDING |

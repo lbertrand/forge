@@ -34,7 +34,10 @@ impl StatusEngine {
     }
 
     /// Computes the status of a blueprint based on the statuses of its tasks.
-    pub fn compute_blueprint_status(task_statuses: &[TaskStatus], manual_status: Option<BlueprintStatus>) -> BlueprintStatus {
+    pub fn compute_blueprint_status(
+        task_statuses: &[TaskStatus],
+        manual_status: Option<BlueprintStatus>,
+    ) -> BlueprintStatus {
         let manual = manual_status.unwrap_or(BlueprintStatus::Draft);
 
         if task_statuses.is_empty() {
@@ -82,15 +85,24 @@ mod tests {
     fn test_compute_project_phase() {
         assert_eq!(StatusEngine::compute_project_phase(&[]), ProjectPhase::Idle);
         assert_eq!(
-            StatusEngine::compute_project_phase(&[BlueprintStatus::Verified, BlueprintStatus::Implementation]),
+            StatusEngine::compute_project_phase(&[
+                BlueprintStatus::Verified,
+                BlueprintStatus::Implementation
+            ]),
             ProjectPhase::Review
         );
         assert_eq!(
-            StatusEngine::compute_project_phase(&[BlueprintStatus::Draft, BlueprintStatus::Deprecated]),
+            StatusEngine::compute_project_phase(&[
+                BlueprintStatus::Draft,
+                BlueprintStatus::Deprecated
+            ]),
             ProjectPhase::Planning
         );
         assert_eq!(
-            StatusEngine::compute_project_phase(&[BlueprintStatus::Implementation, BlueprintStatus::Draft]),
+            StatusEngine::compute_project_phase(&[
+                BlueprintStatus::Implementation,
+                BlueprintStatus::Draft
+            ]),
             ProjectPhase::Implementation
         );
     }
@@ -105,13 +117,19 @@ mod tests {
 
         // All completed -> Verified
         assert_eq!(
-            StatusEngine::compute_blueprint_status(&[TaskStatus::Completed, TaskStatus::Deprecated], None),
+            StatusEngine::compute_blueprint_status(
+                &[TaskStatus::Completed, TaskStatus::Deprecated],
+                None
+            ),
             BlueprintStatus::Verified
         );
 
         // Mix -> Implementation
         assert_eq!(
-            StatusEngine::compute_blueprint_status(&[TaskStatus::Completed, TaskStatus::InProgress], None),
+            StatusEngine::compute_blueprint_status(
+                &[TaskStatus::Completed, TaskStatus::InProgress],
+                None
+            ),
             BlueprintStatus::Implementation
         );
 

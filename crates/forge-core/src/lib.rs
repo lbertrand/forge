@@ -1,7 +1,7 @@
-pub mod pure;
 pub mod audit;
 pub mod init;
 pub mod launcher;
+pub mod pure;
 pub mod registry;
 pub mod sandbox;
 pub mod sync;

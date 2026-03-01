@@ -2,20 +2,28 @@
   "id": "B0007-T06",
   "blueprint": "B0007",
   "title": "Implement Proptests for Registry Serialization",
-  "status": "PENDING",
-  "depends_on": ["B0007-T01"],
+  "status": "COMPLETED",
+  "depends_on": [
+    "B0007-T01"
+  ],
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall implement property-based tests to ensure Registry JSON serialization and deserialization are perfectly symmetric."
   ],
   "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
+    "current_phase": "IDLE",
+    "completed_steps": [
+      "Add proptest to forge-core dev-dependencies",
+      "Implement Arbitrary for Registry structures",
+      "Add round-trip serialization property tests",
+      "Verify with cargo test"
+    ],
     "last_error": null,
     "planned_steps": [
-      "Setup Proptest in the workspace.",
-      "Define strategies for Registry, Blueprint, and Task objects.",
-      "Verify round-trip integrity."
+      "Add proptest to forge-core dev-dependencies",
+      "Implement Arbitrary for Registry structures",
+      "Add round-trip serialization property tests",
+      "Verify with cargo test"
     ],
     "failure_count": 0
   }
