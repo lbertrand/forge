@@ -21,9 +21,6 @@ fn get_forge_cli_bin_from(mut exe: PathBuf) -> Option<PathBuf> {
     } else {
         return None;
     }
-    #[cfg(windows)]
-    exe.push("forge-cli.exe");
-    #[cfg(not(windows))]
     exe.push("forge-cli");
 
     Some(exe)
@@ -46,9 +43,6 @@ fn get_the_furnace_bin_from(mut exe: PathBuf) -> Option<PathBuf> {
     } else {
         return None;
     }
-    #[cfg(windows)]
-    exe.push("the-furnace.exe");
-    #[cfg(not(windows))]
     exe.push("the-furnace");
 
     Some(exe)

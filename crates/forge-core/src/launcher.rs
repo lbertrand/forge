@@ -118,15 +118,8 @@ mod tests {
 
         assert!(!verify_furnace_running_in_dir(temp_dir.path()));
 
-        #[cfg(unix)]
         let mut cmd = std::process::Command::new("sh");
-        #[cfg(unix)]
         cmd.arg("-c").arg("touch forge/furnace.lock");
-
-        #[cfg(windows)]
-        let mut cmd = std::process::Command::new("cmd");
-        #[cfg(windows)]
-        cmd.arg("/c").arg("type nul > forge\\furnace.lock");
 
         ensure_furnace_running_ext(temp_dir.path(), cmd)
             .await
@@ -140,15 +133,8 @@ mod tests {
         let forge_dir = temp_dir.path().join("forge");
         fs::create_dir_all(&forge_dir).unwrap();
 
-        #[cfg(unix)]
         let mut cmd = std::process::Command::new("sleep");
-        #[cfg(unix)]
         cmd.arg("10");
-
-        #[cfg(windows)]
-        let mut cmd = std::process::Command::new("timeout");
-        #[cfg(windows)]
-        cmd.arg("/t").arg("10");
 
         // Force bypass to fail by NOT creating lock file
         // We temporarily unset CARGO_MANIFEST_DIR to force the real check
@@ -173,13 +159,7 @@ mod tests {
         let forge_dir = temp_dir.path().join("forge");
         fs::create_dir_all(&forge_dir).unwrap();
 
-        #[cfg(unix)]
         let cmd = std::process::Command::new("false");
-
-        #[cfg(windows)]
-        let mut cmd = std::process::Command::new("cmd");
-        #[cfg(windows)]
-        cmd.arg("/c").arg("exit 1");
 
         let result = ensure_furnace_running_ext(temp_dir.path(), cmd).await;
         assert!(result.is_err());
@@ -197,17 +177,9 @@ mod tests {
         let forge_dir = temp_dir.path().join("forge");
         fs::create_dir_all(&forge_dir).unwrap();
 
-        #[cfg(unix)]
         let mut cmd = std::process::Command::new("sh");
-        #[cfg(unix)]
         cmd.arg("-c")
             .arg("sleep 0.1 && touch forge/furnace.lock && exit 0");
-
-        #[cfg(windows)]
-        let mut cmd = std::process::Command::new("cmd");
-        #[cfg(windows)]
-        cmd.arg("/c")
-            .arg("timeout /t 1 > nul && type nul > forge\\furnace.lock && exit 0");
 
         ensure_furnace_running_ext(temp_dir.path(), cmd)
             .await
@@ -222,15 +194,8 @@ mod tests {
         fs::create_dir_all(&forge_dir).unwrap();
 
         // Use a command that does nothing and stays running
-        #[cfg(unix)]
         let mut cmd = std::process::Command::new("tail");
-        #[cfg(unix)]
         cmd.arg("-f").arg("/dev/null");
-
-        #[cfg(windows)]
-        let mut cmd = std::process::Command::new("cmd");
-        #[cfg(windows)]
-        cmd.arg("/c").arg("pause");
 
         // Force timeout by removing env var
         let old_val = std::env::var("CARGO_MANIFEST_DIR").ok();

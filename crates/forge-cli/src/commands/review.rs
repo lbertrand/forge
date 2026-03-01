@@ -45,14 +45,6 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     for (name, command) in &manifest.config.gates {
         println!("Running Gate [{}]: {}", name, command);
 
-        #[cfg(target_os = "windows")]
-        let status = Command::new("cmd")
-            .arg("/C")
-            .arg(command)
-            .current_dir(&cwd)
-            .status()?;
-
-        #[cfg(not(target_os = "windows"))]
         let status = Command::new("sh")
             .arg("-c")
             .arg(command)

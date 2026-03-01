@@ -1140,12 +1140,6 @@ mod tests {
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
-        #[cfg(windows)]
-        fs::write(
-            &goose_path.with_extension("bat"),
-            format!("@exit /b {}", exit_code),
-        )
-        .unwrap();
 
         unsafe {
             std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
@@ -1253,12 +1247,6 @@ mod tests {
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
-        #[cfg(windows)]
-        fs::write(
-            &goose_path.with_extension("bat"),
-            "@timeout /t 1 >nul\n@exit /b 0",
-        )
-        .unwrap();
 
         unsafe {
             std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
@@ -1335,8 +1323,6 @@ mod tests {
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
 
         unsafe {
             std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
@@ -1463,8 +1449,6 @@ mod tests {
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
 
         unsafe {
             std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
@@ -1566,8 +1550,6 @@ mod tests {
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
 
         unsafe {
             std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
@@ -1718,8 +1700,6 @@ mod tests {
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
 
         unsafe {
             std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
@@ -1844,8 +1824,6 @@ mod tests {
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
 
         unsafe {
             std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
@@ -1920,8 +1898,6 @@ mod tests {
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
 
         unsafe {
             std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
@@ -2602,8 +2578,6 @@ mod tests {
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
         unsafe {
             std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
         }
@@ -3193,10 +3167,6 @@ mod tests {
             let mut perms = fs::metadata(&goose_path).unwrap().permissions();
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
-        }
-        #[cfg(windows)]
-        {
-            fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
         }
 
         unsafe {

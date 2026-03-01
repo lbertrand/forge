@@ -412,15 +412,6 @@ mod tests {
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
-        #[cfg(windows)]
-        {
-            let script = if hang {
-                format!("@timeout /t 10\n@exit /b {}", exit_code)
-            } else {
-                format!("@exit /b {}", exit_code)
-            };
-            fs::write(&goose_path.with_extension("bat"), script).unwrap();
-        }
         unsafe { std::env::set_var("FORGE_GOOSE_BINARY", &goose_path); }
         goose_path
     }

@@ -73,7 +73,6 @@ pub fn stop(cwd: PathBuf) -> Result<()> {
 
     println!("Stopping The Furnace (PID: {})...", pid);
 
-    #[cfg(unix)]
     {
         use std::process::Command;
         // Try to kill the process
@@ -88,16 +87,6 @@ pub fn stop(cwd: PathBuf) -> Result<()> {
             // If process doesn't exist, we should still clean up the lock file
             println!("Process {} not found or could not be terminated.", pid);
         }
-    }
-
-    #[cfg(windows)]
-    {
-        use std::process::Command;
-        let _ = Command::new("taskkill")
-            .arg("/F")
-            .arg("/PID")
-            .arg(pid.to_string())
-            .status();
     }
 
     fs::remove_file(lock_file)?;
@@ -165,16 +154,8 @@ mod tests {
         let path = sandbox.path();
 
         // Spawn a dummy process that will stay alive for a bit
-        #[cfg(unix)]
         let mut child = {
             std::process::Command::new("sleep")
-                .arg("10")
-                .spawn()
-                .expect("Failed to spawn dummy process")
-        };
-        #[cfg(windows)]
-        let mut child = {
-            std::process::Command::new("timeout")
                 .arg("10")
                 .spawn()
                 .expect("Failed to spawn dummy process")
