@@ -111,6 +111,11 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
       "style": "NOT MANDATED",
       "test": "NOT MANDATED"
     },
+    "purity": {
+      "pure_directories": [],
+      "forbidden_patterns": [],
+      "extensions": []
+    },
     "stack": {
       "name": "Undefined Stack",
       "dependencies": []

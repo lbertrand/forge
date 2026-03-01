@@ -51,6 +51,13 @@ pub struct RetentionPolicy {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct PurityConfig {
+    pub pure_directories: Vec<String>,
+    pub forbidden_patterns: Vec<String>,
+    pub extensions: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct FacilityConfig {
     #[serde(default)]
     pub gates: std::collections::BTreeMap<String, String>,
@@ -58,6 +65,8 @@ pub struct FacilityConfig {
     pub stack: Option<TechnologyStack>,
     #[serde(default)]
     pub retention: Option<RetentionPolicy>,
+    #[serde(default)]
+    pub purity: Option<PurityConfig>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -1589,11 +1598,33 @@ mod property_tests {
                 prop::collection::btree_map(".*", ".*", 0..5), // gates
                 any::<TechnologyStack>(),
                 prop::option::of(any::<RetentionPolicy>()),
+                prop::option::of(any::<PurityConfig>()),
             )
-                .prop_map(|(gates, stack, retention)| FacilityConfig {
+                .prop_map(|(gates, stack, retention, purity)| FacilityConfig {
                     gates,
                     stack: Some(stack),
                     retention,
+                    purity,
+                })
+                .boxed()
+        }
+    }
+
+    impl Arbitrary for PurityConfig {
+        type Parameters = ();
+        type Strategy = BoxedStrategy<Self>;
+        fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+            (
+                prop::collection::vec(".*", 0..3), // pure_directories
+                prop::collection::vec(".*", 0..5), // forbidden_patterns
+                prop::collection::vec(".*", 0..3), // extensions
+            )
+                .prop_map(|(pure_directories, forbidden_patterns, extensions)| {
+                    PurityConfig {
+                        pure_directories,
+                        forbidden_patterns,
+                        extensions,
+                    }
                 })
                 .boxed()
         }

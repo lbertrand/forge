@@ -60,7 +60,25 @@
         }
       ]
     },
-    "retention": null
+    "retention": null,
+    "purity": {
+      "pure_directories": [
+        "crates/forge-core/src/pure"
+      ],
+      "forbidden_patterns": [
+        "std::fs",
+        "std::net",
+        "std::process",
+        "std::env",
+        "Command::new",
+        "File::",
+        "println!",
+        "eprintln!"
+      ],
+      "extensions": [
+        "rs"
+      ]
+    }
   },
   "specifications": [
     {

@@ -2,7 +2,7 @@
   "id": "B0007-T07",
   "blueprint": "B0007",
   "title": "Enforce Context Isolation in Subagent Tooling",
-  "status": "IN_PROGRESS",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T04c"
   ],
@@ -11,8 +11,11 @@
     "Ubiquitous: The system shall ensure that reviewing sub-agents (Inspector/Auditor) receive a fresh context window containing only the Specification and implementation diff (RE-28)."
   ],
   "context": {
-    "current_phase": "IMPLEMENTATION",
-    "completed_steps": [],
+    "current_phase": "IDLE",
+    "completed_steps": [
+      "Implement context stripping logic",
+      "Verify adversarial isolation"
+    ],
     "last_error": null,
     "planned_steps": [
       "Update subagent tool schema to include fresh_context flag",
