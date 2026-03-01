@@ -1,3 +1,4 @@
+use crate::pure::graph_solver::StatusEngine;
 pub use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
 use crate::transaction::{AtomicTransaction, get_thread_lock};
 use crate::workspace::WorkspaceManager;
@@ -78,33 +79,7 @@ impl Manifest {
             statuses.push(spec.compute_status(project_root)?);
         }
 
-        // Filter out deprecated statuses for project phase computation
-        let active_statuses: Vec<BlueprintStatus> = statuses
-            .into_iter()
-            .filter(|s| *s != BlueprintStatus::Deprecated)
-            .collect();
-
-        if active_statuses.is_empty() {
-            // If all specs are deprecated, the project is Idle
-            return Ok(ProjectPhase::Idle);
-        }
-
-        let all_completed = active_statuses
-            .iter()
-            .all(|s| *s == BlueprintStatus::Verified || *s == BlueprintStatus::Implementation);
-        let all_pending = active_statuses
-            .iter()
-            .all(|s| *s == BlueprintStatus::Draft || *s == BlueprintStatus::Proposed);
-
-        if all_completed {
-            return Ok(ProjectPhase::Review);
-        }
-
-        if all_pending {
-            return Ok(ProjectPhase::Planning);
-        }
-
-        Ok(ProjectPhase::Implementation)
+        Ok(StatusEngine::compute_project_phase(&statuses))
     }
 }
 
@@ -206,7 +181,8 @@ impl Blueprint {
         if manual == BlueprintStatus::Draft || manual == BlueprintStatus::Proposed {
             return Ok(manual);
         }
-        let mut tasks = Vec::new();
+
+        let mut task_statuses = Vec::new();
         if let Some(parent) = path.parent() {
             let tasks_dir = parent.join("tasks");
             if tasks_dir.is_dir() {
@@ -215,53 +191,19 @@ impl Blueprint {
                     let path = entry.path();
                     if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
                         if let Ok(task) = read_json::<Task>(&path) {
-                            tasks.push(task);
+                            task_statuses.push(task.status);
                         } else {
-                            tasks.push(Task {
-                                status: TaskStatus::Stuck,
-                                ..Default::default()
-                            });
+                            task_statuses.push(TaskStatus::Stuck);
                         }
                     }
                 }
             }
         }
 
-        if tasks.is_empty() {
-            return Ok(manual);
-        }
-
-        // Filter out deprecated tasks for completion check
-        let active_tasks: Vec<&Task> = tasks
-            .iter()
-            .filter(|t| t.status != TaskStatus::Deprecated)
-            .collect();
-
-        if active_tasks.is_empty() {
-            // If all tasks were deprecated, the blueprint itself is effectively deprecated
-            // unless it was already marked as something else.
-            return Ok(BlueprintStatus::Deprecated);
-        }
-
-        let all_completed = active_tasks
-            .iter()
-            .all(|t| t.status == TaskStatus::Completed);
-        let all_pending = active_tasks.iter().all(|t| t.status == TaskStatus::Pending);
-
-        let computed = if all_completed {
-            BlueprintStatus::Verified
-        } else if all_pending {
-            BlueprintStatus::Approved
-        } else {
-            BlueprintStatus::Implementation
-        };
-
-        // Automatic promotion: Take the higher of manual vs computed
-        if computed.rank() > manual.rank() {
-            Ok(computed)
-        } else {
-            Ok(manual)
-        }
+        Ok(StatusEngine::compute_blueprint_status(
+            &task_statuses,
+            self.status,
+        ))
     }
 }
 

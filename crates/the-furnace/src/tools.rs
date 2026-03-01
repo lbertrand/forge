@@ -271,7 +271,7 @@ pub async fn call_tool(
         }
         "ears_validate" => {
             let text = arguments["text"].as_str().unwrap_or_default();
-            match forge_core::ears::validate_ears_syntax(text) {
+            match forge_core::pure::ears_parser::validate_ears_syntax(text) {
                 Ok(_) => tool_result("Valid EARS syntax"),
                 Err(e) => tool_error(format!("Invalid EARS syntax: {}", e)),
             }
