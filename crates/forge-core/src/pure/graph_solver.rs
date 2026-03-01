@@ -20,9 +20,11 @@ impl StatusEngine {
         let all_completed = active_statuses
             .iter()
             .all(|s| *s == BlueprintStatus::Verified || *s == BlueprintStatus::Implementation);
-        let all_pending = active_statuses
-            .iter()
-            .all(|s| *s == BlueprintStatus::Draft || *s == BlueprintStatus::Proposed);
+        let all_pending = active_statuses.iter().all(|s| {
+            *s == BlueprintStatus::Draft
+                || *s == BlueprintStatus::Proposed
+                || *s == BlueprintStatus::Approved
+        });
 
         if all_completed {
             ProjectPhase::Review
@@ -76,7 +78,6 @@ impl StatusEngine {
         }
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,5 +139,39 @@ mod tests {
             StatusEngine::compute_blueprint_status(&[TaskStatus::Deprecated], None),
             BlueprintStatus::Deprecated
         );
+    }
+}
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn test_project_phase_invariants(statuses in prop::collection::vec(any::<BlueprintStatus>(), 0..20)) {
+            let phase = StatusEngine::compute_project_phase(&statuses);
+            let any_draft_or_proposed = statuses.iter().any(|s| *s == BlueprintStatus::Draft || *s == BlueprintStatus::Proposed);
+            let any_active = statuses.iter().any(|s| *s == BlueprintStatus::Implementation || *s == BlueprintStatus::Verified);
+            if any_draft_or_proposed && !any_active {
+                assert_eq!(phase, ProjectPhase::Planning);
+            }
+            if !statuses.is_empty() && statuses.iter().all(|s| *s == BlueprintStatus::Verified || *s == BlueprintStatus::Implementation || *s == BlueprintStatus::Deprecated)
+               && statuses.iter().any(|s| *s != BlueprintStatus::Deprecated) {
+                assert_eq!(phase, ProjectPhase::Review);
+            }
+        }
+
+        #[test]
+        fn test_blueprint_status_invariants(statuses in prop::collection::vec(any::<TaskStatus>(), 0..20)) {
+            let blueprint_status = StatusEngine::compute_blueprint_status(&statuses, None);
+            let any_incomplete = statuses.iter().any(|s| *s != TaskStatus::Completed && *s != TaskStatus::Deprecated);
+            if any_incomplete {
+                assert_ne!(blueprint_status, BlueprintStatus::Verified);
+            }
+            if !statuses.is_empty() && statuses.iter().all(|s| *s == TaskStatus::Deprecated) {
+                assert_eq!(blueprint_status, BlueprintStatus::Deprecated);
+            }
+        }
     }
 }

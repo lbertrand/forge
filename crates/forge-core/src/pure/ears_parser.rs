@@ -69,3 +69,32 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn test_validate_ears_syntax_no_panic(s in ".*") {
+            // PROVE: The parser never panics on arbitrary UTF-8 strings
+            let _ = validate_ears_syntax(&s);
+        }
+
+        #[test]
+        fn test_validate_ears_syntax_keyword_necessity(s in ".*") {
+            let res = validate_ears_syntax(&s);
+            if res.is_ok() {
+                let lower = s.to_lowercase();
+                // PROVE: A passing result MUST start with a keyword and contain "the system shall"
+                let has_keyword = lower.starts_with("ubiquitous:") || 
+                                 lower.starts_with("event-driven:") || 
+                                 lower.starts_with("state-driven:") || 
+                                 lower.starts_with("optional:");
+                assert!(has_keyword);
+                assert!(lower.contains("the system shall"));
+            }
+        }
+    }
+}

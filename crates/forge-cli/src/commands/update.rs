@@ -49,13 +49,6 @@ mod tests {
                 .contains("uncommitted changes")
         );
     }
-}
-
-#[cfg(test)]
-mod additional_tests {
-    use super::*;
-    use std::process::Command;
-    use tempfile::tempdir;
 
     #[tokio::test]
     async fn test_update_success() {
@@ -74,21 +67,6 @@ mod additional_tests {
             .arg("-C")
             .arg(path)
             .args(["config", "user.name", "test"])
-            .output()
-            .unwrap();
-
-        std::fs::write(path.join("file.txt"), "content").unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(path)
-            .arg("add")
-            .arg(".")
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(path)
-            .args(["commit", "-m", "init"])
             .output()
             .unwrap();
 

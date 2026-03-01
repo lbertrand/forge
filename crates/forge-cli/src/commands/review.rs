@@ -1,4 +1,4 @@
-use anyhow::{Result, anyhow};
+use anyhow::{anyhow, Result};
 use forge_core::registry::read_manifest;
 use forge_core::traceability::TraceabilityProvider;
 use std::path::PathBuf;
@@ -74,7 +74,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 }
 
 #[cfg(test)]
-mod additional_review_tests {
+mod tests {
     use super::*;
     use std::process::Command;
     use tempfile::tempdir;
@@ -131,12 +131,6 @@ mod additional_review_tests {
         let result = run(path.to_path_buf());
         assert!(result.is_ok());
     }
-}
-
-#[cfg(test)]
-mod review_failure_tests {
-    use super::*;
-    use tempfile::tempdir;
 
     #[tokio::test]
     async fn test_review_gate_failure() {

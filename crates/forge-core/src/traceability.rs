@@ -116,40 +116,22 @@ mod tests {
         let provider = TraceabilityProvider::new(temp.path());
         assert!(provider.trace_commit("chore: no task id").is_err());
     }
-}
-
-#[cfg(test)]
-mod coverage_tests {
-    use super::*;
-    use tempfile::tempdir;
 
     #[test]
     fn test_get_requirements_invalid_id() {
         let temp = tempdir().unwrap();
         let provider = TraceabilityProvider::new(temp.path());
-        // Line 20: parts.len() < 2
         let result = provider.get_requirements("INVALID");
         assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("Invalid Task ID format")
-        );
+        assert!(result.unwrap_err().to_string().contains("Invalid Task ID format"));
     }
 
     #[test]
     fn test_get_requirements_not_found() {
         let temp = tempdir().unwrap();
         let provider = TraceabilityProvider::new(temp.path());
-        // Line 32: !task_path.exists()
         let result = provider.get_requirements("B0001-T99");
         assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("Task definition not found")
-        );
+        assert!(result.unwrap_err().to_string().contains("Task definition not found"));
     }
 }

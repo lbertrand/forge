@@ -306,6 +306,7 @@ fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use std::io::Write;
     use tempfile::{NamedTempFile, tempdir};
 
@@ -1044,59 +1045,6 @@ mod tests {
         let result = read_json::<Manifest>(&path);
         assert!(result.is_err());
     }
-}
-
-#[cfg(test)]
-mod stress_tests {
-    use super::*;
-    use std::sync::{Arc, Barrier};
-    use std::thread;
-    use tempfile::NamedTempFile;
-
-    #[test]
-    fn test_registry_stress_concurrency() {
-        let file = NamedTempFile::new().unwrap();
-        let manifest = Manifest {
-            project: "StressTest".to_string(),
-            version: "0.1.0".to_string(),
-            ..Default::default()
-        };
-        write_manifest(file.path(), &manifest).unwrap();
-
-        let num_threads = 20;
-        let iterations = 50;
-        let barrier = Arc::new(Barrier::new(num_threads));
-        let path = file.path().to_path_buf();
-
-        let mut handles = vec![];
-        for i in 0..num_threads {
-            let b = barrier.clone();
-            let p = path.clone();
-            handles.push(thread::spawn(move || {
-                b.wait();
-                for j in 0..iterations {
-                    let tx = AtomicTransaction::new(&p);
-                    tx.execute(|m: &mut Manifest| {
-                        m.version = format!("{}-{}", i, j);
-                        Ok(())
-                    })
-                    .unwrap();
-                }
-            }));
-        }
-
-        for handle in handles {
-            handle.join().unwrap();
-        }
-
-        let final_manifest = read_manifest(file.path()).unwrap();
-        assert!(final_manifest.project == "StressTest");
-    }
-}
-
-#[cfg(test)]
-mod final_registry_coverage_tests {
-    use super::*;
 
     #[test]
     fn test_blueprint_status_rankings() {
@@ -1221,11 +1169,6 @@ mod final_registry_coverage_tests {
             .unwrap();
         assert!(!status.stdout.is_empty());
     }
-}
-
-#[cfg(test)]
-mod retention_tests {
-    use super::*;
 
     #[test]
     fn test_facility_config_retention() {
@@ -1237,13 +1180,6 @@ mod retention_tests {
         let config: FacilityConfig = serde_json::from_str(json).unwrap();
         assert_eq!(config.retention.unwrap().archive_retention_days, 30);
     }
-}
-
-#[cfg(test)]
-mod deprecated_coverage_tests {
-    use super::*;
-    use std::fs;
-    use tempfile::tempdir;
 
     #[test]
     fn test_compute_status_all_deprecated_tasks() {
@@ -1321,6 +1257,54 @@ mod deprecated_coverage_tests {
             blueprint.compute_status(&path).unwrap(),
             BlueprintStatus::Verified
         );
+    }
+}
+
+#[cfg(test)]
+mod stress_tests {
+    use super::*;
+    use std::sync::{Arc, Barrier};
+    use std::thread;
+    use tempfile::NamedTempFile;
+
+    #[test]
+    fn test_registry_stress_concurrency() {
+        let file = NamedTempFile::new().unwrap();
+        let manifest = Manifest {
+            project: "StressTest".to_string(),
+            version: "0.1.0".to_string(),
+            ..Default::default()
+        };
+        write_manifest(file.path(), &manifest).unwrap();
+
+        let num_threads = 20;
+        let iterations = 50;
+        let barrier = Arc::new(Barrier::new(num_threads));
+        let path = file.path().to_path_buf();
+
+        let mut handles = vec![];
+        for i in 0..num_threads {
+            let b = barrier.clone();
+            let p = path.clone();
+            handles.push(thread::spawn(move || {
+                b.wait();
+                for j in 0..iterations {
+                    let tx = AtomicTransaction::new(&p);
+                    tx.execute(|m: &mut Manifest| {
+                        m.version = format!("{}-{}", i, j);
+                        Ok(())
+                    })
+                    .unwrap();
+                }
+            }));
+        }
+
+        for handle in handles {
+            handle.join().unwrap();
+        }
+
+        let final_manifest = read_manifest(file.path()).unwrap();
+        assert!(final_manifest.project == "StressTest");
     }
 }
 
