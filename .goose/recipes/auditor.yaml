@@ -25,8 +25,9 @@ instructions: |
      - You MUST fail the task if the aggregate line coverage drops below 100%.
   6. **ZERO UNTRACKED FILES (RE-6):**
      - Verify that the workspace contains no untracked files.
-  7. **QUALITY GATE VERIFICATION (RE-25, RE-26):**
-     - Execute all mandated commands (Static Analysis, Style, Tests) defined in `manifest.json`.
+  7. **QUALITY GATE VERIFICATION (RE-25, RE-26, RE-30):**
+     - Execute all mandated commands (Static Analysis, Style, Tests, Formal Verification, Mutation Testing) defined in `manifest.json`.
+
 
   TOOLSET:
   - ALLOWED FURNACE TOOLS: `read_task`, `write_task`, `coverage_check`.
