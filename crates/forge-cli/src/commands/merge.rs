@@ -116,7 +116,9 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         let mut ready = true;
         for dep_id in &task.depends_on {
             if let Some((dep_task, _)) = all_tasks.get(dep_id) {
-                if dep_task.status != TaskStatus::Completed {
+                if dep_task.status != TaskStatus::Completed
+                    && dep_task.status != TaskStatus::Deprecated
+                {
                     println!(
                         "Skipping {}: dependency {} is not COMPLETED (status: {})",
                         task_id, dep_id, dep_task.status

@@ -28,11 +28,13 @@ impl SyncTool {
             .ok();
         }
 
+        let mut ears_warnings = Vec::new();
+
         for spec in &manifest.specifications {
             let status = spec.compute_status(&self.project_root)?;
-            self.sync_specification(spec.file.as_str(), &status.to_string())?;
+            self.sync_specification(spec.file.as_str(), &status.to_string(), &mut ears_warnings)?;
             if let Some(blueprint_id) = &spec.blueprint {
-                self.sync_blueprint(blueprint_id, &status.to_string())?;
+                self.sync_blueprint(blueprint_id, &status.to_string(), &mut ears_warnings)?;
 
                 // Write back blueprint manifest to eliminate redundant fields
                 let blueprint_path = self
@@ -50,10 +52,24 @@ impl SyncTool {
         // Write back main manifest to eliminate redundant fields
         crate::registry::write_manifest(&manifest_path, &manifest)?;
 
+        // Report EARS warnings at the end
+        if !ears_warnings.is_empty() {
+            println!("\nEARS Syntax Compliance Report:");
+            for warning in ears_warnings {
+                println!("  - {}", warning);
+            }
+            println!();
+        }
+
         Ok(())
     }
 
-    fn sync_specification(&self, file_path: &str, status: &str) -> Result<()> {
+    fn sync_specification(
+        &self,
+        file_path: &str,
+        status: &str,
+        warnings: &mut Vec<String>,
+    ) -> Result<()> {
         let full_path = self.project_root.join(file_path);
         if !full_path.exists() {
             return Err(anyhow!("Specification file not found: {:?}", full_path));
@@ -62,7 +78,8 @@ impl SyncTool {
         let content = std::fs::read_to_string(&full_path)?;
 
         // EARS Validation
-        for line in content.lines() {
+        for (i, line) in content.lines().enumerate() {
+            let line_num = i + 1;
             let trimmed = line.trim();
             if trimmed.starts_with('*') || trimmed.starts_with('-') {
                 let req = trimmed[1..].trim();
@@ -70,7 +87,10 @@ impl SyncTool {
                 if req.to_lowercase().contains("the system shall")
                     && validate_ears_syntax(req).is_err()
                 {
-                    println!("Warning in {:?}: Invalid EARS syntax", full_path);
+                    warnings.push(format!(
+                        "Warning in {:?} (line {}): Invalid EARS syntax",
+                        file_path, line_num
+                    ));
                 }
             }
         }
@@ -121,7 +141,12 @@ impl SyncTool {
         Ok(())
     }
 
-    fn sync_blueprint(&self, blueprint_id: &str, status: &str) -> Result<()> {
+    fn sync_blueprint(
+        &self,
+        blueprint_id: &str,
+        status: &str,
+        warnings: &mut Vec<String>,
+    ) -> Result<()> {
         let blueprint_dir = self
             .project_root
             .join(format!("forge/registry/blueprints/{}", blueprint_id));
@@ -138,6 +163,20 @@ impl SyncTool {
                 let path = entry.path();
                 if path.extension().is_some_and(|ext| ext == "json") {
                     let task = crate::registry::read_task(&path)?;
+
+                    // Task EARS Validation
+                    for req in &task.ears_requirements {
+                        if validate_ears_syntax(req).is_err() {
+                            warnings.push(format!(
+                                "Warning in Task {:?} ({}): Invalid EARS syntax in requirements",
+                                task.id,
+                                path.strip_prefix(&self.project_root)
+                                    .unwrap_or(&path)
+                                    .display()
+                            ));
+                        }
+                    }
+
                     tasks.push(task);
                 }
             }
@@ -145,6 +184,29 @@ impl SyncTool {
         tasks.sort_by(|a, b| a.id.cmp(&b.id));
 
         let content = std::fs::read_to_string(&blueprint_path)?;
+
+        // Blueprint Markdown EARS Validation
+        let rel_blueprint_path = blueprint_path
+            .strip_prefix(&self.project_root)
+            .unwrap_or(&blueprint_path);
+        for (i, line) in content.lines().enumerate() {
+            let line_num = i + 1;
+            let trimmed = line.trim();
+            if trimmed.starts_with('*') || trimmed.starts_with('-') {
+                let req = trimmed[1..].trim();
+                // Check if it looks like a requirement (contains "the system shall")
+                if req.to_lowercase().contains("the system shall")
+                    && validate_ears_syntax(req).is_err()
+                {
+                    warnings.push(format!(
+                        "Warning in {:?} (line {}): Invalid EARS syntax",
+                        rel_blueprint_path.display(),
+                        line_num
+                    ));
+                }
+            }
+        }
+
         let mut new_lines: Vec<String> = Vec::new();
         let mut in_task_list = false;
         let mut task_list_updated = false;
@@ -619,7 +681,8 @@ mod tests {
         std::fs::write(&spec_path, "# Title\n\nStatus: OLD\n\nBody")?;
 
         let sync_tool = SyncTool::new(project_root);
-        sync_tool.sync_specification("S1.md", "NEW")?;
+        let mut warnings = Vec::new();
+        sync_tool.sync_specification("S1.md", "NEW", &mut warnings)?;
 
         let content = std::fs::read_to_string(&spec_path)?;
         assert!(content.contains("Status: NEW"));
@@ -635,7 +698,8 @@ mod tests {
         std::fs::write(&spec_path, "")?;
 
         let sync_tool = SyncTool::new(project_root);
-        sync_tool.sync_specification("S1.md", "DRAFT")?;
+        let mut warnings = Vec::new();
+        sync_tool.sync_specification("S1.md", "DRAFT", &mut warnings)?;
 
         let content = std::fs::read_to_string(&spec_path)?;
         assert_eq!(content, "Status: DRAFT\n");
@@ -652,7 +716,8 @@ mod tests {
         std::fs::write(&blueprint_path, "# B1")?;
 
         let sync_tool = SyncTool::new(project_root);
-        sync_tool.sync_blueprint("B1", "APPROVED")?;
+        let mut warnings = Vec::new();
+        sync_tool.sync_blueprint("B1", "APPROVED", &mut warnings)?;
 
         let content = std::fs::read_to_string(&blueprint_path)?;
         assert!(content.contains("Status: APPROVED"));
@@ -698,7 +763,8 @@ mod tests {
         std::fs::write(&spec_path, "# Title\n\nContent")?;
 
         let sync_tool = SyncTool::new(project_root);
-        sync_tool.sync_specification("S1.md", "DRAFT")?;
+        let mut warnings = Vec::new();
+        sync_tool.sync_specification("S1.md", "DRAFT", &mut warnings)?;
 
         let content = std::fs::read_to_string(&spec_path)?;
         assert_eq!(content, "# Title\n\nStatus: DRAFT\nContent\n");
@@ -716,7 +782,8 @@ mod tests {
 
         let sync_tool = SyncTool::new(project_root);
         // Ensure tasks_dir does NOT exist
-        sync_tool.sync_blueprint("B1", "APPROVED")?;
+        let mut warnings = Vec::new();
+        sync_tool.sync_blueprint("B1", "APPROVED", &mut warnings)?;
 
         let content = std::fs::read_to_string(&blueprint_path)?;
         assert!(content.contains("Status: APPROVED"));
@@ -736,7 +803,8 @@ mod tests {
         )?;
 
         let sync_tool = SyncTool::new(project_root);
-        sync_tool.sync_blueprint("B1", "NEW")?;
+        let mut warnings = Vec::new();
+        sync_tool.sync_blueprint("B1", "NEW", &mut warnings)?;
 
         let content = std::fs::read_to_string(&blueprint_path)?;
         assert!(content.contains("Status: NEW"));
@@ -754,10 +822,12 @@ mod tests {
         std::fs::write(&spec_path, content).unwrap();
 
         let sync_tool = SyncTool::new(project_root);
+        let mut warnings = Vec::new();
         // This should trigger the warning print but not fail
         sync_tool
-            .sync_specification("S0001_test.md", "Verified")
+            .sync_specification("S0001_test.md", "Verified", &mut warnings)
             .unwrap();
+        assert!(!warnings.is_empty());
     }
 
     #[test]

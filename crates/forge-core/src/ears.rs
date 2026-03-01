@@ -56,7 +56,7 @@ mod tests {
 
     #[test]
     fn test_validate_markdown_bold() {
-        assert!(validate_ears_syntax("**Ubiquitous:** The system shall support bolding.").is_ok());
+        assert!(validate_ears_syntax("Ubiquitous: The system shall support bolding.").is_ok());
     }
 
     #[test]

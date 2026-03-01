@@ -138,7 +138,27 @@ pub fn list_tools() -> serde_json::Value {
             }
         },
         {
+            "name": "ears_validate",
+            "description": "Validate a requirement string against EARS syntax",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "text": { "type": "string" }
+                },
+                "required": ["text"]
+            }
+        },
+        {
+            "name": "facility_sync",
+            "description": "Synchronize all Specifications and Blueprints across the facility (Updates statuses and renders views)",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
             "name": "coverage_check",
+
             "description": "Analyze LCOV coverage report",
             "inputSchema": {
                 "type": "object",
@@ -249,6 +269,20 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Error sanitizing workspace: {}", e)),
             }
         }
+        "ears_validate" => {
+            let text = arguments["text"].as_str().unwrap_or_default();
+            match forge_core::ears::validate_ears_syntax(text) {
+                Ok(_) => tool_result("Valid EARS syntax"),
+                Err(e) => tool_error(format!("Invalid EARS syntax: {}", e)),
+            }
+        }
+        "facility_sync" => {
+            let tool = forge_core::sync::SyncTool::new(project_root);
+            match tool.sync() {
+                Ok(_) => tool_result("Facility synchronization complete"),
+                Err(e) => tool_error(format!("Synchronization failed: {}", e)),
+            }
+        }
         "subagent" => {
             let mut instruction = arguments["instruction"]
                 .as_str()
@@ -293,12 +327,17 @@ pub async fn call_tool(
                     Some(format!("{} --stdio", path.to_string_lossy()))
                 } else {
                     #[cfg(not(test))]
-                    eprintln!("[WARNING] The-furnace binary not found at {:?}. Did you forget to 'cargo build'? Subagents will not have access to tools.", path);
+                    eprintln!(
+                        "[WARNING] The-furnace binary not found at {:?}. Did you forget to 'cargo build'? Subagents will not have access to tools.",
+                        path
+                    );
                     None
                 }
             } else {
                 #[cfg(not(test))]
-                eprintln!("[WARNING] Could not resolve furnace binary path. Subagents will not have access to tools.");
+                eprintln!(
+                    "[WARNING] Could not resolve furnace binary path. Subagents will not have access to tools."
+                );
                 None
             };
 
@@ -314,8 +353,14 @@ pub async fn call_tool(
                 ""
             };
 
-            let goose_bin =
-                std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| "goose".to_string());
+            let goose_bin = std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| {
+                #[cfg(test)]
+                {
+                    panic!("FORGE_GOOSE_BINARY not set in test environment. Subagent tool requires a mock.");
+                }
+                #[cfg(not(test))]
+                "goose".to_string()
+            });
             let mut cmd = tokio::process::Command::new(goose_bin);
             cmd.arg("run")
                 .arg("-i")
@@ -452,6 +497,31 @@ mod tests {
     use tempfile::tempdir;
 
     static TEST_MUTEX: Mutex<()> = Mutex::new(());
+
+    pub fn setup_mock_goose(path: &Path, exit_code: i32) -> std::path::PathBuf {
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, format!("#!/bin/sh\nexit {}", exit_code)).unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(
+            &goose_path.with_extension("bat"),
+            format!("@exit /b {}", exit_code),
+        )
+        .unwrap();
+
+        unsafe {
+            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+        }
+        goose_path
+    }
 
     #[test]
     fn test_list_tools_includes_subagent() {
@@ -696,7 +766,7 @@ mod tests {
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
     async fn test_subagent_tool() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -709,28 +779,7 @@ mod tests {
         fs::create_dir_all(&recipe_dir).unwrap();
         fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
 
-        // Mock goose
-        let bin_dir = path.join("bin");
-        fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
-            perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
-        }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
-
-        let old_path = std::env::var_os("PATH").unwrap();
-        let mut new_path = std::ffi::OsString::from(&bin_dir);
-        new_path.push(":");
-        new_path.push(&old_path);
-        unsafe {
-            std::env::set_var("PATH", new_path);
-        }
+        setup_mock_goose(&path, 0);
 
         let res = call_tool(
             "subagent",
@@ -744,7 +793,7 @@ mod tests {
         .await;
 
         unsafe {
-            std::env::set_var("PATH", old_path);
+            std::env::remove_var("FORGE_GOOSE_BINARY");
         }
         assert!(!res["isError"].as_bool().unwrap());
     }
@@ -940,14 +989,12 @@ mod tests {
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
     async fn test_subagent_spawn_failure() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        // Ensure 'goose' is NOT in path by setting PATH to something empty
-        let old_path = std::env::var_os("PATH").unwrap();
         unsafe {
-            std::env::set_var("PATH", "");
+            std::env::set_var("FORGE_GOOSE_BINARY", "/non/existent/path");
         }
 
         let res = call_tool(
@@ -962,7 +1009,7 @@ mod tests {
         .await;
 
         unsafe {
-            std::env::set_var("PATH", old_path);
+            std::env::remove_var("FORGE_GOOSE_BINARY");
         }
         assert!(res["isError"].as_bool().unwrap());
         assert!(
@@ -976,7 +1023,7 @@ mod tests {
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
     async fn test_subagent_wait_failure() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -985,28 +1032,7 @@ mod tests {
         fs::create_dir_all(&recipe_dir).unwrap();
         fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
 
-        // Mock goose
-        let bin_dir = path.join("bin");
-        fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
-            perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
-        }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
-
-        let old_path = std::env::var_os("PATH").unwrap();
-        let mut new_path = std::ffi::OsString::from(&bin_dir);
-        new_path.push(":");
-        new_path.push(&old_path);
-        unsafe {
-            std::env::set_var("PATH", new_path);
-        }
+        setup_mock_goose(&path, 0);
 
         let res = call_tool(
             "subagent",
@@ -1020,7 +1046,7 @@ mod tests {
         .await;
 
         unsafe {
-            std::env::set_var("PATH", old_path);
+            std::env::remove_var("FORGE_GOOSE_BINARY");
         }
         assert!(res["isError"].as_bool().unwrap());
         assert!(
@@ -1034,7 +1060,7 @@ mod tests {
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
     async fn test_subagent_timeout() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1058,12 +1084,8 @@ mod tests {
         #[cfg(windows)]
         fs::write(&goose_path.with_extension("bat"), "@timeout /t 10").unwrap();
 
-        let old_path = std::env::var_os("PATH").unwrap();
-        let mut new_path = std::ffi::OsString::from(&bin_dir);
-        new_path.push(":");
-        new_path.push(&old_path);
         unsafe {
-            std::env::set_var("PATH", new_path);
+            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
         }
 
         // Call tool with a 0-minute timeout (should time out immediately)
@@ -1080,7 +1102,7 @@ mod tests {
         .await;
 
         unsafe {
-            std::env::set_var("PATH", old_path);
+            std::env::remove_var("FORGE_GOOSE_BINARY");
         }
         assert!(res["isError"].as_bool().unwrap());
         assert!(
@@ -1094,7 +1116,7 @@ mod tests {
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
     async fn test_subagent_no_instructions() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1103,28 +1125,7 @@ mod tests {
         fs::create_dir_all(&recipe_dir).unwrap();
         fs::write(recipe_dir.join("smith.yaml"), "name: smith").unwrap();
 
-        // Mock goose
-        let bin_dir = path.join("bin");
-        fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
-            perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
-        }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
-
-        let old_path = std::env::var_os("PATH").unwrap();
-        let mut new_path = std::ffi::OsString::from(&bin_dir);
-        new_path.push(":");
-        new_path.push(&old_path);
-        unsafe {
-            std::env::set_var("PATH", new_path);
-        }
+        setup_mock_goose(&path, 0);
 
         let res = call_tool(
             "subagent",
@@ -1138,7 +1139,7 @@ mod tests {
         .await;
 
         unsafe {
-            std::env::set_var("PATH", old_path);
+            std::env::remove_var("FORGE_GOOSE_BINARY");
         }
         assert!(!res["isError"].as_bool().unwrap());
     }
@@ -1146,7 +1147,7 @@ mod tests {
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
     async fn test_subagent_failure() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1155,28 +1156,7 @@ mod tests {
         fs::create_dir_all(&recipe_dir).unwrap();
         fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
 
-        // Mock goose failure
-        let bin_dir = path.join("bin");
-        fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
-            perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
-        }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
-
-        let old_path = std::env::var_os("PATH").unwrap();
-        let mut new_path = std::ffi::OsString::from(&bin_dir);
-        new_path.push(":");
-        new_path.push(&old_path);
-        unsafe {
-            std::env::set_var("PATH", new_path);
-        }
+        setup_mock_goose(&path, 1);
 
         let res = call_tool(
             "subagent",
@@ -1190,7 +1170,7 @@ mod tests {
         .await;
 
         unsafe {
-            std::env::set_var("PATH", old_path);
+            std::env::remove_var("FORGE_GOOSE_BINARY");
         }
         assert!(res["isError"].as_bool().unwrap());
         assert!(
@@ -1204,7 +1184,7 @@ mod tests {
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
     async fn test_subagent_path_exists_not_exe() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1213,10 +1193,12 @@ mod tests {
         fs::create_dir_all(&recipe_dir).unwrap();
         fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
 
+        setup_mock_goose(&path, 0);
+
         // Create a directory where the binary should be to make path.exists() true but it's not a file
         let fake_bin = path.join("not_a_file");
         fs::create_dir(&fake_bin).unwrap();
-        
+
         let old_val = std::env::var("FORGE_FURNACE_BINARY").ok();
         unsafe {
             std::env::set_var("FORGE_FURNACE_BINARY", fake_bin.to_str().unwrap());
@@ -1239,15 +1221,16 @@ mod tests {
             } else {
                 std::env::remove_var("FORGE_FURNACE_BINARY");
             }
+            std::env::remove_var("FORGE_GOOSE_BINARY");
         }
-        
+
         assert!(!res["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
     async fn test_subagent_none_furnace_path() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1255,6 +1238,8 @@ mod tests {
         let recipe_dir = path.join(".goose/recipes");
         fs::create_dir_all(&recipe_dir).unwrap();
         fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
+
+        setup_mock_goose(&path, 0);
 
         // Ensure we don't find it
         let old_val = std::env::var("FORGE_FURNACE_BINARY").ok();
@@ -1279,15 +1264,16 @@ mod tests {
             } else {
                 std::env::remove_var("FORGE_FURNACE_BINARY");
             }
+            std::env::remove_var("FORGE_GOOSE_BINARY");
         }
-        
+
         assert!(!res["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
     async fn test_subagent_no_furnace_bin() {
-        let _guard = TEST_MUTEX.lock().unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1296,30 +1282,9 @@ mod tests {
         fs::create_dir_all(&recipe_dir).unwrap();
         fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
 
-        // Mock goose
-        let bin_dir = path.join("bin");
-        fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
-            perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
-        }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
+        setup_mock_goose(&path, 0);
 
-        let old_path = std::env::var_os("PATH").unwrap();
-        let mut new_path = std::ffi::OsString::from(&bin_dir);
-        new_path.push(":");
-        new_path.push(&old_path);
-        unsafe {
-            std::env::set_var("PATH", new_path);
-        }
-
-        // We can't easily force get_the_furnace_bin() to return None, 
+        // We can't easily force get_the_furnace_bin() to return None,
         // but we can ensure the current environment doesn't have it in the expected relative path.
         // Actually, we are in a sandbox tempdir, so it won't find it.
         let res = call_tool(
@@ -1334,8 +1299,61 @@ mod tests {
         .await;
 
         unsafe {
-            std::env::set_var("PATH", old_path);
+            std::env::remove_var("FORGE_GOOSE_BINARY");
         }
         assert!(!res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_ears_validate_tool() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let result = call_tool(
+            "ears_validate",
+            &json!({"text": "Ubiquitous: The system shall work."}),
+            &path,
+        )
+        .await;
+        assert!(!result["isError"].as_bool().unwrap());
+        assert!(
+            result["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Valid")
+        );
+
+        let result = call_tool(
+            "ears_validate",
+            &json!({"text": "Invalid requirement"}),
+            &path,
+        )
+        .await;
+        assert!(result["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_facility_sync_tool() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Setup minimal project for sync
+        let manifest_dir = path.join("forge/registry");
+        std::fs::create_dir_all(&manifest_dir).unwrap();
+        let manifest = json!({
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": []
+        });
+        std::fs::write(manifest_dir.join("manifest.json"), manifest.to_string()).unwrap();
+
+        let result = call_tool("facility_sync", &json!({}), &path).await;
+        assert!(!result["isError"].as_bool().unwrap());
+        assert!(
+            result["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("complete")
+        );
     }
 }

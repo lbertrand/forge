@@ -89,6 +89,7 @@ fn format_status(status: &str) -> String {
         "IN_PROGRESS" | "IMPLEMENTATION" => format!("\x1b[33m{}\x1b[0m", status),
         "REVIEW" => format!("\x1b[35m{}\x1b[0m", status),
         "READY" | "APPROVED" => format!("\x1b[36m{}\x1b[0m", status),
+        "DEPRECATED" => format!("\x1b[2m{}\x1b[0m", status), // Dimmed for Deprecated
         "STUCK" | "DEAD-LETTER" | "MISSING" => format!("\x1b[31;1m{}\x1b[0m", status),
         _ => status.to_string(),
     }

@@ -78,7 +78,9 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
                 let mut all_deps_satisfied = true;
                 for dep_id in &task.depends_on {
                     if let Some((dep_task, _)) = all_tasks.get(dep_id) {
-                        if dep_task.status != TaskStatus::Completed {
+                        if dep_task.status != TaskStatus::Completed
+                            && dep_task.status != TaskStatus::Deprecated
+                        {
                             all_deps_satisfied = false;
                             break;
                         }
@@ -895,12 +897,19 @@ async fn spawn_agent(
             Some(format!("{} --stdio", path.to_string_lossy()))
         } else {
             #[cfg(not(test))]
-            eprintln!("[{}] [WARNING] The-furnace binary not found at {:?}. Did you forget to 'cargo build'? Agents will not have access to tools.", timestamp(), path);
+            eprintln!(
+                "[{}] [WARNING] The-furnace binary not found at {:?}. Did you forget to 'cargo build'? Agents will not have access to tools.",
+                timestamp(),
+                path
+            );
             None
         }
     } else {
         #[cfg(not(test))]
-        eprintln!("[{}] [WARNING] Could not resolve furnace binary path. Agents will not have access to tools.", timestamp());
+        eprintln!(
+            "[{}] [WARNING] Could not resolve furnace binary path. Agents will not have access to tools.",
+            timestamp()
+        );
         None
     };
 
@@ -930,7 +939,14 @@ async fn spawn_agent(
         agent_tag
     );
 
-    let goose_bin = std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| "goose".to_string());
+    let goose_bin = std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| {
+        #[cfg(test)]
+        {
+            panic!("FORGE_GOOSE_BINARY not set in test environment. Use setup_mock_goose helper.");
+        }
+        #[cfg(not(test))]
+        "goose".to_string()
+    });
     let mut cmd = tokio::process::Command::new(&goose_bin);
     cmd.arg("run")
         .arg("-i")
@@ -1103,6 +1119,34 @@ mod tests {
         fs::write(recipe_dir.join("auditor.yaml"), "instructions: |").unwrap();
         fs::write(recipe_dir.join("chief.yaml"), "instructions: |").unwrap();
         fs::write(recipe_dir.join("planner.yaml"), "instructions: |").unwrap();
+
+        // Default mock goose
+        setup_mock_goose(path, 0);
+    }
+
+    pub fn setup_mock_goose(path: &Path, exit_code: i32) -> std::path::PathBuf {
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let goose_path = bin_dir.join("goose");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&goose_path, format!("#!/bin/sh\nexit {}", exit_code)).unwrap();
+            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&goose_path, perms).unwrap();
+        }
+        #[cfg(windows)]
+        fs::write(
+            &goose_path.with_extension("bat"),
+            format!("@exit /b {}", exit_code),
+        )
+        .unwrap();
+
+        unsafe {
+            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+        }
+        goose_path
     }
 
     #[tokio::test]
@@ -1152,25 +1196,6 @@ mod tests {
             ..Default::default()
         };
         registry::write_task(&b_dir.join("tasks/B0001-T01.json"), &task).unwrap();
-
-        // 3. Mock goose binary
-        let bin_dir = path.join("bin");
-        fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
-            perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
-        }
-        #[cfg(windows)]
-        fs::write(&goose_path.with_extension("bat"), "@exit /b 0").unwrap();
-
-        unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
-        }
 
         // 4. Run Governor
         let mut buffer: Vec<u8> = Vec::new();
@@ -2797,7 +2822,7 @@ mod tests {
         let project_root = temp.path().to_path_buf();
         let workspace_path = project_root.join("ws");
         std::fs::create_dir_all(&workspace_path).unwrap();
-        
+
         // Mock recipe
         let recipe_dir = project_root.join(".goose/recipes");
         std::fs::create_dir_all(&recipe_dir).unwrap();
@@ -2805,16 +2830,17 @@ mod tests {
 
         // We can't easily force get_the_furnace_bin to fail since it uses current_exe() relative paths,
         // but in a tempdir it will likely not find it.
-        
+
         let res = spawn_agent(
             &workspace_path,
             &project_root,
             "smith",
             "instruction",
             Some("T1"),
-            None
-        ).await;
-        
+            None,
+        )
+        .await;
+
         // It might still fail because 'goose' isn't in PATH in some environments, but that's fine,
         // we just want to execute the extension_arg resolution logic.
         let _ = res;
@@ -2954,6 +2980,7 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_recipes(&path);
+        setup_mock_goose(&path, 0);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -3164,7 +3191,7 @@ mod tests {
         }
         #[cfg(windows)]
         {
-             fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
+            fs::write(&goose_path.with_extension("bat"), "@exit /b 1").unwrap();
         }
 
         unsafe {
@@ -3187,16 +3214,74 @@ mod tests {
 
         // 5. Verify Planner was spawned
         if log_path.exists() {
-             let logs = fs::read_to_string(&log_path).unwrap();
-             assert!(logs.contains("CRISIS DIALOGUE"), "Planner was not spawned with Crisis Dialogue");
-             assert!(logs.contains("Review the Crisis Dashboard at"), "Crisis Dashboard path missing");
+            let logs = fs::read_to_string(&log_path).unwrap();
+            assert!(
+                logs.contains("CRISIS DIALOGUE"),
+                "Planner was not spawned with Crisis Dialogue"
+            );
+            assert!(
+                logs.contains("Review the Crisis Dashboard at"),
+                "Crisis Dashboard path missing"
+            );
         } else {
-             #[cfg(unix)]
-             panic!("goose_calls.log not found");
+            #[cfg(unix)]
+            panic!("goose_calls.log not found");
         }
 
         unsafe {
             std::env::remove_var("FORGE_GOOSE_BINARY");
         }
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_promotion_with_deprecated_dependency() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1/tasks");
+        fs::create_dir_all(&b_dir).unwrap();
+
+        let manifest = serde_json::json!({
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": [
+                {
+                    "id": "S1",
+                    "title": "S1",
+                    "file": "forge/specifications/S1.md",
+                    "blueprint": "B1"
+                }
+            ]
+        });
+        fs::write(reg_dir.join("manifest.json"), manifest.to_string()).unwrap();
+
+        let t1 = Task {
+            id: "T1".to_string(),
+            status: TaskStatus::Deprecated,
+            ..Default::default()
+        };
+        let t2 = Task {
+            id: "T2".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        };
+
+        fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+        fs::write(b_dir.join("T2.json"), serde_json::to_string(&t2).unwrap()).unwrap();
+
+        let mut buffer = Vec::new();
+        fs::create_dir_all(path.join("forge")).unwrap();
+        fs::write(path.join("forge/furnace.lock"), "1234").unwrap();
+
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let t2_updated: Task =
+            serde_json::from_str(&fs::read_to_string(b_dir.join("T2.json")).unwrap()).unwrap();
+        assert_eq!(t2_updated.status, TaskStatus::Ready);
     }
 }

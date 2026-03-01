@@ -15,6 +15,7 @@ pub enum TaskStatus {
     Approved,
     Completed,
     Stuck,
+    Deprecated,
     #[serde(rename = "DEAD-LETTER")]
     DeadLetter,
 }
@@ -29,6 +30,7 @@ impl std::fmt::Display for TaskStatus {
             TaskStatus::Approved => "APPROVED",
             TaskStatus::Completed => "COMPLETED",
             TaskStatus::Stuck => "STUCK",
+            TaskStatus::Deprecated => "DEPRECATED",
             TaskStatus::DeadLetter => "DEAD-LETTER",
         };
         write!(f, "{}", s)
@@ -174,14 +176,21 @@ impl Manifest {
             statuses.push(spec.compute_status(project_root)?);
         }
 
-        if statuses.is_empty() {
-            return Ok(ProjectPhase::Planning);
+        // Filter out deprecated statuses for project phase computation
+        let active_statuses: Vec<BlueprintStatus> = statuses
+            .into_iter()
+            .filter(|s| *s != BlueprintStatus::Deprecated)
+            .collect();
+
+        if active_statuses.is_empty() {
+            // If all specs are deprecated, the project is Idle
+            return Ok(ProjectPhase::Idle);
         }
 
-        let all_completed = statuses
+        let all_completed = active_statuses
             .iter()
             .all(|s| *s == BlueprintStatus::Verified || *s == BlueprintStatus::Implementation);
-        let all_pending = statuses
+        let all_pending = active_statuses
             .iter()
             .all(|s| *s == BlueprintStatus::Draft || *s == BlueprintStatus::Proposed);
 
@@ -320,8 +329,22 @@ impl Blueprint {
             return Ok(manual);
         }
 
-        let all_completed = tasks.iter().all(|t| t.status == TaskStatus::Completed);
-        let all_pending = tasks.iter().all(|t| t.status == TaskStatus::Pending);
+        // Filter out deprecated tasks for completion check
+        let active_tasks: Vec<&Task> = tasks
+            .iter()
+            .filter(|t| t.status != TaskStatus::Deprecated)
+            .collect();
+
+        if active_tasks.is_empty() {
+            // If all tasks were deprecated, the blueprint itself is effectively deprecated
+            // unless it was already marked as something else.
+            return Ok(BlueprintStatus::Deprecated);
+        }
+
+        let all_completed = active_tasks
+            .iter()
+            .all(|t| t.status == TaskStatus::Completed);
+        let all_pending = active_tasks.iter().all(|t| t.status == TaskStatus::Pending);
 
         let computed = if all_completed {
             BlueprintStatus::Verified
@@ -744,14 +767,17 @@ mod tests {
         let temp = tempdir().unwrap();
         let repo_dir = temp.path().join("repo");
         std::fs::create_dir(&repo_dir).unwrap();
-        
+
         // Create .git directory to make it look like a repo but without actually initializing it properly
         // so that git commands fail.
         std::fs::create_dir(repo_dir.join(".git")).unwrap();
-        
+
         let task_path = repo_dir.join("task.json");
-        let task = Task { id: "T1".to_string(), ..Default::default() };
-        
+        let task = Task {
+            id: "T1".to_string(),
+            ..Default::default()
+        };
+
         // write_task should still return Ok(()) even if commit fails (graceful degradation)
         write_task(&task_path, &task).unwrap();
     }
@@ -877,7 +903,7 @@ mod tests {
         assert_eq!(TaskStatus::Review.to_string(), "REVIEW");
         assert_eq!(TaskStatus::Completed.to_string(), "COMPLETED");
         assert_eq!(TaskStatus::Stuck.to_string(), "STUCK");
-        assert_eq!(TaskStatus::DeadLetter.to_string(), "DEAD-LETTER");
+        assert_eq!(TaskStatus::Deprecated.to_string(), "DEPRECATED");
         assert_eq!(TaskStatus::DeadLetter.to_string(), "DEAD-LETTER");
 
         // BlueprintStatus
@@ -1025,7 +1051,7 @@ mod tests {
         };
         assert_eq!(
             manifest.compute_status(sandbox.path().as_path()).unwrap(),
-            ProjectPhase::Planning
+            ProjectPhase::Idle
         );
     }
 
@@ -1254,12 +1280,31 @@ mod final_registry_coverage_tests {
         let repo_path = temp.path();
 
         // Init git repo
-        Command::new("git").arg("init").current_dir(repo_path).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_path).args(["config", "user.email", "test@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_path).args(["config", "user.name", "Test User"]).output().unwrap();
-        
+        Command::new("git")
+            .arg("init")
+            .current_dir(repo_path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .args(["config", "user.name", "Test User"])
+            .output()
+            .unwrap();
+
         // Initial commit
-        Command::new("git").arg("-C").arg(repo_path).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .args(["commit", "--allow-empty", "-m", "init"])
+            .output()
+            .unwrap();
 
         let task_path = repo_path.join("task.json");
         let task = Task {
@@ -1267,13 +1312,23 @@ mod final_registry_coverage_tests {
             status: TaskStatus::Pending,
             ..Default::default()
         };
-        
+
         // Write initial task
         write_task(&task_path, &task).unwrap();
-        
+
         // Ensure it is tracked
-        Command::new("git").arg("-C").arg(repo_path).args(["add", "task.json"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_path).args(["commit", "-m", "add task"]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .args(["add", "task.json"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .args(["commit", "-m", "add task"])
+            .output()
+            .unwrap();
 
         // Update task status
         let mut updated_task = task.clone();
@@ -1281,22 +1336,37 @@ mod final_registry_coverage_tests {
         write_task(&task_path, &updated_task).unwrap();
 
         // Verify commit happened
-        let log = Command::new("git").arg("-C").arg(repo_path).args(["log", "-1", "--pretty=%s"]).output().unwrap();
+        let log = Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .args(["log", "-1", "--pretty=%s"])
+            .output()
+            .unwrap();
         let msg = String::from_utf8_lossy(&log.stdout).trim().to_string();
         assert_eq!(msg, "docs(T1): promote to IN_PROGRESS");
-        
+
         // Update task without status change
         let mut updated_task_2 = updated_task.clone();
         updated_task_2.title = "New Title".to_string();
         write_task(&task_path, &updated_task_2).unwrap();
-        
+
         // Verify NO new commit (msg should be same as before)
-        let log = Command::new("git").arg("-C").arg(repo_path).args(["log", "-1", "--pretty=%s"]).output().unwrap();
+        let log = Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .args(["log", "-1", "--pretty=%s"])
+            .output()
+            .unwrap();
         let msg = String::from_utf8_lossy(&log.stdout).trim().to_string();
         assert_eq!(msg, "docs(T1): promote to IN_PROGRESS");
-        
+
         // But the file should have changed (uncommitted changes)
-        let status = Command::new("git").arg("-C").arg(repo_path).args(["status", "--porcelain"]).output().unwrap();
+        let status = Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .args(["status", "--porcelain"])
+            .output()
+            .unwrap();
         assert!(!status.stdout.is_empty());
     }
 }
@@ -1314,5 +1384,90 @@ mod retention_tests {
         }"#;
         let config: FacilityConfig = serde_json::from_str(json).unwrap();
         assert_eq!(config.retention.unwrap().archive_retention_days, 30);
+    }
+}
+
+#[cfg(test)]
+mod deprecated_coverage_tests {
+    use super::*;
+    use std::fs;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_compute_status_all_deprecated_tasks() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("manifest.json");
+        let tasks_dir = temp.path().join("tasks");
+        fs::create_dir_all(&tasks_dir).unwrap();
+
+        let t1 = Task {
+            id: "T1".to_string(),
+            status: TaskStatus::Deprecated,
+            ..Default::default()
+        };
+        let t2 = Task {
+            id: "T2".to_string(),
+            status: TaskStatus::Deprecated,
+            ..Default::default()
+        };
+        fs::write(
+            tasks_dir.join("T1.json"),
+            serde_json::to_string(&t1).unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            tasks_dir.join("T2.json"),
+            serde_json::to_string(&t2).unwrap(),
+        )
+        .unwrap();
+
+        let blueprint = Blueprint {
+            id: "B1".to_string(),
+            status: Some(BlueprintStatus::Approved),
+            ..Default::default()
+        };
+        assert_eq!(
+            blueprint.compute_status(&path).unwrap(),
+            BlueprintStatus::Deprecated
+        );
+    }
+
+    #[test]
+    fn test_compute_status_with_deprecated_tasks() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("manifest.json");
+        let tasks_dir = temp.path().join("tasks");
+        fs::create_dir_all(&tasks_dir).unwrap();
+
+        let t1 = Task {
+            id: "T1".to_string(),
+            status: TaskStatus::Completed,
+            ..Default::default()
+        };
+        let t2 = Task {
+            id: "T2".to_string(),
+            status: TaskStatus::Deprecated,
+            ..Default::default()
+        };
+        fs::write(
+            tasks_dir.join("T1.json"),
+            serde_json::to_string(&t1).unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            tasks_dir.join("T2.json"),
+            serde_json::to_string(&t2).unwrap(),
+        )
+        .unwrap();
+
+        let blueprint = Blueprint {
+            id: "B1".to_string(),
+            status: Some(BlueprintStatus::Approved),
+            ..Default::default()
+        };
+        assert_eq!(
+            blueprint.compute_status(&path).unwrap(),
+            BlueprintStatus::Verified
+        );
     }
 }

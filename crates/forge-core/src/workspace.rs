@@ -349,7 +349,7 @@ impl WorkspaceManager {
         let mut curr = if start_path.is_file() {
             start_path.parent()?.to_path_buf()
         } else {
-             start_path.to_path_buf()
+            start_path.to_path_buf()
         };
 
         loop {
@@ -360,7 +360,7 @@ impl WorkspaceManager {
                 break;
             }
         }
-        
+
         // Also try git rev-parse if .git is not found (e.g. worktree with .git file, or weird setup)
         if let Ok(output) = Command::new("git")
             .arg("-C")
@@ -630,10 +630,29 @@ mod tests {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path();
-        Command::new("git").arg("init").current_dir(repo_dir).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.email", "test@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.name", "Test"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(repo_dir)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["config", "user.name", "Test"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["commit", "--allow-empty", "-m", "init"])
+            .output()
+            .unwrap();
 
         let manager = WorkspaceManager::new(repo_dir);
         // Path that doesn't exist to make git add fail
@@ -647,18 +666,37 @@ mod tests {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path();
-        Command::new("git").arg("init").current_dir(repo_dir).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.email", "test@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.name", "Test"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(repo_dir)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["config", "user.name", "Test"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["commit", "--allow-empty", "-m", "init"])
+            .output()
+            .unwrap();
 
         let manager = WorkspaceManager::new(repo_dir);
         let file_path = repo_dir.join("test.txt");
         std::fs::write(&file_path, "content").unwrap();
-        
+
         // First commit
         manager.commit_file(&file_path, "first").unwrap();
-        
+
         // Second commit with NO changes
         let res = manager.commit_file(&file_path, "second");
         assert!(res.is_ok()); // Should return Ok(()) early
@@ -677,15 +715,34 @@ mod tests {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path();
-        Command::new("git").arg("init").current_dir(repo_dir).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.email", "test@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.name", "Test"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(repo_dir)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["config", "user.name", "Test"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["commit", "--allow-empty", "-m", "init"])
+            .output()
+            .unwrap();
 
         let manager = WorkspaceManager::new(repo_dir);
         let file_path = repo_dir.join("test.txt");
         std::fs::write(&file_path, "content").unwrap();
-        
+
         // We can make git commit fail by removing the index or similar,
         // but easier is to use a commit message that is empty if --allow-empty-message is not used.
         // Actually, git commit with empty message fails by default.
@@ -714,16 +771,35 @@ mod tests {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let repo_dir = temp.path();
-        Command::new("git").arg("init").current_dir(repo_dir).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.email", "test@example.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["config", "user.name", "Test"]).output().unwrap();
-        Command::new("git").arg("-C").arg(repo_dir).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(repo_dir)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["config", "user.name", "Test"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(repo_dir)
+            .args(["commit", "--allow-empty", "-m", "init"])
+            .output()
+            .unwrap();
 
         let manager = WorkspaceManager::new(repo_dir);
         let file_path = repo_dir.join("existing.txt");
         std::fs::write(&file_path, "same content").unwrap();
         manager.commit_file(&file_path, "first").unwrap();
-        
+
         // This time, it should hit the "status.success()" early return after git diff
         let res = manager.commit_file(&file_path, "no-op");
         assert!(res.is_ok());

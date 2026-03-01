@@ -27,15 +27,30 @@ This specification defines the foundational infrastructure for the Forge softwar
 
 ### 2.3 Atomic Registry Management
 - Ubiquitous: The system shall maintain a hierarchical registry (Manifest -> Blueprints -> Tasks).
-- **Ubiquitous:** The Registry JSON files shall be treated as the absolute Primary Source of Truth (RE-11).
-- **Ubiquitous:** The implementation status of higher-level entities shall be **computed dynamically** from constituent tasks (RE-19).
-- **Ubiquitous:** All registry updates shall be performed via an **Atomic Transaction wrapper** that handles process-level and thread-level locking.
+- Ubiquitous: The Registry JSON files shall be treated as the absolute Primary Source of Truth (RE-11).
+- Ubiquitous: The implementation status of higher-level entities shall be **computed dynamically** from constituent tasks (RE-19).
+- Ubiquitous: All registry updates shall be performed via an **Atomic Transaction wrapper** that handles process-level and thread-level locking.
 
 ### 2.4 EARS-Compliant Requirement Tracking
 - Ubiquitous: The system shall parse and validate EARS syntax within Specification files (RE-13).
 - Ubiquitous: The system shall map every atomic task (Txxx) to at least one EARS requirement in the parent Specification.
 
-## 3. TECHNICAL CONSTRAINTS
+## 3. VERIFICATION-FIRST DESIGN
+
+### 3.1 Edge Case Catalog
+- **Concurrency Conflict:** Multiple agents attempting to update the Registry simultaneously (e.g., race conditions on `manifest.json`).
+- **Isolation Breach:** A sub-agent attempting to access files outside its `forge/workspaces/<task_id>` directory.
+- **Recipe Mismatch:** A sub-agent being spawned with an incompatible or outdated Recipe version.
+- **Orphaned Worktrees:** Failure to prune Git Worktrees after a task is completed or aborted, leading to storage exhaustion.
+- **Context Overload:** A task with too many EARS requirements leading to context window exhaustion for the Smith.
+
+### 3.2 Provable Properties (Invariants)
+- **Status Monotonicity:** A task's status shall only transition forward (e.g., PENDING -> READY -> IN_PROGRESS -> REVIEW -> COMPLETED), except when explicitly reset for REWORK.
+- **Registry Atomicity:** Any Registry update operation shall either succeed entirely or fail without modifying any file.
+- **Worktree Hermeticity:** No file modification outside the assigned workspace path shall be permitted during a task pulse.
+- **Coverage Integrity:** The aggregate line coverage of the `src/` directory shall never decrease after an APPROVED merge.
+
+## 4. TECHNICAL CONSTRAINTS
 - **Language:** Rust.
 - **Concurrency:** `tokio` for async operations.
 - **Git Integration:** Direct use of `git` CLI for worktree management.
