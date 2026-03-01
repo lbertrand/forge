@@ -1,15 +1,22 @@
 {
   "id": "B0003-T12",
   "blueprint": "B0003",
-  "title": "Implement Recursive Vision escalation (Planner-to-Analyst)",
+  "title": "Implement facility_sync_registry Furnace Tool",
   "status": "PENDING",
   "depends_on": [
-    "B0003-T26",
-    "B0003-T07a"
+    "B0005-T08"
   ],
-  "blocks": [],
+  "blocks": [
+    "B0005-T06"
+  ],
   "ears_requirements": [
-    "The Planner recipe shall be updated to include instructions for spawning the Analyst when Vision alignment is required.",
-    "The system shall provide a tool or protocol for the Planner to hand off context (blockers, blueprint revisions) to the Analyst."
-  ]
+    "Ubiquitous: The system shall provide a 'facility_sync_registry' tool in the Furnace that synchronizes Markdown Specification views with the Registry JSON (Registry-First).",
+    "Ubiquitous: The system shall ensure tool automatically generate and update Task list tables in blueprint.md files based on the Registry JSON state.",
+    "Ubiquitous: The system shall ensure tool perform bi-directional updates where authorized (e.g., updating Task JSONs from Markdown edits during planning pulses)."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
 }

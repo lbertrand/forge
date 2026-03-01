@@ -10,6 +10,6 @@
     "B0002-T03"
   ],
   "ears_requirements": [
-    "The Foreman shall perform a 'Post-Pulse Reflection' after each task integration, identifying operational friction and proposing new tasks or recipe refinements."
+    "Ubiquitous: The system shall ensure Foreman perform a 'Post-Pulse Reflection' after each task integration, identifying operational friction and proposing new tasks or recipe refinements."
   ]
 }

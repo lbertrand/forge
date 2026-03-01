@@ -8,8 +8,8 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The system shall implement a 'sync check' that verifies if Specification Markdown files contain status data that diverges from the Registry JSON.",
-    "When a divergence is detected, the system shall prioritize the Registry JSON as the source of truth."
+    "Ubiquitous: The system shall implement a 'sync check' that verifies if Specification Markdown files contain status data that diverges from the Registry JSON.",
+    "Event-driven: When a divergence is detected, the system shall prioritize the Registry JSON as the source of truth."
   ],
   "review": {
     "summary": "Implemented sync check for Registry-First protocol. The system now detects and corrects status divergence between Registry and Markdown files.",

@@ -8,7 +8,7 @@
     "B0001-T02"
   ],
   "ears_requirements": [
-    "The system shall provide a unified entry point for all facility operations as a single binary.",
-    "The workspace shall contain forge-core, forge-cli, and the-furnace-mcp as internal crates."
+    "Ubiquitous: The system shall provide a unified entry point for all facility operations as a single binary.",
+    "Ubiquitous: The system shall ensure workspace contain forge-core, forge-cli, and the-furnace-mcp as internal crates."
   ]
 }

@@ -1,58 +1,21 @@
 {
   "id": "B0003-T11",
   "blueprint": "B0003",
-  "title": "Implement Autonomous Escalation (Governor-to-Planner)",
-  "status": "COMPLETED",
+  "title": "Implement facility_get_ready_tasks Furnace Tool",
+  "status": "PENDING",
   "depends_on": [
-    "B0003-T09",
-    "B0003-T03"
+    "B0005-T08"
   ],
-  "blocks": [],
+  "blocks": [
+    "B0005-T02"
+  ],
   "ears_requirements": [
-    "When a task transitions to STUCK, the Governor shall autonomously spawn a Planner sub-agent.",
-    "The Planner shall be provided with the path to the Crisis Dashboard and instructions to perform a recovery pulse."
+    "Ubiquitous: The system shall provide a 'facility_get_ready_tasks' tool in the Furnace that scans the Registry and performs dependency resolution.",
+    "Ubiquitous: The system shall ensure tool return a list of Tasks eligible for implementation (READY) or review (REVIEW), prioritized by task metadata."
   ],
-  "findings": [
-    {
-      "agent": "Smith",
-      "timestamp_secs": 1771780000,
-      "verdict": "PASS",
-      "details": "Verified existing logic in handle_task_error and added regression test test_governor_escalation_triggers_planner. The test confirms that when failure_count >= 3, the task moves to STUCK and spawn_agent is called for the 'planner' recipe with Crisis Dashboard context."
-    },
-    {
-      "agent": "Inspector",
-      "timestamp_secs": 1771780100,
-      "verdict": "PASS",
-      "details": "Functional verification complete. All 40 tests in commands::work::tests passed, including regression tests for STUCK and DEAD-LETTER escalations. The Planner escalation prompt correctly includes the dashboard path as per S0003-2.2."
-    },
-    {
-      "agent": "Auditor",
-      "timestamp_secs": 1771780200,
-      "verdict": "PASS",
-      "details": "Technical audit complete. Zero untracked files remain in the workspace. Coverage check performed (40 tests passing in work.rs)."
-    }
-  ],
-  "review": {
-     "summary": "Implementation of Governor-to-Planner escalation is complete and verified with a new regression test.",
-     "traceability": {
-       "STUCK Escalation": "work.rs:490",
-       "Crisis Dashboard Integration": "work.rs:498",
-       "Planner Spawn": "work.rs:509"
-     },
-     "quality_gates": {
-       "TDD Pulse": "PASS",
-       "Inspector": "PASS",
-       "Auditor": "PASS"
-     },
-     "verdict": "APPROVED"
-  },
   "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [
-      "Verify existing logic for STUCK transition and Planner spawning.",
-      "Add regression test to ensure Planner is spawned with correct arguments.",
-      "Refine test with Smith.",
-      "Verify with Inspector and Auditor."
-    ]
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
   }
 }

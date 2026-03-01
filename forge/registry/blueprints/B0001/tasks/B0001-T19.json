@@ -8,6 +8,6 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The system shall parse and validate EARS syntax within Specification files."
+    "Ubiquitous: The system shall parse and validate EARS syntax within Specification files."
   ]
 }

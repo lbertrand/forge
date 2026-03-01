@@ -11,8 +11,8 @@
     "B0001-T21"
   ],
   "ears_requirements": [
-    "The system shall implement a stress test suite that verifies the atomicity of the AtomicTransaction wrapper under high concurrency.",
-    "The system shall implement a heartbeat mechanism to verify the availability and responsiveness of the Furnace MCP server.",
-    "While the Furnace is running, the CLI shall use the heartbeat to ensure the background process is healthy before sending tool requests."
+    "Ubiquitous: The system shall implement a stress test suite that verifies the atomicity of the AtomicTransaction wrapper under high concurrency.",
+    "Ubiquitous: The system shall implement a heartbeat mechanism to verify the availability and responsiveness of the Furnace MCP server.",
+    "State-driven: While The system shall ensure Furnace is running, the CLI use the heartbeat to ensure the background process is healthy before sending tool requests."
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "id": "B0006-T01",
+  "blueprint": "B0006",
+  "title": "Implement Task Leasing (Mutex) Logic",
+  "status": "PENDING",
+  "depends_on": [
+    "B0001-T04c"
+  ],
+  "blocks": [
+    "B0006-T07"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: The system shall provide a 'lease' mechanism for tasks to prevent concurrent agent execution.",
+    "Ubiquitous: The system shall use atomic file locking to ensure that only one agent can lease a task at a time."
+  ]
+}

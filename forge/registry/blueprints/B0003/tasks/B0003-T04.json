@@ -6,8 +6,8 @@
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
-    "When a task is determined to be logically impossible, the system shall transition the task to DEAD-LETTER status.",
-    "When a task is DEAD-LETTER, the system shall mandate a Blueprint Revision by the Planner."
+    "Event-driven: When a task is determined to be logically impossible, the system shall transition the task to DEAD-LETTER status.",
+    "Event-driven: When a task is DEAD-LETTER, the system shall mandate a Blueprint Revision by the Planner."
   ],
   "findings": [
     {

@@ -10,8 +10,8 @@
     "B0001-T06"
   ],
   "ears_requirements": [
-    "The 'furnace' command shall block and stay active until a termination signal is received.",
-    "The system shall automatically remove the furnace.lock file upon termination.",
-    "The system shall provide a 'stop' command to terminate any existing background Furnace process."
+    "Ubiquitous: The system shall ensure 'furnace' command block and stay active until a termination signal is received.",
+    "Ubiquitous: The system shall automatically remove the furnace.lock file upon termination.",
+    "Ubiquitous: The system shall provide a 'stop' command to terminate any existing background Furnace process."
   ]
 }

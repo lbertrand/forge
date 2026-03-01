@@ -8,6 +8,6 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The forge-core crate shall implement a Protocol Validator that analyzes git history and test logs to enforce TDD compliance."
+    "Ubiquitous: The system shall ensure forge-core crate implement a Protocol Validator that analyzes git history and test logs to enforce TDD compliance."
   ]
 }

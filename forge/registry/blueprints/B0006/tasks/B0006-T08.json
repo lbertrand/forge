@@ -1,0 +1,13 @@
+{
+  "id": "B0006-T08",
+  "blueprint": "B0006",
+  "title": "Implement Role-Specific Polling Domains",
+  "status": "PENDING",
+  "depends_on": [
+    "B0006-T07"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall provide a polling loop that filters tasks by their status domain (e.g., Smith only polls READY)."
+  ]
+}

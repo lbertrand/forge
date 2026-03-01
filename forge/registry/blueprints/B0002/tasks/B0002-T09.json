@@ -6,6 +6,6 @@
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
-    "When the Director issues the 'vision' command, the system shall initiate the Vision Phase (spawning the Analyst)."
+    "Event-driven: When the Director issues the 'vision' command, the system shall initiate the Vision Phase (spawning the Analyst)."
   ]
 }

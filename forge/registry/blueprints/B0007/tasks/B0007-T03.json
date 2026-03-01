@@ -1,0 +1,24 @@
+{
+  "id": "B0007-T03",
+  "blueprint": "B0007",
+  "title": "Refactor EARS Parser to Pure Core",
+  "status": "PENDING",
+  "depends_on": [
+    "B0007-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall move the EARS validation and parsing logic to a dedicated Pure Core module."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "last_error": null,
+    "planned_steps": [
+      "Move ears.rs logic to pure::ears_parser.",
+      "Update all callers to use the new module.",
+      "Verify with unit tests."
+    ],
+    "failure_count": 0
+  }
+}

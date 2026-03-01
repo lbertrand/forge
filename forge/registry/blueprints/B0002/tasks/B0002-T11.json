@@ -8,9 +8,9 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The system shall provide a shared `test_utils` module in `forge-core` to standardize binary path resolution and SERIAL_TEST lock management.",
-    "The `subagent` tool shall accept an optional `timeout_minutes` parameter to allow the Foreman to override the default 5-minute limit.",
-    "The Foreman recipe shall be updated to automatically double the timeout for tasks in the REWORK current_phase."
+    "Ubiquitous: The system shall provide a shared `test_utils` module in `forge-core` to standardize binary path resolution and SERIAL_TEST lock management.",
+    "Ubiquitous: The system shall ensure `subagent` tool accept an optional `timeout_minutes` parameter to allow the Foreman to override the default 5-minute limit.",
+    "Ubiquitous: The system shall ensure Foreman recipe be updated to automatically double the timeout for tasks in the REWORK current_phase."
   ],
   "findings": [
     {

@@ -10,7 +10,7 @@
     "B0002-T01"
   ],
   "ears_requirements": [
-    "The system shall provide a workspace_ops toolset for managing Git Worktrees and ensuring clean-room isolation.",
-    "The tools shall include add_worktree, remove_worktree, and sanitize."
+    "Ubiquitous: The system shall provide a workspace_ops toolset for managing Git Worktrees and ensuring clean-room isolation.",
+    "Ubiquitous: The system shall ensure tools include add_worktree, remove_worktree, and sanitize."
   ]
 }

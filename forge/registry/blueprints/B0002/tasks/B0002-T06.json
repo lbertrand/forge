@@ -8,6 +8,6 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "When the Director issues the 'review' command, the system shall initiate the Quality Gate phase (spawning the Chief)."
+    "Event-driven: When the Director issues the 'review' command, the system shall initiate the Quality Gate phase (spawning the Chief)."
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "id": "B0005-T11",
+  "blueprint": "B0005",
+  "title": "Implement Autonomous Conflict Resolution (RE-32)",
+  "status": "PENDING",
+  "depends_on": [
+    "B0005-T08",
+    "B0003-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Event-driven: When a merge conflict occurs in Registry JSON files during the integration pulse, the system shall execute an autonomous Semantic Merge to reconcile metadata (findings, context, memory).",
+    "Event-driven: If a Semantic Merge fails to resolve the JSON conflict, the system shall spawn a specialized sub-agent to perform the resolution according to the Forge Production Protocol.",
+    "Event-driven: When a conflict is resolved autonomously, the system shall record the resolution event as a Lesson in the task memory."
+  ]
+}

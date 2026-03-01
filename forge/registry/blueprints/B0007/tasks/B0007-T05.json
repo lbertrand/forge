@@ -1,0 +1,22 @@
+{
+  "id": "B0007-T05",
+  "blueprint": "B0007",
+  "title": "Implement Kani Harnesses for Task State Machine",
+  "status": "PENDING",
+  "depends_on": ["B0007-T02"],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall apply formal verification using Kani to prove the correctness of all Task State Machine transitions."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "last_error": null,
+    "planned_steps": [
+      "Setup Kani in the workspace.",
+      "Write harnesses for TaskStatus transitions.",
+      "Prove absence of illegal state transitions."
+    ],
+    "failure_count": 0
+  }
+}

@@ -19,7 +19,24 @@ This specification defines the evolution of the Forge from an external-agent dep
 - Event-driven: When the Anvil Engine is verified against all core infrastructure tests, the system shall mark the external `goose` dependency as DEPRECATED.
 - State-driven: When the facility reaches the "Masterpiece" maturity level, the system shall provide a single, zero-dependency executable capable of autonomous reasoning and manufacturing.
 
-## 3. AUTONOMY ROADMAP: THE AGENT GAPS
+## 3. VERIFICATION-FIRST DESIGN
+
+### 3.1 Edge Case Catalog
+- **Cognitive Collapse:** The Anvil Engine enters an infinite loop of repetitive tool calls or non-terminating reasoning steps.
+- **Provider Outage:** The configured LLM provider (OpenAI, Gemini, etc.) becomes unavailable during a critical task pulse.
+- **Context Window Overflow:** A task with massive codebases or complex EARS requirements exceeding the LLM's context window.
+- **Persona Drift:** A sub-agent losing its specific instructions (e.g., Smith acting like a Planner) during a long-running execution.
+- **Rate Limit Exhaustion:** Multiple parallel agents exhausting the LLM provider's API limits, leading to task stagnation (STUCK).
+- **Tool Call Hallucination:** The agent attempting to call a tool that is not registered in The Furnace or provides invalid arguments.
+
+### 3.2 Provable Properties (Invariants)
+- **Deterministic Reasoning:** For a fixed context and seed (where supported), the Anvil Engine shall produce consistent tool-calling sequences.
+- **Traceable Decisioning:** Every decision made by the Anvil Engine shall be recorded in the `audit.log` with the associated prompt and response.
+- **Resource Boundary:** The Anvil Engine shall never allow an agent to exceed its allocated execution time (timeout) or token limit.
+- **Recipe Compliance:** The Anvil Engine shall strictly enforce the tool restrictions defined in the agent's Recipe (.yaml).
+- **Zero Leakage:** No API keys or sensitive provider configuration shall ever be exposed in the agent's output or the `audit.log`.
+
+## 4. AUTONOMY ROADMAP: THE AGENT GAPS
 
 To reach Level 4 Autonomy, the facility must evolve its specialized agent roster to close existing orchestration and maintenance gaps.
 

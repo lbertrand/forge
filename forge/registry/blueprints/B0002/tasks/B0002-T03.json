@@ -11,9 +11,9 @@
     "B0002-T06"
   ],
   "ears_requirements": [
-    "The system shall implement a Facility Governor that continuously monitors the Registry for PENDING tasks with satisfied dependencies.",
-    "While active, the Facility Governor shall autonomously spawn and manage isolated Foreman instances for all Ready tasks in parallel.",
-    "The Facility Governor shall respect a configurable concurrency limit for parallel Foremen.",
-    "The Governor shall report the real-time status of all active workers to the Director."
+    "Ubiquitous: The system shall implement a Facility Governor that continuously monitors the Registry for PENDING tasks with satisfied dependencies.",
+    "State-driven: While active, The system shall ensure Facility Governor autonomously spawn and manage isolated Foreman instances for all Ready tasks in parallel.",
+    "Ubiquitous: The system shall ensure Facility Governor respect a configurable concurrency limit for parallel Foremen.",
+    "Ubiquitous: The system shall ensure Governor report the real-time status of all active workers to the Director."
   ]
 }

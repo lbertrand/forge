@@ -8,8 +8,8 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The EARS validator shall ignore markdown formatting characters (**, *, _) when identifying requirement keywords.",
-    "The system shall standardize all existing Sxxxx specification files to ensure 100% compliance with EARS syntax.",
-    "The forge sync command shall report zero warnings upon successful execution."
+    "Ubiquitous: The system shall ensure EARS validator ignore markdown formatting characters (**, *, _) when identifying requirement keywords.",
+    "Ubiquitous: The system shall standardize all existing Sxxxx specification files to ensure 100% compliance with EARS syntax.",
+    "Ubiquitous: The system shall ensure forge sync command report zero warnings upon successful execution."
   ]
 }

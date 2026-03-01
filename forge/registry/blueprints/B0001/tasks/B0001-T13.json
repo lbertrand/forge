@@ -11,7 +11,7 @@
     "B0001-T15"
   ],
   "ears_requirements": [
-    "The Furnace shall expose a Model Context Protocol (MCP) interface for agents.",
-    "The system shall support SSE over HTTP as the primary transport for multi-agent sessions."
+    "Ubiquitous: The system shall ensure Furnace expose a Model Context Protocol (MCP) interface for agents.",
+    "Ubiquitous: The system shall support SSE over HTTP as the primary transport for multi-agent sessions."
   ]
 }

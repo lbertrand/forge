@@ -1,0 +1,34 @@
+{
+  "id": "B0005-T01",
+  "blueprint": "B0005",
+  "title": "Implement Centralized Subagent Spawning and Robust Recipe Loading",
+  "status": "PENDING",
+  "depends_on": [
+    "B0003-T15"
+  ],
+  "blocks": [
+    "B0005-T08"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: The system shall provide a standardized 'Subagent Spawning Interface' in forge-core accessible to all facility commands and Furnace tools.",
+    "Ubiquitous: The system shall use a robust YAML parser to load agent recipes, ensuring that 'prompt' and 'instructions' fields are correctly extracted.",
+    "Ubiquitous: The system shall combine the 'prompt' and 'instructions' fields into the agent's system message to preserve specialized persona and protocol context.",
+    "Ubiquitous: The system shall eliminate brittle string-based parsing ('instructions: |') from the agent launcher."
+  ],
+  "context": {
+    "current_phase": "IMPLEMENTATION",
+    "completed_steps": [],
+    "last_error": {
+      "agent": "foreman",
+      "timestamp_secs": 1772064547,
+      "message": "foreman subagent timed out after 10 minutes",
+      "retry_count": 1
+    },
+    "planned_steps": [
+      "Spawn Smith sub-agent to implement EARS requirements.",
+      "Spawn Inspector to verify logic.",
+      "Spawn Auditor to verify protocol compliance."
+    ],
+    "failure_count": 1
+  }
+}

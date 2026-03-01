@@ -10,7 +10,7 @@
     "B0001-T06"
   ],
   "ears_requirements": [
-    "The forge-cli crate shall organize subcommand logic into separate modules to prevent main.rs bloat.",
-    "The system shall maintain 100% test coverage during the refactor."
+    "Ubiquitous: The system shall ensure forge-cli crate organize subcommand logic into separate modules to prevent main.rs bloat.",
+    "Ubiquitous: The system shall maintain 100% test coverage during the refactor."
   ]
 }

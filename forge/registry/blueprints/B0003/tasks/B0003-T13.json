@@ -1,16 +1,11 @@
 {
   "id": "B0003-T13",
   "blueprint": "B0003",
-  "title": "Harden Observability & Audit Visibility",
+  "title": "Implement facility_merge_task Furnace Tool",
   "status": "PENDING",
-  "depends_on": [
-    "B0003-T26",
-    "B0001-T17"
-  ],
+  "depends_on": ["B0003-T01"],
   "blocks": [],
   "ears_requirements": [
-    "The system shall ensure that all MCP audit logs are written to a centralized project-level directory (e.g., forge/audit/) regardless of the sub-agent's isolated workspace path.",
-    "The system shall provide a 'facility_tail_logs' tool within the Furnace to allow agents to retrieve recent audit entries and sub-agent output.",
-    "The system shall implement an automated 'Observability Heartbeat' that verifies audit entries are successfully persisted after every tool execution."
+    "Ubiquitous: The system shall provide a tool in the Furnace to execute the merge operation for a specific task."
   ]
 }

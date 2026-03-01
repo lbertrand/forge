@@ -1,0 +1,15 @@
+{
+  "id": "B0006-T05",
+  "blueprint": "B0006",
+  "title": "Implement Recursive Vision escalation (Planner-to-Analyst)",
+  "status": "PENDING",
+  "depends_on": [
+    "B0005-T08",
+    "B0003-T07a"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall ensure Planner recipe be updated to include instructions for spawning the Analyst when Vision alignment is required.",
+    "Ubiquitous: The system shall provide a tool or protocol for the Planner to hand off context (blockers, blueprint revisions) to the Analyst."
+  ]
+}

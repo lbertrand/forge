@@ -10,7 +10,7 @@
     "B0001-T06"
   ],
   "ears_requirements": [
-    "The system shall provide a workspace_ops toolset for managing Git Worktrees and ensuring clean-room isolation.",
-    "The Furnace shall maintain an audit.log in the forge/ directory that records every MCP tool call, including parameters, timestamps, and results."
+    "Ubiquitous: The system shall provide a workspace_ops toolset for managing Git Worktrees and ensuring clean-room isolation.",
+    "Ubiquitous: The system shall ensure Furnace maintain an audit.log in the forge/ directory that records every MCP tool call, including parameters, timestamps, and results."
   ]
 }

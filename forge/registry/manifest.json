@@ -1,9 +1,11 @@
 {
   "project": "Forge",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "config": {
     "gates": {
       "coverage": "cargo tarpaulin --workspace --out Lcov --output-dir target/",
+      "formal_verification": "cargo kani --workspace",
+      "mutation_testing": "cargo mutants --workspace --all-targets",
       "static_analysis": "cargo clippy --workspace --all-targets -- -D warnings",
       "style": "cargo fmt --all -- --check",
       "test": "cargo test --workspace"
@@ -37,6 +39,22 @@
           "cmd": "cargo",
           "args": [
             "tarpaulin",
+            "--version"
+          ]
+        },
+        {
+          "name": "cargo-kani",
+          "cmd": "cargo",
+          "args": [
+            "kani",
+            "--version"
+          ]
+        },
+        {
+          "name": "cargo-mutants",
+          "cmd": "cargo",
+          "args": [
+            "mutants",
             "--version"
           ]
         }
@@ -81,8 +99,22 @@
       "id": "S0005",
       "title": "Agent Autonomy (The Anvil)",
       "file": "forge/specifications/S0005_agent_autonomy.md",
-      "blueprint": null,
+      "blueprint": "B0005",
       "status": "DRAFT"
+    },
+    {
+      "id": "S0006",
+      "title": "Decentralized Governance (Choreography)",
+      "file": "forge/specifications/S0006_decentralized_governance.md",
+      "blueprint": "B0006",
+      "status": "DRAFT"
+    },
+    {
+      "id": "S0007",
+      "title": "Verified Manufacturing",
+      "file": "forge/specifications/S0007_verified_manufacturing.md",
+      "blueprint": "B0007",
+      "status": "PROPOSED"
     }
   ]
 }

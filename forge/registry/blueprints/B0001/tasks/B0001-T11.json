@@ -10,7 +10,7 @@
     "B0001-T06"
   ],
   "ears_requirements": [
-    "The forge-core crate shall dynamically discover tasks by scanning the tasks/ directory of a blueprint.",
-    "The system shall remove the hardcoded 'tasks' list from the Blueprint manifest.json to ensure a single source of truth."
+    "Ubiquitous: The system shall ensure forge-core crate dynamically discover tasks by scanning the tasks/ directory of a blueprint.",
+    "Ubiquitous: The system shall remove the hardcoded 'tasks' list from the Blueprint manifest.json to ensure a single source of truth."
   ]
 }

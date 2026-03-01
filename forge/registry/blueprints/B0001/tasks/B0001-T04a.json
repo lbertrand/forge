@@ -10,7 +10,7 @@
     "B0001-T04b"
   ],
   "ears_requirements": [
-    "The forge-core crate shall provide logic to read the registry manifest and task files.",
-    "The system shall validate the registry JSON against a predefined schema."
+    "Ubiquitous: The system shall ensure forge-core crate provide logic to read the registry manifest and task files.",
+    "Ubiquitous: The system shall validate the registry JSON against a predefined schema."
   ]
 }

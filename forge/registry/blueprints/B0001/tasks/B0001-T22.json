@@ -8,6 +8,6 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The system shall provide 100% traceability from a commit back to its originating EARS requirement."
+    "Ubiquitous: The system shall provide 100% traceability from a commit back to its originating EARS requirement."
   ]
 }

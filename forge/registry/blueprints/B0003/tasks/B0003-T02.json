@@ -8,6 +8,6 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The system shall only prune a Git Worktree after verifying that the merge was successfully verified in main and no untracked files remain (RE-29)."
+    "Ubiquitous: The system shall only prune a Git Worktree after verifying that the merge was successfully verified in main and no untracked files remain (RE-29)."
   ]
 }

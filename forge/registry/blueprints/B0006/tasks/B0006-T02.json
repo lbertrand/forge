@@ -1,0 +1,14 @@
+{
+  "id": "B0006-T02",
+  "blueprint": "B0006",
+  "title": "Implement Facility Heartbeat (Idle Polling)",
+  "status": "PENDING",
+  "depends_on": [
+    "B0005-T08"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "State-driven: While the Governor is in continuous mode and the task queue is empty, the system shall enter a non-blocking wait state.",
+    "Ubiquitous: The system shall ensure Governor poll the Registry at regular intervals (e.g., 30 seconds) to detect new work without exiting the process."
+  ]
+}

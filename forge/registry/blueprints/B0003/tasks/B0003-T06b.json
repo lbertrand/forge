@@ -8,6 +8,6 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The system shall prune archives older than the retention period defined in the facility configuration."
+    "Ubiquitous: The system shall prune archives older than the retention period defined in the facility configuration."
   ]
 }

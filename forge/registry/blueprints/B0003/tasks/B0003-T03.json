@@ -6,9 +6,9 @@
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
-    "When a task fails the TDD pulse three times, the system shall transition the task to STUCK status.",
-    "When a task is STUCK, the system shall generate a Crisis Dashboard (RE-28) Failure Report containing the last 3 failing test logs, current diff, and dependency analysis.",
-    "The system shall initiate a Crisis Dialogue with the Planner using the generated Dashboard."
+    "Event-driven: When a task fails the TDD pulse three times, the system shall transition the task to STUCK status.",
+    "Event-driven: When a task is STUCK, the system shall generate a Crisis Dashboard (RE-28) Failure Report containing the last 3 failing test logs, current diff, and dependency analysis.",
+    "Ubiquitous: The system shall initiate a Crisis Dialogue with the Planner using the generated Dashboard."
   ],
   "findings": [
     {

@@ -10,7 +10,7 @@
     "B0001-T03"
   ],
   "ears_requirements": [
-    "When the Director issues the 'init' command, the system shall verify the environment for required dependencies (rustc, cargo, git, cargo-tarpaulin).",
-    "When the Director issues the 'init' command, the system shall bootstrap the directory structure, deploy recipes, and initialize the project manifest."
+    "Event-driven: When the Director issues the 'init' command, the system shall verify the environment for required dependencies (rustc, cargo, git, cargo-tarpaulin).",
+    "Event-driven: When the Director issues the 'init' command, the system shall bootstrap the directory structure, deploy recipes, and initialize the project manifest."
   ]
 }

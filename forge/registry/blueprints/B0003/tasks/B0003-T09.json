@@ -1,17 +1,21 @@
 {
   "id": "B0003-T09",
   "blueprint": "B0003",
-  "title": "Implement --continuous mode for non-interactive operation",
+  "title": "Implement automated Git commits for Registry status transitions",
   "status": "COMPLETED",
   "depends_on": [
-    "B0003-T26"
+    "B0003-T01"
   ],
-  "blocks": [
-    "B0003-T10",
-    "B0003-T11"
-  ],
+  "blocks": [],
   "ears_requirements": [
-    "The system shall provide a `--continuous` (alias `-c`) flag to the `work` command.",
-    "While the Governor is in continuous mode, it shall bypass human confirmation (Y/n) between task pulses."
-  ]
+    "Event-driven: When the Facility Governor updates a task status in the Registry JSON, the system shall automatically commit the change to the local Git repository.",
+    "Ubiquitous: The system shall ensure commit messages follow the mandated traceability format docs(ID): promote to STATUS.",
+    "Ubiquitous: The system shall gracefully skip commits in non-git environments or when no changes are detected to ensure test compatibility."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

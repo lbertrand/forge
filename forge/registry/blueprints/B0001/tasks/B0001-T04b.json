@@ -10,6 +10,6 @@
     "B0001-T04c"
   ],
   "ears_requirements": [
-    "The forge-core crate shall provide logic to write and update registry manifest and task files."
+    "Ubiquitous: The system shall ensure forge-core crate provide logic to write and update registry manifest and task files."
   ]
 }

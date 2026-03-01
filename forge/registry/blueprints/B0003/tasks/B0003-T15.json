@@ -1,21 +1,11 @@
 {
   "id": "B0003-T15",
   "blueprint": "B0003",
-  "title": "Implement automated Git commits for Registry status transitions",
-  "status": "COMPLETED",
-  "depends_on": [
-    "B0003-T01"
-  ],
+  "title": "Harden Observability & Audit Visibility",
+  "status": "PENDING",
+  "depends_on": ["B0001-T06"],
   "blocks": [],
   "ears_requirements": [
-    "When the Facility Governor updates a task status in the Registry JSON, the system shall automatically commit the change to the local Git repository.",
-    "The system shall ensure commit messages follow the mandated traceability format docs(ID): promote to STATUS.",
-    "The system shall gracefully skip commits in non-git environments or when no changes are detected to ensure test compatibility."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+    "Ubiquitous: The system shall provide a unified view of the facility audit logs, linking task execution to requirement IDs."
+  ]
 }

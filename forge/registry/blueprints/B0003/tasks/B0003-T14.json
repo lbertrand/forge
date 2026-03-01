@@ -1,19 +1,21 @@
 {
   "id": "B0003-T14",
   "blueprint": "B0003",
-  "title": "Agentize the Facility Governor",
+  "title": "Implement Registry Integrity & Self-Healing",
   "status": "PENDING",
   "depends_on": [
-    "B0003-T10",
-    "B0003-T13",
-    "B0003-T18",
-    "B0003-T20"
+    "B0003-T23"
   ],
-  "blocks": [],
+  "blocks": [
+    "B0005-T02"
+  ],
   "ears_requirements": [
-    "The system shall provide a 'governor' agent recipe within the .goose/recipes/ directory to manage facility-wide orchestration.",
-    "The Furnace shall provide a 'governor_ops' toolset for high-level tasks like querying global dependency readiness and spawning Foremen.",
-    "The 'forge work' command shall be refactored into a thin launcher that delegates orchestration logic to the Governor agent.",
-    "The Governor agent shall enforce the facility's security boundaries by interacting exclusively through authorized MCP tools."
-  ]
+    "Ubiquitous: The system shall provide a 'facility_check_integrity' tool that validates the complete Registry for broken dependency chains, missing files, or invalid task states.",
+    "Ubiquitous: The system shall ensure tool provide 'Self-Healing' recommendations or automatic repairs for common Registry inconsistencies."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
 }

@@ -10,7 +10,7 @@
     "B0002-T01"
   ],
   "ears_requirements": [
-    "The system shall provide a registry_ops toolset for atomic, thread-safe updates to the JSON registry.",
-    "The tools shall include reading and writing for Manifests, Blueprints, and Tasks."
+    "Ubiquitous: The system shall provide a registry_ops toolset for atomic, thread-safe updates to the JSON registry.",
+    "Ubiquitous: The system shall ensure tools include reading and writing for Manifests, Blueprints, and Tasks."
   ]
 }

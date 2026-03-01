@@ -8,7 +8,7 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "When the Director issues the 'init' command, the system shall verify the environment for the required dependencies defined in the Technology Stack Manifest (RE-30).",
-    "The system shall provide a default Technology Stack Manifest for Rust-based projects if none is provided."
+    "Event-driven: When the Director issues the 'init' command, the system shall verify the environment for the required dependencies defined in the Technology Stack Manifest (RE-30).",
+    "Ubiquitous: The system shall provide a default Technology Stack Manifest for Rust-based projects if none is provided."
   ]
 }

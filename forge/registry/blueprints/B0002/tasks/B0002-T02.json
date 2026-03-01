@@ -8,7 +8,7 @@
     "B0002-T03"
   ],
   "ears_requirements": [
-    "The Smith shall execute the TDD pulse (Red-Green-Refactor) strictly.",
-    "The Smith shall be prohibited from writing implementation code until a failing test is established."
+    "Ubiquitous: The system shall ensure Smith execute the TDD pulse (Red-Green-Refactor) strictly.",
+    "Ubiquitous: The system shall ensure Smith be prohibited from writing implementation code until a failing test is established."
   ]
 }

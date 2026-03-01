@@ -10,9 +10,9 @@
     "B0002-T06"
   ],
   "ears_requirements": [
-    "The Inspector shall validate functional correctness against the EARS requirements.",
-    "The Auditor shall enforce protocol compliance.",
-    "The Auditor shall provide a coverage_check tool that parses LCOV/JSON output from tarpaulin.",
-    "The Auditor shall verify that 100% line coverage is maintained."
+    "Ubiquitous: The system shall ensure Inspector validate functional correctness against the EARS requirements.",
+    "Ubiquitous: The system shall ensure Auditor enforce protocol compliance.",
+    "Ubiquitous: The system shall ensure Auditor provide a coverage_check tool that parses LCOV/JSON output from tarpaulin.",
+    "Ubiquitous: The system shall ensure Auditor verify that 100% line coverage is maintained."
   ]
 }

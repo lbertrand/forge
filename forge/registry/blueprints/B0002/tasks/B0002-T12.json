@@ -1,0 +1,26 @@
+{
+  "id": "B0002-T12",
+  "blueprint": "B0002",
+  "title": "Integrate Mutation Testing into Auditor Workflow",
+  "status": "PENDING",
+  "depends_on": [
+    "B0002-T04"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall provide a 'mutation_check' tool in the Furnace that executes cargo-mutants and returns a mutation score.",
+    "Ubiquitous: The system shall ensure the Auditor recipe mandates mutation testing for all implementation pulses (RE-4 extension).",
+    "Ubiquitous: The system shall enforce a minimum mutation score (e.g., 90%) for the Pure Core before a task can be AUDITED."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "last_error": null,
+    "planned_steps": [
+      "Implement mutation_check tool in the-furnace-mcp.",
+      "Update Auditor recipe to include mutation testing mandate.",
+      "Verify mutation score enforcement in a test pulse."
+    ],
+    "failure_count": 0
+  }
+}

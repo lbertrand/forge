@@ -1,0 +1,22 @@
+{
+  "id": "B0007-T07",
+  "blueprint": "B0007",
+  "title": "Enforce Context Isolation in Subagent Tooling",
+  "status": "PENDING",
+  "depends_on": ["B0001-T04c"],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall ensure that reviewing sub-agents (Inspector/Auditor) receive a fresh context window containing only the Specification and implementation diff (RE-28)."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "last_error": null,
+    "planned_steps": [
+      "Update the subagent tool to support context stripping.",
+      "Implement the Fresh Context flag in the Launcher.",
+      "Verify isolation in a test pulse."
+    ],
+    "failure_count": 0
+  }
+}

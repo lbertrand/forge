@@ -6,6 +6,6 @@
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
-    "When the Director issues the 'plan' command, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner)."
+    "Event-driven: When the Director issues the 'plan' command, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner)."
   ]
 }

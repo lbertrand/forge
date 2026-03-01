@@ -1,0 +1,23 @@
+{
+  "id": "B0007-T02",
+  "blueprint": "B0007",
+  "title": "Refactor Task State Machine to Pure Core",
+  "status": "READY",
+  "depends_on": ["B0007-T01"],
+  "blocks": ["B0007-T05"],
+  "ears_requirements": [
+    "Ubiquitous: The system shall provide a Pure Task Machine module that defines all valid state transitions without side effects.",
+    "Ubiquitous: The system shall ensure the Pure Task Machine is independent of the Registry persistence layer."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "last_error": null,
+    "planned_steps": [
+      "Define TaskStatus and transition rules in a new pure::task_machine module.",
+      "Refactor existing logic in registry.rs to use the pure module.",
+      "Verify transitions with unit tests."
+    ],
+    "failure_count": 0
+  }
+}

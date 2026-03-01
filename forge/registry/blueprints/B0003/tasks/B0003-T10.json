@@ -1,14 +1,21 @@
 {
   "id": "B0003-T10",
   "blueprint": "B0003",
-  "title": "Implement Facility Heartbeat (Idle Polling)",
+  "title": "Implement facility_run_gates Furnace Tool",
   "status": "PENDING",
   "depends_on": [
-    "B0003-T26"
+    "B0005-T08"
   ],
-  "blocks": [],
+  "blocks": [
+    "B0005-T05"
+  ],
   "ears_requirements": [
-    "While the Governor is in continuous mode and the task queue is empty, the system shall enter a non-blocking wait state.",
-    "The Governor shall poll the Registry at regular intervals (e.g., 30 seconds) to detect new work without exiting the process."
-  ]
+    "Ubiquitous: The system shall provide a 'facility_run_gates' tool in the Furnace that executes the project's mandated quality gates (Tests, Style, Coverage, Static Analysis).",
+    "Ubiquitous: The system shall ensure tool return a structured JSON report containing the exit status and output of each gate for agent interpretation."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "failure_count": 0
+  }
 }

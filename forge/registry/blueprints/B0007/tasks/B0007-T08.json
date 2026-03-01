@@ -1,0 +1,22 @@
+{
+  "id": "B0007-T08",
+  "blueprint": "B0007",
+  "title": "Implement automated Purity Check in Auditor",
+  "status": "PENDING",
+  "depends_on": ["B0007-T01"],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall provide an automated check in the Auditor that detects side-effecting imports (e.g., std::fs) in the Pure Core modules."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "last_error": null,
+    "planned_steps": [
+      "Create a linting tool to scan imports in pure/ namespace.",
+      "Integrate the check into the Auditor recipe.",
+      "Verify it detects violations."
+    ],
+    "failure_count": 0
+  }
+}

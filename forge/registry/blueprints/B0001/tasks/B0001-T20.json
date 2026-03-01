@@ -8,7 +8,7 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The forge binary shall embed the core Forge Recipes as internal assets.",
-    "The init command shall deploy recipes by extracting them from the embedded assets."
+    "Ubiquitous: The system shall ensure forge binary embed the core Forge Recipes as internal assets.",
+    "Ubiquitous: The system shall ensure init command deploy recipes by extracting them from the embedded assets."
   ]
 }

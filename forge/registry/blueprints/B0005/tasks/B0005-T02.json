@@ -1,0 +1,19 @@
+{
+  "id": "B0005-T02",
+  "blueprint": "B0005",
+  "title": "Agentize the Facility Governor",
+  "status": "PENDING",
+  "depends_on": [
+    "B0006-T02",
+    "B0003-T13",
+    "B0003-T18",
+    "B0003-T20"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall provide a 'governor' agent recipe within the .goose/recipes/ directory to manage facility-wide orchestration.",
+    "Ubiquitous: The system shall ensure Furnace provide a 'governor_ops' toolset for high-level tasks like querying global dependency readiness and spawning Foremen.",
+    "Ubiquitous: The system shall ensure 'forge work' command be refactored into a thin launcher that delegates orchestration logic to the Governor agent.",
+    "Ubiquitous: The system shall ensure Governor agent enforce the facility's security boundaries by interacting exclusively through authorized MCP tools."
+  ]
+}

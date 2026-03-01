@@ -9,6 +9,6 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "When the Director issues the 'status' command, the system shall report the current phase and the real-time state of the Registry."
+    "Event-driven: When the Director issues the 'status' command, the system shall report the current phase and the real-time state of the Registry."
   ]
 }

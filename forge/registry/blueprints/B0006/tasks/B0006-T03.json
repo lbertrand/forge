@@ -1,0 +1,58 @@
+{
+  "id": "B0006-T03",
+  "blueprint": "B0006",
+  "title": "Implement Autonomous Escalation (Governor-to-Planner)",
+  "status": "COMPLETED",
+  "depends_on": [
+    "B0003-T09",
+    "B0003-T03"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Event-driven: When a task transitions to STUCK, The system shall ensure Governor autonomously spawn a Planner sub-agent.",
+    "Ubiquitous: The system shall ensure Planner be provided with the path to the Crisis Dashboard and instructions to perform a recovery pulse."
+  ],
+  "findings": [
+    {
+      "agent": "Smith",
+      "timestamp_secs": 1771780000,
+      "verdict": "PASS",
+      "details": "Verified existing logic in handle_task_error and added regression test test_governor_escalation_triggers_planner. The test confirms that when failure_count >= 3, the task moves to STUCK and spawn_agent is called for the 'planner' recipe with Crisis Dashboard context."
+    },
+    {
+      "agent": "Inspector",
+      "timestamp_secs": 1771780100,
+      "verdict": "PASS",
+      "details": "Functional verification complete. All 40 tests in commands::work::tests passed, including regression tests for STUCK and DEAD-LETTER escalations. The Planner escalation prompt correctly includes the dashboard path as per S0003-2.2."
+    },
+    {
+      "agent": "Auditor",
+      "timestamp_secs": 1771780200,
+      "verdict": "PASS",
+      "details": "Technical audit complete. Zero untracked files remain in the workspace. Coverage check performed (40 tests passing in work.rs)."
+    }
+  ],
+  "review": {
+    "summary": "Implementation of Governor-to-Planner escalation is complete and verified with a new regression test.",
+    "traceability": {
+      "STUCK Escalation": "work.rs:490",
+      "Crisis Dashboard Integration": "work.rs:498",
+      "Planner Spawn": "work.rs:509"
+    },
+    "quality_gates": {
+      "TDD Pulse": "PASS",
+      "Inspector": "PASS",
+      "Auditor": "PASS"
+    },
+    "verdict": "APPROVED"
+  },
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [
+      "Verify existing logic for STUCK transition and Planner spawning.",
+      "Add regression test to ensure Planner is spawned with correct arguments.",
+      "Refine test with Smith.",
+      "Verify with Inspector and Auditor."
+    ]
+  }
+}

@@ -9,9 +9,9 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "The system shall implement a dynamic status computation engine in forge-core.",
-    "The implementation status of Blueprints and Specifications shall be computed dynamically from the aggregate status of their constituent tasks.",
-    "The SyncTool shall be refactored to use this computation engine as the source of truth for all Markdown and Registry updates.",
-    "Redundant status fields in structural manifests shall be eliminated to ensure a single source of truth at the task level."
+    "Ubiquitous: The system shall implement a dynamic status computation engine in forge-core.",
+    "Ubiquitous: The system shall ensure implementation status of Blueprints and Specifications be computed dynamically from the aggregate status of their constituent tasks.",
+    "Ubiquitous: The system shall ensure SyncTool be refactored to use this computation engine as the source of truth for all Markdown and Registry updates.",
+    "Ubiquitous: Redundant status fields in structural manifests the system shall be eliminated to ensure a single source of truth at the task level."
   ]
 }

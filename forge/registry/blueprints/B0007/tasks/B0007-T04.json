@@ -1,0 +1,26 @@
+{
+  "id": "B0007-T04",
+  "blueprint": "B0007",
+  "title": "Refactor Dependency Resolver to Pure Core",
+  "status": "PENDING",
+  "depends_on": [
+    "B0007-T01"
+  ],
+  "blocks": [
+    "B0006-T01"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: The system shall implement a Pure Dependency Resolver that computes the task execution order from in-memory Registry objects."
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "last_error": null,
+    "planned_steps": [
+      "Extract dependency graph logic into pure::graph_solver.",
+      "Ensure it operates on data structures without performing I/O.",
+      "Verify with unit tests."
+    ],
+    "failure_count": 0
+  }
+}
