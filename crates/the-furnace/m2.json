@@ -1,0 +1,21 @@
+{
+  "project": "P",
+  "version": "1",
+  "config": {
+    "gates": {},
+    "stack": null,
+    "retention": null,
+    "purity": {
+      "pure_directories": [
+        "src"
+      ],
+      "forbidden_patterns": [
+        "fs"
+      ],
+      "extensions": [
+        "rs"
+      ]
+    }
+  },
+  "specifications": []
+}

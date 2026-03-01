@@ -283,4 +283,25 @@ mod tests {
         assert_eq!(report.missed, 2);
         assert_eq!(report.percentage, 80.0);
     }
+
+    #[test]
+    fn test_purity_validator_no_config() {
+        let temp = tempdir().unwrap();
+        let manifest_path = temp.path().join("forge/registry/manifest.json");
+        std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+        std::fs::write(&manifest_path, r#"{"project":"Test","version":"0.1.0","specifications":[],"config":{}}"#).unwrap();
+        
+        assert!(PurityValidator::check(temp.path()).is_ok());
+    }
+
+    #[test]
+    fn test_coverage_validator_parse_lcov_empty() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("empty.info");
+        std::fs::write(&path, "TN:\nSF:file.rs\nend_of_record\n").unwrap();
+        
+        let report = CoverageValidator::parse_lcov(&path).unwrap();
+        assert_eq!(report.total_lines, 0);
+        assert_eq!(report.percentage, 0.0);
+    }
 }

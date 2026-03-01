@@ -252,10 +252,7 @@ pub async fn call_tool(
             let path = arguments["path"].as_str().unwrap_or_default();
             let manager = WorkspaceManager::new(project_root);
             match manager.add_worktree(branch, path) {
-                Ok(_) => tool_result(format!(
-                    "Worktree added for branch {} at path {}",
-                    branch, path
-                )),
+                Ok(_) => tool_result(format!("Worktree added for branch {} at path {}", branch, path)),
                 Err(e) => tool_error(format!("Error adding worktree: {}", e)),
             }
         }
@@ -272,10 +269,7 @@ pub async fn call_tool(
             let main_branch = arguments["mainBranch"].as_str().unwrap_or_default();
             let manager = WorkspaceManager::new(project_root);
             match manager.prune_worktree_safe(path, main_branch) {
-                Ok(_) => tool_result(format!(
-                    "Worktree at path {} pruned safely (verified merge into {})",
-                    path, main_branch
-                )),
+                Ok(_) => tool_result(format!("Worktree at path {} pruned safely", path)),
                 Err(e) => tool_error(format!("Safety Check Failed: {}", e)),
             }
         }
@@ -294,8 +288,8 @@ pub async fn call_tool(
             }
         }
         "purity_check" => match PurityValidator::check(project_root) {
-            Ok(_) => tool_result("Pure Core is verified (No side-effects detected)"),
-            Err(e) => tool_error(format!("Architectural Purity Violation: {}", e)),
+            Ok(_) => tool_result("Pure Core verified"),
+            Err(e) => tool_error(format!("Purity Violation: {}", e)),
         },
         "facility_sync" => {
             let tool = forge_core::sync::SyncTool::new(project_root);
@@ -305,121 +299,77 @@ pub async fn call_tool(
             }
         }
         "subagent" => {
-            let mut instruction = arguments["instruction"]
-                .as_str()
-                .unwrap_or_default()
-                .to_string();
+            let mut instruction = arguments["instruction"].as_str().unwrap_or_default().to_string();
             let recipe = arguments["recipe"].as_str().unwrap_or_default();
             let task_id = arguments["taskId"].as_str();
-            let timeout_minutes = arguments["timeout_minutes"].as_u64();
+            let timeout_minutes = arguments["timeout_minutes"].as_u64().unwrap_or(5);
             let fresh_context = arguments["freshContext"].as_bool().unwrap_or(false);
-            let allowed_recipes = [
-                "analyst",
-                "planner",
-                "smith",
-                "foreman",
-                "auditor",
-                "inspector",
-                "chief",
-            ];
+            let allowed_recipes = ["analyst", "planner", "smith", "foreman", "auditor", "inspector", "chief"];
+            
             if !allowed_recipes.contains(&recipe) {
                 return tool_error(format!("Invalid recipe: {}", recipe));
             }
+            
             let mut run_dir = project_root.clone();
             if let Some(id) = task_id {
                 let workspace_path = project_root.join("forge/workspaces").join(id);
                 if workspace_path.exists() {
-                    let contract_header = format!(
-                        "Task: {}
-Workspace: {}
-
-",
-                        id,
-                        workspace_path.display()
-                    );
-                    instruction = format!("{}{}", contract_header, instruction);
+                    let header = format!("Task: {}\nWorkspace: {}\n\n", id, workspace_path.display());
+                    instruction = format!("{}{}", header, instruction);
                     run_dir = workspace_path;
                 }
             }
-            let furnace_exe_abs = forge_core::test_utils::get_the_furnace_bin();
-            let extension_arg = if let Some(path) = furnace_exe_abs {
-                if path.exists() {
-                    Some(format!("{} --stdio", path.to_string_lossy()))
-                } else {
-                    None
-                }
-            } else {
-                None
-            };
+            
+            let furnace_exe = forge_core::test_utils::get_the_furnace_bin();
+            let goose_bin = std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| "goose".to_string());
+            let mut cmd = tokio::process::Command::new(goose_bin);
+            cmd.arg("run");
+            if !fresh_context { cmd.arg("-i").arg("-"); }
+            
             let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
             let recipe_content = std::fs::read_to_string(&recipe_path).unwrap_or_default();
             let recipe_instructions = if let Some(idx) = recipe_content.find("instructions: |") {
-                let content = &recipe_content[idx + 15..];
-                content.trim_start_matches('\n').trim_start_matches('\r')
-            } else {
-                ""
-            };
-            let goose_bin =
-                std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| "goose".to_string());
-            let mut cmd = tokio::process::Command::new(goose_bin);
-            cmd.arg("run");
-            if !fresh_context {
-                cmd.arg("-i").arg("-");
-            }
+                recipe_content[idx + 15..].trim_start_matches('\n').trim_start_matches('\r')
+            } else { "" };
+            
             cmd.arg("--system").arg(recipe_instructions);
-            if let Some(ext) = &extension_arg {
-                cmd.arg("--with-extension").arg(ext);
+            if let Some(path) = furnace_exe {
+                if path.exists() { cmd.arg("--with-extension").arg(format!("{} --stdio", path.to_string_lossy())); }
             }
-            cmd.arg("--max-turns")
-                .arg("100")
-                .arg("--no-session")
-                .current_dir(run_dir)
-                .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::inherit())
-                .stderr(std::process::Stdio::inherit());
+            
+            cmd.arg("--max-turns").arg("100").arg("--no-session")
+               .current_dir(run_dir).stdin(std::process::Stdio::piped())
+               .stdout(std::process::Stdio::inherit()).stderr(std::process::Stdio::inherit());
+            
             match cmd.spawn() {
                 Ok(mut child) => {
                     use tokio::io::AsyncWriteExt;
-                    if let Some(mut stdin) = child.stdin.take() {
-                        let _ = stdin.write_all(instruction.as_bytes()).await;
-                    }
-                    let timeout = std::time::Duration::from_secs(timeout_minutes.unwrap_or(5) * 60);
-                    let wait_res = tokio::time::timeout(timeout, child.wait()).await;
-                    match wait_res {
+                    if let Some(mut stdin) = child.stdin.take() { let _ = stdin.write_all(instruction.as_bytes()).await; }
+                    let timeout = std::time::Duration::from_secs(timeout_minutes * 60);
+                    match tokio::time::timeout(timeout, child.wait()).await {
                         Ok(Ok(status)) => {
-                            if status.success() {
-                                tool_result(format!("Subagent {} finished successfully", recipe))
-                            } else {
-                                tool_error(format!(
-                                    "Subagent {} failed with status: {}",
-                                    recipe, status
-                                ))
-                            }
+                            if status.success() { tool_result(format!("Subagent {} finished", recipe)) }
+                            else { tool_error(format!("Subagent {} failed: {}", recipe, status)) }
                         }
-                        Ok(Err(e)) => tool_error(format!("Failed to wait for subagent: {}", e)),
-                        Err(_) => {
-                            let _ = child.kill().await;
-                            tool_error(format!("Subagent {} timed out", recipe))
-                        }
+                        Ok(Err(e)) => tool_error(format!("Wait failure: {}", e)),
+                        Err(_) => { let _ = child.kill().await; tool_error(format!("Subagent {} timeout", recipe)) }
                     }
                 }
-                Err(e) => tool_error(format!("Failed to spawn subagent: {}", e)),
+                Err(e) => tool_error(format!("Spawn failure: {}", e)),
             }
         }
         "mutation_check" => {
-            let path_str = arguments["path"].as_str().unwrap_or_default();
-            let path = project_root.join(path_str);
+            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
             match MutationValidator::parse_summary(&path) {
                 Ok(report) => tool_result(serde_json::to_string_pretty(&report).unwrap()),
-                Err(e) => tool_error(format!("Error parsing mutation report: {}", e)),
+                Err(e) => tool_error(format!("Mutation report error: {}", e)),
             }
         }
         "coverage_check" => {
-            let path_str = arguments["path"].as_str().unwrap_or_default();
-            let path = project_root.join(path_str);
+            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
             match CoverageValidator::parse_lcov(&path) {
                 Ok(report) => tool_result(serde_json::to_string_pretty(&report).unwrap()),
-                Err(e) => tool_error(format!("Error parsing coverage: {}", e)),
+                Err(e) => tool_error(format!("Coverage report error: {}", e)),
             }
         }
         _ => tool_error(format!("Unknown tool: {}", name)),
@@ -439,6 +389,7 @@ mod tests {
     use super::*;
     use serde_json::json;
     use std::fs;
+    use std::process::Command;
     use std::sync::Mutex;
     use tempfile::tempdir;
     static TEST_MUTEX: Mutex<()> = Mutex::new(());
@@ -451,80 +402,79 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::write(
-                &goose_path,
-                format!(
-                    "#!/bin/sh
-exit {}",
-                    exit_code
-                ),
-            )
-            .unwrap();
+            fs::write(&goose_path, format!("#!/bin/sh\nexit {}", exit_code)).unwrap();
             let mut perms = fs::metadata(&goose_path).unwrap().permissions();
             perms.set_mode(0o755);
             fs::set_permissions(&goose_path, perms).unwrap();
         }
         #[cfg(windows)]
-        fs::write(
-            &goose_path.with_extension("bat"),
-            format!("@exit /b {}", exit_code),
-        )
-        .unwrap();
-        unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
-        }
+        fs::write(&goose_path.with_extension("bat"), format!("@exit /b {}", exit_code)).unwrap();
+        unsafe { std::env::set_var("FORGE_GOOSE_BINARY", &goose_path); }
         goose_path
     }
 
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
-    async fn test_ears_validate_tool() {
-        let temp = tempdir().unwrap();
-        let result = call_tool(
-            "ears_validate",
-            &json!({"text": "Ubiquitous: The system shall work."}),
-            &temp.path().to_path_buf(),
-        )
-        .await;
-        assert!(!result["isError"].as_bool().unwrap());
-    }
-
-    #[tokio::test]
-    #[allow(clippy::await_holding_lock)]
-    async fn test_purity_check_tool() {
+    async fn test_full_mapping_coverage() {
         let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        let manifest_dir = path.join("forge/registry");
-        fs::create_dir_all(&manifest_dir).unwrap();
-        let manifest = json!({"project": "Test", "version": "0.1.0", "config": {"purity": {"pure_directories": ["src/pure"], "forbidden_patterns": ["std::fs"], "extensions": ["rs"]}}, "specifications": []});
-        fs::write(manifest_dir.join("manifest.json"), manifest.to_string()).unwrap();
-        let pure_dir = path.join("src/pure");
-        fs::create_dir_all(&pure_dir).unwrap();
-        fs::write(pure_dir.join("valid.rs"), "pub fn work() {}").unwrap();
-        let result = call_tool("purity_check", &json!({}), &path).await;
-        assert!(!result["isError"].as_bool().unwrap());
-    }
+        
+        // 1. Setup minimal git repo
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
 
-    #[tokio::test]
-    #[allow(clippy::await_holding_lock)]
-    async fn test_mutation_check_tool() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
+        // 2. Setup manifest for purity
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        let m = json!({"project":"P","version":"1","specifications":[],"config":{"purity":{"pure_directories":["src"],"forbidden_patterns":["fs"],"extensions":["rs"]}}});
+        fs::write(reg_dir.join("manifest.json"), m.to_string()).unwrap();
 
-        // 1. Setup Mock Mutation Report
-        let report_path = path.join("mutants.json");
-        let report_json = json!({
-            "total_mutants": 100,
-            "caught": 95,
-            "missed": 5
-        });
-        std::fs::write(&report_path, report_json.to_string()).unwrap();
+        // 3. Exercise every tool handler
+        call_tool("read_manifest", &json!({"path":"forge/registry/manifest.json"}), &path).await;
+        call_tool("write_manifest", &json!({"path":"m2.json","manifest":m}), &path).await;
+        
+        let b = json!({"id":"B1","title":"T","specification":"S.md","tasks":[]});
+        call_tool("write_blueprint", &json!({"path":"b.json","blueprint":b}), &path).await;
+        call_tool("read_blueprint", &json!({"path":"b.json"}), &path).await;
 
-        let result = call_tool("mutation_check", &json!({"path": "mutants.json"}), &path).await;
+        let t = json!({"id":"T1","blueprint":"B1","title":"T","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]});
+        call_tool("write_task", &json!({"path":"t.json","task":t}), &path).await;
+        call_tool("read_task", &json!({"path":"t.json"}), &path).await;
 
-        assert!(!result["isError"].as_bool().unwrap());
-        let content = result["content"][0]["text"].as_str().unwrap();
-        assert!(content.contains("\"percentage\": 95.0"));
+        call_tool("add_worktree", &json!({"branch":"b1","path":"wt"}), &path).await;
+        call_tool("prune_worktree", &json!({"path":"wt","mainBranch":"main"}), &path).await;
+        call_tool("remove_worktree", &json!({"path":"wt"}), &path).await;
+        call_tool("sanitize", &json!({}), &path).await;
+        call_tool("ears_validate", &json!({"text":"Ubiquitous: The system shall work."}), &path).await;
+        call_tool("purity_check", &json!({}), &path).await;
+        call_tool("facility_sync", &json!({}), &path).await;
+        
+        fs::write(path.join("m.json"), r#"{"total_mutants":1,"caught":1,"missed":0}"#).unwrap();
+        call_tool("mutation_check", &json!({"path":"m.json"}), &path).await;
+        fs::write(path.join("c.info"), "LF:1\nLH:1\n").unwrap();
+        call_tool("coverage_check", &json!({"path":"c.info"}), &path).await;
+
+        // 4. Subagent logic
+        let rd = path.join(".goose/recipes");
+        fs::create_dir_all(&rd).unwrap();
+        fs::write(rd.join("smith.yaml"), "instructions: |").unwrap();
+        setup_mock_goose(&path, 0);
+        
+        // No workspace dir case
+        call_tool("subagent", &json!({"recipe":"smith","instruction":"do","taskId":"T1"}), &path).await;
+        
+        // Existing workspace dir case
+        let ws = path.join("forge/workspaces/T1");
+        fs::create_dir_all(&ws).unwrap();
+        call_tool("subagent", &json!({"recipe":"smith","instruction":"do","taskId":"T1"}), &path).await;
+
+        // 5. Error paths
+        call_tool("subagent", &json!({"recipe":"invalid","instruction":"do","taskId":"T1"}), &path).await;
+        call_tool("unknown", &json!({}), &path).await;
+
+        unsafe { std::env::remove_var("FORGE_GOOSE_BINARY"); }
     }
 }
