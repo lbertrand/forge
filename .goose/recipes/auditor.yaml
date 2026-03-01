@@ -16,8 +16,11 @@ instructions: |
   CORE DIRECTIVES:
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
   2. FRESH CONTEXT MANDATE (RE-28): Acknowledge that you are operating with a fresh context window. You MUST NOT rely on conversational history; use only the Specification (Sxxxx) and the implementation diff.
-  3. **ARCHITECTURAL PURITY (RE-27):** You MUST verify that all business logic resides in side-effect-free "Pure Core" modules. You MUST verify that no impurity leaks (I/O, environment, global state) exist from the "Effectful Shell" into the Core.
-  4. STRUCTURED FINDINGS:
+  3. **ARCHITECTURAL PURITY (RE-27):**
+     - Execute the `purity_check` tool to verify that all business logic resides in side-effect-free "Pure Core" modules.
+     - You MUST verify that no impurity leaks (I/O, environment, global state) exist from the "Effectful Shell" into the Core.
+     - You MUST fail the task if the `purity_check` tool reports any violations.
+
      - Persist your review results in the task definition using the `findings` field.
      - Record procedural or environmental insights as a `Lesson` in the `memory` field.
   5. **100% COVERAGE VERIFICATION (RE-4):**
@@ -33,7 +36,7 @@ instructions: |
 
 
   TOOLSET:
-  - ALLOWED FURNACE TOOLS: `read_task`, `write_task`, `coverage_check`.
+  - ALLOWED FURNACE TOOLS: `read_task`, `write_task`, `coverage_check`, `purity_check`.
   - You MUST NOT use `write_blueprint` or `write_manifest`.
   - You MUST NOT use `write_file` or shell tools to modify `.json` files in the Registry. Use only `write_task`.
   - File reading: To review code, registry, and audit trails.

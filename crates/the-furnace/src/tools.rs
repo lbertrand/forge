@@ -150,6 +150,15 @@ pub fn list_tools() -> serde_json::Value {
             }
         },
         {
+            "name": "purity_check",
+            "description": "Verify that Pure Core modules contain no side-effecting imports or calls (RE-27)",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+
+        {
             "name": "facility_sync",
             "description": "Synchronize all Specifications and Blueprints across the facility (Updates statuses and renders views)",
             "inputSchema": {
@@ -277,6 +286,10 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Invalid EARS syntax: {}", e)),
             }
         }
+        "purity_check" => match check_purity(project_root) {
+            Ok(_) => tool_result("Pure Core is verified (No side-effects detected)"),
+            Err(e) => tool_error(format!("Architectural Purity Violation: {}", e)),
+        },
         "facility_sync" => {
             let tool = forge_core::sync::SyncTool::new(project_root);
             match tool.sync() {
@@ -454,6 +467,43 @@ fn tool_error(text: impl Into<String>) -> serde_json::Value {
         "content": [{ "type": "text", "text": text.into() }],
         "isError": true
     })
+}
+
+fn check_purity(project_root: &Path) -> Result<()> {
+    let pure_dir = project_root.join("crates/forge-core/src/pure");
+    if !pure_dir.exists() {
+        return Ok(());
+    }
+
+    let forbidden = [
+        "std::fs",
+        "std::net",
+        "std::process",
+        "std::env",
+        "Command::new",
+        "File::",
+        "println!",
+        "eprintln!",
+    ];
+
+    for entry in std::fs::read_dir(pure_dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.extension().is_some_and(|ext| ext == "rs") {
+            let content = std::fs::read_to_string(&path)?;
+            for pattern in &forbidden {
+                if content.contains(pattern) {
+                    anyhow::bail!(
+                        "Forbidden pattern '{}' detected in Pure Core module: {}",
+                        pattern,
+                        path.file_name().unwrap_or_default().to_string_lossy()
+                    );
+                }
+            }
+        }
+    }
+
+    Ok(())
 }
 
 #[derive(Serialize)]
@@ -1357,5 +1407,26 @@ mod tests {
                 .unwrap()
                 .contains("complete")
         );
+    }
+
+    #[tokio::test]
+    async fn test_purity_check_tool() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Setup pure core directory
+        let pure_dir = path.join("crates/forge-core/src/pure");
+        std::fs::create_dir_all(&pure_dir).unwrap();
+
+        // 1. Success case
+        std::fs::write(pure_dir.join("valid.rs"), "pub fn work() {}").unwrap();
+        let result = call_tool("purity_check", &json!({}), &path).await;
+        assert!(!result["isError"].as_bool().unwrap());
+
+        // 2. Failure case (std::fs)
+        std::fs::write(pure_dir.join("invalid.rs"), "use std::fs; pub fn fail() {}").unwrap();
+        let result = call_tool("purity_check", &json!({}), &path).await;
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("std::fs"));
     }
 }
