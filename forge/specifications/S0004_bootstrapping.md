@@ -49,6 +49,13 @@ The transition to a zero-dependency, self-evolving software manufacturing facili
 - [ ] **Autonomous Release**: Implement the Integrator agent for conflict resolution and global integration.
 - [ ] **Self-Evolution**: The facility begins to monitor its own protocol adherence and evolves its own toolset (Toolsmith).
 
+## Phase 7: Verified Manufacturing Upgrade (ACTIVE)
+The transition to a mathematically provable, adversarial software manufacturing pipeline.
+- [x] **Verified Protocols**: Upgrade `S0000` and `protocol.md` to include Adversarial Review and Architectural Purity (RE-27 to RE-29).
+- [x] **Verification-First Design**: Update all Recipes and Specifications to include Edge Case and Provable Properties catalogs.
+- [/] **Formal Hardening**: Integrate `Kani` and `Proptest` into the project stack and quality gates.
+- [ ] **Context Isolation**: Implement the Fresh Context Mandate for all reviewing sub-agents.
+
 ## 🛠️ Recipe Propagation (The Chain of Creation)
 1. **Director** (Manual) -> creates **Analyst** Recipe.
 2. **Analyst** (Phase 1) -> creates **Planner** Recipe.

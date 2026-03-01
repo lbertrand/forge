@@ -5,7 +5,7 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 ## 1. THE TEST-DRIVEN (TDD) PULSE
 * **RE-1 (RED Phase):** **The Smith** shall verify a failing test exists (Exit Code > 0) before any implementation code is written.
 * **RE-2 (GREEN Phase):** **The Smith** shall write only the minimal implementation code required to satisfy the failing test (Exit Code 0).
-* **RE-3 (REFACTOR Phase):** **The Smith** shall optimize passing code. **The Inspector** and **The Auditor** shall then review the code for logic, performance, and protocol compliance.
+* **RE-3 (REFACTOR Phase):** **The Smith** shall optimize passing code. **The Inspector (Adversary)** and **The Auditor (Critic)** shall then perform an **Adversarial Review** of the code for logic, performance, and protocol compliance, specifically hunting for "slop" and architectural debt.
 * **RE-4 (Quality Assurance):** **The Smith** shall maintain 100% line coverage for all modules in the `src/` directory and ensure that all tests are **Hermetic** (isolated and deterministic).
 
 ## 2. WORKSPACE ISOLATION
@@ -21,7 +21,8 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 ## 4. THE SPECIFICATIONS & REGISTRY
 * **RE-11 (Registry Primacy):** The system shall treat the **Registry JSON as the Primary Source of Truth**; Markdown files are views.
 * **RE-12 (Persistence):** All high-level technical intent shall be stored as Specifications in the `forge/specifications/` directory.
-* **RE-13 (EARS Syntax):** All functional requirements within a Specification shall follow the **EARS** syntax (Ubiquitous, Event-driven, State-driven, Optional).
+* **RE-13 (EARS Syntax):** All functional requirements within a Specification shall follow the **EARS** syntax (Ubiquitous, Event-driven, State-driven, Optional). Every Specification shall include a mandatory **Edge Case Catalog** and **Provable Properties Catalog** (Invariants) before implementation begins.
+
 * **RE-14 (Specification Immutability):** Operational agents (Smith, Inspector, Auditor) are strictly prohibited from modifying Specification files (`Sxxxx`) or Blueprint Markdown. Only the **Analyst** or **Planner** may modify architectural intent.
 
 ## 5. SAFETY & GOVERNANCE
@@ -39,3 +40,6 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 * **RE-24 (Registry-Driven Orchestration):** All agent hand-offs must be persisted in Registry JSON artifacts. Agents shall not rely on transient state.
 * **RE-25 (Static Analysis Gate):** All implementation code must pass mandated static analysis and linting gates without warnings.
 * **RE-26 (Style Compliance Gate):** All implementation code must adhere to project-mandated formatting and style guidelines.
+* **RE-27 (Architectural Purity):** **The Smith** shall ensure that all business logic resides in side-effect-free "Pure Core" modules. **The Auditor** shall verify that no impurity leaks exist from the "Effectful Shell" into the Core.
+* **RE-28 (Adversarial Context Isolation):** **The Foreman** shall ensure that **The Inspector** and **The Auditor** receive a fresh context window for every review pulse, containing only the Specification (Sxxxx) and the implementation diff.
+* **RE-29 (Formal Hardening):** **The Smith** shall apply formal verification or property-based testing (e.g., Kani, Proptest) to all critical logic within the Pure Core. **The Inspector** shall verify the coverage and rigor of these formal proofs.
