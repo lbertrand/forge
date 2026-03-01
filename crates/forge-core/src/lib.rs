@@ -1,3 +1,4 @@
+pub mod pure;
 pub mod audit;
 pub mod ears;
 pub mod init;

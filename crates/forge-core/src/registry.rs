@@ -1,108 +1,10 @@
+pub use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
 use crate::transaction::{AtomicTransaction, get_thread_lock};
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::path::Path;
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum TaskStatus {
-    #[default]
-    Pending,
-    Ready,
-    InProgress,
-    Review,
-    Approved,
-    Completed,
-    Stuck,
-    Deprecated,
-    #[serde(rename = "DEAD-LETTER")]
-    DeadLetter,
-}
-
-impl std::fmt::Display for TaskStatus {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let s = match self {
-            TaskStatus::Pending => "PENDING",
-            TaskStatus::Ready => "READY",
-            TaskStatus::InProgress => "IN_PROGRESS",
-            TaskStatus::Review => "REVIEW",
-            TaskStatus::Approved => "APPROVED",
-            TaskStatus::Completed => "COMPLETED",
-            TaskStatus::Stuck => "STUCK",
-            TaskStatus::Deprecated => "DEPRECATED",
-            TaskStatus::DeadLetter => "DEAD-LETTER",
-        };
-        write!(f, "{}", s)
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum BlueprintStatus {
-    #[default]
-    Draft,
-    Proposed,
-    Approved,
-    Implementation,
-    Verified,
-    Deprecated,
-}
-
-impl std::fmt::Display for BlueprintStatus {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let s = match self {
-            BlueprintStatus::Draft => "DRAFT",
-            BlueprintStatus::Proposed => "PROPOSED",
-            BlueprintStatus::Approved => "APPROVED",
-            BlueprintStatus::Implementation => "IMPLEMENTATION",
-            BlueprintStatus::Verified => "VERIFIED",
-            BlueprintStatus::Deprecated => "DEPRECATED",
-        };
-        write!(f, "{}", s)
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum ProjectPhase {
-    #[default]
-    Bootstrapping,
-    Vision,
-    Planning,
-    Implementation,
-    Review,
-    Stabilization,
-    Idle,
-}
-
-impl std::fmt::Display for ProjectPhase {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let s = match self {
-            ProjectPhase::Bootstrapping => "BOOTSTRAPPING",
-            ProjectPhase::Vision => "VISION",
-            ProjectPhase::Planning => "PLANNING",
-            ProjectPhase::Implementation => "IMPLEMENTATION",
-            ProjectPhase::Review => "REVIEW",
-            ProjectPhase::Stabilization => "STABILIZATION",
-            ProjectPhase::Idle => "IDLE",
-        };
-        write!(f, "{}", s)
-    }
-}
-
-impl BlueprintStatus {
-    fn rank(&self) -> i32 {
-        match self {
-            BlueprintStatus::Draft => 0,
-            BlueprintStatus::Proposed => 1,
-            BlueprintStatus::Approved => 2,
-            BlueprintStatus::Implementation => 3,
-            BlueprintStatus::Verified => 4,
-            BlueprintStatus::Deprecated => 5,
-        }
-    }
-}
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct SpecificationEntry {
