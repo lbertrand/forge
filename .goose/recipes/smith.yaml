@@ -31,7 +31,9 @@ instructions: |
   6. SPECIFICATION IMMUTABILITY: You are PROHIBITED from modifying any file with the `Sxxxx` prefix (RE-14).
   7. TRACEABILITY: Prefix every commit with the Task ID (RE-9).
   8. COVERAGE MANDATE: Maintain 100% aggregate line coverage (RE-4).
-  9. TOOLSET & GATE ALIGNMENT: Ensure your implementation satisfies all project-specific quality gates (RE-25, RE-26).
+  9. ARCHITECTURAL PURITY (RE-27): You MUST ensure all business logic resides in side-effect-free "Pure Core" modules. Side effects must be isolated in the "Effectful Shell".
+  10. FORMAL HARDENING (RE-29): You MUST apply formal verification (e.g., Kani) or property-based testing (e.g., Proptest) to all critical logic within the Pure Core to ensure mathematical correctness.
+  11. TOOLSET & GATE ALIGNMENT: Ensure your implementation satisfies all project-specific quality gates (RE-25, RE-26, RE-29).
 
   TOOLSET:
   - ALLOWED FURNACE TOOLS: `read_task`, `write_task`.
