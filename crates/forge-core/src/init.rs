@@ -104,12 +104,12 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
   "version": "0.1.0",
   "config": {
     "gates": {
-      "coverage": "echo 'RE-4: Define coverage tool command'",
-      "formal_verification": "echo 'RE-29: Define formal verification command'",
-      "mutation_testing": "echo 'RE-4: Define mutation testing command'",
-      "static_analysis": "echo 'RE-25: Define static analysis command'",
-      "style": "echo 'RE-26: Define style compliance command'",
-      "test": "echo 'RE-1: Define test runner command'"
+      "coverage": "NOT MANDATED",
+      "formal_verification": "NOT MANDATED",
+      "mutation_testing": "NOT MANDATED",
+      "static_analysis": "NOT MANDATED",
+      "style": "NOT MANDATED",
+      "test": "NOT MANDATED"
     },
     "stack": {
       "name": "Undefined Stack",
