@@ -403,7 +403,7 @@ async fn try_process_ready_task(
     registry::write_task(path, &task)?;
 
     // Spawn Foreman Subagent
-    let result = spawn_agent(cwd, workspace_path, &task.id, "foreman", None, None).await;
+    let result = spawn_agent(cwd, workspace_path, &task.id, "foreman", None, None, false).await;
     // STATUS HAND-BACK
     sync_status_from_workspace(&task, path, workspace_path)?;
 
@@ -526,15 +526,18 @@ async fn handle_task_error(
                         paths.task_id,
                         dashboard_path.display()
                     );
+                    let fresh_context = agent_name == "inspector" || agent_name == "auditor";
                     let _ = spawn_agent(
-                        paths.cwd,
-                        paths.workspace_path,
+                        &paths.cwd,
+                        &paths.workspace_path,
                         paths.task_id,
-                        "planner",
+                        agent_name,
                         Some(&instruction),
                         None,
+                        fresh_context,
                     )
                     .await;
+
                 }
                 Err(dashboard_err) => {
                     let _ = tx.send(format!(
@@ -599,6 +602,7 @@ async fn escalate_dead_letter<W: Write + Send + 'static>(
         "planner",
         Some(&instruction),
         None,
+        false,
     )
     .await?;
 
@@ -757,7 +761,7 @@ async fn try_process_review_task(
     }
 
     // Spawn Chief Subagent
-    let result = spawn_agent(cwd, workspace_path, &task.id, "chief", None, None).await;
+    let result = spawn_agent(cwd, workspace_path, &task.id, "chief", None, None, false).await;
     // STATUS HAND-BACK (Chief might move task to COMPLETED or back to READY/IN_PROGRESS for rework)
     sync_status_from_workspace(&task, path, workspace_path)?;
 
@@ -834,6 +838,7 @@ async fn spawn_agent(
     recipe: &str,
     extra_instruction: Option<&str>,
     timeout_minutes: Option<u64>,
+    fresh_context: bool,
 ) -> Result<()> {
     let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
     let recipe_content = std::fs::read_to_string(&recipe_path).unwrap_or_default();
@@ -948,11 +953,11 @@ async fn spawn_agent(
         "goose".to_string()
     });
     let mut cmd = tokio::process::Command::new(&goose_bin);
-    cmd.arg("run")
-        .arg("-i")
-        .arg("-")
-        .arg("--system")
-        .arg(recipe_instructions);
+    cmd.arg("run");
+    if !fresh_context {
+        cmd.arg("-i").arg("-");
+    }
+    cmd.arg("--system").arg(recipe_instructions);
 
     if let Some(ext) = &extension_arg {
         cmd.arg("--with-extension").arg(ext);
@@ -1720,7 +1725,7 @@ mod tests {
         unsafe {
             std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
         }
-        let result = spawn_agent(&path, &path, "T1", "unknown", None, None).await;
+        let result = spawn_agent(&path, &path, "T1", "unknown", None, None, false).await;
         assert!(result.is_ok());
         unsafe {
             std::env::remove_var("FORGE_GOOSE_BINARY");
@@ -1959,7 +1964,7 @@ mod tests {
         }
 
         // Timeout after 0 minutes (immediate)
-        let result = spawn_agent(&path, &path, "T1", "foreman", None, Some(0)).await;
+        let result = spawn_agent(&path, &path, "T1", "foreman", None, Some(0), false).await;
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("timed out"));
 
@@ -2838,6 +2843,7 @@ mod tests {
             "instruction",
             Some("T1"),
             None,
+            false,
         )
         .await;
 

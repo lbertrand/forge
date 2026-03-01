@@ -132,7 +132,8 @@ pub fn list_tools() -> serde_json::Value {
                     "instruction": { "type": "string" },
                     "taskId": { "type": "string" },
                     "recipeVersion": { "type": "string" },
-                    "timeout_minutes": { "type": "integer", "description": "Maximum execution time in minutes" }
+                    "timeout_minutes": { "type": "integer", "description": "Maximum execution time in minutes" },
+                    "freshContext": { "type": "boolean", "description": "If true, the sub-agent will receive a clean context window (RE-28)" }
                 },
                 "required": ["recipe", "instruction", "taskId"]
             }
@@ -292,6 +293,7 @@ pub async fn call_tool(
             let task_id = arguments["taskId"].as_str();
             let _recipe_version = arguments["recipeVersion"].as_str();
             let timeout_minutes = arguments["timeout_minutes"].as_u64();
+            let fresh_context = arguments["freshContext"].as_bool().unwrap_or(false);
 
             // Validate recipe
             let allowed_recipes = [
@@ -362,11 +364,11 @@ pub async fn call_tool(
                 "goose".to_string()
             });
             let mut cmd = tokio::process::Command::new(goose_bin);
-            cmd.arg("run")
-                .arg("-i")
-                .arg("-")
-                .arg("--system")
-                .arg(recipe_instructions);
+            cmd.arg("run");
+            if !fresh_context {
+                cmd.arg("-i").arg("-");
+            }
+            cmd.arg("--system").arg(recipe_instructions);
 
             if let Some(ext) = &extension_arg {
                 cmd.arg("--with-extension").arg(ext);
