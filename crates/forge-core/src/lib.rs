@@ -3,6 +3,7 @@ pub mod init;
 pub mod launcher;
 pub mod pure;
 pub mod registry;
+pub mod subagent;
 pub mod sandbox;
 pub mod sync;
 pub mod test_utils;

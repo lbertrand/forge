@@ -810,24 +810,16 @@ async fn spawn_agent(
     project_root: &Path,
     workspace_path: &Path,
     task_id: &str,
-    recipe: &str,
+    recipe_name: &str,
     extra_instruction: Option<&str>,
     timeout_minutes: Option<u64>,
     fresh_context: bool,
 ) -> Result<()> {
-    let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
-    let recipe_content = std::fs::read_to_string(&recipe_path).unwrap_or_default();
-    let agent_tag = recipe.to_uppercase();
+    let recipe = forge_core::subagent::load_recipe(project_root, recipe_name)?;
+    let recipe_instructions = recipe.instructions.clone();
+    let agent_tag = recipe_name.to_uppercase();
 
-    // Extract 'instructions:' from YAML (Slightly better approximation)
-    let recipe_instructions = if let Some(idx) = recipe_content.find("instructions: |") {
-        let content = &recipe_content[idx + 15..];
-        content.trim_start_matches('\n').trim_start_matches('\r')
-    } else {
-        ""
-    };
-
-    let base_instruction = match recipe {
+    let base_instruction = match recipe_name {
         "foreman" => format!(
             "You are the Foreman for task {}.\n\
             Coordinate the technical swarm:\n\
@@ -852,7 +844,7 @@ async fn spawn_agent(
             task_id
         ),
 
-        _ => format!("Execute instructions for {} on task {}", recipe, task_id),
+        _ => format!("Execute instructions for {} on task {}", recipe_name, task_id),
     };
 
     let instruction = if let Some(extra) = extra_instruction {
@@ -896,7 +888,7 @@ async fn spawn_agent(
     // Capture output to a log file in the workspace
     let log_path = workspace_path.join(format!(
         "agent_{}_{}.log",
-        recipe,
+        recipe_name,
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
@@ -932,7 +924,7 @@ async fn spawn_agent(
     if !fresh_context {
         cmd.arg("-i").arg("-");
     }
-    cmd.arg("--system").arg(recipe_instructions);
+    cmd.arg("--system").arg(&recipe_instructions);
 
     if let Some(ext) = &extension_arg {
         cmd.arg("--with-extension").arg(ext);
@@ -1022,7 +1014,7 @@ async fn spawn_agent(
                     }
                     Ok(s) => {
                         println!("[{}] [{}] [{}] pulse FAILED (Status: {}, Duration: {})", timestamp(), agent_tag, task_id, s, duration_str);
-                        return Err(anyhow!("{} subagent exited with status: {}", recipe, s));
+                        return Err(anyhow!("{} subagent exited with status: {}", recipe_name, s));
                     }
                     Err(e) => {
                         println!("[{}] [GOVERNOR] [{}] ERROR waiting for {}: {}", timestamp(), task_id, agent_tag, e);
@@ -1035,7 +1027,7 @@ async fn spawn_agent(
                 if elapsed >= timeout_duration {
                     let _ = child.kill().await;
                     println!("[{}] [GOVERNOR] [{}] {} subagent TIMEOUT after {} minutes", timestamp(), task_id, agent_tag, timeout_duration.as_secs() / 60);
-                    return Err(anyhow!("{} subagent timed out after {} minutes", recipe, timeout_duration.as_secs() / 60));
+                    return Err(anyhow!("{} subagent timed out after {} minutes", recipe_name, timeout_duration.as_secs() / 60));
                 }
             }
         }
@@ -1093,12 +1085,12 @@ mod tests {
     pub fn setup_test_recipes(path: &Path) {
         let recipe_dir = path.join(".goose/recipes");
         fs::create_dir_all(&recipe_dir).unwrap();
-        fs::write(recipe_dir.join("foreman.yaml"), "instructions: |").unwrap();
-        fs::write(recipe_dir.join("smith.yaml"), "instructions: |").unwrap();
-        fs::write(recipe_dir.join("inspector.yaml"), "instructions: |").unwrap();
-        fs::write(recipe_dir.join("auditor.yaml"), "instructions: |").unwrap();
-        fs::write(recipe_dir.join("chief.yaml"), "instructions: |").unwrap();
-        fs::write(recipe_dir.join("planner.yaml"), "instructions: |").unwrap();
+        fs::write(recipe_dir.join("foreman.yaml"), "name: foreman\nprompt: |\ninstructions: |").unwrap();
+        fs::write(recipe_dir.join("smith.yaml"), "name: smith\nprompt: |\ninstructions: |").unwrap();
+        fs::write(recipe_dir.join("inspector.yaml"), "name: inspector\nprompt: |\ninstructions: |").unwrap();
+        fs::write(recipe_dir.join("auditor.yaml"), "name: auditor\nprompt: |\ninstructions: |").unwrap();
+        fs::write(recipe_dir.join("chief.yaml"), "name: chief\nprompt: |\ninstructions: |").unwrap();
+        fs::write(recipe_dir.join("planner.yaml"), "name: planner\nprompt: |\ninstructions: |").unwrap();
 
         // Default mock goose
         setup_mock_goose(path, 0);
@@ -1896,6 +1888,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
+        setup_test_recipes(&path);
 
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
