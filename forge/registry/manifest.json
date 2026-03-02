@@ -117,22 +117,19 @@
       "id": "S0005",
       "title": "Agent Autonomy (The Anvil)",
       "file": "forge/specifications/S0005_agent_autonomy.md",
-      "blueprint": "B0005",
-      "status": "DRAFT"
+      "blueprint": "B0005"
     },
     {
       "id": "S0006",
       "title": "Decentralized Governance (Choreography)",
       "file": "forge/specifications/S0006_decentralized_governance.md",
-      "blueprint": "B0006",
-      "status": "DRAFT"
+      "blueprint": "B0006"
     },
     {
       "id": "S0007",
       "title": "Verified Manufacturing",
       "file": "forge/specifications/S0007_verified_manufacturing.md",
-      "blueprint": "B0007",
-      "status": "PROPOSED"
+      "blueprint": "B0007"
     }
   ]
 }

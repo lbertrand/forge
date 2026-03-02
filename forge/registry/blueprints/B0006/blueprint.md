@@ -1,6 +1,5 @@
 # B0006: DECENTRALIZED GOVERNANCE (CHOREOGRAPHY)
-
-Status: DRAFT
+Status: APPROVED
 
 ## 1. ARCHITECTURAL ROLE
 This blueprint defines the transition from a centralized process-spawning model (Orchestration) to a decentralized, state-driven model (Choreography). By utilizing the project Registry as the **Industrial Floor**, the facility removes the complexity of hierarchical process management and allows specialized agents to operate as autonomous, infinite-loop agents.

@@ -1,6 +1,5 @@
 # B0005: AGENT AUTONOMY (THE ANVIL)
-
-Status: DRAFT
+Status: APPROVED
 
 ## 1. ARCHITECTURAL ROLE
 This blueprint defines the transition from external-agent dependencies (`goose`) to a fully self-contained software manufacturing facility. It focuses on implementing **The Anvil**, a native Rust-based cognitive execution engine, and refactoring all facility subcommands into autonomous Agent Launchers.
