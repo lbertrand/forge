@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 use anyhow::{Result, anyhow};
 
@@ -14,6 +14,14 @@ pub struct AgentRecipe {
     pub prompt: String,
     #[serde(default)]
     pub instructions: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct PulseSummary {
+    pub verdict: String,
+    pub findings: Vec<String>,
+    #[serde(default)]
+    pub data: Option<serde_json::Value>,
 }
 
 pub fn load_recipe(project_root: &Path, recipe_name: &str) -> Result<AgentRecipe> {
@@ -97,9 +105,7 @@ instructions: |
             ..Default::default()
         };
         let combined = get_combined_system_message(&recipe);
-        assert_eq!(combined, "Prompt
-
-Instructions");
+        assert_eq!(combined, "Prompt\n\nInstructions");
     }
 
     #[test]
@@ -110,8 +116,18 @@ Instructions");
             ..Default::default()
         };
         let combined = get_combined_system_message(&recipe);
-        assert_eq!(combined, "Prompt  
+        assert_eq!(combined, "Prompt  \n\n  Instructions");
+    }
 
-  Instructions");
+    #[test]
+    fn test_pulse_summary_serialization() {
+        let summary = PulseSummary {
+            verdict: "SUCCESS".to_string(),
+            findings: vec!["Test".to_string()],
+            data: Some(serde_json::json!({"key": "val"})),
+        };
+        let serialized = serde_json::to_string(&summary).unwrap();
+        let deserialized: PulseSummary = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(summary, deserialized);
     }
 }

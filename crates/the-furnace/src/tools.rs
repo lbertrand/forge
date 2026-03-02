@@ -344,14 +344,10 @@ pub async fn call_tool(
                 cmd.arg("-i").arg("-");
             }
 
-            let recipe_path = project_root.join(format!(".goose/recipes/{}.yaml", recipe));
-            let recipe_content = std::fs::read_to_string(&recipe_path).unwrap_or_default();
-            let recipe_instructions = if let Some(idx) = recipe_content.find("instructions: |") {
-                recipe_content[idx + 15..]
-                    .trim_start_matches('\n')
-                    .trim_start_matches('\r')
-            } else {
-                ""
+            let recipe_data = forge_core::subagent::load_recipe(project_root, recipe);
+            let recipe_instructions = match recipe_data {
+                Ok(r) => r.instructions,
+                Err(e) => return tool_error(format!("Failed to load recipe: {}", e)),
             };
 
             cmd.arg("--system").arg(recipe_instructions);
@@ -365,7 +361,7 @@ pub async fn call_tool(
             cmd.arg("--max-turns")
                 .arg("100")
                 .arg("--no-session")
-                .current_dir(run_dir)
+                .current_dir(&run_dir)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::inherit())
                 .stderr(std::process::Stdio::inherit());
@@ -379,10 +375,20 @@ pub async fn call_tool(
                     let timeout = std::time::Duration::from_secs(timeout_minutes * 60);
                     match tokio::time::timeout(timeout, child.wait()).await {
                         Ok(Ok(status)) => {
+                            let summary_path = run_dir.join("pulse_summary.json");
+                            let mut feedback = String::new();
+                            if summary_path.exists() {
+                                if let Ok(content) = std::fs::read_to_string(&summary_path) {
+                                    feedback = format!("\nPulse Summary:\n{}", content);
+                                    // Optional: cleanup the summary file after reading
+                                    let _ = std::fs::remove_file(&summary_path);
+                                }
+                            }
+
                             if status.success() {
-                                tool_result(format!("Subagent {} finished", recipe))
+                                tool_result(format!("Subagent {} finished{}", recipe, feedback))
                             } else {
-                                tool_error(format!("Subagent {} failed: {}", recipe, status))
+                                tool_error(format!("Subagent {} failed: {}{}", recipe, status, feedback))
                             }
                         }
                         Ok(Err(e)) => tool_error(format!("Wait failure: {}", e)),
@@ -604,6 +610,130 @@ mod tests {
         let res = call_tool(
             "subagent",
             &json!({"recipe":"invalid","instruction":"do","taskId":"T1"}),
+            &path,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+
+        // 5. Pulse Summary feedback
+        let summary_json = json!({
+            "verdict": "SUCCESS",
+            "findings": ["Test finding"],
+            "data": {"key": "val"}
+        });
+        fs::write(path.join("pulse_summary.json"), summary_json.to_string()).unwrap();
+        setup_mock_goose(&path, 0, false);
+        let res = call_tool(
+            "subagent",
+            &json!({"recipe":"smith","instruction":"do","taskId":"T1"}),
+            &path,
+        )
+        .await;
+        let text = res["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("Pulse Summary:"));
+        assert!(text.contains("Test finding"));
+        assert!(!path.join("pulse_summary.json").exists()); // Should be cleaned up
+
+        // 6. Subagent failure with feedback
+        let failure_summary = json!({
+            "verdict": "FAIL",
+            "findings": ["Error detail"]
+        });
+        fs::write(path.join("pulse_summary.json"), failure_summary.to_string()).unwrap();
+        setup_mock_goose(&path, 1, false);
+        let res = call_tool(
+            "subagent",
+            &json!({"recipe":"smith","instruction":"do","taskId":"T1"}),
+            &path,
+        )
+        .await;
+        let text = res["content"][0]["text"].as_str().unwrap();
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(text.contains("Pulse Summary:"));
+        assert!(text.contains("Error detail"));
+
+        // 7. Subagent with taskId and workspace
+        let ws_dir = path.join("forge/workspaces/T1");
+        fs::create_dir_all(&ws_dir).unwrap();
+        setup_mock_goose(&path, 0, false);
+        call_tool(
+            "subagent",
+            &json!({"recipe":"smith","instruction":"do","taskId":"T1"}),
+            &path,
+        )
+        .await;
+        // Verify it didn't crash and handled the taskId logic
+
+        // 8. Error cases
+        let res = call_tool(
+            "read_manifest",
+            &json!({"path": "non_existent.json"}),
+            &path,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+
+        let res = call_tool(
+            "write_manifest",
+            &json!({"path": "/invalid/path/m.json", "manifest": m}),
+            &path,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+
+        let res = call_tool(
+            "write_manifest",
+            &json!({"path": "m.json", "manifest": {"invalid": "format"}}),
+            &path,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+
+        // Blueprint/Task errors
+        let res = call_tool("read_blueprint", &json!({"path": "missing.json"}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+        let res = call_tool("write_blueprint", &json!({"path": "b.json", "blueprint": {"invalid": true}}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+        let res = call_tool("read_task", &json!({"path": "missing.json"}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+        let res = call_tool("write_task", &json!({"path": "t.json", "task": {"invalid": true}}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+
+        // Other tool errors
+        call_tool("add_worktree", &json!({"branch":"main","path":"/invalid/path"}), &path).await;
+        call_tool("prune_worktree", &json!({"path":"/invalid/path","mainBranch":"main"}), &path).await;
+        call_tool("remove_worktree", &json!({"path":"/invalid/path"}), &path).await;
+        call_tool("ears_validate", &json!({"text":"invalid ears"}), &path).await;
+        call_tool("unknown_tool", &json!({}), &path).await;
+
+        // Purity error
+        let bad_rs = path.join("bad_purity.rs");
+        fs::write(&bad_rs, "use std::fs;").unwrap();
+        // Update validator to check this file
+        let mut bad_manifest = m.clone();
+        bad_manifest["config"]["pure_directories"] = json!([bad_rs.to_string_lossy().to_string()]);
+        fs::create_dir_all(&reg_dir).unwrap();
+        fs::write(reg_dir.join("manifest.json"), serde_json::to_string(&bad_manifest).unwrap()).unwrap();
+        call_tool("purity_check", &json!({}), &path).await;
+
+        // Sync error
+        fs::remove_file(reg_dir.join("manifest.json")).unwrap();
+        call_tool("facility_sync", &json!({}), &path).await;
+
+        // Restore manifest for remaining tests
+        fs::write(reg_dir.join("manifest.json"), m.to_string()).unwrap();
+
+        // Validator errors
+        call_tool("mutation_check", &json!({"path":"missing.json"}), &path).await;
+        call_tool("coverage_check", &json!({"path":"missing.info"}), &path).await;
+
+        // 9. Spawn/Stdin failures
+        unsafe {
+            std::env::set_var("FORGE_GOOSE_BINARY", "/non/existent/bin");
+        }
+        let res = call_tool(
+            "subagent",
+            &json!({"recipe":"smith","instruction":"do","taskId":"T1"}),
             &path,
         )
         .await;

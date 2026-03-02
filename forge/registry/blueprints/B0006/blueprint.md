@@ -40,7 +40,7 @@ This blueprint defines the transition from a centralized process-spawning model 
 
 | ID | Title | Status |
 |----|-------|--------|
-| B0006-T01 | Implement Task Leasing (Mutex) Logic | PENDING |
+| B0006-T01 | Implement Task Leasing (Mutex) Logic | COMPLETED |
 | B0006-T02 | Implement Facility Heartbeat (Idle Polling) | PENDING |
 | B0006-T03 | Implement Autonomous Escalation (Governor-to-Planner) | COMPLETED |
 | B0006-T04 | Implement Priority-Driven Orchestration and Emergency Escalation | PENDING |

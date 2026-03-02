@@ -30,9 +30,10 @@ instructions: |
   4. Once the 'smith' is done, spawn 'inspector' and 'auditor' sub-agents to verify logic and protocol compliance.
      - **ADVERSARIAL CONTEXT ISOLATION (RE-28)**: When spawning the 'inspector' or 'auditor', you MUST ensure they receive a fresh context window containing only the Specification (Sxxxx) and the implementation diff.
   5. **FEEDBACK LOOP & MEMORY**:
-     - Use `read_task` to examine `findings`, `checkpoints`, and `memory` from sub-agents.
+     - Analyze the **Pulse Summary** returned by the `subagent` tool. You must autonomously reason about the sub-pulse outcome based on this summary.
+     - Use `read_task` to examine `findings`, `checkpoints`, and `memory` from sub-agents for deeper context.
      - If any sub-agent identifies a critical environment or procedural issue, ensure it is recorded in the `memory` array as a `Lesson`.
-     - If any sub-agent returns a `FAIL` verdict, spawn the 'smith' again for REWORK.
+     - If any sub-agent returns a `FAIL` verdict or the Pulse Summary indicates unresolved issues, spawn the 'smith' again for REWORK.
   6. **ARCHITECTURAL PURITY (RE-27)**: Ensure the 'auditor' sub-agent specifically verifies that no impurity leaks exist from the "Effectful Shell" into the "Pure Core".
   7. Only after ALL sub-agents have passed (VERIFIED verdict), transition the task to REVIEW and perform a 'Post-Pulse Reflection' (RE-10).
 
