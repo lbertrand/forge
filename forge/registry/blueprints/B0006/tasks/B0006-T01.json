@@ -2,7 +2,7 @@
   "id": "B0006-T01",
   "blueprint": "B0006",
   "title": "Implement Task Leasing (Mutex) Logic",
-  "status": "PENDING",
+  "status": "COMPLETED",
   "depends_on": [
     "B0001-T04c"
   ],
