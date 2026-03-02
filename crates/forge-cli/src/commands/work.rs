@@ -1,5 +1,6 @@
 use anyhow::{Result, anyhow};
 use forge_core::registry::{self, TaskStatus};
+use forge_core::pure::graph_solver::DependencyResolver;
 use forge_core::workspace::WorkspaceManager;
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
@@ -66,49 +67,32 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
 
         // Check for DEAD-LETTER tasks BEFORE starting work
         // 2. Autonomous Task Promotion (PENDING -> READY)
+        let tasks_only: HashMap<String, registry::Task> = all_tasks
+            .iter()
+            .map(|(id, (t, _))| (id.clone(), t.clone()))
+            .collect();
+
+        let promotable = DependencyResolver::identify_promotable_tasks(&tasks_only);
         let mut promoted_count = 0;
 
-        // Work on a clone of the keys to avoid borrow checker issues during updates
-        let task_ids: Vec<String> = all_tasks.keys().cloned().collect();
-
-        for id in task_ids {
+        for id in promotable {
             let (task, path) = all_tasks.get(&id).unwrap();
 
-            if task.status == TaskStatus::Pending {
-                let mut all_deps_satisfied = true;
-                for dep_id in &task.depends_on {
-                    if let Some((dep_task, _)) = all_tasks.get(dep_id) {
-                        if dep_task.status != TaskStatus::Completed
-                            && dep_task.status != TaskStatus::Deprecated
-                        {
-                            all_deps_satisfied = false;
-                            break;
-                        }
-                    } else {
-                        // Dependency missing? Treat as unsatisfied
-                        all_deps_satisfied = false;
-                        break;
-                    }
-                }
+            writeln!(
+                writer,
+                "[{}] [GOVERNOR] [{}] Promoting to READY (Dependencies satisfied)",
+                timestamp(),
+                id
+            )?;
+            let mut updated_task = task.clone();
+            updated_task.status = TaskStatus::Ready;
+            registry::write_task(path, &updated_task)?;
 
-                if all_deps_satisfied {
-                    writeln!(
-                        writer,
-                        "[{}] [GOVERNOR] [{}] Promoting to READY (Dependencies satisfied)",
-                        timestamp(),
-                        id
-                    )?;
-                    let mut updated_task = task.clone();
-                    updated_task.status = TaskStatus::Ready;
-                    registry::write_task(path, &updated_task)?;
-
-                    // Update in-memory state
-                    if let Some(entry) = all_tasks.get_mut(&id) {
-                        entry.0.status = TaskStatus::Ready;
-                    }
-                    promoted_count += 1;
-                }
+            // Update in-memory state
+            if let Some(entry) = all_tasks.get_mut(&id) {
+                entry.0.status = TaskStatus::Ready;
             }
+            promoted_count += 1;
         }
 
         if promoted_count > 0 {
@@ -134,18 +118,12 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             }
         }
 
-        // 3. Discover tasks for current pulse
-        let mut ready_tasks = Vec::new();
-        let mut review_tasks = Vec::new();
-        for (task, path) in all_tasks.values() {
-            if task.status == TaskStatus::Ready || task.status == TaskStatus::InProgress {
-                ready_tasks.push((task.clone(), path.clone()));
-            } else if task.status == TaskStatus::Review {
-                review_tasks.push((task.clone(), path.clone()));
-            }
-        }
+        // 3. Discover and sort tasks for current pulse
+        let tasks_vec: Vec<registry::Task> = all_tasks.values().map(|(t, _)| t.clone()).collect();
+        let (review_tasks_sorted, ready_tasks_sorted) =
+            DependencyResolver::sort_tasks_for_execution(tasks_vec);
 
-        if ready_tasks.is_empty() && review_tasks.is_empty() {
+        if ready_tasks_sorted.is_empty() && review_tasks_sorted.is_empty() {
             writeln!(
                 writer,
                 "[{}] [GOVERNOR] [SYSTEM] No READY or REVIEW tasks found. Facility IDLE.",
@@ -154,16 +132,13 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             break;
         }
 
-        // Prioritize REVIEW tasks (Quality Gate) over READY tasks (Implementation)
-        review_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
-        ready_tasks.sort_by(|a, b| a.0.id.cmp(&b.0.id));
-
         // PROCESS ALL TASKS SEQUENTIALLY
         let mut set = JoinSet::new();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
 
         // 4. Process all REVIEW tasks
-        for (task, path) in review_tasks {
+        for task in review_tasks_sorted {
+            let path = all_tasks.get(&task.id).unwrap().1.clone();
             if set.len() >= concurrency_limit {
                 break;
             }
@@ -173,7 +148,8 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         }
 
         // 5. Process READY tasks if slots remain
-        for (task, path) in ready_tasks {
+        for task in ready_tasks_sorted {
+            let path = all_tasks.get(&task.id).unwrap().1.clone();
             if set.len() >= concurrency_limit {
                 break;
             }

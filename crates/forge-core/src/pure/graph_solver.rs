@@ -179,10 +179,72 @@ impl StatusEngine {
             final_content.push('\n');
         }
         final_content
-    }
-}
-#[cfg(test)]
-mod tests {
+        }
+        }
+
+        pub struct DependencyResolver;
+
+        impl DependencyResolver {
+        /// Identifies tasks that should be promoted from PENDING to READY.
+        /// Returns a list of task IDs that satisfy all their dependencies.
+        pub fn identify_promotable_tasks(
+        all_tasks: &std::collections::HashMap<String, crate::registry::Task>,
+        ) -> Vec<String> {
+        let mut promotable = Vec::new();
+
+        for (id, task) in all_tasks {
+            if task.status == TaskStatus::Pending {
+                let mut all_deps_satisfied = true;
+                for dep_id in &task.depends_on {
+                    if let Some(dep_task) = all_tasks.get(dep_id) {
+                        if dep_task.status != TaskStatus::Completed
+                            && dep_task.status != TaskStatus::Deprecated
+                        {
+                            all_deps_satisfied = false;
+                            break;
+                        }
+                    } else {
+                        // Dependency missing? Treat as unsatisfied
+                        all_deps_satisfied = false;
+                        break;
+                    }
+                }
+
+                if all_deps_satisfied {
+                    promotable.push(id.clone());
+                }
+            }
+        }
+
+        promotable.sort();
+        promotable
+        }
+
+        /// Sorts tasks for execution based on priority: REVIEW tasks first, then others (READY/IN_PROGRESS).
+        /// Within the same priority, tasks are sorted by ID for determinism.
+        pub fn sort_tasks_for_execution(
+        tasks: Vec<crate::registry::Task>,
+        ) -> (Vec<crate::registry::Task>, Vec<crate::registry::Task>) {
+        let mut review_tasks = Vec::new();
+        let mut ready_tasks = Vec::new();
+
+        for task in tasks {
+            if task.status == TaskStatus::Review {
+                review_tasks.push(task);
+            } else if task.status == TaskStatus::Ready || task.status == TaskStatus::InProgress {
+                ready_tasks.push(task);
+            }
+        }
+
+        review_tasks.sort_by(|a, b| a.id.cmp(&b.id));
+        ready_tasks.sort_by(|a, b| a.id.cmp(&b.id));
+
+        (review_tasks, ready_tasks)
+        }
+        }
+
+        #[cfg(test)]
+        mod tests {
     use super::*;
 
     #[test]
@@ -243,6 +305,88 @@ mod tests {
             BlueprintStatus::Deprecated
         );
     }
+
+    #[test]
+    fn test_identify_promotable_tasks() {
+        let mut tasks = std::collections::HashMap::new();
+        tasks.insert(
+            "T1".to_string(),
+            crate::registry::Task {
+                id: "T1".to_string(),
+                status: TaskStatus::Completed,
+                ..Default::default()
+            },
+        );
+        tasks.insert(
+            "T2".to_string(),
+            crate::registry::Task {
+                id: "T2".to_string(),
+                status: TaskStatus::Pending,
+                depends_on: vec!["T1".to_string()],
+                ..Default::default()
+            },
+        );
+        tasks.insert(
+            "T3".to_string(),
+            crate::registry::Task {
+                id: "T3".to_string(),
+                status: TaskStatus::Pending,
+                depends_on: vec!["T2".to_string()],
+                ..Default::default()
+            },
+        );
+        tasks.insert(
+            "T4".to_string(),
+            crate::registry::Task {
+                id: "T4".to_string(),
+                status: TaskStatus::Pending,
+                depends_on: vec!["MISSING".to_string()],
+                ..Default::default()
+            },
+        );
+
+        let promotable = DependencyResolver::identify_promotable_tasks(&tasks);
+        assert_eq!(promotable, vec!["T2"]);
+    }
+
+    #[test]
+    fn test_sort_tasks_for_execution() {
+        let tasks = vec![
+            crate::registry::Task {
+                id: "T2".to_string(),
+                status: TaskStatus::Ready,
+                ..Default::default()
+            },
+            crate::registry::Task {
+                id: "T1".to_string(),
+                status: TaskStatus::Review,
+                ..Default::default()
+            },
+            crate::registry::Task {
+                id: "T3".to_string(),
+                status: TaskStatus::InProgress,
+                ..Default::default()
+            },
+            crate::registry::Task {
+                id: "T0".to_string(),
+                status: TaskStatus::Review,
+                ..Default::default()
+            },
+        ];
+
+        let (review, ready) = DependencyResolver::sort_tasks_for_execution(tasks);
+        assert_eq!(review[0].id, "T0");
+        assert_eq!(review[1].id, "T1");
+        assert_eq!(ready[0].id, "T2");
+        assert_eq!(ready[1].id, "T3");
+    }
+
+    #[test]
+    fn test_sort_tasks_empty() {
+        let (review, ready) = DependencyResolver::sort_tasks_for_execution(vec![]);
+        assert!(review.is_empty());
+        assert!(ready.is_empty());
+    }
 }
 
 #[cfg(test)]
@@ -274,6 +418,19 @@ mod property_tests {
             }
             if !statuses.is_empty() && statuses.iter().all(|s| *s == TaskStatus::Deprecated) {
                 assert_eq!(blueprint_status, BlueprintStatus::Deprecated);
+            }
+        }
+
+        #[test]
+        fn test_identify_promotable_tasks_invariants(tasks in prop::collection::hash_map(".*", any::<crate::registry::Task>(), 0..10)) {
+            let promotable = DependencyResolver::identify_promotable_tasks(&tasks);
+            for id in promotable {
+                let task = tasks.get(&id).unwrap();
+                assert_eq!(task.status, TaskStatus::Pending);
+                for dep_id in &task.depends_on {
+                    let dep = tasks.get(dep_id).unwrap();
+                    assert!(dep.status == TaskStatus::Completed || dep.status == TaskStatus::Deprecated);
+                }
             }
         }
     }
