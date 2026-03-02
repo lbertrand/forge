@@ -133,7 +133,7 @@ impl StatusEngine {
         status: &str,
         tasks: &[crate::registry::Task],
     ) -> String {
-        let mut content = Self::patch_markdown_status(content, status);
+        let content = Self::patch_markdown_status(content, status);
         let lines: Vec<String> = content.lines().map(|s| s.to_string()).collect();
         let mut new_lines: Vec<String> = Vec::new();
         let mut in_task_list = false;
