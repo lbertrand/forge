@@ -1,5 +1,5 @@
 # B0005: AGENT AUTONOMY (THE ANVIL)
-Status: APPROVED
+Status: IMPLEMENTATION
 
 ## 1. ARCHITECTURAL ROLE
 This blueprint defines the transition from external-agent dependencies (`goose`) to a fully self-contained software manufacturing facility. It focuses on implementing **The Anvil**, a native Rust-based cognitive execution engine, and refactoring all facility subcommands into autonomous Agent Launchers.
@@ -39,7 +39,7 @@ pub struct AnvilPulse {
 
 | ID | Title | Status |
 |----|-------|--------|
-| B0005-T01 | Implement Centralized Subagent Spawning and Robust Recipe Loading | PENDING |
+| B0005-T01 | Implement Centralized Subagent Spawning and Robust Recipe Loading | COMPLETED |
 | B0005-T02 | Agentize the Facility Governor | PENDING |
 | B0005-T03 | Refactor forge vision to Agent Launcher | PENDING |
 | B0005-T04 | Refactor forge plan to Agent Launcher | PENDING |
