@@ -95,48 +95,15 @@ impl SyncTool {
             }
         }
 
-        let lines: Vec<&str> = content.lines().collect();
-
-        let mut new_lines: Vec<String> = Vec::new();
-        let mut status_updated = false;
-        let status_line = format!("Status: {}", status);
-
-        for (i, line) in lines.iter().enumerate() {
-            if i == 1 && line.is_empty() {
-                // Skip and insert status later
-            } else if line.starts_with("Status: ") {
-                if *line != status_line {
-                    println!(
-                        "[{}] Status divergence detected. Updating: '{}' -> '{}'",
-                        file_path,
-                        line.trim_start_matches("Status: "),
-                        status
-                    );
-                }
-                new_lines.push(status_line.clone());
-                status_updated = true;
-            } else {
-                new_lines.push(line.to_string());
-            }
+        let new_content = crate::pure::graph_solver::StatusEngine::patch_markdown_status(&content, status);
+        
+        if new_content != content {
+            println!(
+                "[{}] Status divergence detected. Updating status to '{}'",
+                file_path, status
+            );
+            std::fs::write(&full_path, new_content)?;
         }
-
-        if !status_updated {
-            if !new_lines.is_empty() && new_lines[0].starts_with("# ") {
-                new_lines.insert(1, "".to_string());
-                new_lines.insert(2, status_line);
-            } else if new_lines.is_empty() {
-                new_lines.push(status_line);
-            } else {
-                new_lines.insert(0, status_line);
-                new_lines.insert(1, "".to_string());
-            }
-        }
-
-        let mut new_content = new_lines.join("\n");
-        if !new_content.is_empty() && !new_content.ends_with('\n') {
-            new_content.push('\n');
-        }
-        std::fs::write(&full_path, new_content)?;
 
         Ok(())
     }
@@ -207,82 +174,19 @@ impl SyncTool {
             }
         }
 
-        let mut new_lines: Vec<String> = Vec::new();
-        let mut in_task_list = false;
-        let mut task_list_updated = false;
-        let mut status_updated = false;
-        let status_line = format!("Status: {}", status);
+        let new_content = crate::pure::graph_solver::StatusEngine::patch_blueprint_markdown(
+            &content,
+            status,
+            &tasks,
+        );
 
-        for line in content.lines() {
-            if line.starts_with("Status: ") {
-                if line != status_line {
-                    println!(
-                        "[{}] Status divergence detected. Updating: '{}' -> '{}'",
-                        blueprint_id,
-                        line.trim_start_matches("Status: "),
-                        status
-                    );
-                }
-                new_lines.push(status_line.clone());
-                status_updated = true;
-                continue;
-            }
-
-            if line.starts_with("## 5. TASK LIST") || line.starts_with("## TASK LIST") {
-                in_task_list = true;
-                new_lines.push(line.to_string());
-                new_lines.push("".to_string());
-                new_lines.push("| ID | Title | Status |".to_string());
-                new_lines.push("|----|-------|--------|".to_string());
-                for task in &tasks {
-                    new_lines.push(format!(
-                        "| {} | {} | {} |",
-                        task.id, task.title, task.status
-                    ));
-                }
-                task_list_updated = true;
-                continue;
-            }
-
-            if in_task_list {
-                if line.starts_with("##") {
-                    in_task_list = false;
-                    new_lines.push(line.to_string());
-                }
-                // Skip lines in old task list
-                continue;
-            }
-
-            new_lines.push(line.to_string());
+        if new_content != content {
+            println!(
+                "[{}] Status/Task List divergence detected. Updating blueprint.",
+                blueprint_id
+            );
+            std::fs::write(&blueprint_path, new_content)?;
         }
-
-        if !status_updated {
-            // Insert after the first header
-            if !new_lines.is_empty() && new_lines[0].starts_with("# ") {
-                new_lines.insert(1, "".to_string());
-                new_lines.insert(2, status_line);
-            } else {
-                new_lines.insert(0, status_line);
-                new_lines.insert(1, "".to_string());
-            }
-        }
-
-        if !task_list_updated {
-            new_lines.push("".to_string());
-            new_lines.push("## 5. TASK LIST".to_string());
-            new_lines.push("".to_string());
-            new_lines.push("| ID | Title | Status |".to_string());
-            new_lines.push("|----|-------|--------|".to_string());
-            for task in &tasks {
-                new_lines.push(format!(
-                    "| {} | {} | {} |",
-                    task.id, task.title, task.status
-                ));
-            }
-        }
-
-        let new_content = new_lines.join("\n");
-        std::fs::write(&blueprint_path, new_content)?;
 
         Ok(())
     }
