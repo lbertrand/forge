@@ -161,11 +161,19 @@ pub struct PulseContext {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct Lease {
+    pub agent: String,
+    pub expires_at_secs: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Task {
     pub id: String,
     pub blueprint: String,
     pub title: String,
     pub status: TaskStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lease: Option<Lease>,
     pub depends_on: Vec<String>,
     pub blocks: Vec<String>,
     pub ears_requirements: Vec<String>,
@@ -179,6 +187,48 @@ pub struct Task {
     pub context: Option<PulseContext>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub memory: Vec<Lesson>,
+}
+
+impl Task {
+    /// Checks if the task is currently leased and the lease has not expired.
+    pub fn is_leased(&self) -> bool {
+        if let Some(lease) = &self.lease {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+            return lease.expires_at_secs > now;
+        }
+        false
+    }
+
+    /// Attempts to lease the task for a specific agent.
+    /// Returns true if the lease was acquired or renewed.
+    pub fn lease_task(&mut self, agent: &str, duration_secs: u64) -> bool {
+        if self.is_leased() {
+            if let Some(lease) = &self.lease {
+                if lease.agent != agent {
+                    return false;
+                }
+            }
+        }
+
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+
+        self.lease = Some(Lease {
+            agent: agent.to_string(),
+            expires_at_secs: now + duration_secs,
+        });
+        true
+    }
+
+    /// Explicitly releases a lease.
+    pub fn release_lease(&mut self) {
+        self.lease = None;
+    }
 }
 
 impl Blueprint {
@@ -1258,6 +1308,44 @@ mod tests {
             BlueprintStatus::Verified
         );
     }
+
+    #[test]
+    fn test_task_leasing() {
+        let mut task = Task {
+            id: "T1".to_string(),
+            ..Default::default()
+        };
+
+        assert!(!task.is_leased());
+
+        // Acquire lease
+        assert!(task.lease_task("agent1", 100));
+        assert!(task.is_leased());
+        assert_eq!(task.lease.as_ref().unwrap().agent, "agent1");
+
+        // Renew lease same agent
+        assert!(task.lease_task("agent1", 200));
+        assert!(task.is_leased());
+
+        // Fail to acquire lease different agent
+        assert!(!task.lease_task("agent2", 100));
+
+        // Release lease
+        task.release_lease();
+        assert!(!task.is_leased());
+
+        // Acquire lease agent2
+        assert!(task.lease_task("agent2", 100));
+        assert!(task.is_leased());
+        assert_eq!(task.lease.as_ref().unwrap().agent, "agent2");
+
+        // Expired lease
+        task.lease.as_mut().unwrap().expires_at_secs = 0;
+        assert!(!task.is_leased());
+        // Can be acquired by someone else if expired
+        assert!(task.lease_task("agent3", 100));
+        assert_eq!(task.lease.as_ref().unwrap().agent, "agent3");
+    }
 }
 
 #[cfg(test)]
@@ -1327,25 +1415,33 @@ mod property_tests {
         type Strategy = BoxedStrategy<Self>;
         fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
             (
-                ".*", // id
-                ".*", // blueprint
-                ".*", // title
-                any::<TaskStatus>(),
-                prop::collection::vec(".*", 0..5),  // depends_on
-                prop::collection::vec(".*", 0..5),  // blocks
-                prop::collection::vec(".*", 0..10), // ears_requirements
-                prop::collection::vec(any::<Finding>(), 0..5),
-                prop::option::of(any::<ReviewPackage>()),
-                prop::collection::vec(any::<Checkpoint>(), 0..5),
-                prop::option::of(any::<PulseContext>()),
-                prop::collection::vec(any::<Lesson>(), 0..5),
+                (
+                    ".*", // id
+                    ".*", // blueprint
+                    ".*", // title
+                    any::<TaskStatus>(),
+                    prop::option::of(any::<Lease>()),
+                ),
+                (
+                    prop::collection::vec(".*", 0..5),  // depends_on
+                    prop::collection::vec(".*", 0..5),  // blocks
+                    prop::collection::vec(".*", 0..10), // ears_requirements
+                    prop::collection::vec(any::<Finding>(), 0..5),
+                ),
+                (
+                    prop::option::of(any::<ReviewPackage>()),
+                    prop::collection::vec(any::<Checkpoint>(), 0..5),
+                    prop::option::of(any::<PulseContext>()),
+                    prop::collection::vec(any::<Lesson>(), 0..5),
+                ),
             )
-                .prop_map(
-                    |(
+                .prop_map(|((id, blueprint, title, status, lease), (depends_on, blocks, ears_requirements, findings), (review, checkpoints, context, memory))| {
+                    Task {
                         id,
                         blueprint,
                         title,
                         status,
+                        lease,
                         depends_on,
                         blocks,
                         ears_requirements,
@@ -1354,23 +1450,21 @@ mod property_tests {
                         checkpoints,
                         context,
                         memory,
-                    )| {
-                        Task {
-                            id,
-                            blueprint,
-                            title,
-                            status,
-                            depends_on,
-                            blocks,
-                            ears_requirements,
-                            findings,
-                            review,
-                            checkpoints,
-                            context,
-                            memory,
-                        }
-                    },
-                )
+                    }
+                })
+                .boxed()
+        }
+    }
+
+    impl Arbitrary for Lease {
+        type Parameters = ();
+        type Strategy = BoxedStrategy<Self>;
+        fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+            (".*", any::<u64>())
+                .prop_map(|(agent, expires_at_secs)| Lease {
+                    agent,
+                    expires_at_secs,
+                })
                 .boxed()
         }
     }
@@ -1675,6 +1769,13 @@ mod property_tests {
             let serialized = serde_json::to_string(&manifest).unwrap();
             let deserialized: Manifest = serde_json::from_str(&serialized).unwrap();
             assert_eq!(manifest, deserialized);
+        }
+
+        #[test]
+        fn test_lease_serialization_roundtrip(lease in any::<Lease>()) {
+            let serialized = serde_json::to_string(&lease).unwrap();
+            let deserialized: Lease = serde_json::from_str(&serialized).unwrap();
+            assert_eq!(lease, deserialized);
         }
     }
 }
