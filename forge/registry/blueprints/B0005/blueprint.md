@@ -46,7 +46,7 @@ pub struct AnvilPulse {
 | B0005-T05 | Refactor forge review to Agent Launcher | PENDING |
 | B0005-T06 | Refactor forge sync to Agent Launcher | PENDING |
 | B0005-T07 | Refactor forge merge to Integrator Launcher | PENDING |
-| B0005-T08 | Enable Subagent Feedback and Enforce Foreman Delegation Protocol | PENDING |
+| B0005-T08 | Enable Subagent Feedback and Enforce Foreman Delegation Protocol | COMPLETED |
 | B0005-T09 | Implement Asynchronous Subagent Management | PENDING |
 | B0005-T10 | Implement Agent-led HITL Approval Gate | PENDING |
 | B0005-T11 | Implement Autonomous Conflict Resolution (RE-32) | PENDING |
