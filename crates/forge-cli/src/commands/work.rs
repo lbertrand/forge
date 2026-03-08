@@ -1060,13 +1060,18 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
         || trimmed.starts_with("Error");
 
     if is_important || (!line.starts_with(' ') && trimmed.len() > 5) {
-        println!(
-            "[{}] [{}] [{}] {}",
-            timestamp(),
-            agent_tag,
-            task_id,
-            trimmed
-        );
+        // Check if line is already tagged by a sub-agent tool
+        if trimmed.starts_with('[') && (trimmed.contains("] [") || trimmed.contains("]  ●")) {
+            println!("[{}] {}", timestamp(), trimmed);
+        } else {
+            println!(
+                "[{}] [{}] [{}] {}",
+                timestamp(),
+                agent_tag,
+                task_id,
+                trimmed
+            );
+        }
     }
 }
 
