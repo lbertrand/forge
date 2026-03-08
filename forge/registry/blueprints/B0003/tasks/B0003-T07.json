@@ -34,10 +34,10 @@
       "Spawn smith sub-agent to implement facility_set_phase tool"
     ],
     "last_error": {
-      "agent": "governor",
+      "agent": "foreman",
       "timestamp_secs": 1772971474,
       "message": "Pulse incomplete: Task remained IN_PROGRESS after execution",
-      "retry_count": 1
+      "retry_count": 2
     },
     "planned_steps": [
       "Transition task status to IN_PROGRESS",
@@ -46,6 +46,6 @@
       "Spawn auditor sub-agent for protocol/architectural compliance",
       "Transition task to REVIEW and perform Post-Pulse Reflection"
     ],
-    "failure_count": 1
+    "failure_count": 2
   }
 }

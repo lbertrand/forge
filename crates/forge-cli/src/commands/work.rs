@@ -816,6 +816,7 @@ async fn spawn_agent(
     fresh_context: bool,
 ) -> Result<()> {
     let recipe = forge_core::subagent::load_recipe(project_root, recipe_name)?;
+    let recipe_path = project_root.join(".goose/recipes").join(format!("{}.yaml", recipe_name));
     let recipe_instructions = recipe.instructions.clone();
     let agent_tag = recipe_name.to_uppercase();
 
@@ -927,7 +928,9 @@ async fn spawn_agent(
     if !fresh_context {
         cmd.arg("-i").arg("-");
     }
-    cmd.arg("--system").arg(&recipe_instructions);
+    
+    // Use --recipe instead of injecting into --system
+    cmd.arg("--recipe").arg(recipe_path);
 
     if let Some(ext) = &extension_arg {
         cmd.arg("--with-extension").arg(ext);
@@ -941,12 +944,6 @@ async fn spawn_agent(
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    let system_preview_log = if system_preview.is_empty() {
-        "\"\""
-    } else {
-        &system_preview
-    };
-
     let extension_log = if let Some(ext) = &extension_arg {
         format!(" --with-extension \"{}\"", ext)
     } else {
@@ -954,11 +951,11 @@ async fn spawn_agent(
     };
 
     println!(
-        "[{}] [GOVERNOR] [{}] EXEC: {} run -i - --system \"{}\"{}",
+        "[{}] [GOVERNOR] [{}] EXEC: {} run -i - --recipe \"{}\"{}",
         timestamp(),
         task_id,
         goose_bin,
-        system_preview_log,
+        recipe_name,
         extension_log
     );
 

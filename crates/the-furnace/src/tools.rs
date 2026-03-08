@@ -344,13 +344,9 @@ pub async fn call_tool(
                 cmd.arg("-i").arg("-");
             }
 
-            let recipe_data = forge_core::subagent::load_recipe(project_root, recipe);
-            let recipe_instructions = match recipe_data {
-                Ok(r) => r.instructions,
-                Err(e) => return tool_error(format!("Failed to load recipe: {}", e)),
-            };
+            let recipe_path = project_root.join(".goose/recipes").join(format!("{}.yaml", recipe));
 
-            cmd.arg("--system").arg(recipe_instructions);
+            cmd.arg("--recipe").arg(recipe_path);
             if let Some(path) = furnace_exe
                 && path.exists()
             {
