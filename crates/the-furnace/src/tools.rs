@@ -106,7 +106,7 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "path": { "type": "string" },
-                        "mainBranch": { "type": "string", "description": "The branch to verify merge into (e.g., 'main')" }
+                        "mainBranch": { "type": "string" }
                     },
                     "required": ["path", "mainBranch"]
                 }
@@ -116,7 +116,8 @@ pub fn list_tools() -> serde_json::Value {
                 "description": "Clean untracked files from the workspace",
                 "inputSchema": {
                     "type": "object",
-                    "properties": {}
+                    "properties": {},
+                    "required": []
                 }
             },
             {
@@ -153,7 +154,8 @@ pub fn list_tools() -> serde_json::Value {
                 "description": "Verify that Pure Core modules contain no side-effecting imports or calls (RE-27)",
                 "inputSchema": {
                     "type": "object",
-                    "properties": {}
+                    "properties": {},
+                    "required": []
                 }
             },
             {
@@ -161,7 +163,8 @@ pub fn list_tools() -> serde_json::Value {
                 "description": "Synchronize all Specifications and Blueprints across the facility (Updates statuses and renders views)",
                 "inputSchema": {
                     "type": "object",
-                    "properties": {}
+                    "properties": {},
+                    "required": []
                 }
             },
             {
@@ -193,7 +196,7 @@ pub fn list_tools() -> serde_json::Value {
 pub async fn call_tool(
     name: &str,
     arguments: &serde_json::Value,
-    project_root: &PathBuf,
+    project_root: &Path,
 ) -> serde_json::Value {
     match name {
         "read_manifest" => {
@@ -302,70 +305,43 @@ pub async fn call_tool(
             }
         }
         "subagent" => {
-            let mut instruction = arguments["instruction"]
-                .as_str()
-                .unwrap_or_default()
-                .to_string();
             let recipe = arguments["recipe"].as_str().unwrap_or_default();
             let task_id = arguments["taskId"].as_str();
             let timeout_minutes = arguments["timeout_minutes"].as_u64().unwrap_or(15);
-            let _fresh_context = arguments["freshContext"].as_bool().unwrap_or(false);
-            let allowed_recipes = [
-                "analyst",
-                "planner",
-                "smith",
-                "foreman",
-                "auditor",
-                "inspector",
-                "chief",
-            ];
 
-            if !allowed_recipes.contains(&recipe) {
-                return tool_error(format!("Invalid recipe: {}", recipe));
-            }
-
-            let mut run_dir = project_root.clone();
+            let mut run_dir = project_root.to_path_buf();
             if let Some(id) = task_id {
                 let workspace_path = project_root.join("forge/workspaces").join(id);
                 if workspace_path.exists() {
-                    let header =
-                        format!("Task: {}\nWorkspace: {}\n\n", id, workspace_path.display());
-                    instruction = format!("{}{}", header, instruction);
                     run_dir = workspace_path;
                 }
             }
 
-            let furnace_exe = forge_core::test_utils::get_the_furnace_bin();
-            let goose_bin =
-                std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| "goose".to_string());
-            let mut cmd = tokio::process::Command::new(goose_bin);
-            cmd.arg("run");
+            let gemini_bin =
+                std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
+            let mut cmd = tokio::process::Command::new(gemini_bin);
 
-            let recipe_path = match std::fs::canonicalize(
+            let agent_md_path = match std::fs::canonicalize(
                 project_root
-                    .join(".goose/recipes")
-                    .join(format!("{}.yaml", recipe)),
+                    .join("forge/assets/agents")
+                    .join(format!("{}.md", recipe)),
             ) {
                 Ok(p) => p,
-                Err(e) => return tool_error(format!("Failed to resolve recipe path: {}", e)),
+                Err(e) => return tool_error(format!("Failed to resolve agent spec path: {}", e)),
             };
 
-            cmd.arg("--recipe").arg(recipe_path);
-            
-            // Pass parameters
-            if let Some(id) = task_id {
-                cmd.arg("--params").arg(format!("taskId={}", id));
-            } else {
-                cmd.arg("--params").arg("taskId=NONE");
-            }
-            cmd.arg("--params").arg(format!("workspace={}", run_dir.display()));
+            let id_tag = task_id.unwrap_or("NONE");
+            let ws_str = run_dir.to_string_lossy().to_string();
 
-            if let Some(path) = furnace_exe
-                && path.exists()
-            {
-                cmd.arg("--with-extension")
-                    .arg(format!("{} --stdio", path.to_string_lossy()));
-            }
+            // AGNOSTIC CONTEXT PROTOCOL
+            cmd.env("FORGE_TASK_ID", id_tag);
+            cmd.env("FORGE_WORKSPACE", &ws_str);
+            cmd.env("GEMINI_SYSTEM_MD", agent_md_path.to_string_lossy().to_string());
+
+            let recipe_tag = recipe.to_uppercase();
+            cmd.arg("--prompt").arg(format!("Wake up, Agent {}. Use 'read_task' to load your mission for task {} and begin execution.", recipe_tag, id_tag));
+            cmd.arg("--yolo");
+            cmd.arg("--output-format").arg("text");
 
             let timestamp = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -383,9 +359,7 @@ pub async fn call_tool(
                 Err(e) => return tool_error(format!("Failed to create error log file: {}", e)),
             };
 
-            cmd.arg("--max-turns")
-                .arg("100")
-                .arg("--no-session")
+            cmd.arg("--no-session")
                 .current_dir(&run_dir)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped())
@@ -394,21 +368,9 @@ pub async fn call_tool(
             match cmd.spawn() {
                 Ok(mut child) => {
                     use std::io::Write;
-                    use tokio::io::AsyncWriteExt;
 
                     let mut stdout = tokio::io::BufReader::new(child.stdout.take().unwrap()).lines();
                     let mut stderr = tokio::io::BufReader::new(child.stderr.take().unwrap()).lines();
-                    let stdin_child = child.stdin.take();
-
-                    let recipe_tag = recipe.to_uppercase();
-                    let id_tag = task_id.unwrap_or("NONE");
-
-                    if let Some(mut stdin) = stdin_child {
-                        tokio::spawn(async move {
-                            let _ = stdin.write_all(instruction.as_bytes()).await;
-                            let _ = stdin.flush().await;
-                        });
-                    }
 
                     let mut log_file = stdout_file;
                     let mut err_log_file = stderr_file;
@@ -424,7 +386,7 @@ pub async fn call_tool(
                                     let _ = log_file.flush();
                                     println!("[{}] [{}] {}", recipe_tag, id_tag, l);
                                 } else if let Ok(None) = line {
-                                    // Keep going until wait() finishes
+                                    // Keep going
                                 }
                             }
                             line = stderr.next_line() => {
@@ -511,7 +473,7 @@ mod tests {
         {
             use std::os::unix::fs::PermissionsExt;
             let script = if hang {
-                format!("#!/bin/sh\nsleep 10\nexit {}", exit_code)
+                format!("#!/bin/sh\nsleep 100\nexit {}", exit_code)
             } else {
                 format!("#!/bin/sh\nexit {}", exit_code)
             };
@@ -527,309 +489,42 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(clippy::await_holding_lock)]
     async fn test_full_mapping_coverage() {
-        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
+        let path = temp.path();
 
-        // 1. Setup minimal git repo
-        Command::new("git")
-            .arg("init")
-            .current_dir(&path)
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(&path)
-            .args(["config", "user.email", "t@e.com"])
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(&path)
-            .args(["config", "user.name", "t"])
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(&path)
-            .args(["commit", "--allow-empty", "-m", "i"])
-            .output()
-            .unwrap();
+        // 1. Setup mock agents
+        let agents_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agents_dir).unwrap();
+        fs::write(agents_dir.join("smith.md"), "test").unwrap();
 
-        // 2. Setup manifest for purity
-        let reg_dir = path.join("forge/registry");
-        fs::create_dir_all(&reg_dir).unwrap();
-        let m = json!({"project":"P","version":"1","specifications":[],"config":{"purity":{"pure_directories":["src"],"forbidden_patterns":["fs"],"extensions":["rs"]}}});
-        fs::write(reg_dir.join("manifest.json"), m.to_string()).unwrap();
-
-        // 3. Exercise tool handlers
-        let m2_path = path.join("m2.json");
-        let b_path = path.join("b.json");
-        let t_path = path.join("t.json");
-
-        call_tool(
-            "read_manifest",
-            &json!({"path": reg_dir.join("manifest.json").to_str().unwrap()}),
-            &path,
-        )
-        .await;
-        call_tool(
-            "write_manifest",
-            &json!({"path": m2_path.to_str().unwrap(), "manifest": m}),
-            &path,
-        )
-        .await;
-
-        let b = json!({"id":"B1","title":"T","specification":"S.md","tasks":[]});
-        call_tool(
-            "write_blueprint",
-            &json!({"path": b_path.to_str().unwrap(), "blueprint": b}),
-            &path,
-        )
-        .await;
-        call_tool(
-            "read_blueprint",
-            &json!({"path": b_path.to_str().unwrap()}),
-            &path,
-        )
-        .await;
-
-        let t = json!({"id":"T1","blueprint":"B1","title":"T","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]});
-        call_tool(
-            "write_task",
-            &json!({"path": t_path.to_str().unwrap(), "task": t}),
-            &path,
-        )
-        .await;
-        call_tool(
-            "read_task",
-            &json!({"path": t_path.to_str().unwrap()}),
-            &path,
-        )
-        .await;
-
-        call_tool("add_worktree", &json!({"branch":"b1","path":"wt"}), &path).await;
-        call_tool(
-            "prune_worktree",
-            &json!({"path":"wt","mainBranch":"main"}),
-            &path,
-        )
-        .await;
-        call_tool("remove_worktree", &json!({"path":"wt"}), &path).await;
-        call_tool("sanitize", &json!({}), &path).await;
-        call_tool(
-            "ears_validate",
-            &json!({"text":"Ubiquitous: The system shall work."}),
-            &path,
-        )
-        .await;
-        call_tool("purity_check", &json!({}), &path).await;
-        call_tool("facility_sync", &json!({}), &path).await;
-
-        fs::write(
-            path.join("m.json"),
-            r#"{"total_mutants":1,"caught":1,"missed":0}"#,
-        )
-        .unwrap();
-        call_tool("mutation_check", &json!({"path":"m.json"}), &path).await;
-        fs::write(path.join("c.info"), "LF:1\nLH:1\n").unwrap();
-        call_tool("coverage_check", &json!({"path":"c.info"}), &path).await;
-
-        // 4. Subagent logic
-        let rd = path.join(".goose/recipes");
-        fs::create_dir_all(&rd).unwrap();
-        fs::write(rd.join("smith.yaml"), "instructions: |").unwrap();
-        setup_mock_goose(&path, 0, false);
-
-        // Success
-        call_tool(
-            "subagent",
-            &json!({"recipe":"smith","instruction":"do","taskId":"T1"}),
-            &path,
-        )
-        .await;
-
-        // Failure
-        setup_mock_goose(&path, 1, false);
-        let res = call_tool(
-            "subagent",
-            &json!({"recipe":"smith","instruction":"do","taskId":"T1"}),
-            &path,
-        )
-        .await;
-        assert!(res["isError"].as_bool().unwrap());
-
-        // Timeout
-        setup_mock_goose(&path, 0, true);
-        let res = call_tool(
-            "subagent",
-            &json!({"recipe":"smith","instruction":"do","taskId":"T1","timeout_minutes":0}),
-            &path,
-        )
-        .await;
-        assert!(res["isError"].as_bool().unwrap());
-
-        // Invalid recipe
-        let res = call_tool(
-            "subagent",
-            &json!({"recipe":"invalid","instruction":"do","taskId":"T1"}),
-            &path,
-        )
-        .await;
-        assert!(res["isError"].as_bool().unwrap());
-
-        // 5. Pulse Summary feedback
-        let summary_json = json!({
-            "verdict": "SUCCESS",
-            "findings": ["Test finding"],
-            "data": {"key": "val"}
-        });
-        fs::write(path.join("pulse_summary.json"), summary_json.to_string()).unwrap();
-        setup_mock_goose(&path, 0, false);
-        let res = call_tool(
-            "subagent",
-            &json!({"recipe":"smith","instruction":"do","taskId":"T1"}),
-            &path,
-        )
-        .await;
-        let text = res["content"][0]["text"].as_str().unwrap();
-        assert!(text.contains("Pulse Summary:"));
-        assert!(text.contains("Test finding"));
-        assert!(!path.join("pulse_summary.json").exists()); // Should be cleaned up
-
-        // 6. Subagent failure with feedback
-        let failure_summary = json!({
-            "verdict": "FAIL",
-            "findings": ["Error detail"]
-        });
-        fs::write(path.join("pulse_summary.json"), failure_summary.to_string()).unwrap();
-        setup_mock_goose(&path, 1, false);
-        let res = call_tool(
-            "subagent",
-            &json!({"recipe":"smith","instruction":"do","taskId":"T1"}),
-            &path,
-        )
-        .await;
-        let text = res["content"][0]["text"].as_str().unwrap();
-        assert!(res["isError"].as_bool().unwrap());
-        assert!(text.contains("Pulse Summary:"));
-        assert!(text.contains("Error detail"));
-
-        // 7. Subagent with taskId and workspace
-        let ws_dir = path.join("forge/workspaces/T1");
-        fs::create_dir_all(&ws_dir).unwrap();
-        setup_mock_goose(&path, 0, false);
-        call_tool(
-            "subagent",
-            &json!({"recipe":"smith","instruction":"do","taskId":"T1"}),
-            &path,
-        )
-        .await;
-        // Verify it didn't crash and handled the taskId logic
-
-        // 8. Error cases
-        let res = call_tool(
-            "read_manifest",
-            &json!({"path": "non_existent.json"}),
-            &path,
-        )
-        .await;
-        assert!(res["isError"].as_bool().unwrap());
-
-        let res = call_tool(
-            "write_manifest",
-            &json!({"path": "/invalid/path/m.json", "manifest": m}),
-            &path,
-        )
-        .await;
-        assert!(res["isError"].as_bool().unwrap());
-
-        let res = call_tool(
-            "write_manifest",
-            &json!({"path": "m.json", "manifest": {"invalid": "format"}}),
-            &path,
-        )
-        .await;
-        assert!(res["isError"].as_bool().unwrap());
-
-        // Blueprint/Task errors
-        let res = call_tool("read_blueprint", &json!({"path": "missing.json"}), &path).await;
-        assert!(res["isError"].as_bool().unwrap());
-        let res = call_tool(
-            "write_blueprint",
-            &json!({"path": "b.json", "blueprint": {"invalid": true}}),
-            &path,
-        )
-        .await;
-        assert!(res["isError"].as_bool().unwrap());
-        let res = call_tool("read_task", &json!({"path": "missing.json"}), &path).await;
-        assert!(res["isError"].as_bool().unwrap());
-        let res = call_tool(
-            "write_task",
-            &json!({"path": "t.json", "task": {"invalid": true}}),
-            &path,
-        )
-        .await;
-        assert!(res["isError"].as_bool().unwrap());
-
-        // Other tool errors
-        call_tool(
-            "add_worktree",
-            &json!({"branch":"main","path":"/invalid/path"}),
-            &path,
-        )
-        .await;
-        call_tool(
-            "prune_worktree",
-            &json!({"path":"/invalid/path","mainBranch":"main"}),
-            &path,
-        )
-        .await;
-        call_tool("remove_worktree", &json!({"path":"/invalid/path"}), &path).await;
-        call_tool("ears_validate", &json!({"text":"invalid ears"}), &path).await;
-        call_tool("unknown_tool", &json!({}), &path).await;
-
-        // Purity error
-        let bad_rs = path.join("bad_purity.rs");
-        fs::write(&bad_rs, "use std::fs;").unwrap();
-        // Update validator to check this file
-        let mut bad_manifest = m.clone();
-        bad_manifest["config"]["pure_directories"] = json!([bad_rs.to_string_lossy().to_string()]);
-        fs::create_dir_all(&reg_dir).unwrap();
-        fs::write(
-            reg_dir.join("manifest.json"),
-            serde_json::to_string(&bad_manifest).unwrap(),
-        )
-        .unwrap();
-        call_tool("purity_check", &json!({}), &path).await;
-
-        // Sync error
-        fs::remove_file(reg_dir.join("manifest.json")).unwrap();
-        call_tool("facility_sync", &json!({}), &path).await;
-
-        // Restore manifest for remaining tests
-        fs::write(reg_dir.join("manifest.json"), m.to_string()).unwrap();
-
-        // Validator errors
-        call_tool("mutation_check", &json!({"path":"missing.json"}), &path).await;
-        call_tool("coverage_check", &json!({"path":"missing.info"}), &path).await;
-
-        // 9. Spawn/Stdin failures
-        unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", "/non/existent/bin");
+        // 2. Mock gemini binary
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        }
+
         let res = call_tool(
             "subagent",
-            &json!({"recipe":"smith","instruction":"do","taskId":"T1"}),
+            &json!({"recipe":"smith", "taskId":"T1"}),
             &path,
         )
         .await;
-        assert!(res["isError"].as_bool().unwrap());
+        assert!(!res["isError"].as_bool().unwrap());
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 }

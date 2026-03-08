@@ -2,34 +2,34 @@ use crate::registry::{self};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const RECIPES: &[(&str, &str)] = &[
+const AGENTS: &[(&str, &str)] = &[
     (
-        "analyst.yaml",
-        include_str!("../../../.goose/recipes/analyst.yaml"),
+        "analyst.md",
+        include_str!("../../../forge/assets/agents/analyst.md"),
     ),
     (
-        "auditor.yaml",
-        include_str!("../../../.goose/recipes/auditor.yaml"),
+        "auditor.md",
+        include_str!("../../../forge/assets/agents/auditor.md"),
     ),
     (
-        "chief.yaml",
-        include_str!("../../../.goose/recipes/chief.yaml"),
+        "chief.md",
+        include_str!("../../../forge/assets/agents/chief.md"),
     ),
     (
-        "foreman.yaml",
-        include_str!("../../../.goose/recipes/foreman.yaml"),
+        "foreman.md",
+        include_str!("../../../forge/assets/agents/foreman.md"),
     ),
     (
-        "inspector.yaml",
-        include_str!("../../../.goose/recipes/inspector.yaml"),
+        "inspector.md",
+        include_str!("../../../forge/assets/agents/inspector.md"),
     ),
     (
-        "planner.yaml",
-        include_str!("../../../.goose/recipes/planner.yaml"),
+        "planner.md",
+        include_str!("../../../forge/assets/agents/planner.md"),
     ),
     (
-        "smith.yaml",
-        include_str!("../../../.goose/recipes/smith.yaml"),
+        "smith.md",
+        include_str!("../../../forge/assets/agents/smith.md"),
     ),
 ];
 
@@ -88,7 +88,7 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
     let dirs = vec![
         "forge/registry/blueprints",
         "forge/specifications",
-        ".goose/recipes",
+        "forge/assets/agents",
     ];
 
     for dir in dirs {
@@ -126,10 +126,10 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
         )?;
     }
 
-    for (name, content) in RECIPES {
-        let recipe_path = path.join(".goose/recipes").join(name);
-        if !recipe_path.exists() {
-            std::fs::write(recipe_path, content)?;
+    for (name, content) in AGENTS {
+        let agent_path = path.join("forge/assets/agents").join(name);
+        if !agent_path.exists() {
+            std::fs::write(agent_path, content)?;
         }
     }
 
@@ -148,11 +148,11 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
 
 /// Facility Evolution: Synchronize existing projects with latest facility assets
 pub fn evolve(path: &Path) -> anyhow::Result<()> {
-    // 1. Force update recipes
-    let recipe_dir = path.join(".goose/recipes");
-    std::fs::create_dir_all(&recipe_dir)?;
-    for (name, content) in RECIPES {
-        std::fs::write(recipe_dir.join(name), content)?;
+    // 1. Force update agents
+    let agent_dir = path.join("forge/assets/agents");
+    std::fs::create_dir_all(&agent_dir)?;
+    for (name, content) in AGENTS {
+        std::fs::write(agent_dir.join(name), content)?;
     }
 
     // 2. Force update protocol
@@ -309,11 +309,11 @@ mod tests {
     }
 
     #[test]
-    fn test_bootstrap_creates_all_recipes() {
+    fn test_bootstrap_creates_all_agents() {
         let temp = tempdir().unwrap();
         bootstrap(temp.path()).unwrap();
-        for (name, _) in RECIPES {
-            assert!(temp.path().join(".goose/recipes").join(name).exists());
+        for (name, _) in AGENTS {
+            assert!(temp.path().join("forge/assets/agents").join(name).exists());
         }
     }
 
@@ -323,13 +323,13 @@ mod tests {
         let path = temp.path();
         bootstrap(path).unwrap();
 
-        // Modify a recipe to test force update
-        let recipe_path = path.join(".goose/recipes/smith.yaml");
-        fs::write(&recipe_path, "old content").unwrap();
+        // Modify an agent spec to test force update
+        let agent_path = path.join("forge/assets/agents/smith.md");
+        fs::write(&agent_path, "old content").unwrap();
 
         evolve(path).unwrap();
 
-        let new_content = fs::read_to_string(&recipe_path).unwrap();
+        let new_content = fs::read_to_string(&agent_path).unwrap();
         assert_ne!(new_content, "old content");
     }
 

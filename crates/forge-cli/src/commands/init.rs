@@ -57,7 +57,7 @@ mod tests {
         let result = run(mock_check_success, path.clone()).await;
         assert!(result.is_ok());
         assert!(path.join("forge/registry/manifest.json").exists());
-        assert!(path.join(".goose/recipes/analyst.yaml").exists());
+        assert!(path.join("forge/assets/agents/analyst.md").exists());
     }
 
     #[tokio::test]

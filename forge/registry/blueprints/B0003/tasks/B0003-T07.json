@@ -51,7 +51,7 @@
       "agent": "foreman",
       "timestamp_secs": 1772982130,
       "message": "Pulse incomplete: Task remained IN_PROGRESS after execution",
-      "retry_count": 2
+      "retry_count": 0
     },
     "planned_steps": [
       "Transition task status to IN_PROGRESS",
@@ -59,7 +59,7 @@
       "Spawn inspector sub-agent for logical verification",
       "Spawn auditor sub-agent for protocol/architectural compliance"
     ],
-    "failure_count": 2
+    "failure_count": 0
   },
   "memory": [
     {

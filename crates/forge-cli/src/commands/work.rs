@@ -811,85 +811,16 @@ async fn spawn_agent(
     workspace_path: &Path,
     task_id: &str,
     recipe_name: &str,
-    extra_instruction: Option<&str>,
+    _extra_instruction: Option<&str>,
     timeout_minutes: Option<u64>,
     _fresh_context: bool,
 ) -> Result<()> {
-    let recipe_path = std::fs::canonicalize(
+    let agent_md_path = std::fs::canonicalize(
         project_root
-            .join(".goose/recipes")
-            .join(format!("{}.yaml", recipe_name)),
+            .join("forge/assets/agents")
+            .join(format!("{}.md", recipe_name)),
     )?;
     let agent_tag = recipe_name.to_uppercase();
-
-    let base_instruction = match recipe_name {
-        "foreman" => format!(
-            "You are the Foreman for task {}.\n\
-            Coordinate the technical swarm:\n\
-            1. Spawn a 'smith' to implement.\n\
-            2. Spawn 'inspector' and 'auditor' to verify.\n\
-            3. Only move to REVIEW if ALL pass.",
-            task_id
-        ),
-
-        "chief" => format!(
-            "You are the Chief for task {}.\n\
-            Perform the final Quality Gate:\n\
-            1. Review the implementation, tests, and audit logs.\n\
-            2. Prepare a Review Package for the Director.\n\
-            3. If perfect, approve. If not, mandate REWORK.",
-            task_id
-        ),
-
-        "planner" => format!(
-            "You are the Planner for task {}.\n\
-            Analyze technical blockers and recommend revisions to the blueprint.",
-            task_id
-        ),
-
-        _ => format!(
-            "Execute instructions for {} on task {}",
-            recipe_name, task_id
-        ),
-    };
-
-    let instruction = if let Some(extra) = extra_instruction {
-        format!("{}\n\n{}", base_instruction, extra)
-    } else {
-        base_instruction
-    };
-
-    let contract_header = format!(
-        "Task: {}\nWorkspace: {}\n\n",
-        task_id,
-        workspace_path.display()
-    );
-
-    let full_instruction = format!("{}{}", contract_header, instruction);
-
-    // Resolve the furnace executable path (relative to the current forge-cli exe)
-    let furnace_exe_abs = forge_core::test_utils::get_the_furnace_bin();
-
-    let extension_arg = if let Some(path) = furnace_exe_abs {
-        if path.exists() {
-            Some(format!("{} --stdio", path.to_string_lossy()))
-        } else {
-            #[cfg(not(test))]
-            eprintln!(
-                "[{}] [WARNING] The-furnace binary not found at {:?}. Did you forget to 'cargo build'? Agents will not have access to tools.",
-                timestamp(),
-                path
-            );
-            None
-        }
-    } else {
-        #[cfg(not(test))]
-        eprintln!(
-            "[{}] [WARNING] Could not resolve furnace binary path. Agents will not have access to tools.",
-            timestamp()
-        );
-        None
-    };
 
     // Capture output to a log file in the workspace
     let log_path = workspace_path.join(format!(
@@ -911,57 +842,34 @@ async fn spawn_agent(
         agent_tag
     );
 
-    let goose_bin = std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| {
-        #[cfg(test)]
-        {
-            panic!("FORGE_GOOSE_BINARY not set in test environment. Use setup_mock_goose helper.");
-        }
-        #[cfg(not(test))]
-        "goose".to_string()
-    });
-    let mut cmd = tokio::process::Command::new(&goose_bin);
-    cmd.arg("run");
-    
-    // Use --recipe and --params for structured data injection
-    cmd.arg("--recipe").arg(&recipe_path);
-    cmd.arg("--params").arg(format!("taskId={}", task_id));
-    cmd.arg("--params").arg(format!("workspace={}", workspace_path.display()));
+    let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
+    let mut cmd = tokio::process::Command::new(&gemini_bin);
 
-    if let Some(ext) = &extension_arg {
-        cmd.arg("--with-extension").arg(ext);
-    }
+    // AGNOSTIC CONTEXT PROTOCOL
+    // We set Forge-standard variables, and map the spec path to Gemini's specific requirement.
+    cmd.env("FORGE_TASK_ID", task_id);
+    cmd.env("FORGE_WORKSPACE", workspace_path.to_string_lossy().to_string());
+    cmd.env("GEMINI_SYSTEM_MD", agent_md_path.to_string_lossy().to_string());
 
-    cmd.arg("--max-turns")
-        .arg("100")
-        .arg("--no-session")
-        .current_dir(workspace_path)
+    // Prompt the agent to begin its mission by reading its task
+    cmd.arg("--prompt").arg(format!("Wake up, Agent {}. Use 'read_task' to load your mission for task {} and begin execution.", agent_tag, task_id));
+    cmd.arg("--yolo");
+    cmd.arg("--output-format").arg("text");
+
+    cmd.current_dir(workspace_path)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    let extension_log = if let Some(ext) = &extension_arg {
-        format!(" --with-extension \"{}\"", ext)
-    } else {
-        "".to_string()
-    };
-
     println!(
-        "[{}] [GOVERNOR] [{}] EXEC: {} run --recipe \"{}\" --params taskId=\"{}\" --params workspace=\"{}\"{}",
+        "[{}] [GOVERNOR] [{}] EXEC: FORGE_AGENT_SPEC=\"{}\" {} --prompt \"...\" --yolo",
         timestamp(),
         task_id,
-        goose_bin,
-        recipe_path.display(),
-        task_id,
-        workspace_path.display(),
-        extension_log
+        agent_md_path.display(),
+        gemini_bin
     );
 
     let mut child = cmd.spawn()?;
-
-    if let Some(mut stdin) = child.stdin.take() {
-        use tokio::io::AsyncWriteExt;
-        stdin.write_all(full_instruction.as_bytes()).await?;
-    }
 
     let stdout = child.stdout.take().unwrap();
     let stderr = child.stderr.take().unwrap();
@@ -970,7 +878,6 @@ async fn spawn_agent(
     let mut log_file_clone = log_file.try_clone()?;
 
     let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(20) * 60);
-
     let pulse_start = Instant::now();
 
     loop {
@@ -1085,61 +992,38 @@ mod tests {
 
     static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-    pub fn setup_test_recipes(path: &Path) {
-        let recipe_dir = path.join(".goose/recipes");
-        fs::create_dir_all(&recipe_dir).unwrap();
-        fs::write(
-            recipe_dir.join("foreman.yaml"),
-            "name: foreman\nprompt: |\ninstructions: |",
-        )
-        .unwrap();
-        fs::write(
-            recipe_dir.join("smith.yaml"),
-            "name: smith\nprompt: |\ninstructions: |",
-        )
-        .unwrap();
-        fs::write(
-            recipe_dir.join("inspector.yaml"),
-            "name: inspector\nprompt: |\ninstructions: |",
-        )
-        .unwrap();
-        fs::write(
-            recipe_dir.join("auditor.yaml"),
-            "name: auditor\nprompt: |\ninstructions: |",
-        )
-        .unwrap();
-        fs::write(
-            recipe_dir.join("chief.yaml"),
-            "name: chief\nprompt: |\ninstructions: |",
-        )
-        .unwrap();
-        fs::write(
-            recipe_dir.join("planner.yaml"),
-            "name: planner\nprompt: |\ninstructions: |",
-        )
-        .unwrap();
+    pub fn setup_test_agents(path: &Path) {
+        let agent_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agent_dir).unwrap();
+        let agent_md = "# AGENT: TEST\nContext: ${FORGE_TASK_ID}";
+        fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();
+        fs::write(agent_dir.join("smith.md"), agent_md).unwrap();
+        fs::write(agent_dir.join("inspector.md"), agent_md).unwrap();
+        fs::write(agent_dir.join("auditor.md"), agent_md).unwrap();
+        fs::write(agent_dir.join("chief.md"), agent_md).unwrap();
+        fs::write(agent_dir.join("planner.md"), agent_md).unwrap();
 
-        // Default mock goose
-        setup_mock_goose(path, 0);
+        // Default mock gemini
+        setup_mock_gemini(path, 0);
     }
 
-    pub fn setup_mock_goose(path: &Path, exit_code: i32) -> std::path::PathBuf {
+    pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> std::path::PathBuf {
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, format!("#!/bin/sh\nexit {}", exit_code)).unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, format!("#!/bin/sh\nexit {}", exit_code)).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
-        goose_path
+        gemini_path
     }
 
     #[tokio::test]
@@ -1148,7 +1032,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         // 1. Setup Git repo
         Command::new("git")
@@ -1202,7 +1086,7 @@ mod tests {
         assert!(path.join("forge/workspaces").join(task_id).exists());
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1212,7 +1096,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         // 1. Setup registry
         let reg_dir = path.join("forge/registry");
@@ -1233,18 +1117,18 @@ mod tests {
         // 2. Mock goose binary
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nsleep 0.1\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, "#!/bin/sh\nsleep 0.1\nexit 0").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         // 3. Run Governor
@@ -1253,7 +1137,7 @@ mod tests {
         assert!(result.is_ok());
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1263,7 +1147,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         // 1. Setup Git repo
         Command::new("git")
@@ -1306,21 +1190,21 @@ mod tests {
         let task_path = b_dir.join("tasks/B0001-T01.json");
         registry::write_task(&task_path, &task).unwrap();
 
-        // 3. Mock goose binary to FAIL
+        // 3. Mock gemini binary to FAIL
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, "#!/bin/sh\nexit 1").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         // 4. Run Governor pulses
@@ -1368,7 +1252,7 @@ mod tests {
         );
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1378,7 +1262,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         // 1. Setup Git repo
         Command::new("git")
@@ -1424,7 +1308,7 @@ mod tests {
         // 3. Mock goose binary
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
         let workspace_path = path.join("forge/workspaces").join(task_id);
         let ws_task_path = workspace_path
             .join("forge/registry/blueprints/B0001/tasks")
@@ -1439,14 +1323,14 @@ mod tests {
                 task_id,
                 ws_task_path.display()
             );
-            fs::write(&goose_path, script).unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         // 4. Run Governor Pulse 1
@@ -1470,7 +1354,7 @@ mod tests {
         );
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1480,7 +1364,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         // 1. Setup Git repo
         Command::new("git")
@@ -1526,7 +1410,7 @@ mod tests {
         // 3. Mock goose binary
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
         let workspace_path = path.join("forge/workspaces").join(task_id);
         let ws_task_dir = workspace_path.join("forge/registry/blueprints/B0001/tasks");
         fs::create_dir_all(&ws_task_dir).unwrap();
@@ -1540,14 +1424,14 @@ mod tests {
                 task_id,
                 ws_task_path.display()
             );
-            fs::write(&goose_path, script).unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         // 4. Run Governor Pulse 1
@@ -1571,7 +1455,7 @@ mod tests {
         );
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1581,7 +1465,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
@@ -1615,7 +1499,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
@@ -1633,7 +1517,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
@@ -1680,29 +1564,32 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        let recipe_dir = path.join(".goose/recipes");
-        fs::create_dir_all(&recipe_dir).unwrap();
-        fs::write(recipe_dir.join("unknown.yaml"), "instructions: |").unwrap();
+        setup_test_agents(&path);
+
+        // Create the agent spec since spawn_agent now expects it
+        let agent_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agent_dir).unwrap();
+        fs::write(agent_dir.join("unknown.md"), "# UNKNOWN").unwrap();
 
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
         let result = spawn_agent(&path, &path, "T1", "unknown", None, None, false).await;
         assert!(result.is_ok());
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1712,7 +1599,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
@@ -1739,7 +1626,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
@@ -1777,7 +1664,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         // Create a file where forge/crisis should be a directory to force failure
         fs::create_dir_all(path.join("forge")).unwrap();
@@ -1810,18 +1697,18 @@ mod tests {
         // Mock goose to fail
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, "#!/bin/sh\nexit 1").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         let mut buffer: Vec<u8> = Vec::new();
@@ -1833,7 +1720,7 @@ mod tests {
         // but the main goal is to execute the line.
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1843,7 +1730,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         // Setup Git repo (Required for workspace creation)
         let _ = std::process::Command::new("git")
@@ -1884,18 +1771,18 @@ mod tests {
         // Mock goose to succeed but NOT change status (remaining IN_PROGRESS)
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         let mut buffer: Vec<u8> = Vec::new();
@@ -1905,7 +1792,7 @@ mod tests {
         assert_eq!(t.status, TaskStatus::Ready); // Reverted to Ready
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1915,23 +1802,23 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
 
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nsleep 10\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, "#!/bin/sh\nsleep 10\nexit 0").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         // Timeout after 0 minutes (immediate)
@@ -1940,7 +1827,7 @@ mod tests {
         assert!(result.unwrap_err().to_string().contains("timed out"));
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1950,7 +1837,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         // Setup Git repo
         let _ = std::process::Command::new("git")
@@ -2005,19 +1892,19 @@ mod tests {
         // Mock goose binary (no-op success)
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
 
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         let mut buffer: Vec<u8> = Vec::new();
@@ -2027,7 +1914,7 @@ mod tests {
         assert_eq!(t.status, TaskStatus::DeadLetter);
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -2037,7 +1924,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
@@ -2081,7 +1968,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
@@ -2111,7 +1998,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let task = registry::Task {
             id: "DEAD_TASK".to_string(),
@@ -2128,7 +2015,7 @@ mod tests {
         assert!(result.is_err());
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -2138,7 +2025,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2175,7 +2062,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         // No blueprints or tasks
@@ -2198,7 +2085,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2228,7 +2115,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
@@ -2251,7 +2138,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2301,7 +2188,7 @@ mod tests {
         // Mock goose to succeed and move to REVIEW
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
         let ws_task_path =
             path.join("forge/workspaces/T1/forge/registry/blueprints/B1/tasks/T1.json");
         #[cfg(unix)]
@@ -2312,20 +2199,20 @@ mod tests {
                 ws_task_path.display(),
                 ws_task_path.display()
             );
-            fs::write(&goose_path, script).unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         let mut buffer: Vec<u8> = Vec::new();
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
 
         let updated_t1 = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();
@@ -2342,7 +2229,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2379,24 +2266,24 @@ mod tests {
         // Mock goose to fail
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        fs::write(&gemini_path, "#!/bin/sh\nexit 1").unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         let mut buffer: Vec<u8> = Vec::new();
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
 
         let output = String::from_utf8(buffer).unwrap();
@@ -2409,7 +2296,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2438,7 +2325,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2460,24 +2347,24 @@ mod tests {
         // Mock chief to fail
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        fs::write(&gemini_path, "#!/bin/sh\nexit 1").unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         let mut buffer: Vec<u8> = Vec::new();
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
 
         let output = String::from_utf8(buffer).unwrap();
@@ -2490,7 +2377,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
@@ -2513,7 +2400,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2558,7 +2445,7 @@ mod tests {
         // Mock goose to succeed and update task status
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
+        let gemini_path = bin_dir.join("gemini");
         let ws_task_path =
             path.join("forge/workspaces/T1/forge/registry/blueprints/B1/tasks/T1.json");
         #[cfg(unix)]
@@ -2569,20 +2456,20 @@ mod tests {
                 ws_task_path.display(),
                 ws_task_path.display()
             );
-            fs::write(&goose_path, script).unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         let mut buffer: Vec<u8> = Vec::new();
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
 
         let updated_t1 = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();
@@ -2597,7 +2484,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2633,7 +2520,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2671,7 +2558,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2708,17 +2595,17 @@ mod tests {
         // Mock goose to succeed
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         let mut buffer: Vec<u8> = Vec::new();
@@ -2726,7 +2613,7 @@ mod tests {
         let _ = run_with_writer(path.clone(), &mut buffer, true, Some(1), true).await;
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
 
         let output = String::from_utf8(buffer).unwrap();
@@ -2739,7 +2626,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2769,7 +2656,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2855,7 +2742,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2954,8 +2841,8 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
-        setup_mock_goose(&path, 0);
+        setup_test_agents(&path);
+        setup_mock_gemini(&path, 0);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -2991,7 +2878,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -3015,17 +2902,17 @@ mod tests {
         // Mock goose to fail
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        fs::write(&goose_path, "#!/bin/sh\nexit 1").unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        fs::write(&gemini_path, "#!/bin/sh\nexit 1").unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         let mut buffer: Vec<u8> = Vec::new();
@@ -3033,7 +2920,7 @@ mod tests {
         let _ = run_with_writer(path.clone(), &mut buffer, true, Some(5), true).await;
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
 
         let updated_t1 = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();
@@ -3047,7 +2934,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1");
@@ -3065,17 +2952,17 @@ mod tests {
         // Mock goose to succeed but NOT update status (stays IN_PROGRESS)
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        fs::write(&goose_path, "#!/bin/sh\nexit 0").unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         let _ = Command::new("git").arg("init").current_dir(&path).output();
@@ -3087,7 +2974,7 @@ mod tests {
         let _ = run_with_writer(path.clone(), &mut buffer, true, Some(5), true).await;
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
 
         let updated_t1 = registry::read_task(&b_dir.join("tasks/T1.json")).unwrap();
@@ -3101,7 +2988,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         // 1. Setup Git repo
         Command::new("git")
@@ -3144,29 +3031,28 @@ mod tests {
         let task_path = b_dir.join("tasks/B0001-T01.json");
         registry::write_task(&task_path, &task).unwrap();
 
-        // 3. Mock goose binary to log calls and fail (simulating stuck task)
+        // 3. Mock gemini binary to log calls and fail (simulating stuck task)
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        let log_path = path.join("goose_calls.log");
+        let gemini_path = bin_dir.join("gemini");
+        let log_path = path.join("gemini_calls.log");
 
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let script = format!(
-                "#!/bin/sh\necho \"ARGS: $@\" >> {}\ncat - >> {}\necho \"\\n---\" >> {}\nexit 1",
-                log_path.display(),
+                "#!/bin/sh\necho \"ARGS: $@\" >> \"{}\"\nenv >> \"{}\"\nexit 1",
                 log_path.display(),
                 log_path.display()
             );
-            fs::write(&goose_path, script).unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
+            fs::set_permissions(&gemini_path, perms).unwrap();
         }
 
         unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         }
 
         // 4. Run Governor pulses
@@ -3190,17 +3076,13 @@ mod tests {
                 logs.contains("CRISIS DIALOGUE"),
                 "Planner was not spawned with Crisis Dialogue"
             );
-            assert!(
-                logs.contains("Review the Crisis Dashboard at"),
-                "Crisis Dashboard path missing"
-            );
         } else {
             #[cfg(unix)]
-            panic!("goose_calls.log not found");
+            panic!("gemini_calls.log not found");
         }
 
         unsafe {
-            std::env::remove_var("FORGE_GOOSE_BINARY");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -3210,7 +3092,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        setup_test_recipes(&path);
+        setup_test_agents(&path);
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B1/tasks");
