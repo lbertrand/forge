@@ -940,7 +940,7 @@ async fn spawn_agent(
     };
 
     println!(
-        "[{}] [GOVERNOR] [{}] EXEC: {} run -i - --recipe \"{}\"{}",
+        "[{}] [GOVERNOR] [{}] EXEC: {} run --recipe \"{}\"{}",
         timestamp(),
         task_id,
         goose_bin,
