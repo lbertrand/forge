@@ -852,7 +852,8 @@ async fn spawn_agent(
     cmd.env("GEMINI_SYSTEM_MD", agent_md_path.to_string_lossy().to_string());
 
     // Prompt the agent to begin its mission by reading its task
-    cmd.arg("--prompt").arg(format!("Wake up, Agent {}. Use 'read_task' to load your mission for task {} and begin execution.", agent_tag, task_id));
+    let prompt = format!("Wake up, Agent {}. Use 'read_task' to load your mission for task {} and begin execution.", agent_tag, task_id);
+    cmd.arg("--prompt").arg(&prompt);
     cmd.arg("--yolo");
     cmd.arg("--output-format").arg("text");
 
@@ -861,12 +862,19 @@ async fn spawn_agent(
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
+    let prompt_preview = if prompt.len() > 100 {
+        format!("{}...", &prompt[..100].replace('\n', " "))
+    } else {
+        prompt.replace('\n', " ")
+    };
+
     println!(
-        "[{}] [GOVERNOR] [{}] EXEC: FORGE_AGENT_SPEC=\"{}\" {} --prompt \"...\" --yolo",
+        "[{}] [GOVERNOR] [{}] EXEC: FORGE_AGENT_SPEC=\"{}\" {} --prompt \"{}\" --yolo",
         timestamp(),
         task_id,
         agent_md_path.display(),
-        gemini_bin
+        gemini_bin,
+        prompt_preview
     );
 
     let mut child = cmd.spawn()?;
@@ -948,11 +956,14 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
         return;
     }
 
-    // Filter noise (MCP JSON-RPC, extremely long lines)
+    // Filter noise (MCP JSON-RPC, extremely long lines, or startup boilerplate)
     if trimmed.starts_with('{') && trimmed.contains("\"jsonrpc\"") {
         return;
     }
     if trimmed.len() > 1000 {
+        return;
+    }
+    if trimmed.contains("YOLO mode is enabled") || trimmed.contains("Loaded cached credentials") {
         return;
     }
 
