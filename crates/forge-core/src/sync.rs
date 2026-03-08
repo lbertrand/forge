@@ -95,8 +95,9 @@ impl SyncTool {
             }
         }
 
-        let new_content = crate::pure::graph_solver::StatusEngine::patch_markdown_status(&content, status);
-        
+        let new_content =
+            crate::pure::graph_solver::StatusEngine::patch_markdown_status(&content, status);
+
         if new_content != content {
             println!(
                 "[{}] Status divergence detected. Updating status to '{}'",
@@ -175,9 +176,7 @@ impl SyncTool {
         }
 
         let new_content = crate::pure::graph_solver::StatusEngine::patch_blueprint_markdown(
-            &content,
-            status,
-            &tasks,
+            &content, status, &tasks,
         );
 
         if new_content != content {

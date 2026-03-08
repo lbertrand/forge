@@ -1,6 +1,6 @@
 use anyhow::{Result, anyhow};
 use forge_core::registry::read_manifest;
-use forge_core::traceability::{TraceabilityProvider, extract_task_id};
+use forge_core::traceability::TraceabilityProvider;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -36,29 +36,37 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             }
 
             // Identify Blueprint and Check BDD/Design Compliance
-            if let Some(task_id) = forge_core::traceability::extract_task_id(&commit_msg) {
-                if let Ok(task) = provider.get_task(&task_id) {
-                    let blueprint_id = task.blueprint;
-                    let blueprint_path = cwd.join(format!("forge/registry/blueprints/{}/blueprint.md", blueprint_id));
-                    
-                    if blueprint_path.exists() {
-                        print!("Checking BDD Scenarios (RE-31)... ");
-                        match forge_core::validator::SpecificationValidator::check_bdd_scenarios(&blueprint_path) {
-                            Ok(_) => println!("\x1b[32mPASSED\x1b[0m"),
-                            Err(e) => {
-                                println!("\x1b[31mFAILED\x1b[0m");
-                                return Err(anyhow!("BDD Scenario check failed: {}", e));
-                            }
-                        }
+            if let Some(task_id) = forge_core::traceability::extract_task_id(&commit_msg)
+                && let Ok(task) = provider.get_task(&task_id)
+            {
+                let blueprint_id = task.blueprint;
+                let blueprint_path = cwd.join(format!(
+                    "forge/registry/blueprints/{}/blueprint.md",
+                    blueprint_id
+                ));
 
-                        print!("Checking Technical Design (RE-33)... ");
-                        let content = std::fs::read_to_string(&blueprint_path)?;
-                        if content.contains("TECHNICAL DESIGN") {
-                            println!("\x1b[32mPASSED\x1b[0m");
-                        } else {
+                if blueprint_path.exists() {
+                    print!("Checking BDD Scenarios (RE-31)... ");
+                    match forge_core::validator::SpecificationValidator::check_bdd_scenarios(
+                        &blueprint_path,
+                    ) {
+                        Ok(_) => println!("\x1b[32mPASSED\x1b[0m"),
+                        Err(e) => {
                             println!("\x1b[31mFAILED\x1b[0m");
-                            return Err(anyhow!("Mandatory TECHNICAL DESIGN section missing in blueprint {}", blueprint_id));
+                            return Err(anyhow!("BDD Scenario check failed: {}", e));
                         }
+                    }
+
+                    print!("Checking Technical Design (RE-33)... ");
+                    let content = std::fs::read_to_string(&blueprint_path)?;
+                    if content.contains("TECHNICAL DESIGN") {
+                        println!("\x1b[32mPASSED\x1b[0m");
+                    } else {
+                        println!("\x1b[31mFAILED\x1b[0m");
+                        return Err(anyhow!(
+                            "Mandatory TECHNICAL DESIGN section missing in blueprint {}",
+                            blueprint_id
+                        ));
                     }
                 }
             }
@@ -96,6 +104,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use std::process::Command;
     use tempfile::tempdir;
 
@@ -115,7 +124,8 @@ mod tests {
                     "test": "echo PASS"
                 }
             },
-            "specifications": []
+            "specifications": [],
+            "proposals": []
         }"#;
         std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
@@ -168,7 +178,8 @@ mod tests {
                     "fail": "exit 1"
                 }
             },
-            "specifications": []
+            "specifications": [],
+            "proposals": []
         }"#;
         std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
@@ -221,7 +232,8 @@ mod tests {
                     "file": "S0001.md",
                     "blueprint": "B0001"
                 }
-            ]
+            ],
+            "proposals": []
         }"#;
         std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
@@ -262,7 +274,103 @@ mod tests {
         repo.commit(Some("HEAD"), &sig, &sig, "B0001-T01", &tree, &[])
             .unwrap();
 
+        // Add compliance section to blueprint to pass checks
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::write(b_dir.join("blueprint.md"), "# B1\nGIVEN WHEN THEN\n## 3. TECHNICAL DESIGN\n").unwrap();
+
         let result = run(path.to_path_buf());
         assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_review_blueprint_compliance_bdd_fail() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        // 1. Setup Manifest
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        
+        let manifest = r#"{
+            "project": "Test",
+            "version": "0.1.0",
+            "config": {"gates": {}},
+            "specifications": [
+                {"id": "S0001", "title": "S1", "file": "S1.md", "blueprint": "B0001"}
+            ],
+            "proposals": []
+        }"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        // 2. Setup Blueprint (MISSING BDD)
+        fs::write(b_dir.join("blueprint.md"), "# B1\n## 3. TECHNICAL DESIGN\n").unwrap();
+
+        // 3. Setup Task
+        let task = forge_core::registry::Task {
+            id: "B0001-T01".to_string(),
+            blueprint: "B0001".to_string(),
+            ..Default::default()
+        };
+        fs::write(b_dir.join("tasks/B0001-T01.json"), serde_json::to_string(&task).unwrap()).unwrap();
+
+        // 4. Setup Git
+        let repo = git2::Repository::init(path).unwrap();
+        let sig = repo.signature().unwrap();
+        fs::write(path.join("file"), "x").unwrap();
+        let mut index = repo.index().unwrap();
+        index.add_path(std::path::Path::new("file")).unwrap();
+        let tree_id = index.write_tree().unwrap();
+        repo.commit(Some("HEAD"), &sig, &sig, "feat(B0001-T01): commit", &repo.find_tree(tree_id).unwrap(), &[]).unwrap();
+
+        let result = run(path.to_path_buf());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("BDD Scenario check failed"));
+    }
+
+    #[test]
+    fn test_review_blueprint_compliance_design_fail() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        // 1. Setup Manifest
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B0001");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        
+        let manifest = r#"{
+            "project": "Test",
+            "version": "0.1.0",
+            "config": {"gates": {}},
+            "specifications": [
+                {"id": "S0001", "title": "S1", "file": "S1.md", "blueprint": "B0001"}
+            ],
+            "proposals": []
+        }"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        // 2. Setup Blueprint (WITH BDD, MISSING DESIGN)
+        fs::write(b_dir.join("blueprint.md"), "# B1\nGIVEN WHEN THEN\n").unwrap();
+
+        // 3. Setup Task
+        let task = forge_core::registry::Task {
+            id: "B0001-T01".to_string(),
+            blueprint: "B0001".to_string(),
+            ..Default::default()
+        };
+        fs::write(b_dir.join("tasks/B0001-T01.json"), serde_json::to_string(&task).unwrap()).unwrap();
+
+        // 4. Setup Git
+        let repo = git2::Repository::init(path).unwrap();
+        let sig = repo.signature().unwrap();
+        fs::write(path.join("file"), "x").unwrap();
+        let mut index = repo.index().unwrap();
+        index.add_path(std::path::Path::new("file")).unwrap();
+        let tree_id = index.write_tree().unwrap();
+        repo.commit(Some("HEAD"), &sig, &sig, "feat(B0001-T01): commit", &repo.find_tree(tree_id).unwrap(), &[]).unwrap();
+
+        let result = run(path.to_path_buf());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Mandatory TECHNICAL DESIGN section missing"));
     }
 }

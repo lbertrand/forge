@@ -1,6 +1,6 @@
+use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
-use anyhow::{Result, anyhow};
 
 #[derive(Debug, Deserialize, PartialEq, Default, Clone)]
 pub struct AgentRecipe {
@@ -38,9 +38,12 @@ pub fn load_recipe(project_root: &Path, recipe_name: &str) -> Result<AgentRecipe
 }
 
 pub fn get_combined_system_message(recipe: &AgentRecipe) -> String {
-    let combined = format!("{}
+    let combined = format!(
+        "{}
 
-{}", recipe.prompt, recipe.instructions);
+{}",
+        recipe.prompt, recipe.instructions
+    );
     combined.trim().to_string()
 }
 
@@ -80,7 +83,12 @@ instructions: |
         let temp = tempdir().unwrap();
         let result = load_recipe(temp.path(), "missing");
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Recipe file not found"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Recipe file not found")
+        );
     }
 
     #[test]
@@ -94,7 +102,12 @@ instructions: |
 
         let result = load_recipe(temp.path(), "invalid");
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Failed to parse recipe"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Failed to parse recipe")
+        );
     }
 
     #[test]

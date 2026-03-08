@@ -1,6 +1,6 @@
 use anyhow::{Result, anyhow};
-use forge_core::registry::{self, TaskStatus};
 use forge_core::pure::graph_solver::DependencyResolver;
+use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
@@ -844,7 +844,10 @@ async fn spawn_agent(
             task_id
         ),
 
-        _ => format!("Execute instructions for {} on task {}", recipe_name, task_id),
+        _ => format!(
+            "Execute instructions for {} on task {}",
+            recipe_name, task_id
+        ),
     };
 
     let instruction = if let Some(extra) = extra_instruction {
@@ -1085,12 +1088,36 @@ mod tests {
     pub fn setup_test_recipes(path: &Path) {
         let recipe_dir = path.join(".goose/recipes");
         fs::create_dir_all(&recipe_dir).unwrap();
-        fs::write(recipe_dir.join("foreman.yaml"), "name: foreman\nprompt: |\ninstructions: |").unwrap();
-        fs::write(recipe_dir.join("smith.yaml"), "name: smith\nprompt: |\ninstructions: |").unwrap();
-        fs::write(recipe_dir.join("inspector.yaml"), "name: inspector\nprompt: |\ninstructions: |").unwrap();
-        fs::write(recipe_dir.join("auditor.yaml"), "name: auditor\nprompt: |\ninstructions: |").unwrap();
-        fs::write(recipe_dir.join("chief.yaml"), "name: chief\nprompt: |\ninstructions: |").unwrap();
-        fs::write(recipe_dir.join("planner.yaml"), "name: planner\nprompt: |\ninstructions: |").unwrap();
+        fs::write(
+            recipe_dir.join("foreman.yaml"),
+            "name: foreman\nprompt: |\ninstructions: |",
+        )
+        .unwrap();
+        fs::write(
+            recipe_dir.join("smith.yaml"),
+            "name: smith\nprompt: |\ninstructions: |",
+        )
+        .unwrap();
+        fs::write(
+            recipe_dir.join("inspector.yaml"),
+            "name: inspector\nprompt: |\ninstructions: |",
+        )
+        .unwrap();
+        fs::write(
+            recipe_dir.join("auditor.yaml"),
+            "name: auditor\nprompt: |\ninstructions: |",
+        )
+        .unwrap();
+        fs::write(
+            recipe_dir.join("chief.yaml"),
+            "name: chief\nprompt: |\ninstructions: |",
+        )
+        .unwrap();
+        fs::write(
+            recipe_dir.join("planner.yaml"),
+            "name: planner\nprompt: |\ninstructions: |",
+        )
+        .unwrap();
 
         // Default mock goose
         setup_mock_goose(path, 0);

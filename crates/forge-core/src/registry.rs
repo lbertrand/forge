@@ -219,12 +219,8 @@ impl Task {
     /// Attempts to lease the task for a specific agent.
     /// Returns true if the lease was acquired or renewed.
     pub fn lease_task(&mut self, agent: &str, duration_secs: u64) -> bool {
-        if self.is_leased() {
-            if let Some(lease) = &self.lease {
-                if lease.agent != agent {
-                    return false;
-                }
-            }
+        if self.is_leased() && self.lease.as_ref().is_some_and(|l| l.agent != agent) {
+            return false;
         }
 
         let now = std::time::SystemTime::now()
@@ -1450,24 +1446,30 @@ mod property_tests {
                     prop::collection::vec(any::<Lesson>(), 0..5),
                 ),
             )
-                .prop_map(|((id, blueprint, title, status, lease), (depends_on, blocks, ears_requirements, bdd_scenarios), (findings, review, checkpoints, context, memory))| {
-                    Task {
-                        id,
-                        blueprint,
-                        title,
-                        status,
-                        lease,
-                        depends_on,
-                        blocks,
-                        ears_requirements,
-                        bdd_scenarios,
-                        findings,
-                        review,
-                        checkpoints,
-                        context,
-                        memory,
-                    }
-                })
+                .prop_map(
+                    |(
+                        (id, blueprint, title, status, lease),
+                        (depends_on, blocks, ears_requirements, bdd_scenarios),
+                        (findings, review, checkpoints, context, memory),
+                    )| {
+                        Task {
+                            id,
+                            blueprint,
+                            title,
+                            status,
+                            lease,
+                            depends_on,
+                            blocks,
+                            ears_requirements,
+                            bdd_scenarios,
+                            findings,
+                            review,
+                            checkpoints,
+                            context,
+                            memory,
+                        }
+                    },
+                )
                 .boxed()
         }
     }
@@ -1698,14 +1700,16 @@ mod property_tests {
                 prop::collection::vec(any::<SpecificationEntry>(), 0..5),
                 prop::collection::vec(any::<Proposal>(), 0..5),
             )
-                .prop_map(|(project, version, config, specifications, proposals)| Manifest {
-                    project,
-                    version,
-                    config,
-                    specifications,
-                    proposals,
-                    status: ProjectPhase::default(),
-                })
+                .prop_map(
+                    |(project, version, config, specifications, proposals)| Manifest {
+                        project,
+                        version,
+                        config,
+                        specifications,
+                        proposals,
+                        status: ProjectPhase::default(),
+                    },
+                )
                 .boxed()
         }
     }

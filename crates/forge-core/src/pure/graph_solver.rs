@@ -179,17 +179,17 @@ impl StatusEngine {
             final_content.push('\n');
         }
         final_content
-        }
-        }
+    }
+}
 
-        pub struct DependencyResolver;
+pub struct DependencyResolver;
 
-        impl DependencyResolver {
-        /// Identifies tasks that should be promoted from PENDING to READY.
-        /// Returns a list of task IDs that satisfy all their dependencies.
-        pub fn identify_promotable_tasks(
+impl DependencyResolver {
+    /// Identifies tasks that should be promoted from PENDING to READY.
+    /// Returns a list of task IDs that satisfy all their dependencies.
+    pub fn identify_promotable_tasks(
         all_tasks: &std::collections::HashMap<String, crate::registry::Task>,
-        ) -> Vec<String> {
+    ) -> Vec<String> {
         let mut promotable = Vec::new();
 
         for (id, task) in all_tasks {
@@ -218,13 +218,13 @@ impl StatusEngine {
 
         promotable.sort();
         promotable
-        }
+    }
 
-        /// Sorts tasks for execution based on priority: REVIEW tasks first, then others (READY/IN_PROGRESS).
-        /// Within the same priority, tasks are sorted by ID for determinism.
-        pub fn sort_tasks_for_execution(
+    /// Sorts tasks for execution based on priority: REVIEW tasks first, then others (READY/IN_PROGRESS).
+    /// Within the same priority, tasks are sorted by ID for determinism.
+    pub fn sort_tasks_for_execution(
         tasks: Vec<crate::registry::Task>,
-        ) -> (Vec<crate::registry::Task>, Vec<crate::registry::Task>) {
+    ) -> (Vec<crate::registry::Task>, Vec<crate::registry::Task>) {
         let mut review_tasks = Vec::new();
         let mut ready_tasks = Vec::new();
 
@@ -240,11 +240,11 @@ impl StatusEngine {
         ready_tasks.sort_by(|a, b| a.id.cmp(&b.id));
 
         (review_tasks, ready_tasks)
-        }
-        }
+    }
+}
 
-        #[cfg(test)]
-        mod tests {
+#[cfg(test)]
+mod tests {
     use super::*;
 
     #[test]

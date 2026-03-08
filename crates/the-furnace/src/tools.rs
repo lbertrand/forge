@@ -377,18 +377,21 @@ pub async fn call_tool(
                         Ok(Ok(status)) => {
                             let summary_path = run_dir.join("pulse_summary.json");
                             let mut feedback = String::new();
-                            if summary_path.exists() {
-                                if let Ok(content) = std::fs::read_to_string(&summary_path) {
-                                    feedback = format!("\nPulse Summary:\n{}", content);
-                                    // Optional: cleanup the summary file after reading
-                                    let _ = std::fs::remove_file(&summary_path);
-                                }
+                            if summary_path.exists()
+                                && let Ok(content) = std::fs::read_to_string(&summary_path)
+                            {
+                                feedback = format!("\nPulse Summary:\n{}", content);
+                                // Optional: cleanup the summary file after reading
+                                let _ = std::fs::remove_file(&summary_path);
                             }
 
                             if status.success() {
                                 tool_result(format!("Subagent {} finished{}", recipe, feedback))
                             } else {
-                                tool_error(format!("Subagent {} failed: {}{}", recipe, status, feedback))
+                                tool_error(format!(
+                                    "Subagent {} failed: {}{}",
+                                    recipe, status, feedback
+                                ))
                             }
                         }
                         Ok(Err(e)) => tool_error(format!("Wait failure: {}", e)),
@@ -692,16 +695,36 @@ mod tests {
         // Blueprint/Task errors
         let res = call_tool("read_blueprint", &json!({"path": "missing.json"}), &path).await;
         assert!(res["isError"].as_bool().unwrap());
-        let res = call_tool("write_blueprint", &json!({"path": "b.json", "blueprint": {"invalid": true}}), &path).await;
+        let res = call_tool(
+            "write_blueprint",
+            &json!({"path": "b.json", "blueprint": {"invalid": true}}),
+            &path,
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
         let res = call_tool("read_task", &json!({"path": "missing.json"}), &path).await;
         assert!(res["isError"].as_bool().unwrap());
-        let res = call_tool("write_task", &json!({"path": "t.json", "task": {"invalid": true}}), &path).await;
+        let res = call_tool(
+            "write_task",
+            &json!({"path": "t.json", "task": {"invalid": true}}),
+            &path,
+        )
+        .await;
         assert!(res["isError"].as_bool().unwrap());
 
         // Other tool errors
-        call_tool("add_worktree", &json!({"branch":"main","path":"/invalid/path"}), &path).await;
-        call_tool("prune_worktree", &json!({"path":"/invalid/path","mainBranch":"main"}), &path).await;
+        call_tool(
+            "add_worktree",
+            &json!({"branch":"main","path":"/invalid/path"}),
+            &path,
+        )
+        .await;
+        call_tool(
+            "prune_worktree",
+            &json!({"path":"/invalid/path","mainBranch":"main"}),
+            &path,
+        )
+        .await;
         call_tool("remove_worktree", &json!({"path":"/invalid/path"}), &path).await;
         call_tool("ears_validate", &json!({"text":"invalid ears"}), &path).await;
         call_tool("unknown_tool", &json!({}), &path).await;
@@ -713,7 +736,11 @@ mod tests {
         let mut bad_manifest = m.clone();
         bad_manifest["config"]["pure_directories"] = json!([bad_rs.to_string_lossy().to_string()]);
         fs::create_dir_all(&reg_dir).unwrap();
-        fs::write(reg_dir.join("manifest.json"), serde_json::to_string(&bad_manifest).unwrap()).unwrap();
+        fs::write(
+            reg_dir.join("manifest.json"),
+            serde_json::to_string(&bad_manifest).unwrap(),
+        )
+        .unwrap();
         call_tool("purity_check", &json!({}), &path).await;
 
         // Sync error
