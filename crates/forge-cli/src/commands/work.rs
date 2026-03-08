@@ -975,7 +975,7 @@ async fn spawn_agent(
     let mut stderr_reader = Some(tokio::io::BufReader::new(stderr).lines());
     let mut log_file_clone = log_file.try_clone()?;
 
-    let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(10) * 60);
+    let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(20) * 60);
 
     let pulse_start = Instant::now();
 

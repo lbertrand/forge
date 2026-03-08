@@ -308,7 +308,7 @@ pub async fn call_tool(
                 .to_string();
             let recipe = arguments["recipe"].as_str().unwrap_or_default();
             let task_id = arguments["taskId"].as_str();
-            let timeout_minutes = arguments["timeout_minutes"].as_u64().unwrap_or(5);
+            let timeout_minutes = arguments["timeout_minutes"].as_u64().unwrap_or(15);
             let fresh_context = arguments["freshContext"].as_bool().unwrap_or(false);
             let allowed_recipes = [
                 "analyst",
