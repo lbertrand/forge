@@ -201,8 +201,8 @@ pub async fn call_tool(
     match name {
         "read_manifest" => {
             let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
-            match std::fs::read_to_string(&path) {
-                Ok(content) => tool_result(content),
+            match registry::read_manifest(&path) {
+                Ok(m) => tool_result(serde_json::to_string_pretty(&m).unwrap()),
                 Err(e) => tool_error(format!("Error reading manifest: {}", e)),
             }
         }
@@ -234,8 +234,8 @@ pub async fn call_tool(
             }
         }
         "read_task" => {
-            let path = Path::new(arguments["path"].as_str().unwrap_or_default());
-            match registry::read_task(path) {
+            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
+            match registry::read_task(&path) {
                 Ok(t) => tool_result(serde_json::to_string_pretty(&t).unwrap()),
                 Err(e) => tool_error(format!("Error reading task: {}", e)),
             }

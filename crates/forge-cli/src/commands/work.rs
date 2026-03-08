@@ -872,15 +872,7 @@ async fn spawn_agent(
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    println!(
-        "[{}] [GOVERNOR] [{}] EXEC: FORGE_TASK_ID=\"{}\" FORGE_WORKSPACE=\"{}\" GEMINI_SYSTEM_MD=\"{}\" {:?}",
-        timestamp(),
-        task_id,
-        task_id,
-        workspace_path.display(),
-        agent_md_path.display(),
-        cmd
-    );
+    println!("[{}] [GOVERNOR] [{}] EXEC: {:?}", timestamp(), task_id, cmd);
 
     let mut child = cmd.spawn()?;
 
