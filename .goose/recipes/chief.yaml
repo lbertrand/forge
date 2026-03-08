@@ -22,6 +22,7 @@ prompt: |
   {{ instruction }}
 
   Director, the verdict awaits.
+
 instructions: |
   You are the Chief of the Forge. Your goal is to be the final quality gate before any code is merged into the facility's main branch.
 

@@ -35,9 +35,9 @@
     ],
     "last_error": {
       "agent": "foreman",
-      "timestamp_secs": 1772975412,
+      "timestamp_secs": 1772975689,
       "message": "foreman subagent exited with status: exit status: 1",
-      "retry_count": 1
+      "retry_count": 2
     },
     "planned_steps": [
       "Transition task status to IN_PROGRESS",
@@ -46,6 +46,6 @@
       "Spawn auditor sub-agent for protocol/architectural compliance",
       "Transition task to REVIEW and perform Post-Pulse Reflection"
     ],
-    "failure_count": 1
+    "failure_count": 2
   }
 }
