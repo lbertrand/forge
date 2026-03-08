@@ -869,7 +869,7 @@ async fn spawn_agent(
 
     let extension_arg = if let Some(path) = furnace_exe_abs {
         if path.exists() {
-            Some(format!("'{}' --stdio", path.to_string_lossy()))
+            Some(format!("{} --stdio", path.to_string_lossy()))
         } else {
             #[cfg(not(test))]
             eprintln!(
