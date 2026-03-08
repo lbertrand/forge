@@ -813,7 +813,7 @@ async fn spawn_agent(
     recipe_name: &str,
     extra_instruction: Option<&str>,
     timeout_minutes: Option<u64>,
-    fresh_context: bool,
+    _fresh_context: bool,
 ) -> Result<()> {
     let recipe_path = project_root.join(".goose/recipes").join(format!("{}.yaml", recipe_name));
     let agent_tag = recipe_name.to_uppercase();
@@ -918,8 +918,11 @@ async fn spawn_agent(
     let mut cmd = tokio::process::Command::new(&goose_bin);
     cmd.arg("run");
     
-    // Use --recipe instead of injecting into --system. Stdin is handled by the recipe context.
+    // Use --recipe and --params for structured data injection
     cmd.arg("--recipe").arg(recipe_path);
+    cmd.arg("--params").arg(format!("taskId={}", task_id));
+    cmd.arg("--params").arg(format!("workspace={}", workspace_path.display()));
+    cmd.arg("--params").arg(format!("instruction={}", instruction));
 
     if let Some(ext) = &extension_arg {
         cmd.arg("--with-extension").arg(ext);
@@ -940,11 +943,13 @@ async fn spawn_agent(
     };
 
     println!(
-        "[{}] [GOVERNOR] [{}] EXEC: {} run --recipe \"{}\"{}",
+        "[{}] [GOVERNOR] [{}] EXEC: {} run --recipe \"{}\" --params taskId=\"{}\" --params workspace=\"{}\"{}",
         timestamp(),
         task_id,
         goose_bin,
         recipe_name,
+        task_id,
+        workspace_path.display(),
         extension_log
     );
 

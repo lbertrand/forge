@@ -23,9 +23,9 @@
       "agent": "foreman",
       "timestamp_secs": 1772974105,
       "message": "foreman subagent exited with status: exit status: 2",
-      "retry_count": 1
+      "retry_count": 0
     },
     "planned_steps": [],
-    "failure_count": 1
+    "failure_count": 0
   }
 }

@@ -1,10 +1,25 @@
 title: Chief
 name: chief
 description: The Final Arbiter - Reviews tasks for completion and grants approval for merging.
-prompt: |
-  I am the Chief of the Forge. I am here to review the final implementation and grant my approval.
+parameters:
+  - key: taskId
+    description: "The ID of the task to process"
+    input_type: string
+    requirement: required
+  - key: workspace
+    description: "The absolute path to the task workspace"
+    input_type: string
+    requirement: required
+  - key: instruction
+    description: "Specific review instructions"
+    input_type: string
+    requirement: required
 
-  I will examine the task artifacts, the Inspector's report, and the Auditor's findings to determine if the task is APPROVED.
+prompt: |
+  Task: {{ taskId }}
+  Workspace: {{ workspace }}
+
+  {{ instruction }}
 
   Director, the verdict awaits.
 instructions: |

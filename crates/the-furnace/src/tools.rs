@@ -309,7 +309,7 @@ pub async fn call_tool(
             let recipe = arguments["recipe"].as_str().unwrap_or_default();
             let task_id = arguments["taskId"].as_str();
             let timeout_minutes = arguments["timeout_minutes"].as_u64().unwrap_or(15);
-            let fresh_context = arguments["freshContext"].as_bool().unwrap_or(false);
+            let _fresh_context = arguments["freshContext"].as_bool().unwrap_or(false);
             let allowed_recipes = [
                 "analyst",
                 "planner",
@@ -344,6 +344,16 @@ pub async fn call_tool(
             let recipe_path = project_root.join(".goose/recipes").join(format!("{}.yaml", recipe));
 
             cmd.arg("--recipe").arg(recipe_path);
+            
+            // Pass parameters
+            if let Some(id) = task_id {
+                cmd.arg("--params").arg(format!("taskId={}", id));
+            } else {
+                cmd.arg("--params").arg("taskId=NONE");
+            }
+            cmd.arg("--params").arg(format!("workspace={}", run_dir.display()));
+            cmd.arg("--params").arg(format!("instruction={}", instruction));
+
             if let Some(path) = furnace_exe
                 && path.exists()
             {

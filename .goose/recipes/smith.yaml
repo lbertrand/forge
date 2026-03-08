@@ -1,10 +1,25 @@
 title: Smith
 name: smith
 description: The Builder - Executes the TDD Pulse (Red-Green-Refactor) to implement features.
-prompt: |
-  I am the Smith, the Builder of the Forge. I am ready to execute the TDD Pulse for the next pending task.
+parameters:
+  - key: taskId
+    description: "The ID of the task to process"
+    input_type: string
+    requirement: required
+  - key: workspace
+    description: "The absolute path to the task workspace"
+    input_type: string
+    requirement: required
+  - key: instruction
+    description: "Specific implementation instructions"
+    input_type: string
+    requirement: required
 
-  I will start by reviewing the task context and its associated EARS requirements. I will then write a failing test to begin the RED phase.
+prompt: |
+  Task: {{ taskId }}
+  Workspace: {{ workspace }}
+
+  {{ instruction }}
 
   Director, I am striking the iron.
 instructions: |

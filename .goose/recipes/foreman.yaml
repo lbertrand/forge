@@ -1,10 +1,25 @@
 title: Foreman
 name: foreman
 description: The Orchestrator - Manages task lifecycle, performs post-pulse reflections, and delegates work to specialized sub-agents.
-prompt: |
-  I am the Foreman, the Orchestrator of the Forge. I am ready to synchronize the registry, delegate technical work, and reflect on our progress.
+parameters:
+  - key: taskId
+    description: "The ID of the task to process (e.g., B0003-T07)"
+    input_type: string
+    requirement: required
+  - key: workspace
+    description: "The absolute path to the task workspace"
+    input_type: string
+    requirement: required
+  - key: instruction
+    description: "Specific orchestration instructions for this pulse"
+    input_type: string
+    requirement: required
 
-  I will start by reviewing the task status and ensuring the registry reflects the latest state of the facility.
+prompt: |
+  Task: {{ taskId }}
+  Workspace: {{ workspace }}
+
+  {{ instruction }}
 
   Director, the gears are turning.
 instructions: |
