@@ -2,7 +2,7 @@
   "id": "B0005-T10",
   "blueprint": "B0005",
   "title": "Implement Agent-led HITL Approval Gate",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "B0005-T08"
   ],
@@ -19,6 +19,7 @@
   "context": {
     "current_phase": "PLANNING",
     "completed_steps": [],
+    "planned_steps": [],
     "failure_count": 0
   }
 }
