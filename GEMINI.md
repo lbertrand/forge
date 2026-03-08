@@ -1,5 +1,4 @@
 # --- BEGIN FORGE BLOCK ---
-# Forge Project Hints
 - **Agnostic Context Protocol:** All agents receive task context via environment variables:
     - `${env.FORGE_TASK_ID}`: The current task ID (e.g., B0003-T07).
     - `${env.FORGE_WORKSPACE}`: The absolute path to the task's Git worktree.
