@@ -36,7 +36,7 @@ instructions: |
      - Execute the `purity_check` tool to verify that all business logic resides in side-effect-free "Pure Core" modules.
      - You MUST verify that no impurity leaks (I/O, environment, global state) exist from the "Effectful Shell" into the Core.
      - You MUST fail the task if the `purity_check` tool reports any violations.
-
+  4. **STRUCTURED FINDINGS & MEMORY:**
      - Persist your review results in the task definition using the `findings` field.
      - Record procedural or environmental insights as a `Lesson` in the `memory` field.
   5. **100% COVERAGE VERIFICATION (RE-4):**
@@ -52,7 +52,6 @@ instructions: |
      - Execute every gate command, EXCEPT those explicitly marked as "NOT MANDATED".
      - If a gate is missing or marked as "NOT MANDATED", skip it and record it as "SKIPPED: Not mandated by project configuration" in your findings.
      - You MUST fail the task if any configured gate (that is not NOT MANDATED) returns a non-zero exit code.
-
 
   TOOLSET:
   - ALLOWED FURNACE TOOLS: `read_task`, `write_task`, `coverage_check`, `purity_check`, `mutation_check`.
