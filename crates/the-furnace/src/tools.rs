@@ -340,9 +340,6 @@ pub async fn call_tool(
                 std::env::var("FORGE_GOOSE_BINARY").unwrap_or_else(|_| "goose".to_string());
             let mut cmd = tokio::process::Command::new(goose_bin);
             cmd.arg("run");
-            if !fresh_context {
-                cmd.arg("-i").arg("-");
-            }
 
             let recipe_path = project_root.join(".goose/recipes").join(format!("{}.yaml", recipe));
 

@@ -917,11 +917,8 @@ async fn spawn_agent(
     });
     let mut cmd = tokio::process::Command::new(&goose_bin);
     cmd.arg("run");
-    if !fresh_context {
-        cmd.arg("-i").arg("-");
-    }
     
-    // Use --recipe instead of injecting into --system
+    // Use --recipe instead of injecting into --system. Stdin is handled by the recipe context.
     cmd.arg("--recipe").arg(recipe_path);
 
     if let Some(ext) = &extension_arg {

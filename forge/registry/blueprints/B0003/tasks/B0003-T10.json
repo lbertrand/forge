@@ -19,7 +19,13 @@
   "context": {
     "current_phase": "PLANNING",
     "completed_steps": [],
+    "last_error": {
+      "agent": "foreman",
+      "timestamp_secs": 1772974105,
+      "message": "foreman subagent exited with status: exit status: 2",
+      "retry_count": 1
+    },
     "planned_steps": [],
-    "failure_count": 0
+    "failure_count": 1
   }
 }
