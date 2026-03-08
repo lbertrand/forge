@@ -2,7 +2,7 @@
   "id": "B0003-T11",
   "blueprint": "B0003",
   "title": "Implement facility_get_ready_tasks Furnace Tool",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "B0005-T08"
   ],
@@ -19,6 +19,7 @@
   "context": {
     "current_phase": "PLANNING",
     "completed_steps": [],
+    "planned_steps": [],
     "failure_count": 0
   }
 }
