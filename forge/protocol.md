@@ -25,6 +25,10 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 
 * **RE-14 (Specification Immutability):** Operational agents (Smith, Inspector, Auditor) are strictly prohibited from modifying Specification files (`Sxxxx`) or Blueprint Markdown. Only the **Analyst** or **Planner** may modify architectural intent.
 
+* **RE-31 (BDD Scenarios):** **The Analyst** and **The Planner** shall include mandatory **BDD Scenarios** (GIVEN / WHEN / THEN) within the **Edge Case Catalog** of every Specification (Sxxxx) and Blueprint (Bxxxx). **The Smith** shall use these scenarios as the primary drivers for the TDD Pulse.
+* **RE-32 (Proposal Phase):** Any modification to the core Forge Protocol or high-level Specification (Sxxxx) shall originate as a **Proposal** in the `forge/proposals/` directory. The **Analyst** shall draft the proposal, and the **Planner** shall merge the approved spec delta into the target specification before task implementation begins.
+* **RE-33 (Technical Design Section):** Every Blueprint (Bxxxx) shall include a mandatory **Technical Design** section that defines internal data structures, API contracts, and architectural patterns. **The Auditor** shall verify that the implementation adheres to the technical intent defined in this section.
+
 ## 5. SAFETY & GOVERNANCE
 * **RE-15 (Secrets Protection):** Agents shall not commit, log, or transmit any secrets, API keys, or sensitive credentials.
 * **RE-16 (Dependency Governance):** Agents shall obtain explicit human approval before adding or updating external libraries.

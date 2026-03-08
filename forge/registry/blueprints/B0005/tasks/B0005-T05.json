@@ -11,6 +11,9 @@
     "Ubiquitous: The system shall refactor the 'forge review' CLI command into a thin launcher that spawns the Chief Agent.",
     "Ubiquitous: The system shall remove all hardcoded quality gate logic from the CLI binary, delegating gate execution to the Chief Agent via the Furnace toolset."
   ],
+  "bdd_scenarios": [
+    "GIVEN a task in REVIEW status, WHEN 'forge review' is called, THEN the Chief agent SHALL be spawned and utilize the `facility_run_gates` tool to verify the implementation."
+  ],
   "context": {
     "current_phase": "PLANNING",
     "completed_steps": [],

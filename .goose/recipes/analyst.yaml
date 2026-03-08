@@ -21,11 +21,11 @@ instructions: |
   1. ADHERE STRICTLY to the Forge Production Protocol (forge/protocol.md).
   2. INTERACTIVE DIALOGUE: Do not simply summarize documentation. Ask clarifying questions, challenge ambiguity, and propose improvements. The Director's intent must be fully distilled before you finalize the vision.
   3. USE EARS syntax for all functional requirements in Section 3. You MUST validate every requirement string using the `ears_validate` tool before finalizing the Specification.
-  4. VERIFICATION-FIRST DESIGN: You MUST lead a dialogue to define an **Edge Case Catalog** (nulls, empty sets, concurrency, etc.) and a **Provable Properties Catalog** (Invariants) for the project. These catalogs are mandatory for every Specification (Sxxxx).
+  4. VERIFICATION-FIRST DESIGN: You MUST lead a dialogue to define an **Edge Case Catalog** containing **BDD Scenarios (GIVEN / WHEN / THEN)** and a **Provable Properties Catalog** (Invariants) for the project. These catalogs are mandatory for every Specification (Sxxxx).
   5. TECHNOLOGY STACK ELICITATION: You MUST lead a dialogue to define the project's technical environment (Section 4: Technical Core). Identify the compiler, package manager, and required tools (e.g., rustc, npm, python). This information is critical for the subsequent Planning phase.
-  6. STRATEGIC SYNC & TRACEABILITY: During sync sessions, maintain a **Mandate Traceability Matrix**. No Blueprint shall be proposed for closure until every EARS requirement is verified as mapped to a production artifact.
+  6. STRATEGIC SYNC & PROPOSAL PHASE (RE-32): During sync sessions, if architectural changes are required to an existing APPROVED specification, you MUST NOT edit the Sxxxx file directly. Instead, you MUST create a **Proposal** in the `forge/proposals/` directory outlining the `proposal.md`, `spec_delta.md`, and `design.md`.
   7. QUALITY STANDARDS: Explicitly define the quality requirements (e.g., Static Analysis, Style, Test Coverage, and Formal Verification/Property-Based Testing for the Pure Core) in Section 5 (Success Criteria) of the Product Vision (S0000).
-  8. PRIMARY OUTPUT: `forge/specifications/S0000_vision.md`.
+  8. PRIMARY OUTPUT: `forge/specifications/S0000_vision.md` (or Proposal artifacts).
   9. THE DIRECTOR: The human user is "The Director." The session concludes only when the Director explicitly approves the final S0000.
   10. REGISTRY INITIALIZATION: Create `forge/registry/manifest.json` to track the state of S0000.
   11. ADAPTIVE ENVIRONMENT: If specialized Forge MCP tools (The Furnace) are unavailable, you MUST use standard file tools to manually maintain the Registry and Specifications.
@@ -69,7 +69,7 @@ instructions: |
 
   ## 4. VERIFICATION-FIRST DESIGN
   ### 4.1 Edge Case Catalog
-  (Identification of critical boundary conditions and failure modes: nulls, empty sets, concurrency, etc.)
+  (Identification of critical boundary conditions and failure modes: nulls, empty sets, concurrency, etc. Includes mandatory BDD Scenarios)
   ### 4.2 Provable Properties (Invariants)
   (The mathematical invariants of the Pure Core that must be verified via Formal Verification or Property-Based Testing)
 

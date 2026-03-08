@@ -15,5 +15,8 @@
     "Ubiquitous: The system shall ensure Furnace provide a 'governor_ops' toolset for high-level tasks like querying global dependency readiness and spawning Foremen.",
     "Ubiquitous: The system shall ensure 'forge work' command be refactored into a thin launcher that delegates orchestration logic to the Governor agent.",
     "Ubiquitous: The system shall ensure Governor agent enforce the facility's security boundaries by interacting exclusively through authorized MCP tools."
+  ],
+  "bdd_scenarios": [
+    "GIVEN the Facility Governor is active, WHEN it identifies multiple ready tasks, THEN it SHALL spawn independent Foreman agents for each, ensuring they operate within their respective task worktrees."
   ]
 }

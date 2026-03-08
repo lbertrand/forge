@@ -13,8 +13,8 @@ impl TraceabilityProvider {
         }
     }
 
-    /// Returns the list of EARS requirements associated with a specific task
-    pub fn get_requirements(&self, task_id: &str) -> Result<Vec<String>> {
+    /// Returns the full Task object associated with a specific task ID
+    pub fn get_task(&self, task_id: &str) -> Result<crate::registry::Task> {
         let parts: Vec<&str> = task_id.split('-').collect();
         if parts.len() < 2 {
             return Err(anyhow!("Invalid Task ID format: {}", task_id));
@@ -32,21 +32,35 @@ impl TraceabilityProvider {
             return Err(anyhow!("Task definition not found: {:?}", task_path));
         }
 
-        let task = read_task(&task_path)?;
+        read_task(&task_path)
+    }
+
+    /// Returns the list of EARS requirements associated with a specific task
+    pub fn get_requirements(&self, task_id: &str) -> Result<Vec<String>> {
+        let task = self.get_task(task_id)?;
         Ok(task.ears_requirements)
     }
 
     /// Verifies if a commit message contains a task ID that maps to requirements
     pub fn trace_commit(&self, commit_message: &str) -> Result<Vec<String>> {
-        for word in commit_message.split(|c: char| !c.is_alphanumeric() && c != '-') {
-            if word.contains("-T") && word.len() >= 9 && self.get_requirements(word).is_ok() {
-                return self.get_requirements(word);
-            }
+        if let Some(task_id) = extract_task_id(commit_message) {
+            return self.get_requirements(&task_id);
         }
         Err(anyhow!(
             "No valid Task ID found in commit message for traceability"
         ))
     }
+}
+
+/// Helper to extract a Task ID from a string (e.g. commit message)
+pub fn extract_task_id(text: &str) -> Option<String> {
+    for word in text.split(|c: char| !c.is_alphanumeric() && c != '-') {
+        if word.contains("-T") && word.len() >= 9 {
+            // Validate it looks like Bxxxx-Txxx
+            return Some(word.to_string());
+        }
+    }
+    None
 }
 
 #[cfg(test)]

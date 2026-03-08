@@ -7,18 +7,27 @@ This blueprint defines the technical enforcement of the "Verified Manufacturing"
 ## 2. VERIFICATION-FIRST DESIGN
 
 ### 2.1 Edge Case Catalog
-- **Partial Refactor Leak:** Business logic remaining in an Effectful Shell module while attempting to enforce purity.
-- **Proof Invalidation:** A change in the Pure Core that is not reflected in the associated Kani proofs, leading to "Stale Proofs".
-- **Context Stripping Failure:** The automated context stripping for Inspector/Auditor sub-agents failing to remove all conversation history.
-- **Formal Verification Timeout:** Kani proofs taking too long to execute in the TDD pulse, causing Smith timeouts.
+- **Proof Invalidation:** A change in the Pure Core is not reflected in Kani proofs.
+    - **GIVEN** a public method in `crates/forge-core/src/pure/`,
+    - **WHEN** the code is modified without updating the associated `#[kani::proof]`,
+    - **THEN** the `cargo kani` command in the Auditor gate SHALL fail and block the task integration.
+- **Purity Violation:** 
+    - **GIVEN** a module in the `pure/` namespace,
+    - **WHEN** an agent attempts to import `std::fs`,
+    - **THEN** the `PurityValidator` SHALL detect the forbidden pattern and trigger a `ProtocolViolation` error.
+- **Adversarial Isolation:** 
+    - **GIVEN** an Inspector sub-agent session,
+    - **WHEN** the session is initialized,
+    - **THEN** the `subagent` tool SHALL ensure the `history` parameter is empty or contains only the mandated specification snippet.
 
 ### 2.2 Provable Properties (Invariants)
 - Ubiquitous: **Purity Enforcement:** The system shall ensure no module within the `forge_core::pure` namespace has imports or calls to `std::fs`, `std::net`, or other side-effecting standard library modules.
 - Ubiquitous: **Proof Coverage:** The system shall ensure 100% of public methods in the Pure Core have at least one associated Property-Based Test (Proptest) or Formal Proof (Kani).
 - Ubiquitous: **Adversarial Isolation:** The `subagent` tool the system shall ensure provides a cryptographic guarantee (or equivalent system log) that no conversation history was passed to an Adversary reviewer.
 
-## 3. TECHNICAL SPECIFICATION
-- **Pure Core Extraction:** Identify and move deterministic logic (EARS parsing, Task state machine, dependency graph traversal) into `crates/forge-core/src/pure/`.
+## 3. TECHNICAL DESIGN
+- **Pure Core Extraction:**
+ Identify and move deterministic logic (EARS parsing, Task state machine, dependency graph traversal) into `crates/forge-core/src/pure/`.
 - **Effectful Shell Wrapping:** Consolidate all I/O, Git, and Registry file operations into `crates/forge-core/src/shell/`.
 - **Kani Integration:** Implement Kani harnesses for the Task state machine transitions and the Registry dependency resolver.
 - **Proptest Integration:** Implement property-based tests for EARS requirement mapping and Registry JSON serialization/deserialization.

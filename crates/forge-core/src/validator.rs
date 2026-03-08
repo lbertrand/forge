@@ -213,6 +213,26 @@ impl MutationValidator {
     }
 }
 
+pub struct SpecificationValidator;
+
+impl SpecificationValidator {
+    /// Checks if a Markdown file contains BDD scenarios (GIVEN / WHEN / THEN).
+    pub fn check_bdd_scenarios(path: &Path) -> Result<()> {
+        let content = std::fs::read_to_string(path)?;
+        let has_given = content.contains("GIVEN");
+        let has_when = content.contains("WHEN");
+        let has_then = content.contains("THEN");
+
+        if !has_given || !has_when || !has_then {
+            return Err(anyhow!(
+                "Specification/Blueprint at {:?} is missing mandatory BDD Scenarios (GIVEN / WHEN / THEN) required by RE-31",
+                path
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -318,6 +338,24 @@ mod tests {
         std::fs::write(&report_path, "{}").unwrap();
         let report = MutationValidator::parse_summary(&report_path).unwrap();
         assert_eq!(report.total_mutants, 0);
+    }
+
+    #[test]
+    fn test_specification_validator_bdd_check() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("spec.md");
+
+        // 1. Missing GIVEN
+        std::fs::write(&path, "WHEN something happens THEN something results").unwrap();
+        assert!(SpecificationValidator::check_bdd_scenarios(&path).is_err());
+
+        // 2. All present
+        std::fs::write(
+            &path,
+            "GIVEN a state WHEN something happens THEN something results",
+        )
+        .unwrap();
+        assert!(SpecificationValidator::check_bdd_scenarios(&path).is_ok());
     }
 
     #[test]

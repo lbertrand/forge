@@ -20,6 +20,24 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         }
     }
     println!();
+
+    if !manifest.proposals.is_empty() {
+        println!("\x1b[1mActive Proposals:\x1b[0m");
+        for prop in &manifest.proposals {
+            if prop.status != forge_core::registry::ProposalStatus::Integrated
+                && prop.status != forge_core::registry::ProposalStatus::Rejected
+            {
+                println!(
+                    "- [{}] \x1b[1m{}\x1b[0m: {}",
+                    prop.id,
+                    prop.title,
+                    format_status(&prop.status.to_string())
+                );
+            }
+        }
+        println!();
+    }
+
     println!("\x1b[1mRegistry State:\x1b[0m");
     for spec in manifest.specifications {
         let spec_status = spec.compute_status(&cwd)?;

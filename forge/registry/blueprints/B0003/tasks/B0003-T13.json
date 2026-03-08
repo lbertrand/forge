@@ -7,5 +7,8 @@
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a tool in the Furnace to execute the merge operation for a specific task."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a task in APPROVED status, WHEN the Integrator calls `facility_merge_task`, THEN the code SHALL be merged into the main branch and its status updated to COMPLETED."
   ]
 }

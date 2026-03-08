@@ -10,5 +10,8 @@
   "ears_requirements": [
     "State-driven: While the Governor is in continuous mode and the task queue is empty, the system shall enter a non-blocking wait state.",
     "Ubiquitous: The system shall ensure Governor poll the Registry at regular intervals (e.g., 30 seconds) to detect new work without exiting the process."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a project with no ready tasks, WHEN the Governor is in continuous mode, THEN it SHALL poll the registry every 30 seconds and only exit if a stop signal is received."
   ]
 }

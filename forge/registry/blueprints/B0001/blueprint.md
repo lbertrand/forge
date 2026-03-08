@@ -7,11 +7,22 @@ This blueprint defines the "Primordial Infrastructure" of Forge. It provides the
 ## 2. VERIFICATION-FIRST DESIGN
 
 ### 2.1 Edge Case Catalog
-- **Lock Contention:** Multiple processes (CLI, Furnace, sub-agents) competing for the Registry lock, leading to a potential deadlock.
-- **Detached Furnace:** The background Furnace process failing to terminate or losing connection with the CLI, leading to "Zombie" toolservers.
-- **Incomplete Worktree:** A `git worktree add` failure that leaves the file system in an inconsistent state.
-- **Log Rotation Failure:** The `audit.log` exceeding disk capacity or failing to be written due to permissions.
-- **Port Collision:** The default SSE port (3000) being occupied by another service on the host.
+- **Lock Contention:** Multiple processes (CLI, Furnace, sub-agents) competing for the Registry lock.
+    - **GIVEN** two agents attempt to write to the Registry simultaneously,
+    - **WHEN** the second agent requests the lock while the first still holds it,
+    - **THEN** the second agent SHALL wait until the first release the lock or the timeout expires.
+- **Detached Furnace:** The background Furnace process losing connection.
+    - **GIVEN** a running Furnace process,
+    - **WHEN** the parent CLI process terminates unexpectedly,
+    - **THEN** the Furnace SHALL detect the closed pipe and exit gracefully.
+- **Isolation Breach:**
+    - **GIVEN** a Smith agent in a task workspace,
+    - **WHEN** it attempts to read a file in `forge/registry/`,
+    - **THEN** the system SHALL return a permission error.
+- **Port Collision:** The default SSE port (3000) being occupied.
+    - **GIVEN** port 3000 is occupied by another service,
+    - **WHEN** `forge furnace` starts,
+    - **THEN** it SHALL automatically find an alternative port or fail with a descriptive error.
 
 ### 2.2 Provable Properties (Invariants)
 - Ubiquitous: **Lock Safety:** The system shall ensure no Registry file is opened for writing without first acquiring the `AtomicTransaction` file lock.
@@ -19,8 +30,9 @@ This blueprint defines the "Primordial Infrastructure" of Forge. It provides the
 - Ubiquitous: **Workspace Isolation:** The system shall ensure no task pulse has write access to the `.git` directory or the `forge/registry` directory (except through the mandated MCP tools).
 - Ubiquitous: **Embedded Integrity:** The system shall ensure the `forge` binary always includes a valid set of Recipes and Assets, verified via internal checksums or unit tests during build.
 
-## 3. TECHNICAL SPECIFICATION
-- Ubiquitous: **Single Binary Architecture:** The system shall ensure the `forge` binary contains both the CLI logic and the MCP server (The Furnace). A hidden subcommand `forge furnace` shall be used by the Smart Launcher to start the toolset.
+## 3. TECHNICAL DESIGN
+- Ubiquitous: **Single Binary Architecture:**
+ The system shall ensure the `forge` binary contains both the CLI logic and the MCP server (The Furnace). A hidden subcommand `forge furnace` shall be used by the Smart Launcher to start the toolset.
 - Ubiquitous: **Smart Launcher:** The system shall use `tokio::process` to manage The Furnace as a detached background process.
 - Ubiquitous: **MCP Server (SSE):** The system shall ensure The Furnace implements the `Model Context Protocol` using **SSE (Server-Sent Events) over HTTP** as the transport layer to allow multiple concurrent agent sessions.
 - Ubiquitous: **Audit Trail:** The system shall ensure The Furnace records every MCP tool call to `forge/audit.log` including parameters, results, and duration.

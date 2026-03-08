@@ -2,6 +2,7 @@ pub mod furnace;
 pub mod init;
 pub mod merge;
 pub mod plan;
+pub mod proposal;
 pub mod review;
 pub mod status;
 pub mod sync;

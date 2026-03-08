@@ -1,10 +1,20 @@
 use crate::pure::graph_solver::StatusEngine;
-pub use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
+pub use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, ProposalStatus, TaskStatus};
 use crate::transaction::{AtomicTransaction, get_thread_lock};
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::path::Path;
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct Proposal {
+    pub id: String,
+    pub title: String,
+    pub file: String,
+    pub status: ProposalStatus,
+    pub spec_delta: String,
+    pub design: String,
+}
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct SpecificationEntry {
@@ -78,6 +88,8 @@ pub struct Manifest {
     #[serde(default, skip_serializing)]
     pub status: ProjectPhase,
     pub specifications: Vec<SpecificationEntry>,
+    #[serde(default)]
+    pub proposals: Vec<Proposal>,
 }
 
 impl Manifest {
@@ -165,7 +177,6 @@ pub struct Lease {
     pub agent: String,
     pub expires_at_secs: u64,
 }
-
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Task {
     pub id: String,
@@ -177,6 +188,9 @@ pub struct Task {
     pub depends_on: Vec<String>,
     pub blocks: Vec<String>,
     pub ears_requirements: Vec<String>,
+    #[serde(default)]
+    pub bdd_scenarios: Vec<String>,
+
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub findings: Vec<Finding>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1426,16 +1440,17 @@ mod property_tests {
                     prop::collection::vec(".*", 0..5),  // depends_on
                     prop::collection::vec(".*", 0..5),  // blocks
                     prop::collection::vec(".*", 0..10), // ears_requirements
-                    prop::collection::vec(any::<Finding>(), 0..5),
+                    prop::collection::vec(".*", 0..5),  // bdd_scenarios
                 ),
                 (
+                    prop::collection::vec(any::<Finding>(), 0..5),
                     prop::option::of(any::<ReviewPackage>()),
                     prop::collection::vec(any::<Checkpoint>(), 0..5),
                     prop::option::of(any::<PulseContext>()),
                     prop::collection::vec(any::<Lesson>(), 0..5),
                 ),
             )
-                .prop_map(|((id, blueprint, title, status, lease), (depends_on, blocks, ears_requirements, findings), (review, checkpoints, context, memory))| {
+                .prop_map(|((id, blueprint, title, status, lease), (depends_on, blocks, ears_requirements, bdd_scenarios), (findings, review, checkpoints, context, memory))| {
                     Task {
                         id,
                         blueprint,
@@ -1445,6 +1460,7 @@ mod property_tests {
                         depends_on,
                         blocks,
                         ears_requirements,
+                        bdd_scenarios,
                         findings,
                         review,
                         checkpoints,
@@ -1625,6 +1641,30 @@ mod property_tests {
         }
     }
 
+    impl Arbitrary for Proposal {
+        type Parameters = ();
+        type Strategy = BoxedStrategy<Self>;
+        fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+            (
+                ".*", // id
+                ".*", // title
+                ".*", // file
+                any::<ProposalStatus>(),
+                ".*", // spec_delta
+                ".*", // design
+            )
+                .prop_map(|(id, title, file, status, spec_delta, design)| Proposal {
+                    id,
+                    title,
+                    file,
+                    status,
+                    spec_delta,
+                    design,
+                })
+                .boxed()
+        }
+    }
+
     impl Arbitrary for SpecificationEntry {
         type Parameters = ();
         type Strategy = BoxedStrategy<Self>;
@@ -1656,12 +1696,14 @@ mod property_tests {
                 ".*", // version
                 any::<FacilityConfig>(),
                 prop::collection::vec(any::<SpecificationEntry>(), 0..5),
+                prop::collection::vec(any::<Proposal>(), 0..5),
             )
-                .prop_map(|(project, version, config, specifications)| Manifest {
+                .prop_map(|(project, version, config, specifications, proposals)| Manifest {
                     project,
                     version,
                     config,
                     specifications,
+                    proposals,
                     status: ProjectPhase::default(),
                 })
                 .boxed()
@@ -1769,6 +1811,13 @@ mod property_tests {
             let serialized = serde_json::to_string(&manifest).unwrap();
             let deserialized: Manifest = serde_json::from_str(&serialized).unwrap();
             assert_eq!(manifest, deserialized);
+        }
+
+        #[test]
+        fn test_proposal_serialization_roundtrip(proposal in any::<Proposal>()) {
+            let serialized = serde_json::to_string(&proposal).unwrap();
+            let deserialized: Proposal = serde_json::from_str(&serialized).unwrap();
+            assert_eq!(proposal, deserialized);
         }
 
         #[test]

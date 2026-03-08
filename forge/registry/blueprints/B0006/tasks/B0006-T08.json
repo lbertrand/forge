@@ -9,5 +9,8 @@
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a polling loop that filters tasks by their status domain (e.g., Smith only polls READY)."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a Smith agent is active, WHEN it polls the Registry for work, THEN it SHALL only be presented with tasks in READY status that it can lease."
   ]
 }

@@ -35,6 +35,28 @@ impl std::fmt::Display for TaskStatus {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ProposalStatus {
+    #[default]
+    Proposed,
+    Approved,
+    Integrated,
+    Rejected,
+}
+
+impl std::fmt::Display for ProposalStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            ProposalStatus::Proposed => "PROPOSED",
+            ProposalStatus::Approved => "APPROVED",
+            ProposalStatus::Integrated => "INTEGRATED",
+            ProposalStatus::Rejected => "REJECTED",
+        };
+        write!(f, "{}", s)
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum BlueprintStatus {
     #[default]
     Draft,
@@ -259,6 +281,20 @@ mod property_tests {
                 Just(BlueprintStatus::Implementation),
                 Just(BlueprintStatus::Verified),
                 Just(BlueprintStatus::Deprecated),
+            ]
+            .boxed()
+        }
+    }
+
+    impl Arbitrary for ProposalStatus {
+        type Parameters = ();
+        type Strategy = BoxedStrategy<Self>;
+        fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+            prop_oneof![
+                Just(ProposalStatus::Proposed),
+                Just(ProposalStatus::Approved),
+                Just(ProposalStatus::Integrated),
+                Just(ProposalStatus::Rejected),
             ]
             .boxed()
         }

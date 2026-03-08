@@ -10,6 +10,9 @@
   "ears_requirements": [
     "Ubiquitous: The system shall refactor the 'forge sync' CLI command into a thin launcher that executes a specialized Utility pulse to reconcile Specification and Registry state via the Furnace toolset."
   ],
+  "bdd_scenarios": [
+    "GIVEN a project with unsynchronized Markdown specs, WHEN 'forge sync' is called, THEN a specialized agent SHALL be spawned to ensure the Registry JSON and Markdown views are perfectly aligned."
+  ],
   "context": {
     "current_phase": "PLANNING",
     "completed_steps": [],

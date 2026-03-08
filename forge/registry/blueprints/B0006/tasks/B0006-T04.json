@@ -13,6 +13,9 @@
     "Ubiquitous: The system shall provide a mechanism for agents to identify 'Critical Friction' during Post-Pulse Reflections and autonomously propose 'Emergency' tasks that jump to the top of the implementation queue.",
     "Ubiquitous: The system shall ensure Planner have the authority to reorganize dependencies of existing tasks to unblock critical path fixes."
   ],
+  "bdd_scenarios": [
+    "GIVEN multiple tasks in READY status, WHEN the Governor performs its task selection sweep, THEN it SHALL select the task with the highest numeric priority value first."
+  ],
   "context": {
     "current_phase": "PLANNING",
     "completed_steps": [],

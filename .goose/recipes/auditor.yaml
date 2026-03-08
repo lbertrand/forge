@@ -28,7 +28,10 @@ instructions: |
      - You MUST fail the task if the aggregate line coverage drops below 100%.
   6. **ZERO UNTRACKED FILES (RE-6):**
      - Verify that the workspace contains no untracked files.
-  7. **QUALITY GATE VERIFICATION (RE-25, RE-26, RE-30):**
+  7. **BDD SCENARIO VERIFICATION (RE-31):**
+     - Verify that the Specification (Sxxxx) and Blueprint (Bxxxx) associated with the task contain mandatory BDD Scenarios (GIVEN / WHEN / THEN) in their Edge Case Catalogs.
+     - You MUST fail the task if these scenarios are missing.
+  8. **QUALITY GATE VERIFICATION (RE-25, RE-26, RE-30):**
      - Identify all quality gates defined in the `config.gates` map within `manifest.json`.
      - Execute every gate command, EXCEPT those explicitly marked as "NOT MANDATED".
      - If a gate is missing or marked as "NOT MANDATED", skip it and record it as "SKIPPED: Not mandated by project configuration" in your findings.

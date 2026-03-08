@@ -12,5 +12,8 @@
     "Event-driven: When a merge conflict occurs in Registry JSON files during the integration pulse, the system shall execute an autonomous Semantic Merge to reconcile metadata (findings, context, memory).",
     "Event-driven: If a Semantic Merge fails to resolve the JSON conflict, the system shall spawn a specialized sub-agent to perform the resolution according to the Forge Production Protocol.",
     "Event-driven: When a conflict is resolved autonomously, the system shall record the resolution event as a Lesson in the task memory."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a merge conflict in a Task JSON file during integration, WHEN the Integrator agent attempts a merge, THEN it SHALL spawn a conflict-resolution agent to reconcile the JSON fields semantically."
   ]
 }

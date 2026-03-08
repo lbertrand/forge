@@ -11,6 +11,9 @@
     "Ubiquitous: The system shall refactor the 'forge merge' command into a launcher that spawns the Integrator Agent.",
     "Ubiquitous: The system shall provide the Integrator Agent with tools to verify global consistency and finalize the integration of approved tasks into the main branch."
   ],
+  "bdd_scenarios": [
+    "GIVEN multiple APPROVED tasks, WHEN 'forge merge' is called, THEN the Integrator agent SHALL be spawned to execute the merge logic and ensure the Registry state is updated atomically."
+  ],
   "context": {
     "current_phase": "PLANNING",
     "completed_steps": [],

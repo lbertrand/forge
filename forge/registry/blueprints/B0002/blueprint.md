@@ -7,11 +7,18 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 ## 2. VERIFICATION-FIRST DESIGN
 
 ### 2.1 Edge Case Catalog
-- **Adversarial Drift:** The Inspector or Auditor accidentally gains access to the Smith's conversation history, compromising their objectivity.
-- **Context Truncation Failure:** The process of stripping context for the Inspector/Auditor results in a malformed or empty prompt.
-- **Recipe Version Collision:** A sub-agent is spawned with a recipe that is incompatible with the project's current protocol version.
-- **Resource Starvation:** Too many parallel sub-agents exhausting the host's CPU, memory, or network bandwidth, leading to task timeouts.
-- **Impurity Leakage:** The Smith implementation uses a side-effect (e.g., global state) that passes local unit tests but fails in the integrated environment.
+- **Adversarial Drift:** The Inspector or Auditor accidentally gains access to the Smith's conversation history.
+    - **GIVEN** an Inspector sub-agent is spawned for a task,
+    - **WHEN** the context window is assembled by the Foreman,
+    - **THEN** it SHALL strictly exclude the conversation history of the Smith agent.
+- **Impurity Leakage:** The Smith implementation uses a side-effect in a Pure Core module.
+    - **GIVEN** a module in `crates/forge-core/src/pure/`,
+    - **WHEN** the Auditor executes a purity scan,
+    - **THEN** the presence of `std::fs` or `println!` SHALL trigger a protocol violation.
+- **Resource Starvation / Timeout:** 
+    - **GIVEN** a sub-agent execution that exceeds its configured timeout,
+    - **WHEN** the Foreman monitors the process,
+    - **THEN** the Foreman SHALL forcibly terminate the sub-agent and mark the pulse as FAILED with a TIMEOUT error.
 
 ### 2.2 Provable Properties (Invariants)
 - Ubiquitous: **Objectivity Invariant:** The system shall ensure no reviewing sub-agent receives the conversation history of the implementation sub-agent.
@@ -19,7 +26,7 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 - Ubiquitous: **Traceability Invariant:** The system shall ensure every sub-agent pulse generates a unique, timestamped entry in the task's `PulseContext`.
 - Ubiquitous: **Termination Invariant:** The system shall ensure every sub-agent terminates within its assigned timeout or is forcibly pruned by the Foreman.
 
-## 3. TECHNICAL SPECIFICATION
+## 3. TECHNICAL DESIGN
 - Ubiquitous: **Foreman Recipe:** The system shall ensure the Foreman recipe includes tools for `workspace_ops`, `registry_ops`, and `subagent` spawning. The system shall implement the **Delegation Protocol** to verify sub-agent environment readiness.
 - Ubiquitous: **Smith Recipe:** The system shall ensure the Smith recipe includes tools for file manipulation, shell access, and test runners.
 - Ubiquitous: **Inspector Recipe:** The system shall ensure the Inspector recipe includes tools for reading specifications and executing tests.

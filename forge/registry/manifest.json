@@ -131,5 +131,15 @@
       "file": "forge/specifications/S0007_verified_manufacturing.md",
       "blueprint": "B0007"
     }
+  ],
+  "proposals": [
+    {
+      "id": "P0001",
+      "title": "Advanced Specification Lifecycle",
+      "file": "forge/reflections/proposals/2026-03-08-P0001_specification_lifecycle/proposal.md",
+      "status": "INTEGRATED",
+      "spec_delta": "forge/reflections/proposals/2026-03-08-P0001_specification_lifecycle/spec_delta.md",
+      "design": "forge/reflections/proposals/2026-03-08-P0001_specification_lifecycle/design.md"
+    }
   ]
 }

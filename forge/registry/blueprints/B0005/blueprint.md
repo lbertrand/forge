@@ -7,18 +7,27 @@ This blueprint defines the transition from external-agent dependencies (`goose`)
 ## 2. VERIFICATION-FIRST DESIGN
 
 ### 2.1 Edge Case Catalog
-- **Reasoning Loop:** The Anvil Engine enters an infinite reasoning cycle or fails to reach a termination state.
-- **Provider Timeout:** The LLM provider (Gemini, OpenAI, etc.) fails to respond during a critical TDD pulse.
-- **Recipe Mismatch:** An agent launcher attempts to use a recipe that is incompatible with the Anvil's persona runner.
-- **Context Truncation:** The Anvil fails to correctly manage the context window, leading to loss of critical task instructions.
+- **Reasoning Loop:** The Anvil Engine enters an infinite reasoning cycle.
+    - **GIVEN** an Anvil agent pulse,
+    - **WHEN** the agent fails to produce a tool call or a final verdict within the `max_turns` limit,
+    - **THEN** the system SHALL terminate the pulse and return a `MaxTurnsExceeded` error to the Foreman.
+- **Provider Timeout:** The LLM provider fails to respond.
+    - **GIVEN** a request to an external LLM provider,
+    - **WHEN** the provider does not respond within the configured timeout,
+    - **THEN** the system SHALL retry with exponential backoff or fail the pulse with a `ProviderUnavailable` error.
+- **Recipe Mismatch:** 
+    - **GIVEN** a request to spawn a sub-agent with a specific recipe,
+    - **WHEN** the recipe name does not exist in `forge/assets/recipes/`,
+    - **THEN** the system SHALL abort the spawn and log a `RecipeNotFound` error in the audit trail.
 
 ### 2.2 Provable Properties (Invariants)
 - Ubiquitous: **Persona Preservation:** The system shall ensure the Anvil strictly adheres to the persona and tool restrictions defined in the agent's Recipe (.yaml).
 - Ubiquitous: **Execution Finality:** The system shall ensure every Anvil agent pulse terminates with a verdict or a timeout.
 - Ubiquitous: **Zero Exposure:** The system shall ensure no API keys or provider secrets are ever exposed in the Anvil's reasoning logs or the `audit.log`.
 
-## 3. TECHNICAL SPECIFICATION
-- **Anvil Engine:** Implement the native LLM orchestration loop in `forge-core`.
+## 3. TECHNICAL DESIGN
+- **Anvil Engine:**
+ Implement the native LLM orchestration loop in `forge-core`.
 - **Persona Runner:** A standardized interface for loading Recipes and executing personas.
 - **Agent Launchers:** Refactor existing Rust orchestration logic into "Launchers" that spawn cognitive agents.
 - **Subagent Interface:** Implement a standardized `subagent` tool accessible via the Anvil.

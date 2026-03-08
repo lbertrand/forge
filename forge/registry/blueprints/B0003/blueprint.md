@@ -7,11 +7,18 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 ## 2. VERIFICATION-FIRST DESIGN
 
 ### 2.1 Edge Case Catalog
-- **Partial Merge Integrity:** A merge operation that successfully integrates source code but fails to update the Registry, creating a "Ghost Task" that appears COMPLETED in the code but PENDING in the Registry.
-- **Circular Escalation:** A task that is STUCK triggers a Planner session, which results in a Blueprint change that triggers another STUCK task, leading to an infinite loop of architectural rework.
-- **Audit Archive Corruption:** The automated archival of audit logs (B0003-T06a) fails due to file system errors, leading to the loss of traceability for a merge.
-- **Governor Desync:** The Facility Governor attempts to merge a task that was manually modified in the `main` branch during the integration pulse.
-- **Pruning Overreach:** The pruning logic (B0003-T02) accidentally deletes a worktree that is still being accessed by a background agent session.
+- **Partial Merge Integrity:** A merge operation integrates source code but fails to update the Registry.
+    - **GIVEN** a task is in `APPROVED` status,
+    - **WHEN** the `forge merge` command executes the `git merge` successfully but fails to write the Registry JSON,
+    - **THEN** the system SHALL roll back the git merge or mark the task as `STUCK` to ensure consistency.
+- **Audit Archive Corruption:** The automated archival of audit logs fails.
+    - **GIVEN** a task integration is complete,
+    - **WHEN** the system attempts to move the `audit.log` to the reflections directory and fails due to disk space,
+    - **THEN** the system SHALL retain the log in the active directory and alert the Director.
+- **Concurrent Audit Writes:** 
+    - **GIVEN** multiple parallel agents are generating audit entries,
+    - **WHEN** they attempt to write to `forge/audit.log` at the same microsecond,
+    - **THEN** the system SHALL use a file-level append lock to ensure no entries are interleaved or lost.
 
 ### 2.2 Provable Properties (Invariants)
 - Ubiquitous: **Merge Finality:** The system shall ensure no task is merged into `main` unless its status is `APPROVED` and its dependencies are `COMPLETED`.
@@ -19,8 +26,9 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 - Ubiquitous: **Traceable Recovery:** The system shall ensure every transition to STUCK is accompanied by a `CrisisDashboard` that captures the exact state of the failure.
 - Ubiquitous: **Registry Primacy Invariant:** The system shall ensure no Markdown specification or blueprint view contains information that contradicts the underlying Registry JSON.
 
-## 3. TECHNICAL SPECIFICATION
-- Ubiquitous: **Merge Engine:** The system shall provide logic to traverse the dependency graph and execute `git merge` for all `READY FOR MERGE` tasks.
+## 3. TECHNICAL DESIGN
+- Ubiquitous: **Merge Engine:**
+ The system shall provide logic to traverse the dependency graph and execute `git merge` for all `READY FOR MERGE` tasks.
 - Ubiquitous: **Pruning Logic:** The system shall provide automated removal of Git Worktrees and local branches after successful integration.
 - Ubiquitous: **Escalation Logic:** The system shall implement a state machine to transition tasks from `RUNNING` to `STUCK` or `DEAD-LETTER` based on failure counters and agent reports.
 - Ubiquitous: **Sync Tool (Registry-First):** The system shall ensure the Registry (JSON) is the **Primary State**. The Markdown Specifications (`Sxxxx`) the system shall treat as **Generated/Rendered Views**.

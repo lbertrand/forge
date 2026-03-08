@@ -12,5 +12,8 @@
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a `facility_set_phase(PHASE)` tool to allow authorized agents to update the global Project Phase in the manifest."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a project in IMPLEMENTATION phase, WHEN an authorized agent calls `facility_set_phase(REVIEW)`, THEN the `forge/registry/manifest.json` shall be updated to the REVIEW phase."
   ]
 }

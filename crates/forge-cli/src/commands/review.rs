@@ -1,6 +1,6 @@
 use anyhow::{Result, anyhow};
 use forge_core::registry::read_manifest;
-use forge_core::traceability::TraceabilityProvider;
+use forge_core::traceability::{TraceabilityProvider, extract_task_id};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -16,7 +16,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     println!("Executing Quality Gates for project: {}", manifest.project);
 
     // 1. Traceability Check
-    println!("--- Traceability Report ---");
+    println!("--- Traceability & Spec Compliance Report ---");
     let provider = TraceabilityProvider::new(&cwd);
 
     // Get latest commit message
@@ -34,12 +34,40 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             for req in reqs {
                 println!("  [✓] {}", req);
             }
+
+            // Identify Blueprint and Check BDD/Design Compliance
+            if let Some(task_id) = forge_core::traceability::extract_task_id(&commit_msg) {
+                if let Ok(task) = provider.get_task(&task_id) {
+                    let blueprint_id = task.blueprint;
+                    let blueprint_path = cwd.join(format!("forge/registry/blueprints/{}/blueprint.md", blueprint_id));
+                    
+                    if blueprint_path.exists() {
+                        print!("Checking BDD Scenarios (RE-31)... ");
+                        match forge_core::validator::SpecificationValidator::check_bdd_scenarios(&blueprint_path) {
+                            Ok(_) => println!("\x1b[32mPASSED\x1b[0m"),
+                            Err(e) => {
+                                println!("\x1b[31mFAILED\x1b[0m");
+                                return Err(anyhow!("BDD Scenario check failed: {}", e));
+                            }
+                        }
+
+                        print!("Checking Technical Design (RE-33)... ");
+                        let content = std::fs::read_to_string(&blueprint_path)?;
+                        if content.contains("TECHNICAL DESIGN") {
+                            println!("\x1b[32mPASSED\x1b[0m");
+                        } else {
+                            println!("\x1b[31mFAILED\x1b[0m");
+                            return Err(anyhow!("Mandatory TECHNICAL DESIGN section missing in blueprint {}", blueprint_id));
+                        }
+                    }
+                }
+            }
         }
         Err(e) => {
             println!("Warning: Traceability check incomplete: {}", e);
         }
     }
-    println!("---------------------------");
+    println!("---------------------------------------------");
 
     // 2. Execute Quality Gates
     for (name, command) in &manifest.config.gates {

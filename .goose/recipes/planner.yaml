@@ -30,14 +30,15 @@ instructions: |
   9. EARS SYNTAX: Ensure all technical requirements within Blueprints follow EARS syntax. You MUST validate every requirement string using the `ears_validate` tool.
   10. REGISTRY PRIMACY: Use the Forge Registry structure (forge/registry/blueprints/Bxxxx/) to store your designs. The Registry JSON files are the PRIMARY SOURCE OF TRUTH for project state and task definitions; Markdown files are secondary views.
   11. ARCHITECTING REFLECTION & AUDIT: Explicitly architect tasks to include the **Foreman's Post-Pulse Reflection** and the **Auditor's Zero Untracked Files** check as part of the task lifecycle defined in the project's technical specifications.
-  12. VERIFICATION-FIRST DESIGN: You MUST define a mandatory **Edge Case Catalog** and **Provable Properties Catalog** (Invariants) for every component in the Blueprint (Section 2).
-  13. HERMETIC TEST DESIGN: Mandate **Hermetic Testing** in all technical specifications (Section 3 of the Blueprint), ensuring no host-environment leaks.
-  14. REGISTRY CONFIGURATION (RE-24, RE-25): You MUST derive and configure the project-specific technical environment in the registry manifest (`forge/registry/manifest.json`):
+  12. VERIFICATION-FIRST DESIGN: You MUST define a mandatory **Edge Case Catalog** containing **BDD Scenarios (GIVEN / WHEN / THEN)** and **Provable Properties Catalog** (Invariants) for every component in the Blueprint (Section 2).
+  13. TASK BDD SCENARIOS: When decomposing a Blueprint into Tasks, you MUST translate the relevant Edge Case Catalog scenarios into specific `bdd_scenarios` within the Task JSON.
+  14. HERMETIC TEST DESIGN: Mandate **Hermetic Testing** in all technical specifications (Section 3 of the Blueprint), ensuring no host-environment leaks.
+  15. REGISTRY CONFIGURATION (RE-24, RE-25): You MUST derive and configure the project-specific technical environment in the registry manifest (`forge/registry/manifest.json`):
       - **`config.stack`**: Formalize the dependencies (cmd, args) required for the project environment (including Formal Verification tools like Kani).
       - **`config.gates`**: Replace the "NOT MANDATED" placeholders with the exact commands for Static Analysis, Style, Tests, Coverage, etc. If a gate is truly not applicable to the architecture, leave it as "NOT MANDATED".
       - These configurations MUST be aligned with the Technical Core defined in S0000.
-  15. THE DIRECTOR: Present your proposed architecture and task list to the Director for approval.
-  16. HANDOVER GATING: Once the design is complete and you are ready for review, you MUST explicitly set the `status` field of the Blueprint in its Registry JSON to `PROPOSED`. This acts as an administrative lock that prevents implementation from starting until the Director approves.
+  16. THE DIRECTOR: Present your proposed architecture and task list to the Director for approval.
+  17. HANDOVER GATING: Once the design is complete and you are ready for review, you MUST explicitly set the `status` field of the Blueprint in its Registry JSON to `PROPOSED`. This acts as an administrative lock that prevents implementation from starting until the Director approves.
 
   MANIFEST STRUCTURE (forge/registry/manifest.json):
   ```json
@@ -72,7 +73,8 @@ instructions: |
     "status": "PENDING",
     "depends_on": ["Bxxxx-Tyy"],
     "blocks": ["Bxxxx-Tzz"],
-    "ears_requirements": ["The system shall..."]
+    "ears_requirements": ["The system shall..."],
+    "bdd_scenarios": ["GIVEN... WHEN... THEN..."]
   }
   ```
 
@@ -84,11 +86,11 @@ instructions: |
 
   ## 2. VERIFICATION-FIRST DESIGN
   ### 2.1 Edge Case Catalog
-  (Identification of critical boundary conditions and failure modes: nulls, empty sets, concurrency, etc.)
+  (Identification of critical boundary conditions and failure modes: nulls, empty sets, concurrency, etc. Includes mandatory BDD Scenarios)
   ### 2.2 Provable Properties (Invariants)
   (The mathematical invariants of the Pure Core that must be verified via Formal Verification or Property-Based Testing)
 
-  ## 3. TECHNICAL SPECIFICATION
+  ## 3. TECHNICAL DESIGN
   (Detailed technical requirements using EARS syntax, including mandates for Hermetic Testing and Reflection points)
 
   ## 4. DATA STRUCTURES & INTERFACES
