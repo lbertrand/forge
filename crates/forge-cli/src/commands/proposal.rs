@@ -83,8 +83,8 @@ fn status(cwd: PathBuf) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
     use std::fs;
+    use tempfile::tempdir;
 
     #[test]
     fn test_proposal_create_success() {
@@ -92,7 +92,7 @@ mod tests {
         let path = temp.path();
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
-        
+
         let manifest = r#"{
             "project": "Test",
             "version": "0.1.0",
@@ -102,7 +102,9 @@ mod tests {
         }"#;
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-        let cmd = ProposalSubcommand::Create { name: "New Feature".to_string() };
+        let cmd = ProposalSubcommand::Create {
+            name: "New Feature".to_string(),
+        };
         let result = run(path.to_path_buf(), &cmd);
         assert!(result.is_ok());
 
@@ -110,8 +112,11 @@ mod tests {
         assert_eq!(updated_manifest.proposals.len(), 1);
         assert_eq!(updated_manifest.proposals[0].id, "P0001");
         assert_eq!(updated_manifest.proposals[0].title, "New Feature");
-        
-        assert!(path.join("forge/proposals/p0001_new_feature/proposal.md").exists());
+
+        assert!(
+            path.join("forge/proposals/p0001_new_feature/proposal.md")
+                .exists()
+        );
     }
 
     #[test]
@@ -121,7 +126,7 @@ mod tests {
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
         fs::create_dir_all(path.join("forge/proposals/p0001_exists")).unwrap();
-        
+
         let manifest = r#"{
             "project": "Test",
             "version": "0.1.0",
@@ -131,10 +136,17 @@ mod tests {
         }"#;
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-        let cmd = ProposalSubcommand::Create { name: "Exists".to_string() };
+        let cmd = ProposalSubcommand::Create {
+            name: "Exists".to_string(),
+        };
         let result = run(path.to_path_buf(), &cmd);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Proposal directory already exists"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Proposal directory already exists")
+        );
     }
 
     #[test]
@@ -143,7 +155,7 @@ mod tests {
         let path = temp.path();
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
-        
+
         let manifest = r#"{
             "project": "Test",
             "version": "0.1.0",
@@ -164,7 +176,7 @@ mod tests {
         let path = temp.path();
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
-        
+
         let manifest = r#"{
             "project": "Test",
             "version": "0.1.0",

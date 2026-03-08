@@ -276,7 +276,11 @@ mod tests {
 
         // Add compliance section to blueprint to pass checks
         let b_dir = reg_dir.join("blueprints/B0001");
-        fs::write(b_dir.join("blueprint.md"), "# B1\nGIVEN WHEN THEN\n## 3. TECHNICAL DESIGN\n").unwrap();
+        fs::write(
+            b_dir.join("blueprint.md"),
+            "# B1\nGIVEN WHEN THEN\n## 3. TECHNICAL DESIGN\n",
+        )
+        .unwrap();
 
         let result = run(path.to_path_buf());
         assert!(result.is_ok());
@@ -291,7 +295,7 @@ mod tests {
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
         fs::create_dir_all(b_dir.join("tasks")).unwrap();
-        
+
         let manifest = r#"{
             "project": "Test",
             "version": "0.1.0",
@@ -312,7 +316,11 @@ mod tests {
             blueprint: "B0001".to_string(),
             ..Default::default()
         };
-        fs::write(b_dir.join("tasks/B0001-T01.json"), serde_json::to_string(&task).unwrap()).unwrap();
+        fs::write(
+            b_dir.join("tasks/B0001-T01.json"),
+            serde_json::to_string(&task).unwrap(),
+        )
+        .unwrap();
 
         // 4. Setup Git
         let repo = git2::Repository::init(path).unwrap();
@@ -321,11 +329,24 @@ mod tests {
         let mut index = repo.index().unwrap();
         index.add_path(std::path::Path::new("file")).unwrap();
         let tree_id = index.write_tree().unwrap();
-        repo.commit(Some("HEAD"), &sig, &sig, "feat(B0001-T01): commit", &repo.find_tree(tree_id).unwrap(), &[]).unwrap();
+        repo.commit(
+            Some("HEAD"),
+            &sig,
+            &sig,
+            "feat(B0001-T01): commit",
+            &repo.find_tree(tree_id).unwrap(),
+            &[],
+        )
+        .unwrap();
 
         let result = run(path.to_path_buf());
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("BDD Scenario check failed"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("BDD Scenario check failed")
+        );
     }
 
     #[test]
@@ -337,7 +358,7 @@ mod tests {
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
         fs::create_dir_all(b_dir.join("tasks")).unwrap();
-        
+
         let manifest = r#"{
             "project": "Test",
             "version": "0.1.0",
@@ -358,7 +379,11 @@ mod tests {
             blueprint: "B0001".to_string(),
             ..Default::default()
         };
-        fs::write(b_dir.join("tasks/B0001-T01.json"), serde_json::to_string(&task).unwrap()).unwrap();
+        fs::write(
+            b_dir.join("tasks/B0001-T01.json"),
+            serde_json::to_string(&task).unwrap(),
+        )
+        .unwrap();
 
         // 4. Setup Git
         let repo = git2::Repository::init(path).unwrap();
@@ -367,10 +392,23 @@ mod tests {
         let mut index = repo.index().unwrap();
         index.add_path(std::path::Path::new("file")).unwrap();
         let tree_id = index.write_tree().unwrap();
-        repo.commit(Some("HEAD"), &sig, &sig, "feat(B0001-T01): commit", &repo.find_tree(tree_id).unwrap(), &[]).unwrap();
+        repo.commit(
+            Some("HEAD"),
+            &sig,
+            &sig,
+            "feat(B0001-T01): commit",
+            &repo.find_tree(tree_id).unwrap(),
+            &[],
+        )
+        .unwrap();
 
         let result = run(path.to_path_buf());
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Mandatory TECHNICAL DESIGN section missing"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Mandatory TECHNICAL DESIGN section missing")
+        );
     }
 }
