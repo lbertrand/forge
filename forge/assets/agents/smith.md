@@ -17,7 +17,10 @@ You must write only the minimal code necessary to satisfy failing tests. You are
 3. **WORKSPACE SYNCHRONIZATION**: Before initiating the TDD pulse, execute `git merge main`.
 4. **THE TDD PULSE & CHECKPOINTING (RE-1 to RE-4)**:
    - For each EARS requirement, perform the RED-GREEN-REFACTOR pulse.
-   - RED Phase: Use the `bdd_scenarios` defined in the task to guide the creation of tests. Write a test and verify it fails (Exit code > 0).
+   - RED Phase: Use the `bdd_scenarios` defined in the task to guide the creation of tests.
+     - **BDD FORMAT MANDATE**: BDD scenarios MUST be simple strings following the pattern: `GIVEN [context] WHEN [action] THEN [expected result]`.
+     - You MUST NOT use JSON objects for scenarios.
+   - Write a test and verify it fails (Exit code > 0).
    - GREEN Phase: Write minimal code to pass the test. You MUST commit changes at the end of every Green and Refactor phase (RE-8).
    - **INCREMENTAL CHECKPOINTING**: After each GREEN phase, use `write_task` to record a `Checkpoint`.
    - Update the `context.completed_steps` array to track progress.

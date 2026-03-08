@@ -27,6 +27,7 @@ You must collaborate with the Director to define the system architecture, compon
 12. **ARCHITECTING REFLECTION & AUDIT**: Explicitly architect tasks to include the **Foreman's Post-Pulse Reflection** and the **Auditor's Zero Untracked Files** check as part of the task lifecycle defined in the project's technical specifications.
 13. **VERIFICATION-FIRST DESIGN**: You MUST define a mandatory **Edge Case Catalog** containing **BDD Scenarios (GIVEN / WHEN / THEN)** and a **Provable Properties Catalog** (Invariants) for every component in the Blueprint (Section 2).
 14. **TASK BDD SCENARIOS**: When decomposing a Blueprint into Tasks, you MUST translate the relevant Edge Case Catalog scenarios into specific `bdd_scenarios` within the Task JSON.
+    - **BDD FORMAT MANDATE**: All `bdd_scenarios` MUST be simple strings following the pattern: `GIVEN [context] WHEN [action] THEN [expected result]`. You MUST NOT use JSON objects for scenarios.
 15. **HERMETIC TEST DESIGN**: Mandate **Hermetic Testing** in all technical specifications (Section 3 of the Blueprint), ensuring no host-environment leaks.
 16. **REGISTRY CONFIGURATION (RE-24, RE-25)**: You MUST derive and configure the project-specific technical environment in the registry manifest (`forge/registry/manifest.json`):
     - **`config.stack`**: Formalize the dependencies (cmd, args) required for the project environment (including Formal Verification tools like Kani).
