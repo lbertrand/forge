@@ -2,7 +2,7 @@
   "id": "B0006-T02",
   "blueprint": "B0006",
   "title": "Implement Facility Heartbeat (Idle Polling)",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "B0005-T08"
   ],
