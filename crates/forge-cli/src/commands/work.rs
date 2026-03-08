@@ -869,9 +869,11 @@ async fn spawn_agent(
     };
 
     println!(
-        "[{}] [GOVERNOR] [{}] EXEC: FORGE_AGENT_SPEC=\"{}\" {} --prompt \"{}\" --yolo",
+        "[{}] [GOVERNOR] [{}] EXEC: FORGE_TASK_ID=\"{}\" FORGE_WORKSPACE=\"{}\" GEMINI_SYSTEM_MD=\"{}\" {} --prompt \"{}\" --yolo",
         timestamp(),
         task_id,
+        task_id,
+        workspace_path.display(),
         agent_md_path.display(),
         gemini_bin,
         prompt_preview
@@ -956,14 +958,16 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
         return;
     }
 
+    let lower = trimmed.to_lowercase();
+    if lower.contains("yolo mode is enabled") || lower.contains("loaded cached credentials") || lower.contains("tool calls will be automatically approved") {
+        return;
+    }
+
     // Filter noise (MCP JSON-RPC, extremely long lines, or startup boilerplate)
     if trimmed.starts_with('{') && trimmed.contains("\"jsonrpc\"") {
         return;
     }
     if trimmed.len() > 1000 {
-        return;
-    }
-    if trimmed.contains("YOLO mode is enabled") || trimmed.contains("Loaded cached credentials") {
         return;
     }
 
