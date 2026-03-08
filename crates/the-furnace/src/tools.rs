@@ -371,8 +371,10 @@ pub async fn call_tool(
                 .arg("--no-session")
                 .current_dir(&run_dir)
                 .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::inherit())
-                .stderr(std::process::Stdio::inherit());
+                .stdout(std::fs::File::create(&log_path)?)
+                .stderr(std::fs::File::create(
+                    run_dir.join(format!("agent_{}_{}_err.log", recipe, timestamp)),
+                )?);
 
             match cmd.spawn() {
                 Ok(mut child) => {
