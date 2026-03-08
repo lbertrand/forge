@@ -38,7 +38,7 @@ const CORE_ASSETS: &[(&str, &str)] = &[
         "forge/protocol.md",
         include_str!("../../../forge/protocol.md"),
     ),
-    (".goosehints", include_str!("../../../.goosehints")),
+    ("GEMINI.md", include_str!("../../../GEMINI.md")),
     (
         ".gitignore",
         include_str!("../../../forge/templates/gitignore.template"),
@@ -168,8 +168,8 @@ pub fn evolve(path: &Path) -> anyhow::Result<()> {
         include_str!("../../../forge/templates/gitignore.template"),
     )?;
     patch_forge_block(
-        path.join(".goosehints"),
-        include_str!("../../../.goosehints"),
+        path.join("GEMINI.md"),
+        include_str!("../../../GEMINI.md"),
     )?;
 
     // 4. Update manifest schema if needed (preserving project-specific values)
