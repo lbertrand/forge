@@ -2,6 +2,7 @@ use forge_core::registry;
 use forge_core::validator::{CoverageValidator, MutationValidator, PurityValidator};
 use forge_core::workspace::WorkspaceManager;
 use std::path::{Path, PathBuf};
+use tokio::io::AsyncBufReadExt;
 
 pub fn list_tools() -> serde_json::Value {
     serde_json::json!({
@@ -387,41 +388,78 @@ pub async fn call_tool(
                 .arg("--no-session")
                 .current_dir(&run_dir)
                 .stdin(std::process::Stdio::piped())
-                .stdout(stdout_file)
-                .stderr(stderr_file);
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped());
 
             match cmd.spawn() {
                 Ok(mut child) => {
+                    use std::io::Write;
                     use tokio::io::AsyncWriteExt;
-                    if let Some(mut stdin) = child.stdin.take() {
-                        let _ = stdin.write_all(instruction.as_bytes()).await;
-                    }
-                    let timeout = std::time::Duration::from_secs(timeout_minutes * 60);
-                    match tokio::time::timeout(timeout, child.wait()).await {
-                        Ok(Ok(status)) => {
-                            let summary_path = run_dir.join("pulse_summary.json");
-                            let mut feedback = String::new();
-                            if summary_path.exists()
-                                && let Ok(content) = std::fs::read_to_string(&summary_path)
-                            {
-                                feedback = format!("\nPulse Summary:\n{}", content);
-                                // Optional: cleanup the summary file after reading
-                                let _ = std::fs::remove_file(&summary_path);
-                            }
 
-                            if status.success() {
-                                tool_result(format!("Subagent {} finished{}", recipe, feedback))
-                            } else {
-                                tool_error(format!(
-                                    "Subagent {} failed: {}{}",
-                                    recipe, status, feedback
-                                ))
+                    let mut stdout = tokio::io::BufReader::new(child.stdout.take().unwrap()).lines();
+                    let mut stderr = tokio::io::BufReader::new(child.stderr.take().unwrap()).lines();
+                    let stdin_child = child.stdin.take();
+
+                    let recipe_tag = recipe.to_uppercase();
+                    let id_tag = task_id.unwrap_or("NONE");
+
+                    if let Some(mut stdin) = stdin_child {
+                        tokio::spawn(async move {
+                            let _ = stdin.write_all(instruction.as_bytes()).await;
+                            let _ = stdin.flush().await;
+                        });
+                    }
+
+                    let mut log_file = stdout_file;
+                    let mut err_log_file = stderr_file;
+
+                    let timeout_duration = std::time::Duration::from_secs(timeout_minutes * 60);
+                    let start = std::time::Instant::now();
+
+                    loop {
+                        tokio::select! {
+                            line = stdout.next_line() => {
+                                if let Ok(Some(l)) = line {
+                                    let _ = writeln!(log_file, "{}", l);
+                                    let _ = log_file.flush();
+                                    println!("[{}] [{}] {}", recipe_tag, id_tag, l);
+                                } else if let Ok(None) = line {
+                                    // Keep going until wait() finishes
+                                }
                             }
-                        }
-                        Ok(Err(e)) => tool_error(format!("Wait failure: {}", e)),
-                        Err(_) => {
-                            let _ = child.kill().await;
-                            tool_error(format!("Subagent {} timeout", recipe))
+                            line = stderr.next_line() => {
+                                if let Ok(Some(l)) = line {
+                                    let _ = writeln!(err_log_file, "{}", l);
+                                    let _ = err_log_file.flush();
+                                    eprintln!("[{}] [{}] {}", recipe_tag, id_tag, l);
+                                }
+                            }
+                            status = child.wait() => {
+                                let status = status.unwrap_or_else(|_| std::process::ExitStatus::default());
+                                let summary_path = run_dir.join("pulse_summary.json");
+                                let mut feedback = String::new();
+                                if summary_path.exists()
+                                    && let Ok(content) = std::fs::read_to_string(&summary_path)
+                                {
+                                    feedback = format!("\nPulse Summary:\n{}", content);
+                                    let _ = std::fs::remove_file(&summary_path);
+                                }
+
+                                return if status.success() {
+                                    tool_result(format!("Subagent {} finished{}", recipe, feedback))
+                                } else {
+                                    tool_error(format!(
+                                        "Subagent {} failed: {}{}",
+                                        recipe, status, feedback
+                                    ))
+                                };
+                            }
+                            _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {
+                                if start.elapsed() >= timeout_duration {
+                                    let _ = child.kill().await;
+                                    return tool_error(format!("Subagent {} timeout", recipe));
+                                }
+                            }
                         }
                     }
                 }
