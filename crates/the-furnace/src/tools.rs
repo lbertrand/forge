@@ -366,15 +366,29 @@ pub async fn call_tool(
                     .arg(format!("{} --stdio", path.to_string_lossy()));
             }
 
+            let timestamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+            let log_path = run_dir.join(format!("agent_{}_{}.log", recipe, timestamp));
+            let err_log_path = run_dir.join(format!("agent_{}_{}_err.log", recipe, timestamp));
+
+            let stdout_file = match std::fs::File::create(&log_path) {
+                Ok(f) => f,
+                Err(e) => return tool_error(format!("Failed to create log file: {}", e)),
+            };
+            let stderr_file = match std::fs::File::create(&err_log_path) {
+                Ok(f) => f,
+                Err(e) => return tool_error(format!("Failed to create error log file: {}", e)),
+            };
+
             cmd.arg("--max-turns")
                 .arg("100")
                 .arg("--no-session")
                 .current_dir(&run_dir)
                 .stdin(std::process::Stdio::piped())
-                .stdout(std::fs::File::create(&log_path)?)
-                .stderr(std::fs::File::create(
-                    run_dir.join(format!("agent_{}_{}_err.log", recipe, timestamp)),
-                )?);
+                .stdout(stdout_file)
+                .stderr(stderr_file);
 
             match cmd.spawn() {
                 Ok(mut child) => {
