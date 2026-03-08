@@ -815,9 +815,7 @@ async fn spawn_agent(
     timeout_minutes: Option<u64>,
     fresh_context: bool,
 ) -> Result<()> {
-    let recipe = forge_core::subagent::load_recipe(project_root, recipe_name)?;
     let recipe_path = project_root.join(".goose/recipes").join(format!("{}.yaml", recipe_name));
-    let recipe_instructions = recipe.instructions.clone();
     let agent_tag = recipe_name.to_uppercase();
 
     let base_instruction = match recipe_name {
@@ -901,12 +899,6 @@ async fn spawn_agent(
 
     let log_file = std::fs::File::create(&log_path)?;
     let start_instant = Instant::now();
-
-    let system_preview = if recipe_instructions.len() > 50 {
-        format!("{}...", &recipe_instructions[..50].replace('\n', " "))
-    } else {
-        recipe_instructions.replace('\n', " ")
-    };
 
     println!(
         "[{}] [GOVERNOR] [{}] DELEGATING to {}...",
