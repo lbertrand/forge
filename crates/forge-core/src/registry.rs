@@ -161,6 +161,7 @@ pub struct ErrorContext {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct PulseContext {
+    #[serde(default)]
     pub current_phase: String,
     #[serde(default)]
     pub completed_steps: Vec<String>,
