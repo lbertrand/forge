@@ -872,21 +872,14 @@ async fn spawn_agent(
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    let prompt_preview = if prompt.len() > 100 {
-        format!("{}...", &prompt[..100].replace('\n', " "))
-    } else {
-        prompt.replace('\n', " ")
-    };
-
     println!(
-        "[{}] [GOVERNOR] [{}] EXEC: FORGE_TASK_ID=\"{}\" FORGE_WORKSPACE=\"{}\" GEMINI_SYSTEM_MD=\"{}\" {} --prompt \"{}\" --yolo",
+        "[{}] [GOVERNOR] [{}] EXEC: FORGE_TASK_ID=\"{}\" FORGE_WORKSPACE=\"{}\" GEMINI_SYSTEM_MD=\"{}\" {:?}",
         timestamp(),
         task_id,
         task_id,
         workspace_path.display(),
         agent_md_path.display(),
-        gemini_bin,
-        prompt_preview
+        cmd
     );
 
     let mut child = cmd.spawn()?;
