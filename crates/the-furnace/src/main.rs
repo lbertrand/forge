@@ -126,7 +126,9 @@ async fn process_jsonrpc(
         serde_json::json!({
             "protocolVersion": "2024-11-05",
             "capabilities": {
-                "tools": {}
+                "tools": {
+                    "listChanged": true
+                }
             },
             "serverInfo": {
                 "name": "the-furnace",

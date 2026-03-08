@@ -355,7 +355,7 @@ pub async fn call_tool(
                 && path.exists()
             {
                 cmd.arg("--with-extension")
-                    .arg(format!("{} --stdio", path.to_string_lossy()));
+                    .arg(format!("'{}' --stdio", path.to_string_lossy()));
             }
 
             cmd.arg("--max-turns")
