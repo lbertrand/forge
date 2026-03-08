@@ -948,7 +948,7 @@ async fn spawn_agent(
     };
 
     let extension_log = if let Some(ext) = &extension_arg {
-        format!(" --with-extension {}", ext)
+        format!(" --with-extension \"{}\"", ext)
     } else {
         "".to_string()
     };
