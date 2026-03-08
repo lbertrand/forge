@@ -70,7 +70,8 @@
       "category": "technical"
     },
     {
-      "agent": "auditor",\n      "timestamp_secs": 1772979600,
+      "agent": "auditor",
+      "timestamp_secs": 1772979600,
       "insight": "Multiple quality gates and protocols were violated in this pulse. Ensure formatting and 100% coverage before passing the task. Also ensure the Specification has GIVEN/WHEN/THEN scenarios.",
       "category": "Lesson"
     }
