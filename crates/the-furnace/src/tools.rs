@@ -363,8 +363,7 @@ pub async fn call_tool(
                 Err(e) => return tool_error(format!("Failed to create error log file: {}", e)),
             };
 
-            cmd.arg("--no-session")
-                .current_dir(&run_dir)
+            cmd.current_dir(&run_dir)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped())
                 .stderr(std::process::Stdio::piped());
