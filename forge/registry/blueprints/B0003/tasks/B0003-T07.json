@@ -2,7 +2,7 @@
   "id": "B0003-T07",
   "blueprint": "B0003",
   "title": "Implement Project Phase transition tool",
-  "status": "STUCK",
+  "status": "READY",
   "depends_on": [
     "B0005-T08",
     "B0001-T17"
@@ -33,12 +33,6 @@
     "completed_steps": [
       "Spawn smith sub-agent to implement facility_set_phase tool"
     ],
-    "last_error": {
-      "agent": "foreman",
-      "timestamp_secs": 1772975952,
-      "message": "foreman subagent exited with status: exit status: 1",
-      "retry_count": 3
-    },
     "planned_steps": [
       "Transition task status to IN_PROGRESS",
       "Analyze the Pulse Summary from smith",
@@ -46,6 +40,6 @@
       "Spawn auditor sub-agent for protocol/architectural compliance",
       "Transition task to REVIEW and perform Post-Pulse Reflection"
     ],
-    "failure_count": 3
+    "failure_count": 0
   }
 }
