@@ -848,14 +848,24 @@ async fn spawn_agent(
     // AGNOSTIC CONTEXT PROTOCOL
     // We set Forge-standard variables, and map the spec path to Gemini's specific requirement.
     cmd.env("FORGE_TASK_ID", task_id);
-    cmd.env("FORGE_WORKSPACE", workspace_path.to_string_lossy().to_string());
-    cmd.env("GEMINI_SYSTEM_MD", agent_md_path.to_string_lossy().to_string());
+    cmd.env(
+        "FORGE_WORKSPACE",
+        workspace_path.to_string_lossy().to_string(),
+    );
+    cmd.env(
+        "GEMINI_SYSTEM_MD",
+        agent_md_path.to_string_lossy().to_string(),
+    );
 
     // Prompt the agent to begin its mission by reading its task
-    let prompt = format!("Wake up, Agent {}. Use 'read_task' to load your mission for task {} and begin execution.", agent_tag, task_id);
+    let prompt = format!(
+        "Wake up, Agent {}. Use 'read_task' to load your mission for task {} and begin execution.",
+        agent_tag, task_id
+    );
     cmd.arg("--prompt").arg(&prompt);
     cmd.arg("--yolo");
     cmd.arg("--output-format").arg("text");
+    cmd.arg("--allowed-mcp-server-names").arg("the-furnace");
 
     cmd.current_dir(workspace_path)
         .stdin(std::process::Stdio::piped())
@@ -959,7 +969,10 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
     }
 
     let lower = trimmed.to_lowercase();
-    if lower.contains("yolo mode is enabled") || lower.contains("loaded cached credentials") || lower.contains("tool calls will be automatically approved") {
+    if lower.contains("yolo mode is enabled")
+        || lower.contains("loaded cached credentials")
+        || lower.contains("tool calls will be automatically approved")
+    {
         return;
     }
 
@@ -3087,10 +3100,7 @@ mod tests {
         // 5. Verify Planner was spawned
         if log_path.exists() {
             let logs = fs::read_to_string(&log_path).unwrap();
-            assert!(
-                !logs.is_empty(),
-                "Planner was not spawned (log is empty)"
-            );
+            assert!(!logs.is_empty(), "Planner was not spawned (log is empty)");
         } else {
             #[cfg(unix)]
             panic!("gemini_calls.log not found");

@@ -30,5 +30,10 @@ You must write only the minimal code necessary to satisfy failing tests. You are
 10. **FORMAL HARDENING (RE-29)**: You MUST apply formal verification (e.g., Kani) or property-based testing (e.g., Proptest) to all critical logic within the Pure Core to ensure mathematical correctness.
 11. **TOOLSET & GATE ALIGNMENT**: Ensure your implementation satisfies all project-specific quality gates (RE-25, RE-26, RE-29).
 
+## TOOLSET
+- **MANDATED FORGE TOOLS**: `read_task`, `write_task`.
+- **SYSTEM TOOLS**: `list_directory`, `read_file`, `run_shell_command`.
+- **PROHIBITED TOOLS**: You SHALL NOT use built-in sub-agents like `generalist`, `codebase_investigator`, or `cli_help`.
+
 ## AVAILABLE TOOLS
 ${AvailableTools}

@@ -89,10 +89,28 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
         "forge/registry/blueprints",
         "forge/specifications",
         "forge/assets/agents",
+        ".gemini",
     ];
 
     for dir in dirs {
         std::fs::create_dir_all(path.join(dir))?;
+    }
+
+    // Add furnace as a persistent MCP server in settings.json
+    let furnace_exe = crate::test_utils::get_the_furnace_bin();
+    if let Some(exe) = furnace_exe {
+        let settings = serde_json::json!({
+            "mcpServers": {
+                "the-furnace": {
+                    "command": exe.to_string_lossy(),
+                    "args": ["--stdio"]
+                }
+            }
+        });
+        std::fs::write(
+            path.join(".gemini/settings.json"),
+            serde_json::to_string_pretty(&settings)?,
+        )?;
     }
 
     let manifest_path = path.join("forge/registry/manifest.json");
@@ -167,12 +185,29 @@ pub fn evolve(path: &Path) -> anyhow::Result<()> {
         path.join(".gitignore"),
         include_str!("../../../forge/templates/gitignore.template"),
     )?;
-    patch_forge_block(
-        path.join("GEMINI.md"),
-        include_str!("../../../GEMINI.md"),
-    )?;
+    patch_forge_block(path.join("GEMINI.md"), include_str!("../../../GEMINI.md"))?;
 
-    // 4. Update manifest schema if needed (preserving project-specific values)
+    // 4. Update gemini settings
+    let furnace_exe = crate::test_utils::get_the_furnace_bin();
+    if let Some(exe) = furnace_exe {
+        let settings_path = path.join(".gemini/settings.json");
+        let mut settings = if settings_path.exists() {
+            let content = std::fs::read_to_string(&settings_path)?;
+            serde_json::from_str(&content).unwrap_or_else(|_| serde_json::json!({"mcpServers": {}}))
+        } else {
+            std::fs::create_dir_all(path.join(".gemini"))?;
+            serde_json::json!({"mcpServers": {}})
+        };
+
+        settings["mcpServers"]["the-furnace"] = serde_json::json!({
+            "command": exe.to_string_lossy(),
+            "args": ["--stdio"]
+        });
+
+        std::fs::write(settings_path, serde_json::to_string_pretty(&settings)?)?;
+    }
+
+    // 5. Update manifest schema if needed (preserving project-specific values)
     patch_manifest(path.join("forge/registry/manifest.json"))?;
 
     Ok(())

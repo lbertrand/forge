@@ -45,12 +45,18 @@
       "timestamp_secs": 1772987100,
       "phase": "REWORK",
       "description": "Spawning Smith sub-agent to address Auditor findings: 100% coverage, untracked/junk files cleanup, style compliance, and S0003 BDD scenario verification."
+    },
+    {
+      "timestamp_secs": 1772988000,
+      "phase": "REWORK",
+      "description": "First Smith pulse implemented the tool logic and unit tests but was interrupted before full protocol verification."
     }
   ],
   "context": {
     "current_phase": "REWORK",
     "completed_steps": [
-      "Spawn smith sub-agent to implement facility_set_phase tool"
+      "Initial assessment of auditor findings",
+      "First Smith pulse: Implemented tool logic and unit tests"
     ],
     "last_error": {
       "agent": "foreman",
@@ -59,10 +65,10 @@
       "retry_count": 0
     },
     "planned_steps": [
-      "Spawn smith sub-agent to fix auditor issues (coverage, untracked/junk files, style, S0003 BDD scenarios)",
-      "Spawn inspector sub-agent for logical verification",
-      "Spawn auditor sub-agent for protocol/architectural compliance",
-      "Perform Post-Pulse Reflection and transition to REVIEW"
+      "Spawn smith sub-agent to address REWORK requirements: 100% coverage, untracked/junk files cleanup, style compliance, S0003 BDD scenario verification, and dual-source-of-truth resolution.",
+      "Spawn inspector sub-agent for logical verification (especially the dual-source-of-truth fix).",
+      "Spawn auditor sub-agent for protocol/architectural compliance (RE-4, RE-6, RE-31).",
+      "Perform Post-Pulse Reflection and transition to REVIEW."
     ],
     "failure_count": 1
   },

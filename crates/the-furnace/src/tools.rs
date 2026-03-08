@@ -1,7 +1,7 @@
 use forge_core::registry;
 use forge_core::validator::{CoverageValidator, MutationValidator, PurityValidator};
 use forge_core::workspace::WorkspaceManager;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use tokio::io::AsyncBufReadExt;
 
 pub fn list_tools() -> serde_json::Value {
@@ -336,12 +336,16 @@ pub async fn call_tool(
             // AGNOSTIC CONTEXT PROTOCOL
             cmd.env("FORGE_TASK_ID", id_tag);
             cmd.env("FORGE_WORKSPACE", &ws_str);
-            cmd.env("GEMINI_SYSTEM_MD", agent_md_path.to_string_lossy().to_string());
+            cmd.env(
+                "GEMINI_SYSTEM_MD",
+                agent_md_path.to_string_lossy().to_string(),
+            );
 
             let recipe_tag = recipe.to_uppercase();
-            cmd.arg("--prompt").arg(format!("Wake up, Agent {}. Use 'read_task' to load your mission for task {} and begin execution.", recipe_tag, id_tag));
+            cmd.arg("--prompt").arg(format!("Wake up, Agent {}. Use 'read_task' to load your mission for task {} and begin execution.", recipe.to_uppercase(), id_tag));
             cmd.arg("--yolo");
             cmd.arg("--output-format").arg("text");
+            cmd.arg("--allowed-mcp-server-names").arg("the-furnace");
 
             let timestamp = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -369,8 +373,10 @@ pub async fn call_tool(
                 Ok(mut child) => {
                     use std::io::Write;
 
-                    let mut stdout = tokio::io::BufReader::new(child.stdout.take().unwrap()).lines();
-                    let mut stderr = tokio::io::BufReader::new(child.stderr.take().unwrap()).lines();
+                    let mut stdout =
+                        tokio::io::BufReader::new(child.stdout.take().unwrap()).lines();
+                    let mut stderr =
+                        tokio::io::BufReader::new(child.stderr.take().unwrap()).lines();
 
                     let mut log_file = stdout_file;
                     let mut err_log_file = stderr_file;
@@ -459,7 +465,6 @@ mod tests {
     use super::*;
     use serde_json::json;
     use std::fs;
-    use std::process::Command;
     use std::sync::Mutex;
     use tempfile::tempdir;
     static TEST_MUTEX: Mutex<()> = Mutex::new(());
@@ -490,40 +495,38 @@ mod tests {
 
     #[tokio::test]
     async fn test_full_mapping_coverage() {
-        let _guard = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
-        let path = temp.path();
+        let path = temp.path().to_path_buf();
 
-        // 1. Setup mock agents
-        let agents_dir = path.join("forge/assets/agents");
-        fs::create_dir_all(&agents_dir).unwrap();
-        fs::write(agents_dir.join("smith.md"), "test").unwrap();
-
-        // 2. Mock gemini binary
-        let bin_dir = path.join("bin");
-        fs::create_dir_all(&bin_dir).unwrap();
-        let gemini_path = bin_dir.join("gemini");
-        #[cfg(unix)]
         {
-            use std::os::unix::fs::PermissionsExt;
-            fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
-            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-            perms.set_mode(0o755);
-            fs::set_permissions(&gemini_path, perms).unwrap();
-        }
-        unsafe {
-            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            let _guard = TEST_MUTEX.lock().unwrap();
+            // 1. Setup mock agents
+            let agents_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agents_dir).unwrap();
+            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+
+            // 2. Mock gemini binary
+            let bin_dir = path.join("bin");
+            fs::create_dir_all(&bin_dir).unwrap();
+            let gemini_path = bin_dir.join("gemini");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+                perms.set_mode(0o755);
+                fs::set_permissions(&gemini_path, perms).unwrap();
+            }
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            }
         }
 
-        let res = call_tool(
-            "subagent",
-            &json!({"recipe":"smith", "taskId":"T1"}),
-            &path,
-        )
-        .await;
+        let res = call_tool("subagent", &json!({"recipe":"smith", "taskId":"T1"}), &path).await;
         assert!(!res["isError"].as_bool().unwrap());
 
         unsafe {
+            let _guard = TEST_MUTEX.lock().unwrap();
             std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }

@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::convert::Infallible;
 use std::net::SocketAddr;
+use std::path::Path;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 use tokio::io::{AsyncBufReadExt, BufReader};
@@ -119,7 +120,7 @@ pub async fn messages_handler(
 
 async fn process_jsonrpc(
     request: JsonRpcRequest,
-    project_root: &PathBuf,
+    project_root: &Path,
     audit_log: &forge_core::audit::AuditLog,
 ) -> JsonRpcResponse {
     let result = if request.method == "initialize" {
