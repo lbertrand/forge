@@ -2,7 +2,7 @@
   "id": "B0005-T04",
   "blueprint": "B0005",
   "title": "Refactor forge plan to Agent Launcher",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "B0005-T08"
   ],
@@ -17,6 +17,7 @@
   "context": {
     "current_phase": "PLANNING",
     "completed_steps": [],
+    "planned_steps": [],
     "failure_count": 0
   }
 }
