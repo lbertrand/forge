@@ -128,13 +128,12 @@ pub fn list_tools() -> serde_json::Value {
                             "type": "string",
                             "enum": ["analyst", "planner", "smith", "foreman", "auditor", "inspector", "chief"]
                         },
-                        "instruction": { "type": "string" },
                         "taskId": { "type": "string" },
                         "recipeVersion": { "type": "string" },
                         "timeout_minutes": { "type": "integer", "description": "Maximum execution time in minutes" },
                         "freshContext": { "type": "boolean", "description": "If true, the sub-agent will receive a clean context window (RE-28)" }
                     },
-                    "required": ["recipe", "instruction", "taskId"]
+                    "required": ["recipe", "taskId"]
                 }
             },
             {
@@ -359,7 +358,6 @@ pub async fn call_tool(
                 cmd.arg("--params").arg("taskId=NONE");
             }
             cmd.arg("--params").arg(format!("workspace={}", run_dir.display()));
-            cmd.arg("--params").arg(format!("instruction={}", instruction));
 
             if let Some(path) = furnace_exe
                 && path.exists()

@@ -926,7 +926,6 @@ async fn spawn_agent(
     cmd.arg("--recipe").arg(&recipe_path);
     cmd.arg("--params").arg(format!("taskId={}", task_id));
     cmd.arg("--params").arg(format!("workspace={}", workspace_path.display()));
-    cmd.arg("--params").arg(format!("instruction={}", instruction));
 
     if let Some(ext) = &extension_arg {
         cmd.arg("--with-extension").arg(ext);
@@ -947,7 +946,7 @@ async fn spawn_agent(
     };
 
     println!(
-        "[{}] [GOVERNOR] [{}] EXEC: {} run --recipe \"{}\" --params taskId=\"{}\" --params workspace=\"{}\" --params instruction=\"...\"{}",
+        "[{}] [GOVERNOR] [{}] EXEC: {} run --recipe \"{}\" --params taskId=\"{}\" --params workspace=\"{}\"{}",
         timestamp(),
         task_id,
         goose_bin,
