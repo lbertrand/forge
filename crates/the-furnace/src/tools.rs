@@ -341,7 +341,14 @@ pub async fn call_tool(
             let mut cmd = tokio::process::Command::new(goose_bin);
             cmd.arg("run");
 
-            let recipe_path = project_root.join(".goose/recipes").join(format!("{}.yaml", recipe));
+            let recipe_path = match std::fs::canonicalize(
+                project_root
+                    .join(".goose/recipes")
+                    .join(format!("{}.yaml", recipe)),
+            ) {
+                Ok(p) => p,
+                Err(e) => return tool_error(format!("Failed to resolve recipe path: {}", e)),
+            };
 
             cmd.arg("--recipe").arg(recipe_path);
             

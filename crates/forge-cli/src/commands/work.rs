@@ -815,7 +815,11 @@ async fn spawn_agent(
     timeout_minutes: Option<u64>,
     _fresh_context: bool,
 ) -> Result<()> {
-    let recipe_path = project_root.join(".goose/recipes").join(format!("{}.yaml", recipe_name));
+    let recipe_path = std::fs::canonicalize(
+        project_root
+            .join(".goose/recipes")
+            .join(format!("{}.yaml", recipe_name)),
+    )?;
     let agent_tag = recipe_name.to_uppercase();
 
     let base_instruction = match recipe_name {
@@ -919,7 +923,7 @@ async fn spawn_agent(
     cmd.arg("run");
     
     // Use --recipe and --params for structured data injection
-    cmd.arg("--recipe").arg(recipe_path);
+    cmd.arg("--recipe").arg(&recipe_path);
     cmd.arg("--params").arg(format!("taskId={}", task_id));
     cmd.arg("--params").arg(format!("workspace={}", workspace_path.display()));
     cmd.arg("--params").arg(format!("instruction={}", instruction));
@@ -947,7 +951,7 @@ async fn spawn_agent(
         timestamp(),
         task_id,
         goose_bin,
-        recipe_name,
+        recipe_path.display(),
         task_id,
         workspace_path.display(),
         extension_log
