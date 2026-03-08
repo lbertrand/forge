@@ -947,7 +947,7 @@ async fn spawn_agent(
     };
 
     println!(
-        "[{}] [GOVERNOR] [{}] EXEC: {} run --recipe \"{}\" --params taskId=\"{}\" --params workspace=\"{}\" --params instruction=\"...\"",
+        "[{}] [GOVERNOR] [{}] EXEC: {} run --recipe \"{}\" --params taskId=\"{}\" --params workspace=\"{}\" --params instruction=\"...\"{}",
         timestamp(),
         task_id,
         goose_bin,
