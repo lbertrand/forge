@@ -46,6 +46,6 @@
       "Spawn auditor sub-agent for protocol/architectural compliance",
       "Transition task to REVIEW and perform Post-Pulse Reflection"
     ],
-    "failure_count": 2
+    "failure_count": 0
   }
 }
