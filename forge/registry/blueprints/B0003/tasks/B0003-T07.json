@@ -2,7 +2,7 @@
   "id": "B0003-T07",
   "blueprint": "B0003",
   "title": "Implement Project Phase transition tool",
-  "status": "STUCK",
+  "status": "IN_PROGRESS",
   "depends_on": [
     "B0005-T08",
     "B0001-T17",
@@ -14,7 +14,10 @@
   "ears_requirements": [
     "Ubiquitous: The system shall provide a `facility_set_phase(PHASE)` tool to allow authorized agents to update the global Project Phase in the manifest."
   ],
-  "bdd_scenarios": [],
+  "bdd_scenarios": [
+    "GIVEN the project is in the PLANNING phase WHEN the `facility_set_phase(IMPLEMENTATION)` tool is executed with valid authorization THEN the `status` field in the Registry manifest shall be updated to `IMPLEMENTATION`.",
+    "GIVEN any valid project state WHEN the `facility_set_phase(INVALID_PHASE)` tool is executed THEN the system shall reject the update and return an error."
+  ],
   "findings": [
     {
       "agent": "inspector",
@@ -161,8 +164,8 @@
     }
   ],
   "context": {
-    "current_phase": "REWORK",
-    "assigned_role": "SMITH",
+    "current_phase": "VERIFY",
+    "assigned_role": "INSPECTOR",
     "completed_steps": [
       "Initial assessment of auditor findings",
       "First Smith pulse: Implemented tool logic and unit tests",
@@ -177,20 +180,14 @@
       "Added sanitize failure test case for coverage extension",
       "Verified style and static analysis gates locally",
       "Spawn Inspector for logical verification (FAIL)",
-      "Analyzed Inspector failure (Test failures and non-atomic update slop)"
+      "Analyzed Inspector failure (Test failures and non-atomic update slop)",
+      "Director Intervention: Applied manual technical fixes for atomicity and test mismatches."
     ],
-    "last_error": {
-      "agent": "foreman",
-      "timestamp_secs": 1773089493,
-      "message": "smith subagent silence timeout (No output for 10 minutes)",
-      "retry_count": 3
-    },
     "planned_steps": [
-      "Delegate REWORK to Smith to fix furnace test failures",
-      "Ensure facility_set_phase uses AtomicTransaction correctly for atomicity (avoiding partial updates)",
-      "Verify all technical gates (coverage, style, static analysis) are actually passing before claiming success"
+      "Spawn Inspector to verify logical correctness of atomic phase transition.",
+      "Spawn Auditor to verify protocol compliance under tiered coverage (RE-4)."
     ],
-    "failure_count": 3
+    "failure_count": 0
   },
   "memory": [
     {
