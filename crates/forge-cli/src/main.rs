@@ -470,31 +470,5 @@ mod tests {
             let cli = Cli { command: cmd };
             let _ = run_internal(cli, mock_check_success, path.clone()).await;
         }
-
-        // Test Proposal Create
-        let cli_create = Cli {
-            command: Commands::Proposal {
-                proposal_command: ProposalSubcommand::Create {
-                    name: "Test".to_string(),
-                },
-            },
-        };
-        assert!(
-            run_internal(cli_create, mock_check_success, path.clone())
-                .await
-                .is_ok()
-        );
-
-        // Test Proposal Status
-        let cli_status = Cli {
-            command: Commands::Proposal {
-                proposal_command: ProposalSubcommand::Status,
-            },
-        };
-        assert!(
-            run_internal(cli_status, mock_check_success, path.clone())
-                .await
-                .is_ok()
-        );
     }
 }

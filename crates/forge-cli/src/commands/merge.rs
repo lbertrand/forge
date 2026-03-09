@@ -207,6 +207,47 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         if let Some(entry) = all_tasks.get_mut(&task_id) {
             entry.0.status = TaskStatus::Completed;
         }
+
+        // B0008-T03: The Archival Sweep
+        let archive_base = cwd.join("forge/archives").join(&task.blueprint);
+        std::fs::create_dir_all(&archive_base)?;
+
+        // 1. Archive Audit Log
+        let audit_log = cwd.join("forge/.runtime/audit/audit.log");
+        if audit_log.exists() {
+            let archive_audit_dir = archive_base.join("audit");
+            std::fs::create_dir_all(&archive_audit_dir)?;
+            // Instead of moving, we append to the blueprint's master audit log
+            let target_audit_log = archive_audit_dir.join("audit.log");
+            if let Ok(content) = std::fs::read_to_string(&audit_log) {
+                use std::io::Write;
+                if let Ok(mut file) = std::fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(&target_audit_log)
+                {
+                    let _ = file.write_all(content.as_bytes());
+                }
+            }
+            // Clear the active log for the next pulse
+            let _ = std::fs::remove_file(&audit_log);
+        }
+
+        // 2. Archive Crisis Dashboard
+        let crisis_dash = cwd.join("forge/.runtime/crisis").join(format!("{}.md", task.id));
+        if crisis_dash.exists() {
+            let archive_crisis_dir = archive_base.join("crisis");
+            std::fs::create_dir_all(&archive_crisis_dir)?;
+            let _ = std::fs::rename(&crisis_dash, archive_crisis_dir.join(format!("{}.md", task.id)));
+        }
+
+        // 3. Archive Post-Pulse Reflection
+        let reflection = cwd.join("forge/reflections").join(format!("{}.md", task.id));
+        if reflection.exists() {
+            let archive_refl_dir = archive_base.join("reflections");
+            std::fs::create_dir_all(&archive_refl_dir)?;
+            let _ = std::fs::rename(&reflection, archive_refl_dir.join(format!("{}.md", task.id)));
+        }
     }
 
     Ok(())
