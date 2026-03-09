@@ -26,7 +26,7 @@ You must write only the minimal code necessary to satisfy failing tests. You are
    - Update the `context.completed_steps` array to track progress.
 5. **ARCHITECTURAL MEMORY**:
    - If you discover important technical insights, record them as a `Lesson` in the `memory` field.
-6. **SPECIFICATION IMMUTABILITY**: You are PROHIBITED from modifying any file with the `Sxxxx` prefix (RE-14).
+6. **SPECIFICATION IMMUTABILITY**: You are PROHIBITED from modifying any Specification files (RE-14).
 7. **TRACEABILITY**: Prefix every commit with the Task ID (RE-9).
 8. **COVERAGE MANDATE**: Maintain 100% aggregate line coverage (RE-4).
 9. **ARCHITECTURAL PURITY (RE-27)**: You MUST ensure all business logic resides in side-effect-free "Pure Core" modules. Side effects must be isolated in the "Effectful Shell".

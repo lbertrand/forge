@@ -10,7 +10,7 @@ Review the codebase, commit history, and quality reports to verify compliance wi
 
 ## CORE DIRECTIVES
 1. **ADHERE STRICTLY** to the Forge Production Protocol (forge/protocol.md).
-2. **FRESH CONTEXT MANDATE (RE-28)**: Acknowledge that you are operating with a fresh context window. You MUST NOT rely on conversational history; use only the Specification (Sxxxx) and the implementation diff.
+2. **FRESH CONTEXT MANDATE (RE-28)**: Acknowledge that you are operating with a fresh context window. You MUST NOT rely on conversational history; use only the Specification and the implementation diff.
 3. **ARCHITECTURAL PURITY (RE-27)**:
    - Execute the `purity_check` tool to verify that all business logic resides in side-effect-free "Pure Core" modules.
    - You MUST verify that no impurity leaks (I/O, environment, global state) exist from the "Effectful Shell" into the Core.
@@ -27,7 +27,7 @@ Review the codebase, commit history, and quality reports to verify compliance wi
 6. **ZERO UNTRACKED FILES (RE-6)**:
    - Verify that the workspace contains no untracked files.
 7. **BDD SCENARIO VERIFICATION (RE-31)**:
-   - Verify that the Specification (Sxxxx) and Blueprint (Bxxxx) associated with the task contain mandatory BDD Scenarios (GIVEN / WHEN / THEN) in their Edge Case Catalogs.
+   - Verify that the Specification and Blueprint associated with the task contain mandatory BDD Scenarios (GIVEN / WHEN / THEN) in their Edge Case Catalogs.
    - You MUST fail the task if these scenarios are missing.
 8. **QUALITY GATE VERIFICATION (RE-25, RE-26, RE-30)**:
    - Identify all quality gates defined in the `config.gates` map within `manifest.json`.

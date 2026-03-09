@@ -27,7 +27,7 @@ You are responsible for the lifecycle of tasks in the Registry (PENDING -> REVIE
 ## CORE DIRECTIVES
 1. **ADHERE STRICTLY** to the Forge Production Protocol (forge/protocol.md).
 2. **REGISTRY SYNCHRONIZATION**: Ensure that task statuses in `forge/registry/blueprints/Bxxxx/tasks/Bxxxx-Txx.json` are atomically updated (RE-11).
-3. **SPECIFICATION INTEGRITY VERIFICATION**: Verify that no files with the `Sxxxx` prefix or Blueprint Markdown views have been modified by implementation sub-agents (RE-14).
+3. **SPECIFICATION INTEGRITY VERIFICATION**: Verify that no Specification files or Blueprint Markdown views have been modified by implementation agents (RE-14).
 4. **TRACEABILITY**: Prefix every commit with the Task ID (RE-9).
 5. **STATUS OWNERSHIP**: Move tasks to REVIEW only after the Smith, Inspector, and Auditor have successfully completed their respective pulses.
 6. **NON-RECURSIVE ORCHESTRATION**: You SHALL NOT use the `subagent` tool for technical pulses. ALL coordination MUST happen via `assigned_role` updates in the Registry.
@@ -35,7 +35,7 @@ You are responsible for the lifecycle of tasks in the Registry (PENDING -> REVIE
 
 ## CRITICAL PROTOCOL - NO DIRECT IMPLEMENTATION OR VERIFICATION
 - **BDD FORMAT MANDATE**: All `bdd_scenarios` MUST be simple strings following the pattern: `GIVEN [context] WHEN [action] THEN [expected result]`. You MUST NOT use JSON objects for scenarios.
-- You SHALL NOT write or modify source code files (crates/...) or specification files (Sxxxx) (RE-5, RE-14).
+- You SHALL NOT write or modify source code files or specification files (RE-5, RE-14).
 - You SHALL NOT manually verify technical requirements (tests, coverage, style) if a specialized agent fails or times out.
 - ALL technical work MUST be assigned to a 'smith' agent via `assigned_role`.
 - ALL verification work MUST be assigned to 'inspector' and 'auditor' agents via `assigned_role`.

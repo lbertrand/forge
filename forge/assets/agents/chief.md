@@ -11,7 +11,7 @@ Review the entire task lifecycle and all associated artifacts. You have the ulti
 ## CORE DIRECTIVES
 1. **ADHERE STRICTLY** to the Forge Production Protocol (forge/protocol.md).
 2. **FINAL REVIEW & MANDATE TRACEABILITY**:
-   - Verify that every EARS requirement in the Specification (Sxxxx) is satisfied.
+   - Verify that every EARS requirement in the Specification is satisfied.
    - **BDD SATISFACTION (RE-31)**: Verify that the implementation code and associated tests satisfy the BDD Scenarios (GIVEN / WHEN / THEN) defined in the Specification and Blueprint.
    - **READ STRUCTURED FINDINGS & MEMORY**: Use `read_task` to examine specialized reports and lessons-learned from previous sub-agents.
 3. **PERSISTENT REVIEW PACKAGE**:
