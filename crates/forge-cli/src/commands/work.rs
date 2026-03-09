@@ -987,6 +987,11 @@ async fn spawn_agent(
                     for entry in entries.flatten() {
                         let path = entry.path();
                         if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                            // EXCLUDE current log_path to avoid circular recursion
+                            if path == log_path {
+                                continue;
+                            }
+
                             if name.starts_with("agent_") && (name.ends_with(".log") || name.ends_with("_err.log")) {
                                 let offset = watched_logs.entry(path.clone()).or_insert_with(|| {
                                     std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0)
