@@ -492,14 +492,25 @@ pub async fn call_tool(
             let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
             match MutationValidator::parse_summary(&path) {
                 Ok(report) => tool_result(serde_json::to_string_pretty(&report).unwrap()),
-                Err(e) => tool_error(format!("Mutation report error: {}", e)),
+                Err(e) => {
+                    // Return a result containing the error instead of tool_error to prevent MCP loop
+                    serde_json::json!({
+                        "content": [{ "type": "text", "text": format!("Mutation report error: {}", e) }],
+                        "isError": false
+                    })
+                }
             }
         }
         "coverage_check" => {
             let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
             match CoverageValidator::parse_lcov(&path) {
                 Ok(report) => tool_result(serde_json::to_string_pretty(&report).unwrap()),
-                Err(e) => tool_error(format!("Coverage report error: {}", e)),
+                Err(e) => {
+                    serde_json::json!({
+                        "content": [{ "type": "text", "text": format!("Coverage report error: {}", e) }],
+                        "isError": false
+                    })
+                }
             }
         }
         _ => tool_error(format!("Unknown tool: {}", name)),
