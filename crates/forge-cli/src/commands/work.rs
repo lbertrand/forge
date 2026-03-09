@@ -869,6 +869,7 @@ async fn spawn_agent(
 
     #[cfg(unix)]
     {
+        #[allow(unused_imports)]
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
     }
@@ -1003,10 +1004,12 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
     let is_executing = trimmed.contains("Executing tool") || trimmed.contains("Confirming");
     let is_session_marker = trimmed.starts_with('●');
     let is_tagged_log = trimmed.starts_with('[') && trimmed.contains("] [");
+    let is_info_pulse = trimmed.contains("INFO:") || trimmed.contains("Heartbeat");
     let is_important = is_tool_call
         || is_executing
         || is_session_marker
         || is_tagged_log
+        || is_info_pulse
         || trimmed.starts_with("Director")
         || trimmed.starts_with("Error");
 

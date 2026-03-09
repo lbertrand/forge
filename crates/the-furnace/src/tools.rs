@@ -369,7 +369,7 @@ pub async fn call_tool(
                 .stderr(std::process::Stdio::piped());
 
             match cmd.spawn() {
-                Ok(mut child) => {
+                Ok(child) => {
                     use std::io::Write;
 
                     struct ChildGuard {
@@ -404,7 +404,7 @@ pub async fn call_tool(
                                 if let Ok(Some(l)) = line {
                                     let _ = writeln!(log_file, "{}", l);
                                     let _ = log_file.flush();
-                                    println!("[{}] [{}] {}", recipe_tag, id_tag, l);
+                                    eprintln!("[{}] [{}] {}", recipe_tag, id_tag, l);
                                     last_activity = std::time::Instant::now();
                                     last_heartbeat = std::time::Instant::now();
                                 } else if let Ok(None) = line {
@@ -450,7 +450,7 @@ pub async fn call_tool(
                                     return tool_error(format!("Subagent {} Silence Timeout (No output for 5m)", recipe));
                                 }
                                 if last_heartbeat.elapsed() >= heartbeat_interval {
-                                    println!("[{}] [{}] ● Heartbeat (Still working... {}m elapsed)", recipe_tag, id_tag, start.elapsed().as_secs() / 60);
+                                    eprintln!("[{}] [{}] ● INFO: Heartbeat (Still working... {}m elapsed)", recipe_tag, id_tag, start.elapsed().as_secs() / 60);
                                     last_heartbeat = std::time::Instant::now();
                                 }
                             }
