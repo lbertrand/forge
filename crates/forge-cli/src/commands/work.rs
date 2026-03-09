@@ -3,7 +3,7 @@ use forge_core::pure::graph_solver::DependencyResolver;
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
 use std::collections::HashMap;
-use std::io::{BufRead, Write};
+use std::io::{BufRead, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -913,6 +913,9 @@ async fn spawn_agent(
     let pulse_start = Instant::now();
     let mut last_activity = Instant::now();
 
+    // Log Tailing State
+    let mut watched_logs: HashMap<PathBuf, u64> = HashMap::new();
+
     loop {
         tokio::select! {
             line = async {
@@ -966,6 +969,7 @@ async fn spawn_agent(
                 }
             }
             _ = tokio::time::sleep(Duration::from_secs(1)) => {
+                // 1. Check for silence/hard timeouts
                 let elapsed = pulse_start.elapsed();
                 if elapsed >= timeout_duration {
                     let _ = child_guard.child.kill().await;
@@ -976,6 +980,33 @@ async fn spawn_agent(
                     let _ = child_guard.child.kill().await;
                     println!("[{}] [GOVERNOR] [{}] {} subagent SILENCE TIMEOUT (No output for 10 minutes)", timestamp(), task_id, agent_tag);
                     return Err(anyhow!("{} subagent silence timeout (No output for 10 minutes)", recipe_name));
+                }
+
+                // 2. Discover and Tail Workspace Logs (Agent logs, Sub-agent logs, etc.)
+                if let Ok(entries) = std::fs::read_dir(workspace_path) {
+                    for entry in entries.flatten() {
+                        let path = entry.path();
+                        if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                            if name.starts_with("agent_") && (name.ends_with(".log") || name.ends_with("_err.log")) {
+                                let offset = watched_logs.entry(path.clone()).or_insert(0);
+                                if let Ok(mut file) = std::fs::File::open(&path) {
+                                    if let Ok(meta) = file.metadata() {
+                                        let new_len = meta.len();
+                                        if new_len > *offset {
+                                            if file.seek(SeekFrom::Start(*offset)).is_ok() {
+                                                let reader = std::io::BufReader::new(file);
+                                                for line in reader.lines().flatten() {
+                                                    process_log_line(&line, &mut log_file_clone, &agent_tag, task_id);
+                                                    last_activity = Instant::now();
+                                                }
+                                                *offset = new_len;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
