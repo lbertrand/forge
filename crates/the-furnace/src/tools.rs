@@ -320,7 +320,7 @@ pub async fn call_tool(
             let manifest_path = project_root.join("forge/registry/manifest.json");
             let transaction = forge_core::transaction::AtomicTransaction::new(&manifest_path);
             match transaction.execute(|manifest: &mut forge_core::registry::Manifest| {
-                manifest.status = Some(phase);
+                manifest.status = phase;
                 Ok(())
             }) {
                 Ok(_) => tool_result(format!("Project phase set to {}", phase)),
