@@ -575,21 +575,20 @@ async fn handle_task_error(
                         paths.task_id,
                         dashboard_path.display()
                     ));
-                    // Initiate Crisis Dialogue with Planner
+                    // Initiate Crisis Dialogue with Planner (S0003-2.5)
                     let instruction = format!(
-                        "CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and recommend a path forward.",
+                        "CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and perform a Downward Planning Pass to resolve technical blockers.",
                         paths.task_id,
                         dashboard_path.display()
                     );
-                    let fresh_context = agent_name == "inspector" || agent_name == "auditor";
                     let _ = spawn_agent(
                         paths.cwd,
                         paths.workspace_path,
                         paths.task_id,
-                        agent_name,
+                        "planner",
                         Some(&instruction),
                         None,
-                        fresh_context,
+                        false, // Planner always gets full context
                     )
                     .await;
                 }
