@@ -1040,18 +1040,26 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
     }
 
     // High-signal indicators
-    let is_tool_call = line.starts_with("  ") && (line.contains('(') || line.contains(':'));
+    let is_tool_call = line.starts_with("  ")
+        && (line.contains('(') && line.contains(')') || line.contains(" -> "));
     let is_executing = trimmed.contains("Executing tool") || trimmed.contains("Confirming");
     let is_session_marker = trimmed.starts_with('●');
     let is_tagged_log = trimmed.starts_with('[') && trimmed.contains("] [");
     let is_info_pulse = trimmed.contains("INFO:") || trimmed.contains("Heartbeat");
-    let is_important = is_tool_call
+
+    // Noise filter for API error dumps (429s, etc.)
+    let is_noise = trimmed.starts_with('\'')
+        || trimmed.starts_with("Symbol(")
+        || trimmed.starts_with("[cause]:")
+        || (trimmed.contains(':') && !trimmed.contains("Error:") && !trimmed.contains("INFO:") && trimmed.len() < 50);
+
+    let is_important = (is_tool_call
         || is_executing
         || is_session_marker
         || is_tagged_log
         || is_info_pulse
-        || trimmed.starts_with("Director")
-        || trimmed.starts_with("Error");
+        || (trimmed.starts_with("Error") && !trimmed.contains("Internals")))
+        && !is_noise;
 
     if is_important {
         // Check if line is already tagged by a sub-agent tool
