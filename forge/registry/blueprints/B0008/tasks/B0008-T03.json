@@ -1,0 +1,14 @@
+{
+  "id": "B0008-T03",
+  "blueprint": "B0008",
+  "title": "Implement the Archival Sweep in forge merge",
+  "status": "PENDING",
+  "depends_on": [
+    "B0008-T02"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Event-driven: When the Governor successfully merges a task to COMPLETED, the system shall autonomously perform an Archival Sweep.",
+    "Ubiquitous: The system shall move the task's active audit log, crisis dashboard, and post-pulse reflection to `forge/archives/{BlueprintID}/` during the sweep."
+  ]
+}

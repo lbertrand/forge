@@ -130,6 +130,13 @@
       "title": "Verified Manufacturing",
       "file": "forge/specifications/S0007_verified_manufacturing.md",
       "blueprint": "B0007"
+    },
+    {
+      "id": "S0008",
+      "title": "Append-Only Specification & Runtime Hygiene Protocol",
+      "file": "forge/specifications/S0008_append_only_protocol.md",
+      "blueprint": "B0008",
+      "status": "PROPOSED"
     }
   ],
   "proposals": [

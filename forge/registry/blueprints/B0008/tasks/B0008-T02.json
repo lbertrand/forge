@@ -1,0 +1,17 @@
+{
+  "id": "B0008-T02",
+  "blueprint": "B0008",
+  "title": "Establish the Runtime Namespace",
+  "status": "PENDING",
+  "depends_on": [
+    "B0008-T01"
+  ],
+  "blocks": [
+    "B0008-T03"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: The system shall consolidate workspaces, crisis dashboards, audit logs, and furnace locks under the `forge/.runtime/` namespace.",
+    "Ubiquitous: The system shall ensure the `.gitignore` explicitly ignores the `.runtime/` directory and no longer tracks the individual artifact paths.",
+    "Ubiquitous: The system shall update the Governor (`forge-cli`) and `forge-core` to read and write from the `.runtime/` paths."
+  ]
+}
