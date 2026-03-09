@@ -2,7 +2,7 @@
   "id": "B0003-T07",
   "blueprint": "B0003",
   "title": "Implement Project Phase transition tool",
-  "status": "READY",
+  "status": "STUCK",
   "depends_on": [
     "B0005-T08",
     "B0001-T17",
@@ -184,16 +184,16 @@
       "Director Intervention: Applied manual technical fixes for atomicity and test mismatches."
     ],
     "last_error": {
-      "agent": "inspector",
-      "timestamp_secs": 1773090400,
+      "agent": "foreman",
+      "timestamp_secs": 1773091346,
       "message": "inspector subagent exited with status: exit status: 1",
-      "retry_count": 1
+      "retry_count": 3
     },
     "planned_steps": [
       "Spawn Inspector to verify logical correctness of atomic phase transition.",
       "Spawn Auditor to verify protocol compliance under tiered coverage (RE-4)."
     ],
-    "failure_count": 1
+    "failure_count": 3
   },
   "memory": [
     {
