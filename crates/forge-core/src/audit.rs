@@ -21,7 +21,7 @@ pub struct AuditLog {
 impl AuditLog {
     pub fn new<P: AsRef<Path>>(forge_dir: P) -> Self {
         Self {
-            log_path: forge_dir.as_ref().join("audit").join("audit.log"),
+            log_path: forge_dir.as_ref().join(".runtime/audit").join("audit.log"),
         }
     }
 
@@ -81,7 +81,7 @@ impl AuditLog {
         let forge_dir = audit_dir
             .parent()
             .ok_or_else(|| anyhow::anyhow!("Forge directory not found"))?;
-        let archive_base = forge_dir.join("archives").join(blueprint_id).join("audit");
+        let archive_base = forge_dir.join("archives").join(blueprint_id).join(".runtime/audit");
         std::fs::create_dir_all(&archive_base)?;
 
         for entry in std::fs::read_dir(audit_dir)? {
@@ -122,7 +122,7 @@ impl AuditLog {
             let path = entry.path();
             if path.is_dir() {
                 // path is archives/Bxxxx
-                let audit_dir = path.join("audit");
+                let audit_dir = path.join(".runtime/audit");
                 if audit_dir.exists() && audit_dir.is_dir() {
                     for log_entry in std::fs::read_dir(&audit_dir)? {
                         let log_entry = log_entry?;
@@ -165,7 +165,7 @@ mod tests {
 
         logger.record(tool, &params, &res, duration).unwrap();
 
-        let log_path = forge_dir.path().join("audit").join("audit.log");
+        let log_path = forge_dir.path().join(".runtime/audit").join("audit.log");
         assert!(
             log_path.exists(),
             "Audit log should exist at {:?}",
@@ -192,7 +192,7 @@ mod tests {
             .record("tool1", &serde_json::json!({}), &serde_json::json!({}), 10)
             .unwrap();
 
-        let extra_log = forge_dir.path().join("audit").join("extra.log");
+        let extra_log = forge_dir.path().join(".runtime/audit").join("extra.log");
         fs::write(&extra_log, "extra log content").unwrap();
 
         // 2. Archive to blueprint B0001
@@ -203,12 +203,12 @@ mod tests {
             .path()
             .join("archives")
             .join("B0001")
-            .join("audit");
+            .join(".runtime/audit");
         assert!(archive_dir.join("audit.log").exists());
         assert!(archive_dir.join("extra.log").exists());
 
         // 4. Verify source directory is empty or removed
-        let source_dir = forge_dir.path().join("audit");
+        let source_dir = forge_dir.path().join(".runtime/audit");
         assert!(!source_dir.exists() || fs::read_dir(source_dir).unwrap().count() == 0);
     }
 
@@ -273,7 +273,7 @@ mod tests {
             .path()
             .join("archives")
             .join("B0001")
-            .join("audit");
+            .join(".runtime/audit");
         std::fs::create_dir_all(&archive_b1).unwrap();
         let old_log = archive_b1.join("old.log");
         std::fs::write(&old_log, "old content").unwrap();
@@ -293,7 +293,7 @@ mod tests {
             .path()
             .join("archives")
             .join("B0002")
-            .join("audit");
+            .join(".runtime/audit");
         std::fs::create_dir_all(&archive_b2).unwrap();
         let new_log = archive_b2.join("new.log");
         std::fs::write(&new_log, "new content").unwrap();
@@ -313,7 +313,7 @@ mod tests {
             .path()
             .join("archives")
             .join("B0001")
-            .join("audit");
+            .join(".runtime/audit");
         std::fs::create_dir_all(&archive_b1).unwrap();
         let old_log = archive_b1.join("old.log");
         std::fs::write(&old_log, "old content").unwrap();

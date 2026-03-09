@@ -52,7 +52,7 @@ mod tests {
         // Mock the lock file so ensure_furnace doesn't try to spawn a real process
         let forge_dir = path.join("forge");
         std::fs::create_dir_all(&forge_dir).unwrap();
-        std::fs::write(forge_dir.join("furnace.lock"), "1234").unwrap();
+        std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         let result = run(mock_check_success, path.clone()).await;
         assert!(result.is_ok());

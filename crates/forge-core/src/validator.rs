@@ -16,7 +16,7 @@ impl ProtocolValidator {
     }
 
     pub fn validate(&self, task_id: &str, test_command: &str) -> Result<()> {
-        let log_path = self.forge_dir.join("audit").join("audit.log");
+        let log_path = self.forge_dir.join(".runtime/audit").join("audit.log");
         if !log_path.exists() {
             return Err(anyhow!(
                 "TDD compliance check failed: No audit log found at {:?}",

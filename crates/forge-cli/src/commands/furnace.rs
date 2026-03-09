@@ -34,7 +34,7 @@ where
     if !forge_dir.exists() {
         fs::create_dir_all(&forge_dir)?;
     }
-    let lock_file_path = forge_dir.join("furnace.lock");
+    let lock_file_path = forge_dir.join(".runtime/furnace.lock");
 
     // Check if already running
     if lock_file_path.exists() {
@@ -61,7 +61,7 @@ where
 }
 
 pub fn stop(cwd: PathBuf) -> Result<()> {
-    let lock_file = cwd.join("forge/furnace.lock");
+    let lock_file = cwd.join("forge/.runtime/furnace.lock");
     if !lock_file.exists() {
         return Err(anyhow::anyhow!(
             "The Furnace is not running (no lock file found)."
@@ -104,7 +104,7 @@ mod tests {
     async fn test_furnace_run_and_cleanup() {
         let sandbox = Sandbox::new();
         let path = sandbox.path();
-        let lock_file = path.join("forge/furnace.lock");
+        let lock_file = path.join("forge/.runtime/furnace.lock");
 
         // Use a future that completes immediately to test the full flow
         let result = run_with_termination(path, async { Ok(()) }).await;
@@ -129,7 +129,7 @@ mod tests {
     async fn test_furnace_already_running() {
         let sandbox = Sandbox::new();
         let path = sandbox.path();
-        sandbox.write_file("forge/furnace.lock", "1234").unwrap();
+        sandbox.write_file("forge/.runtime/furnace.lock", "1234").unwrap();
 
         let result = run(path).await;
         assert!(result.is_err());
@@ -163,12 +163,12 @@ mod tests {
 
         let pid = child.id();
         sandbox
-            .write_file("forge/furnace.lock", pid.to_string())
+            .write_file("forge/.runtime/furnace.lock", pid.to_string())
             .unwrap();
 
         let result = stop(path.clone());
         assert!(result.is_ok());
-        assert!(!sandbox.exists("forge/furnace.lock"));
+        assert!(!sandbox.exists("forge/.runtime/furnace.lock"));
 
         // Clean up the dummy process if it's still there
         let _ = child.kill();
@@ -180,10 +180,10 @@ mod tests {
         let path = sandbox.path();
 
         // Use a PID that definitely doesn't exist (e.g., 999999)
-        sandbox.write_file("forge/furnace.lock", "999999").unwrap();
+        sandbox.write_file("forge/.runtime/furnace.lock", "999999").unwrap();
 
         let result = stop(path.clone());
         assert!(result.is_ok());
-        assert!(!sandbox.exists("forge/furnace.lock"));
+        assert!(!sandbox.exists("forge/.runtime/furnace.lock"));
     }
 }

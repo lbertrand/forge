@@ -341,7 +341,7 @@ pub async fn call_tool(
 
             let mut run_dir = project_root.to_path_buf();
             if let Some(id) = task_id {
-                let workspace_path = project_root.join("forge/workspaces").join(id);
+                let workspace_path = project_root.join("forge/.runtime/workspaces").join(id);
                 if workspace_path.exists() {
                     run_dir = workspace_path;
                 }

@@ -195,7 +195,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 
         // RE-29: Prune Worktree safely
         let workspace_manager = WorkspaceManager::new(&cwd);
-        let workspace_path = cwd.join("forge/workspaces").join(&task.id);
+        let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
         if workspace_path.exists() {
             println!("Pruning worktree for {}...", task.id);
             if let Err(e) = workspace_manager.prune_worktree_safe(&workspace_path, &main_branch) {
@@ -331,7 +331,7 @@ mod tests {
         registry::write_task(&task_path, &task).unwrap();
 
         // Create worktree
-        let workspace_path = path.join("forge/workspaces").join(task_id);
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
         fs::create_dir_all(workspace_path.parent().unwrap()).unwrap();
 
         Command::new("git")
@@ -782,7 +782,7 @@ mod tests {
         registry::write_task(&task_path, &task).unwrap();
 
         // Create worktree
-        let workspace_path = path.join("forge/workspaces").join(task_id);
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
         fs::create_dir_all(&workspace_path).unwrap();
 
         Command::new("git")

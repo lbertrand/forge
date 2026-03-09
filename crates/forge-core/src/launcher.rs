@@ -2,7 +2,7 @@
 use std::path::Path;
 
 pub fn verify_furnace_running_in_dir(dir: &Path) -> bool {
-    dir.join("forge/furnace.lock").exists()
+    dir.join("forge/.runtime/furnace.lock").exists()
 }
 
 pub async fn check_furnace_health() -> bool {
@@ -105,7 +105,7 @@ mod tests {
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
         fs::create_dir_all(&forge_dir).unwrap();
-        fs::write(forge_dir.join("furnace.lock"), "1234").unwrap();
+        fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         assert!(verify_furnace_running_in_dir(temp_dir.path()));
     }

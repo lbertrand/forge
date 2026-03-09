@@ -318,7 +318,7 @@ async fn process_ready_task(
     path: PathBuf,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
 ) -> Result<()> {
-    let workspace_path = cwd.join("forge/workspaces").join(&task.id);
+    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
     if let Err(e) = try_process_ready_task(&cwd, &task, &path, &workspace_path, &tx).await {
         return handle_task_error(
             TaskPulsePaths {
@@ -638,7 +638,7 @@ async fn escalate_dead_letter<W: Write + Send + 'static>(
     task: &registry::Task,
     writer: &mut W,
 ) -> Result<()> {
-    let workspace_path = cwd.join("forge/workspaces").join(&task.id);
+    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
     writeln!(
         writer,
         "[{}] [GOVERNOR] [{}] Spawning Planner for DEAD-LETTER task",
@@ -671,7 +671,7 @@ fn generate_crisis_dashboard(
     workspace_path: &Path,
     task: &registry::Task,
 ) -> anyhow::Result<PathBuf> {
-    let crisis_dir = project_root.join("forge/crisis");
+    let crisis_dir = project_root.join("forge/.runtime/crisis");
     std::fs::create_dir_all(&crisis_dir)?;
     let dashboard_path = crisis_dir.join(format!("{}.md", task.id));
     let mut content = format!("# CRISIS DASHBOARD: TASK {}\n\n", task.id);
@@ -759,7 +759,7 @@ async fn process_review_task(
     path: PathBuf,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
 ) -> Result<()> {
-    let workspace_path = cwd.join("forge/workspaces").join(&task.id);
+    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
     if let Err(e) = try_process_review_task(&cwd, &task, &path, &workspace_path, &tx).await {
         return handle_task_error(
             TaskPulsePaths {
@@ -1274,7 +1274,7 @@ mod tests {
         let updated_task = registry::read_task(&b_dir.join("tasks/B0001-T01.json")).unwrap();
         assert_eq!(updated_task.status, TaskStatus::Ready);
         // 6. Verify worktree was created
-        assert!(path.join("forge/workspaces").join(task_id).exists());
+        assert!(path.join("forge/.runtime/workspaces").join(task_id).exists());
 
         unsafe {
             std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -1478,7 +1478,7 @@ mod tests {
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
         let gemini_path = bin_dir.join("gemini");
-        let workspace_path = path.join("forge/workspaces").join(task_id);
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
         let ws_task_path = workspace_path
             .join("forge/registry/blueprints/B0001/tasks")
             .join(format!("{}.json", task_id));
@@ -1580,7 +1580,7 @@ mod tests {
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
         let gemini_path = bin_dir.join("gemini");
-        let workspace_path = path.join("forge/workspaces").join(task_id);
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
         let ws_task_dir = workspace_path.join("forge/registry/blueprints/B0001/tasks");
         fs::create_dir_all(&ws_task_dir).unwrap();
         let ws_task_path = ws_task_dir.join(format!("{}.json", task_id));
@@ -1719,7 +1719,7 @@ mod tests {
             .args(["commit", "--allow-empty", "-m", "i"])
             .output();
 
-        fs::write(path.join("forge/workspaces"), "X").unwrap();
+        fs::write(path.join("forge/.runtime/workspaces"), "X").unwrap();
 
         let mut buffer: Vec<u8> = Vec::new();
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
@@ -1818,7 +1818,7 @@ mod tests {
         let task_path = b_dir.join("tasks/T1.json");
         registry::write_task(&task_path, &task).unwrap();
 
-        let workspace_path = path.join("forge/workspaces").join(task_id);
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
         fs::create_dir_all(&workspace_path).unwrap();
 
         let mut buffer: Vec<u8> = Vec::new();
@@ -1838,7 +1838,7 @@ mod tests {
 
         // Create a file where forge/crisis should be a directory to force failure
         fs::create_dir_all(path.join("forge")).unwrap();
-        fs::write(path.join("forge/crisis"), "not a directory").unwrap();
+        fs::write(path.join("forge/.runtime/crisis"), "not a directory").unwrap();
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
@@ -2046,7 +2046,7 @@ mod tests {
         let task_path = b_dir.join("tasks/B0001-T01.json");
         registry::write_task(&task_path, &task).unwrap();
 
-        let workspace_path = path.join("forge/workspaces").join(task_id);
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
         let ws_task_dir = workspace_path.join("forge/registry/blueprints/B0001/tasks");
         fs::create_dir_all(&ws_task_dir).unwrap();
         let ws_task_path = ws_task_dir.join("B0001-T01.json");
@@ -2112,7 +2112,7 @@ mod tests {
         let task_path = b_dir.join("tasks/T1.json");
         registry::write_task(&task_path, &task).unwrap();
 
-        let workspace_path = path.join("forge/workspaces").join(task_id);
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
         let ws_task_dir = workspace_path.join("forge/registry/blueprints/B0001/tasks");
         fs::create_dir_all(&ws_task_dir).unwrap();
         let ws_task_path = ws_task_dir.join("B0001-T01.json");
@@ -2434,7 +2434,7 @@ mod tests {
         // Initialize git repo but make forge/crisis a FILE to force failure
         let _ = Command::new("git").arg("init").current_dir(&path).output();
         fs::create_dir_all(path.join("forge")).unwrap();
-        fs::write(path.join("forge/crisis"), "X").unwrap();
+        fs::write(path.join("forge/.runtime/crisis"), "X").unwrap();
 
         // Mock goose to fail
         let bin_dir = path.join("bin");
@@ -2815,7 +2815,7 @@ mod tests {
         };
         registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
 
-        fs::write(path.join("forge/workspaces"), "X").unwrap();
+        fs::write(path.join("forge/.runtime/workspaces"), "X").unwrap();
 
         let mut buffer: Vec<u8> = Vec::new();
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
@@ -3299,7 +3299,7 @@ mod tests {
 
         let mut buffer = Vec::new();
         fs::create_dir_all(path.join("forge")).unwrap();
-        fs::write(path.join("forge/furnace.lock"), "1234").unwrap();
+        fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
 
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
 

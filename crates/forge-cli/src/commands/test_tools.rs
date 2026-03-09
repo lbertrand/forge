@@ -22,7 +22,7 @@ mod tests {
         let path = temp_dir.path().to_path_buf();
         let forge_dir = path.join("forge");
         std::fs::create_dir_all(&forge_dir).unwrap();
-        std::fs::write(forge_dir.join("furnace.lock"), "1234").unwrap();
+        std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         // This will attempt to check health and fail (no real server),
         // but we're testing the async flow.
