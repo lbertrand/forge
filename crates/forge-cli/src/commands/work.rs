@@ -447,13 +447,17 @@ async fn try_process_ready_task(
             .any(|f| f.verdict == "LOGICALLY_IMPOSSIBLE")
         {
             let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Escalating.",
+                "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Escalating to DEAD-LETTER and spawning PLANNER.",
                 timestamp(),
                 task.id
             ));
             let mut updated = post_pulse_task.clone();
             updated.status = TaskStatus::DeadLetter;
             registry::write_task(path, &updated)?;
+
+            // Mandatory Blueprint Revision (S0003-2.3)
+            let mut writer = Vec::new(); // Dummy writer for the escalate call
+            let _ = escalate_dead_letter(cwd, &updated, &mut writer).await;
             return Ok(());
         }
 
