@@ -1,5 +1,7 @@
 use crate::pure::graph_solver::StatusEngine;
-pub use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, ProposalStatus, TaskStatus};
+pub use crate::pure::task_machine::{
+    AgentRole, BlueprintStatus, ProjectPhase, ProposalStatus, TaskStatus,
+};
 use crate::transaction::{AtomicTransaction, get_thread_lock};
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -1517,16 +1519,25 @@ mod property_tests {
         type Strategy = BoxedStrategy<Self>;
         fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
             (
-                ".*",                               // current_phase
+                ".*", // current_phase
+                prop::option::of(any::<AgentRole>()),
                 prop::collection::vec(".*", 0..10), // completed_steps
                 prop::option::of(any::<ErrorContext>()),
                 prop::collection::vec(".*", 0..10), // planned_steps
                 0..10u32,                           // failure_count
             )
                 .prop_map(
-                    |(current_phase, completed_steps, last_error, planned_steps, failure_count)| {
+                    |(
+                        current_phase,
+                        assigned_role,
+                        completed_steps,
+                        last_error,
+                        planned_steps,
+                        failure_count,
+                    )| {
                         PulseContext {
                             current_phase,
+                            assigned_role,
                             completed_steps,
                             last_error,
                             planned_steps,

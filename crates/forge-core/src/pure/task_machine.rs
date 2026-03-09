@@ -260,6 +260,22 @@ mod property_tests {
     use super::*;
     use proptest::prelude::*;
 
+    impl proptest::arbitrary::Arbitrary for AgentRole {
+        type Parameters = ();
+        type Strategy = proptest::strategy::BoxedStrategy<Self>;
+        fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+            prop_oneof![
+                Just(AgentRole::Foreman),
+                Just(AgentRole::Smith),
+                Just(AgentRole::Inspector),
+                Just(AgentRole::Auditor),
+                Just(AgentRole::Analyst),
+                Just(AgentRole::Planner),
+            ]
+            .boxed()
+        }
+    }
+
     proptest! {
         #[test]
         fn test_task_status_serialization_roundtrip(status in any::<TaskStatus>()) {
