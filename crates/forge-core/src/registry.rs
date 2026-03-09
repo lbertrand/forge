@@ -1,7 +1,5 @@
 use crate::pure::graph_solver::StatusEngine;
-pub use crate::pure::task_machine::{
-    AgentRole, BlueprintStatus, ProjectPhase, TaskStatus,
-};
+pub use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, TaskStatus};
 use crate::transaction::{AtomicTransaction, get_thread_lock};
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -1677,15 +1675,13 @@ mod property_tests {
                 any::<FacilityConfig>(),
                 prop::collection::vec(any::<SpecificationEntry>(), 0..5),
             )
-                .prop_map(
-                    |(project, version, config, specifications)| Manifest {
-                        project,
-                        version,
-                        config,
-                        specifications,
-                        status: ProjectPhase::default(),
-                    },
-                )
+                .prop_map(|(project, version, config, specifications)| Manifest {
+                    project,
+                    version,
+                    config,
+                    specifications,
+                    status: ProjectPhase::default(),
+                })
                 .boxed()
         }
     }

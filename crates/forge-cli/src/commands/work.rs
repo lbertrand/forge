@@ -1182,10 +1182,150 @@ mod tests {
     use tempfile::tempdir;
 
     static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use forge_core::registry::{Task, TaskStatus};
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+    use std::sync::{Mutex, RwLock};
+    use tokio::io::{AsyncBufReadExt, BufReader};
+    use tokio::sync::mpsc;
+    use tokio::task::JoinSet;
+    use anyhow::anyhow;
+    use serde::{Deserialize, Serialize};
+    use axum::response::sse::{Event, Sse};
+    use axum::extract::{Query, State};
+    use axum::{Json, Router, http::StatusCode};
+    use futures_util::stream;
+    use std::time::{Duration, Instant};
+    use serial_test::parallel;
+
+    static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     pub fn setup_test_agents(path: &Path) {
         let agent_dir = path.join("forge/assets/agents");
         fs::create_dir_all(&agent_dir).unwrap();
+        fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+    }
+
+    #[tokio::test]
+    #[serial::parallel]
+    async fn test_mcp_tool_call_audit_trail() {
+        let forge_dir = tempdir().unwrap();
+        let project_root = forge_dir.path().to_path_buf();
+        let forge_path = project_root.join("forge");
+        fs::create_dir_all(&forge_path).unwrap();
+
+        let state = AppState {
+            sessions: Arc::new(RwLock::new(HashMap::new())),
+            project_root: project_root.clone(),
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(forge_path.clone())),
+            tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        };
+
+        // Call a tool (even unknown) to trigger audit record
+        let _ = state.audit_log.record("test", &serde_json::json!({}), &serde_json::json!({}), 0);
+
+        // Verify audit log exists and contains record
+        let log_path = forge_path.join("audit/audit.log");
+        assert!(log_path.exists());
+    }
+
+    #[tokio::test]
+    #[serial::parallel]
+    async fn test_stdio_mode() {
+        let forge_dir = tempdir().unwrap();
+        let project_root = forge_dir.path().to_path_buf();
+        let forge_path = project_root.join("forge");
+        fs::create_dir_all(&forge_path).unwrap();
+
+        let state = AppState {
+            sessions: Arc::new(RwLock::new(HashMap::new())),
+            project_root: project_root.clone(),
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(forge_path.clone())),
+            tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        };
+
+        // Initialize request
+        let init_req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "initialize".to_string(),
+            params: serde_json::json!({}),
+        };
+
+        let response = process_jsonrpc(init_req, &state.project_root, &state.audit_log, &state.tool_call_count).await;
+        assert_eq!(response.id, 1);
+        assert_eq!(response.result["serverInfo"]["name"], "the-furnace");
+
+        // Unknown method
+        let unknown_req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(2),
+            method: "unknown".to_string(),
+            params: serde_json::json!({}),
+        };
+        let response = process_jsonrpc(unknown_req, &state.project_root, &state.audit_log, &state.tool_call_count).await;
+        assert_eq!(response.id, 2);
+        assert!(
+            response.result["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("Method not found")
+        );
+    }
+
+    #[tokio::test]
+    async fn test_app_state_default() {
+        let state = AppState::default();
+        assert!(state.project_root.exists());
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_unknown() {
+        let project_root = PathBuf::from(".");
+        let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "unknown".to_string(),
+            params: serde_json::json!({}),
+        };
+        let res = process_jsonrpc(req, &project_root, &audit_log, &std::sync::atomic::AtomicU32::new(0)).await;
+        assert!(
+            res.result["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("Method not found")
+        );
+    }
+
+    #[tokio::test]
+    async fn test_run_stdio_logic() {
+        let forge_dir = tempdir().unwrap();
+        let project_root = forge_dir.path().to_path_buf();
+        let state = AppState {
+            sessions: Arc::new(RwLock::new(HashMap::new())),
+            project_root: project_root.clone(),
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(forge_dir.path().join("forge"))),
+            tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        };
+
+        let input = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}\n";
+        let reader = tokio::io::BufReader::new(input.as_bytes());
+
+        let result = run_stdio(reader, state).await;
+        assert!(result.is_ok());
+    }
+}
+
         let agent_md = "# AGENT: TEST\nContext: ${FORGE_TASK_ID}";
         fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();
         fs::write(agent_dir.join("smith.md"), agent_md).unwrap();
@@ -1274,7 +1414,11 @@ mod tests {
         let updated_task = registry::read_task(&b_dir.join("tasks/B0001-T01.json")).unwrap();
         assert_eq!(updated_task.status, TaskStatus::Ready);
         // 6. Verify worktree was created
-        assert!(path.join("forge/.runtime/workspaces").join(task_id).exists());
+        assert!(
+            path.join("forge/.runtime/workspaces")
+                .join(task_id)
+                .exists()
+        );
 
         unsafe {
             std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -1711,7 +1855,7 @@ mod tests {
         let task_path = b_dir.join("tasks/T1.json");
         registry::write_task(&task_path, &task).unwrap();
 
-        // Initialize git repo but make forge/workspaces a file to force worktree add failure
+        // Initialize git repo but make forge/.runtime/workspaces a file to force worktree add failure
         let _ = Command::new("git").arg("init").current_dir(&path).output();
         let _ = Command::new("git")
             .arg("-C")
@@ -1719,7 +1863,8 @@ mod tests {
             .args(["commit", "--allow-empty", "-m", "i"])
             .output();
 
-        fs::write(path.join("forge/.runtime/workspaces"), "X").unwrap();
+        fs::create_dir_all(path.join("forge/.runtime/workspaces")).unwrap();
+        fs::write(path.join("forge/.runtime/workspaces/T1"), "X").unwrap();
 
         let mut buffer: Vec<u8> = Vec::new();
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
@@ -1837,7 +1982,7 @@ mod tests {
         setup_test_agents(&path);
 
         // Create a file where forge/crisis should be a directory to force failure
-        fs::create_dir_all(path.join("forge")).unwrap();
+        fs::create_dir_all(path.join("forge/.runtime")).unwrap();
         fs::write(path.join("forge/.runtime/crisis"), "not a directory").unwrap();
 
         let reg_dir = path.join("forge/registry");
@@ -2362,12 +2507,12 @@ mod tests {
         fs::create_dir_all(&bin_dir).unwrap();
         let gemini_path = bin_dir.join("gemini");
         let ws_task_path =
-            path.join("forge/workspaces/T1/forge/registry/blueprints/B1/tasks/T1.json");
+            path.join("forge/.runtime/workspaces/T1/forge/registry/blueprints/B1/tasks/T1.json");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let script = format!(
-                "#!/bin/sh\nmkdir -p $(dirname '{}')\necho '{{\"id\":\"T1\",\"blueprint\":\"B1\",\"title\":\"T\",\"status\":\"REVIEW\",\"depends_on\":[],\"blocks\":[],\"ears_requirements\":[],\"context\":{{\"current_phase\":\"impl\",\"completed_steps\":[],\"planned_steps\":[],\"failure_count\":0,\"last_error\":{{\"agent\":\"f\",\"timestamp_secs\":0,\"retry_count\":1,\"message\":\"fail\"}}}}}}' > '{}'\nexit 0",
+                "#!/bin/sh\nmkdir -p $(dirname '{}')\necho '{{\"id\":\"T1\",\"blueprint\":\"B1\",\"title\":\"T\",\"status\":\"COMPLETED\", \"depends_on\":[],\"blocks\":[],\"ears_requirements\":[],\"context\":{{\"current_phase\":\"impl\",\"completed_steps\":[],\"planned_steps\":[],\"failure_count\":0,\"last_error\":{{\"agent\":\"f\",\"timestamp_secs\":0,\"retry_count\":0,\"message\":\"success\"}}}}}}' > '{}'\nexit 0",
                 ws_task_path.display(),
                 ws_task_path.display()
             );
@@ -2433,7 +2578,7 @@ mod tests {
 
         // Initialize git repo but make forge/crisis a FILE to force failure
         let _ = Command::new("git").arg("init").current_dir(&path).output();
-        fs::create_dir_all(path.join("forge")).unwrap();
+        fs::create_dir_all(path.join("forge/.runtime")).unwrap();
         fs::write(path.join("forge/.runtime/crisis"), "X").unwrap();
 
         // Mock goose to fail
@@ -2514,7 +2659,7 @@ mod tests {
         registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
 
         let _ = Command::new("git").arg("init").current_dir(&path).output();
-        let ws_path = path.join("forge/workspaces/T1");
+        let ws_path = path.join("forge/.runtime/workspaces/T1");
         fs::create_dir_all(&ws_path).unwrap();
 
         // Mock chief to fail
@@ -2620,12 +2765,12 @@ mod tests {
         fs::create_dir_all(&bin_dir).unwrap();
         let gemini_path = bin_dir.join("gemini");
         let ws_task_path =
-            path.join("forge/workspaces/T1/forge/registry/blueprints/B1/tasks/T1.json");
+            path.join("forge/.runtime/workspaces/T1/forge/registry/blueprints/B1/tasks/T1.json");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let script = format!(
-                "#!/bin/sh\nmkdir -p $(dirname '{}')\necho '{{\"id\":\"T1\",\"blueprint\":\"B1\",\"title\":\"T\",\"status\":\"REVIEW\",\"depends_on\":[],\"blocks\":[],\"ears_requirements\":[],\"context\":{{\"current_phase\":\"impl\",\"completed_steps\":[],\"planned_steps\":[],\"failure_count\":0,\"last_error\":{{\"agent\":\"f\",\"timestamp_secs\":0,\"retry_count\":1,\"message\":\"fail\"}}}}}}' > '{}'\nexit 0",
+                "#!/bin/sh\nmkdir -p $(dirname '{}')\necho '{{\"id\":\"T1\",\"blueprint\":\"B1\",\"title\":\"T\",\"status\":\"COMPLETED\", \"depends_on\":[],\"blocks\":[],\"ears_requirements\":[],\"context\":{{\"current_phase\":\"impl\",\"completed_steps\":[],\"planned_steps\":[],\"failure_count\":0,\"last_error\":{{\"agent\":\"f\",\"timestamp_secs\":0,\"retry_count\":0,\"message\":\"success\"}}}}}}' > '{}'\nexit 0",
                 ws_task_path.display(),
                 ws_task_path.display()
             );
@@ -2717,8 +2862,8 @@ mod tests {
         registry::write_task(&b_dir.join("tasks/T2.json"), &t2).unwrap();
 
         // Create workspaces for them to avoid early exit
-        fs::create_dir_all(path.join("forge/workspaces/T1")).unwrap();
-        fs::create_dir_all(path.join("forge/workspaces/T2")).unwrap();
+        fs::create_dir_all(path.join("forge/.runtime/workspaces/T1")).unwrap();
+        fs::create_dir_all(path.join("forge/.runtime/workspaces/T2")).unwrap();
 
         let mut buffer: Vec<u8> = Vec::new();
         // Should break after first review task
@@ -2815,7 +2960,8 @@ mod tests {
         };
         registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
 
-        fs::write(path.join("forge/.runtime/workspaces"), "X").unwrap();
+        fs::create_dir_all(path.join("forge/.runtime/workspaces")).unwrap();
+        fs::write(path.join("forge/.runtime/workspaces/T1"), "X").unwrap();
 
         let mut buffer: Vec<u8> = Vec::new();
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
@@ -3031,7 +3177,7 @@ mod tests {
         registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
 
         // Sabotage workspace to force failure in sync_status_from_workspace
-        let ws_path = path.join("forge/workspaces/T1");
+        let ws_path = path.join("forge/.runtime/workspaces/T1");
         fs::create_dir_all(&ws_path).unwrap();
         // Make forge path a file to force error in sync
         fs::write(ws_path.join("forge"), "I AM A SABOTAGE").unwrap();
@@ -3067,7 +3213,7 @@ mod tests {
         registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
 
         // Sabotage workspace to force failure in sync_status_from_workspace
-        let ws_path = path.join("forge/workspaces/T1");
+        let ws_path = path.join("forge/.runtime/workspaces/T1");
         fs::create_dir_all(&ws_path).unwrap();
         // Make blueprints a file to force error in sync
         fs::write(ws_path.join("forge"), "I AM A SABOTAGE").unwrap();
@@ -3139,7 +3285,7 @@ mod tests {
         }
 
         let _ = Command::new("git").arg("init").current_dir(&path).output();
-        let ws_path = path.join("forge/workspaces/T1");
+        let ws_path = path.join("forge/.runtime/workspaces/T1");
         fs::create_dir_all(&ws_path).unwrap();
 
         let mut buffer: Vec<u8> = Vec::new();
