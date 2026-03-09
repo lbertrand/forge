@@ -1056,6 +1056,7 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
         || trimmed.starts_with("at ")
         || trimmed.starts_with("Symbol(")
         || trimmed.starts_with("[cause]:")
+        || trimmed.contains("Error executing tool")
         || (trimmed.contains(':') && !trimmed.contains("Error:") && !trimmed.contains("INFO:") && trimmed.len() < 100);
 
     let is_important = (is_tool_call
