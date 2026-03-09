@@ -159,6 +159,17 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
+                "name": "facility_set_phase",
+                "description": "Set the global project phase in the manifest",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "phase": { "type": "string" }
+                    },
+                    "required": ["phase"]
+                }
+            },
+            {
                 "name": "facility_sync",
                 "description": "Synchronize all Specifications and Blueprints across the facility (Updates statuses and renders views)",
                 "inputSchema": {
@@ -207,9 +218,9 @@ pub async fn call_tool(
             }
         }
         "write_manifest" => {
-            let path = Path::new(arguments["path"].as_str().unwrap_or_default());
+            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
             match serde_json::from_value::<registry::Manifest>(arguments["manifest"].clone()) {
-                Ok(m) => match registry::write_manifest(path, &m) {
+                Ok(m) => match registry::write_manifest(&path, &m) {
                     Ok(_) => tool_result("Manifest written successfully"),
                     Err(e) => tool_error(format!("Error writing manifest: {}", e)),
                 },
@@ -224,9 +235,9 @@ pub async fn call_tool(
             }
         }
         "write_blueprint" => {
-            let path = Path::new(arguments["path"].as_str().unwrap_or_default());
+            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
             match serde_json::from_value::<registry::Blueprint>(arguments["blueprint"].clone()) {
-                Ok(b) => match registry::write_blueprint(path, &b) {
+                Ok(b) => match registry::write_blueprint(&path, &b) {
                     Ok(_) => tool_result("Blueprint written successfully"),
                     Err(e) => tool_error(format!("Error writing blueprint: {}", e)),
                 },
@@ -241,9 +252,9 @@ pub async fn call_tool(
             }
         }
         "write_task" => {
-            let path = Path::new(arguments["path"].as_str().unwrap_or_default());
+            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
             match serde_json::from_value::<registry::Task>(arguments["task"].clone()) {
-                Ok(t) => match registry::write_task(path, &t) {
+                Ok(t) => match registry::write_task(&path, &t) {
                     Ok(_) => tool_result("Task written successfully"),
                     Err(e) => tool_error(format!("Error writing task: {}", e)),
                 },
@@ -297,6 +308,25 @@ pub async fn call_tool(
             Ok(_) => tool_result("Pure Core verified"),
             Err(e) => tool_error(format!("Purity Violation: {}", e)),
         },
+        "facility_set_phase" => {
+            let phase_str = arguments["phase"].as_str().unwrap_or_default();
+            let phase = match serde_json::from_value::<forge_core::pure::task_machine::ProjectPhase>(
+                serde_json::json!(phase_str),
+            ) {
+                Ok(p) => p,
+                Err(_) => return tool_error(format!("Invalid phase: {}", phase_str)),
+            };
+
+            let manifest_path = project_root.join("forge/registry/manifest.json");
+            let transaction = forge_core::transaction::AtomicTransaction::new(&manifest_path);
+            match transaction.execute(|manifest: &mut forge_core::registry::Manifest| {
+                manifest.status = Some(phase);
+                Ok(())
+            }) {
+                Ok(_) => tool_result(format!("Project phase set to {}", phase)),
+                Err(e) => tool_error(format!("Failed to set phase: {}", e)),
+            }
+        }
         "facility_sync" => {
             let tool = forge_core::sync::SyncTool::new(project_root);
             match tool.sync() {

@@ -158,10 +158,11 @@ impl CoverageValidator {
         let mut total_lines = 0;
         let mut covered_lines = 0;
         for line in content.lines() {
+            let line = line.trim();
             if let Some(stripped) = line.strip_prefix("LF:") {
-                total_lines += stripped.parse::<u64>().unwrap_or(0);
+                total_lines += stripped.trim().parse::<u64>().unwrap_or(0);
             } else if let Some(stripped) = line.strip_prefix("LH:") {
-                covered_lines += stripped.parse::<u64>().unwrap_or(0);
+                covered_lines += stripped.trim().parse::<u64>().unwrap_or(0);
             }
         }
         let percentage = if total_lines > 0 {
@@ -193,8 +194,11 @@ impl MutationValidator {
         let content = std::fs::read_to_string(path)?;
         let json: serde_json::Value = serde_json::from_str(&content)?;
 
-        // cargo-mutants --json-summary format
-        let total = json["total_mutants"].as_u64().unwrap_or(0);
+        // cargo-mutants --json-summary format uses "total" or "total_mutants"
+        let total = json["total_mutants"]
+            .as_u64()
+            .or_else(|| json["total"].as_u64())
+            .unwrap_or(0);
         let caught = json["caught"].as_u64().unwrap_or(0);
         let missed = json["missed"].as_u64().unwrap_or(0);
 
