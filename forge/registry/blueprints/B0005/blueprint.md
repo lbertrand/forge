@@ -30,7 +30,7 @@ This blueprint defines the transition from external-agent dependencies (`goose`)
  Implement the native LLM orchestration loop in `forge-core`.
 - **Persona Runner:** A standardized interface for loading Recipes and executing personas.
 - **Agent Launchers:** Refactor existing Rust orchestration logic into "Launchers" that spawn cognitive agents.
-- **Subagent Interface:** Implement a standardized `subagent` tool accessible via the Anvil.
+- **Governor Dispatch Interface:** Implement a standardized registry-driven agent dispatch mechanism accessible via the Anvil.
 
 ## 4. DATA STRUCTURES & INTERFACES
 

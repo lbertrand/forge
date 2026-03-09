@@ -27,7 +27,7 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 - Ubiquitous: **Termination Invariant:** The system shall ensure every sub-agent terminates within its assigned timeout or is forcibly pruned by the Foreman.
 
 ## 3. TECHNICAL DESIGN
-- Ubiquitous: **Foreman Recipe:** The system shall ensure the Foreman recipe includes tools for `workspace_ops`, `registry_ops`, and `subagent` spawning. The system shall implement the **Delegation Protocol** to verify sub-agent environment readiness.
+- Ubiquitous: **Foreman Recipe:** The system shall ensure the Foreman recipe includes tools for `workspace_ops` and `registry_ops`. The system shall implement the **Delegation Protocol** where the Foreman delegates tasks by updating the `assigned_role` in the task registry.
 - Ubiquitous: **Smith Recipe:** The system shall ensure the Smith recipe includes tools for file manipulation, shell access, and test runners.
 - Ubiquitous: **Inspector Recipe:** The system shall ensure the Inspector recipe includes tools for reading specifications and executing tests.
 - Ubiquitous: **Auditor Recipe:** The system shall ensure the Auditor recipe includes tools for static analysis, linting, and coverage reporting.
