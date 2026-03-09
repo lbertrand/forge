@@ -399,7 +399,7 @@ pub async fn call_tool(
 
                     let timeout_duration = std::time::Duration::from_secs(timeout_minutes * 60);
                     let silence_duration = std::time::Duration::from_secs(10 * 60); // 10 minutes heartbeat
-                    let heartbeat_interval = std::time::Duration::from_secs(60); // 1 minute echo
+                    let heartbeat_interval = std::time::Duration::from_secs(5 * 60); // 5 minutes echo
 
                     let start = std::time::Instant::now();
                     let mut last_activity = std::time::Instant::now();

@@ -988,7 +988,9 @@ async fn spawn_agent(
                         let path = entry.path();
                         if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
                             if name.starts_with("agent_") && (name.ends_with(".log") || name.ends_with("_err.log")) {
-                                let offset = watched_logs.entry(path.clone()).or_insert(0);
+                                let offset = watched_logs.entry(path.clone()).or_insert_with(|| {
+                                    std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0)
+                                });
                                 if let Ok(mut file) = std::fs::File::open(&path) {
                                     if let Ok(meta) = file.metadata() {
                                         let new_len = meta.len();
