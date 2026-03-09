@@ -485,7 +485,11 @@ pub async fn call_tool(
                         }
                     }
                 }
-                Err(e) => tool_error(format!("Spawn failure: {}", e)),
+                Err(e) => {
+                    // Mandatory backoff on spawn failure to prevent infinite tight loops
+                    tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                    tool_error(format!("Spawn failure: {}", e))
+                }
             }
         }
         "mutation_check" => {
