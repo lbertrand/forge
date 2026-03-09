@@ -23,7 +23,6 @@ This specification defines the foundational infrastructure for the Forge softwar
 - Ubiquitous: The system shall implement a **Protocol Validator** within the `forge-core` crate that analyzes git history and test logs to enforce TDD compliance (RE-1 to RE-4).
 - Ubiquitous: The system shall provide a `registryops` toolset for atomic, thread-safe updates to the JSON registry.
 - Ubiquitous: The system shall provide a `workspaceops` toolset for managing Git Worktrees (RE-7).
-- Ubiquitous: The system shall provide a `subagent` tool for spawning isolated agent sessions.
 
 ### 2.3 Atomic Registry Management
 - Ubiquitous: The system shall maintain a hierarchical registry (Manifest -> Blueprints -> Tasks).

@@ -7,8 +7,8 @@ This specification defines the behaviors, responsibilities, and technical contra
 
 ### 2.1 The Foreman (The Orchestrator)
 - Ubiquitous: The system shall ensure the Foreman manages the lifecycle of a task from `PENDING` to `REVIEW`.
-- Ubiquitous: The system shall delegate technical work to sub-agents (Smith, Inspector, Auditor) via the `subagent` tool.
-- Ubiquitous: The system shall strictly prohibit the Foreman from performing manual implementation or technical verification; all industrial gates MUST be satisfied via specialized sub-agents.
+- Ubiquitous: The system shall delegate technical work to specialized agents (Smith, Inspector, Auditor) by updating the assigned role in the Task Registry.
+- Ubiquitous: The system shall strictly prohibit the Foreman from performing manual implementation or technical verification; all industrial gates MUST be satisfied via specialized agents.
 - Ubiquitous: The system shall provide a "Contract" to sub-agents containing the Task ID, Specification snippet, and Protocol.
 - Ubiquitous: The system shall verify recipe versions against the Forge Registry before spawning sub-agents.
 - Ubiquitous: The system shall ensure the Foreman performs a **"Post-Pulse Reflection"** after each task integration, identifying operational friction and proposing new tasks or recipe refinements to the Planner.
@@ -41,7 +41,6 @@ This specification defines the behaviors, responsibilities, and technical contra
 ### 2.5 Resource Isolation
 - Ubiquitous: All tasks running in parallel shall use ephemeral/randomized network ports and isolated database instances to prevent collision.
 - Ubiquitous: (RE-33) The system shall provide **Standardized Workspace Test Utilities** to ensure consistent binary resolution and environment setup across all modules.
-- Ubiquitous: (RE-34) The system shall support **Adaptive Subagent Timeouts**, allowing the Foreman to increase the execution limit for complex REWORK or TDD pulses.
 
 ## 3. VERIFICATION-FIRST DESIGN
 

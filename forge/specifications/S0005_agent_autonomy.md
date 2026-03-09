@@ -41,8 +41,8 @@ This specification defines the evolution of the Forge from an external-agent dep
 To reach Level 4 Autonomy, the facility must evolve its specialized agent roster to close existing orchestration and maintenance gaps.
 
 ### 3.1 The Facility Agent (Cognitive Orchestration)
-- **Role:** Replaces the hardcoded Rust Governor.
-- Ubiquitous: The system shall implement a Facility Agent capable of reasoning about the entire project Registry to prioritize pulses, manage multi-task dependencies, and handle environmental failures (Ref: B0003-T14).
+- **Role:** Replaces the hardcoded Rust Governor with a fully cognitive orchestrator.
+- Ubiquitous: The system shall implement a Facility Agent capable of reasoning about the entire project Registry to dynamically adjust the baton-passing state machine, prioritize pulses, manage multi-task dependencies, and handle environmental failures (Ref: B0003-T14).
 
 ### 3.2 The Integrator Agent (Release Management)
 - **Role:** Autonomous branch integration and merging.
@@ -66,6 +66,6 @@ To reach Level 4 Autonomy, the facility must evolve its specialized agent roster
 - **MCP Compatibility:** Must maintain 100% compatibility with The Furnace toolserver.
 
 ## 4. SUCCESS CRITERIA
-- The `subagent` tool can successfully complete a TDD pulse using only the internal Anvil Engine.
+- The facility can successfully complete a TDD pulse using only the internal Anvil Engine and Governor dispatch.
 - Zero reliance on external binary paths during agent execution.
 - Successful execution of the "First Pour" (Forge building its own Anvil) using the Anvil.

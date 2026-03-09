@@ -5,6 +5,7 @@ forge/workspaces/
 # Forge Runtime Artifacts
 forge/furnace.lock
 forge/audit/
+forge/crisis/
 # --- END FORGE BLOCK ---
 
 # IDEs

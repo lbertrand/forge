@@ -33,7 +33,6 @@ This specification defines the protocols for integrating validated code into the
 
 ### 2.6 Shared Industrial Services (Consolidated from S0004)
 - Ubiquitous: The facility shall centralize core orchestration services (Logging, Timestamping, Error Handling) into `forge-core` to ensure consistent industrial reporting across all phases (Vision, Plan, Work, Review).
-- Ubiquitous: The system shall provide a standardized **Subagent Spawning Interface** accessible to all facility commands and the Furnace, ensuring robust recipe loading and persona preservation (B0003-T16).
 - Ubiquitous: The system shall formalize **Task State Machine** transitions within `forge-core`, ensuring that status updates are validated against industrial protocols before being persisted.
 - Ubiquitous: Common Git operations used across the facility (Merging, Diffing, Worktree management) shall be abstracted into shared utilities within `forge-core`.
 

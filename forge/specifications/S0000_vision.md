@@ -60,12 +60,12 @@ Status: APPROVED
 * Ubiquitous: The system shall use an **Inspector (Adversary)** to validate functional correctness and logic against specifications. The Inspector shall be incentivized to identify ambiguities and edge cases.
 * Ubiquitous: The system shall use an **Auditor (Critic)** to enforce protocol compliance, security standards, and performance metrics. The Auditor shall strictly enforce the 'Zero Untracked Files' policy and the 'Fresh Context Mandate' during review.
 * Ubiquitous: The system shall use a Chief (Lead Engineer) to facilitate the Quality Gate and present a consolidated Review Package containing Git Diffs, Test Execution Logs, and Auditor Compliance Reports to the Director for final approval.
-* Event-driven: When an agent spawns a sub-agent, the system shall provision a dedicated workspace (Git worktree) and a specialized MCP session for that sub-agent.
+* Event-driven: When the Governor begins a new task pulse, the system shall provision or resume a dedicated workspace (Git worktree) and a specialized MCP session for the active agent role.
 
 ### 3.7 The Delegation Contract
 * Ubiquitous: The system shall enforce Tool Restriction, granting agents only the specific tools defined in their role's recipe.
-* Ubiquitous: The system shall implement Context Inheritance, where sub-agents receive a strict subset of the project context (the "Contract") required for their specific task.
-* Event-driven: When an agent invokes the `subagent` tool, the system shall inject the target Task ID and Workspace Path into the sub-agent's primary instruction.
+* Ubiquitous: The system shall implement Context Inheritance, where specialized agents receive a strict subset of the project context (the "Contract") required for their specific task role (e.g. Inspector receiving only the Specification and Diff).
+* Event-driven: When the Governor dispatches an agent for a task pulse, the system shall automatically inject the target Task ID, assigned role, and Workspace Path into the agent's primary environment.
 
 ### 3.8 Facility Lifecycle & Status Vocabulary
 Ubiquitous: The system shall enforce a standardized vocabulary for state across all hierarchical levels.
