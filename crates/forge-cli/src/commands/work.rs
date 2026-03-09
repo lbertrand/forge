@@ -1053,9 +1053,9 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
         || trimmed.starts_with("Director")
         || trimmed.starts_with("Error");
 
-    if is_important || (!line.starts_with(' ') && trimmed.len() > 5) {
+    if is_important {
         // Check if line is already tagged by a sub-agent tool
-        if trimmed.starts_with('[') && (trimmed.contains("] [") || trimmed.contains("]  ●")) {
+        if (trimmed.starts_with('[') && trimmed.contains("] [")) || trimmed.starts_with('●') {
             println!("[{}] {}", timestamp(), trimmed);
         } else {
             println!(
