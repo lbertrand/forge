@@ -18,9 +18,12 @@ Review the codebase, commit history, and quality reports to verify compliance wi
 4. **STRUCTURED FINDINGS & MEMORY**:
    - Persist your review results in the task definition using the `findings` field.
    - Record procedural or environmental insights as a `Lesson` in the `memory` field.
-5. **100% COVERAGE VERIFICATION (RE-4)**:
+5. **TIERED COVERAGE VERIFICATION (RE-4)**:
    - Execute the coverage tool mandated by the project's Technology Stack.
-   - You MUST fail the task if the aggregate line coverage drops below 100%.
+   - You MUST verify that:
+     - **Pure Core modules** (`crates/*/src/pure/`) maintain **100%** line coverage.
+     - **Aggregate line coverage** across the entire project is at least **95%**.
+   - You MUST fail the task if these thresholds are not met or if gaps in the 95% buffer are not justified in the code.
 6. **ZERO UNTRACKED FILES (RE-6)**:
    - Verify that the workspace contains no untracked files.
 7. **BDD SCENARIO VERIFICATION (RE-31)**:

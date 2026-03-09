@@ -6,7 +6,7 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 * **RE-1 (RED Phase):** **The Smith** shall verify a failing test exists (Exit Code > 0) before any implementation code is written.
 * **RE-2 (GREEN Phase):** **The Smith** shall write only the minimal implementation code required to satisfy the failing test (Exit Code 0).
 * **RE-3 (REFACTOR Phase):** **The Smith** shall optimize passing code. **The Inspector (Adversary)** and **The Auditor (Critic)** shall then perform an **Adversarial Review** of the code for logic, performance, and protocol compliance, specifically hunting for "slop" and architectural debt.
-* **RE-4 (Quality Assurance):** **The Smith** shall maintain 100% line coverage for all modules in the `src/` directory and ensure that all tests are **Hermetic** (isolated and deterministic).
+* **RE-4 (Quality Assurance):** **The Smith** shall maintain **100% line coverage for all modules in the Pure Core** (`crates/*/src/pure/`). For the **Effectful Shell** (CLI, I/O, Networking), the Smith shall maintain a minimum of **95% aggregate line coverage**. Any remaining gaps in the Shell MUST be justified in the source code as "Pragmatic Exclusions." All tests must remain **Hermetic** (isolated and deterministic).
 
 ## 2. WORKSPACE ISOLATION
 * **RE-5 (Containment):** **The Smith** shall not attempt to access or modify files outside its assigned `forge/workspaces/<task_id>` directory.

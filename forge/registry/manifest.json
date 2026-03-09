@@ -140,6 +140,13 @@
       "status": "INTEGRATED",
       "spec_delta": "forge/reflections/proposals/2026-03-08-P0001_specification_lifecycle/spec_delta.md",
       "design": "forge/reflections/proposals/2026-03-08-P0001_specification_lifecycle/design.md"
+    },
+    {
+      "id": "P0002",
+      "title": "Tiered Coverage Protocol",
+      "file": "forge/proposals/2026-03-09-P0002_tiered_coverage_protocol/proposal.md",
+      "status": "INTEGRATED",
+      "spec_delta": "forge/proposals/2026-03-09-P0002_tiered_coverage_protocol/spec_delta.md"
     }
   ]
 }
