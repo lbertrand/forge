@@ -2,7 +2,7 @@
   "id": "B0003-T07",
   "blueprint": "B0003",
   "title": "Implement Project Phase transition tool",
-  "status": "READY",
+  "status": "IN_PROGRESS",
   "depends_on": [
     "B0005-T08",
     "B0001-T17",
