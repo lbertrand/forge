@@ -377,6 +377,15 @@ pub async fn call_tool(
                     }
                     impl Drop for ChildGuard {
                         fn drop(&mut self) {
+                            #[cfg(unix)]
+                            {
+                                if let Some(pid) = self.child.id() {
+                                    let _ = std::process::Command::new("kill")
+                                        .arg("-9")
+                                        .arg(format!("-{}", pid))
+                                        .spawn();
+                                }
+                            }
                             let _ = self.child.start_kill();
                         }
                     }
@@ -391,8 +400,8 @@ pub async fn call_tool(
                     let mut err_log_file = stderr_file;
 
                     let timeout_duration = std::time::Duration::from_secs(timeout_minutes * 60);
-                    let silence_duration = std::time::Duration::from_secs(5 * 60); // 5 minutes heartbeat
-                    let heartbeat_interval = std::time::Duration::from_secs(2 * 60); // 2 minutes echo
+                    let silence_duration = std::time::Duration::from_secs(10 * 60); // 10 minutes heartbeat
+                    let heartbeat_interval = std::time::Duration::from_secs(60); // 1 minute echo
 
                     let start = std::time::Instant::now();
                     let mut last_activity = std::time::Instant::now();
@@ -447,7 +456,7 @@ pub async fn call_tool(
                                 }
                                 if last_activity.elapsed() >= silence_duration {
                                     let _ = child_guard.child.kill().await;
-                                    return tool_error(format!("Subagent {} Silence Timeout (No output for 5m)", recipe));
+                                    return tool_error(format!("Subagent {} Silence Timeout (No output for 10m)", recipe));
                                 }
                                 if last_heartbeat.elapsed() >= heartbeat_interval {
                                     eprintln!("[{}] [{}] ● INFO: Heartbeat (Still working... {}m elapsed)", recipe_tag, id_tag, start.elapsed().as_secs() / 60);

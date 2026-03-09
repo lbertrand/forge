@@ -888,6 +888,15 @@ async fn spawn_agent(
     }
     impl Drop for ChildGuard {
         fn drop(&mut self) {
+            #[cfg(unix)]
+            {
+                if let Some(pid) = self.child.id() {
+                    let _ = std::process::Command::new("kill")
+                        .arg("-9")
+                        .arg(format!("-{}", pid))
+                        .spawn();
+                }
+            }
             let _ = self.child.start_kill();
         }
     }
@@ -900,7 +909,7 @@ async fn spawn_agent(
     let mut log_file_clone = log_file.try_clone()?;
 
     let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(60) * 60);
-    let silence_duration = Duration::from_secs(5 * 60); // 5 minutes heartbeat
+    let silence_duration = Duration::from_secs(10 * 60); // 10 minutes heartbeat
     let pulse_start = Instant::now();
     let mut last_activity = Instant::now();
 
@@ -965,8 +974,8 @@ async fn spawn_agent(
                 }
                 if last_activity.elapsed() >= silence_duration {
                     let _ = child_guard.child.kill().await;
-                    println!("[{}] [GOVERNOR] [{}] {} subagent SILENCE TIMEOUT (No output for 5 minutes)", timestamp(), task_id, agent_tag);
-                    return Err(anyhow!("{} subagent silence timeout (No output for 5 minutes)", recipe_name));
+                    println!("[{}] [GOVERNOR] [{}] {} subagent SILENCE TIMEOUT (No output for 10 minutes)", timestamp(), task_id, agent_tag);
+                    return Err(anyhow!("{} subagent silence timeout (No output for 10 minutes)", recipe_name));
                 }
             }
         }
