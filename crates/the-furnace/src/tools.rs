@@ -391,8 +391,12 @@ pub async fn call_tool(
                     }
                     let mut child_guard = ChildGuard { child };
 
-                    let mut stdout_reader = Some(tokio::io::BufReader::new(child_guard.child.stdout.take().unwrap()).lines());
-                    let mut stderr_reader = Some(tokio::io::BufReader::new(child_guard.child.stderr.take().unwrap()).lines());
+                    let mut stdout_reader = Some(
+                        tokio::io::BufReader::new(child_guard.child.stdout.take().unwrap()).lines(),
+                    );
+                    let mut stderr_reader = Some(
+                        tokio::io::BufReader::new(child_guard.child.stderr.take().unwrap()).lines(),
+                    );
 
                     let mut log_file = stdout_file;
                     let mut err_log_file = stderr_file;
