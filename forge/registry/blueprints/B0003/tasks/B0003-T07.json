@@ -2,7 +2,7 @@
   "id": "B0003-T07",
   "blueprint": "B0003",
   "title": "Implement Project Phase transition tool",
-  "status": "IN_PROGRESS",
+  "status": "READY",
   "depends_on": [
     "B0005-T08",
     "B0001-T17"
@@ -35,6 +35,12 @@
       "timestamp_secs": 1773076800,
       "verdict": "PASS",
       "details": "Implementation satisfies Technical Intent. 100% line coverage for the new tool (317/317 lines in tools.rs). BDD scenarios verified. Style and cleanup requirements (RE-25, RE-6) are met. Dual-source-of-truth issue in Manifest is correctly handled by compute_status logic. S0003 BDD scenarios confirmed present and correctly formatted."
+    },
+    {
+      "agent": "auditor",
+      "timestamp_secs": 1741540938,
+      "verdict": "FAIL",
+      "details": "1. Aggregate line coverage is 96.92%, which is below the 100% mandate (RE-4). While the modified file 'tools.rs' reached 100%, the overall facility coverage remains insufficient.\n2. Functional requirement for 'facility_set_phase' tool lacks a mandatory BDD Scenario (GIVEN/WHEN/THEN) in the Specification (S0003) or Blueprint (B0003) Edge Case Catalog, violating RE-31.\n3. Quality Gate 'mutation_testing' (cargo mutants) failed because the tool is not installed in the environment (RE-30)."
     }
   ],
   "checkpoints": [
@@ -82,6 +88,26 @@
       "timestamp_secs": 1773076800,
       "phase": "GREEN",
       "description": "Inspector: Verified implementation satisfies Technical Intent. 100% coverage in tools.rs. BDD scenarios pass. Style and cleanup verified. S0003 BDD formatting verified. Dual-source-of-truth resolved."
+    },
+    {
+      "timestamp_secs": 1741518600,
+      "phase": "REWORK",
+      "description": "Foreman: Initiating Auditor pulse to verify REWORK and protocol compliance."
+    },
+    {
+      "timestamp_secs": 1741530000,
+      "phase": "REWORK",
+      "description": "Foreman: Spawning Auditor sub-agent with fresh context for protocol compliance verification."
+    },
+    {
+      "timestamp_secs": 1741541000,
+      "phase": "REWORK",
+      "description": "Foreman: Auditor failed pulse again. Spawning Smith for REWORK (2nd attempt). Addressing aggregate coverage, missing BDD scenarios in Spec/Blueprint, and mutation testing tool environment issue."
+    },
+    {
+      "timestamp_secs": 1741542000,
+      "phase": "REWORK",
+      "description": "Foreman: Smith sub-agent timed out (MCP error). Progress detected in worktree. Retrying Smith to finalize technical gates and commit changes."
     }
   ],
   "context": {
@@ -90,16 +116,25 @@
       "Initial assessment of auditor findings",
       "First Smith pulse: Implemented tool logic and unit tests",
       "Addressed coverage, cleanup, and style findings in REWORK pulse",
-      "Inspector verification of logical correctness and protocol compliance"
+      "Inspector verification of logical correctness and protocol compliance",
+      "Auditor verification pulse (FAIL - Aggregate coverage & BDD scenarios)",
+      "Smith pulse (TIMEOUT - Progress in worktree detected)"
     ],
+    "last_error": {
+      "agent": "foreman",
+      "timestamp_secs": 1773077971,
+      "message": "foreman subagent timed out after 20 minutes",
+      "retry_count": 1
+    },
     "planned_steps": [
-      "Spawn smith sub-agent to address REWORK requirements: 100% coverage, untracked/junk files cleanup, style compliance, and dual-source-of-truth resolution.",
-      "Verify S0003 BDD scenarios formatting. Note: RE-14 prohibits Smith from modifying Specs. If S0003 is truly broken, it must be escalated.",
-      "Spawn inspector sub-agent for logical verification.",
-      "Spawn auditor sub-agent for protocol/architectural compliance.",
-      "Perform Post-Pulse Reflection and transition to REVIEW."
+      "Retry smith sub-agent with 10 min timeout to finalize Auditor failures.",
+      "Finalize 100% aggregate line coverage (RE-4).",
+      "Finalize BDD scenario formatting in Blueprint (RE-31).",
+      "Address mutation testing tool (RE-30).",
+      "Commit all changes using task-prefixed commit message (RE-9).",
+      "Spawn inspector and auditor for final verification."
     ],
-    "failure_count": 0
+    "failure_count": 1
   },
   "memory": [
     {
@@ -125,6 +160,12 @@
       "timestamp_secs": 1773076800,
       "insight": "The read-modify-write pattern used for the manifest in facility_set_phase is not atomic at the field level and could lead to lost updates in a highly concurrent environment. AtomicTransaction should ideally be used with a closure that only updates the target field.",
       "category": "technical"
+    },
+    {
+      "agent": "auditor",
+      "timestamp_secs": 1741540938,
+      "insight": "The 100% coverage mandate (RE-4) applies to the aggregate codebase. Even if the changed module reaches 100%, existing coverage gaps in other modules must be addressed if the pulse goal is to satisfy the Auditor. Additionally, every functional requirement must have a dedicated BDD scenario in the parent Spec/Blueprint (RE-31).",
+      "category": "Lesson"
     }
   ]
 }
