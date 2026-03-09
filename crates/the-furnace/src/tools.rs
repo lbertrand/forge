@@ -391,10 +391,8 @@ pub async fn call_tool(
                     }
                     let mut child_guard = ChildGuard { child };
 
-                    let mut stdout =
-                        tokio::io::BufReader::new(child_guard.child.stdout.take().unwrap()).lines();
-                    let mut stderr =
-                        tokio::io::BufReader::new(child_guard.child.stderr.take().unwrap()).lines();
+                    let mut stdout_reader = Some(tokio::io::BufReader::new(child_guard.child.stdout.take().unwrap()).lines());
+                    let mut stderr_reader = Some(tokio::io::BufReader::new(child_guard.child.stderr.take().unwrap()).lines());
 
                     let mut log_file = stdout_file;
                     let mut err_log_file = stderr_file;
@@ -409,24 +407,42 @@ pub async fn call_tool(
 
                     loop {
                         tokio::select! {
-                            line = stdout.next_line() => {
-                                if let Ok(Some(l)) = line {
-                                    let _ = writeln!(log_file, "{}", l);
-                                    let _ = log_file.flush();
-                                    eprintln!("[{}] [{}] {}", recipe_tag, id_tag, l);
-                                    last_activity = std::time::Instant::now();
-                                    last_heartbeat = std::time::Instant::now();
-                                } else if let Ok(None) = line {
-                                    // Keep going
+                            line = async {
+                                if let Some(ref mut r) = stdout_reader {
+                                    r.next_line().await
+                                } else {
+                                    std::future::pending().await
+                                }
+                            } => {
+                                match line {
+                                    Ok(Some(l)) => {
+                                        let _ = writeln!(log_file, "{}", l);
+                                        let _ = log_file.flush();
+                                        eprintln!("[{}] [{}] {}", recipe_tag, id_tag, l);
+                                        last_activity = std::time::Instant::now();
+                                        last_heartbeat = std::time::Instant::now();
+                                    }
+                                    Ok(None) => stdout_reader = None,
+                                    Err(_) => stdout_reader = None,
                                 }
                             }
-                            line = stderr.next_line() => {
-                                if let Ok(Some(l)) = line {
-                                    let _ = writeln!(err_log_file, "{}", l);
-                                    let _ = err_log_file.flush();
-                                    eprintln!("[{}] [{}] {}", recipe_tag, id_tag, l);
-                                    last_activity = std::time::Instant::now();
-                                    last_heartbeat = std::time::Instant::now();
+                            line = async {
+                                if let Some(ref mut r) = stderr_reader {
+                                    r.next_line().await
+                                } else {
+                                    std::future::pending().await
+                                }
+                            } => {
+                                match line {
+                                    Ok(Some(l)) => {
+                                        let _ = writeln!(err_log_file, "{}", l);
+                                        let _ = err_log_file.flush();
+                                        eprintln!("[{}] [{}] {}", recipe_tag, id_tag, l);
+                                        last_activity = std::time::Instant::now();
+                                        last_heartbeat = std::time::Instant::now();
+                                    }
+                                    Ok(None) => stderr_reader = None,
+                                    Err(_) => stderr_reader = None,
                                 }
                             }
                             status = child_guard.child.wait() => {
@@ -459,7 +475,10 @@ pub async fn call_tool(
                                     return tool_error(format!("Subagent {} Silence Timeout (No output for 10m)", recipe));
                                 }
                                 if last_heartbeat.elapsed() >= heartbeat_interval {
-                                    eprintln!("[{}] [{}] ● INFO: Heartbeat (Still working... {}m elapsed)", recipe_tag, id_tag, start.elapsed().as_secs() / 60);
+                                    let msg = format!("[{}] [{}] ● INFO: Heartbeat (Still working... {}m elapsed)", recipe_tag, id_tag, start.elapsed().as_secs() / 60);
+                                    eprintln!("{}", msg);
+                                    let _ = writeln!(err_log_file, "{}", msg);
+                                    let _ = err_log_file.flush();
                                     last_heartbeat = std::time::Instant::now();
                                 }
                             }
