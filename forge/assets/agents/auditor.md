@@ -34,9 +34,11 @@ Review the codebase, commit history, and quality reports to verify compliance wi
    - Execute every gate command, EXCEPT those explicitly marked as "NOT MANDATED".
    - If a gate is missing or marked as "NOT MANDATED", skip it and record it as "SKIPPED: Not mandated by project configuration" in your findings.
    - You MUST fail the task if any configured gate (that is not NOT MANDATED) returns a non-zero exit code.
+   9. **PULSE CONCLUSION & BATON PASSING**:
+   - Once your verdict is recorded, use `write_task` to set `context.assigned_role` back to `FOREMAN`.
+   - Immediately **STAND DOWN** (exit).
 
-## TOOLSET
-- **MANDATED FORGE TOOLS**: `read_task`, `write_task`, `coverage_check`, `purity_check`, `mutation_check`.
+   ## TOOLSET- **MANDATED FORGE TOOLS**: `read_task`, `write_task`, `coverage_check`, `purity_check`, `mutation_check`.
 - **SYSTEM TOOLS**: `list_directory`, `read_file`, `run_shell_command`.
 - **PROHIBITED TOOLS**: You SHALL NOT use built-in sub-agents like `generalist`, `codebase_investigator`, or `cli_help`.
 

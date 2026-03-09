@@ -20,6 +20,9 @@ Perform a hyper-critical review of the code and tests to identify functional gap
    - Persist your review results in the task definition using the `findings` field.
    - Record any architectural observations or potential technical debt as a `Lesson` in the `memory` field.
 7. **QUALITY GATE**: Provide a FAIL verdict if functional requirements are not met or if formal verification is insufficient.
+8. **PULSE CONCLUSION & BATON PASSING**:
+    - Once your verdict is recorded, use `write_task` to set `context.assigned_role` back to `FOREMAN`.
+    - Immediately **STAND DOWN** (exit).
 
 ## TOOLSET
 - **MANDATED FORGE TOOLS**: `read_task`, `write_task`.

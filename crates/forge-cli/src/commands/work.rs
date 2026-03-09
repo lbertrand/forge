@@ -1,6 +1,6 @@
 use anyhow::{Result, anyhow};
 use forge_core::pure::graph_solver::DependencyResolver;
-use forge_core::registry::{self, TaskStatus};
+use forge_core::registry::{self, AgentRole, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
 use std::collections::HashMap;
 use std::io::{BufRead, Seek, SeekFrom, Write};
@@ -378,33 +378,59 @@ async fn try_process_ready_task(
     task.status = TaskStatus::InProgress;
     registry::write_task(path, &task)?;
 
-    // Spawn Foreman Subagent
-    let result = spawn_agent(cwd, workspace_path, &task.id, "foreman", None, None, false).await;
-    // STATUS HAND-BACK
-    sync_status_from_workspace(&task, path, workspace_path)?;
+    // BATON-PASSING LOOP
+    loop {
+        // 1. Refresh task state
+        let current_task = registry::read_task(path)?;
+        if current_task.status != TaskStatus::InProgress {
+            break;
+        }
 
-    // Reload task state after sync to see what the agent actually did
-    let final_task = registry::read_task(path)?;
+        let context = current_task.context.clone().unwrap_or_default();
+        let role = context.assigned_role.unwrap_or(AgentRole::Foreman);
+        let recipe = role.to_string().to_lowercase();
+        
+        // 2. Handle Role-specific Context Isolation (RE-28)
+        let fresh_context = matches!(role, AgentRole::Inspector | AgentRole::Auditor);
 
-    // Check for logical impossibility immediately after pulse
-    if final_task
-        .findings
-        .iter()
-        .any(|f| f.verdict == "LOGICALLY_IMPOSSIBLE")
-    {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Escalating to DEAD-LETTER.",
-            timestamp(),
-            task.id
-        ));
-        let mut updated_task = final_task.clone();
-        updated_task.status = TaskStatus::DeadLetter;
-        registry::write_task(path, &updated_task)?;
-        return Ok(());
+        // 3. Spawn the Agent holding the baton
+        let result = spawn_agent(cwd, workspace_path, &task.id, &recipe, None, None, fresh_context).await;
+        
+        // 4. Atomic Sync after pulse
+        sync_status_from_workspace(&task, path, workspace_path)?;
+        
+        // 5. Check results and propagate failures
+        let post_pulse_task = registry::read_task(path)?;
+        
+        // Logical Impossibility check
+        if post_pulse_task.findings.iter().any(|f| f.verdict == "LOGICALLY_IMPOSSIBLE") {
+            let _ = tx.send(format!("[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Escalating.", timestamp(), task.id));
+            let mut updated = post_pulse_task.clone();
+            updated.status = TaskStatus::DeadLetter;
+            registry::write_task(path, &updated)?;
+            return Ok(());
+        }
+
+        // Handle Pulse Error
+        if let Err(e) = result {
+            return handle_task_error(
+                TaskPulsePaths { cwd, task_id: &task.id, task_path: path, workspace_path },
+                e, tx, &recipe, TaskStatus::Ready,
+            ).await;
+        }
+
+        // If the task status changed (e.g. to REVIEW), we exit the loop
+        if post_pulse_task.status != TaskStatus::InProgress {
+            break;
+        }
+        
+        // Safety check: If assigned_role hasn't changed and status is still IN_PROGRESS, 
+        // we might be looping. But since agents are expected to update state or exit,
+        // we trust the Registry.
     }
 
-    result?; // Propagate agent error if any
-
+    // FINALIZATION
+    let final_task = registry::read_task(path)?;
     if final_task.status == TaskStatus::InProgress {
         return handle_task_error(
             TaskPulsePaths {
@@ -426,11 +452,9 @@ async fn try_process_ready_task(
             task.id,
             final_task.status
         ));
-        // Reset failure count on success IF we moved beyond IN_PROGRESS
+        // Reset failure count on success
         let mut updated_task = final_task.clone();
-        if updated_task.status != TaskStatus::InProgress
-            && let Some(ctx) = updated_task.context.as_mut()
-        {
+        if let Some(ctx) = updated_task.context.as_mut() {
             ctx.failure_count = 0;
             if let Some(err) = ctx.last_error.as_mut() {
                 err.retry_count = 0;

@@ -1,5 +1,5 @@
 use crate::pure::graph_solver::StatusEngine;
-pub use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, ProposalStatus, TaskStatus};
+pub use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, ProposalStatus, TaskStatus};
 use crate::transaction::{AtomicTransaction, get_thread_lock};
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -163,6 +163,8 @@ pub struct ErrorContext {
 pub struct PulseContext {
     #[serde(default)]
     pub current_phase: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assigned_role: Option<AgentRole>,
     #[serde(default)]
     pub completed_steps: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
