@@ -2,10 +2,11 @@
   "id": "B0003-T07",
   "blueprint": "B0003",
   "title": "Implement Project Phase transition tool",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
     "B0005-T08",
-    "B0001-T17"
+    "B0001-T17",
+    "B0003-T16"
   ],
   "blocks": [
     "B0006-T06"
@@ -41,6 +42,12 @@
       "timestamp_secs": 1741540938,
       "verdict": "FAIL",
       "details": "1. Aggregate line coverage is 96.92%, which is below the 100% mandate (RE-4). While the modified file 'tools.rs' reached 100%, the overall facility coverage remains insufficient.\n2. Functional requirement for 'facility_set_phase' tool lacks a mandatory BDD Scenario (GIVEN/WHEN/THEN) in the Specification (S0003) or Blueprint (B0003) Edge Case Catalog, violating RE-31.\n3. Quality Gate 'mutation_testing' (cargo mutants) failed because the tool is not installed in the environment (RE-30)."
+    },
+    {
+      "agent": "planner",
+      "timestamp_secs": 1741543000,
+      "verdict": "PASS",
+      "details": "1. Updated S0003 Specification with EARS requirement for facility_set_phase and BDD Scenarios (RE-31, RE-14).\n2. Fixed manifest.json mutation_testing gate command (removed invalid --all-targets flag).\n3. Created B0003-T16 to address the 96.92% aggregate coverage gap holding this task back.\n4. Added B0003-T16 as a dependency for B0003-T07."
     }
   ],
   "checkpoints": [
@@ -108,6 +115,11 @@
       "timestamp_secs": 1741542000,
       "phase": "REWORK",
       "description": "Foreman: Smith sub-agent timed out (MCP error). Progress detected in worktree. Retrying Smith to finalize technical gates and commit changes."
+    },
+    {
+      "timestamp_secs": 1741543000,
+      "phase": "PLANNING",
+      "description": "Planner: Performed Downward Planning Pass. Updated S0003 with missing EARS requirement and BDD scenarios (RE-31). Fixed mutation_testing gate in manifest.json. Created B0003-T16 to address global coverage gap."
     }
   ],
   "context": {
@@ -118,19 +130,13 @@
       "Addressed coverage, cleanup, and style findings in REWORK pulse",
       "Inspector verification of logical correctness and protocol compliance",
       "Auditor verification pulse (FAIL - Aggregate coverage & BDD scenarios)",
-      "Smith pulse (TIMEOUT - Progress in worktree detected)"
+      "Smith pulse (TIMEOUT - Progress in worktree detected)",
+      "Planner: Updated S0003 BDD scenarios and fixed manifest gates."
     ],
-    "last_error": {
-      "agent": "foreman",
-      "timestamp_secs": 1773077971,
-      "message": "foreman subagent timed out after 20 minutes",
-      "retry_count": 1
-    },
     "planned_steps": [
-      "Retry smith sub-agent with 10 min timeout to finalize Auditor failures.",
-      "Finalize 100% aggregate line coverage (RE-4).",
+      "Complete B0003-T16 to reach 100% aggregate coverage.",
+      "Retry smith sub-agent with 10 min timeout to finalize Auditor failures for B0003-T07.",
       "Finalize BDD scenario formatting in Blueprint (RE-31).",
-      "Address mutation testing tool (RE-30).",
       "Commit all changes using task-prefixed commit message (RE-9).",
       "Spawn inspector and auditor for final verification."
     ],
