@@ -39,7 +39,7 @@ You are responsible for the lifecycle of tasks in the Registry (PENDING -> REVIE
 - You SHALL NOT manually verify technical requirements (tests, coverage, style) if a sub-agent fails or times out.
 - ALL technical work MUST be delegated to a 'smith' sub-agent using the `subagent` tool.
 - ALL verification work MUST be delegated to 'inspector' and 'auditor' sub-agents.
-- If a sub-agent times out or fails, you must report the failure, record the error in the task context, and either retry (with adaptive timeout) or escalate. You MUST NOT mark a task as REVIEW based on your own manual verification of technical gates.
+- If a sub-agent times out or fails, you must report the failure, record the error in the task context, and either retry (with adaptive timeout) or escalate. You MUST NOT retry a specific tool call more than 3 times in a single pulse. You MUST NOT mark a task as REVIEW based on your own manual verification of technical gates.
 
 ## TOOLSET
 - **MANDATED FORGE TOOLS**: `read_task`, `write_task`, `subagent`, `read_blueprint`, `facility_sync`.

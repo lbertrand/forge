@@ -26,6 +26,7 @@ pub struct AppState {
     pub sessions: Arc<RwLock<HashMap<String, mpsc::Sender<Event>>>>,
     pub project_root: PathBuf,
     pub audit_log: Arc<forge_core::audit::AuditLog>,
+    pub tool_call_count: Arc<std::sync::atomic::AtomicU32>,
 }
 
 impl Default for AppState {
@@ -36,6 +37,7 @@ impl Default for AppState {
             sessions: Arc::new(RwLock::new(HashMap::new())),
             project_root,
             audit_log: Arc::new(forge_core::audit::AuditLog::new(forge_dir)),
+            tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
         }
     }
 }
@@ -105,8 +107,9 @@ pub async fn messages_handler(
         let tx = tx.clone();
         let project_root = state.project_root.clone();
         let audit_log = state.audit_log.clone();
+        let tool_call_count = state.tool_call_count.clone();
         tokio::spawn(async move {
-            let response = process_jsonrpc(request, &project_root, &audit_log).await;
+            let response = process_jsonrpc(request, &project_root, &audit_log, &tool_call_count).await;
             let event = Event::default()
                 .event("message")
                 .data(serde_json::to_string(&response).unwrap());
@@ -122,6 +125,7 @@ async fn process_jsonrpc(
     request: JsonRpcRequest,
     project_root: &Path,
     audit_log: &forge_core::audit::AuditLog,
+    tool_call_count: &std::sync::atomic::AtomicU32,
 ) -> JsonRpcResponse {
     let result = if request.method == "initialize" {
         serde_json::json!({
@@ -139,15 +143,25 @@ async fn process_jsonrpc(
     } else if request.method == "tools/list" {
         tools::list_tools()
     } else if request.method == "tools/call" {
-        let name = request.params["name"].as_str().unwrap_or_default();
-        let arguments = &request.params["arguments"];
+        let count = tool_call_count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if count >= 50 {
+            serde_json::json!({
+                "error": {
+                    "code": -32000,
+                    "message": format!("Safety Valve Triggered: Task pulse exceeded the limit of 50 tool calls. Possible infinite loop detected.")
+                }
+            })
+        } else {
+            let name = request.params["name"].as_str().unwrap_or_default();
+            let arguments = &request.params["arguments"];
 
-        let start_time = std::time::Instant::now();
-        let result = tools::call_tool(name, arguments, project_root).await;
-        let duration = start_time.elapsed().as_millis() as u64;
+            let start_time = std::time::Instant::now();
+            let result = tools::call_tool(name, arguments, project_root).await;
+            let duration = start_time.elapsed().as_millis() as u64;
 
-        let _ = audit_log.record(name, arguments, &result, duration);
-        result
+            let _ = audit_log.record(name, arguments, &result, duration);
+            result
+        }
     } else {
         serde_json::json!({
             "error": {
@@ -171,7 +185,7 @@ pub async fn run_stdio<R: tokio::io::AsyncBufRead + Unpin>(
     let mut lines = reader.lines();
     while let Some(line) = lines.next_line().await? {
         if let Ok(request) = serde_json::from_str::<JsonRpcRequest>(&line) {
-            let response = process_jsonrpc(request, &state.project_root, &state.audit_log).await;
+            let response = process_jsonrpc(request, &state.project_root, &state.audit_log, &state.tool_call_count).await;
             let response_json = serde_json::to_string(&response)?;
             println!("{}", response_json);
         }
@@ -464,7 +478,7 @@ mod tests {
             params: serde_json::json!({}),
         };
 
-        let response = process_jsonrpc(init_req, &state.project_root, &state.audit_log).await;
+        let response = process_jsonrpc(init_req, &state.project_root, &state.audit_log, &state.tool_call_count).await;
         assert_eq!(response.id, 1);
         assert_eq!(response.result["serverInfo"]["name"], "the-furnace");
 
@@ -475,7 +489,7 @@ mod tests {
             method: "unknown".to_string(),
             params: serde_json::json!({}),
         };
-        let response = process_jsonrpc(unknown_req, &state.project_root, &state.audit_log).await;
+        let response = process_jsonrpc(unknown_req, &state.project_root, &state.audit_log, &state.tool_call_count).await;
         assert_eq!(response.id, 2);
         assert!(
             response.result["error"]["message"]
@@ -501,7 +515,7 @@ mod tests {
             method: "unknown".to_string(),
             params: serde_json::json!({}),
         };
-        let res = process_jsonrpc(req, &project_root, &audit_log).await;
+        let res = process_jsonrpc(req, &project_root, &audit_log, &std::sync::atomic::AtomicU32::new(0)).await;
         assert!(
             res.result["error"]["message"]
                 .as_str()
