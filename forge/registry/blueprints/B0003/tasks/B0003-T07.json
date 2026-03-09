@@ -2,7 +2,7 @@
   "id": "B0003-T07",
   "blueprint": "B0003",
   "title": "Implement Project Phase transition tool",
-  "status": "READY",
+  "status": "STUCK",
   "depends_on": [
     "B0005-T08",
     "B0001-T17",
@@ -180,17 +180,17 @@
       "Analyzed Inspector failure (Test failures and non-atomic update slop)"
     ],
     "last_error": {
-      "agent": "smith",
+      "agent": "foreman",
       "timestamp_secs": 1773089493,
       "message": "smith subagent silence timeout (No output for 10 minutes)",
-      "retry_count": 2
+      "retry_count": 3
     },
     "planned_steps": [
       "Delegate REWORK to Smith to fix furnace test failures",
       "Ensure facility_set_phase uses AtomicTransaction correctly for atomicity (avoiding partial updates)",
       "Verify all technical gates (coverage, style, static analysis) are actually passing before claiming success"
     ],
-    "failure_count": 2
+    "failure_count": 3
   },
   "memory": [
     {
