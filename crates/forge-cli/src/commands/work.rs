@@ -867,6 +867,12 @@ async fn spawn_agent(
     cmd.arg("--output-format").arg("text");
     cmd.arg("--allowed-mcp-server-names").arg("the-furnace");
 
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
+
     cmd.current_dir(workspace_path)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
@@ -874,16 +880,28 @@ async fn spawn_agent(
 
     println!("[{}] [GOVERNOR] [{}] EXEC: {:?}", timestamp(), task_id, cmd);
 
-    let mut child = cmd.spawn()?;
+    let child = cmd.spawn()?;
 
-    let stdout = child.stdout.take().unwrap();
-    let stderr = child.stderr.take().unwrap();
+    struct ChildGuard {
+        child: tokio::process::Child,
+    }
+    impl Drop for ChildGuard {
+        fn drop(&mut self) {
+            let _ = self.child.start_kill();
+        }
+    }
+    let mut child_guard = ChildGuard { child };
+
+    let stdout = child_guard.child.stdout.take().unwrap();
+    let stderr = child_guard.child.stderr.take().unwrap();
     let mut stdout_reader = Some(tokio::io::BufReader::new(stdout).lines());
     let mut stderr_reader = Some(tokio::io::BufReader::new(stderr).lines());
     let mut log_file_clone = log_file.try_clone()?;
 
-    let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(20) * 60);
+    let timeout_duration = Duration::from_secs(timeout_minutes.unwrap_or(60) * 60);
+    let silence_duration = Duration::from_secs(5 * 60); // 5 minutes heartbeat
     let pulse_start = Instant::now();
+    let mut last_activity = Instant::now();
 
     loop {
         tokio::select! {
@@ -895,7 +913,10 @@ async fn spawn_agent(
                 }
             } => {
                 match line {
-                    Ok(Some(l)) => process_log_line(&l, &mut log_file_clone, &agent_tag, task_id),
+                    Ok(Some(l)) => {
+                        process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
+                        last_activity = Instant::now();
+                    }
                     Ok(None) => stdout_reader = None, // EOF
                     Err(_) => stdout_reader = None,
                 }
@@ -908,12 +929,15 @@ async fn spawn_agent(
                 }
             } => {
                 match line {
-                    Ok(Some(l)) => process_log_line(&l, &mut log_file_clone, &agent_tag, task_id),
+                    Ok(Some(l)) => {
+                        process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
+                        last_activity = Instant::now();
+                    }
                     Ok(None) => stderr_reader = None, // EOF
                     Err(_) => stderr_reader = None,
                 }
             }
-            status = child.wait() => {
+            status = child_guard.child.wait() => {
                 let duration = start_instant.elapsed();
                 let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
                 match status {
@@ -934,9 +958,14 @@ async fn spawn_agent(
             _ = tokio::time::sleep(Duration::from_secs(1)) => {
                 let elapsed = pulse_start.elapsed();
                 if elapsed >= timeout_duration {
-                    let _ = child.kill().await;
-                    println!("[{}] [GOVERNOR] [{}] {} subagent TIMEOUT after {} minutes", timestamp(), task_id, agent_tag, timeout_duration.as_secs() / 60);
-                    return Err(anyhow!("{} subagent timed out after {} minutes", recipe_name, timeout_duration.as_secs() / 60));
+                    let _ = child_guard.child.kill().await;
+                    println!("[{}] [GOVERNOR] [{}] {} subagent HARD TIMEOUT after {} minutes", timestamp(), task_id, agent_tag, timeout_duration.as_secs() / 60);
+                    return Err(anyhow!("{} subagent hard timed out after {} minutes", recipe_name, timeout_duration.as_secs() / 60));
+                }
+                if last_activity.elapsed() >= silence_duration {
+                    let _ = child_guard.child.kill().await;
+                    println!("[{}] [GOVERNOR] [{}] {} subagent SILENCE TIMEOUT (No output for 5 minutes)", timestamp(), task_id, agent_tag);
+                    return Err(anyhow!("{} subagent silence timeout (No output for 5 minutes)", recipe_name));
                 }
             }
         }
@@ -973,9 +1002,11 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
     let is_tool_call = line.starts_with("  ") && (line.contains('(') || line.contains(':'));
     let is_executing = trimmed.contains("Executing tool") || trimmed.contains("Confirming");
     let is_session_marker = trimmed.starts_with('●');
+    let is_tagged_log = trimmed.starts_with('[') && trimmed.contains("] [");
     let is_important = is_tool_call
         || is_executing
         || is_session_marker
+        || is_tagged_log
         || trimmed.starts_with("Director")
         || trimmed.starts_with("Error");
 

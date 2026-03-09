@@ -307,7 +307,7 @@ pub async fn call_tool(
         "subagent" => {
             let recipe = arguments["recipe"].as_str().unwrap_or_default();
             let task_id = arguments["taskId"].as_str();
-            let timeout_minutes = arguments["timeout_minutes"].as_u64().unwrap_or(15);
+            let timeout_minutes = arguments["timeout_minutes"].as_u64().unwrap_or(60);
 
             let mut run_dir = project_root.to_path_buf();
             if let Some(id) = task_id {
@@ -372,16 +372,31 @@ pub async fn call_tool(
                 Ok(mut child) => {
                     use std::io::Write;
 
+                    struct ChildGuard {
+                        child: tokio::process::Child,
+                    }
+                    impl Drop for ChildGuard {
+                        fn drop(&mut self) {
+                            let _ = self.child.start_kill();
+                        }
+                    }
+                    let mut child_guard = ChildGuard { child };
+
                     let mut stdout =
-                        tokio::io::BufReader::new(child.stdout.take().unwrap()).lines();
+                        tokio::io::BufReader::new(child_guard.child.stdout.take().unwrap()).lines();
                     let mut stderr =
-                        tokio::io::BufReader::new(child.stderr.take().unwrap()).lines();
+                        tokio::io::BufReader::new(child_guard.child.stderr.take().unwrap()).lines();
 
                     let mut log_file = stdout_file;
                     let mut err_log_file = stderr_file;
 
                     let timeout_duration = std::time::Duration::from_secs(timeout_minutes * 60);
+                    let silence_duration = std::time::Duration::from_secs(5 * 60); // 5 minutes heartbeat
+                    let heartbeat_interval = std::time::Duration::from_secs(2 * 60); // 2 minutes echo
+
                     let start = std::time::Instant::now();
+                    let mut last_activity = std::time::Instant::now();
+                    let mut last_heartbeat = std::time::Instant::now();
 
                     loop {
                         tokio::select! {
@@ -390,6 +405,8 @@ pub async fn call_tool(
                                     let _ = writeln!(log_file, "{}", l);
                                     let _ = log_file.flush();
                                     println!("[{}] [{}] {}", recipe_tag, id_tag, l);
+                                    last_activity = std::time::Instant::now();
+                                    last_heartbeat = std::time::Instant::now();
                                 } else if let Ok(None) = line {
                                     // Keep going
                                 }
@@ -399,9 +416,11 @@ pub async fn call_tool(
                                     let _ = writeln!(err_log_file, "{}", l);
                                     let _ = err_log_file.flush();
                                     eprintln!("[{}] [{}] {}", recipe_tag, id_tag, l);
+                                    last_activity = std::time::Instant::now();
+                                    last_heartbeat = std::time::Instant::now();
                                 }
                             }
-                            status = child.wait() => {
+                            status = child_guard.child.wait() => {
                                 let status = status.unwrap_or_else(|_| std::process::ExitStatus::default());
                                 let summary_path = run_dir.join("pulse_summary.json");
                                 let mut feedback = String::new();
@@ -423,8 +442,16 @@ pub async fn call_tool(
                             }
                             _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {
                                 if start.elapsed() >= timeout_duration {
-                                    let _ = child.kill().await;
-                                    return tool_error(format!("Subagent {} timeout", recipe));
+                                    let _ = child_guard.child.kill().await;
+                                    return tool_error(format!("Subagent {} Hard Timeout ({}m exceeded)", recipe, timeout_minutes));
+                                }
+                                if last_activity.elapsed() >= silence_duration {
+                                    let _ = child_guard.child.kill().await;
+                                    return tool_error(format!("Subagent {} Silence Timeout (No output for 5m)", recipe));
+                                }
+                                if last_heartbeat.elapsed() >= heartbeat_interval {
+                                    println!("[{}] [{}] ● Heartbeat (Still working... {}m elapsed)", recipe_tag, id_tag, start.elapsed().as_secs() / 60);
+                                    last_heartbeat = std::time::Instant::now();
                                 }
                             }
                         }
