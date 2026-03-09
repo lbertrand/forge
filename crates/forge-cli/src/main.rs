@@ -44,22 +44,6 @@ pub enum Commands {
     Merge,
     /// Synchronize existing projects with the latest facility assets
     Update,
-    /// Manage architectural proposals
-    Proposal {
-        #[command(subcommand)]
-        proposal_command: ProposalSubcommand,
-    },
-}
-
-#[derive(Subcommand, Debug, Clone)]
-pub enum ProposalSubcommand {
-    /// Create a new proposal
-    Create {
-        /// The name of the proposal
-        name: String,
-    },
-    /// List all proposals and their status
-    Status,
 }
 
 pub async fn run(cli: Cli) -> Result<()> {
@@ -97,7 +81,6 @@ async fn run_internal(
         Commands::Review => commands::review::run(cwd),
         Commands::Merge => commands::merge::run(cwd),
         Commands::Update => commands::update::run(cwd).await,
-        Commands::Proposal { proposal_command } => commands::proposal::run(cwd, proposal_command),
     }
 }
 

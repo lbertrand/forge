@@ -1,22 +1,12 @@
 use crate::pure::graph_solver::StatusEngine;
 pub use crate::pure::task_machine::{
-    AgentRole, BlueprintStatus, ProjectPhase, ProposalStatus, TaskStatus,
+    AgentRole, BlueprintStatus, ProjectPhase, TaskStatus,
 };
 use crate::transaction::{AtomicTransaction, get_thread_lock};
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::path::Path;
-
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
-pub struct Proposal {
-    pub id: String,
-    pub title: String,
-    pub file: String,
-    pub status: ProposalStatus,
-    pub spec_delta: String,
-    pub design: String,
-}
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct SpecificationEntry {
@@ -90,8 +80,6 @@ pub struct Manifest {
     #[serde(default, skip_serializing)]
     pub status: ProjectPhase,
     pub specifications: Vec<SpecificationEntry>,
-    #[serde(default)]
-    pub proposals: Vec<Proposal>,
 }
 
 impl Manifest {
@@ -1657,30 +1645,6 @@ mod property_tests {
         }
     }
 
-    impl Arbitrary for Proposal {
-        type Parameters = ();
-        type Strategy = BoxedStrategy<Self>;
-        fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
-            (
-                ".*", // id
-                ".*", // title
-                ".*", // file
-                any::<ProposalStatus>(),
-                ".*", // spec_delta
-                ".*", // design
-            )
-                .prop_map(|(id, title, file, status, spec_delta, design)| Proposal {
-                    id,
-                    title,
-                    file,
-                    status,
-                    spec_delta,
-                    design,
-                })
-                .boxed()
-        }
-    }
-
     impl Arbitrary for SpecificationEntry {
         type Parameters = ();
         type Strategy = BoxedStrategy<Self>;
@@ -1712,15 +1676,13 @@ mod property_tests {
                 ".*", // version
                 any::<FacilityConfig>(),
                 prop::collection::vec(any::<SpecificationEntry>(), 0..5),
-                prop::collection::vec(any::<Proposal>(), 0..5),
             )
                 .prop_map(
-                    |(project, version, config, specifications, proposals)| Manifest {
+                    |(project, version, config, specifications)| Manifest {
                         project,
                         version,
                         config,
                         specifications,
-                        proposals,
                         status: ProjectPhase::default(),
                     },
                 )
@@ -1829,13 +1791,6 @@ mod property_tests {
             let serialized = serde_json::to_string(&manifest).unwrap();
             let deserialized: Manifest = serde_json::from_str(&serialized).unwrap();
             assert_eq!(manifest, deserialized);
-        }
-
-        #[test]
-        fn test_proposal_serialization_roundtrip(proposal in any::<Proposal>()) {
-            let serialized = serde_json::to_string(&proposal).unwrap();
-            let deserialized: Proposal = serde_json::from_str(&serialized).unwrap();
-            assert_eq!(proposal, deserialized);
         }
 
         #[test]
