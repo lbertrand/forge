@@ -153,7 +153,7 @@ mod tests {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
         let forge_dir = path.join("forge");
-        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
         std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         let cli = Cli {
@@ -179,8 +179,8 @@ mod tests {
             run_internal(cli, forge_core::init::check_dependencies, path_clone).await
         });
 
-        // Give it some time to start
-        tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
+        // Give it some time to start and create the lock file
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
 
         assert!(path.join("forge/.runtime/furnace.lock").exists());
 
@@ -211,6 +211,7 @@ mod tests {
         std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
 
         // Mock furnace lock
+        std::fs::create_dir_all(path.join("forge/.runtime")).unwrap();
         std::fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
 
         let cli = Cli {
@@ -279,7 +280,7 @@ mod tests {
 
         // Mock furnace lock
         let forge_dir = path.join("forge");
-        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
         std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         let args = vec!["forge", "init"];
@@ -301,7 +302,7 @@ mod tests {
 
         // Mock furnace lock
         let forge_dir = path.join("forge");
-        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
         std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         let cli = Cli {
@@ -322,7 +323,7 @@ mod tests {
 
         // Mock furnace lock
         let forge_dir = path.join("forge");
-        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
         std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         let cli = Cli {
@@ -369,7 +370,7 @@ mod tests {
 
         // Mock furnace lock
         let forge_dir = path.join("forge");
-        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
         std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         let cli = Cli {

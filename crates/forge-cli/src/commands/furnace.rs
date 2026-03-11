@@ -31,10 +31,11 @@ where
 {
     println!("Starting The Furnace...");
     let forge_dir = cwd.join("forge");
-    if !forge_dir.exists() {
-        fs::create_dir_all(&forge_dir)?;
+    let runtime_dir = forge_dir.join(".runtime");
+    if !runtime_dir.exists() {
+        fs::create_dir_all(&runtime_dir)?;
     }
-    let lock_file_path = forge_dir.join(".runtime/furnace.lock");
+    let lock_file_path = runtime_dir.join("furnace.lock");
 
     // Check if already running
     if lock_file_path.exists() {
@@ -129,7 +130,9 @@ mod tests {
     async fn test_furnace_already_running() {
         let sandbox = Sandbox::new();
         let path = sandbox.path();
-        sandbox.write_file("forge/.runtime/furnace.lock", "1234").unwrap();
+        sandbox
+            .write_file("forge/.runtime/furnace.lock", "1234")
+            .unwrap();
 
         let result = run(path).await;
         assert!(result.is_err());
@@ -180,7 +183,9 @@ mod tests {
         let path = sandbox.path();
 
         // Use a PID that definitely doesn't exist (e.g., 999999)
-        sandbox.write_file("forge/.runtime/furnace.lock", "999999").unwrap();
+        sandbox
+            .write_file("forge/.runtime/furnace.lock", "999999")
+            .unwrap();
 
         let result = stop(path.clone());
         assert!(result.is_ok());

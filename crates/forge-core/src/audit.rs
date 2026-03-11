@@ -20,8 +20,9 @@ pub struct AuditLog {
 
 impl AuditLog {
     pub fn new<P: AsRef<Path>>(forge_dir: P) -> Self {
+        let audit_dir = forge_dir.as_ref().join(".runtime/audit");
         Self {
-            log_path: forge_dir.as_ref().join(".runtime/audit").join("audit.log"),
+            log_path: audit_dir.join("audit.log"),
         }
     }
 
@@ -80,8 +81,12 @@ impl AuditLog {
 
         let forge_dir = audit_dir
             .parent()
+            .and_then(|p| p.parent())
             .ok_or_else(|| anyhow::anyhow!("Forge directory not found"))?;
-        let archive_base = forge_dir.join("archives").join(blueprint_id).join(".runtime/audit");
+        let archive_base = forge_dir
+            .join("archives")
+            .join(blueprint_id)
+            .join("audit");
         std::fs::create_dir_all(&archive_base)?;
 
         for entry in std::fs::read_dir(audit_dir)? {
@@ -122,7 +127,7 @@ impl AuditLog {
             let path = entry.path();
             if path.is_dir() {
                 // path is archives/Bxxxx
-                let audit_dir = path.join(".runtime/audit");
+                let audit_dir = path.join("audit");
                 if audit_dir.exists() && audit_dir.is_dir() {
                     for log_entry in std::fs::read_dir(&audit_dir)? {
                         let log_entry = log_entry?;
@@ -165,7 +170,7 @@ mod tests {
 
         logger.record(tool, &params, &res, duration).unwrap();
 
-        let log_path = forge_dir.path().join(".runtime/audit").join("audit.log");
+        let log_path = forge_dir.path().join(".runtime/audit/audit.log");
         assert!(
             log_path.exists(),
             "Audit log should exist at {:?}",
@@ -192,7 +197,7 @@ mod tests {
             .record("tool1", &serde_json::json!({}), &serde_json::json!({}), 10)
             .unwrap();
 
-        let extra_log = forge_dir.path().join(".runtime/audit").join("extra.log");
+        let extra_log = forge_dir.path().join(".runtime/audit/extra.log");
         fs::write(&extra_log, "extra log content").unwrap();
 
         // 2. Archive to blueprint B0001
@@ -203,7 +208,7 @@ mod tests {
             .path()
             .join("archives")
             .join("B0001")
-            .join(".runtime/audit");
+            .join("audit");
         assert!(archive_dir.join("audit.log").exists());
         assert!(archive_dir.join("extra.log").exists());
 
@@ -273,7 +278,7 @@ mod tests {
             .path()
             .join("archives")
             .join("B0001")
-            .join(".runtime/audit");
+            .join("audit");
         std::fs::create_dir_all(&archive_b1).unwrap();
         let old_log = archive_b1.join("old.log");
         std::fs::write(&old_log, "old content").unwrap();
@@ -293,7 +298,7 @@ mod tests {
             .path()
             .join("archives")
             .join("B0002")
-            .join(".runtime/audit");
+            .join("audit");
         std::fs::create_dir_all(&archive_b2).unwrap();
         let new_log = archive_b2.join("new.log");
         std::fs::write(&new_log, "new content").unwrap();
@@ -313,7 +318,7 @@ mod tests {
             .path()
             .join("archives")
             .join("B0001")
-            .join(".runtime/audit");
+            .join("audit");
         std::fs::create_dir_all(&archive_b1).unwrap();
         let old_log = archive_b1.join("old.log");
         std::fs::write(&old_log, "old content").unwrap();

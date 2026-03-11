@@ -223,7 +223,7 @@ mod tests {
             .record("test", &serde_json::json!({}), &serde_json::json!({}), 0);
 
         // Verify audit log exists and contains record
-        let log_path = forge_path.join("audit/audit.log");
+        let log_path = forge_path.join(".runtime/audit/audit.log");
         assert!(log_path.exists());
     }
 

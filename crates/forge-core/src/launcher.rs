@@ -104,7 +104,7 @@ mod tests {
     fn test_verify_furnace_running_with_lock() {
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(&forge_dir).unwrap();
+        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
         fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         assert!(verify_furnace_running_in_dir(temp_dir.path()));
@@ -114,12 +114,12 @@ mod tests {
     async fn test_ensure_furnace_running_launches_if_down() {
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(&forge_dir).unwrap();
+        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
 
         assert!(!verify_furnace_running_in_dir(temp_dir.path()));
 
         let mut cmd = std::process::Command::new("sh");
-        cmd.arg("-c").arg("touch forge/furnace.lock");
+        cmd.arg("-c").arg("touch forge/.runtime/furnace.lock");
 
         ensure_furnace_running_ext(temp_dir.path(), cmd)
             .await
@@ -175,11 +175,11 @@ mod tests {
     async fn test_ensure_furnace_running_successful_exit() {
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(&forge_dir).unwrap();
+        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
 
         let mut cmd = std::process::Command::new("sh");
         cmd.arg("-c")
-            .arg("sleep 0.1 && touch forge/furnace.lock && exit 0");
+            .arg("sleep 0.1 && touch forge/.runtime/furnace.lock && exit 0");
 
         ensure_furnace_running_ext(temp_dir.path(), cmd)
             .await
