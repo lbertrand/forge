@@ -185,6 +185,19 @@ mod tests {
     }
 
     #[test]
+    fn test_record_audit_entry_fail() {
+        let temp = tempdir().unwrap();
+        let forge_dir = temp.path().join("forge");
+        // Create a file where the .runtime/audit directory should be to force create_dir_all failure
+        fs::create_dir_all(&forge_dir).unwrap();
+        fs::write(forge_dir.join(".runtime"), "not a directory").unwrap();
+
+        let logger = AuditLog::new(&forge_dir);
+        let res = logger.record("tool", &serde_json::json!({}), &serde_json::json!({}), 0);
+        assert!(res.is_err());
+    }
+
+    #[test]
     fn test_archive_audit_log() {
         let forge_dir = tempdir().unwrap();
         let logger = AuditLog::new(forge_dir.path());

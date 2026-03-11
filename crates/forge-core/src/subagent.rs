@@ -111,6 +111,29 @@ instructions: |
     }
 
     #[test]
+    #[cfg(unix)]
+    fn test_load_recipe_file_read_error() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempdir().unwrap();
+        let recipes_dir = temp.path().join(".goose/recipes");
+        fs::create_dir_all(&recipes_dir).unwrap();
+
+        let path = recipes_dir.join("noread.yaml");
+        fs::write(&path, "test").unwrap();
+        let mut perms = fs::metadata(&path).unwrap().permissions();
+        perms.set_mode(0o000);
+        fs::set_permissions(&path, perms).unwrap();
+
+        let result = load_recipe(temp.path(), "noread");
+        assert!(result.is_err());
+        
+        // Restore permissions so tempdir cleanup can work
+        let mut perms = fs::metadata(&path).unwrap().permissions();
+        perms.set_mode(0o644);
+        fs::set_permissions(&path, perms).unwrap();
+    }
+
+    #[test]
     fn test_get_combined_system_message() {
         let recipe = AgentRecipe {
             prompt: "Prompt".to_string(),
