@@ -678,6 +678,50 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_subagent_malformed_summary() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        {
+            let _guard = TEST_MUTEX.lock().unwrap();
+            let agents_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agents_dir).unwrap();
+            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+
+            let bin_dir = path.join("bin");
+            fs::create_dir_all(&bin_dir).unwrap();
+            let gemini_path = bin_dir.join("gemini");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                // Script that creates a MALFORMED summary file
+                let script = format!(
+                    "#!/bin/sh\necho '{{invalid json' > pulse_summary.json\nexit 0"
+                );
+                fs::write(&gemini_path, script).unwrap();
+                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+                perms.set_mode(0o755);
+                fs::set_permissions(&gemini_path, perms).unwrap();
+            }
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            }
+        }
+
+        let res = call_tool("subagent", &json!({"recipe":"smith", "taskId":"T1"}), &path).await;
+        // Should succeed and include the raw (malformed) summary text
+        assert!(!res["isError"].as_bool().unwrap());
+        let text = res["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("Pulse Summary:"));
+        assert!(text.contains("{invalid json"));
+
+        unsafe {
+            let _guard = TEST_MUTEX.lock().unwrap();
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+        }
+    }
+
+    #[tokio::test]
     async fn test_subagent_failure() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -811,6 +855,20 @@ mod tests {
 
         let res2 = call_tool("mutation_check", &json!({"path":"mutation.json"}), &path).await;
         assert!(!res2["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_manifest_tool_errors() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // 1. Read missing manifest
+        let res = call_tool("read_manifest", &json!({"path":"missing_m.json"}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+
+        // 2. Write invalid manifest
+        let res2 = call_tool("write_manifest", &json!({"path":"m.json", "manifest": {"project": 123}}), &path).await;
+        assert!(res2["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
@@ -974,6 +1032,47 @@ mod tests {
         // 3. Set invalid phase
         let res3 = call_tool("facility_set_phase", &json!({"phase":"INVALID_PHASE"}), &path).await;
         assert!(res3["isError"].as_bool().unwrap());
+
+        // 4. Read missing blueprint
+        let res4 = call_tool("read_blueprint", &json!({"path":"missing_b.json"}), &path).await;
+        assert!(res4["isError"].as_bool().unwrap());
+
+        // 5. Write invalid blueprint
+        let res5 = call_tool("write_blueprint", &json!({"path":"b.json", "blueprint": {"invalid": true}}), &path).await;
+        assert!(res5["isError"].as_bool().unwrap());
+
+        // 6. ears_validate with missing text
+        let res6 = call_tool("ears_validate", &json!({}), &path).await;
+        assert!(res6["isError"].as_bool().unwrap());
+
+        // 7. coverage_check with missing file
+        let res7 = call_tool("coverage_check", &json!({"path":"missing.info"}), &path).await;
+        // returns isError: false with error in text
+        assert!(!res7["isError"].as_bool().unwrap());
+        assert!(res7["content"][0]["text"].as_str().unwrap().contains("Coverage report error"));
+
+        // 8. mutation_check with missing file
+        let res8 = call_tool("mutation_check", &json!({"path":"missing.json"}), &path).await;
+        assert!(!res8["isError"].as_bool().unwrap());
+        assert!(res8["content"][0]["text"].as_str().unwrap().contains("Mutation report error"));
+    }
+
+    #[tokio::test]
+    async fn test_facility_sync_fail() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        // manifest.json missing, so facility_sync should fail
+        let res = call_tool("facility_sync", &json!({}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_purity_check_fail() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        // manifest.json missing, so purity_check should fail
+        let res = call_tool("purity_check", &json!({}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
