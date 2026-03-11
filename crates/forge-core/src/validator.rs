@@ -251,43 +251,43 @@ mod tests {
         let result = validator.validate("B0001-T18", "cargo test");
         assert!(result.is_err());
     }
-#[test]
-fn test_validator_succeeds_with_valid_tdd_sequence() {
-    let repo_dir = tempdir().unwrap();
-    let forge_dir = tempdir().unwrap();
-    let audit_log = AuditLog::new(forge_dir.path());
-    let task_id = "B0001-T18";
-    let params = serde_json::json!({"command": "cargo test"});
-    let failure_res =
-        serde_json::json!({"exit_code": 1, "stdout": "", "stderr": "test failed"});
-    audit_log
-        .record("run_shell_command", &params, &failure_res, 100)
-        .unwrap();
-    std::thread::sleep(std::time::Duration::from_secs(1));
-    let success_res =
-        serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
-    audit_log
-        .record("run_shell_command", &params, &success_res, 100)
-        .unwrap();
+    #[test]
+    fn test_validator_succeeds_with_valid_tdd_sequence() {
+        let repo_dir = tempdir().unwrap();
+        let forge_dir = tempdir().unwrap();
+        let audit_log = AuditLog::new(forge_dir.path());
+        let task_id = "B0001-T18";
+        let params = serde_json::json!({"command": "cargo test"});
+        let failure_res =
+            serde_json::json!({"exit_code": 1, "stdout": "", "stderr": "test failed"});
+        audit_log
+            .record("run_shell_command", &params, &failure_res, 100)
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        let success_res =
+            serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
+        audit_log
+            .record("run_shell_command", &params, &success_res, 100)
+            .unwrap();
 
-    std::thread::sleep(std::time::Duration::from_secs(1));
-    let repo = git2::Repository::init(repo_dir.path()).unwrap();
-    let mut index = repo.index().unwrap();
-    let id = index.write_tree().unwrap();
-    let tree = repo.find_tree(id).unwrap();
-    let sig = repo.signature().unwrap();
-    repo.commit(
-        Some("HEAD"),
-        &sig,
-        &sig,
-        &format!("feat({}): valid commit", task_id),
-        &tree,
-        &[],
-    )
-    .unwrap();
-    let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
-    let result = validator.validate(task_id, "cargo test");
-    assert!(result.is_ok());
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        let repo = git2::Repository::init(repo_dir.path()).unwrap();
+        let mut index = repo.index().unwrap();
+        let id = index.write_tree().unwrap();
+        let tree = repo.find_tree(id).unwrap();
+        let sig = repo.signature().unwrap();
+        repo.commit(
+            Some("HEAD"),
+            &sig,
+            &sig,
+            &format!("feat({}): valid commit", task_id),
+            &tree,
+            &[],
+        )
+        .unwrap();
+        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
+        let result = validator.validate(task_id, "cargo test");
+        assert!(result.is_ok());
     }
     #[test]
     fn test_protocol_validator_errors() {

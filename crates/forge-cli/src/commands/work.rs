@@ -1187,7 +1187,7 @@ mod tests {
         let agent_dir = path.join("forge/assets/agents");
         fs::create_dir_all(&agent_dir).unwrap();
         fs::create_dir_all(path.join("forge/.runtime")).unwrap();
-        
+
         let agent_md = "# AGENT: TEST\nContext: ${FORGE_TASK_ID}";
         fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();
         fs::write(agent_dir.join("smith.md"), agent_md).unwrap();
@@ -1296,10 +1296,29 @@ mod tests {
         setup_test_agents(&path);
 
         // 1. Setup Git repo
-        Command::new("git").arg("init").current_dir(&path).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(&path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.email", "t@e.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.name", "t"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "i"])
+            .output()
+            .unwrap();
 
         // 2. Setup registry
         let reg_dir = path.join("forge/registry");
@@ -1342,10 +1361,29 @@ mod tests {
         let path = temp.path().to_path_buf();
         setup_test_agents(&path);
 
-        Command::new("git").arg("init").current_dir(&path).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(&path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.email", "t@e.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.name", "t"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "i"])
+            .output()
+            .unwrap();
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
@@ -1384,13 +1422,18 @@ mod tests {
             let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
             fs::set_permissions(&gemini_path, perms).unwrap();
-            unsafe { std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path); }
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            }
         }
 
         let mut buffer: Vec<u8> = Vec::new();
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
-        
-        assert_eq!(registry::read_task(&task_path).unwrap().status, TaskStatus::DeadLetter);
+
+        assert_eq!(
+            registry::read_task(&task_path).unwrap().status,
+            TaskStatus::DeadLetter
+        );
 
         unsafe {
             std::env::remove_var("FORGE_GEMINI_BINARY");

@@ -83,10 +83,7 @@ impl AuditLog {
             .parent()
             .and_then(|p| p.parent())
             .ok_or_else(|| anyhow::anyhow!("Forge directory not found"))?;
-        let archive_base = forge_dir
-            .join("archives")
-            .join(blueprint_id)
-            .join("audit");
+        let archive_base = forge_dir.join("archives").join(blueprint_id).join("audit");
         std::fs::create_dir_all(&archive_base)?;
 
         for entry in std::fs::read_dir(audit_dir)? {
