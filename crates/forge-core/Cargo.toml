@@ -4,22 +4,16 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 
-
 [dependencies]
-tempfile = "3.10"
+anyhow.workspace = true
+fs2.workspace = true
+git2.workspace = true
+reqwest = { workspace = true, features = ["blocking"] }
 serde.workspace = true
-
 serde_json.workspace = true
 serde_yaml.workspace = true
-anyhow.workspace = true
-
-git2.workspace = true
-
-fs2.workspace = true
-reqwest = { version = "0.13.2", features = ["blocking"] }
+tempfile.workspace = true
 tokio = { workspace = true, features = ["full"] }
 
-
-
 [dev-dependencies]
-proptest = { workspace = true }
+proptest.workspace = true

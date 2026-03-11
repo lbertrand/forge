@@ -137,6 +137,13 @@
       "file": "forge/specifications/S0008_append_only_protocol.md",
       "blueprint": "B0008",
       "status": "PROPOSED"
+    },
+    {
+      "id": "S0009",
+      "title": "Secure Sandboxing Protocol",
+      "file": "forge/specifications/S0009_secure_sandboxing.md",
+      "blueprint": "B0009",
+      "status": "PROPOSED"
     }
   ],
   "proposals": [

@@ -6,16 +6,13 @@ authors.workspace = true
 
 [dependencies]
 forge-core = { path = "../forge-core" }
-tokio = { workspace = true, features = ["full"] }
+
+anyhow.workspace = true
+axum = { workspace = true, features = ["macros"] }
+futures-util.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-anyhow.workspace = true
-axum = { version = "0.7", features = ["macros"] }
-tower-http = { version = "0.5", features = ["cors"] }
-futures-util = "0.3"
-uuid = { version = "1.0", features = ["v4"] }
-tokio-stream = { version = "0.1", features = ["sync"] }
+tokio = { workspace = true, features = ["full"] }
 
 [dev-dependencies]
-reqwest = { version = "0.12", features = ["json", "stream"] }
-tempfile = "3.10"
+tempfile.workspace = true

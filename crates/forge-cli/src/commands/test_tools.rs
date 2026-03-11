@@ -21,7 +21,7 @@ mod tests {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
         let forge_dir = path.join("forge");
-        std::fs::create_dir_all(&forge_dir).unwrap();
+        std::fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
         std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         // This will attempt to check health and fail (no real server),
