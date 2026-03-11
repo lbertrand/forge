@@ -959,6 +959,24 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_tool_error_branches() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // 1. Read missing task
+        let res = call_tool("read_task", &json!({"path":"missing.json"}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+
+        // 2. Write invalid task format
+        let res2 = call_tool("write_task", &json!({"path":"task.json", "task": {"invalid": true}}), &path).await;
+        assert!(res2["isError"].as_bool().unwrap());
+
+        // 3. Set invalid phase
+        let res3 = call_tool("facility_set_phase", &json!({"phase":"INVALID_PHASE"}), &path).await;
+        assert!(res3["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
     async fn test_manifest_tools() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();

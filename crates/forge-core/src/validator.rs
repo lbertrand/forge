@@ -290,6 +290,44 @@ mod tests {
         assert!(result.is_ok());
     }
     #[test]
+    fn test_tdd_validation_failures() {
+        let repo_dir = tempdir().unwrap();
+        let forge_dir = tempdir().unwrap();
+        let audit_log = AuditLog::new(forge_dir.path());
+        let task_id = "T1";
+        let test_cmd = "cargo test";
+
+        // 1. Missing failure
+        let params = serde_json::json!({"command": test_cmd});
+        let success_res = serde_json::json!({"exit_code": 0});
+        audit_log.record("run_shell_command", &params, &success_res, 10).unwrap();
+        
+        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
+        let err1 = validator.validate(task_id, test_cmd).unwrap_err();
+        assert!(err1.to_string().contains("No failing test recorded"));
+
+        // 2. Missing success after failure
+        let failure_res = serde_json::json!({"exit_code": 1});
+        audit_log.record("run_shell_command", &params, &failure_res, 10).unwrap();
+        
+        let err2 = validator.validate(task_id, test_cmd).unwrap_err();
+        assert!(err2.to_string().contains("No passing test recorded after failing test"));
+    }
+
+    #[test]
+    fn test_purity_validator_missing_dir() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let reg_dir = path.join("forge/registry");
+        std::fs::create_dir_all(&reg_dir).unwrap();
+        
+        // Manifest with pure dir that doesn't exist
+        std::fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","config":{"purity":{"pure_directories":["missing"],"extensions":["rs"],"forbidden_patterns":[]}},"specifications":[]}"#).unwrap();
+        
+        assert!(PurityValidator::check(&path).is_ok());
+    }
+
+    #[test]
     fn test_protocol_validator_errors() {
         let repo_dir = tempdir().unwrap();
         let forge_dir = tempdir().unwrap();
