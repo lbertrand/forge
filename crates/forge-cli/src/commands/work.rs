@@ -1858,6 +1858,20 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
         assert_eq!(final_task.status, TaskStatus::Stuck);
     }
 
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_spawn_agent_invalid_spec() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        // setup_test_agents creates the assets/agents dir but we won't create the file
+        fs::create_dir_all(path.join("forge/assets/agents")).unwrap();
+
+        let result = spawn_agent(&path, &path, "T1", "nonexistent", None, None, false).await;
+        // canonicalize fails if file doesn't exist
+        assert!(result.is_err());
+    }
+
     #[test]
     fn test_handle_interactive_pulse() {
         let mut writer = Vec::new();

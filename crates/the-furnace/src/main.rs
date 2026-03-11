@@ -195,14 +195,21 @@ pub async fn start() {
             eprintln!("Error in stdio mode: {}", e);
         }
     } else {
-        let app = Router::new()
-            .route("/sse", get(sse_handler))
-            .route("/messages", post(messages_handler))
-            .with_state(state);
-
-        let listener = TcpListener::bind("0.0.0.0:3000").await.unwrap();
-        axum::serve(listener, app).await.unwrap();
+        if let Err(e) = run_server("0.0.0.0:3000".to_string(), state).await {
+            eprintln!("Server error: {}", e);
+        }
     }
+}
+
+pub async fn run_server(addr: String, state: AppState) -> anyhow::Result<()> {
+    let app = Router::new()
+        .route("/sse", get(sse_handler))
+        .route("/messages", post(messages_handler))
+        .with_state(state);
+
+    let listener = TcpListener::bind(addr).await?;
+    axum::serve(listener, app).await?;
+    Ok(())
 }
 
 #[tokio::main]
@@ -457,6 +464,14 @@ mod tests {
 
         let res = process_jsonrpc(req, &path, &audit_log, &tool_call_count).await;
         assert!(res.result["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_run_server_bail() {
+        // Attempt to run server on an invalid address/port
+        let state = AppState::new(PathBuf::from("."));
+        let result = run_server("invalid-address".to_string(), state).await;
+        assert!(result.is_err());
     }
 
     #[tokio::test]
