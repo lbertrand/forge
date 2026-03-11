@@ -387,6 +387,53 @@ mod tests {
         assert!(review.is_empty());
         assert!(ready.is_empty());
     }
+
+    #[test]
+    fn test_patch_markdown_status() {
+        let content = "# Title\n\nSome text.";
+        let patched = StatusEngine::patch_markdown_status(content, "READY");
+        assert!(patched.contains("Status: READY"));
+        assert!(patched.starts_with("# Title\n\nStatus: READY"));
+
+        let existing = "# Title\nStatus: DRAFT\n\nSome text.";
+        let patched2 = StatusEngine::patch_markdown_status(existing, "READY");
+        assert!(patched2.contains("Status: READY"));
+        assert!(!patched2.contains("Status: DRAFT"));
+
+        let empty = "";
+        let patched3 = StatusEngine::patch_markdown_status(empty, "READY");
+        assert_eq!(patched3, "Status: READY\n");
+
+        let no_title = "Just text.";
+        let patched4 = StatusEngine::patch_markdown_status(no_title, "READY");
+        assert!(patched4.starts_with("Status: READY\n\nJust text."));
+    }
+
+    #[test]
+    fn test_patch_blueprint_markdown() {
+        let content = "# Blueprint\n\n## 5. TASK LIST\n\n| Existing | Table |\n";
+        let task = crate::registry::Task {
+            id: "T1".to_string(),
+            title: "T1".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let patched = StatusEngine::patch_blueprint_markdown(content, "READY", &[task]);
+        assert!(patched.contains("Status: READY"));
+        assert!(patched.contains("| T1 | T1 | READY |"));
+        assert!(!patched.contains("| Existing | Table |"));
+
+        let no_list = "# Blueprint\n\nSome text.";
+        let task2 = crate::registry::Task {
+            id: "T2".to_string(),
+            title: "T2".to_string(),
+            status: TaskStatus::Completed,
+            ..Default::default()
+        };
+        let patched2 = StatusEngine::patch_blueprint_markdown(no_list, "COMPLETED", &[task2]);
+        assert!(patched2.contains("## 5. TASK LIST"));
+        assert!(patched2.contains("| T2 | T2 | COMPLETED |"));
+    }
 }
 
 #[cfg(test)]

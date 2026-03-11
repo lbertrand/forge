@@ -568,6 +568,7 @@ mod tests {
     use super::*;
     use serde_json::json;
     use std::fs;
+    use std::process::Command;
     use std::sync::Mutex;
     use tempfile::tempdir;
     static TEST_MUTEX: Mutex<()> = Mutex::new(());
@@ -632,5 +633,349 @@ mod tests {
             let _guard = TEST_MUTEX.lock().unwrap();
             std::env::remove_var("FORGE_GEMINI_BINARY");
         }
+    }
+
+    #[tokio::test]
+    async fn test_subagent_with_summary() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        {
+            let _guard = TEST_MUTEX.lock().unwrap();
+            let agents_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agents_dir).unwrap();
+            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+
+            let bin_dir = path.join("bin");
+            fs::create_dir_all(&bin_dir).unwrap();
+            let gemini_path = bin_dir.join("gemini");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                // Script that creates a summary file
+                let script = format!(
+                    "#!/bin/sh\necho '{{\"status\":\"COMPLETED\"}}' > pulse_summary.json\nexit 0"
+                );
+                fs::write(&gemini_path, script).unwrap();
+                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+                perms.set_mode(0o755);
+                fs::set_permissions(&gemini_path, perms).unwrap();
+            }
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            }
+        }
+
+        let res = call_tool("subagent", &json!({"recipe":"smith", "taskId":"T1"}), &path).await;
+        assert!(!res["isError"].as_bool().unwrap());
+        let text = res["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("Pulse Summary"));
+
+        unsafe {
+            let _guard = TEST_MUTEX.lock().unwrap();
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_subagent_failure() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        {
+            let _guard = TEST_MUTEX.lock().unwrap();
+            let agents_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agents_dir).unwrap();
+            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+
+            let bin_dir = path.join("bin");
+            fs::create_dir_all(&bin_dir).unwrap();
+            let gemini_path = bin_dir.join("gemini");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::write(&gemini_path, "#!/bin/sh\nexit 1").unwrap();
+                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+                perms.set_mode(0o755);
+                fs::set_permissions(&gemini_path, perms).unwrap();
+            }
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            }
+        }
+
+        let res = call_tool("subagent", &json!({"recipe":"smith", "taskId":"T1"}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+
+        unsafe {
+            let _guard = TEST_MUTEX.lock().unwrap();
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_facility_set_phase() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        fs::write(
+            reg_dir.join("manifest.json"),
+            r#"{"project":"T","version":"1","specifications":[]}"#,
+        )
+        .unwrap();
+
+        let res = call_tool("facility_set_phase", &json!({"phase":"BOOTSTRAPPING"}), &path).await;
+        assert!(!res["isError"].as_bool().unwrap());
+
+        let manifest = forge_core::registry::read_manifest(&reg_dir.join("manifest.json")).unwrap();
+        assert_eq!(manifest.status, forge_core::registry::ProjectPhase::Bootstrapping);
+    }
+
+    #[tokio::test]
+    async fn test_ears_validate() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let res = call_tool("ears_validate", &json!({"text":"Ubiquitous: The system shall test."}), &path).await;
+        assert!(!res["isError"].as_bool().unwrap());
+
+        let res2 = call_tool("ears_validate", &json!({"text":"Invalid"}), &path).await;
+        assert!(res2["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_ears_validate_complex() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let res = call_tool("ears_validate", &json!({"text":"Event-driven: When event, the system shall test."}), &path).await;
+        assert!(!res["isError"].as_bool().unwrap());
+
+        let res2 = call_tool("ears_validate", &json!({"text":"State-driven: While state, the system shall test."}), &path).await;
+        assert!(!res2["isError"].as_bool().unwrap());
+
+        let res3 = call_tool("ears_validate", &json!({"text":"Optional: Where context, the system shall test."}), &path).await;
+        assert!(!res3["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_purity_check() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        fs::write(
+            reg_dir.join("manifest.json"),
+            r#"{"project":"T","version":"1","specifications":[]}"#,
+        )
+        .unwrap();
+
+        // Should pass on project without purity config
+        let res = call_tool("purity_check", &json!({}), &path).await;
+        assert!(!res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_facility_sync() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        fs::write(
+            reg_dir.join("manifest.json"),
+            r#"{"project":"T","version":"1","specifications":[]}"#,
+        )
+        .unwrap();
+
+        let res = call_tool("facility_sync", &json!({}), &path).await;
+        assert!(!res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_coverage_and_mutation_checks() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let lcov = "SF:src/lib.rs\nDA:1,1\nend_of_record";
+        fs::write(path.join("lcov.info"), lcov).unwrap();
+
+        let res = call_tool("coverage_check", &json!({"path":"lcov.info"}), &path).await;
+        assert!(!res["isError"].as_bool().unwrap());
+
+        let mutation = "{\"totals\":{\"total_mutants\":10,\"killed\":8}}";
+        fs::write(path.join("mutation.json"), mutation).unwrap();
+
+        let res2 = call_tool("mutation_check", &json!({"path":"mutation.json"}), &path).await;
+        assert!(!res2["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_blueprint_and_task_tools() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let reg_dir = path.join("forge/registry/blueprints/B1/tasks");
+        fs::create_dir_all(&reg_dir).unwrap();
+
+        // 1. Blueprint tools
+        let blueprint = json!({
+            "id": "B1",
+            "title": "B1",
+            "specification": "S1"
+        });
+        let write_res = call_tool("write_blueprint", &json!({"path":"forge/registry/blueprints/B1/manifest.json", "blueprint": blueprint}), &path).await;
+        assert!(!write_res["isError"].as_bool().unwrap());
+
+        let read_res = call_tool("read_blueprint", &json!({"path":"forge/registry/blueprints/B1/manifest.json"}), &path).await;
+        assert!(!read_res["isError"].as_bool().unwrap());
+
+        // 2. Task tools
+        let task = json!({
+            "id": "T1",
+            "blueprint": "B1",
+            "title": "T1",
+            "status": "READY",
+            "depends_on": [],
+            "blocks": [],
+            "ears_requirements": []
+        });
+        let write_task_res = call_tool("write_task", &json!({"path":"forge/registry/blueprints/B1/tasks/T1.json", "task": task}), &path).await;
+        assert!(!write_task_res["isError"].as_bool().unwrap());
+
+        let read_task_res = call_tool("read_task", &json!({"path":"forge/registry/blueprints/B1/tasks/T1.json"}), &path).await;
+        assert!(!read_task_res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_worktree_tools() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Initialize git repo
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+
+        // 1. Add worktree
+        let res = call_tool("add_worktree", &json!({"path":"worktree1", "branch":"test-branch"}), &path).await;
+        assert!(!res["isError"].as_bool().unwrap());
+        assert!(path.join("worktree1").exists());
+
+        // 2. Prune worktree (should fail because not merged)
+        let res2 = call_tool("prune_worktree", &json!({"path":"worktree1", "mainBranch":"main"}), &path).await;
+        assert!(res2["isError"].as_bool().unwrap());
+
+        // 3. Remove worktree (force)
+        let res3 = call_tool("remove_worktree", &json!({"path":"worktree1"}), &path).await;
+        assert!(!res3["isError"].as_bool().unwrap());
+        assert!(!path.join("worktree1").exists());
+    }
+
+    #[tokio::test]
+    async fn test_purity_check_with_forbidden() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        fs::write(
+            reg_dir.join("manifest.json"),
+            r#"{"project":"T","version":"1","config":{"purity":{"target_extensions":["rs"],"forbidden_patterns":["FORBIDDEN"]}},"specifications":[]}"#,
+        )
+        .unwrap();
+
+        fs::create_dir_all(path.join("src")).unwrap();
+        fs::write(path.join("src/lib.rs"), "fn main() { let x = \"FORBIDDEN\"; }").unwrap();
+
+        let res = call_tool("purity_check", &json!({}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_subagent_timeout() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        {
+            let _guard = TEST_MUTEX.lock().unwrap();
+            let agents_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agents_dir).unwrap();
+            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+
+            let bin_dir = path.join("bin");
+            fs::create_dir_all(&bin_dir).unwrap();
+            let gemini_path = bin_dir.join("gemini");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let script = format!(
+                    "#!/bin/sh\nsleep 2\nexit 0"
+                );
+                fs::write(&gemini_path, script).unwrap();
+                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+                perms.set_mode(0o755);
+                fs::set_permissions(&gemini_path, perms).unwrap();
+            }
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            }
+        }
+
+        // Timeout after 0 minutes (immediate)
+        let res = call_tool("subagent", &json!({"recipe":"smith", "taskId":"T1", "timeout_minutes": 0}), &path).await;
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("Timeout"));
+
+        unsafe {
+            let _guard = TEST_MUTEX.lock().unwrap();
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_sanitize_tool() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Initialize git repo
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+
+        // Create untracked file
+        let untracked = path.join("untracked.txt");
+        fs::write(&untracked, "noise").unwrap();
+        assert!(untracked.exists());
+
+        let res = call_tool("sanitize", &json!({}), &path).await;
+        assert!(!res["isError"].as_bool().unwrap());
+        assert!(!untracked.exists());
+    }
+
+    #[tokio::test]
+    async fn test_manifest_tools() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+
+        let manifest = json!({
+            "project": "T",
+            "version": "1",
+            "specifications": []
+        });
+
+        let write_res = call_tool("write_manifest", &json!({"path":"forge/registry/manifest.json", "manifest": manifest}), &path).await;
+        assert!(!write_res["isError"].as_bool().unwrap());
+
+        let read_res = call_tool("read_manifest", &json!({"path":"forge/registry/manifest.json"}), &path).await;
+        assert!(!read_res["isError"].as_bool().unwrap());
     }
 }

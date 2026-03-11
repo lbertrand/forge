@@ -463,7 +463,7 @@ async fn try_process_ready_task(
 
         // Handle Pulse Error
         if let Err(e) = result {
-            return handle_task_error(
+            handle_task_error(
                 TaskPulsePaths {
                     cwd,
                     task_id: &task.id,
@@ -475,7 +475,8 @@ async fn try_process_ready_task(
                 &recipe,
                 TaskStatus::Ready,
             )
-            .await;
+            .await?;
+            return Ok(());
         }
 
         // If the task status changed (e.g. to REVIEW), we exit the loop
@@ -491,7 +492,7 @@ async fn try_process_ready_task(
     // FINALIZATION
     let final_task = registry::read_task(path)?;
     if final_task.status == TaskStatus::InProgress {
-        return handle_task_error(
+        handle_task_error(
             TaskPulsePaths {
                 cwd,
                 task_id: &task.id,
@@ -503,7 +504,8 @@ async fn try_process_ready_task(
             "governor",
             TaskStatus::Ready,
         )
-        .await;
+        .await?;
+        return Ok(());
     } else {
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Implementation pulse finished (Status: {}).",
@@ -631,7 +633,7 @@ async fn handle_task_error(
     }
 
     registry::write_task(paths.task_path, &updated_task)?;
-    Err(error)
+    Ok(())
 }
 async fn escalate_dead_letter<W: Write + Send + 'static>(
     cwd: &Path,
@@ -639,6 +641,8 @@ async fn escalate_dead_letter<W: Write + Send + 'static>(
     writer: &mut W,
 ) -> Result<()> {
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
+    std::fs::create_dir_all(&workspace_path)?;
+
     writeln!(
         writer,
         "[{}] [GOVERNOR] [{}] Spawning Planner for DEAD-LETTER task",
@@ -819,6 +823,24 @@ async fn try_process_review_task(
 
     // Spawn Chief Subagent
     let result = spawn_agent(cwd, workspace_path, &task.id, "chief", None, None, false).await;
+    
+    if let Err(e) = result {
+        handle_task_error(
+            TaskPulsePaths {
+                cwd,
+                task_id: &task.id,
+                task_path: path,
+                workspace_path,
+            },
+            e,
+            tx,
+            "chief",
+            TaskStatus::Review,
+        )
+        .await?;
+        return Ok(());
+    }
+
     // STATUS HAND-BACK (Chief might move task to COMPLETED or back to READY/IN_PROGRESS for rework)
     sync_status_from_workspace(&task, path, workspace_path)?;
 
@@ -1169,37 +1191,36 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
                 task_id,
                 trimmed
             );
-        }
-    }
-}
+            }
+            }
+            }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use forge_core::registry::{Task, TaskStatus};
-    use std::fs;
-    use std::path::Path;
-    use tempfile::tempdir;
+            #[cfg(test)]
+            mod tests {
+            use super::*;
+            use forge_core::registry::{Task, TaskStatus};
+            use std::fs;
+            use std::path::Path;
+            use tempfile::tempdir;
 
-    static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-    pub fn setup_test_agents(path: &Path) {
-        let agent_dir = path.join("forge/assets/agents");
-        fs::create_dir_all(&agent_dir).unwrap();
-        fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+            pub fn setup_test_agents(path: &Path) {
+            let agent_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agent_dir).unwrap();
+            fs::create_dir_all(path.join("forge/.runtime")).unwrap();
 
-        let agent_md = "# AGENT: TEST\nContext: ${FORGE_TASK_ID}";
-        fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();
-        fs::write(agent_dir.join("smith.md"), agent_md).unwrap();
-        fs::write(agent_dir.join("inspector.md"), agent_md).unwrap();
-        fs::write(agent_dir.join("auditor.md"), agent_md).unwrap();
-        fs::write(agent_dir.join("chief.md"), agent_md).unwrap();
-        fs::write(agent_dir.join("planner.md"), agent_md).unwrap();
+            let agent_md = "# AGENT: TEST\nContext: ${FORGE_TASK_ID}";
+            fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();
+            fs::write(agent_dir.join("smith.md"), agent_md).unwrap();
+            fs::write(agent_dir.join("inspector.md"), agent_md).unwrap();
+            fs::write(agent_dir.join("auditor.md"), agent_md).unwrap();
+            fs::write(agent_dir.join("chief.md"), agent_md).unwrap();
+            fs::write(agent_dir.join("planner.md"), agent_md).unwrap();
 
-        // Default mock gemini
-        setup_mock_gemini(path, 0);
-    }
-
+            // Default mock gemini
+            setup_mock_gemini(path, 0);
+            }
     pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> std::path::PathBuf {
         let bin_dir = path.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
@@ -1296,29 +1317,10 @@ mod tests {
         setup_test_agents(&path);
 
         // 1. Setup Git repo
-        Command::new("git")
-            .arg("init")
-            .current_dir(&path)
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(&path)
-            .args(["config", "user.email", "t@e.com"])
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(&path)
-            .args(["config", "user.name", "t"])
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(&path)
-            .args(["commit", "--allow-empty", "-m", "i"])
-            .output()
-            .unwrap();
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
 
         // 2. Setup registry
         let reg_dir = path.join("forge/registry");
@@ -1361,29 +1363,10 @@ mod tests {
         let path = temp.path().to_path_buf();
         setup_test_agents(&path);
 
-        Command::new("git")
-            .arg("init")
-            .current_dir(&path)
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(&path)
-            .args(["config", "user.email", "t@e.com"])
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(&path)
-            .args(["config", "user.name", "t"])
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(&path)
-            .args(["commit", "--allow-empty", "-m", "i"])
-            .output()
-            .unwrap();
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
 
         let reg_dir = path.join("forge/registry");
         let b_dir = reg_dir.join("blueprints/B0001");
@@ -1422,18 +1405,13 @@ mod tests {
             let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
             perms.set_mode(0o755);
             fs::set_permissions(&gemini_path, perms).unwrap();
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-            }
+            unsafe { std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path); }
         }
 
         let mut buffer: Vec<u8> = Vec::new();
         let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
 
-        assert_eq!(
-            registry::read_task(&task_path).unwrap().status,
-            TaskStatus::DeadLetter
-        );
+        assert_eq!(registry::read_task(&task_path).unwrap().status, TaskStatus::DeadLetter);
 
         unsafe {
             std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -1480,5 +1458,499 @@ mod tests {
         let t2_updated: Task =
             serde_json::from_str(&fs::read_to_string(b_dir.join("T2.json")).unwrap()).unwrap();
         assert_eq!(t2_updated.status, TaskStatus::Ready);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_pulse_quota_exceeded() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_agents(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let task_id = "T1";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
+        let ws_task_path = workspace_path
+            .join("forge/registry/blueprints/B1/tasks")
+            .join(format!("{}.json", task_id));
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let script = format!(
+                "#!/bin/sh\nmkdir -p $(dirname '{}')\nCURRENT_ROLE=$(grep -o '\"assigned_role\":\"[^\"]*\"' '{}' | cut -d'\"' -f4)\nNEXT_ROLE=\"SMITH\"\nif [ \"$CURRENT_ROLE\" = \"SMITH\" ]; then NEXT_ROLE=\"FOREMAN\"; fi\necho '{{\"id\":\"T1\",\"blueprint\":\"B1\",\"title\":\"T\",\"status\":\"IN_PROGRESS\",\"depends_on\":[],\"blocks\":[],\"ears_requirements\":[],\"context\":{{\"current_phase\":\"impl\",\"assigned_role\":\"'$NEXT_ROLE'\",\"completed_steps\":[],\"planned_steps\":[],\"failure_count\":0}}}}' > '{}'\nexit 0",
+                ws_task_path.display(),
+                ws_task_path.display(),
+                ws_task_path.display()
+            );
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+        }
+
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        }
+
+        let mut buffer = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Pulse quota exceeded"));
+
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::Stuck);
+
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+        }
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_baton_not_passed() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_agents(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let task = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+
+        setup_mock_gemini(&path, 0);
+
+        let mut buffer = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Pulse finished but baton was not passed"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_pulse_incomplete() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_agents(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let task = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+
+        setup_mock_gemini(&path, 0);
+
+        let mut buffer = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Pulse incomplete: Task remained IN_PROGRESS after execution"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_logical_impossibility_during_review() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_agents(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let task_id = "T1";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
+        fs::create_dir_all(workspace_path.join("forge/registry/blueprints/B1/tasks")).unwrap();
+        let ws_task_path = workspace_path.join("forge/registry/blueprints/B1/tasks/T1.json");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let bin_dir = path.join("bin");
+            fs::create_dir_all(&bin_dir).unwrap();
+            let gemini_path = bin_dir.join("gemini");
+            let script = format!(
+                "#!/bin/sh\necho '{{\"id\":\"T1\",\"blueprint\":\"B1\",\"title\":\"T\",\"status\":\"REVIEW\",\"depends_on\":[],\"blocks\":[],\"ears_requirements\":[],\"findings\":[{{\"agent\":\"chief\",\"timestamp_secs\":0,\"verdict\":\"LOGICALLY_IMPOSSIBLE\",\"details\":\"!\"}}]}}' > '{}'\nexit 0",
+                ws_task_path.display()
+            );
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+            unsafe { std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path); }
+        }
+
+        let mut buffer = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Agent reported LOGICAL IMPOSSIBILITY during Review pulse"));
+
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::DeadLetter);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_escalates_to_dead_letter_during_preflight() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_agents(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let task_id = "T1";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
+        fs::create_dir_all(workspace_path.join("forge/registry/blueprints/B1/tasks")).unwrap();
+        let ws_task_path = workspace_path.join("forge/registry/blueprints/B1/tasks/T1.json");
+
+        let mut ws_task = task.clone();
+        ws_task.findings.push(forge_core::registry::Finding {
+            agent: "tester".to_string(),
+            verdict: "LOGICALLY_IMPOSSIBLE".to_string(),
+            ..Default::default()
+        });
+        registry::write_task(&ws_task_path, &ws_task).unwrap();
+
+        let mut buffer = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("Agent reported LOGICAL IMPOSSIBILITY during Review"));
+
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::DeadLetter);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_escalates_to_planner_on_dead_letter() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_agents(&path);
+
+        let task = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::DeadLetter,
+            ..Default::default()
+        };
+
+        let mut writer = Vec::new();
+        escalate_dead_letter(&path, &task, &mut writer).await.expect("Escalation should succeed");
+
+        let output = String::from_utf8(writer).unwrap();
+        assert!(output.contains("Spawning Planner for DEAD-LETTER task"));
+    }
+
+    #[test]
+    fn test_generate_crisis_dashboard() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let ws_path = path.join("ws");
+        fs::create_dir_all(&ws_path).unwrap();
+
+        let task = Task {
+            id: "T1".to_string(),
+            title: "Test Task".to_string(),
+            ..Default::default()
+        };
+
+        let result = generate_crisis_dashboard(&path, &ws_path, &task);
+        assert!(result.is_ok());
+        let dashboard_path = result.unwrap();
+        assert!(dashboard_path.exists());
+        let content = fs::read_to_string(dashboard_path).unwrap();
+        assert!(content.contains("CRISIS DASHBOARD"));
+        assert!(content.contains("Test Task"));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_autonomous_promotion() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_agents(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let t1 = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Completed,
+            ..Default::default()
+        };
+        let t2 = Task {
+            id: "T2".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        };
+        registry::write_task(&b_dir.join("tasks/T1.json"), &t1).unwrap();
+        registry::write_task(&b_dir.join("tasks/T2.json"), &t2).unwrap();
+
+        let mut buffer = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let t2_updated = registry::read_task(&b_dir.join("tasks/T2.json")).unwrap();
+        assert_eq!(t2_updated.status, TaskStatus::Ready);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_hard_timeout() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_agents(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let task = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+
+        setup_mock_gemini(&path, 1);
+
+        let mut buffer = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let output = String::from_utf8(buffer).unwrap();
+        assert!(output.contains("pulse FAILED"));
+
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::Ready);
+        assert_eq!(final_task.context.unwrap().failure_count, 1);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_escalates_to_stuck() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_agents(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let task = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+
+        setup_mock_gemini(&path, 1);
+
+        let mut buffer = Vec::new();
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+        let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), true).await;
+
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::Stuck);
+    }
+
+    #[test]
+    fn test_handle_interactive_pulse() {
+        let mut writer = Vec::new();
+        let review = vec!["T1".to_string()];
+        let ready = vec!["T2".to_string()];
+
+        assert!(handle_interactive_pulse(&mut writer, true, &review, &ready, &mut std::io::empty(), false).unwrap());
+        assert!(!handle_interactive_pulse(&mut writer, false, &review, &ready, &mut std::io::empty(), true).unwrap());
+
+        let mut input_yes = std::io::Cursor::new("y\n");
+        assert!(handle_interactive_pulse(&mut writer, false, &review, &ready, &mut input_yes, false).unwrap());
+
+        let mut input_no = std::io::Cursor::new("n\n");
+        assert!(!handle_interactive_pulse(&mut writer, false, &review, &ready, &mut input_no, false).unwrap());
+    }
+
+    #[test]
+    fn test_process_log_line() {
+        let temp = tempdir().unwrap();
+        let log_path = temp.path().join("test.log");
+        let mut log_file = std::fs::File::create(&log_path).unwrap();
+
+        process_log_line("{\"jsonrpc\":\"2.0\"}", &mut log_file, "T", "T1");
+        process_log_line("Executing tool", &mut log_file, "T", "T1");
+        process_log_line("● Session", &mut log_file, "T", "T1");
+        process_log_line("[2026] [AGENT] [T1] msg", &mut log_file, "T", "T1");
+        process_log_line("  ears_validate()", &mut log_file, "T", "T1");
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn test_governor_tails_workspace_logs() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_test_agents(&path);
+
+        let reg_dir = path.join("forge/registry");
+        let b_dir = reg_dir.join("blueprints/B1");
+        fs::create_dir_all(b_dir.join("tasks")).unwrap();
+        fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","title":"S1","file":"S1.md","blueprint":"B1"}]}"#).unwrap();
+
+        let task_id = "T1";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        let task_path = b_dir.join("tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        Command::new("git").arg("init").current_dir(&path).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+
+        // Workspace log path
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
+        fs::create_dir_all(&workspace_path).unwrap();
+        let external_log_path = workspace_path.join("agent_subtask_123.log");
+
+        // Mock gemini to sleep then finish
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let script = format!(
+                "#!/bin/sh\nsleep 2\necho '{{\"id\":\"T1\",\"blueprint\":\"B1\",\"title\":\"T\",\"status\":\"COMPLETED\",\"depends_on\":[],\"blocks\":[],\"ears_requirements\":[]}}' > forge/registry/blueprints/B1/tasks/T1.json\nexit 0"
+            );
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+        }
+        unsafe { std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path); }
+
+        // Start Governor in background
+        let mut buffer = Vec::new();
+        let path_clone = path.clone();
+
+        let handle = tokio::spawn(async move {
+            run_with_writer(path_clone, &mut buffer, false, Some(1), true).await
+        });
+
+        // Wait a bit for Governor to start and then write to the external log
+        tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
+        fs::write(&external_log_path, "EXTERNAL LOG LINE\n").unwrap();
+
+        let _ = handle.await.unwrap();
+
+        unsafe { std::env::remove_var("FORGE_GEMINI_BINARY"); }
     }
 }

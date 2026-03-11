@@ -165,6 +165,16 @@ mod tests {
         assert!(BlueprintStatus::Draft.rank() < BlueprintStatus::Verified.rank());
         assert_eq!(BlueprintStatus::Deprecated.rank(), 5);
     }
+
+    #[test]
+    fn test_agent_role_display() {
+        assert_eq!(AgentRole::Foreman.to_string(), "FOREMAN");
+        assert_eq!(AgentRole::Smith.to_string(), "SMITH");
+        assert_eq!(AgentRole::Inspector.to_string(), "INSPECTOR");
+        assert_eq!(AgentRole::Auditor.to_string(), "AUDITOR");
+        assert_eq!(AgentRole::Analyst.to_string(), "ANALYST");
+        assert_eq!(AgentRole::Planner.to_string(), "PLANNER");
+    }
 }
 
 #[cfg(kani)]
@@ -267,6 +277,13 @@ mod property_tests {
             let serialized = serde_json::to_string(&status).unwrap();
             let deserialized: BlueprintStatus = serde_json::from_str(&serialized).unwrap();
             assert_eq!(status, deserialized);
+        }
+
+        #[test]
+        fn test_agent_role_serialization_roundtrip(role in any::<AgentRole>()) {
+            let serialized = serde_json::to_string(&role).unwrap();
+            let deserialized: AgentRole = serde_json::from_str(&serialized).unwrap();
+            assert_eq!(role, deserialized);
         }
     }
 

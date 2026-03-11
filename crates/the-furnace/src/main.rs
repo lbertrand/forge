@@ -24,6 +24,18 @@ pub struct AppState {
     pub tool_call_count: Arc<std::sync::atomic::AtomicU32>,
 }
 
+impl AppState {
+    pub fn new(project_root: PathBuf) -> Self {
+        let forge_dir = project_root.join("forge");
+        Self {
+            sessions: Arc::new(RwLock::new(HashMap::new())),
+            project_root,
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(forge_dir)),
+            tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        }
+    }
+}
+
 impl Default for AppState {
     fn default() -> Self {
         let project_root = forge_core::workspace::WorkspaceManager::find_forge_root();
@@ -37,7 +49,7 @@ impl Default for AppState {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize, Clone)]
 struct MessageQuery {
     session_id: String,
 }
@@ -314,6 +326,140 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_process_jsonrpc_list_tools() {
+        let project_root = PathBuf::from(".");
+        let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
+        let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/list".to_string(),
+            params: serde_json::json!({}),
+        };
+
+        let res = process_jsonrpc(req, &project_root, &audit_log, &tool_call_count).await;
+        assert!(res.result["tools"].is_array());
+    }
+
+    #[tokio::test]
+    async fn test_sse_and_messages_handlers() {
+        let forge_dir = tempdir().unwrap();
+        let project_root = forge_dir.path().to_path_buf();
+        let forge_path = project_root.join("forge");
+        std::fs::create_dir(&forge_path).unwrap();
+
+        let state = AppState {
+            sessions: Arc::new(RwLock::new(HashMap::new())),
+            project_root: project_root.clone(),
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(forge_path.clone())),
+            tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        };
+
+        // 1. Trigger SSE handler to create session
+        let query = MessageQuery { session_id: "test-session".to_string() };
+        let _ = sse_handler(State(state.clone()), Query(query.clone())).await;
+        
+        {
+            let sessions = state.sessions.read().unwrap();
+            assert!(sessions.contains_key("test-session"));
+        }
+
+        // 2. Trigger messages handler
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "initialize".to_string(),
+            params: serde_json::json!({}),
+        };
+        let status = messages_handler(State(state.clone()), Query(query), Json(req)).await;
+        assert_eq!(status, StatusCode::ACCEPTED);
+
+        // 3. Test non-existent session
+        let query_missing = MessageQuery { session_id: "missing".to_string() };
+        let req2 = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(2),
+            method: "initialize".to_string(),
+            params: serde_json::json!({}),
+        };
+        let status2 = messages_handler(State(state.clone()), Query(query_missing), Json(req2)).await;
+        assert_eq!(status2, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn test_app_state_new() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let state = AppState::new(path.clone());
+        assert_eq!(state.project_root, path);
+    }
+
+    #[tokio::test]
+    async fn test_run_stdio_with_input() {
+        let forge_dir = tempdir().unwrap();
+        let project_root = forge_dir.path().to_path_buf();
+        let forge_path = project_root.join("forge");
+        std::fs::create_dir(&forge_path).unwrap();
+
+        let state = AppState::new(project_root.clone());
+        
+        // Mock valid JSON-RPC input
+        let input = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}\n";
+        let reader = tokio::io::BufReader::new(input.as_bytes());
+
+        let result = run_stdio(reader, state).await;
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_tool_call() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let forge_path = path.join("forge");
+        std::fs::create_dir(&forge_path).unwrap();
+
+        let audit_log = Arc::new(forge_core::audit::AuditLog::new(forge_path));
+        let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
+
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/call".to_string(),
+            params: serde_json::json!({
+                "name": "ears_validate",
+                "arguments": { "text": "Ubiquitous: The system shall test." }
+            }),
+        };
+
+        let res = process_jsonrpc(req, &path, &audit_log, &tool_call_count).await;
+        assert!(!res.result["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_tool_call_invalid_args() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let forge_path = path.join("forge");
+        std::fs::create_dir(&forge_path).unwrap();
+
+        let audit_log = Arc::new(forge_core::audit::AuditLog::new(forge_path));
+        let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
+
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/call".to_string(),
+            params: serde_json::json!({
+                "name": "ears_validate",
+                "arguments": { "text": 123 } // Invalid type
+            }),
+        };
+
+        let res = process_jsonrpc(req, &path, &audit_log, &tool_call_count).await;
+        assert!(res.result["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
     async fn test_run_stdio_logic() {
         let forge_dir = tempfile::tempdir().unwrap();
         let project_root = forge_dir.path().to_path_buf();
@@ -331,5 +477,28 @@ mod tests {
 
         let result = run_stdio(reader, state).await;
         assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_safety_valve_trigger() {
+        let project_root = PathBuf::from(".");
+        let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
+        let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(50)); // Start at limit
+
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/call".to_string(),
+            params: serde_json::json!({
+                "name": "ears_validate",
+                "arguments": { "text": "Ubiquitous: The system shall test." }
+            }),
+        };
+
+        let res = process_jsonrpc(req, &project_root, &audit_log, &tool_call_count).await;
+        assert!(res.result["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Safety Valve Triggered"));
     }
 }

@@ -75,7 +75,7 @@ pub struct Manifest {
     pub version: String,
     #[serde(default)]
     pub config: FacilityConfig,
-    #[serde(default, skip_serializing)]
+    #[serde(default)]
     pub status: ProjectPhase,
     pub specifications: Vec<SpecificationEntry>,
 }
