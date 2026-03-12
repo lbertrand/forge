@@ -7,31 +7,21 @@ This blueprint defines the transition from a centralized process-spawning model 
 ## 2. VERIFICATION-FIRST DESIGN
 
 ### 2.1 Edge Case Catalog
-- **Lease Ghosting:** An agent crashes after acquiring a Lease, leaving the task locked.
-    - **GIVEN** an agent holds a Lease for Task T1,
-    - **WHEN** the agent process terminates without releasing the Lease,
-    - **THEN** the system SHALL allow another agent to claim the task only after the `expiry_secs` has passed.
-- **Race Condition on Lease Acquisition:** Two agents claim the same task simultaneously.
-    - **GIVEN** a task in `READY` status,
-    - **WHEN** two agents attempt to `acquire_lease` in the same registry transaction,
-    - **THEN** the `AtomicTransaction` SHALL ensure only one succeeds and the other receives a `LeaseConflict` error.
-- **Circular Dependency Deadlock:** 
-    - **GIVEN** Task A depends on Task B, and Task B depends on Task A,
-    - **WHEN** the `graph_solver` attempts to find the next ready task,
-    - **THEN** it SHALL detect the cycle and mark both tasks as `STUCK` with a `CircularDependency` report.
+- Event-driven: When an agent process terminates without releasing a Lease, the system shall allow another agent to claim the task only after the `expiry_secs` has passed.
+- Event-driven: When two agents attempt to `acquire_lease` for the same task in the same registry transaction, the system shall ensure only one succeeds and the other receives a `LeaseConflict` error.
+- Event-driven: When the `graph_solver` detects a circular dependency between tasks, the system shall mark both tasks as `STUCK` with a `CircularDependency` report.
 
 ### 2.2 Provable Properties (Invariants)
-- Ubiquitous: **Lease Mutex:** The system shall ensure at most one AgentID holds a valid Lease for any given TaskID at any point in time.
-- Ubiquitous: **Status Progress:** The system shall ensure every status transition initiated by an agent is recorded in the task's `PulseContext`.
-- Ubiquitous: **Finality:** The system shall ensure once a task reaches COMPLETED status, its status is immutable and its Lease is permanently released.
-- Ubiquitous: **Choreographic Safety:** The system shall ensure no agent transitions a task to a status that is not within its assigned Role-Specific Domain.
+- Ubiquitous: The system shall ensure at most one AgentID holds a valid Lease for any given TaskID at any point in time.
+- Ubiquitous: The system shall ensure every status transition initiated by an agent is recorded in the task's `PulseContext`.
+- Ubiquitous: The system shall ensure once a task reaches COMPLETED status, its status is immutable and its Lease is permanently released.
+- Ubiquitous: The system shall ensure no agent transitions a task to a status that is not within its assigned Role-Specific Domain.
 
 ## 3. TECHNICAL DESIGN
-- **Task Leasing:**
- Implement atomic Lease acquisition and release.
-- **Role Polling:** Implement the event-driven polling loop for specialized agents.
-- **Escalation Path:** Implement the transition from STUCK to DEAD-LETTER or RE-PLAN.
-- **Floor Monitoring:** Implement the observability layer (TUI).
+- Ubiquitous: The system shall implement atomic Lease acquisition and release.
+- Ubiquitous: The system shall implement the event-driven polling loop for specialized agents.
+- Ubiquitous: The system shall implement the transition from STUCK to DEAD-LETTER or RE-PLAN.
+- Ubiquitous: The system shall implement the observability layer (TUI).
 
 ## 4. DATA STRUCTURES & INTERFACES
 

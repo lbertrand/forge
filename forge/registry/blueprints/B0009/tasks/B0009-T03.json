@@ -4,14 +4,13 @@
   "title": "Refactor Governor to use Platform Provider API",
   "status": "PENDING",
   "depends_on": ["B0009-T01", "B0009-T02"],
-  "blocks": ["B0009-T04"],
+  "blocks": [],
   "ears_requirements": [
-    "The Governor shall replace all `#[cfg(unix)]` blocks for process management with `PlatformProvider` calls.",
-    "The Governor shall inject the `PlatformProvider` into the `ChildGuard` for safe termination.",
-    "The Governor shall enforce the sandbox for all agent pulses via the provider."
+    "Ubiquitous: The system shall refactor the Facility Governor to detect the host OS and instantiate the corresponding `PlatformProvider`.",
+    "Ubiquitous: The system shall ensure the Governor uses `PlatformProvider::wrap_command` when spawning any operational subagent.",
+    "Ubiquitous: The system shall ensure the Governor uses `PlatformProvider::kill_process_tree` for task termination and timeouts."
   ],
   "bdd_scenarios": [
-    "GIVEN a task pulse WHEN the governor is active THEN it uses the PlatformProvider to manage the subprocess.",
-    "GIVEN a killed pulse WHEN ChildGuard drops THEN it uses PlatformProvider to kill the tree."
+    "GIVEN a STUCK task pulse WHEN the Governor triggers a hard timeout THEN it shall use the PlatformProvider to kill the entire subagent process tree."
   ]
 }

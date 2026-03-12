@@ -7,30 +7,20 @@ This blueprint defines the transition from external-agent dependencies (`gemini`
 ## 2. VERIFICATION-FIRST DESIGN
 
 ### 2.1 Edge Case Catalog
-- **Reasoning Loop:** The Anvil Engine enters an infinite reasoning cycle.
-    - **GIVEN** an Anvil agent pulse,
-    - **WHEN** the agent fails to produce a tool call or a final verdict within the `max_turns` limit,
-    - **THEN** the system SHALL terminate the pulse and return a `MaxTurnsExceeded` error to the Foreman.
-- **Provider Timeout:** The LLM provider fails to respond.
-    - **GIVEN** a request to an external LLM provider,
-    - **WHEN** the provider does not respond within the configured timeout,
-    - **THEN** the system SHALL retry with exponential backoff or fail the pulse with a `ProviderUnavailable` error.
-- **Spec Mismatch:** 
-    - **GIVEN** a request to spawn a sub-agent with a specific spec,
-    - **WHEN** the spec name does not exist in `forge/assets/specs/`,
-    - **THEN** the system SHALL abort the spawn and log a `SpecNotFound` error in the audit trail.
+- Event-driven: When an Anvil agent pulse fails to produce a tool call or a final verdict within the `max_turns` limit, the system shall terminate the pulse and return a `MaxTurnsExceeded` error to the Foreman.
+- Event-driven: When a request to an external LLM provider does not respond within the configured timeout, the system shall retry with exponential backoff or fail the pulse with a `ProviderUnavailable` error.
+- Event-driven: When the spec name for a sub-agent spawn does not exist in `forge/assets/specs/`, the system shall abort the spawn and log a `SpecNotFound` error in the audit trail.
 
 ### 2.2 Provable Properties (Invariants)
-- Ubiquitous: **Persona Preservation:** The system shall ensure the Anvil strictly adheres to the persona and tool restrictions defined in the agent's Spec (.md).
-- Ubiquitous: **Execution Finality:** The system shall ensure every Anvil agent pulse terminates with a verdict or a timeout.
-- Ubiquitous: **Zero Exposure:** The system shall ensure no API keys or provider secrets are ever exposed in the Anvil's reasoning logs or the `audit.log`.
+- Ubiquitous: The system shall ensure the Anvil strictly adheres to the persona and tool restrictions defined in the agent's Spec (.md).
+- Ubiquitous: The system shall ensure every Anvil agent pulse terminates with a verdict or a timeout.
+- Ubiquitous: The system shall ensure no API keys or provider secrets are ever exposed in the Anvil's reasoning logs or the `audit.log`.
 
 ## 3. TECHNICAL DESIGN
-- **Anvil Engine:**
- Implement the native LLM orchestration loop in `forge-core`.
-- **Persona Runner:** A standardized interface for loading Specs and executing personas.
-- **Agent Launchers:** Refactor existing Rust orchestration logic into "Launchers" that spawn cognitive agents.
-- **Governor Dispatch Interface:** Implement a standardized registry-driven agent dispatch mechanism accessible via the Anvil.
+- Ubiquitous: The system shall implement the native LLM orchestration loop in `forge-core`.
+- Ubiquitous: The system shall provide a standardized interface for loading Specs and executing personas.
+- Ubiquitous: The system shall refactor existing Rust orchestration logic into "Launchers" that spawn cognitive agents.
+- Ubiquitous: The system shall implement a standardized registry-driven agent dispatch mechanism accessible via the Anvil.
 
 ## 4. DATA STRUCTURES & INTERFACES
 

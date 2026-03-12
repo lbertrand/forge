@@ -30,10 +30,7 @@ This specification supersedes the Proposal lifecycle defined in `P0001` and modi
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- **Proposal Residue:** 
-    - **GIVEN** existing `Pxxxx` proposals in the registry,
-    - **WHEN** the system boots with S0008 active,
-    - **THEN** the system SHALL treat them as legacy artifacts and enforce the new Append-Only rules for all future changes.
+- Event-driven: When the system boots with S0008 active and existing `Pxxxx` proposals remain in the registry, the system shall treat them as legacy artifacts and enforce the new Append-Only rules for all future changes.
 
 ### 3.2 Provable Properties (Invariants)
 - **Runtime Ephemerality:** No file within `forge/.runtime/` shall ever be tracked by the primary Git repository.

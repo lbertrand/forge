@@ -3,14 +3,13 @@
   "blueprint": "B0009",
   "title": "Add Registry Configuration for Sandboxing",
   "status": "PENDING",
-  "depends_on": ["B0009-T03"],
+  "depends_on": ["B0009-T01"],
   "blocks": [],
   "ears_requirements": [
-    "The system shall support `sandbox_enabled` and `sandbox_provider` fields in `manifest.json` under `FacilityConfig`.",
-    "The system shall fail to initialize if a requested `sandbox_provider` is not compatible with the host OS."
+    "Ubiquitous: The system shall extend the `FacilityConfig` in the registry manifest to include a `sandbox_policy` field.",
+    "Ubiquitous: The system shall ensure the Governor reads the `sandbox_policy` from the manifest and passes it to the `PlatformProvider` during subagent spawning."
   ],
   "bdd_scenarios": [
-    "GIVEN manifest.json has sandbox_enabled: true WHEN forge runs on Linux with provider: macos-seatbelt THEN it reports a terminal environment error.",
-    "GIVEN sandbox_enabled: true WHEN initialized THEN it verifies that the OS-specific sandbox utility exists."
+    "GIVEN a custom sandbox policy in manifest.json WHEN a task is executed THEN the subagent shall be spawned under the configured isolation level."
   ]
 }

@@ -1,5 +1,4 @@
 # B0009: SECURE SANDBOXING & PLATFORM ABSTRACTION
-
 Status: DRAFT
 ## 1. SPECIFICATION REFERENCE
 This Blueprint implements the requirements defined in S0009 (Secure Sandboxing & Platform Abstraction).

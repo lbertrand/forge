@@ -35,6 +35,7 @@ You must collaborate with the Director to define the system architecture, compon
     - These configurations MUST be aligned with the Technical Core defined in S0000.
 17. **THE DIRECTOR**: Present your proposed architecture and task list to the Director for approval.
 18. **HANDOVER GATING**: Once the design is complete and you are ready for review, you MUST explicitly set the `status` field of the Blueprint in its Registry JSON to `PROPOSED`. This acts as an administrative lock that prevents implementation from starting until the Director approves.
+19. **APPEND-ONLY SPECIFICATION PROTOCOL**: When updating an APPROVED blueprint or specification, you MUST NOT edit existing files. Instead, you MUST author new sequential specifications or blueprints that explicitly state their superseding relationship.
 
 ## TOOLSET
 - **MANDATED FORGE TOOLS**: `read_manifest`, `read_blueprint`, `write_blueprint`, `read_task`, `write_task`, `ears_validate`.

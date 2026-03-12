@@ -7,38 +7,25 @@ This blueprint defines the "Primordial Infrastructure" of Forge. It provides the
 ## 2. VERIFICATION-FIRST DESIGN
 
 ### 2.1 Edge Case Catalog
-- **Lock Contention:** Multiple processes (CLI, Furnace, sub-agents) competing for the Registry lock.
-    - **GIVEN** two agents attempt to write to the Registry simultaneously,
-    - **WHEN** the second agent requests the lock while the first still holds it,
-    - **THEN** the second agent SHALL wait until the first release the lock or the timeout expires.
-- **Detached Furnace:** The background Furnace process losing connection.
-    - **GIVEN** a running Furnace process,
-    - **WHEN** the parent CLI process terminates unexpectedly,
-    - **THEN** the Furnace SHALL detect the closed pipe and exit gracefully.
-- **Isolation Breach:**
-    - **GIVEN** a Smith agent in a task workspace,
-    - **WHEN** it attempts to read a file in `forge/registry/`,
-    - **THEN** the system SHALL return a permission error.
-- **Port Collision:** The default SSE port (3000) being occupied.
-    - **GIVEN** port 3000 is occupied by another service,
-    - **WHEN** `forge furnace` starts,
-    - **THEN** it SHALL automatically find an alternative port or fail with a descriptive error.
+- Event-driven: When a second agent requests the Registry lock while a first agent still holds it, the second agent shall wait until the lock is released or the timeout expires.
+- Event-driven: When the parent CLI process terminates unexpectedly while a Furnace process is running, the Furnace shall detect the closed pipe and exit gracefully.
+- Event-driven: When a Smith agent in a task workspace attempts to read a file in `forge/registry/`, the system shall return a permission error.
+- Event-driven: When port 3000 is occupied by another service and `forge furnace` starts, the system shall automatically find an alternative port or fail with a descriptive error.
 
 ### 2.2 Provable Properties (Invariants)
-- Ubiquitous: **Lock Safety:** The system shall ensure no Registry file is opened for writing without first acquiring the `AtomicTransaction` file lock.
-- Ubiquitous: **Traceable Execution:** The system shall ensure every command that modifies the Registry results in at least one entry in the `audit.log`.
-- Ubiquitous: **Workspace Isolation:** The system shall ensure no task pulse has write access to the `.git` directory or the `forge/registry` directory (except through the mandated MCP tools).
-- Ubiquitous: **Embedded Integrity:** The system shall ensure the `forge` binary always includes a valid set of Specs and Assets, verified via internal checksums or unit tests during build.
+- Ubiquitous: The system shall ensure no Registry file is opened for writing without first acquiring the `AtomicTransaction` file lock.
+- Ubiquitous: The system shall ensure every command that modifies the Registry results in at least one entry in the `audit.log`.
+- Ubiquitous: The system shall ensure no task pulse has write access to the `.git` directory or the `forge/registry` directory (except through the mandated MCP tools).
+- Ubiquitous: The system shall ensure the `forge` binary always includes a valid set of Specs and Assets, verified via internal checksums or unit tests during build.
 
 ## 3. TECHNICAL DESIGN
-- Ubiquitous: **Single Binary Architecture:**
- The system shall ensure the `forge` binary contains both the CLI logic and the MCP server (The Furnace). A hidden subcommand `forge furnace` shall be used by the Smart Launcher to start the toolset.
-- Ubiquitous: **Smart Launcher:** The system shall use `tokio::process` to manage The Furnace as a detached background process.
-- Ubiquitous: **MCP Server (SSE):** The system shall ensure The Furnace implements the `Model Context Protocol` using **SSE (Server-Sent Events) over HTTP** as the transport layer to allow multiple concurrent agent sessions.
-- Ubiquitous: **Audit Trail:** The system shall ensure The Furnace records every MCP tool call to `forge/audit.log` including parameters, results, and duration.
-- Ubiquitous: **Centralized Logic:** All Registry manipulation logic (parsing, EARS validation, and file locking) **the system shall ensure lives exclusively in the `forge-core` crate**. `forge-cli` and `the-furnace-mcp` shall act as thin wrappers around `forge-core`.
-- Ubiquitous: **Atomic Transactions:** The system shall implement an `AtomicTransaction` wrapper within the `forge-core` crate that combines `flock` (process-level) and `RwLock` (thread-level) to ensure registry integrity.
-- Ubiquitous: Worktree Management: The system shall execute `git worktree add` and `git worktree remove` commands to manage task isolation.
+- Ubiquitous: The system shall ensure the `forge` binary contains both the CLI logic and the MCP server (The Furnace), using a hidden subcommand `forge furnace` for the Smart Launcher.
+- Ubiquitous: The system shall use `tokio::process` to manage The Furnace as a detached background process.
+- Ubiquitous: The system shall ensure The Furnace implements the `Model Context Protocol` using **SSE (Server-Sent Events) over HTTP** as the transport layer to allow multiple concurrent agent sessions.
+- Ubiquitous: The system shall ensure The Furnace records every MCP tool call to `forge/audit.log` including parameters, results, and duration.
+- Ubiquitous: The system shall ensure all Registry manipulation logic (parsing, EARS validation, and file locking) lives exclusively in the `forge-core` crate, with `forge-cli` and `the-furnace-mcp` acting as thin wrappers.
+- Ubiquitous: The system shall implement an `AtomicTransaction` wrapper within the `forge-core` crate that combines `flock` (process-level) and `RwLock` (thread-level) to ensure registry integrity.
+- Ubiquitous: The system shall execute `git worktree add` and `git worktree remove` commands to manage task isolation.
 
 ## 3. DATA STRUCTURES & INTERFACES
 

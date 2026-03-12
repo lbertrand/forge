@@ -7,31 +7,21 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 ## 2. VERIFICATION-FIRST DESIGN
 
 ### 2.1 Edge Case Catalog
-- **Partial Merge Integrity:** A merge operation integrates source code but fails to update the Registry.
-    - **GIVEN** a task is in `APPROVED` status,
-    - **WHEN** the `forge merge` command executes the `git merge` successfully but fails to write the Registry JSON,
-    - **THEN** the system SHALL roll back the git merge or mark the task as `STUCK` to ensure consistency.
-- **Audit Archive Corruption:** The automated archival of audit logs fails.
-    - **GIVEN** a task integration is complete,
-    - **WHEN** the system attempts to move the `audit.log` to the reflections directory and fails due to disk space,
-    - **THEN** the system SHALL retain the log in the active directory and alert the Director.
-- **Concurrent Audit Writes:** 
-    - **GIVEN** multiple parallel agents are generating audit entries,
-    - **WHEN** they attempt to write to `forge/audit.log` at the same microsecond,
-    - **THEN** the system SHALL use a file-level append lock to ensure no entries are interleaved or lost.
+- Event-driven: When the `forge merge` command executes the `git merge` successfully but fails to update the Registry JSON, the system shall roll back the git merge or mark the task as `STUCK` to ensure consistency.
+- Event-driven: When the system attempts to move the `audit.log` to the reflections directory and fails due to disk space after a task integration is complete, the system shall retain the log in the active directory and alert the Director.
+- Event-driven: When multiple parallel agents attempt to write to `forge/audit.log` at the same microsecond, the system shall use a file-level append lock to ensure no entries are interleaved or lost.
 
 ### 2.2 Provable Properties (Invariants)
-- Ubiquitous: **Merge Finality:** The system shall ensure no task is merged into `main` unless its status is `APPROVED` and its dependencies are `COMPLETED`.
-- Ubiquitous: **Atomic Integration:** The system shall ensure the integration of a task (code merge + registry update + worktree pruning) is treated as a single atomic unit of work.
-- Ubiquitous: **Traceable Recovery:** The system shall ensure every transition to STUCK is accompanied by a `CrisisDashboard` that captures the exact state of the failure.
-- Ubiquitous: **Registry Primacy Invariant:** The system shall ensure no Markdown specification or blueprint view contains information that contradicts the underlying Registry JSON.
+- Ubiquitous: The system shall ensure no task is merged into `main` unless its status is `APPROVED` and its dependencies are `COMPLETED`.
+- Ubiquitous: The system shall ensure the integration of a task (code merge + registry update + worktree pruning) is treated as a single atomic unit of work.
+- Ubiquitous: The system shall ensure every transition to STUCK is accompanied by a `CrisisDashboard` that captures the exact state of the failure.
+- Ubiquitous: The system shall ensure no Markdown specification or blueprint view contains information that contradicts the underlying Registry JSON.
 
 ## 3. TECHNICAL DESIGN
-- Ubiquitous: **Merge Engine:**
- The system shall provide logic to traverse the dependency graph and execute `git merge` for all `READY FOR MERGE` tasks.
-- Ubiquitous: **Pruning Logic:** The system shall provide automated removal of Git Worktrees and local branches after successful integration.
-- Ubiquitous: **Escalation Logic:** The system shall implement a state machine to transition tasks from `RUNNING` to `STUCK` or `DEAD-LETTER` based on failure counters and agent reports.
-- Ubiquitous: **Sync Tool (Registry-First):** The system shall ensure the Registry (JSON) is the **Primary State**. The Markdown Specifications (`Sxxxx`) the system shall treat as **Generated/Rendered Views**.
+- Ubiquitous: The system shall provide logic to traverse the dependency graph and execute `git merge` for all `READY FOR MERGE` tasks.
+- Ubiquitous: The system shall provide automated removal of Git Worktrees and local branches after successful integration.
+- Ubiquitous: The system shall implement a state machine to transition tasks from `RUNNING` to `STUCK` or `DEAD-LETTER` based on failure counters and agent reports.
+- Ubiquitous: The system shall ensure the Registry (JSON) is treated as the primary source of truth and treat the Markdown Specifications (`Sxxxx`) as generated views.
 
 ## 4. DATA STRUCTURES & INTERFACES
 

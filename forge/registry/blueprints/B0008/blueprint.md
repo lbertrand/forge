@@ -35,7 +35,7 @@ The `Proposal` and `ProposalStatus` structs will be entirely deleted from `crate
 
 | ID | Title | Status |
 |----|-------|--------|
-| B0008-T01 | Dismantle Legacy Proposal Architecture | READY |
+| B0008-T01 | Dismantle Legacy Proposal Architecture | COMPLETED |
 | B0008-T02 | Establish the Runtime Namespace | PENDING |
 | B0008-T03 | Implement the Archival Sweep in forge merge | PENDING |
 | B0008-T04 | Restore 95% Aggregate Coverage | COMPLETED |
