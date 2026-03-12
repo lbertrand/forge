@@ -1,5 +1,5 @@
 # S0009: SECURE SANDBOXING & PLATFORM ABSTRACTION
-Status: PROPOSED
+Status: DRAFT
 
 ## 1. STATEMENT OF INTENT
 This specification formally defines the requirements for OS-level sandboxing and cross-platform abstraction within the Forge manufacturing facility. Forge must move away from scattered platform-specific code (`#[cfg]` blocks) in its "Effectful Shell" and instead utilize a unified **Platform Provider API**. This ensures that core logic remains portable while allowing for industrial-grade, OS-enforced security boundaries (e.g., macOS Seatbelt).

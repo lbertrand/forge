@@ -1,5 +1,5 @@
 # S0008: APPEND-ONLY SPECIFICATION & RUNTIME HYGIENE PROTOCOL
-Status: PROPOSED
+Status: IMPLEMENTATION
 
 ## 1. STATEMENT OF INTENT
 This specification deprecates the use of mutable "Proposals" for architectural changes. It mandates an "Append-Only" ledger for Specifications (`Sxxxx.md`) to preserve perfect historical traceability of the facility's design decisions. Additionally, it defines a strict separation between transient runtime state and permanent archival records to maintain repository hygiene.

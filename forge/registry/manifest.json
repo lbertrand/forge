@@ -80,6 +80,7 @@
       ]
     }
   },
+  "status": "BOOTSTRAPPING",
   "specifications": [
     {
       "id": "S0000",
@@ -144,24 +145,6 @@
       "file": "forge/specifications/S0009_secure_sandboxing.md",
       "blueprint": "B0009",
       "status": "PROPOSED"
-    }
-  ],
-  "proposals": [
-    {
-      "id": "P0001",
-      "title": "Advanced Specification Lifecycle",
-      "file": "forge/reflections/proposals/2026-03-08-P0001_specification_lifecycle/proposal.md",
-      "status": "INTEGRATED",
-      "spec_delta": "forge/reflections/proposals/2026-03-08-P0001_specification_lifecycle/spec_delta.md",
-      "design": "forge/reflections/proposals/2026-03-08-P0001_specification_lifecycle/design.md"
-    },
-    {
-      "id": "P0002",
-      "title": "Tiered Coverage Protocol",
-      "file": "forge/reflections/proposals/2026-03-09-P0002_tiered_coverage_protocol/proposal.md",
-      "status": "INTEGRATED",
-      "spec_delta": "forge/reflections/proposals/2026-03-09-P0002_tiered_coverage_protocol/spec_delta.md",
-      "design": "forge/reflections/proposals/2026-03-09-P0002_tiered_coverage_protocol/design.md"
     }
   ]
 }

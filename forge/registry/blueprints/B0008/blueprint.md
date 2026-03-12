@@ -1,5 +1,5 @@
 # B0008: APPEND-ONLY SPECIFICATION & RUNTIME HYGIENE PROTOCOL
-Status: PROPOSED
+Status: IMPLEMENTATION
 
 ## 1. ARCHITECTURAL ROLE
 This blueprint executes the transition to an append-only specification model (S0008). It dismantles the legacy Proposal system, establishes the strict `.runtime/` namespace for ephemeral facility state, and automates the archival sweep of execution artifacts (logs, dashboards, reflections).
@@ -30,3 +30,12 @@ The `Proposal` and `ProposalStatus` structs will be entirely deleted from `crate
 | B0008-T01 | Dismantle Legacy Proposal Architecture | PENDING |
 | B0008-T02 | Establish the Runtime Namespace | PENDING |
 | B0008-T03 | Implement the Archival Sweep in forge merge | PENDING |
+
+## 5. TASK LIST
+
+| ID | Title | Status |
+|----|-------|--------|
+| B0008-T01 | Dismantle Legacy Proposal Architecture | READY |
+| B0008-T02 | Establish the Runtime Namespace | PENDING |
+| B0008-T03 | Implement the Archival Sweep in forge merge | PENDING |
+| B0008-T04 | Restore 95% Aggregate Coverage | COMPLETED |

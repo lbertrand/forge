@@ -2,7 +2,7 @@
   "id": "B0008-T01",
   "blueprint": "B0008",
   "title": "Dismantle Legacy Proposal Architecture",
-  "status": "READY",
+  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
     "B0008-T02"
@@ -11,5 +11,13 @@
     "Ubiquitous: The system shall remove the `Proposal` and `ProposalStatus` data structures from the forge-core registry.",
     "Ubiquitous: The system shall physically delete the `forge/proposals/` directory.",
     "Ubiquitous: The system shall update the Analyst and Planner agent specifications to mandate the Append-Only Specification Protocol."
+  ],
+  "findings": [
+    {
+      "agent": "Smith",
+      "timestamp_secs": 1773357511,
+      "verdict": "PASS",
+      "details": "Legacy Proposal architecture dismantled. Manifest array removed, forge/proposals/ deleted, protocol updated, and S0000 vision realigned to S0008 Append-Only Protocol."
+    }
   ]
 }

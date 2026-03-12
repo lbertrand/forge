@@ -1,5 +1,6 @@
 # B0009: SECURE SANDBOXING & PLATFORM ABSTRACTION
 
+Status: DRAFT
 ## 1. SPECIFICATION REFERENCE
 This Blueprint implements the requirements defined in S0009 (Secure Sandboxing & Platform Abstraction).
 
@@ -36,3 +37,12 @@ This Blueprint implements the requirements defined in S0009 (Secure Sandboxing &
 2.  `B0009-T02`: Implement the `MacOsProvider`.
 3.  `B0009-T03`: Refactor `spawn_agent` and `ChildGuard` to use the `PlatformProvider`.
 4.  `B0009-T04`: Configure the provider in the registry manifest.
+
+## 5. TASK LIST
+
+| ID | Title | Status |
+|----|-------|--------|
+| B0009-T01 | Define Platform Provider API | READY |
+| B0009-T02 | Implement MacOsProvider with Seatbelt Isolation | PENDING |
+| B0009-T03 | Refactor Governor to use Platform Provider API | PENDING |
+| B0009-T04 | Add Registry Configuration for Sandboxing | PENDING |

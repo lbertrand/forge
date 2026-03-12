@@ -17,7 +17,7 @@ Status: APPROVED
 * Ubiquitous: The system shall maintain a Hierarchical Registry where the project is decomposed into Blueprints (Bxxxx), and each Blueprint is further decomposed into atomic Tasks (Txxx).
 * Ubiquitous: The system shall treat the Registry JSON as the Primary Source of Truth for all state and configuration, with Markdown Specifications acting as human-readable views.
 * Ubiquitous: The system shall support the definition of generic technology stacks as specified in the Product Vision (S0000) of the target project.
-* Ubiquitous: The system shall implement a **Proposal-Based Specification Lifecycle** where all architectural changes are tracked via spec deltas and design artifacts.
+* Ubiquitous: The system shall implement an **Append-Only Specification Protocol** where all architectural changes are tracked via new sequential specifications to preserve perfect historical traceability.
 * Ubiquitous: The system shall mandate the use of **BDD-style Scenarios** to bridge the gap between high-level requirements and executable tests.
 
 ### 3.2 Industrial Quality (TDD)
