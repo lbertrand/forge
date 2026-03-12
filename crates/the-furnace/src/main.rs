@@ -284,8 +284,6 @@ mod tests {
             params: serde_json::json!({}),
         };
 
-        drop(_lock);
-
         let response = process_jsonrpc(
             init_req,
             &state.project_root,
@@ -328,7 +326,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_jsonrpc_unknown() {
-        let project_root = PathBuf::from(".");
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
@@ -336,12 +336,8 @@ mod tests {
             method: "unknown".to_string(),
             params: serde_json::json!({}),
         };
-        let res = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            let tool_call_count = std::sync::atomic::AtomicU32::new(0);
-            drop(_lock);
-            process_jsonrpc(req, &project_root, &audit_log, &tool_call_count).await
-        };
+        let tool_call_count = std::sync::atomic::AtomicU32::new(0);
+        let res = process_jsonrpc(req, &project_root, &audit_log, &tool_call_count).await;
         assert!(
             res.result["error"]["message"]
                 .as_str()
@@ -352,7 +348,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_jsonrpc_list_tools() {
-        let project_root = PathBuf::from(".");
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
         let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
         let req = JsonRpcRequest {
@@ -362,11 +360,7 @@ mod tests {
             params: serde_json::json!({}),
         };
 
-        let res = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            process_jsonrpc(req, &project_root, &audit_log, &tool_call_count).await
-        };
+        let res = process_jsonrpc(req, &project_root, &audit_log, &tool_call_count).await;
         assert!(res.result["tools"].is_array());
     }
     #[tokio::test]
@@ -376,35 +370,32 @@ mod tests {
         let forge_path = project_root.join("forge");
         std::fs::create_dir(&forge_path).unwrap();
 
-        let (state, mut stream) = {
-            let _lock = TEST_MUTEX.lock().unwrap();
+        let _lock = TEST_MUTEX.lock().unwrap();
 
-            let state = AppState {
-                sessions: Arc::new(RwLock::new(HashMap::new())),
-                project_root: project_root.clone(),
-                audit_log: Arc::new(forge_core::audit::AuditLog::new(forge_path.clone())),
-                tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
-            };
-
-            // 1. Manually create session to avoid Sse wrapper issues in test
-            let (tx, rx) = mpsc::channel(100);
-            state
-                .sessions
-                .write()
-                .unwrap()
-                .insert("test-session".to_string(), tx);
-            let stream = Box::pin(stream::unfold(rx, |mut rx| async move {
-                rx.recv()
-                    .await
-                    .map(|event| (Ok::<Event, mpsc::error::SendError<Event>>(event), rx))
-            }));
-
-            {
-                let sessions = state.sessions.read().unwrap();
-                assert!(sessions.contains_key("test-session"));
-            }
-            (state, stream)
+        let state = AppState {
+            sessions: Arc::new(RwLock::new(HashMap::new())),
+            project_root: project_root.clone(),
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(forge_path.clone())),
+            tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
         };
+
+        // 1. Manually create session to avoid Sse wrapper issues in test
+        let (tx, rx) = mpsc::channel(100);
+        state
+            .sessions
+            .write()
+            .unwrap()
+            .insert("test-session".to_string(), tx);
+        let mut stream = Box::pin(stream::unfold(rx, |mut rx| async move {
+            rx.recv()
+                .await
+                .map(|event| (Ok::<Event, mpsc::error::SendError<Event>>(event), rx))
+        }));
+
+        {
+            let sessions = state.sessions.read().unwrap();
+            assert!(sessions.contains_key("test-session"));
+        }
 
         // 2. Trigger messages handler
         let query = MessageQuery {
@@ -456,6 +447,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_run_stdio_with_input() {
+        let _lock = TEST_MUTEX.lock().unwrap();
         let forge_dir = tempdir().unwrap();
         let project_root = forge_dir.path().to_path_buf();
         let forge_path = project_root.join("forge");
@@ -467,27 +459,20 @@ mod tests {
         let input = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}\n";
         let reader = tokio::io::BufReader::new(input.as_bytes());
 
-        let result = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            run_stdio(reader, state).await
-        };
+        let result = run_stdio(reader, state).await;
         assert!(result.is_ok());
     }
 
     #[tokio::test]
     async fn test_process_jsonrpc_tool_call() {
+        let _lock = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         let forge_path = path.join("forge");
         std::fs::create_dir(&forge_path).unwrap();
 
-        let (audit_log, tool_call_count) = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            let audit_log = Arc::new(forge_core::audit::AuditLog::new(forge_path));
-            let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
-            (audit_log, tool_call_count)
-        };
+        let audit_log = Arc::new(forge_core::audit::AuditLog::new(forge_path));
+        let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
 
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
@@ -505,17 +490,14 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_jsonrpc_tool_call_invalid_args() {
+        let _lock = TEST_MUTEX.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         let forge_path = path.join("forge");
         std::fs::create_dir(&forge_path).unwrap();
 
-        let (audit_log, tool_call_count) = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            let audit_log = Arc::new(forge_core::audit::AuditLog::new(forge_path));
-            let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
-            (audit_log, tool_call_count)
-        };
+        let audit_log = Arc::new(forge_core::audit::AuditLog::new(forge_path));
+        let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
 
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
@@ -533,7 +515,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_jsonrpc_errors() {
-        let project_root = PathBuf::from(".");
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
         let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
 
@@ -544,11 +528,7 @@ mod tests {
             method: "tools/call".to_string(),
             params: serde_json::json!({ "name": "ears_validate" }), // missing "arguments"
         };
-        let res = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            process_jsonrpc(req, &project_root, &audit_log, &tool_call_count).await
-        };
+        let res = process_jsonrpc(req, &project_root, &audit_log, &tool_call_count).await;
         assert!(res.result["isError"].as_bool().unwrap());
 
         // 2. Unknown tool name
@@ -558,17 +538,15 @@ mod tests {
             method: "tools/call".to_string(),
             params: serde_json::json!({ "name": "unknown_tool", "arguments": {} }),
         };
-        let res2 = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            process_jsonrpc(req2, &project_root, &audit_log, &tool_call_count).await
-        };
+        let res2 = process_jsonrpc(req2, &project_root, &audit_log, &tool_call_count).await;
         assert!(res2.result["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
     async fn test_process_jsonrpc_errors_v2() {
-        let project_root = PathBuf::from(".");
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
         let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
 
@@ -579,11 +557,7 @@ mod tests {
             method: "unknown_method".to_string(),
             params: serde_json::json!({}),
         };
-        let res1 = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            process_jsonrpc(req1, &project_root, &audit_log, &tool_call_count)
-        }
-        .await;
+        let res1 = process_jsonrpc(req1, &project_root, &audit_log, &tool_call_count).await;
         assert_eq!(res1.result["error"]["code"], -32601);
 
         // 2. tools/call with invalid payload (missing name)
@@ -593,27 +567,22 @@ mod tests {
             method: "tools/call".to_string(),
             params: serde_json::json!({ "arguments": {} }),
         };
-        let res2 = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            process_jsonrpc(req2, &project_root, &audit_log, &tool_call_count).await
-        };
+        let res2 = process_jsonrpc(req2, &project_root, &audit_log, &tool_call_count).await;
         assert!(res2.result["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
     async fn test_sse_session_handover() {
-        let state = AppState::new(PathBuf::from("."));
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let state = AppState::new(project_root);
 
         // 1. Create multiple sessions
         for i in 0..5 {
             let session_id = format!("session-{}", i);
             let query = MessageQuery { session_id };
-            let _ = {
-                let _lock = TEST_MUTEX.lock().unwrap();
-                drop(_lock);
-                sse_handler(State(state.clone()), Query(query)).await
-            };
+            let _ = sse_handler(State(state.clone()), Query(query)).await;
         }
 
         {
@@ -624,19 +593,20 @@ mod tests {
 
     #[tokio::test]
     async fn test_run_server_bail() {
+        let _lock = TEST_MUTEX.lock().unwrap();
         // Attempt to run server on an invalid address/port
-        let state = AppState::new(PathBuf::from("."));
-        let result = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            run_server("invalid-address".to_string(), state).await
-        };
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let state = AppState::new(project_root);
+        let result = run_server("invalid-address".to_string(), state).await;
         assert!(result.is_err());
     }
 
     #[tokio::test]
     async fn test_process_jsonrpc_errors_v3() {
-        let project_root = PathBuf::from(".");
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
         let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
 
@@ -647,11 +617,7 @@ mod tests {
             method: "tools/call".to_string(),
             params: serde_json::json!({ "name": "ears_validate" }),
         };
-        let res1 = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            process_jsonrpc(req1, &project_root, &audit_log, &tool_call_count)
-        }
-        .await;
+        let res1 = process_jsonrpc(req1, &project_root, &audit_log, &tool_call_count).await;
         assert!(res1.result["isError"].as_bool().unwrap());
 
         // 2. Unknown tool name
@@ -661,74 +627,66 @@ mod tests {
             method: "tools/call".to_string(),
             params: serde_json::json!({ "name": "unknown_tool", "arguments": {} }),
         };
-        let res2 = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            process_jsonrpc(req2, &project_root, &audit_log, &tool_call_count).await
-        };
+        let res2 = process_jsonrpc(req2, &project_root, &audit_log, &tool_call_count).await;
         assert!(res2.result["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
     async fn test_http_router_404() {
-        let state = AppState::new(PathBuf::from("."));
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let state = AppState::new(project_root);
         let app = Router::new()
             .route("/sse", get(sse_handler))
             .route("/messages", post(messages_handler))
             .with_state(state);
 
-        let response = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            let req = http::Request::builder()
-                .uri("/nonexistent")
-                .body(axum::body::Body::empty())
-                .unwrap();
-            drop(_lock);
-            app.oneshot(req).await
-        }
-        .unwrap();
+        let req = http::Request::builder()
+            .uri("/nonexistent")
+            .body(axum::body::Body::empty())
+            .unwrap();
+        let response = app.oneshot(req).await.unwrap();
 
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]
     async fn test_http_router_405() {
-        let state = AppState::new(PathBuf::from("."));
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let state = AppState::new(project_root);
         let app = Router::new()
             .route("/messages", post(messages_handler))
             .with_state(state);
 
-        let response = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            let req = http::Request::builder()
-                .method(http::Method::PUT)
-                .uri("/messages")
-                .body(axum::body::Body::empty())
-                .unwrap();
-            drop(_lock);
-            app.oneshot(req).await
-        }
-        .unwrap();
+        let req = http::Request::builder()
+            .method(http::Method::PUT)
+            .uri("/messages")
+            .body(axum::body::Body::empty())
+            .unwrap();
+        let response = app.oneshot(req).await.unwrap();
 
         assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
     }
 
     #[tokio::test]
     async fn test_run_stdio_invalid_json() {
-        let state = AppState::new(PathBuf::from("."));
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let state = AppState::new(project_root);
         let input = "invalid json\n";
         let reader = tokio::io::BufReader::new(input.as_bytes());
 
-        let result = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            run_stdio(reader, state).await
-        };
+        let result = run_stdio(reader, state).await;
         assert!(result.is_ok()); // run_stdio continues on parse error
     }
 
     #[tokio::test]
     async fn test_run_stdio_logic() {
+        let _lock = TEST_MUTEX.lock().unwrap();
         let forge_dir = tempfile::tempdir().unwrap();
         let project_root = forge_dir.path().to_path_buf();
         let state = AppState {
@@ -743,17 +701,15 @@ mod tests {
         let input = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}\n";
         let reader = tokio::io::BufReader::new(input.as_bytes());
 
-        let result = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            run_stdio(reader, state).await
-        };
+        let result = run_stdio(reader, state).await;
         assert!(result.is_ok());
     }
 
     #[tokio::test]
     async fn test_safety_valve_trigger() {
-        let project_root = PathBuf::from(".");
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
         let tool_call_count = Arc::new(std::sync::atomic::AtomicU32::new(50)); // Start at limit
 
@@ -767,11 +723,7 @@ mod tests {
             }),
         };
 
-        let res = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            process_jsonrpc(req, &project_root, &audit_log, &tool_call_count).await
-        };
+        let res = process_jsonrpc(req, &project_root, &audit_log, &tool_call_count).await;
         assert!(
             res.result["error"]["message"]
                 .as_str()
@@ -782,54 +734,55 @@ mod tests {
 
     #[tokio::test]
     async fn test_start_stdio() {
-        let state = AppState::new(PathBuf::from("."));
+        let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let state = AppState::new(project_root);
 
         // Provide an empty reader so it returns EOF immediately
         let reader = tokio::io::BufReader::new(std::io::Cursor::new(b""));
-        {
-            let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            drop(_lock);
-            run_stdio_with_logging(reader, state).await
-        }
+        run_stdio_with_logging(reader, state).await;
     }
 
     #[tokio::test]
     async fn test_start_server_error() {
-        let state = AppState::new(PathBuf::from("."));
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let state = AppState::new(project_root);
         let args = vec![]; // Server mode
 
-        {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            // Force server error by setting an invalid address
-            unsafe {
-                std::env::set_var("FORGE_ADDR", "invalid-address");
-            }
+        // Force server error by setting an invalid address
+        unsafe {
+            std::env::set_var("FORGE_ADDR", "invalid-address");
         }
+        
         start_with_args(args, state).await;
-        {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            unsafe {
-                std::env::remove_var("FORGE_ADDR");
-            }
+        
+        unsafe {
+            std::env::remove_var("FORGE_ADDR");
         }
     }
 
     #[tokio::test]
     async fn test_run_server_ok() {
-        let state = AppState::new(PathBuf::from("."));
-        let handle = {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            tokio::spawn(async move {
-                let _ = run_server("127.0.0.1:0".to_string(), state).await;
-            })
-        };
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let state = AppState::new(project_root);
+        let handle = tokio::spawn(async move {
+            let _ = run_server("127.0.0.1:0".to_string(), state).await;
+        });
         tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
         handle.abort();
     }
 
     #[tokio::test]
     async fn test_run_stdio_error_logging() {
-        let state = AppState::new(PathBuf::from("."));
+        let _lock = TEST_MUTEX.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let project_root = temp.path().to_path_buf();
+        let state = AppState::new(project_root);
 
         struct ErrorReader;
         impl tokio::io::AsyncRead for ErrorReader {
@@ -851,11 +804,7 @@ mod tests {
             fn consume(self: std::pin::Pin<&mut Self>, _amt: usize) {}
         }
 
-        {
-            let _lock = TEST_MUTEX.lock().unwrap();
-            drop(_lock);
-            run_stdio_with_logging(ErrorReader, state).await
-        }
+        run_stdio_with_logging(ErrorReader, state).await;
     }
 
     #[test]

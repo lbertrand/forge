@@ -551,6 +551,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_list_tools() {
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let tools = list_tools();
         assert!(tools["tools"].is_array());
         assert!(tools["tools"].as_array().unwrap().len() > 10);
@@ -561,33 +562,30 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let agents_dir = path.join("forge/assets/agents");
-            fs::create_dir_all(&agents_dir).unwrap();
-            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let agents_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agents_dir).unwrap();
+        fs::write(agents_dir.join("smith.md"), "test").unwrap();
 
-            let bin_dir = path.join("bin");
-            fs::create_dir_all(&bin_dir).unwrap();
-            let gemini_path = bin_dir.join("gemini");
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let script =
-                    "#!/bin/sh\necho '{\"status\":\"COMPLETED\"}' > pulse_summary.json\nexit 0";
-                fs::write(&gemini_path, script).unwrap();
-                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-                perms.set_mode(0o755);
-                fs::set_permissions(&gemini_path, perms).unwrap();
-            }
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-            }
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let script =
+                "#!/bin/sh\necho '{\"status\":\"COMPLETED\"}' > pulse_summary.json\nexit 0";
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+        }
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        }
 
-            let args = json!({"spec":"smith", "taskId":"T1"});
-            drop(_guard);
-            call_tool("subagent", &args, &path).await
-        };
+        let args = json!({"spec":"smith", "taskId":"T1"});
+        let res = call_tool("subagent", &args, &path).await;
 
         assert!(!res["isError"].as_bool().unwrap());
         assert!(
@@ -597,11 +595,8 @@ mod tests {
                 .contains("COMPLETED")
         );
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            unsafe {
-                std::env::remove_var("FORGE_GEMINI_BINARY");
-            }
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -610,40 +605,34 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let agents_dir = path.join("forge/assets/agents");
-            fs::create_dir_all(&agents_dir).unwrap();
-            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let agents_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agents_dir).unwrap();
+        fs::write(agents_dir.join("smith.md"), "test").unwrap();
 
-            let bin_dir = path.join("bin");
-            fs::create_dir_all(&bin_dir).unwrap();
-            let gemini_path = bin_dir.join("gemini");
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let script = "#!/bin/sh\necho '{invalid json' > pulse_summary.json\nexit 0";
-                fs::write(&gemini_path, script).unwrap();
-                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-                perms.set_mode(0o755);
-                fs::set_permissions(&gemini_path, perms).unwrap();
-            }
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-            }
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let script = "#!/bin/sh\necho '{invalid json' > pulse_summary.json\nexit 0";
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+        }
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        }
 
-            let args = json!({"spec":"smith", "taskId":"T1"});
-            drop(_guard);
-            call_tool("subagent", &args, &path).await
-        };
+        let args = json!({"spec":"smith", "taskId":"T1"});
+        let res = call_tool("subagent", &args, &path).await;
 
         assert!(!res["isError"].as_bool().unwrap());
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            unsafe {
-                std::env::remove_var("FORGE_GEMINI_BINARY");
-            }
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -652,39 +641,33 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let agents_dir = path.join("forge/assets/agents");
-            fs::create_dir_all(&agents_dir).unwrap();
-            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let agents_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agents_dir).unwrap();
+        fs::write(agents_dir.join("smith.md"), "test").unwrap();
 
-            let bin_dir = path.join("bin");
-            fs::create_dir_all(&bin_dir).unwrap();
-            let gemini_path = bin_dir.join("gemini");
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                fs::write(&gemini_path, "#!/bin/sh\nexit 1").unwrap();
-                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-                perms.set_mode(0o755);
-                fs::set_permissions(&gemini_path, perms).unwrap();
-            }
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-            }
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&gemini_path, "#!/bin/sh\nexit 1").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+        }
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        }
 
-            let args = json!({"spec":"smith", "taskId":"T1"});
-            drop(_guard);
-            call_tool("subagent", &args, &path).await
-        };
+        let args = json!({"spec":"smith", "taskId":"T1"});
+        let res = call_tool("subagent", &args, &path).await;
 
         assert!(res["isError"].as_bool().unwrap());
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            unsafe {
-                std::env::remove_var("FORGE_GEMINI_BINARY");
-            }
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -693,33 +676,30 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let agents_dir = path.join("forge/assets/agents");
-            fs::create_dir_all(&agents_dir).unwrap();
-            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let agents_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agents_dir).unwrap();
+        fs::write(agents_dir.join("smith.md"), "test").unwrap();
 
-            let bin_dir = path.join("bin");
-            fs::create_dir_all(&bin_dir).unwrap();
-            let gemini_path = bin_dir.join("gemini");
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let script = "#!/bin/sh\nsleep 2\nexit 0";
-                fs::write(&gemini_path, script).unwrap();
-                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-                perms.set_mode(0o755);
-                fs::set_permissions(&gemini_path, perms).unwrap();
-            }
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-                std::env::set_var("FORGE_SUBAGENT_TIMEOUT_SECONDS", "1");
-            }
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let script = "#!/bin/sh\nsleep 2\nexit 0";
+            fs::write(&gemini_path, script).unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+        }
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            std::env::set_var("FORGE_SUBAGENT_TIMEOUT_SECONDS", "1");
+        }
 
-            let args = json!({"spec":"smith", "taskId":"T1", "timeout_minutes": 5});
-            drop(_guard);
-            call_tool("subagent", &args, &path).await
-        };
+        let args = json!({"spec":"smith", "taskId":"T1", "timeout_minutes": 5});
+        let res = call_tool("subagent", &args, &path).await;
 
         assert!(res["isError"].as_bool().unwrap());
         assert!(
@@ -729,12 +709,9 @@ mod tests {
                 .contains("Hard Timeout")
         );
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            unsafe {
-                std::env::remove_var("FORGE_GEMINI_BINARY");
-                std::env::remove_var("FORGE_SUBAGENT_TIMEOUT_SECONDS");
-            }
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_SUBAGENT_TIMEOUT_SECONDS");
         }
     }
 
@@ -743,20 +720,13 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let args = json!({"text":"Ubiquitous: The system shall test."});
-            drop(_guard);
-            call_tool("ears_validate", &args, &path).await
-        };
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let args = json!({"text":"Ubiquitous: The system shall test."});
+        let res = call_tool("ears_validate", &args, &path).await;
         assert!(!res["isError"].as_bool().unwrap());
 
-        let res2 = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let args = json!({"text":"Invalid"});
-            drop(_guard);
-            call_tool("ears_validate", &args, &path).await
-        };
+        let args2 = json!({"text":"Invalid"});
+        let res2 = call_tool("ears_validate", &args2, &path).await;
         assert!(res2["isError"].as_bool().unwrap());
     }
 
@@ -765,18 +735,15 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let reg_dir = path.join("forge/registry");
-            fs::create_dir_all(&reg_dir).unwrap();
-            fs::write(
-                reg_dir.join("manifest.json"),
-                r#"{"project":"T","version":"1","specifications":[]}"#,
-            )
-            .unwrap();
-            drop(_guard);
-            call_tool("facility_sync", &json!({}), &path).await
-        };
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        fs::write(
+            reg_dir.join("manifest.json"),
+            r#"{"project":"T","version":"1","specifications":[]}"#,
+        )
+        .unwrap();
+        let res = call_tool("facility_sync", &json!({}), &path).await;
         assert!(!res["isError"].as_bool().unwrap());
     }
 
@@ -785,21 +752,17 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let (res, res2) = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let lcov = "SF:src/lib.rs\nLF:1\nLH:1\nend_of_record";
-            fs::write(path.join("lcov.info"), lcov).unwrap();
-            let mutation = "{\"totals\":{\"total_mutants\":10,\"killed\":8}}";
-            fs::write(path.join("mutation.json"), mutation).unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let lcov = "SF:src/lib.rs\nLF:1\nLH:1\nend_of_record";
+        fs::write(path.join("lcov.info"), lcov).unwrap();
+        let mutation = "{\"totals\":{\"total_mutants\":10,\"killed\":8}}";
+        fs::write(path.join("mutation.json"), mutation).unwrap();
 
-            let args1 = json!({"path":"lcov.info"});
-            let args2 = json!({"path":"mutation.json"});
-            drop(_guard);
-            (
-                call_tool("coverage_check", &args1, &path).await,
-                call_tool("mutation_check", &args2, &path).await,
-            )
-        };
+        let args1 = json!({"path":"lcov.info"});
+        let args2 = json!({"path":"mutation.json"});
+        let res = call_tool("coverage_check", &args1, &path).await;
+        let res2 = call_tool("mutation_check", &args2, &path).await;
+        
         assert!(!res["isError"].as_bool().unwrap());
         assert!(!res2["isError"].as_bool().unwrap());
     }
@@ -809,23 +772,19 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let (res1, res2) = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let reg_dir = path.join("forge/registry");
-            fs::create_dir_all(&reg_dir).unwrap();
-            let manifest = json!({
-                "project": "T",
-                "version": "1",
-                "specifications": []
-            });
-            let args1 = json!({"path":"forge/registry/manifest.json", "manifest": manifest});
-            let args2 = json!({"path":"forge/registry/manifest.json"});
-            drop(_guard);
-            (
-                call_tool("write_manifest", &args1, &path).await,
-                call_tool("read_manifest", &args2, &path).await,
-            )
-        };
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = json!({
+            "project": "T",
+            "version": "1",
+            "specifications": []
+        });
+        let args1 = json!({"path":"forge/registry/manifest.json", "manifest": manifest});
+        let args2 = json!({"path":"forge/registry/manifest.json"});
+        let res1 = call_tool("write_manifest", &args1, &path).await;
+        let res2 = call_tool("read_manifest", &args2, &path).await;
+        
         assert!(!res1["isError"].as_bool().unwrap());
         assert!(!res2["isError"].as_bool().unwrap());
     }
@@ -835,53 +794,48 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let (res1, res2, res3) = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            Command::new("git")
-                .args(["init", "-b", "master"])
-                .current_dir(&path)
-                .output()
-                .unwrap();
-            Command::new("git")
-                .arg("-C")
-                .arg(&path)
-                .args(["config", "user.email", "t@e.com"])
-                .output()
-                .unwrap();
-            Command::new("git")
-                .arg("-C")
-                .arg(&path)
-                .args(["config", "user.name", "t"])
-                .output()
-                .unwrap();
-            Command::new("git")
-                .arg("-C")
-                .arg(&path)
-                .args(["commit", "--allow-empty", "-m", "i"])
-                .output()
-                .unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        Command::new("git")
+            .args(["init", "-b", "master"])
+            .current_dir(&path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.email", "t@e.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.name", "t"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "i"])
+            .output()
+            .unwrap();
 
-            let args1 = json!({"path":"wt1", "branch":"b1"});
-            let res1 = call_tool("add_worktree", &args1, &path).await;
-            assert!(!res1["isError"].as_bool().unwrap());
+        let args1 = json!({"path":"wt1", "branch":"b1"});
+        let res1 = call_tool("add_worktree", &args1, &path).await;
+        assert!(!res1["isError"].as_bool().unwrap());
 
-            // Add an unmerged commit to b1
-            Command::new("git")
-                .arg("-C")
-                .arg(path.join("wt1"))
-                .args(["commit", "--allow-empty", "-m", "unmerged"])
-                .output()
-                .unwrap();
+        // Add an unmerged commit to b1
+        Command::new("git")
+            .arg("-C")
+            .arg(path.join("wt1"))
+            .args(["commit", "--allow-empty", "-m", "unmerged"])
+            .output()
+            .unwrap();
 
-            let args2 = json!({"path":"wt1", "mainBranch":"master"});
-            let args3 = json!({"path":"wt1"});
-            drop(_guard);
-            (
-                res1,
-                call_tool("prune_worktree", &args2, &path).await,
-                call_tool("remove_worktree", &args3, &path).await,
-            )
-        };
+        let args2 = json!({"path":"wt1", "mainBranch":"master"});
+        let args3 = json!({"path":"wt1"});
+        let res2 = call_tool("prune_worktree", &args2, &path).await;
+        let res3 = call_tool("remove_worktree", &args3, &path).await;
+        
         assert!(!res1["isError"].as_bool().unwrap());
         assert!(res2["isError"].as_bool().unwrap()); // not merged
         assert!(!res3["isError"].as_bool().unwrap());
@@ -892,37 +846,35 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            Command::new("git")
-                .args(["init", "-b", "master"])
-                .current_dir(&path)
-                .output()
-                .unwrap();
-            Command::new("git")
-                .arg("-C")
-                .arg(&path)
-                .args(["config", "user.email", "t@e.com"])
-                .output()
-                .unwrap();
-            Command::new("git")
-                .arg("-C")
-                .arg(&path)
-                .args(["config", "user.name", "t"])
-                .output()
-                .unwrap();
-            Command::new("git")
-                .arg("-C")
-                .arg(&path)
-                .args(["commit", "--allow-empty", "-m", "i"])
-                .output()
-                .unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        Command::new("git")
+            .args(["init", "-b", "master"])
+            .current_dir(&path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.email", "t@e.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.name", "t"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "i"])
+            .output()
+            .unwrap();
 
-            let untracked = path.join("untracked.txt");
-            fs::write(&untracked, "noise").unwrap();
-            drop(_guard);
-            call_tool("sanitize", &json!({}), &path).await
-        };
+        let untracked = path.join("untracked.txt");
+        fs::write(&untracked, "noise").unwrap();
+        let res = call_tool("sanitize", &json!({}), &path).await;
+        
         assert!(!res["isError"].as_bool().unwrap());
         assert!(!path.join("untracked.txt").exists());
     }
@@ -1003,8 +955,6 @@ mod tests {
         // Unknown tool
         let r14 = call_tool("unknown", &json!({}), &path).await;
         assert!(r14["isError"].as_bool().unwrap());
-
-        drop(_guard);
     }
 
     #[tokio::test]
@@ -1012,56 +962,51 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            // Force master branch
-            Command::new("git")
-                .args(["init", "--initial-branch=master"])
-                .current_dir(&path)
-                .output()
-                .unwrap();
-            Command::new("git")
-                .arg("-C")
-                .arg(&path)
-                .args(["config", "user.email", "t@e.com"])
-                .output()
-                .unwrap();
-            Command::new("git")
-                .arg("-C")
-                .arg(&path)
-                .args(["config", "user.name", "t"])
-                .output()
-                .unwrap();
-            Command::new("git")
-                .arg("-C")
-                .arg(&path)
-                .args(["commit", "--allow-empty", "-m", "i"])
-                .output()
-                .unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        // Force master branch
+        Command::new("git")
+            .args(["init", "--initial-branch=master"])
+            .current_dir(&path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.email", "t@e.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["config", "user.name", "t"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "i"])
+            .output()
+            .unwrap();
 
-            let args1 = json!({"path":"wt", "branch":"b1"});
-            drop(_guard);
-            let res1 = call_tool("add_worktree", &args1, &path).await;
-            assert!(!res1["isError"].as_bool().unwrap(), "add_worktree failed: {:?}", res1);
+        let args1 = json!({"path":"wt", "branch":"b1"});
+        let res1 = call_tool("add_worktree", &args1, &path).await;
+        assert!(!res1["isError"].as_bool().unwrap(), "add_worktree failed: {:?}", res1);
 
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            Command::new("git")
-                .arg("-C")
-                .arg(path.join("wt"))
-                .args(["commit", "--allow-empty", "-m", "b1"])
-                .output()
-                .unwrap();
-            Command::new("git")
-                .arg("-C")
-                .arg(&path)
-                .args(["merge", "b1"])
-                .output()
-                .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path.join("wt"))
+            .args(["commit", "--allow-empty", "-m", "b1"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["merge", "b1"])
+            .output()
+            .unwrap();
 
-            let args2 = json!({"path":"wt", "mainBranch":"master"});
-            drop(_guard);
-            call_tool("prune_worktree", &args2, &path).await
-        };
+        let args2 = json!({"path":"wt", "mainBranch":"master"});
+        let res = call_tool("prune_worktree", &args2, &path).await;
 
         assert!(!res["isError"].as_bool().unwrap(), "prune_worktree failed: {:?}", res);
     }
@@ -1071,39 +1016,34 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            fs::create_dir_all(path.join("forge/.runtime/workspaces/T1")).unwrap();
-            let agents_dir = path.join("forge/assets/agents");
-            fs::create_dir_all(&agents_dir).unwrap();
-            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        fs::create_dir_all(path.join("forge/.runtime/workspaces/T1")).unwrap();
+        let agents_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agents_dir).unwrap();
+        fs::write(agents_dir.join("smith.md"), "test").unwrap();
 
-            let bin_dir = path.join("bin");
-            fs::create_dir_all(&bin_dir).unwrap();
-            let gemini_path = bin_dir.join("gemini");
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
-                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-                perms.set_mode(0o755);
-                fs::set_permissions(&gemini_path, perms).unwrap();
-            }
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-            }
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+        }
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        }
 
-            let args = json!({"spec":"smith", "taskId":"T1"});
-            drop(_guard);
-            call_tool("subagent", &args, &path).await
-        };
+        let args = json!({"spec":"smith", "taskId":"T1"});
+        let res = call_tool("subagent", &args, &path).await;
 
         assert!(!res["isError"].as_bool().unwrap());
-        {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            unsafe {
-                std::env::remove_var("FORGE_GEMINI_BINARY");
-            }
+        
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1112,33 +1052,30 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let agents_dir = path.join("forge/assets/agents");
-            fs::create_dir_all(&agents_dir).unwrap();
-            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let agents_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agents_dir).unwrap();
+        fs::write(agents_dir.join("smith.md"), "test").unwrap();
 
-            let bin_dir = path.join("bin");
-            fs::create_dir_all(&bin_dir).unwrap();
-            let gemini_path = bin_dir.join("gemini");
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                fs::write(&gemini_path, "#!/bin/sh\nsleep 2\nexit 0").unwrap();
-                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-                perms.set_mode(0o755);
-                fs::set_permissions(&gemini_path, perms).unwrap();
-            }
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-                std::env::set_var("FORGE_SUBAGENT_SILENCE_TIMEOUT_SECONDS", "1");
-                std::env::set_var("FORGE_SUBAGENT_HEARTBEAT_INTERVAL_SECONDS", "1");
-            }
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&gemini_path, "#!/bin/sh\nsleep 2\nexit 0").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+        }
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            std::env::set_var("FORGE_SUBAGENT_SILENCE_TIMEOUT_SECONDS", "1");
+            std::env::set_var("FORGE_SUBAGENT_HEARTBEAT_INTERVAL_SECONDS", "1");
+        }
 
-            let args = json!({"spec":"smith", "taskId":"T1"});
-            drop(_guard);
-            call_tool("subagent", &args, &path).await
-        };
+        let args = json!({"spec":"smith", "taskId":"T1"});
+        let res = call_tool("subagent", &args, &path).await;
 
         assert!(res["isError"].as_bool().unwrap());
         assert!(res["content"][0]["text"]
@@ -1146,13 +1083,10 @@ mod tests {
             .unwrap()
             .contains("Silence Timeout"));
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            unsafe {
-                std::env::remove_var("FORGE_GEMINI_BINARY");
-                std::env::remove_var("FORGE_SUBAGENT_SILENCE_TIMEOUT_SECONDS");
-                std::env::remove_var("FORGE_SUBAGENT_HEARTBEAT_INTERVAL_SECONDS");
-            }
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_SUBAGENT_SILENCE_TIMEOUT_SECONDS");
+            std::env::remove_var("FORGE_SUBAGENT_HEARTBEAT_INTERVAL_SECONDS");
         }
     }
 
@@ -1161,45 +1095,39 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let (res1, res2) = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let agents_dir = path.join("forge/assets/agents");
-            fs::create_dir_all(&agents_dir).unwrap();
-            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let agents_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agents_dir).unwrap();
+        fs::write(agents_dir.join("smith.md"), "test").unwrap();
 
-            let bin_dir = path.join("bin");
-            fs::create_dir_all(&bin_dir).unwrap();
-            let gemini_path = bin_dir.join("gemini");
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                fs::write(&gemini_path, "#!/bin/sh\nprintf '\\xff\\xff\\xff'\nexit 0")
-                    .unwrap();
-                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-                perms.set_mode(0o755);
-                fs::set_permissions(&gemini_path, perms).unwrap();
-            }
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-            }
-
-            let args = json!({"spec":"smith", "taskId":"T1"});
-            drop(_guard);
-            let r1 = call_tool("subagent", &args, &path).await;
-
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            #[cfg(unix)]
-            {
-                fs::write(
-                    &gemini_path,
-                    "#!/bin/sh\nprintf '\\xff\\xff\\xff' >&2\nexit 0",
-                )
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&gemini_path, "#!/bin/sh\nprintf '\\xff\\xff\\xff'\nexit 0")
                 .unwrap();
-            }
-            drop(_guard);
-            let r2 = call_tool("subagent", &args, &path).await;
-            (r1, r2)
-        };
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+        }
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        }
+
+        let args = json!({"spec":"smith", "taskId":"T1"});
+        let res1 = call_tool("subagent", &args, &path).await;
+
+        #[cfg(unix)]
+        {
+            fs::write(
+                &gemini_path,
+                "#!/bin/sh\nprintf '\\xff\\xff\\xff' >&2\nexit 0",
+            )
+            .unwrap();
+        }
+        let res2 = call_tool("subagent", &args, &path).await;
 
         assert!(!res1["isError"].as_bool().unwrap(), "res1 failed: {:?}", res1);
         let txt1 = res1["content"][0]["text"].as_str().unwrap();
@@ -1209,11 +1137,8 @@ mod tests {
         let txt2 = res2["content"][0]["text"].as_str().unwrap();
         assert!(txt2.contains("EOF on stderr") || txt2.contains("Subagent completed successfully"), "res2 content: {}", txt2);
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            unsafe {
-                std::env::remove_var("FORGE_GEMINI_BINARY");
-            }
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1222,39 +1147,33 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let agents_dir = path.join("forge/assets/agents");
-            fs::create_dir_all(&agents_dir).unwrap();
-            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let agents_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agents_dir).unwrap();
+        fs::write(agents_dir.join("smith.md"), "test").unwrap();
 
-            let bin_dir = path.join("bin");
-            fs::create_dir_all(&bin_dir).unwrap();
-            let gemini_path = bin_dir.join("gemini");
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
-                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-                perms.set_mode(0o755);
-                fs::set_permissions(&gemini_path, perms).unwrap();
-            }
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-            }
+        let bin_dir = path.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let gemini_path = bin_dir.join("gemini");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+            let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&gemini_path, perms).unwrap();
+        }
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        }
 
-            let args = json!({"spec":"smith"});
-            drop(_guard);
-            call_tool("subagent", &args, &path).await
-        };
+        let args = json!({"spec":"smith"});
+        let res = call_tool("subagent", &args, &path).await;
 
         assert!(!res["isError"].as_bool().unwrap(), "subagent missing task_id failed: {:?}", res);
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            unsafe {
-                std::env::remove_var("FORGE_GEMINI_BINARY");
-            }
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1263,20 +1182,17 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let agents_dir = path.join("forge/assets/agents");
-            fs::create_dir_all(&agents_dir).unwrap();
-            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let agents_dir = path.join("forge/assets/agents");
+        fs::create_dir_all(&agents_dir).unwrap();
+        fs::write(agents_dir.join("smith.md"), "test").unwrap();
 
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", "/non/existent/path/to/gemini");
-            }
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", "/non/existent/path/to/gemini");
+        }
 
-            let args = json!({"spec":"smith", "taskId":"T1"});
-            drop(_guard);
-            call_tool("subagent", &args, &path).await
-        };
+        let args = json!({"spec":"smith", "taskId":"T1"});
+        let res = call_tool("subagent", &args, &path).await;
 
         assert!(res["isError"].as_bool().unwrap(), "subagent spawn failure res: {:?}", res);
         assert!(res["content"][0]["text"]
@@ -1284,11 +1200,8 @@ mod tests {
             .unwrap()
             .contains("Subagent failure"), "res content: {:?}", res["content"]);
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            unsafe {
-                std::env::remove_var("FORGE_GEMINI_BINARY");
-            }
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -1317,7 +1230,6 @@ mod tests {
         for (name, args) in tools {
             let _ = call_tool(name, &args, &path).await;
         }
-        drop(_guard);
     }
 
     #[tokio::test]
@@ -1325,12 +1237,9 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let res = {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
-            let args = json!({"spec":"missing_agent", "taskId":"T1"});
-            drop(_guard);
-            call_tool("subagent", &args, &path).await
-        };
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let args = json!({"spec":"missing_agent", "taskId":"T1"});
+        let res = call_tool("subagent", &args, &path).await;
 
         assert!(res["isError"].as_bool().unwrap());
         assert!(res["content"][0]["text"]
