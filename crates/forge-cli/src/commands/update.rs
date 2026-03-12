@@ -18,7 +18,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     evolve(&cwd)?;
 
     println!(
-        "Facility Evolution complete. Core recipes and shared protocols have been synchronized."
+        "Facility Evolution complete. Core specs and shared protocols have been synchronized."
     );
     Ok(())
 }

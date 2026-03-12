@@ -17,7 +17,7 @@
       "agent": "Smith",
       "timestamp_secs": 1771780000,
       "verdict": "PASS",
-      "details": "Verified existing logic in handle_task_error and added regression test test_governor_escalation_triggers_planner. The test confirms that when failure_count >= 3, the task moves to STUCK and spawn_agent is called for the 'planner' recipe with Crisis Dashboard context."
+      "details": "Verified existing logic in handle_task_error and added regression test test_governor_escalation_triggers_planner. The test confirms that when failure_count >= 3, the task moves to STUCK and spawn_agent is called for the 'planner' spec with Crisis Dashboard context."
     },
     {
       "agent": "Inspector",

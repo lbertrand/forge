@@ -1,7 +1,7 @@
 {
   "id": "B0002-T01",
   "blueprint": "B0002",
-  "title": "Define Foreman recipe (Delegation & Versioning)",
+  "title": "Define Foreman spec (Delegation & Versioning)",
   "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
@@ -10,7 +10,7 @@
   "ears_requirements": [
     "Ubiquitous: The system shall ensure Foreman manage the lifecycle of a task from PENDING to REVIEW.",
     "Ubiquitous: The system shall delegate technical work to sub-agents via the subagent tool.",
-    "Ubiquitous: The system shall ensure Foreman verify recipe versions against the Forge Registry before spawning sub-agents.",
+    "Ubiquitous: The system shall ensure Foreman verify spec versions against the Forge Registry before spawning sub-agents.",
     "Ubiquitous: The system shall ensure Foreman implement the Delegation Protocol to inject Task ID and Specification snippets into sub-agent prompts."
   ]
 }

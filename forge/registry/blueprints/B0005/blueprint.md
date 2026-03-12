@@ -2,7 +2,7 @@
 Status: IMPLEMENTATION
 
 ## 1. ARCHITECTURAL ROLE
-This blueprint defines the transition from external-agent dependencies (`goose`) to a fully self-contained software manufacturing facility. It focuses on implementing **The Anvil**, a native Rust-based cognitive execution engine, and refactoring all facility subcommands into autonomous Agent Launchers.
+This blueprint defines the transition from external-agent dependencies (`gemini`) to a fully self-contained software manufacturing facility. It focuses on implementing **The Anvil**, a native Rust-based cognitive execution engine, and refactoring all facility subcommands into autonomous Agent Launchers.
 
 ## 2. VERIFICATION-FIRST DESIGN
 
@@ -15,20 +15,20 @@ This blueprint defines the transition from external-agent dependencies (`goose`)
     - **GIVEN** a request to an external LLM provider,
     - **WHEN** the provider does not respond within the configured timeout,
     - **THEN** the system SHALL retry with exponential backoff or fail the pulse with a `ProviderUnavailable` error.
-- **Recipe Mismatch:** 
-    - **GIVEN** a request to spawn a sub-agent with a specific recipe,
-    - **WHEN** the recipe name does not exist in `forge/assets/recipes/`,
-    - **THEN** the system SHALL abort the spawn and log a `RecipeNotFound` error in the audit trail.
+- **Spec Mismatch:** 
+    - **GIVEN** a request to spawn a sub-agent with a specific spec,
+    - **WHEN** the spec name does not exist in `forge/assets/specs/`,
+    - **THEN** the system SHALL abort the spawn and log a `SpecNotFound` error in the audit trail.
 
 ### 2.2 Provable Properties (Invariants)
-- Ubiquitous: **Persona Preservation:** The system shall ensure the Anvil strictly adheres to the persona and tool restrictions defined in the agent's Recipe (.yaml).
+- Ubiquitous: **Persona Preservation:** The system shall ensure the Anvil strictly adheres to the persona and tool restrictions defined in the agent's Spec (.md).
 - Ubiquitous: **Execution Finality:** The system shall ensure every Anvil agent pulse terminates with a verdict or a timeout.
 - Ubiquitous: **Zero Exposure:** The system shall ensure no API keys or provider secrets are ever exposed in the Anvil's reasoning logs or the `audit.log`.
 
 ## 3. TECHNICAL DESIGN
 - **Anvil Engine:**
  Implement the native LLM orchestration loop in `forge-core`.
-- **Persona Runner:** A standardized interface for loading Recipes and executing personas.
+- **Persona Runner:** A standardized interface for loading Specs and executing personas.
 - **Agent Launchers:** Refactor existing Rust orchestration logic into "Launchers" that spawn cognitive agents.
 - **Governor Dispatch Interface:** Implement a standardized registry-driven agent dispatch mechanism accessible via the Anvil.
 
@@ -38,7 +38,7 @@ This blueprint defines the transition from external-agent dependencies (`goose`)
 ```rust
 pub struct AnvilPulse {
     pub agent_id: String,
-    pub recipe: String,
+    pub spec: String,
     pub max_turns: u32,
     pub history: Vec<Message>,
 }
@@ -48,7 +48,7 @@ pub struct AnvilPulse {
 
 | ID | Title | Status |
 |----|-------|--------|
-| B0005-T01 | Implement Centralized Subagent Spawning and Robust Recipe Loading | COMPLETED |
+| B0005-T01 | Implement Centralized Subagent Spawning and Robust Spec Loading | COMPLETED |
 | B0005-T02 | Agentize the Facility Governor | PENDING |
 | B0005-T03 | Refactor forge vision to Agent Launcher | PENDING |
 | B0005-T04 | Refactor forge plan to Agent Launcher | PENDING |

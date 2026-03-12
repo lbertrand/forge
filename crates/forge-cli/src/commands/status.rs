@@ -242,6 +242,35 @@ mod tests {
     }
 
     #[test]
+    fn test_run_status_task_malformed() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().to_path_buf();
+
+        let manifest_dir = path.join("forge/registry");
+        fs::create_dir_all(&manifest_dir).unwrap();
+        let manifest_content = r#"{
+            "project": "Forge",
+            "version": "0.1.0",
+            "specifications": [
+                {
+                    "id": "S0001",
+                    "title": "Infrastructure",
+                    "file": "forge/specifications/S0001.md",
+                    "blueprint": "B0001"
+                }
+            ]
+        }"#;
+        fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
+
+        let blueprint_dir = path.join("forge/registry/blueprints/B0001");
+        fs::create_dir_all(blueprint_dir.join("tasks")).unwrap();
+        fs::write(blueprint_dir.join("tasks/malformed.json"), "{ invalid json").unwrap();
+
+        let result = run(path);
+        assert!(result.is_ok()); // Should still succeed but skip the malformed task
+    }
+
+    #[test]
     fn test_run_status_task_missing() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();

@@ -198,6 +198,16 @@ mod tests {
     }
 
     #[test]
+    fn test_archive_missing_dir() {
+        let temp = tempdir().unwrap();
+        // AuditLog points to forge/.runtime/audit/audit.log by default
+        let logger = AuditLog::new(temp.path());
+        // Directory doesn't exist yet
+        let res = logger.archive("B1");
+        assert!(res.is_ok());
+    }
+
+    #[test]
     fn test_archive_audit_log() {
         let forge_dir = tempdir().unwrap();
         let logger = AuditLog::new(forge_dir.path());

@@ -194,7 +194,9 @@ impl SyncTool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::registry::{Manifest, SpecificationEntry, Task, write_manifest, write_task};
+    use crate::registry::{
+        BlueprintStatus, Manifest, SpecificationEntry, Task, write_manifest, write_task,
+    };
     use crate::sandbox::Sandbox;
 
     #[test]
@@ -731,6 +733,69 @@ mod tests {
             .sync_specification("S0001_test.md", "Verified", &mut warnings)
             .unwrap();
         assert!(!warnings.is_empty());
+    }
+
+    #[test]
+    fn test_sync_blueprint_invalid_ears_warning() -> Result<()> {
+        let sandbox = Sandbox::new();
+        let project_root = sandbox.path();
+        let blueprint_dir = project_root.join("forge/registry/blueprints/B1");
+        let tasks_dir = blueprint_dir.join("tasks");
+        std::fs::create_dir_all(&tasks_dir)?;
+
+        // 1. Task with invalid EARS
+        let task = Task {
+            id: "T1".to_string(),
+            ears_requirements: vec!["THE SYSTEM SHALL FAIL".to_string()],
+            ..Default::default()
+        };
+        write_task(&tasks_dir.join("T1.json"), &task)?;
+
+        // 2. Blueprint with invalid EARS
+        let blueprint_path = blueprint_dir.join("blueprint.md");
+        std::fs::write(&blueprint_path, "# B1\n\n* THE SYSTEM SHALL ALSO FAIL")?;
+
+        let sync_tool = SyncTool::new(project_root);
+        let mut warnings = Vec::new();
+        sync_tool.sync_blueprint("B1", "READY", &mut warnings)?;
+
+        assert!(warnings.len() >= 2);
+        Ok(())
+    }
+
+    #[test]
+    fn test_sync_all_with_ears_warnings() -> Result<()> {
+        let sandbox = Sandbox::new();
+        let project_root = sandbox.path();
+
+        // Setup manifest with a spec that has invalid EARS
+        let manifest_dir = project_root.join("forge/registry");
+        std::fs::create_dir_all(&manifest_dir)?;
+
+        let manifest = Manifest {
+            project: "Test".to_string(),
+            version: "1".to_string(),
+            specifications: vec![SpecificationEntry {
+                id: "S1".to_string(),
+                title: "Test Spec".to_string(),
+                file: "spec.md".to_string(),
+                blueprint: None,
+                status: Some(BlueprintStatus::Draft),
+            }],
+            ..Default::default()
+        };
+        write_manifest(&manifest_dir.join("manifest.json"), &manifest)?;
+
+        // Create spec file with invalid EARS requirement
+        std::fs::write(
+            project_root.join("spec.md"),
+            "# Test\n\nStatus: Draft\n\n* THE SYSTEM SHALL BE BROKEN\n",
+        )?;
+
+        // sync() should succeed and print EARS warnings (covers L56-61)
+        let sync_tool = SyncTool::new(project_root);
+        sync_tool.sync()?;
+        Ok(())
     }
 
     #[test]

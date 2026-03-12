@@ -331,7 +331,7 @@ pub fn write_task(path: &Path, task: &Task) -> Result<()> {
         let message = format!("docs({}): promote to {}", task.id, task.status);
         // Attempt to commit
         if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
-            let ws = WorkspaceManager::new(repo_root);
+            let ws = WorkspaceManager::new(&repo_root);
             // We ignore errors here as per requirement: "gracefully skip commits... or when no changes are detected"
             let _ = ws.commit_file(path, &message);
         }

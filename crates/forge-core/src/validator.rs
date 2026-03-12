@@ -300,18 +300,25 @@ mod tests {
         // 1. Missing failure
         let params = serde_json::json!({"command": test_cmd});
         let success_res = serde_json::json!({"exit_code": 0});
-        audit_log.record("run_shell_command", &params, &success_res, 10).unwrap();
-        
+        audit_log
+            .record("run_shell_command", &params, &success_res, 10)
+            .unwrap();
+
         let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
         let err1 = validator.validate(task_id, test_cmd).unwrap_err();
         assert!(err1.to_string().contains("No failing test recorded"));
 
         // 2. Missing success after failure
         let failure_res = serde_json::json!({"exit_code": 1});
-        audit_log.record("run_shell_command", &params, &failure_res, 10).unwrap();
-        
+        audit_log
+            .record("run_shell_command", &params, &failure_res, 10)
+            .unwrap();
+
         let err2 = validator.validate(task_id, test_cmd).unwrap_err();
-        assert!(err2.to_string().contains("No passing test recorded after failing test"));
+        assert!(
+            err2.to_string()
+                .contains("No passing test recorded after failing test")
+        );
     }
 
     #[test]
@@ -320,11 +327,56 @@ mod tests {
         let path = temp.path().to_path_buf();
         let reg_dir = path.join("forge/registry");
         std::fs::create_dir_all(&reg_dir).unwrap();
-        
+
         // Manifest with pure dir that doesn't exist
         std::fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","config":{"purity":{"pure_directories":["missing"],"extensions":["rs"],"forbidden_patterns":[]}},"specifications":[]}"#).unwrap();
-        
+
         assert!(PurityValidator::check(&path).is_ok());
+    }
+
+    #[test]
+    fn test_purity_validator_no_extensions() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let reg_dir = path.join("forge/registry");
+        std::fs::create_dir_all(&reg_dir).unwrap();
+
+        // Manifest with pure dir and NO extensions list (should check all files)
+        std::fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","config":{"purity":{"pure_directories":["src"],"extensions":[],"forbidden_patterns":["BAD"]}},"specifications":[]}"#).unwrap();
+
+        std::fs::create_dir_all(path.join("src")).unwrap();
+        std::fs::write(path.join("src/file.txt"), "contains BAD").unwrap();
+
+        assert!(PurityValidator::check(&path).is_err());
+    }
+
+    #[test]
+    fn test_coverage_validator_parse_invalid_lcov() {
+        let temp = tempdir().unwrap();
+        let lcov_path = temp.path().join("invalid.info");
+        std::fs::write(&lcov_path, "LF:not_a_number\nLH:NaN").unwrap();
+
+        let report = CoverageValidator::parse_lcov(&lcov_path).unwrap();
+        assert_eq!(report.total_lines, 0);
+        assert_eq!(report.covered_lines, 0);
+        assert_eq!(report.percentage, 0.0);
+    }
+
+    #[test]
+    fn test_mutation_validator_parse_malformed_json() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let json_path = path.join("mutation.json");
+
+        // 1. Invalid JSON
+        std::fs::write(&json_path, "{ invalid }").unwrap();
+        assert!(MutationValidator::parse_summary(&json_path).is_err());
+
+        // 2. Missing fields
+        std::fs::write(&json_path, "{}").unwrap();
+        let report = MutationValidator::parse_summary(&json_path).unwrap();
+        assert_eq!(report.total_mutants, 0);
+        assert_eq!(report.caught, 0);
     }
 
     #[test]
@@ -438,5 +490,77 @@ mod tests {
         let report = CoverageValidator::parse_lcov(&path).unwrap();
         assert_eq!(report.total_lines, 0);
         assert_eq!(report.percentage, 0.0);
+    }
+
+    #[test]
+    fn test_coverage_validator_parse_lcov_with_lines() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("cov.info");
+        std::fs::write(&path, "SF:file.rs\nLF:10\nLH:7\nend_of_record\n").unwrap();
+
+        let report = CoverageValidator::parse_lcov(&path).unwrap();
+        assert_eq!(report.total_lines, 10);
+        assert_eq!(report.covered_lines, 7);
+        assert!((report.percentage - 70.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn test_validator_no_commit_found_after_pass() {
+        let repo_dir = tempdir().unwrap();
+        let forge_dir = tempdir().unwrap();
+        let audit_log = AuditLog::new(forge_dir.path());
+        let task_id = "MISSING-COMMIT";
+        let params = serde_json::json!({"command": "cargo test"});
+
+        // Record fail then pass
+        let failure_res = serde_json::json!({"exit_code": 1});
+        audit_log
+            .record("run_shell_command", &params, &failure_res, 100)
+            .unwrap();
+        let success_res = serde_json::json!({"exit_code": 0});
+        audit_log
+            .record("run_shell_command", &params, &success_res, 200)
+            .unwrap();
+
+        // Create a git repo with a commit that does NOT contain the task_id
+        let repo = git2::Repository::init(repo_dir.path()).unwrap();
+        let mut index = repo.index().unwrap();
+        let id = index.write_tree().unwrap();
+        let tree = repo.find_tree(id).unwrap();
+        let sig = repo.signature().unwrap();
+        repo.commit(Some("HEAD"), &sig, &sig, "unrelated commit", &tree, &[])
+            .unwrap();
+
+        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
+        let result = validator.validate(task_id, "cargo test");
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("No commit found"));
+    }
+
+    #[test]
+    fn test_validator_audit_log_with_empty_lines() {
+        let repo_dir = tempdir().unwrap();
+        let forge_dir = tempdir().unwrap();
+
+        // Manually create audit log with empty lines
+        let audit_dir = forge_dir.path().join(".runtime/audit");
+        std::fs::create_dir_all(&audit_dir).unwrap();
+        let audit_log = AuditLog::new(forge_dir.path());
+        let params = serde_json::json!({"command": "cargo test"});
+        let success_res = serde_json::json!({"exit_code": 0});
+        audit_log
+            .record("run_shell_command", &params, &success_res, 100)
+            .unwrap();
+
+        // Append empty lines to the audit log
+        let log_path = audit_dir.join("audit.log");
+        let content = std::fs::read_to_string(&log_path).unwrap();
+        std::fs::write(&log_path, format!("\n\n{}\n\n", content)).unwrap();
+
+        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
+        // Should not crash on empty lines, but will fail because no failing test
+        let result = validator.validate("T1", "cargo test");
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("No failing test"));
     }
 }

@@ -103,17 +103,22 @@ mod tests {
         assert!(bin.to_string_lossy().contains("forge-cli"));
         assert!(bin.to_string_lossy().contains("target/debug"));
 
+        let bin_f = get_the_furnace_bin_from(path).unwrap();
+        assert!(bin_f.to_string_lossy().contains("the-furnace"));
+
         // 2. Path without deps (normal binary run)
         let path = PathBuf::from("/target/debug/test");
         let bin = get_forge_cli_bin_from(path.clone()).unwrap();
         assert!(bin.to_string_lossy().contains("forge-cli"));
-        // After pop 'test', we are at /target/debug. Then push 'forge-cli'
         assert!(bin.to_string_lossy().contains("/target/debug/forge-cli"));
+
+        let bin_f = get_the_furnace_bin_from(path).unwrap();
+        assert!(bin_f.to_string_lossy().contains("the-furnace"));
 
         // 3. No parent (root)
         let path = PathBuf::from("/");
-        let bin = get_forge_cli_bin_from(path);
-        assert!(bin.is_none());
+        assert!(get_forge_cli_bin_from(path.clone()).is_none());
+        assert!(get_the_furnace_bin_from(path).is_none());
     }
 
     #[test]

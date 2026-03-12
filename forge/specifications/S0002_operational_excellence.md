@@ -1,7 +1,7 @@
 # S0002: OPERATIONAL EXCELLENCE (THE TEAM)
 Status: VERIFIED
 ## 1. STATEMENT OF INTENT
-This specification defines the behaviors, responsibilities, and technical contracts for the decentralized team of agents within Forge. It formalizes the recipes for the Foreman, Smith, Inspector, Auditor, and Chief personas, ensuring strict adherence to the Forge Production Protocol.
+This specification defines the behaviors, responsibilities, and technical contracts for the decentralized team of agents within Forge. It formalizes the specs for the Foreman, Smith, Inspector, Auditor, and Chief personas, ensuring strict adherence to the Forge Production Protocol.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
@@ -10,8 +10,8 @@ This specification defines the behaviors, responsibilities, and technical contra
 - Ubiquitous: The system shall delegate technical work to specialized agents (Smith, Inspector, Auditor) by updating the assigned role in the Task Registry.
 - Ubiquitous: The system shall strictly prohibit the Foreman from performing manual implementation or technical verification; all industrial gates MUST be satisfied via specialized agents.
 - Ubiquitous: The system shall provide a "Contract" to sub-agents containing the Task ID, Specification snippet, and Protocol.
-- Ubiquitous: The system shall verify recipe versions against the Forge Registry before spawning sub-agents.
-- Ubiquitous: The system shall ensure the Foreman performs a **"Post-Pulse Reflection"** after each task integration, identifying operational friction and proposing new tasks or recipe refinements to the Planner.
+- Ubiquitous: The system shall verify spec versions against the Forge Registry before spawning sub-agents.
+- Ubiquitous: The system shall ensure the Foreman performs a **"Post-Pulse Reflection"** after each task integration, identifying operational friction and proposing new tasks or spec refinements to the Planner.
 - Ubiquitous: The system shall mandate a "Strategic Sync Session" with the Analyst at the conclusion of every Blueprint (Bxxxx) integration to ensure the Product Vision (S0000) remains aligned with the facility's evolved maturity.
 - Event-driven: When a task is blocked, the system shall skip it and move to the next available task in the dependency graph.
 
@@ -36,7 +36,7 @@ This specification defines the behaviors, responsibilities, and technical contra
 - Ubiquitous: The system shall implement a **Human-in-the-loop (HITL)** block, requiring explicit Director confirmation before a task can be transitioned to `READY FOR MERGE`.
 - Event-driven: When the Director approves a task, the system shall mark it as `READY FOR MERGE`.
 - Event-driven: When a task is rejected, the system shall provide feedback and transition it to `PENDING` (Implementation Rework) or escalate to `DEAD-LETTER` (Design Rework).
-- Ubiquitous: During the initial bootstrap phase (before the Chief is fully operational), the system shall use the **Analyst Recipe** to perform technical reviews of the Infrastructure.
+- Ubiquitous: During the initial bootstrap phase (before the Chief is fully operational), the system shall use the **Analyst Spec** to perform technical reviews of the Infrastructure.
 
 ### 2.5 Resource Isolation
 - Ubiquitous: All tasks running in parallel shall use ephemeral/randomized network ports and isolated database instances to prevent collision.
@@ -58,7 +58,7 @@ This specification defines the behaviors, responsibilities, and technical contra
 - **Signature Mandate:** No task shall transition to REVIEW status without a timestamped and cryptographically signed (or equivalent unique identifier) verification log from both the Inspector and Auditor.
 
 ## 4. TECHNICAL CONSTRAINTS
-- **Recipe Format:** YAML files stored in `.goose/recipes/`.
+- **Spec Format:** Markdown files stored in `forge/assets/agents/`.
 - **Tooling:** Use `pytest` (for Python), `cargo test` (for Rust), or other language-specific runners.
 - **Coverage:** Use `tarpaulin` (Rust), `coverage.py` (Python), etc.
 

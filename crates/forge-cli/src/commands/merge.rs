@@ -875,4 +875,95 @@ mod tests {
         run(path.clone()).unwrap();
         // Warning is printed, but merge succeeds.
     }
+
+    #[test]
+    fn test_merge_archives_artifacts() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_basic_repo(&path);
+        setup_manifest(&path);
+
+        let task_id = "B0001-T01";
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: "B0001".to_string(),
+            title: "Test Task".to_string(),
+            status: TaskStatus::Approved,
+            ..Default::default()
+        };
+        let task_path = path.join("forge/registry/blueprints/B0001/tasks/T1.json");
+        registry::write_task(&task_path, &task).unwrap();
+
+        // Create task branch and merge it
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["checkout", "-b", &format!("task/{}", task_id)])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "--allow-empty", "-m", "feat"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .arg("checkout")
+            .arg("main")
+            .output()
+            .unwrap();
+
+        // Setup workspace with audit log
+        let workspace_path = path.join("forge/.runtime/workspaces").join(task_id);
+        let audit_dir = workspace_path.join("forge/.runtime/audit");
+        fs::create_dir_all(&audit_dir).unwrap();
+        fs::write(audit_dir.join("audit.log"), "test audit entry\n").unwrap();
+
+        // Setup crisis dashboard
+        let crisis_dir = path.join("forge/.runtime/crisis");
+        fs::create_dir_all(&crisis_dir).unwrap();
+        fs::write(crisis_dir.join(format!("{}.md", task_id)), "# Crisis").unwrap();
+
+        // Setup reflection (tracked file)
+        let refl_dir = path.join("forge/reflections");
+        fs::create_dir_all(&refl_dir).unwrap();
+        fs::write(refl_dir.join(format!("{}.md", task_id)), "# Reflection").unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["add", "forge/reflections/"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&path)
+            .args(["commit", "-m", "add reflection"])
+            .output()
+            .unwrap();
+
+        run(path.clone()).unwrap();
+
+        // Verify archives were created
+        let archive_base = path.join("forge/archives/B0001");
+        assert!(
+            archive_base.join("audit/audit.log").exists(),
+            "Audit log should be archived"
+        );
+        assert!(
+            archive_base
+                .join("crisis")
+                .join(format!("{}.md", task_id))
+                .exists(),
+            "Crisis dashboard should be archived"
+        );
+        assert!(
+            archive_base
+                .join("reflections")
+                .join(format!("{}.md", task_id))
+                .exists(),
+            "Reflection should be archived"
+        );
+    }
 }

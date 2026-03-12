@@ -1,0 +1,17 @@
+{
+  "id": "B0009-T02",
+  "blueprint": "B0009",
+  "title": "Implement MacOsProvider with Seatbelt Isolation",
+  "status": "PENDING",
+  "depends_on": ["B0009-T01"],
+  "blocks": ["B0009-T03"],
+  "ears_requirements": [
+    "On macOS, the system shall implement the `PlatformProvider` using `sandbox-exec`.",
+    "The MacOsProvider shall use Unix process groups to implement `kill_process_tree` and `set_process_group`.",
+    "The MacOsProvider shall generate valid Seatbelt (.sb) profiles for isolation."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a macOS system WHEN MacOsProvider is invoked THEN the resulting command is sandboxed via sandbox-exec.",
+    "GIVEN a process group WHEN kill_process_tree is called THEN it uses kill -PGID."
+  ]
+}

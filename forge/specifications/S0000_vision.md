@@ -34,14 +34,14 @@ Status: APPROVED
 * Ubiquitous: The system shall enforce a Zero Untracked Files policy, requiring that all artifacts generated during a pulse are either committed, deleted, or explicitly ignored.
 
 ### 3.4 Interface Agnosticism
-* Ubiquitous: The system shall support both CLI and UI-based interactions (e.g., Goose UI).
+* Ubiquitous: The system shall support both CLI and UI-based interactions (e.g., Gemini UI).
 * Ubiquitous: The system shall provide a consistent API for orchestration that allows for different frontend implementations.
 
 ### 3.5 Phase Transitions & Orchestration (The Governor)
 * Ubiquitous: The system shall implement a Facility Governor—a persistent orchestration loop that manages the facility's autonomous operation.
 * Ubiquitous: The system shall implement the full orchestration command suite (`init`, `update`, `vision`, `plan`, `work`, `status`, `review`, `merge`) as top-level CLI subcommands to interact with the Governor and trigger high-level phase transitions.
-* Ubiquitous: The system shall implement Facility Evolution, allowing existing project workspaces to be synchronized with updated facility code (recipes, protocols) while preserving project-specific configurations.
-* Event-driven: When the Director issues the 'init' command, the system shall bootstrap the directory structure, Registry, and local Recipes.
+* Ubiquitous: The system shall implement Facility Evolution, allowing existing project workspaces to be synchronized with updated facility code (specs, protocols) while preserving project-specific configurations.
+* Event-driven: When the Director issues the 'init' command, the system shall bootstrap the directory structure, Registry, and local Specs.
 * Event-driven: When the Director issues the 'vision' command, the system shall initiate the Vision Phase (spawning the Analyst).
 * Event-driven: When the Director issues the 'plan' command, the system shall transition from the Vision Phase to the Planning Phase (spawning the Planner).
 * Event-driven: When the Director issues the 'work' command, the system shall activate the Facility Governor to autonomously manage the Implementation Phase.
@@ -63,7 +63,7 @@ Status: APPROVED
 * Event-driven: When the Governor begins a new task pulse, the system shall provision or resume a dedicated workspace (Git worktree) and a specialized MCP session for the active agent role.
 
 ### 3.7 The Delegation Contract
-* Ubiquitous: The system shall enforce Tool Restriction, granting agents only the specific tools defined in their role's recipe.
+* Ubiquitous: The system shall enforce Tool Restriction, granting agents only the specific tools defined in their role's spec.
 * Ubiquitous: The system shall implement Context Inheritance, where specialized agents receive a strict subset of the project context (the "Contract") required for their specific task role (e.g. Inspector receiving only the Specification and Diff).
 * Event-driven: When the Governor dispatches an agent for a task pulse, the system shall automatically inject the target Task ID, assigned role, and Workspace Path into the agent's primary environment.
 
@@ -105,20 +105,20 @@ Ubiquitous: The system shall enforce a standardized vocabulary for state across 
 ## 4. TECHNICAL CORE
 * **Orchestration Language:** **Rust** (The Forge framework itself is built as a multi-crate workspace: `forge-core`, `forge-cli`, `the-furnace-mcp`).
 * Ubiquitous: **Target Support:** The system shall support multi-language code generation (The agents shall be capable of writing code in any language mandated by a project's Vision).
-* **Platform:** Cross-platform Terminal Interface and Web/GUI support (Goose UI).
-* **Foundation:** Built atop **Goose AI Agent** and **Model Context Protocol (MCP)**.
+* **Platform:** Cross-platform Terminal Interface and Web/GUI support (Gemini UI).
+* **Foundation:** Built atop **Gemini AI Agent** and **Model Context Protocol (MCP)**.
 * Ubiquitous: The system shall explicitly define its **Facility Technology Stack**, including the required compiler versions, package managers, and supporting binaries (e.g., `rustc`, `cargo`, `git`).
 * Ubiquitous: Transport Flexibility: The system shall support both stdio and SSE over HTTP transport protocols for the MCP interface. stdio is prioritized for the initial bootstrapping phase to ensure immediate compatibility with the host environment.
 * **State Management:** **Registry JSON is the Primary Source of Truth** (Markdown Specifications are generated views). Hierarchical Parent-Child relationship (Manifest -> Blueprints -> Tasks).
 * **Testing Architecture:** **Hermetic Environment** (No host leaks, deterministic execution, containerized or sandboxed where possible).
 * Ubiquitous: The system shall mandate **Formal Verification** (e.g., Kani) or **Property-Based Testing** (e.g., Proptest) for all critical business logic within the Pure Core to ensure mathematical correctness.
-* Ubiquitous: Recipe Portability: The system shall support project-local agent recipes stored within the `.goose/recipes/` directory.
-* Ubiquitous: **Recipe Embedding:** The system shall embed all core Recipes (Analyst, Planner, Foreman, Smith, etc.) within the `forge` binary to ensure the facility is self-contained and portable.
+* Ubiquitous: Spec Portability: The system shall support project-local agent specs stored within the `forge/assets/agents/` directory.
+* Ubiquitous: **Spec Embedding:** The system shall embed all core Specs (Analyst, Planner, Foreman, Smith, etc.) within the `forge` binary to ensure the facility is self-contained and portable.
 * Ubiquitous: **Protocol Enforcer:** The `forge-core` crate shall include an automated "Protocol Validator" that the system uses to check commit history and test logs for adherence to the TDD Pulse (RE-1 to RE-4).
 * Ubiquitous: Config Resolution: The system shall resolve configuration via a strict hierarchy: Environment Variables > Project `config.json` > Global `config.json` > System Defaults.
 * Ubiquitous: Bootstrapping Path: The system shall progress through three maturity phases:
     1. **The Furnace:** Minimum viable infrastructure (CLI/MCP).
-    2. **The First Pour:** Autonomous build-out of core recipes.
+    2. **The First Pour:** Autonomous build-out of core specs.
     3. **The Masterpiece:** Delivery of a Unified Forge Binary.
 
 ## 5. SUCCESS CRITERIA
@@ -128,7 +128,7 @@ Ubiquitous: The system shall enforce a standardized vocabulary for state across 
 * Ubiquitous: **Development Velocity:** The system shall monitor average "Time-to-Commit" for a single TDD pulse (Red-Green) to ensure rapid, atomic iterations.
 * Ubiquitous: **Performance:** Task orchestration overhead (Worktree creation/Registry updates) shall remain under 2 seconds.
 * Ubiquitous: **Reliability:** The system shall provide 100% traceability from a commit back to its originating EARS requirement.
-* Ubiquitous: **UI Parity:** The system shall maintain full functional parity between the CLI and the Goose UI for all orchestration commands.
+* Ubiquitous: **UI Parity:** The system shall maintain full functional parity between the CLI and the Gemini UI for all orchestration commands.
 * Ubiquitous: **Portability:** The system shall ensure a single, standalone binary is capable of initializing a new Forge facility and passing 100% of its own infrastructure tests.
 
 ## 6. CONSTRAINTS & BOUNDARIES
@@ -177,8 +177,8 @@ The facility maintains three distinct loops to ensure stability and continuous i
 
 3.  **The Outer Loop (Recursive Improvement):**
     *   *Agents:* **Foreman + Analyst + Planner**.
-    *   *Mechanism:* The **Post-Pulse Reflection** identifies operational friction (e.g., "this recipe is too vague").
-    *   *Correction:* The Analyst and Planner update the facility's own specifications and recipes in the next cycle.
+    *   *Mechanism:* The **Post-Pulse Reflection** identifies operational friction (e.g., "this spec is too vague").
+    *   *Correction:* The Analyst and Planner update the facility's own specifications and specs in the next cycle.
 
 ### 8.3 The Hand-off Protocol
 
@@ -186,7 +186,7 @@ The facility maintains three distinct loops to ensure stability and continuous i
     1.  The specific **Task ID**.
     2.  The **Isolated Workspace** path.
     3.  The **EARS Requirements** from the Specification.
-    4.  The **Recipe Version** to ensure tool compliance.
+    4.  The **Spec Version** to ensure tool compliance.
 
 ### 8.4 Autonomous Delegation & Phase Transitions (The Chain of Command)
 

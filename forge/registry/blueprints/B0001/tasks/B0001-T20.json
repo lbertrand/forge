@@ -1,14 +1,14 @@
 {
   "id": "B0001-T20",
   "blueprint": "B0001",
-  "title": "Implement Recipe Embedding",
+  "title": "Implement Spec Embedding",
   "status": "COMPLETED",
   "depends_on": [
     "B0001-T02"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall ensure forge binary embed the core Forge Recipes as internal assets.",
-    "Ubiquitous: The system shall ensure init command deploy recipes by extracting them from the embedded assets."
+    "Ubiquitous: The system shall ensure forge binary embed the core Forge Specs as internal assets.",
+    "Ubiquitous: The system shall ensure init command deploy specs by extracting them from the embedded assets."
   ]
 }

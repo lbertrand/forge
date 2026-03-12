@@ -472,4 +472,51 @@ mod tests {
             let _ = run_internal(cli, mock_check_success, path.clone()).await;
         }
     }
+
+    #[tokio::test]
+    async fn test_run_internal_vision() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let cli = Cli {
+            command: Commands::Vision,
+        };
+        let _ = run_internal(cli, mock_check_success, path).await;
+    }
+
+    #[tokio::test]
+    async fn test_run_internal_plan() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let cli = Cli {
+            command: Commands::Plan,
+        };
+        let _ = run_internal(cli, mock_check_success, path).await;
+    }
+
+    #[tokio::test]
+    async fn test_run_internal_work() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let cli = Cli {
+            command: Commands::Work {
+                continuous: false,
+                max_pulses: Some(0),
+            },
+        };
+        let _ = run_internal(cli, mock_check_success, path).await;
+    }
+
+    #[tokio::test]
+    async fn test_run_internal_update() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Setup git repo for update to not fail immediately on sanity check
+        Command::new("git").arg("init").arg(&path).output().unwrap();
+
+        let cli = Cli {
+            command: Commands::Update,
+        };
+        let _ = run_internal(cli, mock_check_success, path).await;
+    }
 }

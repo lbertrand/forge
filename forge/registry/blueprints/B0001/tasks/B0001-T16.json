@@ -11,7 +11,7 @@
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall delegate technical work to sub-agents via the subagent tool.",
-    "Ubiquitous: The system shall ensure subagent tool allow spawning agents with specific recipes (Foreman, Smith, etc.).",
+    "Ubiquitous: The system shall ensure subagent tool allow spawning agents with specific specs (Foreman, Smith, etc.).",
     "Event-driven: When an agent invokes the subagent tool, the system shall inject the target Task ID and Workspace Path into the sub-agent's primary instruction."
   ]
 }

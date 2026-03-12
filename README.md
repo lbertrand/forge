@@ -10,7 +10,7 @@
 /_/    \____/_/ |_|\____/_____/   
 ```
 
-**Forge** is a terminal-native, hierarchical multi-agent software manufacturing facility. Built atop the **Goose AI Agent**, it transforms Large Language Models into a disciplined engineering swarm by enforcing absolute adherence to **Specification-Driven Development (SDD)** and **Test-Driven Development (TDD)**.
+**Forge** is a terminal-native, hierarchical multi-agent software manufacturing facility. Built atop the **Gemini CLI**, it transforms Large Language Models into a disciplined engineering swarm by enforcing absolute adherence to **Specification-Driven Development (SDD)** and **Test-Driven Development (TDD)**.
 
 ---
 
@@ -43,7 +43,7 @@ At the core of the facility lies **The Furnace** (our MCP Server). It powers the
 ## 🚀 Ignition
 
 ### Prerequisites
-*   **Goose AI Agent** installed and accessible in your path.
+*   **Gemini CLI** installed and accessible in your path.
 *   **Rust** environment (for the framework core).
 
 ### Bootstrap a New Project
@@ -110,5 +110,5 @@ graph TD
 
 ## 🛠️ Maturity Roadmap (S0004)
 1. **The Furnace:** Minimum viable infrastructure (CLI/MCP). **(COMPLETE)**
-2. **The First Pour:** Autonomous build-out of core recipes. **(COMPLETE)**
+2. **The First Pour:** Autonomous build-out of core specs. **(COMPLETE)**
 3. **Level 4 Autonomy:** Cognitive orchestration and native Anvil execution. **(ACTIVE)**

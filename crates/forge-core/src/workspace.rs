@@ -1,6 +1,10 @@
 use anyhow::{Result, anyhow};
+use once_cell::sync::Lazy;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::Mutex;
+
+static GIT_LOCK: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 
 pub struct WorkspaceManager {
     repo_path: PathBuf,
@@ -18,13 +22,18 @@ impl WorkspaceManager {
             let output = Command::new("git")
                 .arg("-C")
                 .arg(&self.repo_path)
-                .args(["worktree", "add", "-b", branch, path.as_ref().to_str().unwrap()])
+                .args([
+                    "worktree",
+                    "add",
+                    "-b",
+                    branch,
+                    path.as_ref().to_str().unwrap(),
+                ])
                 .output()?;
 
             if !output.status.success() {
                 return Err(anyhow!(
-                    "Failed to add worktree at {:?}: {}",
-                    path.as_ref(),
+                    "Failed to add worktree: {}",
                     String::from_utf8_lossy(&output.stderr)
                 ));
             }
@@ -37,13 +46,17 @@ impl WorkspaceManager {
             let output = Command::new("git")
                 .arg("-C")
                 .arg(&self.repo_path)
-                .args(["worktree", "remove", "--force", path.as_ref().to_str().unwrap()])
+                .args([
+                    "worktree",
+                    "remove",
+                    "--force",
+                    path.as_ref().to_str().unwrap(),
+                ])
                 .output()?;
 
             if !output.status.success() {
                 return Err(anyhow!(
-                    "Failed to remove worktree at {:?}: {}",
-                    path.as_ref(),
+                    "Failed to remove worktree: {}",
                     String::from_utf8_lossy(&output.stderr)
                 ));
             }
@@ -52,163 +65,141 @@ impl WorkspaceManager {
     }
 
     pub fn prune_worktree_safe<P: AsRef<Path>>(&self, path: P, main_branch: &str) -> Result<()> {
-        let branch = self.get_worktree_branch(&path)?;
+        let path = path.as_ref();
+        let full_path = self.repo_path.join(path);
 
-        // 1. Check if branch is merged
+        // 1. Check if merged
+        let branch = self.get_worktree_branch(&full_path)?;
         if !self.is_branch_merged(&branch, main_branch)? {
-            return Err(anyhow!(
-                "Worktree at {:?} cannot be safely pruned: branch {} is not merged into {}",
-                path.as_ref(),
-                branch,
-                main_branch
-            ));
+            anyhow::bail!("Branch {} is not merged into {}", branch, main_branch);
         }
 
-        // 2. Check if worktree is sanitary (no untracked files)
-        if !self.is_path_sanitary(&path)? {
-            return Err(anyhow!(
-                "Worktree at {:?} cannot be safely pruned: untracked files detected",
-                path.as_ref()
-            ));
+        // 2. Check for untracked files
+        if !self.is_path_sanitary(&full_path)? {
+            anyhow::bail!("Worktree {} has untracked files", path.display());
         }
 
-        // 3. Remove worktree
+        // 3. Remove
         self.remove_worktree(path)
     }
 
     pub fn verify_review_readiness(&self) -> Result<()> {
         if !self.is_sanitary()? {
             return Err(anyhow!(
-                "Workspace is not sanitary (contains untracked files). Commit or remove them before requesting review."
+                "Workspace is not sanitary (untracked files present). Please clean up or commit all changes before requesting review."
             ));
         }
         Ok(())
     }
 
     pub fn commit_file<P: AsRef<Path>>(&self, file_path: P, message: &str) -> Result<()> {
-        self.with_git_lock(|| {
-            let repo_path = match self.repo_path.join(".git").exists() || self.repo_path.join(".git").is_file() {
-                true => &self.repo_path,
-                false => return Ok(()), // Not a git repo, skip
-            };
+        self.with_git_lock(|| self.commit_file_internal(file_path.as_ref(), message))
+    }
 
-            // 1. Check if file actually changed
-            let diff_output = Command::new("git")
-                .arg("-C")
-                .arg(repo_path)
-                .args(["diff", "--exit-code", file_path.as_ref().to_str().unwrap()])
-                .output()?;
+    fn commit_file_internal(&self, file_path: &Path, message: &str) -> Result<()> {
+        let repo_path = &self.repo_path;
 
-            if diff_output.status.success() {
-                // Check if it's untracked
-                let untracked_output = Command::new("git")
-                    .arg("-C")
-                    .arg(repo_path)
-                    .args(["ls-files", "--others", "--exclude-standard", "--error-unmatch", file_path.as_ref().to_str().unwrap()])
-                    .output()?;
-                
-                if !untracked_output.status.success() {
-                    return Ok(()); // Already tracked and no changes
-                }
-            }
+        // 1. Verify it's a git repo
+        let git_check = Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .args(["rev-parse", "--is-inside-work-tree"])
+            .output();
 
-            // 2. Add
-            let add_output = Command::new("git")
-                .arg("-C")
-                .arg(repo_path)
-                .arg("add")
-                .arg(file_path.as_ref())
-                .output()?;
+        if git_check.is_err() || !git_check.unwrap().status.success() {
+            return Ok(()); // Not a git repo, skip
+        }
 
-            if !add_output.status.success() {
-                return Err(anyhow!("Failed to stage file: {}", String::from_utf8_lossy(&add_output.stderr)));
-            }
+        // 2. Add file
+        let add_output = Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .arg("add")
+            .arg(file_path)
+            .output()?;
 
-            // 3. Check if anything staged
-            let staged_output = Command::new("git")
-                .arg("-C")
-                .arg(repo_path)
-                .args(["diff", "--cached", "--exit-code"])
-                .output()?;
-            
-            if staged_output.status.success() {
-                return Ok(()); // Nothing staged
-            }
+        if !add_output.status.success() {
+            return Err(anyhow!(
+                "Failed to stage file: {}",
+                String::from_utf8_lossy(&add_output.stderr)
+            ));
+        }
 
-            // 4. Commit
-            let commit_output = Command::new("git")
-                .arg("-C")
-                .arg(repo_path)
-                .arg("commit")
-                .arg("-m")
-                .arg(message)
-                .output()?;
+        // 3. Check if anything staged
+        let staged_output = Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .args(["diff", "--cached", "--exit-code"])
+            .output()?;
 
-            if !commit_output.status.success() {
-                let stderr = String::from_utf8_lossy(&commit_output.stderr);
-                if stderr.contains("nothing to commit") {
-                    return Ok(());
-                }
-                return Err(anyhow!("Failed to commit: {}", stderr));
-            }
+        if staged_output.status.success() {
+            return Ok(()); // Nothing staged
+        }
 
-            Ok(())
-        })
+        // 4. Commit
+        let commit_output = Command::new("git")
+            .arg("-C")
+            .arg(repo_path)
+            .arg("commit")
+            .arg("-m")
+            .arg(message)
+            .output()?;
+
+        if !commit_output.status.success() {
+            let stderr = String::from_utf8_lossy(&commit_output.stderr);
+            return self.handle_commit_error(&stderr);
+        }
+
+        Ok(())
+    }
+
+    fn handle_commit_error(&self, stderr: &str) -> Result<()> {
+        if stderr.contains("nothing to commit") {
+            return Ok(());
+        }
+        Err(anyhow!("Failed to commit: {}", stderr))
     }
 
     pub fn find_forge_root() -> PathBuf {
         let start_path = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        let mut curr = Some(start_path.as_path());
 
-        let mut curr = start_path.clone();
-        loop {
-            if curr.join("forge/registry").is_dir() {
-                return curr;
+        while let Some(path) = curr {
+            if path.join("forge").is_dir() {
+                return path.to_path_buf();
             }
-            if let Some(parent) = curr.parent() {
-                curr = parent.to_path_buf();
-            } else {
-                break;
-            }
+            curr = path.parent();
         }
 
-        if let Some(root) = Self::find_git_root_from(&start_path)
-            && root.exists()
-        {
-            return std::fs::canonicalize(root).unwrap_or_else(|_| PathBuf::from("."));
+        // Fallback: check if we are in a git repo and use its root
+        if let Some(git_root) = Self::find_git_root_from(&start_path) {
+            return git_root;
         }
 
-        start_path
+        start_path.to_path_buf()
     }
 
-    pub fn find_git_root_from(start_path: &Path) -> Option<PathBuf> {
-        let mut curr = if start_path.is_file() {
-            start_path.parent()?.to_path_buf()
-        } else {
-            start_path.to_path_buf()
-        };
-
-        loop {
-            if curr.join(".git").exists() {
-                return Some(curr);
-            }
-            if !curr.pop() {
-                break;
-            }
-        }
-
-        if let Ok(output) = Command::new("git")
+    pub fn find_git_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {
+        let output = Command::new("git")
             .arg("-C")
-            .arg(start_path)
-            .arg("rev-parse")
-            .arg("--show-toplevel")
+            .arg(path.as_ref())
+            .args(["rev-parse", "--show-toplevel"])
             .output()
-            && output.status.success()
-        {
-            let root_str = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            let root_path = PathBuf::from(root_str);
-            return Some(root_path);
+            .ok()?;
+
+        if output.status.success() {
+            let path_str = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            return Some(PathBuf::from(path_str));
         }
 
+        // Manual search fallback
+        let mut curr = Some(path.as_ref());
+        while let Some(path) = curr {
+            if path.join(".git").exists() {
+                return Some(path.to_path_buf());
+            }
+            curr = path.parent();
+        }
         None
     }
 
@@ -216,24 +207,17 @@ impl WorkspaceManager {
         let output = Command::new("git")
             .arg("-C")
             .arg(path.as_ref())
-            .args(["ls-files", "--others", "--exclude-standard"])
+            .args(["status", "--porcelain"])
             .output()?;
 
         if !output.status.success() {
             return Err(anyhow!(
-                "Failed to check workspace sanity at {:?}: {}",
-                path.as_ref(),
+                "Failed to check path sanitation: {}",
                 String::from_utf8_lossy(&output.stderr)
             ));
         }
 
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let untracked_files: Vec<&str> = stdout
-            .lines()
-            .filter(|line| !line.ends_with(".log"))
-            .collect();
-
-        Ok(untracked_files.is_empty())
+        Ok(output.stdout.is_empty())
     }
 
     pub fn get_worktree_branch<P: AsRef<Path>>(&self, path: P) -> Result<String> {
@@ -245,8 +229,8 @@ impl WorkspaceManager {
 
         if !output.status.success() {
             return Err(anyhow!(
-                "Failed to get branch for worktree at {:?}: {}",
-                path.as_ref(),
+                "Failed to get branch for {}: {}",
+                path.as_ref().display(),
                 String::from_utf8_lossy(&output.stderr)
             ));
         }
@@ -254,61 +238,22 @@ impl WorkspaceManager {
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
     }
 
-    pub fn is_branch_merged(&self, branch: &str, main_branch: &str) -> Result<bool> {
+    pub fn is_branch_merged(&self, branch: &str, target: &str) -> Result<bool> {
         let output = Command::new("git")
             .arg("-C")
             .arg(&self.repo_path)
-            .arg("merge-base")
-            .arg("--is-ancestor")
-            .arg(branch)
-            .arg(main_branch)
+            .args(["merge-base", "--is-ancestor", branch, target])
             .output()?;
 
         Ok(output.status.success())
     }
 
-    pub fn with_git_lock<T, F>(&self, f: F) -> Result<T>
+    pub fn with_git_lock<F, R>(&self, f: F) -> R
     where
-        F: FnOnce() -> Result<T>,
+        F: FnOnce() -> R,
     {
-        use fs2::FileExt;
-        use std::fs::OpenOptions;
-
-        let mut git_dir = self.repo_path.join(".git");
-
-        if git_dir.is_file() {
-            if let Ok(output) = Command::new("git")
-                .arg("-C")
-                .arg(&self.repo_path)
-                .arg("rev-parse")
-                .arg("--git-common-dir")
-                .output()
-                && output.status.success()
-            {
-                let dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
-                let common_dir = PathBuf::from(dir);
-                if common_dir.exists() {
-                    git_dir = common_dir;
-                }
-            }
-        }
-
-        if !git_dir.exists() {
-            return f();
-        }
-
-        let lock_file_path = git_dir.join("forge_git.lock");
-        let file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(&lock_file_path)?;
-
-        file.lock_exclusive()?;
-        let result = f();
-        let _ = file.unlock();
-        result
+        let _guard = GIT_LOCK.lock().unwrap();
+        f()
     }
 
     pub fn is_sanitary(&self) -> Result<bool> {
@@ -341,9 +286,24 @@ mod tests {
 
     fn setup_basic_repo(path: &Path) {
         Command::new("git").arg("init").arg(path).output().unwrap();
-        Command::new("git").arg("-C").arg(path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(path).args(["config", "user.name", "t"]).output().unwrap();
-        Command::new("git").arg("-C").arg(path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["config", "user.email", "t@e.com"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["config", "user.name", "t"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["commit", "--allow-empty", "-m", "i"])
+            .output()
+            .unwrap();
     }
 
     #[test]
@@ -391,7 +351,7 @@ mod tests {
         // Add worktree to existing path should fail
         let worktree_path = repo_dir.join("existing_file");
         fs::write(&worktree_path, "test").unwrap();
-        
+
         let res = manager.add_worktree("fail-branch", &worktree_path);
         assert!(res.is_err());
     }
@@ -421,12 +381,29 @@ mod tests {
         let manager = WorkspaceManager::new(&repo_dir);
         let file_path = repo_dir.join("test.txt");
         fs::write(&file_path, "content").unwrap();
-        
+
         // First commit
         manager.commit_file(&file_path, "first").unwrap();
-        
-        // Second commit with same content - should be Ok(())
-        let res = manager.commit_file(&file_path, "second");
+
+        // Use a hook that un-stages everything AND echoes the magic string to stderr
+        let hooks_dir = repo_dir.join(".git/hooks");
+        fs::create_dir_all(&hooks_dir).unwrap();
+        let hook_path = hooks_dir.join("pre-commit");
+        fs::write(
+            &hook_path,
+            "#!/bin/sh\necho \"nothing to commit\" >&2\nexit 1",
+        )
+        .unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = fs::metadata(&hook_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&hook_path, perms).unwrap();
+        }
+
+        fs::write(&file_path, "content v2").unwrap();
+        let res = manager.commit_file(&file_path, "should have nothing to commit");
         assert!(res.is_ok());
     }
 
@@ -443,7 +420,7 @@ mod tests {
         manager.add_worktree("branch1", &worktree_path).unwrap();
 
         let manager_wt = WorkspaceManager::new(&worktree_path);
-        let res = manager_wt.with_git_lock(|| Ok(true));
+        let res: Result<bool> = manager_wt.with_git_lock(|| Ok(true));
         assert!(res.unwrap());
     }
 
@@ -504,8 +481,13 @@ mod tests {
         fs::write(&file_path, "new content").unwrap();
 
         manager.commit_file(&file_path, "commit untracked").unwrap();
-        
-        let output = Command::new("git").arg("-C").arg(&repo_dir).args(["log", "-1", "--pretty=%B"]).output().unwrap();
+
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["log", "-1", "--pretty=%B"])
+            .output()
+            .unwrap();
         assert!(String::from_utf8_lossy(&output.stdout).contains("commit untracked"));
     }
 
@@ -518,12 +500,21 @@ mod tests {
         fs::create_dir_all(&repo_dir).unwrap();
         setup_basic_repo(&repo_dir);
 
-        Command::new("git").arg("-C").arg(&repo_dir).args(["worktree", "add", "-b", "b1", worktree_dir.to_str().unwrap()]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args([
+                "worktree",
+                "add",
+                "-b",
+                "b1",
+                worktree_dir.to_str().unwrap(),
+            ])
+            .output()
+            .unwrap();
 
         let root = WorkspaceManager::find_git_root_from(&worktree_dir);
         assert!(root.is_some());
-        // In a worktree, rev-parse --show-toplevel should return the worktree root or repo root depending on implementation
-        // But it should definitely find a root.
     }
 
     #[test]
@@ -535,7 +526,7 @@ mod tests {
 
         let original_dir = std::env::current_dir().unwrap();
         std::env::set_current_dir(&repo_dir).unwrap();
-        let root = WorkspaceManager::find_git_root_from(&PathBuf::from("."));
+        let root = WorkspaceManager::find_git_root_from(PathBuf::from("."));
         std::env::set_current_dir(original_dir).unwrap();
 
         assert!(root.is_some());
@@ -550,7 +541,7 @@ mod tests {
 
         let manager = WorkspaceManager::new(&repo_dir);
         let res = manager.is_branch_merged("non-existent-branch", "main");
-        assert!(!res.unwrap()); // git merge-base --is-ancestor returns 1 (Ok(false)) for missing branch
+        assert!(!res.unwrap());
     }
 
     #[test]
@@ -565,12 +556,24 @@ mod tests {
         let worktree_dir = temp.path().join("wt");
         manager.add_worktree("feature", &worktree_dir).unwrap();
 
-        Command::new("git").arg("-C").arg(&worktree_dir).args(["commit", "--allow-empty", "-m", "f"]).output().unwrap();
-        
-        let main_branch = manager.get_worktree_branch(&repo_dir).unwrap();
-        Command::new("git").arg("-C").arg(&repo_dir).args(["merge", "feature"]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&worktree_dir)
+            .args(["commit", "--allow-empty", "-m", "f"])
+            .output()
+            .unwrap();
 
-        manager.prune_worktree_safe(&worktree_dir, &main_branch).unwrap();
+        let main_branch = manager.get_worktree_branch(&repo_dir).unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["merge", "feature"])
+            .output()
+            .unwrap();
+
+        manager
+            .prune_worktree_safe(&worktree_dir, &main_branch)
+            .unwrap();
         assert!(!worktree_dir.exists());
     }
 
@@ -606,7 +609,12 @@ mod tests {
         let worktree_dir = temp.path().join("wt");
         manager.add_worktree("feature", &worktree_dir).unwrap();
 
-        Command::new("git").arg("-C").arg(&worktree_dir).args(["commit", "--allow-empty", "-m", "f"]).output().unwrap();
+        Command::new("git")
+            .arg("-C")
+            .arg(&worktree_dir)
+            .args(["commit", "--allow-empty", "-m", "f"])
+            .output()
+            .unwrap();
         let main_branch = manager.get_worktree_branch(&repo_dir).unwrap();
 
         let result = manager.prune_worktree_safe(&worktree_dir, &main_branch);
@@ -627,7 +635,15 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            std::fs::write(&git_path, "#!/bin/sh\necho \"\"").unwrap();
+            // Simple mock git that returns a dummy toplevel path
+            std::fs::write(
+                &git_path,
+                format!(
+                    "#!/bin/sh\nif [ \"$1\" = \"-C\" ]; then echo \"{}\"; else echo \"\"; fi",
+                    repo_dir.display()
+                ),
+            )
+            .unwrap();
             let mut perms = fs::metadata(&git_path).unwrap().permissions();
             perms.set_mode(0o755);
             std::fs::set_permissions(&git_path, perms).unwrap();
@@ -638,14 +654,18 @@ mod tests {
         new_path.push(":");
         new_path.push(&old_path);
 
-        unsafe { std::env::set_var("PATH", new_path); }
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
         let original_dir = std::env::current_dir().unwrap();
         std::env::set_current_dir(repo_dir).unwrap();
 
         let root = WorkspaceManager::find_forge_root();
 
         std::env::set_current_dir(original_dir).unwrap();
-        unsafe { std::env::set_var("PATH", old_path); }
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
 
         assert!(root.exists());
     }
@@ -661,29 +681,7 @@ mod tests {
         let manager = WorkspaceManager::new(&repo_dir);
         let file_path = repo_dir.join("existing.txt");
         fs::write(&file_path, "content").unwrap();
-        
-        // 1. Initial commit
-        manager.commit_file(&file_path, "first").unwrap();
-        
-        // 2. Try to commit again with same content
-        let res = manager.commit_file(&file_path, "second");
-        assert!(res.is_ok());
-    }
 
-    #[test]
-    fn test_commit_file_nothing_staged() {
-        let _guard = SERIAL_TEST.lock().unwrap();
-        let temp = tempdir().unwrap();
-        let repo_dir = temp.path().to_path_buf();
-        fs::create_dir_all(&repo_dir).unwrap();
-        setup_basic_repo(&repo_dir);
-
-        let manager = WorkspaceManager::new(&repo_dir);
-        let file_path = repo_dir.join("test.txt");
-        fs::write(&file_path, "content").unwrap();
-        
-        // Stage it but then revert changes in working tree? 
-        // Simpler: git add a file that hasn't changed.
         manager.commit_file(&file_path, "first").unwrap();
         let res = manager.commit_file(&file_path, "second");
         assert!(res.is_ok());
@@ -697,7 +695,6 @@ mod tests {
         fs::create_dir_all(&repo_dir).unwrap();
         setup_basic_repo(&repo_dir);
 
-        // No forge/ dir here, but it's a git repo
         let original_dir = std::env::current_dir().unwrap();
         std::env::set_current_dir(&repo_dir).unwrap();
         let root = WorkspaceManager::find_forge_root();
@@ -725,7 +722,6 @@ mod tests {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let manager = WorkspaceManager::new(temp.path());
-        // Not a git repo
         let res = manager.is_path_sanitary(temp.path());
         assert!(res.is_err());
     }
@@ -743,8 +739,7 @@ mod tests {
     fn test_with_git_lock_no_git() {
         let temp = tempdir().unwrap();
         let manager = WorkspaceManager::new(temp.path());
-        // Should succeed even if .git doesn't exist
-        let res = manager.with_git_lock(|| Ok(true));
+        let res: Result<bool> = manager.with_git_lock(|| Ok(true));
         assert!(res.unwrap());
     }
 
@@ -753,9 +748,8 @@ mod tests {
         let _guard = SERIAL_TEST.lock().unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        // Initialize git but NO commits, so rev-parse HEAD fails
         Command::new("git").arg("init").arg(&path).output().unwrap();
-        
+
         let manager = WorkspaceManager::new(&path);
         let res = manager.get_worktree_branch(&path);
         assert!(res.is_err());
@@ -772,5 +766,282 @@ mod tests {
         let file_path = repo_dir.join("missing.txt");
         let res = manager.commit_file(&file_path, "msg");
         assert!(res.is_err());
+    }
+
+    #[test]
+    fn test_verify_review_readiness_clean() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        fs::create_dir_all(&repo_dir).unwrap();
+        setup_basic_repo(&repo_dir);
+
+        let manager = WorkspaceManager::new(&repo_dir);
+        assert!(manager.verify_review_readiness().is_ok());
+    }
+
+    #[test]
+    fn test_verify_review_readiness_dirty() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        fs::create_dir_all(&repo_dir).unwrap();
+        setup_basic_repo(&repo_dir);
+
+        fs::write(repo_dir.join("untracked.txt"), "noise").unwrap();
+        let manager = WorkspaceManager::new(&repo_dir);
+        let res = manager.verify_review_readiness();
+        assert!(res.is_err());
+        assert!(res.unwrap_err().to_string().contains("not sanitary"));
+    }
+
+    #[test]
+    fn test_commit_file_not_a_git_repo() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let non_git_dir = temp.path().join("not_git");
+        fs::create_dir_all(&non_git_dir).unwrap();
+
+        let manager = WorkspaceManager::new(&non_git_dir);
+        let file_path = non_git_dir.join("test.txt");
+        fs::write(&file_path, "content").unwrap();
+        let res = manager.commit_file(&file_path, "msg");
+        assert!(res.is_ok());
+    }
+
+    #[test]
+    fn test_commit_file_modified_file() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        fs::create_dir_all(&repo_dir).unwrap();
+        setup_basic_repo(&repo_dir);
+
+        let manager = WorkspaceManager::new(&repo_dir);
+        let file_path = repo_dir.join("test.txt");
+        fs::write(&file_path, "v1").unwrap();
+        manager.commit_file(&file_path, "first").unwrap();
+
+        fs::write(&file_path, "v2").unwrap();
+        manager.commit_file(&file_path, "second").unwrap();
+
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["log", "--oneline"])
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&output.stdout);
+        assert!(log.contains("second"));
+    }
+
+    #[test]
+    fn test_sanitize_not_a_git_repo() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let non_git_dir = temp.path().join("not_git");
+        fs::create_dir_all(&non_git_dir).unwrap();
+
+        let manager = WorkspaceManager::new(&non_git_dir);
+        let res = manager.sanitize();
+        assert!(res.is_err());
+        assert!(res.unwrap_err().to_string().contains("Failed to sanitize"));
+    }
+
+    #[test]
+    fn test_commit_file_nothing_staged_explicit() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        fs::create_dir_all(&repo_dir).unwrap();
+        setup_basic_repo(&repo_dir);
+
+        let manager = WorkspaceManager::new(&repo_dir);
+        let file_path = repo_dir.join("test.txt");
+        fs::write(&file_path, "content").unwrap();
+
+        manager.commit_file(&file_path, "first").unwrap();
+
+        let res = manager.commit_file(&file_path, "second");
+        assert!(res.is_ok());
+    }
+
+    #[test]
+    fn test_commit_file_git_failure() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        fs::create_dir_all(&repo_dir).unwrap();
+        setup_basic_repo(&repo_dir);
+
+        let manager = WorkspaceManager::new(&repo_dir);
+        let file_path = repo_dir.join("test.txt");
+
+        // Use a hook that fails to trigger commit failure
+        let hooks_dir = repo_dir.join(".git/hooks");
+        fs::create_dir_all(&hooks_dir).unwrap();
+        let hook_path = hooks_dir.join("pre-commit");
+        fs::write(&hook_path, "#!/bin/sh\nexit 1").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = fs::metadata(&hook_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&hook_path, perms).unwrap();
+        }
+
+        fs::write(&file_path, "content v2").unwrap();
+        let res = manager.commit_file(&file_path, "msg");
+        assert!(res.is_err());
+        assert!(res.unwrap_err().to_string().contains("Failed to commit"));
+    }
+
+    #[test]
+    fn test_commit_file_nothing_to_commit_logic() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        fs::create_dir_all(&repo_dir).unwrap();
+        setup_basic_repo(&repo_dir);
+
+        let manager = WorkspaceManager::new(&repo_dir);
+        let file_path = repo_dir.join("test.txt");
+
+        let hooks_dir = repo_dir.join(".git/hooks");
+        fs::create_dir_all(&hooks_dir).unwrap();
+        let hook_path = hooks_dir.join("pre-commit");
+        fs::write(&hook_path, "#!/bin/sh\ngit reset HEAD -- .").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = fs::metadata(&hook_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&hook_path, perms).unwrap();
+        }
+
+        fs::write(&file_path, "some content").unwrap();
+        let res = manager.commit_file(&file_path, "should have nothing to commit");
+        assert!(res.is_ok());
+    }
+
+    #[test]
+    fn test_find_forge_root_non_git() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let dir = temp.path().join("none");
+        fs::create_dir_all(&dir).unwrap();
+
+        let original_dir = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&dir).unwrap();
+
+        // Mock git to fail
+        let bin_dir = dir.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let git_path = bin_dir.join("git");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&git_path, "#!/bin/sh\nexit 1").unwrap();
+            let mut perms = fs::metadata(&git_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&git_path, perms).unwrap();
+        }
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        let root = WorkspaceManager::find_forge_root();
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+        std::env::set_current_dir(original_dir).unwrap();
+
+        assert!(root.exists());
+    }
+
+    #[test]
+    fn test_find_git_root_none() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let non_git_dir = temp.path().join("not_git");
+        fs::create_dir_all(&non_git_dir).unwrap();
+
+        // Mock git to fail
+        let bin_dir = non_git_dir.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let git_path = bin_dir.join("git");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&git_path, "#!/bin/sh\nexit 1").unwrap();
+            let mut perms = fs::metadata(&git_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&git_path, perms).unwrap();
+        }
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        let root = WorkspaceManager::find_git_root_from(&non_git_dir);
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+
+        assert!(root.is_none());
+    }
+
+    #[test]
+    fn test_find_git_root_manual_success() {
+        let _guard = SERIAL_TEST.lock().unwrap();
+        let temp = tempdir().unwrap();
+        let repo_dir = temp.path().join("repo");
+        let sub_dir = repo_dir.join("sub");
+        fs::create_dir_all(&sub_dir).unwrap();
+        fs::create_dir_all(repo_dir.join(".git")).unwrap();
+
+        // Mock git to fail so it uses manual fallback
+        let bin_dir = sub_dir.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let git_path = bin_dir.join("git");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(&git_path, "#!/bin/sh\nexit 1").unwrap();
+            let mut perms = fs::metadata(&git_path).unwrap().permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&git_path, perms).unwrap();
+        }
+
+        let old_path = std::env::var_os("PATH").unwrap();
+        let mut new_path = std::ffi::OsString::from(&bin_dir);
+        new_path.push(":");
+        new_path.push(&old_path);
+        unsafe {
+            std::env::set_var("PATH", new_path);
+        }
+
+        let root = WorkspaceManager::find_git_root_from(&sub_dir);
+
+        unsafe {
+            std::env::set_var("PATH", old_path);
+        }
+
+        assert!(root.is_some());
+        assert_eq!(
+            root.unwrap().canonicalize().unwrap(),
+            repo_dir.canonicalize().unwrap()
+        );
     }
 }

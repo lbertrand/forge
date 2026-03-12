@@ -9,9 +9,9 @@ This specification defines the foundational infrastructure for the Forge softwar
 - Ubiquitous: The system shall provide the `forge` CLI as a unified entry point for all facility operations as a **single binary**.
 - Ubiquitous: The system shall automatically verify if the MCP Server (The Furnace) is available before executing any command that requires tools.
 - Ubiquitous: The system shall provide a subcommand (`forge furnace`) that the Smart Launcher invokes to start the facility's toolset via **stdio** or **SSE**.
-- Ubiquitous: The system shall ensure the `forge` binary embeds the core Forge Recipes as internal assets.
+- Ubiquitous: The system shall ensure the `forge` binary embeds the core Forge Specs as internal assets.
 - Event-driven: When the Director issues the `init` command, the system shall bootstrap the directory structure and initialize the project manifest.
-- Event-driven: When the Director issues the `update` command, the system shall synchronize recipes and protocols by overwriting with updated templates while preserving project markers.
+- Event-driven: When the Director issues the `update` command, the system shall synchronize specs and protocols by overwriting with updated templates while preserving project markers.
 - Event-driven: When the Director issues orchestration commands (`vision`, `plan`, `work`, `review`, `merge`), the system shall trigger the corresponding phase transitions.
 - Event-driven: When the Director issues the `review` command, the system shall execute mandated quality gates (RE-25, RE-26).
 - Event-driven: When the Director issues the `status` command, the system shall report the real-time state of the Registry.
@@ -39,7 +39,7 @@ This specification defines the foundational infrastructure for the Forge softwar
 ### 3.1 Edge Case Catalog
 - **Concurrency Conflict:** Multiple agents attempting to update the Registry simultaneously (e.g., race conditions on `manifest.json`).
 - **Isolation Breach:** A sub-agent attempting to access files outside its `forge/workspaces/<task_id>` directory.
-- **Recipe Mismatch:** A sub-agent being spawned with an incompatible or outdated Recipe version.
+- **Spec Mismatch:** A sub-agent being spawned with an incompatible or outdated Spec version.
 - **Orphaned Worktrees:** Failure to prune Git Worktrees after a task is completed or aborted, leading to storage exhaustion.
 - **Context Overload:** A task with too many EARS requirements leading to context window exhaustion for the Smith.
 

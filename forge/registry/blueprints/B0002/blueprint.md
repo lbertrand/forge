@@ -2,7 +2,7 @@
 Status: VERIFIED
 
 ## 1. ARCHITECTURAL ROLE
-This blueprint defines the "Operational Swarm" of Forge. It establishes the specialized agent recipes and the delegation logic that allows the facility to manufacture software autonomously. It codifies the personas and their specific toolsets.
+This blueprint defines the "Operational Swarm" of Forge. It establishes the specialized agent specs and the delegation logic that allows the facility to manufacture software autonomously. It codifies the personas and their specific toolsets.
 
 ## 2. VERIFICATION-FIRST DESIGN
 
@@ -27,12 +27,12 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 - Ubiquitous: **Termination Invariant:** The system shall ensure every sub-agent terminates within its assigned timeout or is forcibly pruned by the Foreman.
 
 ## 3. TECHNICAL DESIGN
-- Ubiquitous: **Foreman Recipe:** The system shall ensure the Foreman recipe includes tools for `workspace_ops` and `registry_ops`. The system shall implement the **Delegation Protocol** where the Foreman delegates tasks by updating the `assigned_role` in the task registry.
-- Ubiquitous: **Smith Recipe:** The system shall ensure the Smith recipe includes tools for file manipulation, shell access, and test runners.
-- Ubiquitous: **Inspector Recipe:** The system shall ensure the Inspector recipe includes tools for reading specifications and executing tests.
-- Ubiquitous: **Auditor Recipe:** The system shall ensure the Auditor recipe includes tools for static analysis, linting, and coverage reporting.
+- Ubiquitous: **Foreman Spec:** The system shall ensure the Foreman spec includes tools for `workspace_ops` and `registry_ops`. The system shall implement the **Delegation Protocol** where the Foreman delegates tasks by updating the `assigned_role` in the task registry.
+- Ubiquitous: **Smith Spec:** The system shall ensure the Smith spec includes tools for file manipulation, shell access, and test runners.
+- Ubiquitous: **Inspector Spec:** The system shall ensure the Inspector spec includes tools for reading specifications and executing tests.
+- Ubiquitous: **Auditor Spec:** The system shall ensure the Auditor spec includes tools for static analysis, linting, and coverage reporting.
     - Ubiquitous: **Coverage Check:** The system shall provide a `coverage_check` tool that parses LCOV/JSON output from `tarpaulin` to enforce the 100% coverage rule.
-- Ubiquitous: **Chief Recipe:** The system shall ensure the Chief recipe includes tools for generating diffs and summarizing audit reports. The system shall enforce a **Human-in-the-loop (HITL) Gate** for all merges.
+- Ubiquitous: **Chief Spec:** The system shall ensure the Chief spec includes tools for generating diffs and summarizing audit reports. The system shall enforce a **Human-in-the-loop (HITL) Gate** for all merges.
 - Ubiquitous: **Test Environment Isolation:** To prevent resource collisions during parallel execution, the system shall mandate:
     - Ubiquitous: **Ephemeral Ports:** The system shall ensure tests use randomized or ephemeral ports (port 0) for network services.
     - Ubiquitous: **Database Isolation:** The system shall ensure every task worktree uses an isolated, ephemeral database instance (e.g., SQLite in-memory or a unique schema name).
@@ -47,7 +47,7 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
   "specification_snippet": "string",
   "protocol": "string",
   "workspace_path": "string",
-  "recipe_version": "string"
+  "spec_version": "string"
 }
 ```
 
@@ -67,7 +67,7 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 ```
 
 ## 4. EXTERNAL DEPENDENCIES
-- `goose`: The underlying agent runtime.
+- `gemini`: The underlying agent runtime.
 - Language-specific test runners (e.g., `cargo test`, `pytest`).
 - Coverage tools (e.g., `tarpaulin`, `coverage.py`).
 
@@ -75,11 +75,11 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 
 | ID | Title | Status |
 |----|-------|--------|
-| B0002-T01 | Define Foreman recipe (Delegation & Versioning) | COMPLETED |
-| B0002-T02 | Define Smith recipe | COMPLETED |
+| B0002-T01 | Define Foreman spec (Delegation & Versioning) | COMPLETED |
+| B0002-T02 | Define Smith spec | COMPLETED |
 | B0002-T03 | Implement Facility Governor (Autonomous Orchestration) | COMPLETED |
-| B0002-T04 | Define Inspector and Auditor recipes | COMPLETED |
-| B0002-T05 | Define Chief recipe (HITL Gate) | COMPLETED |
+| B0002-T04 | Define Inspector and Auditor specs | COMPLETED |
+| B0002-T05 | Define Chief spec (HITL Gate) | COMPLETED |
 | B0002-T06 | Implement forge review command | COMPLETED |
 | B0002-T07 | Implement Post-Pulse Reflection logic | COMPLETED |
 | B0002-T08 | Implement Analyst Strategic Sync logic | COMPLETED |

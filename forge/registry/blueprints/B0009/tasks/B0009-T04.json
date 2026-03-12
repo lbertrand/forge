@@ -1,0 +1,16 @@
+{
+  "id": "B0009-T04",
+  "blueprint": "B0009",
+  "title": "Add Registry Configuration for Sandboxing",
+  "status": "PENDING",
+  "depends_on": ["B0009-T03"],
+  "blocks": [],
+  "ears_requirements": [
+    "The system shall support `sandbox_enabled` and `sandbox_provider` fields in `manifest.json` under `FacilityConfig`.",
+    "The system shall fail to initialize if a requested `sandbox_provider` is not compatible with the host OS."
+  ],
+  "bdd_scenarios": [
+    "GIVEN manifest.json has sandbox_enabled: true WHEN forge runs on Linux with provider: macos-seatbelt THEN it reports a terminal environment error.",
+    "GIVEN sandbox_enabled: true WHEN initialized THEN it verifies that the OS-specific sandbox utility exists."
+  ]
+}

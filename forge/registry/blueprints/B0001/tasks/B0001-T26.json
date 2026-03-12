@@ -8,7 +8,7 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall ensure forge binary embed core facility assets (protocol.md, .goosehints, .gitignore) as internal assets.",
+    "Ubiquitous: The system shall ensure forge binary embed core facility assets (forge/protocol.md, .gitignore) as internal assets.",
     "Ubiquitous: The system shall ensure init command deploy these assets to the target project directory during bootstrapping."
   ]
 }

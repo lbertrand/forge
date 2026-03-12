@@ -28,7 +28,7 @@ This blueprint defines the "Primordial Infrastructure" of Forge. It provides the
 - Ubiquitous: **Lock Safety:** The system shall ensure no Registry file is opened for writing without first acquiring the `AtomicTransaction` file lock.
 - Ubiquitous: **Traceable Execution:** The system shall ensure every command that modifies the Registry results in at least one entry in the `audit.log`.
 - Ubiquitous: **Workspace Isolation:** The system shall ensure no task pulse has write access to the `.git` directory or the `forge/registry` directory (except through the mandated MCP tools).
-- Ubiquitous: **Embedded Integrity:** The system shall ensure the `forge` binary always includes a valid set of Recipes and Assets, verified via internal checksums or unit tests during build.
+- Ubiquitous: **Embedded Integrity:** The system shall ensure the `forge` binary always includes a valid set of Specs and Assets, verified via internal checksums or unit tests during build.
 
 ## 3. TECHNICAL DESIGN
 - Ubiquitous: **Single Binary Architecture:**
@@ -98,7 +98,7 @@ struct AtomicTransaction<T> {
 | B0001-T17 | Implement MCP Audit Trail | COMPLETED |
 | B0001-T18 | Implement Protocol Validator | COMPLETED |
 | B0001-T19 | Implement EARS Syntax Validation | COMPLETED |
-| B0001-T20 | Implement Recipe Embedding | COMPLETED |
+| B0001-T20 | Implement Spec Embedding | COMPLETED |
 | B0001-T21 | Implement Orchestration Subcommands | COMPLETED |
 | B0001-T22 | Implement Traceability Logic | COMPLETED |
 | B0001-T23 | Implement Registry Stress Testing & Heartbeat Verification | COMPLETED |

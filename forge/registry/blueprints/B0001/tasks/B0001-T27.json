@@ -9,7 +9,7 @@
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure forge binary implement an 'update' command to synchronize existing projects with the latest facility assets.",
-    "Ubiquitous: The system shall use block-based markers (# --- BEGIN FORGE BLOCK ---) to identify and update facility-owned sections in shared configuration files (.gitignore, .goosehints).",
+    "Ubiquitous: The system shall use block-based markers (# --- BEGIN FORGE BLOCK ---) to identify and update facility-owned sections in shared configuration files (.gitignore, forge/protocol.md).",
     "Ubiquitous: The system shall preserve all project-specific content outside of the Forge-owned blocks during an update.",
     "Ubiquitous: The system shall prohibit updates if the workspace contains uncommitted changes."
   ]

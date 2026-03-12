@@ -11,7 +11,7 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide a 'governor' agent recipe within the .goose/recipes/ directory to manage facility-wide orchestration.",
+    "Ubiquitous: The system shall provide a 'governor' agent spec within the forge/assets/agents/ directory to manage facility-wide orchestration.",
     "Ubiquitous: The system shall ensure Furnace provide a 'governor_ops' toolset for high-level tasks like querying global dependency readiness and spawning Foremen.",
     "Ubiquitous: The system shall ensure 'forge work' command be refactored into a thin launcher that delegates orchestration logic to the Governor agent.",
     "Ubiquitous: The system shall ensure Governor agent enforce the facility's security boundaries by interacting exclusively through authorized MCP tools."

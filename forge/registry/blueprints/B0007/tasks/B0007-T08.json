@@ -14,14 +14,14 @@
     "current_phase": "IDLE",
     "completed_steps": [
       "Implement purity_check tool",
-      "Update Auditor recipe",
+      "Update Auditor spec",
       "Verify stack-agnostic configuration"
     ],
     "last_error": null,
     "planned_steps": [
       "Implement purity_check tool in the furnace",
       "Add logic to detect side-effecting imports (std::fs, std::net, etc.) in Pure Core",
-      "Update Auditor recipe to mandate purity check",
+      "Update Auditor spec to mandate purity check",
       "Verify detection with a sabotaged task"
     ],
     "failure_count": 0

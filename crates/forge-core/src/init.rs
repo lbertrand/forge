@@ -353,6 +353,16 @@ mod tests {
     }
 
     #[test]
+    fn test_bootstrap_fail_on_file() {
+        let temp = tempdir().unwrap();
+        let file_path = temp.path().join("file.txt");
+        std::fs::write(&file_path, "test").unwrap();
+
+        let result = bootstrap(&file_path);
+        assert!(result.is_err());
+    }
+
+    #[test]
     fn test_evolve_basic() {
         let temp = tempdir().unwrap();
         let path = temp.path();

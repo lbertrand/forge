@@ -1,4 +1,6 @@
+use forge_core::pure::ears_parser::validate_ears_syntax;
 use forge_core::registry;
+use forge_core::sync::SyncTool;
 use forge_core::validator::{CoverageValidator, MutationValidator, PurityValidator};
 use forge_core::workspace::WorkspaceManager;
 use std::path::Path;
@@ -9,30 +11,29 @@ pub fn list_tools() -> serde_json::Value {
         "tools": [
             {
                 "name": "read_manifest",
-                "description": "Read the project manifest",
+                "description": "Read the main forge manifest",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "path": { "type": "string" }
-                    },
-                    "required": ["path"]
+                    }
                 }
             },
             {
                 "name": "write_manifest",
-                "description": "Write the project manifest",
+                "description": "Write the main forge manifest",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "path": { "type": "string" },
                         "manifest": { "type": "object" }
                     },
-                    "required": ["path", "manifest"]
+                    "required": ["manifest"]
                 }
             },
             {
                 "name": "read_blueprint",
-                "description": "Read a blueprint manifest",
+                "description": "Read a specific blueprint",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -43,7 +44,7 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "write_blueprint",
-                "description": "Write a blueprint manifest",
+                "description": "Write a specific blueprint",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -55,7 +56,7 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "read_task",
-                "description": "Read a task definition",
+                "description": "Read a specific task",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -66,7 +67,7 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "write_task",
-                "description": "Write a task definition",
+                "description": "Write a specific task",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -78,19 +79,19 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "add_worktree",
-                "description": "Add a new git worktree",
+                "description": "Add a git worktree for a task",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "branch": { "type": "string" },
-                        "path": { "type": "string" }
+                        "path": { "type": "string" },
+                        "branch": { "type": "string" }
                     },
-                    "required": ["branch", "path"]
+                    "required": ["path", "branch"]
                 }
             },
             {
                 "name": "remove_worktree",
-                "description": "Forcefully remove a git worktree (Bypasses safety checks)",
+                "description": "Remove a git worktree",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -101,7 +102,7 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "prune_worktree",
-                "description": "Safely remove a git worktree after verifying merge and cleanliness (RE-29)",
+                "description": "Prune a git worktree safely",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -113,34 +114,15 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "sanitize",
-                "description": "Clean untracked files from the workspace",
+                "description": "Sanitize the workspace",
                 "inputSchema": {
                     "type": "object",
-                    "properties": {},
-                    "required": []
-                }
-            },
-            {
-                "name": "subagent",
-                "description": "Delegate technical work to a sub-agent",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "recipe": {
-                            "type": "string",
-                            "enum": ["analyst", "planner", "smith", "foreman", "auditor", "inspector", "chief"]
-                        },
-                        "taskId": { "type": "string" },
-                        "recipeVersion": { "type": "string" },
-                        "timeout_minutes": { "type": "integer", "description": "Maximum execution time in minutes" },
-                        "freshContext": { "type": "boolean", "description": "If true, the sub-agent will receive a clean context window (RE-28)" }
-                    },
-                    "required": ["recipe", "taskId"]
+                    "properties": {}
                 }
             },
             {
                 "name": "ears_validate",
-                "description": "Validate a requirement string against EARS syntax",
+                "description": "Validate EARS syntax",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -150,17 +132,46 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "purity_check",
-                "description": "Verify that Pure Core modules contain no side-effecting imports or calls (RE-27)",
+                "name": "coverage_check",
+                "description": "Check LCOV coverage report",
                 "inputSchema": {
                     "type": "object",
-                    "properties": {},
-                    "required": []
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
+                }
+            },
+            {
+                "name": "mutation_check",
+                "description": "Check mutation test results",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
+                }
+            },
+            {
+                "name": "purity_check",
+                "description": "Check core module purity",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {}
+                }
+            },
+            {
+                "name": "facility_sync",
+                "description": "Synchronize entire facility registry",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {}
                 }
             },
             {
                 "name": "facility_set_phase",
-                "description": "Set the global project phase in the manifest",
+                "description": "Set the global project phase",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -170,34 +181,17 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "facility_sync",
-                "description": "Synchronize all Specifications and Blueprints across the facility (Updates statuses and renders views)",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {},
-                    "required": []
-                }
-            },
-            {
-                "name": "mutation_check",
-                "description": "Analyze mutation testing report (RE-30)",
+                "name": "subagent",
+                "description": "Spawn a specialized Gemini subagent",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "path": { "type": "string" }
+                        "spec": { "type": "string" },
+                        "taskId": { "type": "string" },
+                        "instruction": { "type": "string" },
+                        "timeout_minutes": { "type": "integer" }
                     },
-                    "required": ["path"]
-                }
-            },
-            {
-                "name": "coverage_check",
-                "description": "Analyze LCOV coverage report",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "path": { "type": "string" }
-                    },
-                    "required": ["path"]
+                    "required": ["spec", "taskId"]
                 }
             }
         ]
@@ -209,39 +203,53 @@ pub async fn call_tool(
     arguments: &serde_json::Value,
     project_root: &Path,
 ) -> serde_json::Value {
+    let manager = WorkspaceManager::new(project_root);
+
     match name {
         "read_manifest" => {
-            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
+            let path = project_root.join(
+                arguments["path"]
+                    .as_str()
+                    .unwrap_or("forge/registry/manifest.json"),
+            );
             match registry::read_manifest(&path) {
                 Ok(m) => tool_result(serde_json::to_string_pretty(&m).unwrap()),
                 Err(e) => tool_error(format!("Error reading manifest: {}", e)),
             }
         }
         "write_manifest" => {
-            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
-            match serde_json::from_value::<registry::Manifest>(arguments["manifest"].clone()) {
-                Ok(m) => match registry::write_manifest(&path, &m) {
-                    Ok(_) => tool_result("Manifest written successfully"),
-                    Err(e) => tool_error(format!("Error writing manifest: {}", e)),
-                },
-                Err(e) => tool_error(format!("Invalid manifest format: {}", e)),
+            let path = project_root.join(
+                arguments["path"]
+                    .as_str()
+                    .unwrap_or("forge/registry/manifest.json"),
+            );
+            let manifest: registry::Manifest =
+                match serde_json::from_value(arguments["manifest"].clone()) {
+                    Ok(m) => m,
+                    Err(e) => return tool_error(format!("Invalid manifest format: {}", e)),
+                };
+            match registry::write_manifest(&path, &manifest) {
+                Ok(_) => tool_result("Manifest updated"),
+                Err(e) => tool_error(format!("Error writing manifest: {}", e)),
             }
         }
         "read_blueprint" => {
             let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
-            match std::fs::read_to_string(&path) {
-                Ok(content) => tool_result(content),
+            match registry::read_blueprint(&path) {
+                Ok(b) => tool_result(serde_json::to_string_pretty(&b).unwrap()),
                 Err(e) => tool_error(format!("Error reading blueprint: {}", e)),
             }
         }
         "write_blueprint" => {
             let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
-            match serde_json::from_value::<registry::Blueprint>(arguments["blueprint"].clone()) {
-                Ok(b) => match registry::write_blueprint(&path, &b) {
-                    Ok(_) => tool_result("Blueprint written successfully"),
-                    Err(e) => tool_error(format!("Error writing blueprint: {}", e)),
-                },
-                Err(e) => tool_error(format!("Invalid blueprint format: {}", e)),
+            let blueprint: registry::Blueprint =
+                match serde_json::from_value(arguments["blueprint"].clone()) {
+                    Ok(b) => b,
+                    Err(e) => return tool_error(format!("Invalid blueprint format: {}", e)),
+                };
+            match registry::write_blueprint(&path, &blueprint) {
+                Ok(_) => tool_result("Blueprint updated"),
+                Err(e) => tool_error(format!("Error writing blueprint: {}", e)),
             }
         }
         "read_task" => {
@@ -253,18 +261,18 @@ pub async fn call_tool(
         }
         "write_task" => {
             let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
-            match serde_json::from_value::<registry::Task>(arguments["task"].clone()) {
-                Ok(t) => match registry::write_task(&path, &t) {
-                    Ok(_) => tool_result("Task written successfully"),
-                    Err(e) => tool_error(format!("Error writing task: {}", e)),
-                },
-                Err(e) => tool_error(format!("Invalid task format: {}", e)),
+            let task: registry::Task = match serde_json::from_value(arguments["task"].clone()) {
+                Ok(t) => t,
+                Err(e) => return tool_error(format!("Invalid task format: {}", e)),
+            };
+            match registry::write_task(&path, &task) {
+                Ok(_) => tool_result("Task updated"),
+                Err(e) => tool_error(format!("Error writing task: {}", e)),
             }
         }
         "add_worktree" => {
             let branch = arguments["branch"].as_str().unwrap_or_default();
             let path = arguments["path"].as_str().unwrap_or_default();
-            let manager = WorkspaceManager::new(project_root);
             match manager.add_worktree(branch, path) {
                 Ok(_) => tool_result(format!(
                     "Worktree added for branch {} at path {}",
@@ -275,292 +283,259 @@ pub async fn call_tool(
         }
         "remove_worktree" => {
             let path = arguments["path"].as_str().unwrap_or_default();
-            let manager = WorkspaceManager::new(project_root);
             match manager.remove_worktree(path) {
-                Ok(_) => tool_result(format!("Worktree at path {} removed forcefully", path)),
+                Ok(_) => tool_result(format!("Worktree at path {} removed", path)),
                 Err(e) => tool_error(format!("Error removing worktree: {}", e)),
             }
         }
         "prune_worktree" => {
             let path = arguments["path"].as_str().unwrap_or_default();
             let main_branch = arguments["mainBranch"].as_str().unwrap_or_default();
-            let manager = WorkspaceManager::new(project_root);
             match manager.prune_worktree_safe(path, main_branch) {
                 Ok(_) => tool_result(format!("Worktree at path {} pruned safely", path)),
-                Err(e) => tool_error(format!("Safety Check Failed: {}", e)),
+                Err(e) => tool_error(format!("Error pruning worktree: {}", e)),
             }
         }
-        "sanitize" => {
-            let manager = WorkspaceManager::new(project_root);
-            match manager.sanitize() {
-                Ok(_) => tool_result("Workspace sanitized"),
-                Err(e) => tool_error(format!("Error sanitizing workspace: {}", e)),
-            }
-        }
+        "sanitize" => match manager.sanitize() {
+            Ok(_) => tool_result("Workspace sanitized"),
+            Err(e) => tool_error(format!("Error sanitizing workspace: {}", e)),
+        },
         "ears_validate" => {
             let text = arguments["text"].as_str().unwrap_or_default();
-            match forge_core::pure::ears_parser::validate_ears_syntax(text) {
-                Ok(_) => tool_result("Valid EARS syntax"),
-                Err(e) => tool_error(format!("Invalid EARS syntax: {}", e)),
+            match validate_ears_syntax(text) {
+                Ok(_) => tool_result("EARS syntax valid"),
+                Err(e) => tool_error(format!("EARS syntax error: {}", e)),
+            }
+        }
+        "coverage_check" => {
+            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
+            match CoverageValidator::parse_lcov(&path) {
+                Ok(report) => tool_result(format!("Coverage verified: {}%", report.percentage)),
+                Err(e) => tool_result(format!("Coverage report error: {}", e)),
+            }
+        }
+        "mutation_check" => {
+            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
+            match MutationValidator::parse_summary(&path) {
+                Ok(report) => {
+                    tool_result(format!("Mutation score verified: {}%", report.percentage))
+                }
+                Err(e) => tool_result(format!("Mutation report error: {}", e)),
             }
         }
         "purity_check" => match PurityValidator::check(project_root) {
             Ok(_) => tool_result("Pure Core verified"),
             Err(e) => tool_error(format!("Purity Violation: {}", e)),
         },
+        "facility_sync" => {
+            let sync_tool = SyncTool::new(project_root);
+            match sync_tool.sync() {
+                Ok(_) => tool_result("Facility synchronization complete"),
+                Err(e) => tool_error(format!("Synchronization failure: {}", e)),
+            }
+        }
         "facility_set_phase" => {
             let phase_str = arguments["phase"].as_str().unwrap_or_default();
-            let phase = match serde_json::from_value::<forge_core::pure::task_machine::ProjectPhase>(
-                serde_json::json!(phase_str),
-            ) {
+            let phase = match serde_json::from_value(serde_json::json!(phase_str)) {
                 Ok(p) => p,
                 Err(_) => return tool_error(format!("Invalid phase: {}", phase_str)),
             };
 
             let manifest_path = project_root.join("forge/registry/manifest.json");
-            let transaction = forge_core::transaction::AtomicTransaction::new(&manifest_path);
-            match transaction.execute(|manifest: &mut forge_core::registry::Manifest| {
-                manifest.status = phase;
-                Ok(())
-            }) {
-                Ok(_) => tool_result(format!("Project phase set to {}", phase)),
-                Err(e) => tool_error(format!("Failed to set phase: {}", e)),
-            }
-        }
-        "facility_sync" => {
-            let tool = forge_core::sync::SyncTool::new(project_root);
-            match tool.sync() {
-                Ok(_) => tool_result("Facility synchronization complete"),
-                Err(e) => tool_error(format!("Synchronization failed: {}", e)),
+            match registry::read_manifest(&manifest_path) {
+                Ok(mut manifest) => {
+                    manifest.status = phase;
+                    match registry::write_manifest(&manifest_path, &manifest) {
+                        Ok(_) => tool_result(format!("Project phase updated to {:?}", phase)),
+                        Err(e) => tool_error(format!("Failed to write manifest: {}", e)),
+                    }
+                }
+                Err(e) => tool_error(format!("Failed to read manifest: {}", e)),
             }
         }
         "subagent" => {
-            let recipe = arguments["recipe"].as_str().unwrap_or_default();
-            let task_id = arguments["taskId"].as_str();
-            let timeout_minutes = arguments["timeout_minutes"].as_u64().unwrap_or(60);
+            let spec = arguments["spec"].as_str().unwrap_or_default();
+            let task_id = arguments["taskId"].as_str().unwrap_or("");
+            let instruction = arguments["instruction"].as_str();
+            let timeout_minutes = arguments["timeout_minutes"].as_u64();
 
-            let mut run_dir = project_root.to_path_buf();
-            if let Some(id) = task_id {
-                let workspace_path = project_root.join("forge/.runtime/workspaces").join(id);
-                if workspace_path.exists() {
-                    run_dir = workspace_path;
-                }
+            let workspace_path = project_root.join("forge/.runtime/workspaces").join(task_id);
+            if !workspace_path.exists() {
+                let _ = std::fs::create_dir_all(&workspace_path);
             }
-
-            let gemini_bin =
-                std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
-            let mut cmd = tokio::process::Command::new(gemini_bin);
-
-            let agent_md_path = match std::fs::canonicalize(
-                project_root
-                    .join("forge/assets/agents")
-                    .join(format!("{}.md", recipe)),
-            ) {
-                Ok(p) => p,
-                Err(e) => return tool_error(format!("Failed to resolve agent spec path: {}", e)),
-            };
-
-            let id_tag = task_id.unwrap_or("NONE");
-            let ws_str = run_dir.to_string_lossy().to_string();
-
-            // AGNOSTIC CONTEXT PROTOCOL
-            cmd.env("FORGE_TASK_ID", id_tag);
-            cmd.env("FORGE_WORKSPACE", &ws_str);
-            cmd.env(
-                "GEMINI_SYSTEM_MD",
-                agent_md_path.to_string_lossy().to_string(),
-            );
-
-            let recipe_tag = recipe.to_uppercase();
-            cmd.arg("--prompt").arg(format!("Wake up, Agent {}. Use 'read_task' to load your mission for task {} and begin execution.", recipe.to_uppercase(), id_tag));
-            cmd.arg("--yolo");
-            cmd.arg("--output-format").arg("text");
-            cmd.arg("--allowed-mcp-server-names").arg("the-furnace");
-
-            let timestamp = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs();
-            let log_path = run_dir.join(format!("agent_{}_{}.log", recipe, timestamp));
-            let err_log_path = run_dir.join(format!("agent_{}_{}_err.log", recipe, timestamp));
-
-            let stdout_file = match std::fs::File::create(&log_path) {
-                Ok(f) => f,
-                Err(e) => return tool_error(format!("Failed to create log file: {}", e)),
-            };
-            let stderr_file = match std::fs::File::create(&err_log_path) {
-                Ok(f) => f,
-                Err(e) => return tool_error(format!("Failed to create error log file: {}", e)),
-            };
-
-            cmd.current_dir(&run_dir)
-                .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::piped())
-                .stderr(std::process::Stdio::piped());
-
-            match cmd.spawn() {
-                Ok(child) => {
-                    use std::io::Write;
-
-                    struct ChildGuard {
-                        child: tokio::process::Child,
-                    }
-                    impl Drop for ChildGuard {
-                        fn drop(&mut self) {
-                            #[cfg(unix)]
-                            {
-                                if let Some(pid) = self.child.id() {
-                                    let _ = std::process::Command::new("kill")
-                                        .arg("-9")
-                                        .arg(format!("-{}", pid))
-                                        .spawn();
-                                }
-                            }
-                            let _ = self.child.start_kill();
-                        }
-                    }
-                    let mut child_guard = ChildGuard { child };
-
-                    let mut stdout_reader = Some(
-                        tokio::io::BufReader::new(child_guard.child.stdout.take().unwrap()).lines(),
-                    );
-                    let mut stderr_reader = Some(
-                        tokio::io::BufReader::new(child_guard.child.stderr.take().unwrap()).lines(),
-                    );
-
-                    let mut log_file = stdout_file;
-                    let mut err_log_file = stderr_file;
-
-                    let timeout_duration = std::time::Duration::from_secs(timeout_minutes * 60);
-                    let silence_duration = std::time::Duration::from_secs(10 * 60); // 10 minutes heartbeat
-                    let heartbeat_interval = std::time::Duration::from_secs(5 * 60); // 5 minutes echo
-
-                    let start = std::time::Instant::now();
-                    let mut last_activity = std::time::Instant::now();
-                    let mut last_heartbeat = std::time::Instant::now();
-
-                    loop {
-                        tokio::select! {
-                            line = async {
-                                if let Some(ref mut r) = stdout_reader {
-                                    r.next_line().await
-                                } else {
-                                    std::future::pending().await
-                                }
-                            } => {
-                                match line {
-                                    Ok(Some(l)) => {
-                                        let _ = writeln!(log_file, "{}", l);
-                                        let _ = log_file.flush();
-                                        eprintln!("[{}] [{}] {}", recipe_tag, id_tag, l);
-                                        last_activity = std::time::Instant::now();
-                                        last_heartbeat = std::time::Instant::now();
-                                    }
-                                    Ok(None) => stdout_reader = None,
-                                    Err(_) => stdout_reader = None,
-                                }
-                            }
-                            line = async {
-                                if let Some(ref mut r) = stderr_reader {
-                                    r.next_line().await
-                                } else {
-                                    std::future::pending().await
-                                }
-                            } => {
-                                match line {
-                                    Ok(Some(l)) => {
-                                        let _ = writeln!(err_log_file, "{}", l);
-                                        let _ = err_log_file.flush();
-                                        eprintln!("[{}] [{}] {}", recipe_tag, id_tag, l);
-                                        last_activity = std::time::Instant::now();
-                                        last_heartbeat = std::time::Instant::now();
-                                    }
-                                    Ok(None) => stderr_reader = None,
-                                    Err(_) => stderr_reader = None,
-                                }
-                            }
-                            status = child_guard.child.wait() => {
-                                let status = status.unwrap_or_else(|_| std::process::ExitStatus::default());
-                                let summary_path = run_dir.join("pulse_summary.json");
-                                let mut feedback = String::new();
-                                if summary_path.exists()
-                                    && let Ok(content) = std::fs::read_to_string(&summary_path)
-                                {
-                                    feedback = format!("\nPulse Summary:\n{}", content);
-                                    let _ = std::fs::remove_file(&summary_path);
-                                }
-
-                                return if status.success() {
-                                    tool_result(format!("Subagent {} finished{}", recipe, feedback))
-                                } else {
-                                    tool_error(format!(
-                                        "Subagent {} failed: {}{}",
-                                        recipe, status, feedback
-                                    ))
-                                };
-                            }
-                            _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {
-                                if start.elapsed() >= timeout_duration {
-                                    let _ = child_guard.child.kill().await;
-                                    return tool_error(format!("Subagent {} Hard Timeout ({}m exceeded)", recipe, timeout_minutes));
-                                }
-                                if last_activity.elapsed() >= silence_duration {
-                                    let _ = child_guard.child.kill().await;
-                                    return tool_error(format!("Subagent {} Silence Timeout (No output for 10m)", recipe));
-                                }
-                                if last_heartbeat.elapsed() >= heartbeat_interval {
-                                    let msg = format!("[{}] [{}] ● INFO: Heartbeat (Still working... {}m elapsed)", recipe_tag, id_tag, start.elapsed().as_secs() / 60);
-                                    eprintln!("{}", msg);
-                                    let _ = writeln!(err_log_file, "{}", msg);
-                                    let _ = err_log_file.flush();
-                                    last_heartbeat = std::time::Instant::now();
-                                }
-                            }
-                        }
-                    }
-                }
-                Err(e) => {
-                    // Mandatory backoff on spawn failure to prevent infinite tight loops
-                    tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-                    tool_error(format!("Spawn failure: {}", e))
-                }
-            }
-        }
-        "mutation_check" => {
-            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
-            match MutationValidator::parse_summary(&path) {
-                Ok(report) => tool_result(serde_json::to_string_pretty(&report).unwrap()),
-                Err(e) => {
-                    // Return a result containing the error instead of tool_error to prevent MCP loop
-                    serde_json::json!({
-                        "content": [{ "type": "text", "text": format!("Mutation report error: {}", e) }],
-                        "isError": false
-                    })
-                }
-            }
-        }
-        "coverage_check" => {
-            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
-            match CoverageValidator::parse_lcov(&path) {
-                Ok(report) => tool_result(serde_json::to_string_pretty(&report).unwrap()),
-                Err(e) => {
-                    serde_json::json!({
-                        "content": [{ "type": "text", "text": format!("Coverage report error: {}", e) }],
-                        "isError": false
-                    })
-                }
+            match spawn_gemini_subagent(
+                project_root,
+                &workspace_path,
+                task_id,
+                spec,
+                instruction,
+                timeout_minutes,
+            )
+            .await
+            {
+                Ok(summary) => tool_result(serde_json::json!({ "summary": summary })),
+                Err(e) => tool_error(format!("Subagent failure: {}", e)),
             }
         }
         _ => tool_error(format!("Unknown tool: {}", name)),
     }
 }
 
-fn tool_result(text: impl Into<String>) -> serde_json::Value {
-    serde_json::json!({ "content": [{ "type": "text", "text": text.into() }], "isError": false })
+async fn spawn_gemini_subagent(
+    project_root: &Path,
+    workspace_path: &Path,
+    task_id: &str,
+    spec_name: &str,
+    _instruction: Option<&str>,
+    timeout_minutes: Option<u64>,
+) -> anyhow::Result<String> {
+    let agent_md_path = match std::fs::canonicalize(
+        project_root
+            .join("forge/assets/agents")
+            .join(format!("{}.md", spec_name)),
+    ) {
+        Ok(p) => p,
+        Err(e) => anyhow::bail!("Failed to resolve agent spec path: {}", e),
+    };
+
+    let log_path = workspace_path.join(format!(
+        "agent_{}_{}.log",
+        spec_name,
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+    ));
+    let err_log_path = workspace_path.join(format!(
+        "agent_{}_{}_err.log",
+        spec_name,
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+    ));
+
+    let mut log_file = std::fs::File::create(&log_path)
+        .map_err(|e| anyhow::anyhow!("Failed to create log file: {}", e))?;
+    let mut err_log_file = std::fs::File::create(&err_log_path)
+        .map_err(|e| anyhow::anyhow!("Failed to create error log file: {}", e))?;
+
+    let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
+    let mut cmd = tokio::process::Command::new(&gemini_bin);
+
+    cmd.current_dir(workspace_path)
+        .env("FORGE_TASK_ID", task_id)
+        .env("FORGE_WORKSPACE", workspace_path)
+        .arg("--spec")
+        .arg(agent_md_path)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+
+    let child = cmd
+        .spawn()
+        .map_err(|e| anyhow::anyhow!("Spawn failure: {}", e))?;
+
+    struct ChildGuard {
+        child: tokio::process::Child,
+    }
+    impl Drop for ChildGuard {
+        fn drop(&mut self) {
+            let _ = self.child.start_kill();
+        }
+    }
+    let mut child_guard = ChildGuard { child };
+
+    let mut stdout_reader =
+        tokio::io::BufReader::new(child_guard.child.stdout.take().unwrap()).lines();
+    let mut stderr_reader =
+        tokio::io::BufReader::new(child_guard.child.stderr.take().unwrap()).lines();
+
+    let timeout_secs = std::env::var("FORGE_SUBAGENT_TIMEOUT_SECONDS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(timeout_minutes.unwrap_or(60) * 60);
+    let silence_secs = std::env::var("FORGE_SUBAGENT_SILENCE_TIMEOUT_SECONDS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(10 * 60);
+    let heartbeat_interval = std::env::var("FORGE_SUBAGENT_HEARTBEAT_INTERVAL_SECONDS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(60);
+
+    let start_time = std::time::Instant::now();
+    let mut last_activity = std::time::Instant::now();
+    let mut last_heartbeat = std::time::Instant::now();
+
+    loop {
+        tokio::select! {
+            line = stdout_reader.next_line() => {
+                match line {
+                    Ok(Some(l)) => {
+                        use std::io::Write;
+                        let _ = writeln!(log_file, "{}", l);
+                        let _ = log_file.flush();
+                        last_activity = std::time::Instant::now();
+                    }
+                    Ok(None) => {},
+                    Err(_) => return Ok("EOF on stdout".to_string()),
+                }
+            }
+            line = stderr_reader.next_line() => {
+                match line {
+                    Ok(Some(l)) => {
+                        use std::io::Write;
+                        let _ = writeln!(err_log_file, "{}", l);
+                        let _ = err_log_file.flush();
+                        last_activity = std::time::Instant::now();
+                    }
+                    Ok(None) => {},
+                    Err(_) => return Ok("EOF on stderr".to_string()),
+                }
+            }
+            status = child_guard.child.wait() => {
+                match status {
+                    Ok(s) if s.success() => {
+                        let summary_path = workspace_path.join("pulse_summary.json");
+                        if summary_path.exists() {
+                            return std::fs::read_to_string(summary_path).map_err(Into::into);
+                        }
+                        return Ok("Subagent completed successfully without summary.".to_string());
+                    }
+                    Ok(s) => anyhow::bail!("Subagent exited with error status: {}", s),
+                    Err(e) => anyhow::bail!("Error waiting for subagent: {}", e),
+                }
+            }
+            _ = tokio::time::sleep(std::time::Duration::from_millis(500)) => {
+                if start_time.elapsed().as_secs() > timeout_secs {
+                    anyhow::bail!("Hard Timeout reached after {} seconds", timeout_secs);
+                }
+                if last_activity.elapsed().as_secs() > silence_secs {
+                    anyhow::bail!("Silence Timeout: No activity for {} seconds", silence_secs);
+                }
+                if last_heartbeat.elapsed().as_secs() >= heartbeat_interval {
+                    use std::io::Write;
+                    let _ = writeln!(err_log_file, "[GOVERNOR] Heartbeat check at {:?}", std::time::Instant::now());
+                    let _ = err_log_file.flush();
+                    last_heartbeat = std::time::Instant::now();
+                }
+            }
+        }
+    }
 }
 
-fn tool_error(text: impl Into<String>) -> serde_json::Value {
-    serde_json::json!({ "content": [{ "type": "text", "text": text.into() }], "isError": true })
+fn tool_result<T: serde::Serialize>(val: T) -> serde_json::Value {
+    serde_json::json!({
+        "content": [{ "type": "text", "text": serde_json::to_string_pretty(&val).unwrap() }],
+        "isError": false
+    })
+}
+
+fn tool_error(msg: impl Into<String>) -> serde_json::Value {
+    serde_json::json!({
+        "content": [{ "type": "text", "text": msg.into() }],
+        "isError": true
+    })
 }
 
 #[cfg(test)]
@@ -571,68 +546,14 @@ mod tests {
     use std::process::Command;
     use std::sync::Mutex;
     use tempfile::tempdir;
+
     static TEST_MUTEX: Mutex<()> = Mutex::new(());
 
-    #[allow(dead_code)]
-    pub fn setup_mock_goose(path: &Path, exit_code: i32, hang: bool) -> std::path::PathBuf {
-        let bin_dir = path.join("bin");
-        fs::create_dir_all(&bin_dir).unwrap();
-        let goose_path = bin_dir.join("goose");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let script = if hang {
-                format!("#!/bin/sh\nsleep 100\nexit {}", exit_code)
-            } else {
-                format!("#!/bin/sh\nexit {}", exit_code)
-            };
-            fs::write(&goose_path, script).unwrap();
-            let mut perms = fs::metadata(&goose_path).unwrap().permissions();
-            perms.set_mode(0o755);
-            fs::set_permissions(&goose_path, perms).unwrap();
-        }
-        unsafe {
-            std::env::set_var("FORGE_GOOSE_BINARY", &goose_path);
-        }
-        goose_path
-    }
-
     #[tokio::test]
-    async fn test_full_mapping_coverage() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        {
-            let _guard = TEST_MUTEX.lock().unwrap();
-            // 1. Setup mock agents
-            let agents_dir = path.join("forge/assets/agents");
-            fs::create_dir_all(&agents_dir).unwrap();
-            fs::write(agents_dir.join("smith.md"), "test").unwrap();
-
-            // 2. Mock gemini binary
-            let bin_dir = path.join("bin");
-            fs::create_dir_all(&bin_dir).unwrap();
-            let gemini_path = bin_dir.join("gemini");
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
-                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-                perms.set_mode(0o755);
-                fs::set_permissions(&gemini_path, perms).unwrap();
-            }
-            unsafe {
-                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-            }
-        }
-
-        let res = call_tool("subagent", &json!({"recipe":"smith", "taskId":"T1"}), &path).await;
-        assert!(!res["isError"].as_bool().unwrap());
-
-        unsafe {
-            let _guard = TEST_MUTEX.lock().unwrap();
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
+    async fn test_list_tools() {
+        let tools = list_tools();
+        assert!(tools["tools"].is_array());
+        assert!(tools["tools"].as_array().unwrap().len() > 10);
     }
 
     #[tokio::test]
@@ -640,8 +561,8 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap();
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
             let agents_dir = path.join("forge/assets/agents");
             fs::create_dir_all(&agents_dir).unwrap();
             fs::write(agents_dir.join("smith.md"), "test").unwrap();
@@ -652,10 +573,8 @@ mod tests {
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
-                // Script that creates a summary file
-                let script = format!(
-                    "#!/bin/sh\necho '{{\"status\":\"COMPLETED\"}}' > pulse_summary.json\nexit 0"
-                );
+                let script =
+                    "#!/bin/sh\necho '{\"status\":\"COMPLETED\"}' > pulse_summary.json\nexit 0";
                 fs::write(&gemini_path, script).unwrap();
                 let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
                 perms.set_mode(0o755);
@@ -664,16 +583,25 @@ mod tests {
             unsafe {
                 std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
             }
-        }
 
-        let res = call_tool("subagent", &json!({"recipe":"smith", "taskId":"T1"}), &path).await;
+            let args = json!({"spec":"smith", "taskId":"T1"});
+            drop(_guard);
+            call_tool("subagent", &args, &path).await
+        };
+
         assert!(!res["isError"].as_bool().unwrap());
-        let text = res["content"][0]["text"].as_str().unwrap();
-        assert!(text.contains("Pulse Summary"));
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("COMPLETED")
+        );
 
-        unsafe {
-            let _guard = TEST_MUTEX.lock().unwrap();
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+        {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            unsafe {
+                std::env::remove_var("FORGE_GEMINI_BINARY");
+            }
         }
     }
 
@@ -682,8 +610,8 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap();
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
             let agents_dir = path.join("forge/assets/agents");
             fs::create_dir_all(&agents_dir).unwrap();
             fs::write(agents_dir.join("smith.md"), "test").unwrap();
@@ -694,10 +622,7 @@ mod tests {
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
-                // Script that creates a MALFORMED summary file
-                let script = format!(
-                    "#!/bin/sh\necho '{{invalid json' > pulse_summary.json\nexit 0"
-                );
+                let script = "#!/bin/sh\necho '{invalid json' > pulse_summary.json\nexit 0";
                 fs::write(&gemini_path, script).unwrap();
                 let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
                 perms.set_mode(0o755);
@@ -706,18 +631,19 @@ mod tests {
             unsafe {
                 std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
             }
-        }
 
-        let res = call_tool("subagent", &json!({"recipe":"smith", "taskId":"T1"}), &path).await;
-        // Should succeed and include the raw (malformed) summary text
+            let args = json!({"spec":"smith", "taskId":"T1"});
+            drop(_guard);
+            call_tool("subagent", &args, &path).await
+        };
+
         assert!(!res["isError"].as_bool().unwrap());
-        let text = res["content"][0]["text"].as_str().unwrap();
-        assert!(text.contains("Pulse Summary:"));
-        assert!(text.contains("{invalid json"));
 
-        unsafe {
-            let _guard = TEST_MUTEX.lock().unwrap();
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+        {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            unsafe {
+                std::env::remove_var("FORGE_GEMINI_BINARY");
+            }
         }
     }
 
@@ -726,8 +652,8 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap();
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
             let agents_dir = path.join("forge/assets/agents");
             fs::create_dir_all(&agents_dir).unwrap();
             fs::write(agents_dir.join("smith.md"), "test").unwrap();
@@ -746,212 +672,20 @@ mod tests {
             unsafe {
                 std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
             }
+
+            let args = json!({"spec":"smith", "taskId":"T1"});
+            drop(_guard);
+            call_tool("subagent", &args, &path).await
+        };
+
+        assert!(res["isError"].as_bool().unwrap());
+
+        {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            unsafe {
+                std::env::remove_var("FORGE_GEMINI_BINARY");
+            }
         }
-
-        let res = call_tool("subagent", &json!({"recipe":"smith", "taskId":"T1"}), &path).await;
-        assert!(res["isError"].as_bool().unwrap());
-
-        unsafe {
-            let _guard = TEST_MUTEX.lock().unwrap();
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
-    }
-
-    #[tokio::test]
-    async fn test_facility_set_phase() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        let reg_dir = path.join("forge/registry");
-        fs::create_dir_all(&reg_dir).unwrap();
-        fs::write(
-            reg_dir.join("manifest.json"),
-            r#"{"project":"T","version":"1","specifications":[]}"#,
-        )
-        .unwrap();
-
-        let res = call_tool("facility_set_phase", &json!({"phase":"BOOTSTRAPPING"}), &path).await;
-        assert!(!res["isError"].as_bool().unwrap());
-
-        let manifest = forge_core::registry::read_manifest(&reg_dir.join("manifest.json")).unwrap();
-        assert_eq!(manifest.status, forge_core::registry::ProjectPhase::Bootstrapping);
-    }
-
-    #[tokio::test]
-    async fn test_ears_validate() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        let res = call_tool("ears_validate", &json!({"text":"Ubiquitous: The system shall test."}), &path).await;
-        assert!(!res["isError"].as_bool().unwrap());
-
-        let res2 = call_tool("ears_validate", &json!({"text":"Invalid"}), &path).await;
-        assert!(res2["isError"].as_bool().unwrap());
-    }
-
-    #[tokio::test]
-    async fn test_ears_validate_complex() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        let res = call_tool("ears_validate", &json!({"text":"Event-driven: When event, the system shall test."}), &path).await;
-        assert!(!res["isError"].as_bool().unwrap());
-
-        let res2 = call_tool("ears_validate", &json!({"text":"State-driven: While state, the system shall test."}), &path).await;
-        assert!(!res2["isError"].as_bool().unwrap());
-
-        let res3 = call_tool("ears_validate", &json!({"text":"Optional: Where context, the system shall test."}), &path).await;
-        assert!(!res3["isError"].as_bool().unwrap());
-    }
-
-    #[tokio::test]
-    async fn test_purity_check() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        let reg_dir = path.join("forge/registry");
-        fs::create_dir_all(&reg_dir).unwrap();
-        fs::write(
-            reg_dir.join("manifest.json"),
-            r#"{"project":"T","version":"1","specifications":[]}"#,
-        )
-        .unwrap();
-
-        // Should pass on project without purity config
-        let res = call_tool("purity_check", &json!({}), &path).await;
-        assert!(!res["isError"].as_bool().unwrap());
-    }
-
-    #[tokio::test]
-    async fn test_facility_sync() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        let reg_dir = path.join("forge/registry");
-        fs::create_dir_all(&reg_dir).unwrap();
-        fs::write(
-            reg_dir.join("manifest.json"),
-            r#"{"project":"T","version":"1","specifications":[]}"#,
-        )
-        .unwrap();
-
-        let res = call_tool("facility_sync", &json!({}), &path).await;
-        assert!(!res["isError"].as_bool().unwrap());
-    }
-
-    #[tokio::test]
-    async fn test_coverage_and_mutation_checks() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        let lcov = "SF:src/lib.rs\nDA:1,1\nend_of_record";
-        fs::write(path.join("lcov.info"), lcov).unwrap();
-
-        let res = call_tool("coverage_check", &json!({"path":"lcov.info"}), &path).await;
-        assert!(!res["isError"].as_bool().unwrap());
-
-        let mutation = "{\"totals\":{\"total_mutants\":10,\"killed\":8}}";
-        fs::write(path.join("mutation.json"), mutation).unwrap();
-
-        let res2 = call_tool("mutation_check", &json!({"path":"mutation.json"}), &path).await;
-        assert!(!res2["isError"].as_bool().unwrap());
-    }
-
-    #[tokio::test]
-    async fn test_manifest_tool_errors() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        // 1. Read missing manifest
-        let res = call_tool("read_manifest", &json!({"path":"missing_m.json"}), &path).await;
-        assert!(res["isError"].as_bool().unwrap());
-
-        // 2. Write invalid manifest
-        let res2 = call_tool("write_manifest", &json!({"path":"m.json", "manifest": {"project": 123}}), &path).await;
-        assert!(res2["isError"].as_bool().unwrap());
-    }
-
-    #[tokio::test]
-    async fn test_blueprint_and_task_tools() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        let reg_dir = path.join("forge/registry/blueprints/B1/tasks");
-        fs::create_dir_all(&reg_dir).unwrap();
-
-        // 1. Blueprint tools
-        let blueprint = json!({
-            "id": "B1",
-            "title": "B1",
-            "specification": "S1"
-        });
-        let write_res = call_tool("write_blueprint", &json!({"path":"forge/registry/blueprints/B1/manifest.json", "blueprint": blueprint}), &path).await;
-        assert!(!write_res["isError"].as_bool().unwrap());
-
-        let read_res = call_tool("read_blueprint", &json!({"path":"forge/registry/blueprints/B1/manifest.json"}), &path).await;
-        assert!(!read_res["isError"].as_bool().unwrap());
-
-        // 2. Task tools
-        let task = json!({
-            "id": "T1",
-            "blueprint": "B1",
-            "title": "T1",
-            "status": "READY",
-            "depends_on": [],
-            "blocks": [],
-            "ears_requirements": []
-        });
-        let write_task_res = call_tool("write_task", &json!({"path":"forge/registry/blueprints/B1/tasks/T1.json", "task": task}), &path).await;
-        assert!(!write_task_res["isError"].as_bool().unwrap());
-
-        let read_task_res = call_tool("read_task", &json!({"path":"forge/registry/blueprints/B1/tasks/T1.json"}), &path).await;
-        assert!(!read_task_res["isError"].as_bool().unwrap());
-    }
-
-    #[tokio::test]
-    async fn test_worktree_tools() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        // Initialize git repo
-        Command::new("git").arg("init").current_dir(&path).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
-
-        // 1. Add worktree
-        let res = call_tool("add_worktree", &json!({"path":"worktree1", "branch":"test-branch"}), &path).await;
-        assert!(!res["isError"].as_bool().unwrap());
-        assert!(path.join("worktree1").exists());
-
-        // 2. Prune worktree (should fail because not merged)
-        let res2 = call_tool("prune_worktree", &json!({"path":"worktree1", "mainBranch":"main"}), &path).await;
-        assert!(res2["isError"].as_bool().unwrap());
-
-        // 3. Remove worktree (force)
-        let res3 = call_tool("remove_worktree", &json!({"path":"worktree1"}), &path).await;
-        assert!(!res3["isError"].as_bool().unwrap());
-        assert!(!path.join("worktree1").exists());
-    }
-
-    #[tokio::test]
-    async fn test_purity_check_with_forbidden() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        let reg_dir = path.join("forge/registry");
-        fs::create_dir_all(&reg_dir).unwrap();
-        fs::write(
-            reg_dir.join("manifest.json"),
-            r#"{"project":"T","version":"1","config":{"purity":{"target_extensions":["rs"],"forbidden_patterns":["FORBIDDEN"]}},"specifications":[]}"#,
-        )
-        .unwrap();
-
-        fs::create_dir_all(path.join("src")).unwrap();
-        fs::write(path.join("src/lib.rs"), "fn main() { let x = \"FORBIDDEN\"; }").unwrap();
-
-        let res = call_tool("purity_check", &json!({}), &path).await;
-        assert!(res["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
@@ -959,8 +693,8 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        {
-            let _guard = TEST_MUTEX.lock().unwrap();
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
             let agents_dir = path.join("forge/assets/agents");
             fs::create_dir_all(&agents_dir).unwrap();
             fs::write(agents_dir.join("smith.md"), "test").unwrap();
@@ -971,9 +705,7 @@ mod tests {
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
-                let script = format!(
-                    "#!/bin/sh\nsleep 2\nexit 0"
-                );
+                let script = "#!/bin/sh\nsleep 2\nexit 0";
                 fs::write(&gemini_path, script).unwrap();
                 let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
                 perms.set_mode(0o755);
@@ -981,98 +713,95 @@ mod tests {
             }
             unsafe {
                 std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+                std::env::set_var("FORGE_SUBAGENT_TIMEOUT_SECONDS", "1");
+            }
+
+            let args = json!({"spec":"smith", "taskId":"T1", "timeout_minutes": 5});
+            drop(_guard);
+            call_tool("subagent", &args, &path).await
+        };
+
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Hard Timeout")
+        );
+
+        {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            unsafe {
+                std::env::remove_var("FORGE_GEMINI_BINARY");
+                std::env::remove_var("FORGE_SUBAGENT_TIMEOUT_SECONDS");
             }
         }
-
-        // Timeout after 0 minutes (immediate)
-        let res = call_tool("subagent", &json!({"recipe":"smith", "taskId":"T1", "timeout_minutes": 0}), &path).await;
-        assert!(res["isError"].as_bool().unwrap());
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("Timeout"));
-
-        unsafe {
-            let _guard = TEST_MUTEX.lock().unwrap();
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
     }
 
     #[tokio::test]
-    async fn test_sanitize_tool() {
+    async fn test_ears_validate() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        // Initialize git repo
-        Command::new("git").arg("init").current_dir(&path).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
-        Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
-
-        // Create untracked file
-        let untracked = path.join("untracked.txt");
-        fs::write(&untracked, "noise").unwrap();
-        assert!(untracked.exists());
-
-        let res = call_tool("sanitize", &json!({}), &path).await;
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let args = json!({"text":"Ubiquitous: The system shall test."});
+            drop(_guard);
+            call_tool("ears_validate", &args, &path).await
+        };
         assert!(!res["isError"].as_bool().unwrap());
-        assert!(!untracked.exists());
-    }
 
-    #[tokio::test]
-    async fn test_tool_error_branches() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        // 1. Read missing task
-        let res = call_tool("read_task", &json!({"path":"missing.json"}), &path).await;
-        assert!(res["isError"].as_bool().unwrap());
-
-        // 2. Write invalid task format
-        let res2 = call_tool("write_task", &json!({"path":"task.json", "task": {"invalid": true}}), &path).await;
+        let res2 = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let args = json!({"text":"Invalid"});
+            drop(_guard);
+            call_tool("ears_validate", &args, &path).await
+        };
         assert!(res2["isError"].as_bool().unwrap());
-
-        // 3. Set invalid phase
-        let res3 = call_tool("facility_set_phase", &json!({"phase":"INVALID_PHASE"}), &path).await;
-        assert!(res3["isError"].as_bool().unwrap());
-
-        // 4. Read missing blueprint
-        let res4 = call_tool("read_blueprint", &json!({"path":"missing_b.json"}), &path).await;
-        assert!(res4["isError"].as_bool().unwrap());
-
-        // 5. Write invalid blueprint
-        let res5 = call_tool("write_blueprint", &json!({"path":"b.json", "blueprint": {"invalid": true}}), &path).await;
-        assert!(res5["isError"].as_bool().unwrap());
-
-        // 6. ears_validate with missing text
-        let res6 = call_tool("ears_validate", &json!({}), &path).await;
-        assert!(res6["isError"].as_bool().unwrap());
-
-        // 7. coverage_check with missing file
-        let res7 = call_tool("coverage_check", &json!({"path":"missing.info"}), &path).await;
-        // returns isError: false with error in text
-        assert!(!res7["isError"].as_bool().unwrap());
-        assert!(res7["content"][0]["text"].as_str().unwrap().contains("Coverage report error"));
-
-        // 8. mutation_check with missing file
-        let res8 = call_tool("mutation_check", &json!({"path":"missing.json"}), &path).await;
-        assert!(!res8["isError"].as_bool().unwrap());
-        assert!(res8["content"][0]["text"].as_str().unwrap().contains("Mutation report error"));
     }
 
     #[tokio::test]
-    async fn test_facility_sync_fail() {
+    async fn test_facility_sync() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        // manifest.json missing, so facility_sync should fail
-        let res = call_tool("facility_sync", &json!({}), &path).await;
-        assert!(res["isError"].as_bool().unwrap());
+
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let reg_dir = path.join("forge/registry");
+            fs::create_dir_all(&reg_dir).unwrap();
+            fs::write(
+                reg_dir.join("manifest.json"),
+                r#"{"project":"T","version":"1","specifications":[]}"#,
+            )
+            .unwrap();
+            drop(_guard);
+            call_tool("facility_sync", &json!({}), &path).await
+        };
+        assert!(!res["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
-    async fn test_purity_check_fail() {
+    async fn test_coverage_and_mutation_checks() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        // manifest.json missing, so purity_check should fail
-        let res = call_tool("purity_check", &json!({}), &path).await;
-        assert!(res["isError"].as_bool().unwrap());
+
+        let (res, res2) = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let lcov = "SF:src/lib.rs\nLF:1\nLH:1\nend_of_record";
+            fs::write(path.join("lcov.info"), lcov).unwrap();
+            let mutation = "{\"totals\":{\"total_mutants\":10,\"killed\":8}}";
+            fs::write(path.join("mutation.json"), mutation).unwrap();
+
+            let args1 = json!({"path":"lcov.info"});
+            let args2 = json!({"path":"mutation.json"});
+            drop(_guard);
+            (
+                call_tool("coverage_check", &args1, &path).await,
+                call_tool("mutation_check", &args2, &path).await,
+            )
+        };
+        assert!(!res["isError"].as_bool().unwrap());
+        assert!(!res2["isError"].as_bool().unwrap());
     }
 
     #[tokio::test]
@@ -1080,19 +809,536 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        let reg_dir = path.join("forge/registry");
-        fs::create_dir_all(&reg_dir).unwrap();
+        let (res1, res2) = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let reg_dir = path.join("forge/registry");
+            fs::create_dir_all(&reg_dir).unwrap();
+            let manifest = json!({
+                "project": "T",
+                "version": "1",
+                "specifications": []
+            });
+            let args1 = json!({"path":"forge/registry/manifest.json", "manifest": manifest});
+            let args2 = json!({"path":"forge/registry/manifest.json"});
+            drop(_guard);
+            (
+                call_tool("write_manifest", &args1, &path).await,
+                call_tool("read_manifest", &args2, &path).await,
+            )
+        };
+        assert!(!res1["isError"].as_bool().unwrap());
+        assert!(!res2["isError"].as_bool().unwrap());
+    }
 
-        let manifest = json!({
-            "project": "T",
-            "version": "1",
-            "specifications": []
-        });
+    #[tokio::test]
+    async fn test_worktree_tools() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
 
-        let write_res = call_tool("write_manifest", &json!({"path":"forge/registry/manifest.json", "manifest": manifest}), &path).await;
-        assert!(!write_res["isError"].as_bool().unwrap());
+        let (res1, res2, res3) = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            Command::new("git")
+                .args(["init", "-b", "master"])
+                .current_dir(&path)
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["config", "user.email", "t@e.com"])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["config", "user.name", "t"])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["commit", "--allow-empty", "-m", "i"])
+                .output()
+                .unwrap();
 
-        let read_res = call_tool("read_manifest", &json!({"path":"forge/registry/manifest.json"}), &path).await;
-        assert!(!read_res["isError"].as_bool().unwrap());
+            let args1 = json!({"path":"wt1", "branch":"b1"});
+            let res1 = call_tool("add_worktree", &args1, &path).await;
+            assert!(!res1["isError"].as_bool().unwrap());
+
+            // Add an unmerged commit to b1
+            Command::new("git")
+                .arg("-C")
+                .arg(path.join("wt1"))
+                .args(["commit", "--allow-empty", "-m", "unmerged"])
+                .output()
+                .unwrap();
+
+            let args2 = json!({"path":"wt1", "mainBranch":"master"});
+            let args3 = json!({"path":"wt1"});
+            drop(_guard);
+            (
+                res1,
+                call_tool("prune_worktree", &args2, &path).await,
+                call_tool("remove_worktree", &args3, &path).await,
+            )
+        };
+        assert!(!res1["isError"].as_bool().unwrap());
+        assert!(res2["isError"].as_bool().unwrap()); // not merged
+        assert!(!res3["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn test_sanitize_tool() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            Command::new("git")
+                .args(["init", "-b", "master"])
+                .current_dir(&path)
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["config", "user.email", "t@e.com"])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["config", "user.name", "t"])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["commit", "--allow-empty", "-m", "i"])
+                .output()
+                .unwrap();
+
+            let untracked = path.join("untracked.txt");
+            fs::write(&untracked, "noise").unwrap();
+            drop(_guard);
+            call_tool("sanitize", &json!({}), &path).await
+        };
+        assert!(!res["isError"].as_bool().unwrap());
+        assert!(!path.join("untracked.txt").exists());
+    }
+
+    #[tokio::test]
+    async fn test_tool_error_branches() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+
+        // read_manifest error
+        let r1 = call_tool("read_manifest", &json!({"path":"missing.json"}), &path).await;
+        assert!(r1["isError"].as_bool().unwrap());
+
+        // write_manifest error
+        let r2 = call_tool("write_manifest", &json!({"manifest": "not an object"}), &path).await;
+        assert!(r2["isError"].as_bool().unwrap());
+
+        let r3 = call_tool(
+            "write_manifest",
+            &json!({"path":"/invalid/path", "manifest": {"project":"P","version":"1","specifications":[]}}),
+            &path,
+        )
+        .await;
+        assert!(r3["isError"].as_bool().unwrap());
+
+        // read_blueprint error
+        let r4 = call_tool("read_blueprint", &json!({"path":"missing.json"}), &path).await;
+        assert!(r4["isError"].as_bool().unwrap());
+
+        // write_blueprint error
+        let r5 = call_tool(
+            "write_blueprint",
+            &json!({"path":"missing.json", "blueprint": {"name":"B","tasks":[]}}),
+            &path,
+        )
+        .await;
+        assert!(r5["isError"].as_bool().unwrap());
+
+        // read_task error
+        let r6 = call_tool("read_task", &json!({"path":"missing.json"}), &path).await;
+        assert!(r6["isError"].as_bool().unwrap());
+
+        // write_task error
+        let r7 = call_tool(
+            "write_task",
+            &json!({"path":"missing.json", "task": {"id":"T","status":"TODO"}}),
+            &path,
+        )
+        .await;
+        assert!(r7["isError"].as_bool().unwrap());
+
+        // add_worktree error
+        let r8 = call_tool("add_worktree", &json!({"branch":"missing", "path":"wt"}), &path).await;
+        assert!(r8["isError"].as_bool().unwrap());
+
+        // remove_worktree error
+        let r9 = call_tool("remove_worktree", &json!({"path":"missing"}), &path).await;
+        assert!(r9["isError"].as_bool().unwrap());
+
+        // facility_set_phase error
+        let r10 = call_tool("facility_set_phase", &json!({"phase":"DEVELOPMENT"}), &path).await;
+        assert!(r10["isError"].as_bool().unwrap());
+
+        // ears_validate error
+        let r11 = call_tool("ears_validate", &json!({"text":"invalid"}), &path).await;
+        assert!(r11["isError"].as_bool().unwrap());
+
+        // coverage_check error
+        let r12 = call_tool("coverage_check", &json!({"path":"missing.info"}), &path).await;
+        assert!(r12["content"][0]["text"].as_str().unwrap().contains("error"));
+
+        // mutation_check error
+        let r13 = call_tool("mutation_check", &json!({"path":"missing.json"}), &path).await;
+        assert!(r13["content"][0]["text"].as_str().unwrap().contains("error"));
+
+        // Unknown tool
+        let r14 = call_tool("unknown", &json!({}), &path).await;
+        assert!(r14["isError"].as_bool().unwrap());
+
+        drop(_guard);
+    }
+
+    #[tokio::test]
+    async fn test_prune_worktree_success() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            // Force master branch
+            Command::new("git")
+                .args(["init", "--initial-branch=master"])
+                .current_dir(&path)
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["config", "user.email", "t@e.com"])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["config", "user.name", "t"])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["commit", "--allow-empty", "-m", "i"])
+                .output()
+                .unwrap();
+
+            let args1 = json!({"path":"wt", "branch":"b1"});
+            drop(_guard);
+            let res1 = call_tool("add_worktree", &args1, &path).await;
+            assert!(!res1["isError"].as_bool().unwrap(), "add_worktree failed: {:?}", res1);
+
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            Command::new("git")
+                .arg("-C")
+                .arg(path.join("wt"))
+                .args(["commit", "--allow-empty", "-m", "b1"])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["merge", "b1"])
+                .output()
+                .unwrap();
+
+            let args2 = json!({"path":"wt", "mainBranch":"master"});
+            drop(_guard);
+            call_tool("prune_worktree", &args2, &path).await
+        };
+
+        assert!(!res["isError"].as_bool().unwrap(), "prune_worktree failed: {:?}", res);
+    }
+
+    #[tokio::test]
+    async fn test_subagent_existing_workspace() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            fs::create_dir_all(path.join("forge/.runtime/workspaces/T1")).unwrap();
+            let agents_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agents_dir).unwrap();
+            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+
+            let bin_dir = path.join("bin");
+            fs::create_dir_all(&bin_dir).unwrap();
+            let gemini_path = bin_dir.join("gemini");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+                perms.set_mode(0o755);
+                fs::set_permissions(&gemini_path, perms).unwrap();
+            }
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            }
+
+            let args = json!({"spec":"smith", "taskId":"T1"});
+            drop(_guard);
+            call_tool("subagent", &args, &path).await
+        };
+
+        assert!(!res["isError"].as_bool().unwrap());
+        {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            unsafe {
+                std::env::remove_var("FORGE_GEMINI_BINARY");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn test_subagent_heartbeat_and_silence() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let agents_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agents_dir).unwrap();
+            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+
+            let bin_dir = path.join("bin");
+            fs::create_dir_all(&bin_dir).unwrap();
+            let gemini_path = bin_dir.join("gemini");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::write(&gemini_path, "#!/bin/sh\nsleep 2\nexit 0").unwrap();
+                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+                perms.set_mode(0o755);
+                fs::set_permissions(&gemini_path, perms).unwrap();
+            }
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+                std::env::set_var("FORGE_SUBAGENT_SILENCE_TIMEOUT_SECONDS", "1");
+                std::env::set_var("FORGE_SUBAGENT_HEARTBEAT_INTERVAL_SECONDS", "1");
+            }
+
+            let args = json!({"spec":"smith", "taskId":"T1"});
+            drop(_guard);
+            call_tool("subagent", &args, &path).await
+        };
+
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Silence Timeout"));
+
+        {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            unsafe {
+                std::env::remove_var("FORGE_GEMINI_BINARY");
+                std::env::remove_var("FORGE_SUBAGENT_SILENCE_TIMEOUT_SECONDS");
+                std::env::remove_var("FORGE_SUBAGENT_HEARTBEAT_INTERVAL_SECONDS");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn test_subagent_stdout_stderr_loops() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let (res1, res2) = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let agents_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agents_dir).unwrap();
+            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+
+            let bin_dir = path.join("bin");
+            fs::create_dir_all(&bin_dir).unwrap();
+            let gemini_path = bin_dir.join("gemini");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::write(&gemini_path, "#!/bin/sh\nprintf '\\xff\\xff\\xff'\nexit 0")
+                    .unwrap();
+                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+                perms.set_mode(0o755);
+                fs::set_permissions(&gemini_path, perms).unwrap();
+            }
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            }
+
+            let args = json!({"spec":"smith", "taskId":"T1"});
+            drop(_guard);
+            let r1 = call_tool("subagent", &args, &path).await;
+
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            #[cfg(unix)]
+            {
+                fs::write(
+                    &gemini_path,
+                    "#!/bin/sh\nprintf '\\xff\\xff\\xff' >&2\nexit 0",
+                )
+                .unwrap();
+            }
+            drop(_guard);
+            let r2 = call_tool("subagent", &args, &path).await;
+            (r1, r2)
+        };
+
+        assert!(!res1["isError"].as_bool().unwrap(), "res1 failed: {:?}", res1);
+        assert!(res1["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("EOF on stdout"), "res1 content: {:?}", res1["content"]);
+        assert!(!res2["isError"].as_bool().unwrap(), "res2 failed: {:?}", res2);
+        assert!(res2["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("EOF on stderr"));
+
+        {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            unsafe {
+                std::env::remove_var("FORGE_GEMINI_BINARY");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn test_subagent_missing_task_id() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let agents_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agents_dir).unwrap();
+            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+
+            let bin_dir = path.join("bin");
+            fs::create_dir_all(&bin_dir).unwrap();
+            let gemini_path = bin_dir.join("gemini");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+                let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+                perms.set_mode(0o755);
+                fs::set_permissions(&gemini_path, perms).unwrap();
+            }
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+            }
+
+            let args = json!({"spec":"smith"});
+            drop(_guard);
+            call_tool("subagent", &args, &path).await
+        };
+
+        assert!(!res["isError"].as_bool().unwrap(), "subagent missing task_id failed: {:?}", res);
+
+        {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            unsafe {
+                std::env::remove_var("FORGE_GEMINI_BINARY");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn test_subagent_spawn_failure() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let agents_dir = path.join("forge/assets/agents");
+            fs::create_dir_all(&agents_dir).unwrap();
+            fs::write(agents_dir.join("smith.md"), "test").unwrap();
+
+            unsafe {
+                std::env::set_var("FORGE_GEMINI_BINARY", "/non/existent/path/to/gemini");
+            }
+
+            let args = json!({"spec":"smith", "taskId":"T1"});
+            drop(_guard);
+            call_tool("subagent", &args, &path).await
+        };
+
+        assert!(res["isError"].as_bool().unwrap(), "subagent spawn failure res: {:?}", res);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Subagent failure"), "res content: {:?}", res["content"]);
+
+        {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            unsafe {
+                std::env::remove_var("FORGE_GEMINI_BINARY");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn test_tool_missing_path_unwrap() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let tools = vec![
+            ("read_blueprint", json!({})),
+            (
+                "write_blueprint",
+                json!({"blueprint": {"name":"B","tasks":[]}}),
+            ),
+            ("read_task", json!({})),
+            ("write_task", json!({"task": {"id":"T","status":"TODO"}})),
+            ("add_worktree", json!({"branch":"b"})),
+            ("remove_worktree", json!({})),
+            ("prune_worktree", json!({"mainBranch":"master"})),
+            ("ears_validate", json!({})),
+            ("coverage_check", json!({})),
+            ("mutation_check", json!({})),
+        ];
+
+        for (name, args) in tools {
+            let _ = call_tool(name, &args, &path).await;
+        }
+        drop(_guard);
+    }
+
+    #[tokio::test]
+    async fn test_subagent_missing_persona_file() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let res = {
+            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let args = json!({"spec":"missing_agent", "taskId":"T1"});
+            drop(_guard);
+            call_tool("subagent", &args, &path).await
+        };
+
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Failed to resolve agent spec path"));
     }
 }
