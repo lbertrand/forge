@@ -99,7 +99,12 @@ async fn test_subagent_spawn_fail_status() {
         println!("Expected error but got success: {:?}", res["content"]);
     }
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("error status"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("error status")
+    );
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -141,7 +146,12 @@ async fn test_subagent_hard_timeout() {
         println!("Expected timeout error but got: {:?}", res["content"]);
     }
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("Hard Timeout reached"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Hard Timeout reached")
+    );
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -184,7 +194,12 @@ async fn test_subagent_silence_timeout() {
         println!("Expected silence timeout but got: {:?}", res["content"]);
     }
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("Silence Timeout"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Silence Timeout")
+    );
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -215,7 +230,11 @@ async fn test_subagent_eof_stdout() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::write(&gemini_path, "#!/bin/sh\nprintf '\\xff\\xff\\xff\\n' ; while true; do sleep 1; done").unwrap();
+        fs::write(
+            &gemini_path,
+            "#!/bin/sh\nprintf '\\xff\\xff\\xff\\n' ; while true; do sleep 1; done",
+        )
+        .unwrap();
         let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&gemini_path, perms).unwrap();
@@ -231,11 +250,21 @@ async fn test_subagent_eof_stdout() {
     )
     .await;
 
-    if res["isError"].as_bool().unwrap() || !res["content"][0]["text"].as_str().unwrap().contains("EOF on stdout") {
+    if res["isError"].as_bool().unwrap()
+        || !res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("EOF on stdout")
+    {
         println!("Result: {:?}", res);
     }
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("EOF on stdout"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("EOF on stdout")
+    );
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -258,7 +287,11 @@ async fn test_subagent_eof_stderr() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::write(&gemini_path, "#!/bin/sh\nprintf '\\xff\\xff\\xff\\n' >&2 ; while true; do sleep 1; done").unwrap();
+        fs::write(
+            &gemini_path,
+            "#!/bin/sh\nprintf '\\xff\\xff\\xff\\n' >&2 ; while true; do sleep 1; done",
+        )
+        .unwrap();
         let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&gemini_path, perms).unwrap();
@@ -274,13 +307,67 @@ async fn test_subagent_eof_stderr() {
     )
     .await;
 
-    if res["isError"].as_bool().unwrap() || !res["content"][0]["text"].as_str().unwrap().contains("EOF on stderr") {
+    if res["isError"].as_bool().unwrap()
+        || !res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("EOF on stderr")
+    {
         println!("Result: {:?}", res);
     }
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("EOF on stderr"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("EOF on stderr")
+    );
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_subagent_heartbeat_and_activity() {
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    let temp = tempdir().unwrap();
+    let project_root = temp.path();
+    let agent_dir = project_root.join("forge/assets/agents");
+    fs::create_dir_all(&agent_dir).unwrap();
+    fs::write(agent_dir.join("test.md"), "# TEST AGENT").unwrap();
+
+    let bin_dir = project_root.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let gemini_path = bin_dir.join("gemini");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // Mock that outputs periodically to trigger heartbeats and activity
+        fs::write(
+            &gemini_path,
+            "#!/bin/sh\necho \"activity\"\nsleep 2\necho \"more activity\"\nexit 0",
+        )
+        .unwrap();
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        std::env::set_var("FORGE_SUBAGENT_HEARTBEAT_INTERVAL_SECONDS", "1");
+    }
+
+    let res = call_tool(
+        "subagent",
+        &json!({"spec": "test", "taskId": "T1"}),
+        project_root,
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_SUBAGENT_HEARTBEAT_INTERVAL_SECONDS");
     }
 }

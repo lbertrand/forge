@@ -367,7 +367,12 @@ pub async fn spawn_agent(
     }
 }
 
-pub(crate) fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, task_id: &str) {
+pub(crate) fn process_log_line(
+    line: &str,
+    log_file: &mut std::fs::File,
+    agent_tag: &str,
+    task_id: &str,
+) {
     use std::io::Write;
     let _ = writeln!(log_file, "{}", line);
     let _ = log_file.flush();

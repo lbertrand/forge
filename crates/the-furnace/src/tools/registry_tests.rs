@@ -93,12 +93,7 @@ async fn test_read_task() {
     });
     std::fs::write(&task_path, task.to_string()).unwrap();
 
-    let res = call_tool(
-        "read_task",
-        &json!({"path": "task.json"}),
-        temp.path(),
-    )
-    .await;
+    let res = call_tool("read_task", &json!({"path": "task.json"}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(res["content"][0]["text"].as_str().unwrap().contains("T1"));
 }
@@ -130,17 +125,32 @@ async fn test_write_task() {
 #[tokio::test]
 async fn test_invalid_json_formats() {
     let temp = tempdir().unwrap();
-    
+
     // Invalid manifest
-    let res = call_tool("write_manifest", &json!({"manifest": {"invalid": "format"}}), temp.path()).await;
+    let res = call_tool(
+        "write_manifest",
+        &json!({"manifest": {"invalid": "format"}}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 
     // Invalid blueprint
-    let res = call_tool("write_blueprint", &json!({"path": "b.json", "blueprint": {"invalid": "format"}}), temp.path()).await;
+    let res = call_tool(
+        "write_blueprint",
+        &json!({"path": "b.json", "blueprint": {"invalid": "format"}}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 
     // Invalid task
-    let res = call_tool("write_task", &json!({"path": "t.json", "task": {"invalid": "format"}}), temp.path()).await;
+    let res = call_tool(
+        "write_task",
+        &json!({"path": "t.json", "task": {"invalid": "format"}}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 }
 
@@ -149,38 +159,68 @@ async fn test_unknown_tool() {
     let temp = tempdir().unwrap();
     let res = call_tool("unknown_tool", &json!({}), temp.path()).await;
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("Unknown registry tool"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Unknown registry tool")
+    );
 }
 
 #[tokio::test]
 async fn test_registry_file_read_errors() {
     let temp = tempdir().unwrap();
-    
+
     // Read manifest error
-    let res = call_tool("read_manifest", &json!({"path": "nonexistent.json"}), temp.path()).await;
+    let res = call_tool(
+        "read_manifest",
+        &json!({"path": "nonexistent.json"}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 
     // Read blueprint error
-    let res = call_tool("read_blueprint", &json!({"path": "nonexistent.json"}), temp.path()).await;
+    let res = call_tool(
+        "read_blueprint",
+        &json!({"path": "nonexistent.json"}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 
     // Read task error
-    let res = call_tool("read_task", &json!({"path": "nonexistent.json"}), temp.path()).await;
+    let res = call_tool(
+        "read_task",
+        &json!({"path": "nonexistent.json"}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 }
 
 #[tokio::test]
 async fn test_registry_file_write_errors() {
     let temp = tempdir().unwrap();
-    
+
     // Write manifest error (invalid path)
     let manifest = Manifest::default();
-    let res = call_tool("write_manifest", &json!({"path": "/invalid/path/manifest.json", "manifest": manifest}), temp.path()).await;
+    let res = call_tool(
+        "write_manifest",
+        &json!({"path": "/invalid/path/manifest.json", "manifest": manifest}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 
     // Write blueprint error (invalid path)
     let blueprint = json!({"id": "B1", "title": "T", "specification": "S", "tasks": []});
-    let res = call_tool("write_blueprint", &json!({"path": "/invalid/path/b.json", "blueprint": blueprint}), temp.path()).await;
+    let res = call_tool(
+        "write_blueprint",
+        &json!({"path": "/invalid/path/b.json", "blueprint": blueprint}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 
     // Write task error (invalid path)
@@ -193,6 +233,11 @@ async fn test_registry_file_write_errors() {
         "blocks": [],
         "ears_requirements": []
     });
-    let res = call_tool("write_task", &json!({"path": "/invalid/path/t.json", "task": task}), temp.path()).await;
+    let res = call_tool(
+        "write_task",
+        &json!({"path": "/invalid/path/t.json", "task": task}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 }

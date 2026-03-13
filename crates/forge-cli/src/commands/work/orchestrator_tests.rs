@@ -42,7 +42,9 @@ async fn test_governor_promotes_tasks() {
 
 #[tokio::test]
 async fn test_orchestrator_manifest_missing() {
-    let _lock = TEST_LOCK.lock().unwrap();
+    {
+        let _lock = TEST_LOCK.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -54,7 +56,9 @@ async fn test_orchestrator_manifest_missing() {
 
 #[tokio::test]
 async fn test_orchestrator_max_pulses() {
-    let _lock = TEST_LOCK.lock().unwrap();
+    {
+        let _lock = TEST_LOCK.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -115,7 +119,9 @@ async fn test_orchestrator_max_pulses() {
 
 #[tokio::test]
 async fn test_orchestrator_idle_break() {
-    let _lock = TEST_LOCK.lock().unwrap();
+    {
+        let _lock = TEST_LOCK.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -130,12 +136,16 @@ async fn test_orchestrator_idle_break() {
     let mut buffer: Vec<u8> = Vec::new();
     let res = run_with_writer(path, &mut buffer, true, Some(5), false).await;
     assert!(res.is_ok());
-    assert!(String::from_utf8_lossy(&buffer).contains("No READY or REVIEW tasks found. Facility IDLE."));
+    assert!(
+        String::from_utf8_lossy(&buffer).contains("No READY or REVIEW tasks found. Facility IDLE.")
+    );
 }
 
 #[tokio::test]
 async fn test_orchestrator_promotion_complex() {
-    let _lock = TEST_LOCK.lock().unwrap();
+    {
+        let _lock = TEST_LOCK.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -179,16 +189,20 @@ async fn test_orchestrator_promotion_complex() {
     // Run 1 pulse, non-continuous
     let _ = run_with_writer(path.clone(), &mut buffer, false, Some(1), false).await;
 
-    let updated_t3: Task = serde_json::from_str(&fs::read_to_string(b_dir.join("T3.json")).unwrap()).unwrap();
+    let updated_t3: Task =
+        serde_json::from_str(&fs::read_to_string(b_dir.join("T3.json")).unwrap()).unwrap();
     assert_eq!(updated_t3.status, TaskStatus::Ready);
 
-    let updated_t2: Task = serde_json::from_str(&fs::read_to_string(b_dir.join("T2.json")).unwrap()).unwrap();
+    let updated_t2: Task =
+        serde_json::from_str(&fs::read_to_string(b_dir.join("T2.json")).unwrap()).unwrap();
     assert_eq!(updated_t2.status, TaskStatus::Pending); // T1 is not completed yet
 }
 
 #[tokio::test]
 async fn test_orchestrator_dead_letter_escalation() {
-    let _lock = TEST_LOCK.lock().unwrap();
+    {
+        let _lock = TEST_LOCK.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -247,7 +261,9 @@ async fn test_orchestrator_dead_letter_escalation() {
 
 #[tokio::test]
 async fn test_orchestrator_interactive_cancel() {
-    let _lock = TEST_LOCK.lock().unwrap();
+    {
+        let _lock = TEST_LOCK.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -271,9 +287,17 @@ async fn test_orchestrator_interactive_cancel() {
     let mut buffer: Vec<u8> = Vec::new();
     // Simulate 'n' input for interactive prompt
     let mut input = std::io::Cursor::new(b"n\n");
-    
+
     use crate::commands::work::orchestrator::handle_interactive_pulse;
-    let res = handle_interactive_pulse(&mut buffer, true, &[], &["T1".to_string()], &mut input, false).unwrap();
+    let res = handle_interactive_pulse(
+        &mut buffer,
+        true,
+        &[],
+        &["T1".to_string()],
+        &mut input,
+        false,
+    )
+    .unwrap();
     assert!(!res);
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("PROPOSED PULSE"));
@@ -282,7 +306,15 @@ async fn test_orchestrator_interactive_cancel() {
     // Test 'y' input
     let mut buffer = Vec::new();
     let mut input = std::io::Cursor::new(b"y\n");
-    let res = handle_interactive_pulse(&mut buffer, true, &["R1".to_string()], &[], &mut input, false).unwrap();
+    let res = handle_interactive_pulse(
+        &mut buffer,
+        true,
+        &["R1".to_string()],
+        &[],
+        &mut input,
+        false,
+    )
+    .unwrap();
     assert!(res);
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("REVIEW: [\"R1\"]"));
@@ -290,7 +322,9 @@ async fn test_orchestrator_interactive_cancel() {
 
 #[tokio::test]
 async fn test_orchestrator_worker_error() {
-    let _lock = TEST_LOCK.lock().unwrap();
+    {
+        let _lock = TEST_LOCK.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -314,7 +348,7 @@ async fn test_orchestrator_worker_error() {
 
     let mut buffer: Vec<u8> = Vec::new();
     let _ = run_with_writer(path, &mut buffer, false, Some(1), false).await;
-    
+
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("IMPLEMENTATION ERROR") || output.contains("[ERROR]"));
 }

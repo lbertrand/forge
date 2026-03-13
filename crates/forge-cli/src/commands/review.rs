@@ -178,14 +178,14 @@ mod tests {
             .output()
             .unwrap();
 
-            // 3. Setup crates directory for modularity check
-            let crates_dir = path.join("crates");
-            fs::create_dir_all(&crates_dir).unwrap();
-            fs::write(crates_dir.join("lib.rs"), "pub fn test() {}").unwrap();
+        // 3. Setup crates directory for modularity check
+        let crates_dir = path.join("crates");
+        fs::create_dir_all(&crates_dir).unwrap();
+        fs::write(crates_dir.join("lib.rs"), "pub fn test() {}").unwrap();
 
-            let result = run(path.to_path_buf());
-            assert!(result.is_ok());
-            }
+        let result = run(path.to_path_buf());
+        assert!(result.is_ok());
+    }
     #[tokio::test]
     async fn test_review_gate_failure() {
         let temp = tempdir().unwrap();

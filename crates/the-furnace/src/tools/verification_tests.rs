@@ -62,5 +62,10 @@ async fn test_verification_unknown_tool() {
     let temp = tempdir().unwrap();
     let res = call_tool("unknown_tool", &json!({}), temp.path()).await;
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("Unknown verification tool"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Unknown verification tool")
+    );
 }

@@ -26,7 +26,9 @@ async fn test_process_review_task_basic() {
 
 #[tokio::test]
 async fn test_logical_impossibility_dead_letter() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    {
+        let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
 
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
@@ -102,7 +104,9 @@ async fn test_logical_impossibility_dead_letter() {
 
 #[tokio::test]
 async fn test_logical_impossibility_dead_letter_review() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    {
+        let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
 
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
@@ -322,7 +326,9 @@ async fn test_spawn_agent_exit_failure() {
 
 #[tokio::test]
 async fn test_spawn_agent_timeout() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    {
+        let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let root = temp.path();
     let ws = root.join("ws");
@@ -365,7 +371,9 @@ async fn test_spawn_agent_timeout() {
 
 #[tokio::test]
 async fn test_spawn_agent_silence_timeout() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    {
+        let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let root = temp.path();
     let ws = root.join("ws");
@@ -408,7 +416,7 @@ async fn test_spawn_agent_silence_timeout() {
 
 #[tokio::test]
 async fn test_handle_task_error_retry() {
-    use crate::commands::work::worker::{handle_task_error, TaskPulsePaths};
+    use crate::commands::work::worker::{TaskPulsePaths, handle_task_error};
     let temp = tempdir().unwrap();
     let root = temp.path();
     let b_dir = root.join("forge/registry/blueprints/B1/tasks");
@@ -429,40 +437,52 @@ async fn test_handle_task_error_retry() {
         workspace_path: &root.join("ws"),
     };
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    
-    handle_task_error(paths, anyhow::anyhow!("test error"), &tx, "smith", TaskStatus::Ready).await.unwrap();
+
+    handle_task_error(
+        paths,
+        anyhow::anyhow!("test error"),
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+    )
+    .await
+    .unwrap();
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(&task_path).unwrap()).unwrap();
     assert_eq!(updated.context.unwrap().failure_count, 1);
     assert_eq!(updated.status, TaskStatus::Ready);
-    
+
     let msg = rx.recv().await.unwrap();
     assert!(msg.contains("Retrying (Attempt 1/3)"));
 }
 
 #[tokio::test]
 async fn test_handle_task_error_stuck() {
-    use crate::commands::work::worker::{handle_task_error, TaskPulsePaths};
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    use crate::commands::work::worker::{TaskPulsePaths, handle_task_error};
+    {
+        let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let root = temp.path();
     let b_dir = root.join("forge/registry/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
     let task_path = b_dir.join("T1.json");
-    
-    let mut task = Task {
+
+    let task = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Ready,
+        context: Some(forge_core::registry::PulseContext {
+            failure_count: 2,
+            last_error: Some(forge_core::registry::ErrorContext {
+                retry_count: 2,
+                ..Default::default()
+            }),
+            ..Default::default()
+        }),
         ..Default::default()
     };
-    let mut context = forge_core::registry::PulseContext::default();
-    context.failure_count = 2;
-    let mut last_error = forge_core::registry::ErrorContext::default();
-    last_error.retry_count = 2;
-    context.last_error = Some(last_error);
-    task.context = Some(context);
-    
+
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     let ws_path = root.join("ws");
@@ -501,16 +521,24 @@ async fn test_handle_task_error_stuck() {
         workspace_path: &ws_path,
     };
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    
-    handle_task_error(paths, anyhow::anyhow!("test error"), &tx, "smith", TaskStatus::Ready).await.unwrap();
+
+    handle_task_error(
+        paths,
+        anyhow::anyhow!("test error"),
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+    )
+    .await
+    .unwrap();
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(&task_path).unwrap()).unwrap();
     assert_eq!(updated.context.unwrap().failure_count, 3);
     assert_eq!(updated.status, TaskStatus::Stuck);
-    
+
     let msg = rx.recv().await.unwrap();
     assert!(msg.contains("Moving to STUCK"));
-    
+
     // Check for crisis dashboard
     let dashboard = root.join("forge/.runtime/crisis/T1.md");
     assert!(dashboard.exists());
@@ -548,27 +576,36 @@ async fn test_process_log_line_filters() {
 
 #[tokio::test]
 async fn test_handle_task_error_read_task_fail() {
-    use crate::commands::work::worker::{handle_task_error, TaskPulsePaths};
+    use crate::commands::work::worker::{TaskPulsePaths, handle_task_error};
     let temp = tempdir().unwrap();
     let root = temp.path();
     let task_path = root.join("nonexistent.json");
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    
+
     let paths = TaskPulsePaths {
         cwd: root,
         task_id: "T1",
         task_path: &task_path,
         workspace_path: &root.join("ws"),
     };
-    
-    let res = handle_task_error(paths, anyhow::anyhow!("original"), &tx, "smith", TaskStatus::Ready).await;
+
+    let res = handle_task_error(
+        paths,
+        anyhow::anyhow!("original"),
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+    )
+    .await;
     assert!(res.is_err());
     assert_eq!(res.unwrap_err().to_string(), "original");
 }
 
 #[tokio::test]
 async fn test_process_ready_task_incomplete_bail() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    {
+        let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -612,12 +649,16 @@ async fn test_process_ready_task_incomplete_bail() {
 
     let mut ws_task = task.clone();
     ws_task.status = TaskStatus::InProgress;
-    fs::write(ws_path.join("T1.json"), serde_json::to_string(&ws_task).unwrap()).unwrap();
+    fs::write(
+        ws_path.join("T1.json"),
+        serde_json::to_string(&ws_task).unwrap(),
+    )
+    .unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let res = process_ready_task(path.clone(), task, task_path.clone(), tx).await;
     assert!(res.is_ok()); // The error is caught by process_ready_task and handled via handle_task_error
-    
+
     let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
     assert_eq!(updated.status, TaskStatus::Ready);
     assert_eq!(updated.context.unwrap().failure_count, 1);
