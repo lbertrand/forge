@@ -298,19 +298,17 @@ fn patch_forge_block(file_path: std::path::PathBuf, new_payload: &str) -> anyhow
     let begin_marker = "# --- BEGIN FORGE BLOCK ---";
     let end_marker = "# --- END FORGE BLOCK ---";
 
-    // If new_payload already has markers, extract the inner part.
-    // Otherwise, use the whole payload.
     let inner_content = extract_block(new_payload, begin_marker, end_marker);
     let payload = if inner_content.is_empty() {
         new_payload.trim()
     } else {
-        inner_content
+        inner_content.trim()
     };
 
-    let wrapped_payload = format!("{}\n{}\n{}\n", begin_marker, payload, end_marker);
+    let wrapped_block = format!("{}\n{}\n{}", begin_marker, payload, end_marker);
 
     if !file_path.exists() {
-        std::fs::write(file_path, wrapped_payload)?;
+        std::fs::write(file_path, format!("{}\n", wrapped_block))?;
         return Ok(());
     }
 
@@ -319,21 +317,36 @@ fn patch_forge_block(file_path: std::path::PathBuf, new_payload: &str) -> anyhow
     let mut final_content = String::new();
     if let Some(begin_idx) = existing.find(begin_marker) {
         if let Some(end_idx) = existing.find(end_marker) {
-            // Replace existing block
-            final_content.push_str(&existing[..begin_idx]);
-            final_content.push_str(&wrapped_payload);
-            final_content.push_str(&existing[end_idx + end_marker.len()..]);
+            let prefix = existing[..begin_idx].trim_end();
+            let suffix = existing[end_idx + end_marker.len()..].trim_start();
+
+            if !prefix.is_empty() {
+                final_content.push_str(prefix);
+                final_content.push_str("\n\n");
+            }
+            final_content.push_str(&wrapped_block);
+            if !suffix.is_empty() {
+                final_content.push_str("\n\n");
+                final_content.push_str(suffix);
+            }
+            final_content.push('\n');
         } else {
-            // Found start but no end? Append at start position
-            final_content.push_str(&existing[..begin_idx]);
-            final_content.push_str(&wrapped_payload);
-            final_content.push_str(&existing[begin_idx..]);
+            // Found start but no end? Prepend for safety
+            let clean_existing = existing.trim_start();
+            final_content.push_str(&wrapped_block);
+            final_content.push_str("\n\n");
+            final_content.push_str(clean_existing);
         }
     } else {
         // No markers found, prepend
-        final_content.push_str(&wrapped_payload);
-        final_content.push('\n');
-        final_content.push_str(&existing);
+        let clean_existing = existing.trim_start();
+        final_content.push_str(&wrapped_block);
+        if !clean_existing.is_empty() {
+            final_content.push_str("\n\n");
+            final_content.push_str(clean_existing);
+        } else {
+            final_content.push('\n');
+        }
     }
 
     std::fs::write(file_path, final_content)?;
