@@ -1,4 +1,3 @@
-use crate::pure::ears_parser::validate_ears_syntax;
 use crate::registry::read_manifest;
 use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
@@ -28,13 +27,13 @@ impl SyncTool {
             .ok();
         }
 
-        let mut ears_warnings = Vec::new();
+        let mut global_report = crate::validator::ValidationReport::default();
 
         for spec in &manifest.specifications {
             let status = spec.compute_status(&self.project_root)?;
-            self.sync_specification(spec.file.as_str(), &status.to_string(), &mut ears_warnings)?;
+            self.sync_specification(spec.file.as_str(), &status.to_string(), &mut global_report)?;
             if let Some(blueprint_id) = &spec.blueprint {
-                self.sync_blueprint(blueprint_id, &status.to_string(), &mut ears_warnings)?;
+                self.sync_blueprint(blueprint_id, &status.to_string(), &mut global_report)?;
 
                 // Write back blueprint manifest to eliminate redundant fields
                 let blueprint_path = self
@@ -52,12 +51,22 @@ impl SyncTool {
         // Write back main manifest to eliminate redundant fields
         crate::registry::write_manifest(&manifest_path, &manifest)?;
 
-        // Report EARS warnings at the end
-        if !ears_warnings.is_empty() {
+        // Report Compliance warnings
+        if !global_report.ears_warnings.is_empty() {
             println!("\nEARS Syntax Compliance Report:");
-            for warning in ears_warnings {
+            for warning in &global_report.ears_warnings {
                 println!("  - {}", warning);
             }
+        }
+
+        if !global_report.bdd_warnings.is_empty() {
+            println!("\nBDD Scenario Compliance Report:");
+            for warning in &global_report.bdd_warnings {
+                println!("  - {}", warning);
+            }
+        }
+
+        if !global_report.is_empty() {
             println!();
         }
 
@@ -68,33 +77,24 @@ impl SyncTool {
         &self,
         file_path: &str,
         status: &str,
-        warnings: &mut Vec<String>,
+        report: &mut crate::validator::ValidationReport,
     ) -> Result<()> {
         let full_path = self.project_root.join(file_path);
         if !full_path.exists() {
             return Err(anyhow!("Specification file not found: {:?}", full_path));
         }
 
-        let content = std::fs::read_to_string(&full_path)?;
-
-        // EARS Validation
-        for (i, line) in content.lines().enumerate() {
-            let line_num = i + 1;
-            let trimmed = line.trim();
-            if trimmed.starts_with('*') || trimmed.starts_with('-') {
-                let req = trimmed[1..].trim();
-                // Check if it looks like a requirement (contains "the system shall")
-                if req.to_lowercase().contains("the system shall")
-                    && validate_ears_syntax(req).is_err()
-                {
-                    warnings.push(format!(
-                        "Warning in {:?} (line {}): Invalid EARS syntax",
-                        file_path, line_num
-                    ));
-                }
-            }
+        // Validate using consolidated validator (Skip S0000)
+        if !file_path.contains("S0000_vision.md") {
+            let val_report = crate::validator::SpecificationValidator::validate_markdown(
+                &full_path,
+                false,
+                &self.project_root,
+            )?;
+            report.append(val_report);
         }
 
+        let content = std::fs::read_to_string(&full_path)?;
         let new_content =
             crate::pure::graph_solver::StatusEngine::patch_markdown_status(&content, status);
 
@@ -113,7 +113,7 @@ impl SyncTool {
         &self,
         blueprint_id: &str,
         status: &str,
-        warnings: &mut Vec<String>,
+        report: &mut crate::validator::ValidationReport,
     ) -> Result<()> {
         let blueprint_dir = self
             .project_root
@@ -132,18 +132,13 @@ impl SyncTool {
                 if path.extension().is_some_and(|ext| ext == "json") {
                     let task = crate::registry::read_task(&path)?;
 
-                    // Task EARS Validation
-                    for req in &task.ears_requirements {
-                        if validate_ears_syntax(req).is_err() {
-                            warnings.push(format!(
-                                "Warning in Task {:?} ({}): Invalid EARS syntax in requirements",
-                                task.id,
-                                path.strip_prefix(&self.project_root)
-                                    .unwrap_or(&path)
-                                    .display()
-                            ));
-                        }
-                    }
+                    // Task Validation
+                    let task_report = crate::validator::SpecificationValidator::validate_task(
+                        &task,
+                        &path,
+                        &self.project_root,
+                    )?;
+                    report.append(task_report);
 
                     tasks.push(task);
                 }
@@ -151,30 +146,15 @@ impl SyncTool {
         }
         tasks.sort_by(|a, b| a.id.cmp(&b.id));
 
+        // Markdown Validation
+        let val_report = crate::validator::SpecificationValidator::validate_markdown(
+            &blueprint_path,
+            true,
+            &self.project_root,
+        )?;
+        report.append(val_report);
+
         let content = std::fs::read_to_string(&blueprint_path)?;
-
-        // Blueprint Markdown EARS Validation
-        let rel_blueprint_path = blueprint_path
-            .strip_prefix(&self.project_root)
-            .unwrap_or(&blueprint_path);
-        for (i, line) in content.lines().enumerate() {
-            let line_num = i + 1;
-            let trimmed = line.trim();
-            if trimmed.starts_with('*') || trimmed.starts_with('-') {
-                let req = trimmed[1..].trim();
-                // Check if it looks like a requirement (contains "the system shall")
-                if req.to_lowercase().contains("the system shall")
-                    && validate_ears_syntax(req).is_err()
-                {
-                    warnings.push(format!(
-                        "Warning in {:?} (line {}): Invalid EARS syntax",
-                        rel_blueprint_path.display(),
-                        line_num
-                    ));
-                }
-            }
-        }
-
         let new_content = crate::pure::graph_solver::StatusEngine::patch_blueprint_markdown(
             &content, status, &tasks,
         );
@@ -586,8 +566,8 @@ mod tests {
         std::fs::write(&spec_path, "# Title\n\nStatus: OLD\n\nBody")?;
 
         let sync_tool = SyncTool::new(project_root);
-        let mut warnings = Vec::new();
-        sync_tool.sync_specification("S1.md", "NEW", &mut warnings)?;
+        let mut report = crate::validator::ValidationReport::default();
+        sync_tool.sync_specification("S1.md", "NEW", &mut report)?;
 
         let content = std::fs::read_to_string(&spec_path)?;
         assert!(content.contains("Status: NEW"));
@@ -603,8 +583,8 @@ mod tests {
         std::fs::write(&spec_path, "")?;
 
         let sync_tool = SyncTool::new(project_root);
-        let mut warnings = Vec::new();
-        sync_tool.sync_specification("S1.md", "DRAFT", &mut warnings)?;
+        let mut report = crate::validator::ValidationReport::default();
+        sync_tool.sync_specification("S1.md", "DRAFT", &mut report)?;
 
         let content = std::fs::read_to_string(&spec_path)?;
         assert_eq!(content, "Status: DRAFT\n");
@@ -621,8 +601,8 @@ mod tests {
         std::fs::write(&blueprint_path, "# B1")?;
 
         let sync_tool = SyncTool::new(project_root);
-        let mut warnings = Vec::new();
-        sync_tool.sync_blueprint("B1", "APPROVED", &mut warnings)?;
+        let mut report = crate::validator::ValidationReport::default();
+        sync_tool.sync_blueprint("B1", "APPROVED", &mut report)?;
 
         let content = std::fs::read_to_string(&blueprint_path)?;
         assert!(content.contains("Status: APPROVED"));
@@ -668,8 +648,8 @@ mod tests {
         std::fs::write(&spec_path, "# Title\n\nContent")?;
 
         let sync_tool = SyncTool::new(project_root);
-        let mut warnings = Vec::new();
-        sync_tool.sync_specification("S1.md", "DRAFT", &mut warnings)?;
+        let mut report = crate::validator::ValidationReport::default();
+        sync_tool.sync_specification("S1.md", "DRAFT", &mut report)?;
 
         let content = std::fs::read_to_string(&spec_path)?;
         assert_eq!(content, "# Title\n\nStatus: DRAFT\nContent\n");
@@ -687,8 +667,8 @@ mod tests {
 
         let sync_tool = SyncTool::new(project_root);
         // Ensure tasks_dir does NOT exist
-        let mut warnings = Vec::new();
-        sync_tool.sync_blueprint("B1", "APPROVED", &mut warnings)?;
+        let mut report = crate::validator::ValidationReport::default();
+        sync_tool.sync_blueprint("B1", "APPROVED", &mut report)?;
 
         let content = std::fs::read_to_string(&blueprint_path)?;
         assert!(content.contains("Status: APPROVED"));
@@ -708,8 +688,8 @@ mod tests {
         )?;
 
         let sync_tool = SyncTool::new(project_root);
-        let mut warnings = Vec::new();
-        sync_tool.sync_blueprint("B1", "NEW", &mut warnings)?;
+        let mut report = crate::validator::ValidationReport::default();
+        sync_tool.sync_blueprint("B1", "NEW", &mut report)?;
 
         let content = std::fs::read_to_string(&blueprint_path)?;
         assert!(content.contains("Status: NEW"));
@@ -727,12 +707,12 @@ mod tests {
         std::fs::write(&spec_path, content).unwrap();
 
         let sync_tool = SyncTool::new(project_root);
-        let mut warnings = Vec::new();
+        let mut report = crate::validator::ValidationReport::default();
         // This should trigger the warning print but not fail
         sync_tool
-            .sync_specification("S0001_test.md", "Verified", &mut warnings)
+            .sync_specification("S0001_test.md", "Verified", &mut report)
             .unwrap();
-        assert!(!warnings.is_empty());
+        assert!(!report.is_empty());
     }
 
     #[test]
@@ -756,10 +736,10 @@ mod tests {
         std::fs::write(&blueprint_path, "# B1\n\n* THE SYSTEM SHALL ALSO FAIL")?;
 
         let sync_tool = SyncTool::new(project_root);
-        let mut warnings = Vec::new();
-        sync_tool.sync_blueprint("B1", "READY", &mut warnings)?;
+        let mut report = crate::validator::ValidationReport::default();
+        sync_tool.sync_blueprint("B1", "READY", &mut report)?;
 
-        assert!(warnings.len() >= 2);
+        assert!(report.ears_warnings.len() >= 2);
         Ok(())
     }
 

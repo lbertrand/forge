@@ -49,6 +49,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     print!("Checking BDD Scenarios (RE-31)... ");
                     match forge_core::validator::SpecificationValidator::check_bdd_scenarios(
                         &blueprint_path,
+                        &cwd,
                     ) {
                         Ok(_) => println!("\x1b[32mPASSED\x1b[0m"),
                         Err(e) => {

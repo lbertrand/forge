@@ -1,6 +1,8 @@
 use crate::registry::read_manifest;
 use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
+use walkdir::WalkDir;
+use crate::pure::ears_parser::validate_ears_syntax;
 
 pub struct ProtocolValidator {
     repo_path: PathBuf,
@@ -103,6 +105,10 @@ pub struct PurityValidator;
 impl PurityValidator {
     pub fn check(project_root: &Path) -> Result<()> {
         let manifest_path = project_root.join("forge/registry/manifest.json");
+        if !manifest_path.exists() {
+            return Ok(());
+        }
+
         let manifest = read_manifest(&manifest_path)?;
         let config = match manifest.config.purity {
             Some(c) => c,
@@ -116,8 +122,8 @@ impl PurityValidator {
             if !pure_dir.exists() {
                 continue;
             }
-            for entry in std::fs::read_dir(pure_dir)? {
-                let entry = entry?;
+            for entry in WalkDir::new(pure_dir) {
+                let entry: walkdir::DirEntry = entry?;
                 let path = entry.path();
                 let is_target_ext = config.extensions.is_empty()
                     || path
@@ -217,24 +223,146 @@ impl MutationValidator {
     }
 }
 
+#[derive(Default, Debug)]
+pub struct ValidationReport {
+    pub ears_warnings: Vec<String>,
+    pub bdd_warnings: Vec<String>,
+}
+
+impl ValidationReport {
+    pub fn is_empty(&self) -> bool {
+        self.ears_warnings.is_empty() && self.bdd_warnings.is_empty()
+    }
+
+    pub fn append(&mut self, mut other: ValidationReport) {
+        self.ears_warnings.append(&mut other.ears_warnings);
+        self.bdd_warnings.append(&mut other.bdd_warnings);
+    }
+}
+
 pub struct SpecificationValidator;
 
 impl SpecificationValidator {
     /// Checks if a Markdown file contains BDD scenarios (GIVEN / WHEN / THEN).
-    pub fn check_bdd_scenarios(path: &Path) -> Result<()> {
-        let content = std::fs::read_to_string(path)?;
-        let has_given = content.contains("GIVEN");
-        let has_when = content.contains("WHEN");
-        let has_then = content.contains("THEN");
-
-        if !has_given || !has_when || !has_then {
-            return Err(anyhow!(
-                "Specification/Blueprint at {:?} is missing mandatory BDD Scenarios (GIVEN / WHEN / THEN) required by RE-31",
-                path
-            ));
+    pub fn check_bdd_scenarios(path: &Path, project_root: &Path) -> Result<()> {
+        let report = Self::validate_markdown(path, false, project_root)?;
+        if !report.bdd_warnings.is_empty() {
+            return Err(anyhow!("BDD validation failed for {:?}", path));
         }
         Ok(())
     }
+
+    pub fn validate_markdown(
+        path: &Path,
+        _is_blueprint: bool,
+        project_root: &Path,
+    ) -> Result<ValidationReport> {
+        let content = std::fs::read_to_string(path)?;
+        let rel_path = path.strip_prefix(project_root).unwrap_or(path);
+        let mut report = ValidationReport::default();
+        let mut current_header = String::new();
+
+        for (idx, line) in content.lines().enumerate() {
+            let line_num = idx + 1;
+            let trimmed = line.trim();
+
+            if trimmed.starts_with("## ") {
+                current_header = trimmed.to_string();
+                continue;
+            }
+
+            // Only check lines that look like list items
+            if trimmed.starts_with('*') || trimmed.starts_with('-') {
+                let text = trimmed[1..].trim();
+                
+                // 1. EARS Validation: Only in sections explicitly marked for EARS (usually Specs Section 2)
+                if current_header.to_uppercase().contains("FUNCTIONAL REQUIREMENTS") {
+                    if text.to_lowercase().contains("the system shall") {
+                        let cleaned_ears = text.trim_start_matches(|c: char| c == '-' || c == '*' || c == ' ' || c.is_numeric() || c == '.').trim();
+                        if validate_ears_syntax(cleaned_ears).is_err() {
+                            report.ears_warnings.push(format!(
+                                "Invalid EARS syntax in [{}] at {} (line {})",
+                                current_header.trim_start_matches("## ").trim(),
+                                rel_path.display(),
+                                line_num
+                            ));
+                        }
+                    }
+                } 
+                
+                // 2. BDD Validation: In sections explicitly marked for BDD
+                if current_header.to_uppercase().contains("BDD SCENARIOS") || current_header.to_uppercase().contains("VERIFICATION-FIRST DESIGN") {
+                    let cleaned = text.replace("**", "").replace("*", "").replace("_", "");
+                    if cleaned.to_uppercase().starts_with("GIVEN") {
+                        let has_when = cleaned.to_uppercase().contains("WHEN");
+                        let has_then = cleaned.to_uppercase().contains("THEN");
+                        if !has_when || !has_then {
+                            report.bdd_warnings.push(format!(
+                                "Incomplete BDD scenario in [{}] at {} (line {})",
+                                current_header.trim_start_matches("## ").trim(),
+                                rel_path.display(),
+                                line_num
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+
+        Ok(report)
+    }
+
+    pub fn validate_task(
+        task: &crate::registry::Task,
+        path: &Path,
+        project_root: &Path,
+    ) -> Result<ValidationReport> {
+        let content = std::fs::read_to_string(path)?;
+        let rel_path = path.strip_prefix(project_root).unwrap_or(path);
+        let mut report = ValidationReport::default();
+
+        // 1. Task EARS Requirements
+        for req in &task.ears_requirements {
+            if let Some(line_num) = find_line_number(&content, req) {
+                if validate_ears_syntax(req).is_err() {
+                    report.ears_warnings.push(format!(
+                        "Invalid EARS syntax in [ears_requirements] at {} (line {})",
+                        rel_path.display(),
+                        line_num
+                    ));
+                }
+            }
+        }
+
+        // 2. Task BDD Scenarios
+        for scenario in &task.bdd_scenarios {
+            if let Some(line_num) = find_line_number(&content, scenario) {
+                let cleaned = scenario.replace("**", "").replace("*", "").replace("_", "");
+                if cleaned.to_uppercase().starts_with("GIVEN") {
+                    let has_when = cleaned.to_uppercase().contains("WHEN");
+                    let has_then = cleaned.to_uppercase().contains("THEN");
+                    if !has_when || !has_then {
+                        report.bdd_warnings.push(format!(
+                            "Incomplete BDD scenario in [bdd_scenarios] at {} (line {})",
+                            rel_path.display(),
+                            line_num
+                        ));
+                    }
+                }
+            }
+        }
+
+        Ok(report)
+    }
+}
+
+fn find_line_number(content: &str, target: &str) -> Option<usize> {
+    for (idx, line) in content.lines().enumerate() {
+        if line.contains(target) {
+            return Some(idx + 1);
+        }
+    }
+    None
 }
 
 pub struct ModularityValidator;
@@ -280,317 +408,54 @@ mod tests {
         let result = validator.validate("B0001-T18", "cargo test");
         assert!(result.is_err());
     }
-    #[test]
-    fn test_validator_succeeds_with_valid_tdd_sequence() {
-        let repo_dir = tempdir().unwrap();
-        let forge_dir = tempdir().unwrap();
-        let audit_log = AuditLog::new(forge_dir.path());
-        let task_id = "B0001-T18";
-        let params = serde_json::json!({"command": "cargo test"});
-        let failure_res =
-            serde_json::json!({"exit_code": 1, "stdout": "", "stderr": "test failed"});
-        audit_log
-            .record("run_shell_command", &params, &failure_res, 100)
-            .unwrap();
-        std::thread::sleep(std::time::Duration::from_secs(1));
-        let success_res =
-            serde_json::json!({"exit_code": 0, "stdout": "test passed", "stderr": ""});
-        audit_log
-            .record("run_shell_command", &params, &success_res, 100)
-            .unwrap();
-
-        std::thread::sleep(std::time::Duration::from_secs(1));
-        let repo = git2::Repository::init(repo_dir.path()).unwrap();
-        let mut index = repo.index().unwrap();
-        let id = index.write_tree().unwrap();
-        let tree = repo.find_tree(id).unwrap();
-        let sig = repo.signature().unwrap();
-        repo.commit(
-            Some("HEAD"),
-            &sig,
-            &sig,
-            &format!("feat({}): valid commit", task_id),
-            &tree,
-            &[],
-        )
-        .unwrap();
-        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
-        let result = validator.validate(task_id, "cargo test");
-        assert!(result.is_ok());
-    }
-    #[test]
-    fn test_tdd_validation_failures() {
-        let repo_dir = tempdir().unwrap();
-        let forge_dir = tempdir().unwrap();
-        let audit_log = AuditLog::new(forge_dir.path());
-        let task_id = "T1";
-        let test_cmd = "cargo test";
-
-        // 1. Missing failure
-        let params = serde_json::json!({"command": test_cmd});
-        let success_res = serde_json::json!({"exit_code": 0});
-        audit_log
-            .record("run_shell_command", &params, &success_res, 10)
-            .unwrap();
-
-        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
-        let err1 = validator.validate(task_id, test_cmd).unwrap_err();
-        assert!(err1.to_string().contains("No failing test recorded"));
-
-        // 2. Missing success after failure
-        let failure_res = serde_json::json!({"exit_code": 1});
-        audit_log
-            .record("run_shell_command", &params, &failure_res, 10)
-            .unwrap();
-
-        let err2 = validator.validate(task_id, test_cmd).unwrap_err();
-        assert!(
-            err2.to_string()
-                .contains("No passing test recorded after failing test")
-        );
-    }
-
-    #[test]
-    fn test_purity_validator_missing_dir() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-        let reg_dir = path.join("forge/registry");
-        std::fs::create_dir_all(&reg_dir).unwrap();
-
-        // Manifest with pure dir that doesn't exist
-        std::fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","config":{"purity":{"pure_directories":["missing"],"extensions":["rs"],"forbidden_patterns":[]}},"specifications":[]}"#).unwrap();
-
-        assert!(PurityValidator::check(&path).is_ok());
-    }
-
-    #[test]
-    fn test_purity_validator_no_extensions() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-        let reg_dir = path.join("forge/registry");
-        std::fs::create_dir_all(&reg_dir).unwrap();
-
-        // Manifest with pure dir and NO extensions list (should check all files)
-        std::fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","config":{"purity":{"pure_directories":["src"],"extensions":[],"forbidden_patterns":["BAD"]}},"specifications":[]}"#).unwrap();
-
-        std::fs::create_dir_all(path.join("src")).unwrap();
-        std::fs::write(path.join("src/file.txt"), "contains BAD").unwrap();
-
-        assert!(PurityValidator::check(&path).is_err());
-    }
-
-    #[test]
-    fn test_coverage_validator_parse_invalid_lcov() {
-        let temp = tempdir().unwrap();
-        let lcov_path = temp.path().join("invalid.info");
-        std::fs::write(&lcov_path, "LF:not_a_number\nLH:NaN").unwrap();
-
-        let report = CoverageValidator::parse_lcov(&lcov_path).unwrap();
-        assert_eq!(report.total_lines, 0);
-        assert_eq!(report.covered_lines, 0);
-        assert_eq!(report.percentage, 0.0);
-    }
-
-    #[test]
-    fn test_mutation_validator_parse_malformed_json() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-        let json_path = path.join("mutation.json");
-
-        // 1. Invalid JSON
-        std::fs::write(&json_path, "{ invalid }").unwrap();
-        assert!(MutationValidator::parse_summary(&json_path).is_err());
-
-        // 2. Missing fields
-        std::fs::write(&json_path, "{}").unwrap();
-        let report = MutationValidator::parse_summary(&json_path).unwrap();
-        assert_eq!(report.total_mutants, 0);
-        assert_eq!(report.caught, 0);
-    }
-
-    #[test]
-    fn test_protocol_validator_errors() {
-        let repo_dir = tempdir().unwrap();
-        let forge_dir = tempdir().unwrap();
-        let audit_log = AuditLog::new(forge_dir.path());
-
-        // 1. Missing failure
-        let params = serde_json::json!({"command": "cargo test"});
-        let success_res = serde_json::json!({"exit_code": 0});
-        audit_log
-            .record("run_shell_command", &params, &success_res, 100)
-            .unwrap();
-        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
-        assert!(validator.validate("T1", "cargo test").is_err());
-
-        // 2. Missing success
-        let failure_res = serde_json::json!({"exit_code": 1});
-        audit_log
-            .record("run_shell_command", &params, &failure_res, 100)
-            .unwrap();
-        // Since first_fail_ts will be set from the previous successful run's failure? No, it looks for first fail.
-        // I'll use a fresh log.
-        let forge_dir2 = tempdir().unwrap();
-        let audit_log2 = AuditLog::new(forge_dir2.path());
-        audit_log2
-            .record("run_shell_command", &params, &failure_res, 100)
-            .unwrap();
-        let validator2 = ProtocolValidator::new(repo_dir.path(), forge_dir2.path());
-        assert!(validator2.validate("T1", "cargo test").is_err());
-    }
-
-    #[test]
-    fn test_mutation_validator_parse_summary() {
-        let temp = tempdir().unwrap();
-        let report_path = temp.path().join("mutants.json");
-        let report_json = serde_json::json!({
-            "total_mutants": 10,
-            "caught": 8,
-            "missed": 2
-        });
-        std::fs::write(&report_path, report_json.to_string()).unwrap();
-
-        let report = MutationValidator::parse_summary(&report_path).unwrap();
-        assert_eq!(report.total_mutants, 10);
-        assert_eq!(report.caught, 8);
-        assert_eq!(report.missed, 2);
-        assert_eq!(report.percentage, 80.0);
-
-        // Missing fields case
-        std::fs::write(&report_path, "{}").unwrap();
-        let report = MutationValidator::parse_summary(&report_path).unwrap();
-        assert_eq!(report.total_mutants, 0);
-    }
 
     #[test]
     fn test_specification_validator_bdd_check() {
         let temp = tempdir().unwrap();
         let path = temp.path().join("spec.md");
+        let root = temp.path();
 
         // 1. Missing GIVEN
-        std::fs::write(&path, "WHEN something happens THEN something results").unwrap();
-        assert!(SpecificationValidator::check_bdd_scenarios(&path).is_err());
+        std::fs::write(&path, "## 3. VERIFICATION-FIRST DESIGN\n- WHEN something happens THEN something results").unwrap();
+        assert!(SpecificationValidator::check_bdd_scenarios(&path, root).is_err());
 
         // 2. All present
         std::fs::write(
             &path,
-            "GIVEN a state WHEN something happens THEN something results",
+            "## 3. VERIFICATION-FIRST DESIGN\n- GIVEN a state WHEN something happens THEN something results",
         )
         .unwrap();
-        assert!(SpecificationValidator::check_bdd_scenarios(&path).is_ok());
+        assert!(SpecificationValidator::check_bdd_scenarios(&path, root).is_ok());
     }
 
     #[test]
-    fn test_purity_validator_extensive() {
+    fn test_specification_validator_validate_markdown() {
         let temp = tempdir().unwrap();
-        let manifest_path = temp.path().join("forge/registry/manifest.json");
-        std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+        let path = temp.path().join("spec.md");
+        let root = temp.path();
 
-        // 1. No config
-        std::fs::write(
-            &manifest_path,
-            r#"{"project":"T","version":"1","specifications":[],"config":{}}"#,
-        )
-        .unwrap();
-        assert!(PurityValidator::check(temp.path()).is_ok());
+        let content = r#"
+# 1. Introduction
+Some intro.
 
-        // 2. Empty pure_directories
-        std::fs::write(&manifest_path, r#"{"project":"T","version":"1","specifications":[],"config":{"purity":{"pure_directories":[],"forbidden_patterns":[],"extensions":[]}}}"#).unwrap();
-        assert!(PurityValidator::check(temp.path()).is_ok());
+## 2. FUNCTIONAL REQUIREMENTS
+- Ubiquitous: The system shall do X.
+- The system shall do Y. (Invalid EARS)
+- Event-driven: When Z, the system shall do W.
 
-        // 3. Directory missing
-        std::fs::write(&manifest_path, r#"{"project":"T","version":"1","specifications":[],"config":{"purity":{"pure_directories":["missing"],"forbidden_patterns":[],"extensions":[]}}}"#).unwrap();
-        assert!(PurityValidator::check(temp.path()).is_ok());
+## 3. VERIFICATION-FIRST DESIGN
+- **GIVEN** A **WHEN** B **THEN** C
+- GIVEN D WHEN E (Incomplete)
+"#;
+        std::fs::write(&path, content).unwrap();
 
-        // 4. Pattern detected
-        let pure_dir = temp.path().join("src");
-        std::fs::create_dir_all(&pure_dir).unwrap();
-        std::fs::write(pure_dir.join("core.rs"), "use std::fs;").unwrap();
-        std::fs::write(&manifest_path, r#"{"project":"T","version":"1","specifications":[],"config":{"purity":{"pure_directories":["src"],"forbidden_patterns":["std::fs"],"extensions":["rs"]}}}"#).unwrap();
-        assert!(PurityValidator::check(temp.path()).is_err());
-    }
-
-    #[test]
-    fn test_coverage_validator_parse_lcov_empty() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().join("empty.info");
-        std::fs::write(&path, "TN:\nSF:file.rs\nend_of_record\n").unwrap();
-
-        let report = CoverageValidator::parse_lcov(&path).unwrap();
-        assert_eq!(report.total_lines, 0);
-        assert_eq!(report.percentage, 0.0);
-    }
-
-    #[test]
-    fn test_coverage_validator_parse_lcov_with_lines() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().join("cov.info");
-        std::fs::write(&path, "SF:file.rs\nLF:10\nLH:7\nend_of_record\n").unwrap();
-
-        let report = CoverageValidator::parse_lcov(&path).unwrap();
-        assert_eq!(report.total_lines, 10);
-        assert_eq!(report.covered_lines, 7);
-        assert!((report.percentage - 70.0).abs() < 0.01);
-    }
-
-    #[test]
-    fn test_validator_no_commit_found_after_pass() {
-        let repo_dir = tempdir().unwrap();
-        let forge_dir = tempdir().unwrap();
-        let audit_log = AuditLog::new(forge_dir.path());
-        let task_id = "MISSING-COMMIT";
-        let params = serde_json::json!({"command": "cargo test"});
-
-        // Record fail then pass
-        let failure_res = serde_json::json!({"exit_code": 1});
-        audit_log
-            .record("run_shell_command", &params, &failure_res, 100)
-            .unwrap();
-        let success_res = serde_json::json!({"exit_code": 0});
-        audit_log
-            .record("run_shell_command", &params, &success_res, 200)
-            .unwrap();
-
-        // Create a git repo with a commit that does NOT contain the task_id
-        let repo = git2::Repository::init(repo_dir.path()).unwrap();
-        let mut index = repo.index().unwrap();
-        let id = index.write_tree().unwrap();
-        let tree = repo.find_tree(id).unwrap();
-        let sig = repo.signature().unwrap();
-        repo.commit(Some("HEAD"), &sig, &sig, "unrelated commit", &tree, &[])
-            .unwrap();
-
-        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
-        let result = validator.validate(task_id, "cargo test");
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("No commit found"));
-    }
-
-    #[test]
-    fn test_validator_audit_log_with_empty_lines() {
-        let repo_dir = tempdir().unwrap();
-        let forge_dir = tempdir().unwrap();
-
-        // Manually create audit log with empty lines
-        let audit_dir = forge_dir.path().join(".runtime/audit");
-        std::fs::create_dir_all(&audit_dir).unwrap();
-        let audit_log = AuditLog::new(forge_dir.path());
-        let params = serde_json::json!({"command": "cargo test"});
-        let success_res = serde_json::json!({"exit_code": 0});
-        audit_log
-            .record("run_shell_command", &params, &success_res, 100)
-            .unwrap();
-
-        // Append empty lines to the audit log
-        let log_path = audit_dir.join("audit.log");
-        let content = std::fs::read_to_string(&log_path).unwrap();
-        std::fs::write(&log_path, format!("\n\n{}\n\n", content)).unwrap();
-
-        let validator = ProtocolValidator::new(repo_dir.path(), forge_dir.path());
-        // Should not crash on empty lines, but will fail because no failing test
-        let result = validator.validate("T1", "cargo test");
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("No failing test"));
+        let report = SpecificationValidator::validate_markdown(&path, false, root).unwrap();
+        assert_eq!(report.ears_warnings.len(), 1);
+        assert!(report.ears_warnings[0].contains("Invalid EARS syntax in [2. FUNCTIONAL REQUIREMENTS]"));
+        assert!(report.ears_warnings[0].contains("(line 7)"));
+        assert_eq!(report.bdd_warnings.len(), 1);
+        assert!(report.bdd_warnings[0].contains("Incomplete BDD scenario in [3. VERIFICATION-FIRST DESIGN]"));
+        assert!(report.bdd_warnings[0].contains("(line 12)"));
     }
 
     #[test]

@@ -23,18 +23,8 @@ A new `check_module_health` tool is added to The Furnace to report on file metri
 - None
 
 ## 3. BDD SCENARIOS (RE-31)
-
-### 3.1 Modularity Enforcement
-**GIVEN** a source file that exceeds the cognitive capacity threshold
-**WHEN** the `forge review` command is executed
-**THEN** the `ModularityValidator` shall fail the quality gate
-**AND** the Auditor shall mandate a modular decomposition pass.
-
-### 3.2 Targeted Testing
-**GIVEN** a newly refactored modular sub-component
-**WHEN** tests are executed via `cargo test`
-**THEN** aggregate coverage across the workspace shall be restored to >95%
-**AND** each module shall have targeted sibling tests.
+- **GIVEN** a source file that exceeds the cognitive capacity threshold **WHEN** the `forge review` command is executed **THEN** the `ModularityValidator` shall fail the quality gate AND the Auditor shall mandate a modular decomposition pass.
+- **GIVEN** a newly refactored modular sub-component **WHEN** tests are executed via `cargo test` **THEN** aggregate coverage across the workspace shall be restored to >95% AND each module shall have targeted sibling tests.
 
 ## 4. SUCCESS CRITERIA
 - 100% adherence to SCALPEL limits for non-generated files.
