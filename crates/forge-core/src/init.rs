@@ -275,53 +275,44 @@ fn patch_manifest(path: PathBuf) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn patch_forge_block(file_path: std::path::PathBuf, new_content: &str) -> anyhow::Result<()> {
+fn patch_forge_block(file_path: std::path::PathBuf, new_payload: &str) -> anyhow::Result<()> {
+    let begin_marker = "# --- BEGIN FORGE BLOCK ---";
+    let end_marker = "# --- END FORGE BLOCK ---";
+
+    // If new_payload already has markers, extract the inner part.
+    // Otherwise, use the whole payload.
+    let inner_content = extract_block(new_payload, begin_marker, end_marker);
+    let payload = if inner_content.is_empty() {
+        new_payload.trim()
+    } else {
+        inner_content
+    };
+
+    let wrapped_payload = format!("{}\n{}\n{}\n", begin_marker, payload, end_marker);
+
     if !file_path.exists() {
-        std::fs::write(file_path, new_content)?;
+        std::fs::write(file_path, wrapped_payload)?;
         return Ok(());
     }
 
     let existing = std::fs::read_to_string(&file_path)?;
-    let begin_marker = "# --- BEGIN FORGE BLOCK ---";
-    let end_marker = "# --- END FORGE BLOCK ---";
-
-    // Extract Forge block from new content
-    let new_forge_block = extract_block(new_content, begin_marker, end_marker);
-    if new_forge_block.is_empty() {
-        // If new content doesn't have markers, we can't safely patch
-        return Ok(());
-    }
 
     let mut final_content = String::new();
     if let Some(begin_idx) = existing.find(begin_marker) {
         if let Some(end_idx) = existing.find(end_marker) {
             // Replace existing block
             final_content.push_str(&existing[..begin_idx]);
-            final_content.push_str(begin_marker);
-            final_content.push('\n');
-            final_content.push_str(new_forge_block);
-            final_content.push('\n');
-            final_content.push_str(end_marker);
+            final_content.push_str(&wrapped_payload);
             final_content.push_str(&existing[end_idx + end_marker.len()..]);
         } else {
-            // Found start but no end? Append new block at start position for safety
+            // Found start but no end? Append at start position
             final_content.push_str(&existing[..begin_idx]);
-            final_content.push_str(begin_marker);
-            final_content.push('\n');
-            final_content.push_str(new_forge_block);
-            final_content.push('\n');
-            final_content.push_str(end_marker);
-            final_content.push('\n');
+            final_content.push_str(&wrapped_payload);
             final_content.push_str(&existing[begin_idx..]);
         }
     } else {
-        // No markers found, prepend new block
-        final_content.push_str(begin_marker);
-        final_content.push('\n');
-        final_content.push_str(new_forge_block);
-        final_content.push('\n');
-        final_content.push_str(end_marker);
-        final_content.push('\n');
+        // No markers found, prepend
+        final_content.push_str(&wrapped_payload);
         final_content.push('\n');
         final_content.push_str(&existing);
     }

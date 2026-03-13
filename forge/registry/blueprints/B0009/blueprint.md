@@ -36,9 +36,9 @@ Located at `crates/forge-core/src/system/macos.rs`.
 
 ## 5. TASK LIST
 
-| Task ID | Title | Status |
-| :--- | :--- | :--- |
-| B0009-T01 | Define Platform Provider API and SandboxPolicy | PENDING |
+| ID | Title | Status |
+|----|-------|--------|
+| B0009-T01 | Define Platform Provider API | READY |
 | B0009-T02 | Implement MacOsProvider with Seatbelt Isolation | PENDING |
-| B0009-T03 | Refactor Governor and ChildGuard to use Platform Provider | PENDING |
+| B0009-T03 | Refactor Governor to use Platform Provider API | PENDING |
 | B0009-T04 | Add Registry Configuration for Sandboxing | PENDING |

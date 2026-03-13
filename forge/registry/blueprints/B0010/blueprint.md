@@ -43,8 +43,8 @@ A new `check_module_health` tool is added to The Furnace to report on file metri
 
 ## 5. TASK LIST
 
-| Task ID | Title | Status |
-| :--- | :--- | :--- |
+| ID | Title | Status |
+|----|-------|--------|
 | B0010-T01 | Update Forge Protocol with SCALPEL requirements | COMPLETED |
 | B0010-T02 | Implement check_module_health tool in The Furnace | COMPLETED |
 | B0010-T03 | Integrate Modularity Verification into Auditor spec | COMPLETED |

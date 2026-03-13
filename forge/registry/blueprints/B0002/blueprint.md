@@ -35,8 +35,8 @@ The **Delegation Protocol** ensures clear boundaries and state transitions betwe
 
 ## 5. TASK LIST
 
-| Task ID | Title | Status |
-| :--- | :--- | :--- |
+| ID | Title | Status |
+|----|-------|--------|
 | B0002-T01 | Define Foreman spec (Delegation & Versioning) | COMPLETED |
 | B0002-T02 | Define Smith spec | COMPLETED |
 | B0002-T03 | Implement Facility Governor (Autonomous Orchestration) | COMPLETED |
@@ -47,5 +47,5 @@ The **Delegation Protocol** ensures clear boundaries and state transitions betwe
 | B0002-T08 | Implement Analyst Strategic Sync logic | COMPLETED |
 | B0002-T09 | Implement forge vision command | COMPLETED |
 | B0002-T10 | Implement forge plan command | COMPLETED |
-| B0002-T11 | Standardize Test Utilities and implement Adaptive Timeouts | COMPLETED |
-| B0002-T12 | Integrate Mutation Testing into Auditor workflow | COMPLETED |
+| B0002-T11 | Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34) | COMPLETED |
+| B0002-T12 | Integrate Mutation Testing into Auditor Workflow | COMPLETED |

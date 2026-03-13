@@ -42,8 +42,8 @@ struct AtomicTransaction<T> {
 
 ## 5. TASK LIST
 
-| Task ID | Title | Status |
-| :--- | :--- | :--- |
+| ID | Title | Status |
+|----|-------|--------|
 | B0001-T01 | Initialize Rust Multi-Crate Workspace | COMPLETED |
 | B0001-T02 | Implement forge init command | COMPLETED |
 | B0001-T03 | Implement Smart Launcher logic | COMPLETED |

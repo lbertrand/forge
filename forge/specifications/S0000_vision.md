@@ -143,16 +143,14 @@ Ubiquitous: The system shall enforce a standardized vocabulary for state across 
 * Ubiquitous: Source of Truth: The system shall ensure that the Registry JSON remains the definitive record of project state; Markdown views shall be synchronized to the JSON, not vice versa.
 * Ubiquitous: Atomic Sync: The system shall update a task's status in the Registry and Specifications only after the associated code has been successfully merged.
 * Ubiquitous: **Traceability:** The system shall ensure every commit is prefixed with its hierarchical Registry ID (e.g., `feat(B0001-T01): ...`).
-
-## 7. NON-GOALS
 * **General Purpose Chat:** Forge is not a chatbot; it is a software manufacturing facility.
 * Ubiquitous: **Direct Main Access:** The system shall ensure no agent ever has write access to the `main` branch.
 
-## 8. OPERATIONAL WORKFLOW (THE CIRCULAR LIFECYCLE)
+## 7. OPERATIONAL PROTOCOLS
 
 The Forge operates as a circular factory where architectural intent is decomposed, implemented, verified, and integrated through a series of specialized hand-offs.
 
-### 8.1 The Five-Phase Lifecycle
+### 7.1 The Five-Phase Lifecycle
 
 | Phase | Primary Agent | Trigger | Output | Director Involvement |
 | :--- | :--- | :--- | :--- | :--- |
@@ -162,7 +160,7 @@ The Forge operates as a circular factory where architectural intent is decompose
 | **4. Quality Gate** | **Chief** | Verification | **Review Package** | **Point 3:** Approval of Review Package. |
 | **5. Integration** | **Merge Engine** | Chief Approval | **Integrated main** | **Point 4:** Trigger `merge`. |
 
-### 8.2 The Feedback Loops
+### 7.2 The Feedback Loops
 
 The facility maintains three distinct loops to ensure stability and continuous improvement:
 
@@ -181,7 +179,7 @@ The facility maintains three distinct loops to ensure stability and continuous i
     *   *Mechanism:* The **Post-Pulse Reflection** identifies operational friction (e.g., "this spec is too vague").
     *   *Correction:* The Analyst and Planner update the facility's own specifications and specs in the next cycle.
 
-### 8.3 The Hand-off Protocol
+### 7.3 The Hand-off Protocol
 
 *   **Contractual Delegation:** No agent is "told what to do" vaguely. Every hand-off is a **Contract** consisting of:
     1.  The specific **Task ID**.
@@ -189,7 +187,7 @@ The facility maintains three distinct loops to ensure stability and continuous i
     3.  The **EARS Requirements** from the Specification.
     4.  The **Spec Version** to ensure tool compliance.
 
-### 8.4 Autonomous Delegation & Phase Transitions (The Chain of Command)
+### 7.4 Autonomous Delegation & Phase Transitions (The Chain of Command)
 
 To minimize operational friction, the Forge implements a "Handoff Chain" where agents possess the authority to trigger subsequent phases via specialized facility tools:
 

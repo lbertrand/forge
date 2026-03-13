@@ -31,8 +31,8 @@ The `Proposal` and `ProposalStatus` structs will be entirely deleted from `crate
 
 ## 5. TASK LIST
 
-| Task ID | Title | Status |
-| :--- | :--- | :--- |
+| ID | Title | Status |
+|----|-------|--------|
 | B0008-T01 | Dismantle Legacy Proposal Architecture | COMPLETED |
 | B0008-T02 | Establish the Runtime Namespace | COMPLETED |
 | B0008-T03 | Implement the Archival Sweep in forge merge | COMPLETED |

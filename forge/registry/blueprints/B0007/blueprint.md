@@ -41,8 +41,8 @@ This blueprint defines the technical enforcement of the "Verified Manufacturing"
 
 ## 5. TASK LIST
 
-| Task ID | Title | Status |
-| :--- | :--- | :--- |
+| ID | Title | Status |
+|----|-------|--------|
 | B0007-T01 | Audit forge-core for Impurity Leaks | COMPLETED |
 | B0007-T02 | Refactor Task State Machine to Pure Core | COMPLETED |
 | B0007-T03 | Refactor EARS Parser to Pure Core | COMPLETED |

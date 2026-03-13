@@ -30,8 +30,8 @@ The system implements a robust integration and crisis management layer consistin
 
 ## 5. TASK LIST
 
-| Task ID | Title | Status |
-| :--- | :--- | :--- |
+| ID | Title | Status |
+|----|-------|--------|
 | B0003-T01 | Implement forge merge command | COMPLETED |
 | B0003-T02 | Implement Worktree pruning safety | COMPLETED |
 | B0003-T03 | Implement Crisis Dashboard (STUCK) | COMPLETED |
@@ -39,13 +39,13 @@ The system implements a robust integration and crisis management layer consistin
 | B0003-T05a | Enforce Registry-First state protocol | COMPLETED |
 | B0003-T06a | Implement Blueprint-linked Audit Archiving | COMPLETED |
 | B0003-T06b | Implement automated archive retention pruning | COMPLETED |
-| B0003-T07 | Implement Project Phase transition tool | PENDING |
+| B0003-T07 | Implement Project Phase transition tool | READY |
 | B0003-T08 | Implement --continuous mode for non-interactive operation | COMPLETED |
 | B0003-T09 | Implement automated Git commits for Registry status transitions | COMPLETED |
-| B0003-T10 | Implement facility_run_gates Furnace Tool | PENDING |
-| B0003-T11 | Implement facility_get_ready_tasks Furnace Tool | PENDING |
-| B0003-T12 | Implement facility_sync_registry Furnace Tool | PENDING |
-| B0003-T13 | Implement facility_merge_task Furnace Tool | PENDING |
+| B0003-T10 | Implement facility_run_gates Furnace Tool | READY |
+| B0003-T11 | Implement facility_get_ready_tasks Furnace Tool | READY |
+| B0003-T12 | Implement facility_sync_registry Furnace Tool | READY |
+| B0003-T13 | Implement facility_merge_task Furnace Tool | READY |
 | B0003-T14 | Implement Registry Integrity & Self-Healing | PENDING |
-| B0003-T15 | Harden Observability & Audit Visibility | PENDING |
+| B0003-T15 | Harden Observability & Audit Visibility | READY |
 | B0003-T16 | Address Tiered Coverage Protocol compliance | COMPLETED |
