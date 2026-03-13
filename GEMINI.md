@@ -13,3 +13,4 @@
 - **Commit Standards:** Every commit must be prefixed with the Task ID (e.g., `feat(B0001-T01): ...`).
 - **Gated Approval:** Agents do not perform merges. They transition tasks to `APPROVED` after all sub-pulses (Smith, Inspector, Auditor) pass.
 # --- END FORGE BLOCK ---
+
