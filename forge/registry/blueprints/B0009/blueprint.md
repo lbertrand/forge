@@ -41,7 +41,7 @@ This Blueprint implements the requirements defined in S0009 (Secure Sandboxing &
 
 | ID | Title | Status |
 |----|-------|--------|
-| B0009-T01 | Define Platform Provider API | READY |
+| B0009-T01 | Define Platform Provider API | PENDING |
 | B0009-T02 | Implement MacOsProvider with Seatbelt Isolation | PENDING |
 | B0009-T03 | Refactor Governor to use Platform Provider API | PENDING |
 | B0009-T04 | Add Registry Configuration for Sandboxing | PENDING |

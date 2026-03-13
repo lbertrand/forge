@@ -193,6 +193,17 @@ pub fn list_tools() -> serde_json::Value {
                     },
                     "required": ["spec", "taskId"]
                 }
+            },
+            {
+                "name": "check_module_health",
+                "description": "Report on module health metrics (line count, symbol density) to verify SCALPEL compliance.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
+                }
             }
         ]
     })
@@ -375,6 +386,39 @@ pub async fn call_tool(
             {
                 Ok(summary) => tool_result(serde_json::json!({ "summary": summary })),
                 Err(e) => tool_error(format!("Subagent failure: {}", e)),
+            }
+        }
+        "check_module_health" => {
+            let path_str = arguments["path"].as_str().unwrap_or_default();
+            let full_path = project_root.join(path_str);
+
+            if !full_path.exists() {
+                return tool_error(format!("File not found: {}", path_str));
+            }
+
+            match std::fs::read_to_string(&full_path) {
+                Ok(content) => {
+                    let line_count = content.lines().count();
+                    // Simple symbol density check (Rust-biased)
+                    let struct_count = content.matches("struct ").count();
+                    let enum_count = content.matches("enum ").count();
+                    let fn_count = content.matches("fn ").count();
+                    let impl_count = content.matches("impl ").count();
+
+                    tool_result(serde_json::json!({
+                        "path": path_str,
+                        "metrics": {
+                            "line_count": line_count,
+                            "symbol_stats": {
+                                "structs": struct_count,
+                                "enums": enum_count,
+                                "functions": fn_count,
+                                "impls": impl_count
+                            }
+                        }
+                    }))
+                }
+                Err(e) => tool_error(format!("Error reading file: {}", e)),
             }
         }
         _ => tool_error(format!("Unknown tool: {}", name)),

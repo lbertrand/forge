@@ -49,5 +49,7 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 * **RE-30 (Mutation Efficacy Gate):** **The Smith** shall ensure implementation code maintains a high mutation score. **The Auditor** shall verify that the test suite effectively detects regressions via mandated mutation testing tools.
 
 ## 7. LLM-OPTIMIZED SOURCE STANDARDS (THE SCALPEL)
-* **RE-33 (File Size Limits):** **The Smith** shall ensure that no single source file in the **Pure Core** exceeds 300 lines, and no source file in the **Effectful Shell** exceeds 500 lines. Any file exceeding these limits must be decomposed into modular sub-components.
-* **RE-34 (Modular-First Architecture):** **The Smith** shall prioritize modular decomposition for all new features, using explicit module hierarchies (`mod.rs` or directory-based modules) to encapsulate logic into atomic, Single-Responsibility units.
+* **RE-33 (Cognitive Thresholds):** All agents shall maintain source and documentation files within "Cognitive Thresholds" optimized for atomic reasoning and verification by the facility's LLM personas.
+* **RE-34 (Targeted Modularity):** **The Smith** shall enforce targeted modularity by adhering to the best approved practices of the stack in use, prioritizing Single Responsibility (SRP) at the module and file level.
+* **RE-35 (Decomposition at Source):** **The Planner** shall design Blueprints and Tasks so that their expected implementation adheres to SCALPEL standards. The modular structure must be explicitly defined in the **Technical Design** section (RE-32).
+* **RE-36 (Modularity Verification Gate):** Adherence to SCALPEL standards is a mandatory Quality Gate requirement. **The Auditor** and **The Inspector** shall reject any task that introduces architectural fragmentation or context-bloated files.

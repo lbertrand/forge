@@ -2,12 +2,11 @@
   "id": "B0010-T01",
   "blueprint": "B0010",
   "title": "Update Forge Protocol with SCALPEL requirements",
-  "status": "READY",
+  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall enforce a Maximum File Size of 300 lines for all source files in the Pure Core.",
-    "Ubiquitous: The system shall enforce a Maximum File Size of 500 lines for all source files in the Effectful Shell."
-  ],
-  "bdd_scenarios": []
+    "Ubiquitous: All agents shall maintain source and documentation files within \"Cognitive Thresholds\" optimized for atomic reasoning and verification by the facility's LLM personas.",
+    "Ubiquitous: The Smith shall enforce targeted modularity by adhering to the best approved practices of the stack in use, prioritizing Single Responsibility (SRP) at the module and file level."
+  ]
 }

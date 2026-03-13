@@ -2,9 +2,16 @@
   "id": "B0009-T01",
   "blueprint": "B0009",
   "title": "Define Platform Provider API",
-  "status": "READY",
-  "depends_on": [],
-  "blocks": ["B0009-T02", "B0009-T03"],
+  "status": "PENDING",
+  "depends_on": [
+    "B0010-T04",
+    "B0010-T05",
+    "B0010-T06"
+  ],
+  "blocks": [
+    "B0009-T02",
+    "B0009-T03"
+  ],
   "ears_requirements": [
     "Ubiquitous: The system shall define a `PlatformProvider` trait in `forge-core::system` to abstract OS-specific operations.",
     "Ubiquitous: The system shall ensure the `PlatformProvider` provides a `wrap_command` method for sandboxing.",
