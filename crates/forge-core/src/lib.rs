@@ -11,3 +11,4 @@ pub mod traceability;
 pub mod transaction;
 pub mod validator;
 pub mod workspace;
+pub mod workspace_manager;

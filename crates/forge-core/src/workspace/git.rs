@@ -1,0 +1,123 @@
+use anyhow::{Result, anyhow};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+pub struct GitManager {
+    repo_path: PathBuf,
+}
+
+impl GitManager {
+    pub fn new(repo_path: PathBuf) -> Self {
+        Self { repo_path }
+    }
+
+    pub fn add_worktree(&self, branch: &str, path: &Path) -> Result<()> {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .args(["worktree", "add", "-b", branch, path.to_str().unwrap()])
+            .output()?;
+
+        if !output.status.success() {
+            return Err(anyhow!(
+                "Failed to add worktree: {}",
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn remove_worktree(&self, path: &Path) -> Result<()> {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .args(["worktree", "remove", "--force", path.to_str().unwrap()])
+            .output()?;
+
+        if !output.status.success() {
+            return Err(anyhow!(
+                "Failed to remove worktree: {}",
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn get_worktree_branch(&self, path: &Path) -> Result<String> {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["rev-parse", "--abbrev-ref", "HEAD"])
+            .output()?;
+
+        if !output.status.success() {
+            return Err(anyhow!(
+                "Failed to get branch: {}",
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    }
+
+    pub fn is_branch_merged(&self, branch: &str, target: &str) -> Result<bool> {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .args(["merge-base", "--is-ancestor", branch, target])
+            .output()?;
+        Ok(output.status.success())
+    }
+
+    pub fn commit_file(&self, file_path: &Path, message: &str) -> Result<()> {
+        let git_check = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .args(["rev-parse", "--is-inside-work-tree"])
+            .output();
+
+        if git_check.is_err() || !git_check.unwrap().status.success() {
+            return Ok(());
+        }
+
+        let add_output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("add")
+            .arg(file_path)
+            .output()?;
+
+        if !add_output.status.success() {
+            return Err(anyhow!(
+                "Failed to stage file: {}",
+                String::from_utf8_lossy(&add_output.stderr)
+            ));
+        }
+
+        let staged_output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .args(["diff", "--cached", "--exit-code"])
+            .output()?;
+
+        if staged_output.status.success() {
+            return Ok(());
+        }
+
+        let commit_output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("commit")
+            .arg("-m")
+            .arg(message)
+            .output()?;
+
+        if !commit_output.status.success() {
+            let stderr = String::from_utf8_lossy(&commit_output.stderr);
+            if stderr.contains("nothing to commit") {
+                return Ok(());
+            }
+            return Err(anyhow!("Failed to commit: {}", stderr));
+        }
+        Ok(())
+    }
+}

@@ -1,0 +1,91 @@
+pub mod discovery;
+pub mod git;
+pub mod sanitization;
+
+#[cfg(test)]
+pub mod tests;
+
+use anyhow::{Result, anyhow};
+use once_cell::sync::Lazy;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use self::discovery::PathDiscovery;
+use self::git::GitManager;
+use self::sanitization::Sanitizer;
+
+static GIT_LOCK: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
+
+pub struct WorkspaceManager {
+    repo_path: PathBuf,
+    git: GitManager,
+}
+
+impl WorkspaceManager {
+    pub fn new<P: AsRef<Path>>(repo_path: P) -> Self {
+        let repo_path = repo_path.as_ref().to_path_buf();
+        Self {
+            repo_path: repo_path.clone(),
+            git: GitManager::new(repo_path),
+        }
+    }
+
+    pub fn add_worktree<P: AsRef<Path>>(&self, branch: &str, path: P) -> Result<()> {
+        self.with_git_lock(|| self.git.add_worktree(branch, path.as_ref()))
+    }
+
+    pub fn remove_worktree<P: AsRef<Path>>(&self, path: P) -> Result<()> {
+        self.with_git_lock(|| self.git.remove_worktree(path.as_ref()))
+    }
+
+    pub fn prune_worktree_safe<P: AsRef<Path>>(&self, path: P, main_branch: &str) -> Result<()> {
+        let path = path.as_ref();
+        let full_path = self.repo_path.join(path);
+
+        let branch = self.git.get_worktree_branch(&full_path)?;
+        if !self.git.is_branch_merged(&branch, main_branch)? {
+            anyhow::bail!("Branch {} is not merged into {}", branch, main_branch);
+        }
+
+        if !Sanitizer::is_path_sanitary(&full_path)? {
+            anyhow::bail!("Worktree {} has untracked files", path.display());
+        }
+
+        self.remove_worktree(path)
+    }
+
+    pub fn verify_review_readiness(&self) -> Result<()> {
+        if !Sanitizer::is_path_sanitary(&self.repo_path)? {
+            return Err(anyhow!("Workspace is not sanitary. Please clean up or commit all changes."));
+        }
+        Ok(())
+    }
+
+    pub fn commit_file<P: AsRef<Path>>(&self, file_path: P, message: &str) -> Result<()> {
+        self.with_git_lock(|| self.git.commit_file(file_path.as_ref(), message))
+    }
+
+    pub fn find_forge_root() -> PathBuf {
+        PathDiscovery::find_forge_root()
+    }
+
+    pub fn find_git_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {
+        PathDiscovery::find_git_root_from(path)
+    }
+
+    pub fn with_git_lock<F, R>(&self, f: F) -> R
+    where
+        F: FnOnce() -> R,
+    {
+        let _guard = GIT_LOCK.lock().unwrap();
+        f()
+    }
+
+    pub fn is_sanitary(&self) -> Result<bool> {
+        Sanitizer::is_path_sanitary(&self.repo_path)
+    }
+
+    pub fn sanitize(&self) -> Result<()> {
+        Sanitizer::sanitize(&self.repo_path)
+    }
+}
