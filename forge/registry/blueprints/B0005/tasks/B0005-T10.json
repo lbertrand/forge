@@ -2,9 +2,12 @@
   "id": "B0005-T10",
   "blueprint": "B0005",
   "title": "Implement Agent-led HITL Approval Gate",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
-    "B0005-T08"
+    "B0005-T08",
+    "B0010-T04",
+    "B0010-T05",
+    "B0010-T06"
   ],
   "blocks": [
     "B0005-T05"
