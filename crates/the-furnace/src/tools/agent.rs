@@ -122,9 +122,9 @@ async fn spawn_gemini_subagent(
     let mut child_guard = ChildGuard { child };
 
     let mut stdout_reader =
-        tokio::io::BufReader::new(child_guard.child.stdout.take().unwrap()).lines();
+        Some(tokio::io::BufReader::new(child_guard.child.stdout.take().unwrap()).lines());
     let mut stderr_reader =
-        tokio::io::BufReader::new(child_guard.child.stderr.take().unwrap()).lines();
+        Some(tokio::io::BufReader::new(child_guard.child.stderr.take().unwrap()).lines());
 
     let timeout_secs = std::env::var("FORGE_SUBAGENT_TIMEOUT_SECONDS")
         .ok()
@@ -145,7 +145,13 @@ async fn spawn_gemini_subagent(
 
     loop {
         tokio::select! {
-            line = stdout_reader.next_line() => {
+            line = async {
+                if let Some(ref mut r) = stdout_reader {
+                    r.next_line().await
+                } else {
+                    std::future::pending().await
+                }
+            } => {
                 match line {
                     Ok(Some(l)) => {
                         use std::io::Write;
@@ -153,11 +159,17 @@ async fn spawn_gemini_subagent(
                         let _ = log_file.flush();
                         last_activity = std::time::Instant::now();
                     }
-                    Ok(None) => {},
+                    Ok(None) => stdout_reader = None,
                     Err(_) => return Ok("EOF on stdout".to_string()),
                 }
             }
-            line = stderr_reader.next_line() => {
+            line = async {
+                if let Some(ref mut r) = stderr_reader {
+                    r.next_line().await
+                } else {
+                    std::future::pending().await
+                }
+            } => {
                 match line {
                     Ok(Some(l)) => {
                         use std::io::Write;
@@ -165,7 +177,7 @@ async fn spawn_gemini_subagent(
                         let _ = err_log_file.flush();
                         last_activity = std::time::Instant::now();
                     }
-                    Ok(None) => {},
+                    Ok(None) => stderr_reader = None,
                     Err(_) => return Ok("EOF on stderr".to_string()),
                 }
             }

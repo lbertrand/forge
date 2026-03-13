@@ -15,10 +15,16 @@ async fn test_facility_set_phase() {
     };
     std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-    let res = call_tool("facility_set_phase", &json!({"phase": "PLANNING"}), temp.path()).await;
+    let res = call_tool(
+        "facility_set_phase",
+        &json!({"phase": "PLANNING"}),
+        temp.path(),
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
-    
-    let updated: Manifest = serde_json::from_str(&std::fs::read_to_string(manifest_path).unwrap()).unwrap();
+
+    let updated: Manifest =
+        serde_json::from_str(&std::fs::read_to_string(manifest_path).unwrap()).unwrap();
     assert_eq!(format!("{:?}", updated.status).to_uppercase(), "PLANNING");
 }
 
@@ -27,17 +33,73 @@ async fn test_facility_sync_routing() {
     let temp = tempdir().unwrap();
     // Setup minimal forge env for sync
     std::fs::create_dir_all(temp.path().join("forge/registry")).unwrap();
-    std::fs::write(temp.path().join("forge/registry/manifest.json"), r#"{"project":"T","version":"1","specifications":[]}"#).unwrap();
+    std::fs::write(
+        temp.path().join("forge/registry/manifest.json"),
+        r#"{"project":"T","version":"1","specifications":[]}"#,
+    )
+    .unwrap();
 
     let res = call_tool("facility_sync", &json!({}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("Facility synchronization complete"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Facility synchronization complete")
+    );
 }
 
 #[tokio::test]
 async fn test_check_module_health_not_found() {
     let temp = tempdir().unwrap();
-    let res = call_tool("check_module_health", &json!({"path": "missing.rs"}), temp.path()).await;
+    let res = call_tool(
+        "check_module_health",
+        &json!({"path": "missing.rs"}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("File not found"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("File not found")
+    );
+}
+
+#[tokio::test]
+async fn test_system_unknown_tool() {
+    let temp = tempdir().unwrap();
+    let res = call_tool("unknown_tool", &json!({}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("Unknown system tool"));
+}
+
+#[tokio::test]
+async fn test_facility_set_phase_errors() {
+    let temp = tempdir().unwrap();
+    
+    // Invalid phase
+    let res = call_tool("facility_set_phase", &json!({"phase": "INVALID"}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+
+    // Manifest missing
+    let res = call_tool("facility_set_phase", &json!({"phase": "PLANNING"}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("Failed to read manifest"));
+}
+
+#[tokio::test]
+async fn test_check_module_health_success() {
+    let temp = tempdir().unwrap();
+    let file_path = temp.path().join("test.rs");
+    std::fs::write(&file_path, "struct A; enum B { C } fn d() {} impl A {}").unwrap();
+    
+    let res = call_tool("check_module_health", &json!({"path": "test.rs"}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    let output = res["content"][0]["text"].as_str().unwrap();
+    assert!(output.contains("\"structs\": 1"));
+    assert!(output.contains("\"enums\": 1"));
+    assert!(output.contains("\"functions\": 1"));
+    assert!(output.contains("\"impls\": 1"));
 }

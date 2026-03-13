@@ -190,7 +190,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     Ok(())
 }
 
-fn handle_interactive_pulse<W: Write, R: BufRead>(
+pub(crate) fn handle_interactive_pulse<W: Write, R: BufRead>(
     writer: &mut W,
     interactive: bool,
     review: &[String],

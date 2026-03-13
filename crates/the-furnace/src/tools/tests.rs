@@ -39,8 +39,10 @@ async fn test_module_health_tool() {
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("line_count\": 2"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("line_count\": 2")
+    );
 }

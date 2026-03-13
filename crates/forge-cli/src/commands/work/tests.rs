@@ -1,5 +1,5 @@
-use crate::commands::work::orchestrator::run_with_writer;
 use crate::commands::work::crisis::generate_crisis_dashboard;
+use crate::commands::work::orchestrator::run_with_writer;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -44,15 +44,36 @@ pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
 
 #[tokio::test]
 async fn test_governor_pulse_integration() {
-    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
     setup_test_agents(&path);
 
-    Command::new("git").arg("init").current_dir(&path).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "test@example.com"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "test"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+    Command::new("git")
+        .arg("init")
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.email", "test@example.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.name", "test"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "--allow-empty", "-m", "init"])
+        .output()
+        .unwrap();
 
     let reg_dir = path.join("forge/registry");
     let b_dir = reg_dir.join("blueprints/B0001");

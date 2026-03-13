@@ -607,9 +607,11 @@ mod tests {
         std::fs::write(&file_path, content).unwrap();
         let result = ModularityValidator::check_file_health(&file_path);
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("SCALPEL modularity violation"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("SCALPEL modularity violation")
+        );
     }
 }
