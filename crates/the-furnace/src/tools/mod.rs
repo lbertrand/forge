@@ -5,7 +5,17 @@ pub mod verification;
 pub mod workspace;
 
 #[cfg(test)]
+mod agent_tests;
+#[cfg(test)]
+mod registry_tests;
+#[cfg(test)]
+mod system_tests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod verification_tests;
+#[cfg(test)]
+mod workspace_tests;
 
 use std::path::Path;
 

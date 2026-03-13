@@ -439,33 +439,31 @@ pub async fn handle_task_error(
         ));
         updated_task.status = TaskStatus::Stuck;
 
-        #[allow(clippy::collapsible_if)]
-        if paths.workspace_path.exists() {
-            if let Ok(dashboard_path) =
-                generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task)
-            {
-                let _ = tx.send(format!(
-                    "[{}] [GOVERNOR] [{}] Crisis Dashboard generated at {}",
-                    timestamp(),
-                    paths.task_id,
-                    dashboard_path.display()
-                ));
-                let instruction = format!(
-                    "CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and perform a Downward Planning Pass.",
-                    paths.task_id,
-                    dashboard_path.display()
-                );
-                let _ = spawn_agent(
-                    paths.cwd,
-                    paths.workspace_path,
-                    paths.task_id,
-                    "planner",
-                    Some(&instruction),
-                    None,
-                    false,
-                )
-                .await;
-            }
+        if let (true, Ok(dashboard_path)) = (
+            paths.workspace_path.exists(),
+            generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task),
+        ) {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Crisis Dashboard generated at {}",
+                timestamp(),
+                paths.task_id,
+                dashboard_path.display()
+            ));
+            let instruction = format!(
+                "CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and perform a Downward Planning Pass.",
+                paths.task_id,
+                dashboard_path.display()
+            );
+            let _ = spawn_agent(
+                paths.cwd,
+                paths.workspace_path,
+                paths.task_id,
+                "planner",
+                Some(&instruction),
+                None,
+                false,
+            )
+            .await;
         }
     } else {
         updated_task.status = fallback_status;
