@@ -2,9 +2,12 @@
   "id": "B0006-T02",
   "blueprint": "B0006",
   "title": "Implement Facility Heartbeat (Idle Polling)",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
-    "B0005-T08"
+    "B0005-T08",
+    "B0010-T04",
+    "B0010-T05",
+    "B0010-T06"
   ],
   "blocks": [],
   "ears_requirements": [
