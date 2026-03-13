@@ -1,10 +1,6 @@
 # --- BEGIN FORGE BLOCK ---
-# Forge Execution Area
-forge/workspaces/
-
-# Forge Runtime Artifacts
-forge/furnace.lock
-forge/audit/
+# Forge Runtime State
+forge/.runtime/
 # --- END FORGE BLOCK ---
 
 # IDEs

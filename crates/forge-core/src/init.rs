@@ -228,20 +228,39 @@ pub fn evolve(path: &Path) -> anyhow::Result<()> {
     let furnace_exe = crate::test_utils::get_the_furnace_bin();
     if let Some(exe) = furnace_exe {
         let settings_path = path.join(".gemini/settings.json");
-        let mut settings = if settings_path.exists() {
+        let mut settings: serde_json::Value = if settings_path.exists() {
             let content = std::fs::read_to_string(&settings_path)?;
-            serde_json::from_str(&content).unwrap_or_else(|_| serde_json::json!({"mcpServers": {}}))
+            serde_json::from_str(&content).unwrap_or_else(|_| serde_json::json!({}))
         } else {
             std::fs::create_dir_all(path.join(".gemini"))?;
-            serde_json::json!({"mcpServers": {}})
+            serde_json::json!({})
         };
 
-        settings["mcpServers"]["the-furnace"] = serde_json::json!({
-            "command": exe.to_string_lossy(),
-            "args": ["--stdio"]
-        });
+        // Ensure mcpServers object exists
+        if !settings.is_object() {
+            settings = serde_json::json!({"mcpServers": {}});
+        } else if settings.get("mcpServers").is_none() {
+            settings.as_object_mut().unwrap().insert(
+                "mcpServers".to_string(),
+                serde_json::json!({}),
+            );
+        }
 
-        std::fs::write(settings_path, serde_json::to_string_pretty(&settings)?)?;
+        // Surgically inject/update only the-furnace
+        if let Some(mcp_servers) = settings.get_mut("mcpServers").and_then(|v| v.as_object_mut()) {
+            mcp_servers.insert(
+                "the-furnace".to_string(),
+                serde_json::json!({
+                    "command": exe.to_string_lossy(),
+                    "args": ["--stdio"]
+                }),
+            );
+        }
+
+        std::fs::write(
+            &settings_path,
+            serde_json::to_string_pretty(&settings)?,
+        )?;
     }
 
     // 6. Update manifest schema if needed (preserving project-specific values)
