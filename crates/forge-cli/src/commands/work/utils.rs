@@ -1,0 +1,11 @@
+use std::time::SystemTime;
+
+pub fn timestamp() -> String {
+    let now = SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    let secs = now.as_secs();
+    let mins = (secs / 60) % 60;
+    let hours = (secs / 3600) % 24;
+    format!("{:02}:{:02}:{:02}", hours, mins, secs % 60)
+}

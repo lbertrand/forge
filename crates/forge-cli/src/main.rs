@@ -69,7 +69,7 @@ async fn run_internal(
             continuous,
             max_pulses,
         } => {
-            commands::work::run_with_writer(
+            commands::governor::run_with_writer(
                 cwd,
                 &mut std::io::stdout(),
                 *continuous,

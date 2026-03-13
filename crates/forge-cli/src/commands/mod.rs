@@ -9,3 +9,4 @@ pub mod test_tools;
 pub mod update;
 pub mod vision;
 pub mod work;
+pub mod governor;
