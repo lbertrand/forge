@@ -13,13 +13,7 @@ The system shifts from an active orchestrator to a passive registry where agents
 - **State Transitions**: Implementation of transitions from STUCK to DEAD-LETTER or RE-PLAN.
 - **Observability**: Implementation of the observability layer (TUI).
 
-### 2.2 Provable Properties (Invariants)
-- **Ubiquitous**: The system shall ensure at most one AgentID holds a valid Lease for any given TaskID at any point in time.
-- **Ubiquitous**: The system shall ensure every status transition initiated by an agent is recorded in the task's `PulseContext`.
-- **Ubiquitous**: The system shall ensure once a task reaches COMPLETED status, its status is immutable and its Lease is permanently released.
-- **Ubiquitous**: The system shall ensure no agent transitions a task to a status that is not within its assigned Role-Specific Domain.
-
-### 2.3 Data Structures
+#### Lease Data Structure
 ```json
 {
   "agent_id": "string",
@@ -27,6 +21,15 @@ The system shifts from an active orchestrator to a passive registry where agents
   "held_at": "u64"
 }
 ```
+
+### 2.2 Provable Properties (Invariants)
+- **P-1 (Exclusive Ownership)**: The system shall ensure at most one AgentID holds a valid Lease for any given TaskID at any point in time.
+- **P-2 (Traceable Transitions)**: The system shall ensure every status transition initiated by an agent is recorded in the task's `PulseContext`.
+- **P-3 (Post-Completion Released)**: The system shall ensure once a task reaches COMPLETED status, its status is immutable and its Lease is permanently released.
+- **P-4 (Domain Integrity)**: The system shall ensure no agent transitions a task to a status that is not within its assigned Role-Specific Domain.
+
+### 2.3 External Dependencies
+- None
 
 ## 3. BDD SCENARIOS (RE-31)
 - **GIVEN** an agent process terminates without releasing a Lease **WHEN** the `expiry_secs` has passed **THEN** the system shall allow another agent to claim the task.

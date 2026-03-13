@@ -19,7 +19,11 @@ The following "context hotspots" are targeted for refactoring:
 
 A new `check_module_health` tool is added to The Furnace to report on file metrics (line count, symbol density). This is used by the `ModularityValidator` in `forge-core` to verify compliance during the review phase.
 
-### 2.2 External Dependencies
+### 2.2 Provable Properties (Invariants)
+- **P-1 (Context Optimization)**: The system shall ensure the average file size across refactored crates remains below 200 lines to optimize LLM reasoning.
+- **P-2 (Traceability)**: The system shall ensure every new source file can be mapped back to a specific architectural module or requirement.
+
+### 2.3 External Dependencies
 - None
 
 ## 3. BDD SCENARIOS (RE-31)

@@ -6,22 +6,22 @@ This Blueprint implements the requirements defined in S0009 (Secure Sandboxing &
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
-### 2.1 PlatformProvider Interface
-A core abstraction for all OS-specific operations, located at `crates/forge-core/src/system/mod.rs`.
+### 2.1 Architecture Overview
+The system implements a unified `PlatformProvider` interface for OS-level sandboxing and cross-platform abstraction.
+- **PlatformProvider Interface**: Core abstraction for all OS-specific operations (spawning, termination, file permissions).
+- **macOS Implementation**: Uses `sandbox-exec` for isolation and Unix process groups (`pgid`) for recursive tree termination.
+
+#### Interface Methods
 - `fn wrap_command(&self, cmd: &mut Command, policy: &SandboxPolicy) -> Result<()>;`
 - `fn kill_process_tree(&self, pid: u32) -> Result<()>;`
 - `fn set_process_group(&self, cmd: &mut Command) -> Result<()>;`
 
-### 2.2 macOS Implementation
-Located at `crates/forge-core/src/system/macos.rs`.
-- Implements `PlatformProvider` specifically for macOS.
-- Uses `sandbox-exec` for isolation.
-- Uses Unix process groups (`pgid`) for tree termination.
+### 2.2 Provable Properties (Invariants)
+- **P-1 (Process Containment)**: The system shall ensure no child process spawned by an agent outlives the primary agent pulse.
+- **P-2 (Path Restriction)**: The platform provider shall block any write access attempt outside the authorized workspace path for the current task.
 
-### 2.3 Provable Properties (Invariants)
-- **P-1 (Containment)**: No agent process can escape its sandbox.
-- **P-2 (Termination)**: No agent pulse can leave orphaned child processes.
-- **P-3 (Agnosticism)**: High-level orchestration code contains zero `#[cfg]` blocks for OS-specific tasks.
+### 2.3 External Dependencies
+- `sandbox-exec`: macOS kernel-level sandboxing.
 
 ## 3. BDD SCENARIOS (RE-31)
 - **GIVEN** a task is running **WHEN** the agent attempts to write outside its authorized worktree **THEN** the OS kernel shall block the operation via the sandbox policy.

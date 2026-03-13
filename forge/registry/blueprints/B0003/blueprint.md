@@ -13,7 +13,11 @@ The system implements a robust integration and crisis management layer consistin
 - **Registry-First Protocol:** Ensures the Registry JSON remains the primary source of truth for the entire facility. Markdown specifications and blueprints are treated as generated views of this underlying state.
 - **Audit & Archiving:** Automates the movement of transient audit logs, crisis dashboards, and post-pulse reflections to blueprint-linked archives upon successful task completion.
 
-### 2.2 External Dependencies
+### 2.2 Provable Properties (Invariants)
+- **P-1 (Status Monotonicity)**: The system shall ensure a task's status only transitions forward through the lifecycle, except when explicitly reset for RE-PLAN.
+- **P-2 (Registry Primacy)**: The system shall ensure that no Markdown file update can occur without a corresponding and successful Registry JSON update.
+
+### 2.3 External Dependencies
 - `git`: Used for worktree management, branch merging, and atomic commits of registry state transitions.
 - `serde_json`: Used for the serialization and deserialization of the Registry and Crisis Dashboards.
 

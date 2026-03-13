@@ -6,17 +6,23 @@ This blueprint executes the transition to an append-only specification model (S0
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
-### 2.1 Component Boundaries
-- **Registry Schema (`forge-core/src/registry.rs`)**: Stripping `Proposal` structs and updating paths.
-- **Agent Directives (`forge/assets/agents/`)**: Re-educating the Analyst and Planner on the Append-Only protocol.
-- **Workspace Manager (`forge-core/src/workspace.rs`)**: Migrating worktrees and locks to `.runtime/`.
-- **Governor Orchestration (`forge-cli/src/commands/`)**: Updating crisis and work loops to use the `.runtime/` namespace and implementing the Archival Sweep in `merge.rs`.
+### 2.1 Architecture Overview
+The system transitions to an append-only specification model by dismantling the legacy Proposal architecture and establishing the strict `.runtime/` namespace for ephemeral facility state.
 
-### 2.2 Archival Sweep Logic
+#### Component Changes
+- **Registry Schema (`forge-core/src/registry.rs`)**: Strips `Proposal` structs and updates paths.
+- **Agent Directives (`forge/assets/agents/`)**: Re-educates Analyst and Planner on the Append-Only protocol.
+- **Workspace Manager (`forge-core/src/workspace.rs`)**: Migrates worktrees and locks to `.runtime/`.
+- **Governor Orchestration (`forge-cli/src/commands/`)**: Updates crisis and work loops to use the `.runtime/` namespace.
+
+#### Archival Sweep Logic
 Upon successful transition to `COMPLETED`, the `merge` command will physically move files from `.runtime/` and `reflections/` into `forge/archives/{BlueprintID}/`. This ensures the root workspace remains lean and only contains current state.
 
-### 2.3 Removed Structures
-The `Proposal` and `ProposalStatus` structs will be entirely deleted from `crates/forge-core/src/pure/task_machine.rs` and `crates/forge-core/src/registry.rs`.
+#### Removed Structures
+The `Proposal` and `ProposalStatus` structs are entirely deleted from `crates/forge-core/src/pure/task_machine.rs` and `crates/forge-core/src/registry.rs`.
+
+### 2.2 External Dependencies
+- None
 
 ## 3. BDD SCENARIOS (RE-31)
 - **GIVEN** a task transitions to COMPLETED **WHEN** the `merge` command is executed **THEN** all files in `.runtime/` and `reflections/` related to that task shall be moved to the archival directory.

@@ -22,7 +22,11 @@ struct AtomicTransaction<T> {
 }
 ```
 
-### 2.2 External Dependencies
+### 2.2 Provable Properties (Invariants)
+- **P-1 (Registry Atomicity)**: The system shall ensure any Registry update operation either succeeds entirely or fails without modifying any file.
+- **P-2 (Worktree Hermeticity)**: The system shall ensure no file modification occurs outside the assigned workspace path during a task pulse.
+
+### 2.3 External Dependencies
 - `tokio`: Asynchronous runtime for CLI and MCP server.
 - `axum`: For implementing the SSE/HTTP transport.
 - `clap`: CLI argument parsing.

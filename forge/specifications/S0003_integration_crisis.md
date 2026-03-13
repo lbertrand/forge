@@ -52,10 +52,10 @@ This specification defines the protocols for integrating validated code into the
 - **GIVEN** an integrity breach during merge, **WHEN** a manual modification occurs in the `main` branch during an autonomous merge, **THEN** the system shall maintain registry integrity.
 
 ### 3.2 Provable Properties (Invariants)
-- **Integration Order:** No task shall be merged until all its dependencies (upstream tasks) are already COMPLETED in the `main` branch.
-- **State Reconcilability:** Every semantic merge of Registry JSON files shall result in a valid, parsable JSON structure that preserves all unique findings and lessons.
-- **Traceable Recovery:** Every transition to STUCK or DEAD-LETTER shall be accompanied by a unique Crisis Dashboard ID linked to the task's history.
-- **Pruning Guarantee:** Every successfully merged task shall result in the immediate and total deletion of its associated Git Worktree and temporary workspace artifacts.
+- **P-1 (Integration Order):** No task shall be merged until all its dependencies (upstream tasks) are already COMPLETED in the `main` branch.
+- **P-2 (State Reconcilability):** Every semantic merge of Registry JSON files shall result in a valid, parsable JSON structure that preserves all unique findings and lessons.
+- **P-3 (Traceable Recovery):** Every transition to STUCK or DEAD-LETTER shall be accompanied by a unique Crisis Dashboard ID linked to the task's history.
+- **P-4 (Pruning Guarantee):** Every successfully merged task shall result in the immediate and total deletion of its associated Git Worktree and temporary workspace artifacts.
 
 ## 4. SUCCESS CRITERIA
 - 100% of approved tasks are merged without conflicts.

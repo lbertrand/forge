@@ -45,10 +45,10 @@ This specification defines the foundational infrastructure for the Forge softwar
 - **GIVEN** a task with too many EARS requirements, **WHEN** it leads to context window exhaustion, **THEN** the system shall handle the context overload.
 
 ### 3.2 Provable Properties (Invariants)
-- **Status Monotonicity:** A task's status shall only transition forward (e.g., PENDING -> READY -> IN_PROGRESS -> REVIEW -> COMPLETED), except when explicitly reset for REWORK.
-- **Registry Atomicity:** Any Registry update operation shall either succeed entirely or fail without modifying any file.
-- **Worktree Hermeticity:** No file modification outside the assigned workspace path shall be permitted during a task pulse.
-- **Coverage Integrity:** The aggregate line coverage of the `src/` directory shall never decrease after an APPROVED merge.
+- **P-1 (Status Monotonicity):** A task's status shall only transition forward (e.g., PENDING -> READY -> IN_PROGRESS -> REVIEW -> COMPLETED), except when explicitly reset for REWORK.
+- **P-2 (Registry Atomicity):** Any Registry update operation shall either succeed entirely or fail without modifying any file.
+- **P-3 (Worktree Hermeticity):** No file modification outside the assigned workspace path shall be permitted during a task pulse.
+- **P-4 (Coverage Integrity):** The aggregate line coverage of the `src/` directory shall never decrease after an APPROVED merge.
 
 ## 4. SUCCESS CRITERIA
 - `forge init` creates a functional Forge environment.

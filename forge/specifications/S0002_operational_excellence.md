@@ -53,10 +53,10 @@ This specification defines the behaviors, responsibilities, and technical contra
 - **GIVEN** a complex formal verification task, **WHEN** it exceeds the allocated pulse time, **THEN** the system shall handle formal proof timeout.
 
 ### 3.2 Provable Properties (Invariants)
-- **Reviewer Objectivity:** The Inspector and Auditor shall never have access to the Smith's conversation history during the review pulse.
-- **Boundary Integrity:** The Pure Core shall have zero imports or direct calls to the Effectful Shell.
-- **Functional Correspondence:** Every EARS requirement in the Specification shall map to at least one test case and its corresponding implementation block.
-- **Signature Mandate:** No task shall transition to REVIEW status without a timestamped and cryptographically signed (or equivalent unique identifier) verification log from both the Inspector and Auditor.
+- **P-1 (Reviewer Objectivity):** The Inspector and Auditor shall never have access to the Smith's conversation history during the review pulse.
+- **P-2 (Boundary Integrity):** The Pure Core shall have zero imports or direct calls to the Effectful Shell.
+- **P-3 (Functional Correspondence):** Every EARS requirement in the Specification shall map to at least one test case and its corresponding implementation block.
+- **P-4 (Signature Mandate):** No task shall transition to REVIEW status without a timestamped and cryptographically signed (or equivalent unique identifier) verification log from both the Inspector and Auditor.
 
 ## 4. SUCCESS CRITERIA
 - 100% of tasks processed by the Foreman follow the TDD pulse.

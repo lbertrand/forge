@@ -13,7 +13,11 @@ The system implements **The Anvil Engine** within the `forge-core` crate, provid
 - **Agent Launchers:** Refactors existing hardcoded Rust orchestration logic into specialized launchers (Vision, Plan, Review, Sync, Merge) that spawn cognitive agents to perform their respective duties.
 - **Registry-Driven Dispatch:** Implements a mechanism where the facility's state transitions are managed by agents reasoning about and updating the Registry Floor.
 
-### 2.2 External Dependencies
+### 2.2 Provable Properties (Invariants)
+- **P-1 (Spec Compliance)**: The Anvil Engine shall strictly enforce the tool restrictions and persona constraints defined in the agent's Spec (.md).
+- **P-2 (Traceable Decisioning)**: Every decision made by the Anvil Engine shall be recorded in the `audit.log` with the associated prompt and response.
+
+### 2.3 External Dependencies
 - `rig` / `async-openai`: LLM SDKs used for standardized provider integration.
 - `tokio`: Used for asynchronous agent execution, concurrency management, and timeout enforcement.
 - `serde`: Used for the serialization and deserialization of agent history, pulse contexts, and Registry interactions.
