@@ -4,8 +4,6 @@ use forge_core::workspace::WorkspaceManager;
 use std::path::PathBuf;
 
 pub async fn run(cwd: PathBuf) -> Result<()> {
-    println!("Initiating Facility Evolution...");
-
     // 1. Safety Check: Prohibit updates if workspace has uncommitted changes
     let manager = WorkspaceManager::new(&cwd);
     if !manager.is_sanitary()? {
@@ -17,9 +15,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     // 2. Perform Evolution
     evolve(&cwd)?;
 
-    println!(
-        "Facility Evolution complete. Core specs and shared protocols have been synchronized."
-    );
+    println!("Facility synchronized.");
     Ok(())
 }
 

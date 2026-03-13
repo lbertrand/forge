@@ -1,10 +1,10 @@
 {
   "mcpServers": {
     "the-furnace": {
+      "command": "/Users/l.bertrand/dev/personal/forge/target/debug/the-furnace",
       "args": [
         "--stdio"
-      ],
-      "command": "/Users/l.bertrand/dev/personal/forge/target/debug/the-furnace"
+      ]
     }
   }
 }
