@@ -2,13 +2,10 @@
   "id": "B0005-T11",
   "blueprint": "B0005",
   "title": "Implement Autonomous Conflict Resolution (RE-32)",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "B0005-T08",
-    "B0003-T01",
-    "B0010-T04",
-    "B0010-T05",
-    "B0010-T06"
+    "B0003-T01"
   ],
   "blocks": [],
   "ears_requirements": [
@@ -18,5 +15,11 @@
   ],
   "bdd_scenarios": [
     "GIVEN a merge conflict in a Task JSON file during integration, WHEN the Integrator agent attempts a merge, THEN it SHALL spawn a conflict-resolution agent to reconcile the JSON fields semantically."
-  ]
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

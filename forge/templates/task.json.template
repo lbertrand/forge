@@ -1,0 +1,23 @@
+{
+  "id": "Bxxxx-Txx",
+  "blueprint": "Bxxxx",
+  "title": "[Concise Task Title]",
+  "status": "PENDING",
+  "depends_on": [],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall..."
+  ],
+  "bdd_scenarios": [
+    "GIVEN [context], WHEN [action], THEN [outcome]"
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "planned_steps": [
+      "[Step 1]",
+      "[Step 2]"
+    ],
+    "failure_count": 0
+  }
+}

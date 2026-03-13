@@ -2,12 +2,8 @@
   "id": "B0009-T01",
   "blueprint": "B0009",
   "title": "Define Platform Provider API",
-  "status": "PENDING",
-  "depends_on": [
-    "B0010-T04",
-    "B0010-T05",
-    "B0010-T06"
-  ],
+  "status": "READY",
+  "depends_on": [],
   "blocks": [
     "B0009-T02",
     "B0009-T03"
@@ -21,5 +17,11 @@
   "bdd_scenarios": [
     "GIVEN a generic sandbox policy WHEN the provider is invoked THEN it returns a command configured for isolation.",
     "GIVEN a process ID WHEN kill_process_tree is called THEN it terminates the whole process tree."
-  ]
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

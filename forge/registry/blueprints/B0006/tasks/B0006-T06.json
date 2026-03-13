@@ -12,5 +12,11 @@
   ],
   "bdd_scenarios": [
     "GIVEN the completion of a Planning pulse that produces READY tasks, WHEN the Planner calls `facility_trigger_work()`, THEN the system SHALL initiate a Facility Governor session to begin implementation."
-  ]
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

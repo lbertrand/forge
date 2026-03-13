@@ -1,31 +1,25 @@
 # B0006: DECENTRALIZED GOVERNANCE (CHOREOGRAPHY)
 Status: IMPLEMENTATION
 
-## 1. ARCHITECTURAL ROLE
+## 1. OBJECTIVE
 This blueprint defines the transition from a centralized process-spawning model (Orchestration) to a decentralized, state-driven model (Choreography). By utilizing the project Registry as the **Industrial Floor**, the facility removes the complexity of hierarchical process management and allows specialized agents to operate as autonomous, infinite-loop agents.
 
-## 2. VERIFICATION-FIRST DESIGN
+## 2. TECHNICAL DESIGN (RE-32)
 
-### 2.1 Edge Case Catalog
-- Event-driven: When an agent process terminates without releasing a Lease, the system shall allow another agent to claim the task only after the `expiry_secs` has passed.
-- Event-driven: When two agents attempt to `acquire_lease` for the same task in the same registry transaction, the system shall ensure only one succeeds and the other receives a `LeaseConflict` error.
-- Event-driven: When the `graph_solver` detects a circular dependency between tasks, the system shall mark both tasks as `STUCK` with a `CircularDependency` report.
+### 2.1 Architecture Overview
+The system shifts from an active orchestrator to a passive registry where agents compete for leases. 
+- **Atomic Lease Acquisition**: The system shall implement atomic Lease acquisition and release.
+- **Event-Driven Polling**: Specialized agents will operate in an event-driven polling loop.
+- **State Transitions**: Implementation of transitions from STUCK to DEAD-LETTER or RE-PLAN.
+- **Observability**: Implementation of the observability layer (TUI).
 
 ### 2.2 Provable Properties (Invariants)
-- Ubiquitous: The system shall ensure at most one AgentID holds a valid Lease for any given TaskID at any point in time.
-- Ubiquitous: The system shall ensure every status transition initiated by an agent is recorded in the task's `PulseContext`.
-- Ubiquitous: The system shall ensure once a task reaches COMPLETED status, its status is immutable and its Lease is permanently released.
-- Ubiquitous: The system shall ensure no agent transitions a task to a status that is not within its assigned Role-Specific Domain.
+- **Ubiquitous**: The system shall ensure at most one AgentID holds a valid Lease for any given TaskID at any point in time.
+- **Ubiquitous**: The system shall ensure every status transition initiated by an agent is recorded in the task's `PulseContext`.
+- **Ubiquitous**: The system shall ensure once a task reaches COMPLETED status, its status is immutable and its Lease is permanently released.
+- **Ubiquitous**: The system shall ensure no agent transitions a task to a status that is not within its assigned Role-Specific Domain.
 
-## 3. TECHNICAL DESIGN
-- Ubiquitous: The system shall implement atomic Lease acquisition and release.
-- Ubiquitous: The system shall implement the event-driven polling loop for specialized agents.
-- Ubiquitous: The system shall implement the transition from STUCK to DEAD-LETTER or RE-PLAN.
-- Ubiquitous: The system shall implement the observability layer (TUI).
-
-## 4. DATA STRUCTURES & INTERFACES
-
-### 4.1 Task Lease
+### 2.3 Data Structures
 ```json
 {
   "agent_id": "string",
@@ -34,10 +28,21 @@ This blueprint defines the transition from a centralized process-spawning model 
 }
 ```
 
+## 3. BDD SCENARIOS (RE-31)
+- **GIVEN** an agent process terminates without releasing a Lease **WHEN** the `expiry_secs` has passed **THEN** the system shall allow another agent to claim the task.
+- **GIVEN** two agents attempt to `acquire_lease` for the same task **WHEN** they are in the same registry transaction **THEN** the system shall ensure only one succeeds and the other receives a `LeaseConflict` error.
+- **GIVEN** the `graph_solver` detects a circular dependency between tasks **WHEN** scanning the registry **THEN** the system shall mark both tasks as `STUCK` with a `CircularDependency` report.
+
+## 4. SUCCESS CRITERIA
+- Successful implementation of atomic lease acquisition and release logic.
+- Specialized agents operating autonomously via the event-driven polling loop.
+- Observability layer (TUI) accurately reflecting the decentralized state.
+- Proven enforcement of task status immutability once COMPLETED.
+
 ## 5. TASK LIST
 
-| ID | Title | Status |
-|----|-------|--------|
+| Task ID | Title | Status |
+| :--- | :--- | :--- |
 | B0006-T01 | Implement Task Leasing (Mutex) Logic | COMPLETED |
 | B0006-T02 | Implement Facility Heartbeat (Idle Polling) | PENDING |
 | B0006-T03 | Implement Autonomous Escalation (Governor-to-Planner) | COMPLETED |

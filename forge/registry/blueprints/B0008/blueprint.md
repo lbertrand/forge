@@ -1,40 +1,38 @@
 # B0008: APPEND-ONLY SPECIFICATION & RUNTIME HYGIENE PROTOCOL
 Status: VERIFIED
 
-## 1. ARCHITECTURAL ROLE
+## 1. OBJECTIVE
 This blueprint executes the transition to an append-only specification model (S0008). It dismantles the legacy Proposal system, establishes the strict `.runtime/` namespace for ephemeral facility state, and automates the archival sweep of execution artifacts (logs, dashboards, reflections).
 
-## 2. COMPONENT BOUNDARIES
+## 2. TECHNICAL DESIGN (RE-32)
+
+### 2.1 Component Boundaries
 - **Registry Schema (`forge-core/src/registry.rs`)**: Stripping `Proposal` structs and updating paths.
 - **Agent Directives (`forge/assets/agents/`)**: Re-educating the Analyst and Planner on the Append-Only protocol.
 - **Workspace Manager (`forge-core/src/workspace.rs`)**: Migrating worktrees and locks to `.runtime/`.
 - **Governor Orchestration (`forge-cli/src/commands/`)**: Updating crisis and work loops to use the `.runtime/` namespace and implementing the Archival Sweep in `merge.rs`.
 
-## 3. TECHNICAL DESIGN
-- **Namespace Migration**: 
-    - `forge/workspaces/` -> `forge/.runtime/workspaces/`
-    - `forge/crisis/` -> `forge/.runtime/crisis/`
-    - `forge/audit/` -> `forge/.runtime/audit/`
-    - `forge/furnace.lock` -> `forge/.runtime/furnace.lock`
-- **Archival Sweep (`merge.rs`)**: Upon successful transition to `COMPLETED`, the `merge` command will physically move files from `.runtime/` and `reflections/` into `forge/archives/{BlueprintID}/`.
+### 2.2 Archival Sweep Logic
+Upon successful transition to `COMPLETED`, the `merge` command will physically move files from `.runtime/` and `reflections/` into `forge/archives/{BlueprintID}/`. This ensures the root workspace remains lean and only contains current state.
 
-## 4. DATA STRUCTURES & INTERFACES
-
-### 4.1 Removed Structures
+### 2.3 Removed Structures
 The `Proposal` and `ProposalStatus` structs will be entirely deleted from `crates/forge-core/src/pure/task_machine.rs` and `crates/forge-core/src/registry.rs`.
 
-## 5. TASK DECOMPOSITION
+## 3. BDD SCENARIOS (RE-31)
+- **GIVEN** a task transitions to COMPLETED **WHEN** the `merge` command is executed **THEN** all files in `.runtime/` and `reflections/` related to that task shall be moved to the archival directory.
+- **GIVEN** the facility is running **WHEN** ephemeral files (locks, worktrees) are created **THEN** they shall be stored exclusively within the `forge/.runtime/` namespace.
+- **GIVEN** an Analyst or Planner agent **WHEN** drafting updates **THEN** they shall follow the append-only specification protocol without modifying previous entries.
 
-| ID | Title | Status |
-|----|-------|--------|
-| B0008-T01 | Dismantle Legacy Proposal Architecture | PENDING |
-| B0008-T02 | Establish the Runtime Namespace | PENDING |
-| B0008-T03 | Implement the Archival Sweep in forge merge | PENDING |
+## 4. SUCCESS CRITERIA
+- Total removal of `Proposal` and `ProposalStatus` from the codebase.
+- All ephemeral facility state (workspaces, locks, crisis files) consolidated in `forge/.runtime/`.
+- Automated archival of artifacts upon task completion, verified by file system checks.
+- Aggregate code coverage restored to at least 95% after refactoring.
 
 ## 5. TASK LIST
 
-| ID | Title | Status |
-|----|-------|--------|
+| Task ID | Title | Status |
+| :--- | :--- | :--- |
 | B0008-T01 | Dismantle Legacy Proposal Architecture | COMPLETED |
 | B0008-T02 | Establish the Runtime Namespace | COMPLETED |
 | B0008-T03 | Implement the Archival Sweep in forge merge | COMPLETED |

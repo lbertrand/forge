@@ -23,5 +23,12 @@
       "tests": "Passed 126 tests in forge-core"
     },
     "verdict": "APPROVED"
+  },
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
   }
 }

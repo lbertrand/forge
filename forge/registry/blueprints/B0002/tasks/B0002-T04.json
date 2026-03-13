@@ -14,5 +14,12 @@
     "Ubiquitous: The system shall ensure Auditor enforce protocol compliance.",
     "Ubiquitous: The system shall ensure Auditor provide a coverage_check tool that parses LCOV/JSON output from tarpaulin.",
     "Ubiquitous: The system shall ensure Auditor verify that 100% line coverage is maintained."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

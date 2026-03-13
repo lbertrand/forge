@@ -19,5 +19,12 @@
       "verdict": "PASS",
       "details": "Legacy Proposal architecture dismantled. Manifest array removed, forge/proposals/ deleted, protocol updated, and S0000 vision realigned to S0008 Append-Only Protocol."
     }
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

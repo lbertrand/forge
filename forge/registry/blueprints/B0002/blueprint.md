@@ -1,80 +1,42 @@
 # B0002: FORGE OPERATIONAL AGENTS
 Status: VERIFIED
 
-## 1. ARCHITECTURAL ROLE
-This blueprint defines the "Operational Swarm" of Forge. It establishes the specialized agent specs and the delegation logic that allows the facility to manufacture software autonomously. It codifies the personas and their specific toolsets.
+## 1. OBJECTIVE
+This blueprint defines the "Operational Swarm" of Forge. It establishes the specialized agent specs and the delegation logic that allows the facility to manufacture software autonomously, codifying the personas and their specific toolsets. It directly supports the autonomy requirements outlined in Specification S0005.
 
-## 2. VERIFICATION-FIRST DESIGN
+## 2. TECHNICAL DESIGN (RE-32)
 
-### 2.1 Edge Case Catalog
-- **Adversarial Drift:** The Inspector or Auditor accidentally gains access to the Smith's conversation history.
-    - **GIVEN** an Inspector sub-agent is spawned for a task,
-    - **WHEN** the context window is assembled by the Foreman,
-    - **THEN** it SHALL strictly exclude the conversation history of the Smith agent.
-- **Impurity Leakage:** The Smith implementation uses a side-effect in a Pure Core module.
-    - **GIVEN** a module in `crates/forge-core/src/pure/`,
-    - **WHEN** the Auditor executes a purity scan,
-    - **THEN** the presence of `std::fs` or `println!` SHALL trigger a protocol violation.
-- **Resource Starvation / Timeout:** 
-    - **GIVEN** a sub-agent execution that exceeds its configured timeout,
-    - **WHEN** the Foreman monitors the process,
-    - **THEN** the Foreman SHALL forcibly terminate the sub-agent and mark the pulse as FAILED with a TIMEOUT error.
+### 2.1 Architecture Overview
+The facility employs a multi-agent orchestration model where a **Foreman** agent delegates tasks to specialized sub-agents via the Registry.
+- **Smith:** Responsible for implementation, file manipulation, and local test execution.
+- **Inspector:** Responsible for technical validation, ensuring adherence to specifications and verifying test results.
+- **Auditor:** Responsible for governance validation, including static analysis, purity checks, and coverage enforcement.
+- **Chief:** Manages the release process, generates diffs, and enforces the Human-in-the-loop (HITL) Gate for all merges.
+- **Analyst/Planner:** Manage the higher-level vision-to-task mapping and architectural planning.
 
-### 2.2 Provable Properties (Invariants)
-- Ubiquitous: **Objectivity Invariant:** The system shall ensure no reviewing sub-agent receives the conversation history of the implementation sub-agent.
-- Ubiquitous: **Purity Invariant:** The system shall ensure any module designated as "Pure Core" does not have any external imports or calls to side-effecting functions.
-- Ubiquitous: **Traceability Invariant:** The system shall ensure every sub-agent pulse generates a unique, timestamped entry in the task's `PulseContext`.
-- Ubiquitous: **Termination Invariant:** The system shall ensure every sub-agent terminates within its assigned timeout or is forcibly pruned by the Foreman.
+The **Delegation Protocol** ensures clear boundaries and state transitions between these roles. **Test Environment Isolation** is enforced via ephemeral ports and isolated workspaces to prevent resource collisions during parallel execution.
 
-## 3. TECHNICAL DESIGN
-- Ubiquitous: **Foreman Spec:** The system shall ensure the Foreman spec includes tools for `workspace_ops` and `registry_ops`. The system shall implement the **Delegation Protocol** where the Foreman delegates tasks by updating the `assigned_role` in the task registry.
-- Ubiquitous: **Smith Spec:** The system shall ensure the Smith spec includes tools for file manipulation, shell access, and test runners.
-- Ubiquitous: **Inspector Spec:** The system shall ensure the Inspector spec includes tools for reading specifications and executing tests.
-- Ubiquitous: **Auditor Spec:** The system shall ensure the Auditor spec includes tools for static analysis, linting, and coverage reporting.
-    - Ubiquitous: **Coverage Check:** The system shall provide a `coverage_check` tool that parses LCOV/JSON output from `tarpaulin` to enforce the 100% coverage rule.
-- Ubiquitous: **Chief Spec:** The system shall ensure the Chief spec includes tools for generating diffs and summarizing audit reports. The system shall enforce a **Human-in-the-loop (HITL) Gate** for all merges.
-- Ubiquitous: **Test Environment Isolation:** To prevent resource collisions during parallel execution, the system shall mandate:
-    - Ubiquitous: **Ephemeral Ports:** The system shall ensure tests use randomized or ephemeral ports (port 0) for network services.
-    - Ubiquitous: **Database Isolation:** The system shall ensure every task worktree uses an isolated, ephemeral database instance (e.g., SQLite in-memory or a unique schema name).
-    - Ubiquitous: **Resource Allocation:** The system shall ensure the Foreman tracks allocated resources to ensure no two parallel tasks use the same physical resource.
+### 2.2 External Dependencies
+- `gemini`: The underlying agent execution runtime.
+- `cargo test`: Primary test runner for the Rust codebase.
+- `tarpaulin`: Coverage tool used to enforce the 100% coverage rule.
+- `cargo mutants`: Mutation testing tool used to verify test suite effectiveness.
 
-## 3. DATA STRUCTURES & INTERFACES
+## 3. BDD SCENARIOS (RE-31)
+- **Adversarial Drift Prevention:** GIVEN an Inspector sub-agent is spawned for a task WHEN the context window is assembled by the Foreman THEN it SHALL strictly exclude the conversation history of the Smith agent to ensure objective review.
+- **Impurity Detection:** GIVEN a module in `crates/forge-core/src/pure/` WHEN the Auditor executes a purity scan THEN the presence of `std::fs` or `println!` SHALL trigger a protocol violation and reject the change.
+- **Resource Starvation Handling:** GIVEN a sub-agent execution that exceeds its configured timeout WHEN the Foreman monitors the process THEN the Foreman SHALL forcibly terminate the sub-agent and mark the pulse as FAILED with a TIMEOUT error.
 
-### 3.1 The Delegation Contract
-```json
-{
-  "task_id": "string",
-  "specification_snippet": "string",
-  "protocol": "string",
-  "workspace_path": "string",
-  "spec_version": "string"
-}
-```
+## 4. SUCCESS CRITERIA
+- All specialized agent personas are defined with clear toolsets and operational boundaries.
+- The Governor successfully orchestrates multi-agent pulses, transitioning tasks through the full lifecycle.
+- Automated enforcement of 100% test coverage and high mutation scores (90%+) is active.
+- The Human-in-the-loop (HITL) Gate is successfully integrated into the `forge merge` workflow.
 
-### 3.2 Review Package
-```json
-{
-  "task_id": "string",
-  "git_diff": "string",
-  "test_logs": "string",
-  "audit_report": {
-    "coverage": "float",
-    "lint_errors": [],
-    "protocol_violations": []
-  },
-  "hitl_approval_required": true
-}
-```
+## 5. TASK LIST
 
-## 4. EXTERNAL DEPENDENCIES
-- `gemini`: The underlying agent runtime.
-- Language-specific test runners (e.g., `cargo test`, `pytest`).
-- Coverage tools (e.g., `tarpaulin`, `coverage.py`).
-
-## 5. TASK LIST (Optimized for Director Autonomy)
-
-| ID | Title | Status |
-|----|-------|--------|
+| Task ID | Title | Status |
+| :--- | :--- | :--- |
 | B0002-T01 | Define Foreman spec (Delegation & Versioning) | COMPLETED |
 | B0002-T02 | Define Smith spec | COMPLETED |
 | B0002-T03 | Implement Facility Governor (Autonomous Orchestration) | COMPLETED |
@@ -85,5 +47,5 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 | B0002-T08 | Implement Analyst Strategic Sync logic | COMPLETED |
 | B0002-T09 | Implement forge vision command | COMPLETED |
 | B0002-T10 | Implement forge plan command | COMPLETED |
-| B0002-T11 | Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34) | COMPLETED |
-| B0002-T12 | Integrate Mutation Testing into Auditor Workflow | COMPLETED |
+| B0002-T11 | Standardize Test Utilities and implement Adaptive Timeouts | COMPLETED |
+| B0002-T12 | Integrate Mutation Testing into Auditor workflow | COMPLETED |

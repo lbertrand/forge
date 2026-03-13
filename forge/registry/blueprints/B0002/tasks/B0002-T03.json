@@ -15,5 +15,12 @@
     "State-driven: While active, The system shall ensure Facility Governor autonomously spawn and manage isolated Foreman instances for all Ready tasks in parallel.",
     "Ubiquitous: The system shall ensure Facility Governor respect a configurable concurrency limit for parallel Foremen.",
     "Ubiquitous: The system shall ensure Governor report the real-time status of all active workers to the Director."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

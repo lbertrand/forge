@@ -1,0 +1,23 @@
+# Sxxxx: TITLE
+Status: DRAFT
+
+## 1. STATEMENT OF INTENT
+[Clear, concise description of the specification's goal and architectural intent.]
+
+## 2. FUNCTIONAL REQUIREMENTS (EARS)
+[Mandatory use of EARS syntax: Ubiquitous, Event-driven, State-driven, Unwanted-behavior, or Optional.]
+
+### 2.1 [Sub-system/Category]
+- Ubiquitous: The system shall...
+- Event-driven: When [event], the system shall...
+
+## 3. VERIFICATION-FIRST DESIGN
+
+### 3.1 Edge Case Catalog
+- [BDD Scenarios: GIVEN/WHEN/THEN for complex logic and boundary conditions.]
+
+### 3.2 Provable Properties (Invariants)
+- **P-1 ([Property Name]):** [Mathematical or logical invariant that must always hold true.]
+
+## 4. SUCCESS CRITERIA
+- [List of measurable outcomes that define the successful verification of this specification.]

@@ -18,5 +18,11 @@
   ],
   "bdd_scenarios": [
     "GIVEN the Facility Governor is active, WHEN it identifies multiple ready tasks, THEN it SHALL spawn independent Foreman agents for each, ensuring they operate within their respective task worktrees."
-  ]
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

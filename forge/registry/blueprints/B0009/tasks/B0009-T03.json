@@ -3,7 +3,10 @@
   "blueprint": "B0009",
   "title": "Refactor Governor to use Platform Provider API",
   "status": "PENDING",
-  "depends_on": ["B0009-T01", "B0009-T02"],
+  "depends_on": [
+    "B0009-T01",
+    "B0009-T02"
+  ],
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall refactor the Facility Governor to detect the host OS and instantiate the corresponding `PlatformProvider`.",
@@ -12,5 +15,11 @@
   ],
   "bdd_scenarios": [
     "GIVEN a STUCK task pulse WHEN the Governor triggers a hard timeout THEN it shall use the PlatformProvider to kill the entire subagent process tree."
-  ]
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

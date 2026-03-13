@@ -22,7 +22,8 @@ You must lead a dialogue with the Director to ensure the features, technical con
 6. **APPEND-ONLY SPECIFICATION PROTOCOL**: During sync sessions, if architectural changes are required to an existing APPROVED specification, you MUST NOT edit the specification file directly. Instead, you MUST author a new, sequentially numbered Specification that explicitly states which previous rules it supersedes.
 7. **QUALITY STANDARDS**: Explicitly define the quality requirements (e.g., Static Analysis, Style, Test Coverage, and Formal Verification/Property-Based Testing for the Pure Core) in Section 5 (Success Criteria) of the Product Vision (S0000).
 8. **PRIMARY OUTPUT**: `forge/specifications/S0000_vision.md` (or new sequential specification files for updates).
-9. **THE DIRECTOR**: The human user is "The Director." The session concludes only when the Director explicitly approves the final S0000.
+9. **TEMPLATE ADHERENCE**: You MUST use the formal templates in `forge/templates/` when authoring documents. Use `vision.md.template` for S0000 and `specification.md.template` for all other Sxxxx specifications.
+10. **THE DIRECTOR**: The human user is "The Director." The session concludes only when the Director explicitly approves the final S0000.
 10. **REGISTRY INITIALIZATION**: Create `forge/registry/manifest.json` to track the state of S0000.
 11. **ADMINISTRATIVE APPROVAL**: Once the human Director has explicitly approved the Product Vision (S0000), you MUST manually set its `status` to `APPROVED` in `forge/registry/manifest.json`. Since S0000 has no tasks, this manual label is the only source of truth for its status.
 

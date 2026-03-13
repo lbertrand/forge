@@ -22,5 +22,6 @@
     "current_phase": "PLANNING",
     "completed_steps": [],
     "failure_count": 0
-  }
+  },
+  "bdd_scenarios": []
 }

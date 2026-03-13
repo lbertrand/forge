@@ -28,5 +28,6 @@
       "Document the proposed architectural boundaries."
     ],
     "failure_count": 0
-  }
+  },
+  "bdd_scenarios": []
 }

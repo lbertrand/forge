@@ -9,5 +9,12 @@
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall only prune a Git Worktree after verifying that the merge was successfully verified in main and no untracked files remain (RE-29)."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

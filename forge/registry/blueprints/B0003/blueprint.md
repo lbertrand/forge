@@ -1,46 +1,37 @@
 # B0003: INTEGRATION & CRISIS MANAGEMENT
 Status: IMPLEMENTATION
 
-## 1. ARCHITECTURAL ROLE
-This blueprint defines the finalization and error-handling layers of Forge. It provides the logic for merging validated work into the main branch and the escalation paths for when the automated factory encounters a blocker.
+## 1. OBJECTIVE
+This blueprint defines the finalization and error-handling layers of Forge. It provides the logic for merging validated work into the main branch and the escalation paths for when the automated factory encounters a blocker, supporting the requirements of Specification S0003.
 
-## 2. VERIFICATION-FIRST DESIGN
+## 2. TECHNICAL DESIGN (RE-32)
 
-### 2.1 Edge Case Catalog
-- Event-driven: When the `forge merge` command executes the `git merge` successfully but fails to update the Registry JSON, the system shall roll back the git merge or mark the task as `STUCK` to ensure consistency.
-- Event-driven: When the system attempts to move the `audit.log` to the reflections directory and fails due to disk space after a task integration is complete, the system shall retain the log in the active directory and alert the Director.
-- Event-driven: When multiple parallel agents attempt to write to `forge/audit.log` at the same microsecond, the system shall use a file-level append lock to ensure no entries are interleaved or lost.
+### 2.1 Architecture Overview
+The system implements a robust integration and crisis management layer consisting of:
+- **Integration Engine:** This component traverses the task dependency graph, executes atomic `git merge` operations for tasks in `APPROVED` status, and performs automated worktree and branch pruning.
+- **Crisis Management State Machine:** Manages the transition of tasks from `RUNNING` to `STUCK` or `DEAD-LETTER` based on failure counters and agent reports. It generates a `CrisisDashboard` to capture the exact state of any failure for Director review.
+- **Registry-First Protocol:** Ensures the Registry JSON remains the primary source of truth for the entire facility. Markdown specifications and blueprints are treated as generated views of this underlying state.
+- **Audit & Archiving:** Automates the movement of transient audit logs, crisis dashboards, and post-pulse reflections to blueprint-linked archives upon successful task completion.
 
-### 2.2 Provable Properties (Invariants)
-- Ubiquitous: The system shall ensure no task is merged into `main` unless its status is `APPROVED` and its dependencies are `COMPLETED`.
-- Ubiquitous: The system shall ensure the integration of a task (code merge + registry update + worktree pruning) is treated as a single atomic unit of work.
-- Ubiquitous: The system shall ensure every transition to STUCK is accompanied by a `CrisisDashboard` that captures the exact state of the failure.
-- Ubiquitous: The system shall ensure no Markdown specification or blueprint view contains information that contradicts the underlying Registry JSON.
+### 2.2 External Dependencies
+- `git`: Used for worktree management, branch merging, and atomic commits of registry state transitions.
+- `serde_json`: Used for the serialization and deserialization of the Registry and Crisis Dashboards.
 
-## 3. TECHNICAL DESIGN
-- Ubiquitous: The system shall provide logic to traverse the dependency graph and execute `git merge` for all `READY FOR MERGE` tasks.
-- Ubiquitous: The system shall provide automated removal of Git Worktrees and local branches after successful integration.
-- Ubiquitous: The system shall implement a state machine to transition tasks from `RUNNING` to `STUCK` or `DEAD-LETTER` based on failure counters and agent reports.
-- Ubiquitous: The system shall ensure the Registry (JSON) is treated as the primary source of truth and treat the Markdown Specifications (`Sxxxx`) as generated views.
+## 3. BDD SCENARIOS (RE-31)
+- **Atomic Merge Failure:** GIVEN a successful `git merge` WHEN the subsequent Registry JSON update fails THEN the system SHALL roll back the git merge or mark the task as `STUCK` to ensure cross-system consistency.
+- **Log Archival Resilience:** GIVEN a task integration is complete WHEN moving the `audit.log` to the archives fails (e.g., due to disk space) THEN the system SHALL retain the log in the active directory and alert the Director.
+- **Concurrent Audit Access:** GIVEN multiple parallel agents attempting to write to the unified `forge/audit.log` THEN the system SHALL use a file-level append lock to ensure no entries are interleaved or lost.
 
-## 4. DATA STRUCTURES & INTERFACES
-
-### 4.1 Failure Report (Crisis Dashboard)
-```json
-{
-  "task_id": "string",
-  "phase": "RED|GREEN|REFACTOR",
-  "attempts": "int",
-  "error_logs": ["string"],
-  "current_diff": "string",
-  "dependency_chain": ["string"]
-}
-```
+## 4. SUCCESS CRITERIA
+- The `forge merge` command reliably integrates `APPROVED` tasks and prunes associated workspaces without data loss.
+- All task failures result in a populated Crisis Dashboard that captures sufficient context for manual intervention.
+- The Registry JSON remains the authoritative and consistent state of the facility at all times.
+- Audit logs and reflections are correctly archived and linked to their respective blueprints upon completion.
 
 ## 5. TASK LIST
 
-| ID | Title | Status |
-|----|-------|--------|
+| Task ID | Title | Status |
+| :--- | :--- | :--- |
 | B0003-T01 | Implement forge merge command | COMPLETED |
 | B0003-T02 | Implement Worktree pruning safety | COMPLETED |
 | B0003-T03 | Implement Crisis Dashboard (STUCK) | COMPLETED |

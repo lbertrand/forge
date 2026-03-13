@@ -1,7 +1,8 @@
 # S0003: INTEGRATION & CRISIS MANAGEMENT
 Status: IMPLEMENTATION
+
 ## 1. STATEMENT OF INTENT
-This specification defines the protocols for integrating validated code into the main codebase and the recovery mechanisms for tasks that encounter technical or logical blockers.
+This specification defines the protocols for integrating validated code into the main codebase and the recovery mechanisms for tasks that encounter technical or logical blockers. It formalizes the merge process, crisis handling (STUCK status), and architectural feedback loops.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
@@ -31,7 +32,7 @@ This specification defines the protocols for integrating validated code into the
 - Event-driven: When the Governor updates a task status in the Registry JSON, the system shall automatically commit the change to Git to ensure traceability and prevent local state drift (B0003-T15).
 - Event-driven: When a task transitions to `STUCK`, the Governor shall autonomously spawn the **Planner** to perform an architectural review of the Crisis Dashboard.
 
-### 2.6 Shared Industrial Services (Consolidated from S0004)
+### 2.6 Shared Industrial Services
 - Ubiquitous: The facility shall centralize core orchestration services (Logging, Timestamping, Error Handling) into `forge-core` to ensure consistent industrial reporting across all phases (Vision, Plan, Work, Review).
 - Ubiquitous: The system shall formalize **Task State Machine** transitions within `forge-core`, ensuring that status updates are validated against industrial protocols before being persisted.
 - Ubiquitous: Common Git operations used across the facility (Merging, Diffing, Worktree management) shall be abstracted into shared utilities within `forge-core`.
@@ -44,21 +45,17 @@ This specification defines the protocols for integrating validated code into the
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- **Partial Merge Failure:** A merge operation succeeds for the source code but fails for the Registry JSON, leading to state drift.
-- **Semantic Conflict:** Two agents update the same task's `findings` or `memory` field with contradictory information, causing a JSON merge conflict.
-- **Crisis Dashboard Overflow:** A task with massive logs or diffs (e.g., thousands of lines) causing the Crisis Dashboard generation to fail or truncate critical context.
-- **Governor Deadlock:** A circular dependency in the Registry preventing any task from ever becoming `READY`.
-- **Integrity Breach during Merge:** A manual modification to the `main` branch occurring during the autonomous `merge` pulse.
+- **GIVEN** a partial merge failure, **WHEN** a merge operation succeeds for source code but fails for Registry JSON, **THEN** the system shall handle state drift.
+- **GIVEN** a semantic conflict, **WHEN** two agents update the same task's findings with contradictory information, **THEN** the system shall reconcile the JSON merge conflict.
+- **GIVEN** a Crisis Dashboard overflow, **WHEN** a task with massive logs causes failure or truncation, **THEN** the system shall ensure critical context is preserved.
+- **GIVEN** a Governor deadlock, **WHEN** a circular dependency in the Registry prevents any task from becoming READY, **THEN** the system shall detect the deadlock.
+- **GIVEN** an integrity breach during merge, **WHEN** a manual modification occurs in the `main` branch during an autonomous merge, **THEN** the system shall maintain registry integrity.
 
 ### 3.2 Provable Properties (Invariants)
 - **Integration Order:** No task shall be merged until all its dependencies (upstream tasks) are already COMPLETED in the `main` branch.
 - **State Reconcilability:** Every semantic merge of Registry JSON files shall result in a valid, parsable JSON structure that preserves all unique findings and lessons.
 - **Traceable Recovery:** Every transition to STUCK or DEAD-LETTER shall be accompanied by a unique Crisis Dashboard ID linked to the task's history.
 - **Pruning Guarantee:** Every successfully merged task shall result in the immediate and total deletion of its associated Git Worktree and temporary workspace artifacts.
-
-## 4. TECHNICAL CONSTRAINTS
-- **Git Operations:** Use `git merge` and `git worktree remove`.
-- **State Sync:** Atomic updates to multiple JSON files using file locks.
 
 ## 4. SUCCESS CRITERIA
 - 100% of approved tasks are merged without conflicts.

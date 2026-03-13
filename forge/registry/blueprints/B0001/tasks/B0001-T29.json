@@ -12,5 +12,12 @@
   "ears_requirements": [
     "Ubiquitous: The system shall provide a Test Sandbox that correctly identifies the forge root even when executed within a git worktree.",
     "Ubiquitous: The system shall prevent test failures caused by git lock contention during parallel worktree tests."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

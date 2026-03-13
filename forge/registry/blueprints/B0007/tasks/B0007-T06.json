@@ -26,5 +26,6 @@
       "Verify with cargo test"
     ],
     "failure_count": 0
-  }
+  },
+  "bdd_scenarios": []
 }

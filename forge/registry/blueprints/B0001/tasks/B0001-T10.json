@@ -12,5 +12,12 @@
   "ears_requirements": [
     "Ubiquitous: The system shall ensure forge-core crate provide a utility to identify and remove untracked scratch files from a task workspace.",
     "Ubiquitous: The system shall verify a workspace is 'Sanitary' (no untracked files) before allowing a transition to the REVIEW phase."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

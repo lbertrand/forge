@@ -3,9 +3,20 @@
   "blueprint": "B0010",
   "title": "Implement check_module_health tool in The Furnace",
   "status": "COMPLETED",
-  "depends_on": ["B0010-T01"],
+  "depends_on": [
+    "B0010-T01"
+  ],
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a `check_module_health` tool in The Furnace to report on file metrics (line count, symbol density) without enforcing a global hard limit."
-  ]
+  ],
+  "bdd_scenarios": [
+    "GIVEN The Furnace repository WHEN the check_module_health tool is implemented THEN it shall report file metrics like line count and symbol density."
+  ],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

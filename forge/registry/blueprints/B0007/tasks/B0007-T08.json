@@ -25,5 +25,6 @@
       "Verify detection with a sabotaged task"
     ],
     "failure_count": 0
-  }
+  },
+  "bdd_scenarios": []
 }

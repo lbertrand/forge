@@ -11,5 +11,12 @@
     "Ubiquitous: The system shall ensure EARS validator ignore markdown formatting characters (**, *, _) when identifying requirement keywords.",
     "Ubiquitous: The system shall standardize all existing Sxxxx specification files to ensure 100% compliance with EARS syntax.",
     "Ubiquitous: The system shall ensure forge sync command report zero warnings upon successful execution."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

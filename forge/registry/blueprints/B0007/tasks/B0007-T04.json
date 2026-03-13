@@ -28,5 +28,6 @@
       "Verify with unit tests"
     ],
     "failure_count": 0
-  }
+  },
+  "bdd_scenarios": []
 }

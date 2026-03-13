@@ -3,9 +3,20 @@
   "blueprint": "B0010",
   "title": "Integrate Modularity Verification into Auditor spec",
   "status": "COMPLETED",
-  "depends_on": ["B0010-T02"],
+  "depends_on": [
+    "B0010-T02"
+  ],
   "blocks": [],
   "ears_requirements": [
     "Event-driven: Adherence to SCALPEL standards is a mandatory Quality Gate requirement. The Auditor and The Inspector shall reject any task that introduces architectural fragmentation or context-bloated files. (RE-36)"
-  ]
+  ],
+  "bdd_scenarios": [
+    "GIVEN the Auditor agent specification WHEN modularity verification is integrated THEN the Auditor shall reject tasks with context-bloated files."
+  ],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

@@ -1,40 +1,20 @@
 # B0001: INFRASTRUCTURE FOUNDATION
 Status: VERIFIED
 
-## 1. ARCHITECTURAL ROLE
-This blueprint defines the "Primordial Infrastructure" of Forge. It provides the CLI entry point, the background MCP server (The Furnace), and the atomic registry operations required for all other agents to function. It establishes the Rust-based multi-crate workspace and the initial command suite. Ubiquitous: The system shall be delivered as a single binary.
+## 1. OBJECTIVE
+The objective of this blueprint is to implement the "Primordial Infrastructure" of Forge as defined in Specification S0001. It provides the CLI entry point, the background MCP server (The Furnace), and the atomic registry operations required for all other agents to function. It establishes the Rust-based multi-crate workspace and the initial command suite.
 
-## 2. VERIFICATION-FIRST DESIGN
+## 2. TECHNICAL DESIGN (RE-32)
 
-### 2.1 Edge Case Catalog
-- Event-driven: When a second agent requests the Registry lock while a first agent still holds it, the second agent shall wait until the lock is released or the timeout expires.
-- Event-driven: When the parent CLI process terminates unexpectedly while a Furnace process is running, the Furnace shall detect the closed pipe and exit gracefully.
-- Event-driven: When a Smith agent in a task workspace attempts to read a file in `forge/registry/`, the system shall return a permission error.
-- Event-driven: When port 3000 is occupied by another service and `forge furnace` starts, the system shall automatically find an alternative port or fail with a descriptive error.
+### 2.1 Architecture Overview
+The system is delivered as a single binary containing both the CLI logic and the MCP server (The Furnace), using a hidden subcommand `forge furnace` for the Smart Launcher.
+- **CLI Orchestration:** Uses `tokio::process` to manage The Furnace as a detached background process.
+- **The Furnace:** Implements the `Model Context Protocol` using **SSE (Server-Sent Events) over HTTP** as the transport layer to allow multiple concurrent agent sessions. It records every MCP tool call to `forge/audit.log` including parameters, results, and duration.
+- **Registry Core:** All Registry manipulation logic (parsing, EARS validation, and file locking) lives exclusively in the `forge-core` crate.
+- **Atomicity:** Implements an `AtomicTransaction` wrapper within the `forge-core` crate that combines `flock` (process-level) and `RwLock` (thread-level) to ensure registry integrity.
+- **Isolation:** Executes `git worktree add` and `git worktree remove` commands to manage task isolation.
 
-### 2.2 Provable Properties (Invariants)
-- Ubiquitous: The system shall ensure no Registry file is opened for writing without first acquiring the `AtomicTransaction` file lock.
-- Ubiquitous: The system shall ensure every command that modifies the Registry results in at least one entry in the `audit.log`.
-- Ubiquitous: The system shall ensure no task pulse has write access to the `.git` directory or the `forge/registry` directory (except through the mandated MCP tools).
-- Ubiquitous: The system shall ensure the `forge` binary always includes a valid set of Specs and Assets, verified via internal checksums or unit tests during build.
-
-## 3. TECHNICAL DESIGN
-- Ubiquitous: The system shall ensure the `forge` binary contains both the CLI logic and the MCP server (The Furnace), using a hidden subcommand `forge furnace` for the Smart Launcher.
-- Ubiquitous: The system shall use `tokio::process` to manage The Furnace as a detached background process.
-- Ubiquitous: The system shall ensure The Furnace implements the `Model Context Protocol` using **SSE (Server-Sent Events) over HTTP** as the transport layer to allow multiple concurrent agent sessions.
-- Ubiquitous: The system shall ensure The Furnace records every MCP tool call to `forge/audit.log` including parameters, results, and duration.
-- Ubiquitous: The system shall ensure all Registry manipulation logic (parsing, EARS validation, and file locking) lives exclusively in the `forge-core` crate, with `forge-cli` and `the-furnace-mcp` acting as thin wrappers.
-- Ubiquitous: The system shall implement an `AtomicTransaction` wrapper within the `forge-core` crate that combines `flock` (process-level) and `RwLock` (thread-level) to ensure registry integrity.
-- Ubiquitous: The system shall execute `git worktree add` and `git worktree remove` commands to manage task isolation.
-
-## 3. DATA STRUCTURES & INTERFACES
-
-### 3.1 SSE Transport
-Ubiquitous: The system shall ensure The Furnace exposes an HTTP endpoint (default port 3000) for SSE connections:
-- `GET /sse`: Establishes the SSE stream.
-- `POST /message`: Sends JSON-RPC messages to the server.
-
-### 3.2 Atomic Transaction Wrapper
+#### Data Structures
 ```rust
 struct AtomicTransaction<T> {
     lock_file: File,
@@ -42,28 +22,28 @@ struct AtomicTransaction<T> {
 }
 ```
 
-### 3.3 Registry Manifest (`manifest.json`)
-```json
-{
-  "project": "string",
-  "version": "string",
-  "status": "string",
-  "specifications": []
-}
-```
-
-## 4. EXTERNAL DEPENDENCIES
+### 2.2 External Dependencies
 - `tokio`: Asynchronous runtime for CLI and MCP server.
-- `axum`: (Recommended) For implementing the SSE/HTTP transport.
+- `axum`: For implementing the SSE/HTTP transport.
 - `clap`: CLI argument parsing.
 - `serde`: Serialization/Deserialization of Registry JSON.
 - `fs2`: For process-level file locking.
-- `model-context-protocol`: (Or custom JSON-RPC implementation if SDK is unstable).
+
+## 3. BDD SCENARIOS (RE-31)
+- **GIVEN** a second agent requests the Registry lock while a first agent still holds it, **WHEN** the second agent waits, **THEN** it shall eventually acquire the lock or timeout.
+- **GIVEN** the parent CLI process terminates unexpectedly, **WHEN** a Furnace process is running, **THEN** the Furnace shall detect the closed pipe and exit gracefully.
+- **GIVEN** a Smith agent in a task workspace attempts to read a file in `forge/registry/`, **WHEN** the access is requested, **THEN** the system shall return a permission error.
+- **GIVEN** port 3000 is occupied, **WHEN** `forge furnace` starts, **THEN** the system shall automatically find an alternative port or fail with a descriptive error.
+
+## 4. SUCCESS CRITERIA
+- `forge init` creates a functional Forge environment.
+- Registry updates are proven to be atomic via stress tests.
+- 100% line coverage for the infrastructure core (RE-4).
 
 ## 5. TASK LIST
 
-| ID | Title | Status |
-|----|-------|--------|
+| Task ID | Title | Status |
+| :--- | :--- | :--- |
 | B0001-T01 | Initialize Rust Multi-Crate Workspace | COMPLETED |
 | B0001-T02 | Implement forge init command | COMPLETED |
 | B0001-T03 | Implement Smart Launcher logic | COMPLETED |

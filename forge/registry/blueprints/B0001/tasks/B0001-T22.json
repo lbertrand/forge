@@ -9,5 +9,12 @@
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall provide 100% traceability from a commit back to its originating EARS requirement."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

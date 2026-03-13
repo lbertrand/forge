@@ -10,5 +10,12 @@
   "ears_requirements": [
     "Ubiquitous: The system shall ensure forge binary embed core facility assets (forge/protocol.md, .gitignore) as internal assets.",
     "Ubiquitous: The system shall ensure init command deploy these assets to the target project directory during bootstrapping."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

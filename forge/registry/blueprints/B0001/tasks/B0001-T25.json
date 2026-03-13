@@ -11,5 +11,12 @@
   "ears_requirements": [
     "Ubiquitous: The system shall maintain 100% line coverage for all modules in forge-core, forge-cli, and the-furnace.",
     "Ubiquitous: The system shall ensure Smith add tests for all uncovered fallback paths in workspace root discovery and tool execution."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

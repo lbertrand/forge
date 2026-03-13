@@ -12,5 +12,12 @@
   "ears_requirements": [
     "Ubiquitous: The system shall provide a registry_ops toolset for atomic, thread-safe updates to the JSON registry.",
     "Ubiquitous: The system shall ensure tools include reading and writing for Manifests, Blueprints, and Tasks."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

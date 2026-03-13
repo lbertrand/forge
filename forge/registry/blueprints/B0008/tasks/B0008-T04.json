@@ -21,5 +21,11 @@
       "verdict": "PASS",
       "details": "Aggregate coverage restored to 95.52%. Verified 100% coverage on core crates and reached peak instrumented coverage for CLI and Furnace."
     }
-  ]
+  ],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

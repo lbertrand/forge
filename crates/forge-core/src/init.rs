@@ -45,6 +45,25 @@ const CORE_ASSETS: &[(&str, &str)] = &[
     ),
 ];
 
+const TEMPLATES: &[(&str, &str)] = &[
+    (
+        "forge/templates/vision.md.template",
+        include_str!("../../../forge/templates/vision.md.template"),
+    ),
+    (
+        "forge/templates/specification.md.template",
+        include_str!("../../../forge/templates/specification.md.template"),
+    ),
+    (
+        "forge/templates/blueprint.md.template",
+        include_str!("../../../forge/templates/blueprint.md.template"),
+    ),
+    (
+        "forge/templates/task.json.template",
+        include_str!("../../../forge/templates/task.json.template"),
+    ),
+];
+
 pub struct DependencyCheck {
     pub name: String,
     pub status: bool,
@@ -89,6 +108,7 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
         "forge/registry/blueprints",
         "forge/specifications",
         "forge/assets/agents",
+        "forge/templates",
         ".gemini",
     ];
 
@@ -161,6 +181,16 @@ pub fn bootstrap(path: &Path) -> anyhow::Result<()> {
         }
     }
 
+    for (name, content) in TEMPLATES {
+        let template_path = path.join(name);
+        if let Some(parent) = template_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        if !template_path.exists() {
+            std::fs::write(template_path, content)?;
+        }
+    }
+
     Ok(())
 }
 
@@ -173,21 +203,28 @@ pub fn evolve(path: &Path) -> anyhow::Result<()> {
         std::fs::write(agent_dir.join(name), content)?;
     }
 
-    // 2. Force update protocol
+    // 2. Force update templates
+    let template_dir = path.join("forge/templates");
+    std::fs::create_dir_all(&template_dir)?;
+    for (name, content) in TEMPLATES {
+        std::fs::write(path.join(name), content)?;
+    }
+
+    // 3. Force update protocol
     let protocol_path = path.join("forge/protocol.md");
     if let Some(parent) = protocol_path.parent() {
         std::fs::create_dir_all(parent)?;
     }
     std::fs::write(protocol_path, include_str!("../../../forge/protocol.md"))?;
 
-    // 3. Patch block-based files
+    // 4. Patch block-based files
     patch_forge_block(
         path.join(".gitignore"),
         include_str!("../../../forge/templates/gitignore.template"),
     )?;
     patch_forge_block(path.join("GEMINI.md"), include_str!("../../../GEMINI.md"))?;
 
-    // 4. Update gemini settings
+    // 5. Update gemini settings
     let furnace_exe = crate::test_utils::get_the_furnace_bin();
     if let Some(exe) = furnace_exe {
         let settings_path = path.join(".gemini/settings.json");
@@ -207,7 +244,7 @@ pub fn evolve(path: &Path) -> anyhow::Result<()> {
         std::fs::write(settings_path, serde_json::to_string_pretty(&settings)?)?;
     }
 
-    // 5. Update manifest schema if needed (preserving project-specific values)
+    // 6. Update manifest schema if needed (preserving project-specific values)
     patch_manifest(path.join("forge/registry/manifest.json"))?;
 
     Ok(())

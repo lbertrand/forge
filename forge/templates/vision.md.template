@@ -1,0 +1,28 @@
+# S0000: PRODUCT VISION
+Status: DRAFT
+
+## 1. STATEMENT OF INTENT
+[High-level mission statement. Define what this project is and its primary goal.]
+
+## 2. TARGET AUDIENCE
+* [User Role 1]: [Description]
+* [User Role 2]: [Description]
+
+## 3. CORE VALUES & FEATURES
+[Define the foundational pillars of the project using EARS where appropriate.]
+
+### 3.1 [Pillar 1]
+* Ubiquitous: The system shall...
+
+## 4. TECHNICAL CORE
+* **Primary Language:** [e.g., Rust, TypeScript]
+* **Architecture:** [e.g., Microservices, CLI, Monolith]
+* **State Management:** [e.g., Registry, SQL, NoSQL]
+
+## 5. SUCCESS CRITERIA
+* [Measurable Metric 1]
+* [Measurable Metric 2]
+
+## 6. CONSTRAINTS & BOUNDARIES
+* [Constraint 1]
+* [Non-Goal 1]

@@ -14,5 +14,11 @@
   ],
   "bdd_scenarios": [
     "GIVEN a Planner pulse that identifies a fundamental vision conflict, WHEN the Planner escalates the task, THEN the system SHALL spawn an Analyst agent to resolve the conflict before the Planning phase continues."
-  ]
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

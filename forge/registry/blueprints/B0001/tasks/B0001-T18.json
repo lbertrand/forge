@@ -9,5 +9,12 @@
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure forge-core crate implement a Protocol Validator that analyzes git history and test logs to enforce TDD compliance."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

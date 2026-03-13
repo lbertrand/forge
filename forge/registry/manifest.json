@@ -148,8 +148,7 @@
       "id": "S0010",
       "title": "LLM-Optimized Source Standards (The Scalpel)",
       "file": "forge/specifications/S0010_llm_optimized_standards.md",
-      "blueprint": "B0010",
-      "status": "APPROVED"
+      "blueprint": "B0010"
     }
   ]
 }

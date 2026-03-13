@@ -68,5 +68,6 @@
       "insight": "The default 5-minute timeout for subagents is a recurring friction point. The adaptive timeout implementation (doubling during REWORK) should be closely monitored to see if 10 minutes is sufficient for all scenarios.",
       "category": "operational"
     }
-  ]
+  ],
+  "bdd_scenarios": []
 }

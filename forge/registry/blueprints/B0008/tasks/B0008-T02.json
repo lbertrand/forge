@@ -21,5 +21,12 @@
       "verdict": "PASS",
       "details": "Consolidated all runtime state under .runtime/ and enforced strict test isolation. Refactored furnace tests to use tempdir(), eliminating source-tree leakage (crates/the-furnace/forge/). Updated Governor and Core to respect the new namespace."
     }
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

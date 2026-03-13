@@ -24,5 +24,6 @@
       "Verify isolation in a test pulse"
     ],
     "failure_count": 0
-  }
+  },
+  "bdd_scenarios": []
 }

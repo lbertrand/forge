@@ -3,8 +3,12 @@
   "blueprint": "B0009",
   "title": "Implement MacOsProvider with Seatbelt Isolation",
   "status": "PENDING",
-  "depends_on": ["B0009-T01"],
-  "blocks": ["B0009-T03"],
+  "depends_on": [
+    "B0009-T01"
+  ],
+  "blocks": [
+    "B0009-T03"
+  ],
   "ears_requirements": [
     "Ubiquitous: The system shall implement the `MacOsProvider` struct which implements the `PlatformProvider` trait.",
     "Ubiquitous: The system shall ensure `MacOsProvider` uses the `sandbox-exec` utility to enforce Seatbelt profiles on spawned subagents.",
@@ -12,5 +16,11 @@
   ],
   "bdd_scenarios": [
     "GIVEN a MacOsProvider WHEN wrap_command is called THEN it prefixes the command with sandbox-exec and the profile path."
-  ]
+  ],
+  "context": {
+    "current_phase": "PLANNING",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

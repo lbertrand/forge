@@ -8,5 +8,14 @@
   "ears_requirements": [
     "Ubiquitous: All agents shall maintain source and documentation files within \"Cognitive Thresholds\" optimized for atomic reasoning and verification by the facility's LLM personas.",
     "Ubiquitous: The Smith shall enforce targeted modularity by adhering to the best approved practices of the stack in use, prioritizing Single Responsibility (SRP) at the module and file level."
-  ]
+  ],
+  "bdd_scenarios": [
+    "GIVEN the Forge Protocol (protocol.md) WHEN the SCALPEL requirements are added THEN the protocol shall include 'Cognitive Thresholds' for atomic reasoning."
+  ],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

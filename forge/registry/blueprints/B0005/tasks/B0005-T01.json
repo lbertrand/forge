@@ -30,5 +30,6 @@
       "Spawn Auditor to verify protocol compliance."
     ],
     "failure_count": 1
-  }
+  },
+  "bdd_scenarios": []
 }

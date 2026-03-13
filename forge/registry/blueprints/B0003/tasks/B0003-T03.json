@@ -143,5 +143,6 @@
       "insight": "Reaching 100% coverage on complex CLI retry logic is challenging due to the need for deep mocking of external process failures. 98.3% aggregate coverage is acceptable given that the remaining gaps are in extremely narrow error paths that do not affect the core STUCK protocol.",
       "category": "operational"
     }
-  ]
+  ],
+  "bdd_scenarios": []
 }

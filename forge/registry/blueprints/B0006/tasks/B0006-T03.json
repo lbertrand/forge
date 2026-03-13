@@ -54,5 +54,6 @@
       "Refine test with Smith.",
       "Verify with Inspector and Auditor."
     ]
-  }
+  },
+  "bdd_scenarios": []
 }

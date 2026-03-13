@@ -10,5 +10,12 @@
   "ears_requirements": [
     "Ubiquitous: The system shall implement the full orchestration command suite (vision, plan, work, review, merge) as top-level CLI subcommands.",
     "Ubiquitous: The system shall ensure `forge review` command execute the project's mandated quality gates (Static Analysis, Style, Tests, Coverage) before allowing a phase transition."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

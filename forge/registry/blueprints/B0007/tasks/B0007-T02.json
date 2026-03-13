@@ -29,5 +29,6 @@
       "Verify transitions with Kani-ready tests"
     ],
     "failure_count": 0
-  }
+  },
+  "bdd_scenarios": []
 }

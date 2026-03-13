@@ -3,9 +3,20 @@
   "blueprint": "B0010",
   "title": "Update Planner Spec for Modular Design (RE-35)",
   "status": "COMPLETED",
-  "depends_on": ["B0010-T01"],
+  "depends_on": [
+    "B0010-T01"
+  ],
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The Planner shall decompose Blueprints into Tasks whose implementation adheres to SCALPEL standards. The modular structure must be explicitly defined in the Technical Design section (RE-32/RE-35)."
-  ]
+  ],
+  "bdd_scenarios": [
+    "GIVEN the Planner agent specification WHEN the specification is updated for modular design THEN the Planner shall decompose Blueprints into Tasks adhering to SCALPEL standards."
+  ],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

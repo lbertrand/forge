@@ -26,8 +26,8 @@ As the Forge matures toward Level 4 Autonomy, the complexity and size of source 
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- Ubiquitous: Where a complex algorithm cannot be easily split and the cognitive threshold is exceeded, the system shall require The Smith to justify the "Pragmatic Exclusion" in the source code.
-- Ubiquitous: Where a large generated file is scanned by the Auditor, the system shall ignore files containing the `@generated` marker.
+- **GIVEN** a complex algorithm that cannot be easily split, **WHEN** the cognitive threshold is exceeded, **THEN** the system shall require The Smith to justify the "Pragmatic Exclusion" in the source code.
+- **GIVEN** a large generated file, **WHEN** it is scanned by the Auditor, **THEN** the system shall ignore files containing the `@generated` marker.
 
 ### 3.2 Provable Properties (Invariants)
 - **P-1 (Granularity):** Every source file can be mapped back to a specific architectural module or requirement.

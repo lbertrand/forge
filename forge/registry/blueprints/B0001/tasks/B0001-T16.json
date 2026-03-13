@@ -13,5 +13,12 @@
     "Ubiquitous: The system shall delegate technical work to sub-agents via the subagent tool.",
     "Ubiquitous: The system shall ensure subagent tool allow spawning agents with specific specs (Foreman, Smith, etc.).",
     "Event-driven: When an agent invokes the subagent tool, the system shall inject the target Task ID and Workspace Path into the sub-agent's primary instruction."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }

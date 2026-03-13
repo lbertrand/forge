@@ -13,5 +13,12 @@
     "Ubiquitous: The system shall provide a utility to synchronize the status of requirements in Sxxxx.md files with the state of the Registry JSON.",
     "Ubiquitous: The system shall ensure utility automatically generate and update the Task List table in blueprint.md files based on the JSON task data.",
     "Ubiquitous: The system shall ensure Registry JSON be treated as the Primary Source of Truth."
-  ]
+  ],
+  "bdd_scenarios": [],
+  "context": {
+    "current_phase": "COMPLETED",
+    "completed_steps": [],
+    "planned_steps": [],
+    "failure_count": 0
+  }
 }
