@@ -15,6 +15,7 @@ use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 
 mod tools;
+mod tool_manager;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -126,7 +127,7 @@ async fn process_jsonrpc(
             }
         })
     } else if request.method == "tools/list" {
-        tools::list_tools()
+        tool_manager::list_tools()
     } else if request.method == "tools/call" {
         let count = tool_call_count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         if count >= 50 {
@@ -141,7 +142,7 @@ async fn process_jsonrpc(
             let arguments = &request.params["arguments"];
 
             let start_time = std::time::Instant::now();
-            let result = tools::call_tool(name, arguments, project_root).await;
+            let result = tool_manager::call_tool(name, arguments, project_root).await;
             let duration = start_time.elapsed().as_millis() as u64;
 
             let _ = audit_log.record(name, arguments, &result, duration);

@@ -1,0 +1,78 @@
+pub mod agent;
+pub mod registry;
+pub mod system;
+pub mod verification;
+pub mod workspace;
+
+#[cfg(test)]
+mod tests;
+
+use std::path::Path;
+
+pub fn list_tools() -> serde_json::Value {
+    let mut tools = Vec::new();
+
+    if let serde_json::Value::Array(t) = registry::list_tools()["tools"].clone() {
+        tools.extend(t);
+    }
+    if let serde_json::Value::Array(t) = workspace::list_tools()["tools"].clone() {
+        tools.extend(t);
+    }
+    if let serde_json::Value::Array(t) = verification::list_tools()["tools"].clone() {
+        tools.extend(t);
+    }
+    if let serde_json::Value::Array(t) = agent::list_tools()["tools"].clone() {
+        tools.extend(t);
+    }
+    if let serde_json::Value::Array(t) = system::list_tools()["tools"].clone() {
+        tools.extend(t);
+    }
+
+    serde_json::json!({ "tools": tools })
+}
+
+pub async fn call_tool(
+    name: &str,
+    arguments: &serde_json::Value,
+    project_root: &Path,
+) -> serde_json::Value {
+    match name {
+        // Registry Tools
+        "read_manifest" | "write_manifest" | "read_blueprint" | "write_blueprint" | "read_task"
+        | "write_task" => registry::call_tool(name, arguments, project_root).await,
+
+        // Workspace Tools
+        "add_worktree" | "remove_worktree" | "prune_worktree" | "sanitize" => {
+            workspace::call_tool(name, arguments, project_root).await
+        }
+
+        // Verification Tools
+        "ears_validate" | "coverage_check" | "mutation_check" | "purity_check" => {
+            verification::call_tool(name, arguments, project_root).await
+        }
+
+        // Agent Tools
+        "subagent" => agent::call_tool(name, arguments, project_root).await,
+
+        // System Tools
+        "facility_sync" | "facility_set_phase" | "check_module_health" => {
+            system::call_tool(name, arguments, project_root).await
+        }
+
+        _ => tool_error(format!("Unknown tool: {}", name)),
+    }
+}
+
+pub fn tool_result<T: serde::Serialize>(val: T) -> serde_json::Value {
+    serde_json::json!({
+        "content": [{ "type": "text", "text": serde_json::to_string_pretty(&val).unwrap() }],
+        "isError": false
+    })
+}
+
+pub fn tool_error(msg: impl Into<String>) -> serde_json::Value {
+    serde_json::json!({
+        "content": [{ "type": "text", "text": msg.into() }],
+        "isError": true
+    })
+}
