@@ -3,12 +3,14 @@ use std::path::PathBuf;
 use std::time::Duration;
 use tokio::time::Instant;
 
+#[allow(dead_code)]
 pub struct LogStreamer {
     path: PathBuf,
     id: String,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
 }
 
+#[allow(dead_code)]
 impl LogStreamer {
     pub fn new(path: PathBuf, id: String, tx: tokio::sync::mpsc::UnboundedSender<String>) -> Self {
         Self { path, id, tx }

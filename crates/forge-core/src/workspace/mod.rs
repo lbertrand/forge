@@ -56,7 +56,9 @@ impl WorkspaceManager {
 
     pub fn verify_review_readiness(&self) -> Result<()> {
         if !Sanitizer::is_path_sanitary(&self.repo_path)? {
-            return Err(anyhow!("Workspace is not sanitary. Please clean up or commit all changes."));
+            return Err(anyhow!(
+                "Workspace is not sanitary. Please clean up or commit all changes."
+            ));
         }
         Ok(())
     }

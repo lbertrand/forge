@@ -6,9 +6,24 @@ use tempfile::tempdir;
 
 fn setup_basic_repo(path: &Path) {
     Command::new("git").arg("init").arg(path).output().unwrap();
-    Command::new("git").arg("-C").arg(path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-    Command::new("git").arg("-C").arg(path).args(["config", "user.name", "t"]).output().unwrap();
-    Command::new("git").arg("-C").arg(path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.email", "t@e.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.name", "t"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["commit", "--allow-empty", "-m", "i"])
+        .output()
+        .unwrap();
 }
 
 #[test]

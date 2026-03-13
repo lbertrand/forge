@@ -1,5 +1,5 @@
-use crate::commands::work::orchestrator::{run_with_writer, escalate_dead_letter};
 use crate::commands::work::crisis::generate_crisis_dashboard;
+use crate::commands::work::orchestrator::run_with_writer;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -50,10 +50,29 @@ async fn test_governor_processes_ready_task() {
     let path = temp.path().to_path_buf();
     setup_test_agents(&path);
 
-    Command::new("git").arg("init").current_dir(&path).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "test@example.com"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "test"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+    Command::new("git")
+        .arg("init")
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.email", "test@example.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.name", "test"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "--allow-empty", "-m", "init"])
+        .output()
+        .unwrap();
 
     let reg_dir = path.join("forge/registry");
     let b_dir = reg_dir.join("blueprints/B0001");
@@ -75,9 +94,15 @@ async fn test_governor_processes_ready_task() {
 
     let updated_task = registry::read_task(&b_dir.join("tasks/B0001-T01.json")).unwrap();
     assert_eq!(updated_task.status, TaskStatus::Ready);
-    assert!(path.join("forge/.runtime/workspaces").join(task_id).exists());
+    assert!(
+        path.join("forge/.runtime/workspaces")
+            .join(task_id)
+            .exists()
+    );
 
-    unsafe { std::env::remove_var("FORGE_GEMINI_BINARY"); }
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
 }
 
 #[tokio::test]
@@ -88,10 +113,29 @@ async fn test_governor_stuck_after_three_failures() {
     let path = temp.path().to_path_buf();
     setup_test_agents(&path);
 
-    Command::new("git").arg("init").current_dir(&path).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "i"]).output().unwrap();
+    Command::new("git")
+        .arg("init")
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.email", "t@e.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.name", "t"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "--allow-empty", "-m", "i"])
+        .output()
+        .unwrap();
 
     let reg_dir = path.join("forge/registry");
     let b_dir = reg_dir.join("blueprints/B0001");
@@ -99,7 +143,12 @@ async fn test_governor_stuck_after_three_failures() {
     fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
 
     let task_id = "B0001-T01";
-    let task = Task { id: task_id.to_string(), blueprint: "B0001".to_string(), status: TaskStatus::Ready, ..Default::default() };
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: "B0001".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
     let task_path = b_dir.join("tasks/B0001-T01.json");
     registry::write_task(&task_path, &task).unwrap();
 
@@ -113,7 +162,9 @@ async fn test_governor_stuck_after_three_failures() {
     let final_task = registry::read_task(&task_path).unwrap();
     assert_eq!(final_task.status, TaskStatus::Stuck);
 
-    unsafe { std::env::remove_var("FORGE_GEMINI_BINARY"); }
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
 }
 
 #[test]

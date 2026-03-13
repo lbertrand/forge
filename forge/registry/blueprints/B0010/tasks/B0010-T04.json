@@ -2,7 +2,7 @@
   "id": "B0010-T04",
   "blueprint": "B0010",
   "title": "Refactor tools.rs into modular sub-modules",
-  "status": "READY",
+  "status": "COMPLETED",
   "depends_on": ["B0010-T02"],
   "blocks": [],
   "ears_requirements": [

@@ -372,13 +372,35 @@ fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, t
     let _ = writeln!(log_file, "{}", line);
     let _ = log_file.flush();
     let trimmed = line.trim();
-    if trimmed.is_empty() { return; }
+    if trimmed.is_empty() {
+        return;
+    }
     let lower = trimmed.to_lowercase();
-    if lower.contains("yolo mode") || lower.contains("cached credentials") || lower.contains("automatically approved") { return; }
-    if lower.contains("jsonrpc") || lower.contains("executing tool") || trimmed.starts_with("●") { return; }
-    if trimmed.contains("pulse FINISHED") || trimmed.contains("pulse COMPLETED") || trimmed.contains("pulse FAILED") { return; }
-    if trimmed.ends_with("()") && !trimmed.contains(' ') { return; }
-    println!("[{}] [{}] [{}] {}", timestamp(), agent_tag, task_id, trimmed);
+    if lower.contains("yolo mode")
+        || lower.contains("cached credentials")
+        || lower.contains("automatically approved")
+    {
+        return;
+    }
+    if lower.contains("jsonrpc") || lower.contains("executing tool") || trimmed.starts_with("●") {
+        return;
+    }
+    if trimmed.contains("pulse FINISHED")
+        || trimmed.contains("pulse COMPLETED")
+        || trimmed.contains("pulse FAILED")
+    {
+        return;
+    }
+    if trimmed.ends_with("()") && !trimmed.contains(' ') {
+        return;
+    }
+    println!(
+        "[{}] [{}] [{}] {}",
+        timestamp(),
+        agent_tag,
+        task_id,
+        trimmed
+    );
 }
 
 pub async fn handle_task_error(
@@ -409,19 +431,51 @@ pub async fn handle_task_error(
     updated_task.context = Some(context);
 
     if failure_count >= 3 {
-        let _ = tx.send(format!("[{}] [GOVERNOR] [{}] Task has failed {} times. Moving to STUCK.", timestamp(), paths.task_id, failure_count));
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Task has failed {} times. Moving to STUCK.",
+            timestamp(),
+            paths.task_id,
+            failure_count
+        ));
         updated_task.status = TaskStatus::Stuck;
 
+        #[allow(clippy::collapsible_if)]
         if paths.workspace_path.exists() {
-            if let Ok(dashboard_path) = generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task) {
-                let _ = tx.send(format!("[{}] [GOVERNOR] [{}] Crisis Dashboard generated at {}", timestamp(), paths.task_id, dashboard_path.display()));
-                let instruction = format!("CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and perform a Downward Planning Pass.", paths.task_id, dashboard_path.display());
-                let _ = spawn_agent(paths.cwd, paths.workspace_path, paths.task_id, "planner", Some(&instruction), None, false).await;
+            if let Ok(dashboard_path) =
+                generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task)
+            {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Crisis Dashboard generated at {}",
+                    timestamp(),
+                    paths.task_id,
+                    dashboard_path.display()
+                ));
+                let instruction = format!(
+                    "CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and perform a Downward Planning Pass.",
+                    paths.task_id,
+                    dashboard_path.display()
+                );
+                let _ = spawn_agent(
+                    paths.cwd,
+                    paths.workspace_path,
+                    paths.task_id,
+                    "planner",
+                    Some(&instruction),
+                    None,
+                    false,
+                )
+                .await;
             }
         }
     } else {
         updated_task.status = fallback_status;
-        let _ = tx.send(format!("[{}] [GOVERNOR] [{}] IMPLEMENTATION ERROR: {}. Retrying (Attempt {}/3)", timestamp(), paths.task_id, error, failure_count));
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] IMPLEMENTATION ERROR: {}. Retrying (Attempt {}/3)",
+            timestamp(),
+            paths.task_id,
+            error,
+            failure_count
+        ));
     }
 
     registry::write_task(paths.task_path, &updated_task)?;

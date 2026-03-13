@@ -14,8 +14,8 @@ use tokio::io::AsyncBufReadExt;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 
-mod tools;
 mod tool_manager;
+mod tools;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -239,7 +239,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_mcp_tool_call_audit_trail() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let forge_dir = tempdir().unwrap();
         let project_root = forge_dir.path().to_path_buf();
         let forge_path = project_root.join("forge");
@@ -264,7 +266,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_stdio_mode() {
-        let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        {
+            let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        }
         let forge_dir = tempdir().unwrap();
         let project_root = forge_dir.path().to_path_buf();
         let forge_path = project_root.join("forge");
@@ -320,14 +324,18 @@ mod tests {
 
     #[tokio::test]
     async fn test_app_state_default() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let state = AppState::default();
         assert!(state.project_root.exists());
     }
 
     #[tokio::test]
     async fn test_process_jsonrpc_unknown() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
@@ -349,7 +357,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_jsonrpc_list_tools() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
@@ -371,7 +381,9 @@ mod tests {
         let forge_path = project_root.join("forge");
         std::fs::create_dir(&forge_path).unwrap();
 
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
 
         let state = AppState {
             sessions: Arc::new(RwLock::new(HashMap::new())),
@@ -439,7 +451,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_app_state_new() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         let state = AppState::new(path.clone());
@@ -448,7 +462,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_run_stdio_with_input() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let forge_dir = tempdir().unwrap();
         let project_root = forge_dir.path().to_path_buf();
         let forge_path = project_root.join("forge");
@@ -466,7 +482,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_jsonrpc_tool_call() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         let forge_path = path.join("forge");
@@ -491,7 +509,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_jsonrpc_tool_call_invalid_args() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         let forge_path = path.join("forge");
@@ -516,7 +536,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_jsonrpc_errors() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
@@ -545,7 +567,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_jsonrpc_errors_v2() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
@@ -574,7 +598,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_sse_session_handover() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let state = AppState::new(project_root);
@@ -594,7 +620,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_run_server_bail() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         // Attempt to run server on an invalid address/port
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
@@ -605,7 +633,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_jsonrpc_errors_v3() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
@@ -634,7 +664,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_http_router_404() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let state = AppState::new(project_root);
@@ -654,7 +686,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_http_router_405() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let state = AppState::new(project_root);
@@ -674,7 +708,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_run_stdio_invalid_json() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let state = AppState::new(project_root);
@@ -687,7 +723,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_run_stdio_logic() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let forge_dir = tempfile::tempdir().unwrap();
         let project_root = forge_dir.path().to_path_buf();
         let state = AppState {
@@ -708,7 +746,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_safety_valve_trigger() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let audit_log = Arc::new(forge_core::audit::AuditLog::new(project_root.join("forge")));
@@ -735,7 +775,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_start_stdio() {
-        let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        {
+            let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let state = AppState::new(project_root);
@@ -747,7 +789,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_start_server_error() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let state = AppState::new(project_root);
@@ -757,9 +801,9 @@ mod tests {
         unsafe {
             std::env::set_var("FORGE_ADDR", "invalid-address");
         }
-        
+
         start_with_args(args, state).await;
-        
+
         unsafe {
             std::env::remove_var("FORGE_ADDR");
         }
@@ -767,7 +811,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_run_server_ok() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let state = AppState::new(project_root);
@@ -780,7 +826,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_run_stdio_error_logging() {
-        let _lock = TEST_MUTEX.lock().unwrap();
+        {
+            let _lock = TEST_MUTEX.lock().unwrap();
+        }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let state = AppState::new(project_root);
