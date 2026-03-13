@@ -2,9 +2,12 @@
   "id": "B0003-T13",
   "blueprint": "B0003",
   "title": "Implement facility_merge_task Furnace Tool",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
-    "B0003-T01"
+    "B0003-T01",
+    "B0010-T04",
+    "B0010-T05",
+    "B0010-T06"
   ],
   "blocks": [],
   "ears_requirements": [
