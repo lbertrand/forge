@@ -2,9 +2,12 @@
   "id": "B0005-T04",
   "blueprint": "B0005",
   "title": "Refactor forge plan to Agent Launcher",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
-    "B0005-T08"
+    "B0005-T08",
+    "B0010-T04",
+    "B0010-T05",
+    "B0010-T06"
   ],
   "blocks": [],
   "ears_requirements": [
