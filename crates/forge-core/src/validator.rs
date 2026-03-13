@@ -237,6 +237,35 @@ impl SpecificationValidator {
     }
 }
 
+pub struct ModularityValidator;
+
+impl ModularityValidator {
+    pub fn check_file_health(path: &Path) -> Result<()> {
+        if !path.exists() {
+            return Err(anyhow!("File not found: {:?}", path));
+        }
+
+        let content = std::fs::read_to_string(path)?;
+        let line_count = content.lines().count();
+
+        // SCALPEL Standards: Thresholds are stack-specific (Rust: 300-500)
+        // We use a pragmatic threshold of 500 lines for the aggregate "Effectful Shell"
+        // and suggest 300 for "Pure Core".
+        let limit = 500;
+
+        if line_count > limit {
+            anyhow::bail!(
+                "SCALPEL modularity violation: File {:?} has {} lines (Limit: {}). Decomposition required (RE-33).",
+                path,
+                line_count,
+                limit
+            );
+        }
+
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -562,5 +591,25 @@ mod tests {
         let result = validator.validate("T1", "cargo test");
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("No failing test"));
+    }
+
+    #[test]
+    fn test_modularity_validator_basic() {
+        let temp = tempdir().unwrap();
+        let file_path = temp.path().join("core.rs");
+
+        // 1. Small file
+        std::fs::write(&file_path, "fn main() {}").unwrap();
+        assert!(ModularityValidator::check_file_health(&file_path).is_ok());
+
+        // 2. Large file (simulated)
+        let content = "line\n".repeat(501);
+        std::fs::write(&file_path, content).unwrap();
+        let result = ModularityValidator::check_file_health(&file_path);
+        assert!(result.is_err());
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("SCALPEL modularity violation"));
     }
 }
