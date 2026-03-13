@@ -1,0 +1,14 @@
+{
+  "id": "B0010-T05",
+  "blueprint": "B0010",
+  "title": "Refactor work.rs into modular sub-modules",
+  "status": "PENDING",
+  "depends_on": [
+    "B0010-T02"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall refactor large source files (e.g., work.rs) into modular sub-modules to comply with SCALPEL limits."
+  ],
+  "bdd_scenarios": []
+}

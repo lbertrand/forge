@@ -1,0 +1,14 @@
+{
+  "id": "B0010-T02",
+  "blueprint": "B0010",
+  "title": "Implement file_size_check tool in The Furnace",
+  "status": "PENDING",
+  "depends_on": [
+    "B0010-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall provide a `file_size_check` tool in The Furnace to detect files exceeding the mandated limits."
+  ],
+  "bdd_scenarios": []
+}

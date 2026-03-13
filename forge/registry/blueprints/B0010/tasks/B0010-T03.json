@@ -1,0 +1,14 @@
+{
+  "id": "B0010-T03",
+  "blueprint": "B0010",
+  "title": "Integrate file_size_check into the Auditor spec",
+  "status": "PENDING",
+  "depends_on": [
+    "B0010-T02"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Event-driven: When the Auditor performs a protocol check, the system shall fail any task that introduces or expands a file beyond the SCALPEL limits without a 'Pragmatic Exclusion' justification."
+  ],
+  "bdd_scenarios": []
+}

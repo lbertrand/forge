@@ -1,0 +1,13 @@
+{
+  "id": "B0010-T01",
+  "blueprint": "B0010",
+  "title": "Update Forge Protocol with SCALPEL requirements",
+  "status": "READY",
+  "depends_on": [],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall enforce a Maximum File Size of 300 lines for all source files in the Pure Core.",
+    "Ubiquitous: The system shall enforce a Maximum File Size of 500 lines for all source files in the Effectful Shell."
+  ],
+  "bdd_scenarios": []
+}

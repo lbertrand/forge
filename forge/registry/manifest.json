@@ -44,17 +44,15 @@
         },
         {
           "name": "cargo-kani",
-          "cmd": "cargo",
+          "cmd": "cargo-kani",
           "args": [
-            "kani",
             "--version"
           ]
         },
         {
           "name": "cargo-mutants",
-          "cmd": "cargo",
+          "cmd": "cargo-mutants",
           "args": [
-            "mutants",
             "--version"
           ]
         }
@@ -145,6 +143,13 @@
       "file": "forge/specifications/S0009_secure_sandboxing.md",
       "blueprint": "B0009",
       "status": "PROPOSED"
+    },
+    {
+      "id": "S0010",
+      "title": "LLM-Optimized Source Standards (The Scalpel)",
+      "file": "forge/specifications/S0010_llm_optimized_standards.md",
+      "blueprint": "B0010",
+      "status": "APPROVED"
     }
   ]
 }
