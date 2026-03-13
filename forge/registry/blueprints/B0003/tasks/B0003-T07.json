@@ -2,11 +2,14 @@
   "id": "B0003-T07",
   "blueprint": "B0003",
   "title": "Implement Project Phase transition tool",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
     "B0005-T08",
     "B0001-T17",
-    "B0003-T16"
+    "B0003-T16",
+    "B0010-T04",
+    "B0010-T05",
+    "B0010-T06"
   ],
   "blocks": [
     "B0006-T06"
@@ -29,7 +32,7 @@
       "agent": "auditor",
       "timestamp_secs": 1772979600,
       "verdict": "FAIL",
-      "details": "1. Coverage is 96.40% (Below 100% mandate, RE-4).\n2. Untracked files found (`agent_foreman_1772978107.log`, `update_inspector_results.py`), failing RE-6.\n3. Quality gate `style` (`cargo fmt --all -- --check`) failed.\n4. Specification S0003 lacks GIVEN/WHEN/THEN formatted BDD Scenarios in its Edge Case Catalog (RE-31)."
+      "details": "1. Coverage is 96.40% (Below 100% mandate, RE-4).\\n2. Untracked files found (`agent_foreman_1772978107.log`, `update_inspector_results.py`), failing RE-6.\\n3. Quality gate `style` (`cargo fmt --all -- --check`) failed.\\n4. Specification S0003 lacks GIVEN/WHEN/THEN formatted BDD Scenarios in its Edge Case Catalog (RE-31)."
     },
     {
       "agent": "inspector",
@@ -41,13 +44,13 @@
       "agent": "auditor",
       "timestamp_secs": 1741540938,
       "verdict": "FAIL",
-      "details": "1. Aggregate line coverage is 96.92%, which is below the 100% mandate (RE-4). While the modified file 'tools.rs' reached 100%, the overall facility coverage remains insufficient.\n2. Functional requirement for 'facility_set_phase' tool lacks a mandatory BDD Scenario (GIVEN/WHEN/THEN) in the Specification (S0003) or Blueprint (B0003) Edge Case Catalog, violating RE-31.\n3. Quality Gate 'mutation_testing' (cargo mutants) failed because the tool is not installed in the environment (RE-30)."
+      "details": "1. Aggregate line coverage is 96.92%, which is below the 100% mandate (RE-4). While the modified file 'tools.rs' reached 100%, the overall facility coverage remains insufficient.\\n2. Functional requirement for 'facility_set_phase' tool lacks a mandatory BDD Scenario (GIVEN/WHEN/THEN) in the Specification (S0003) or Blueprint (B0003) Edge Case Catalog, violating RE-31.\\n3. Quality Gate 'mutation_testing' (cargo mutants) failed because the tool is not installed in the environment (RE-30)."
     },
     {
       "agent": "planner",
       "timestamp_secs": 1741543000,
       "verdict": "PASS",
-      "details": "1. Updated S0003 Specification with EARS requirement for facility_set_phase and BDD Scenarios (RE-31, RE-14).\n2. Fixed manifest.json mutation_testing gate command (removed invalid --all-targets flag).\n3. Created B0003-T16 to address the 96.92% aggregate coverage gap holding this task back.\n4. Added B0003-T16 as a dependency for B0003-T07."
+      "details": "1. Updated S0003 Specification with EARS requirement for facility_set_phase and BDD Scenarios (RE-31, RE-14).\\n2. Fixed manifest.json mutation_testing gate command (removed invalid --all-targets flag).\\n3. Created B0003-T16 to address the 96.92% aggregate coverage gap holding this task back.\\n4. Added B0003-T16 as a dependency for B0003-T07."
     },
     {
       "agent": "inspector",
@@ -71,7 +74,6 @@
       "Broken tests fixed in tools.rs",
       "Aggregate coverage restored to target levels"
     ],
-    "last_error": null,
     "planned_steps": [
       "Verify facility_set_phase implementation",
       "Run industrial gates",
