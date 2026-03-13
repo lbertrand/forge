@@ -47,3 +47,7 @@ Every agent operating within the Forge must adhere to these absolute protocols t
 * **RE-28 (Adversarial Context Isolation):** **The Foreman** shall ensure that **The Inspector** and **The Auditor** receive a fresh context window for every review pulse, containing only the Specification (Sxxxx) and the implementation diff.
 * **RE-29 (Formal Hardening):** **The Smith** shall apply formal verification or property-based testing (e.g., Kani, Proptest) to all critical logic within the Pure Core. **The Inspector** shall verify the coverage and rigor of these formal proofs.
 * **RE-30 (Mutation Efficacy Gate):** **The Smith** shall ensure implementation code maintains a high mutation score. **The Auditor** shall verify that the test suite effectively detects regressions via mandated mutation testing tools.
+
+## 7. LLM-OPTIMIZED SOURCE STANDARDS (THE SCALPEL)
+* **RE-33 (File Size Limits):** **The Smith** shall ensure that no single source file in the **Pure Core** exceeds 300 lines, and no source file in the **Effectful Shell** exceeds 500 lines. Any file exceeding these limits must be decomposed into modular sub-components.
+* **RE-34 (Modular-First Architecture):** **The Smith** shall prioritize modular decomposition for all new features, using explicit module hierarchies (`mod.rs` or directory-based modules) to encapsulate logic into atomic, Single-Responsibility units.
