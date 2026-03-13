@@ -2,9 +2,12 @@
   "id": "B0003-T11",
   "blueprint": "B0003",
   "title": "Implement facility_get_ready_tasks Furnace Tool",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
-    "B0005-T08"
+    "B0005-T08",
+    "B0010-T04",
+    "B0010-T05",
+    "B0010-T06"
   ],
   "blocks": [
     "B0005-T02"
