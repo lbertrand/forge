@@ -11,4 +11,6 @@ forge/.runtime/
 
 # Rust
 /target/
+mutants.out/
+mutants.out.old/
 **/*.rs.bk

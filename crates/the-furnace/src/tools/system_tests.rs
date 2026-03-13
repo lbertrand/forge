@@ -23,12 +23,21 @@ async fn test_facility_set_phase() {
 }
 
 #[tokio::test]
-async fn test_check_module_health_success() {
+async fn test_facility_sync_routing() {
     let temp = tempdir().unwrap();
-    let file_path = temp.path().join("test.rs");
-    std::fs::write(&file_path, "fn main() {}\nstruct Test {}").unwrap();
+    // Setup minimal forge env for sync
+    std::fs::create_dir_all(temp.path().join("forge/registry")).unwrap();
+    std::fs::write(temp.path().join("forge/registry/manifest.json"), r#"{"project":"T","version":"1","specifications":[]}"#).unwrap();
 
-    let res = call_tool("check_module_health", &json!({"path": "test.rs"}), temp.path()).await;
+    let res = call_tool("facility_sync", &json!({}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("line_count\": 2"));
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("Facility synchronization complete"));
+}
+
+#[tokio::test]
+async fn test_check_module_health_not_found() {
+    let temp = tempdir().unwrap();
+    let res = call_tool("check_module_health", &json!({"path": "missing.rs"}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("File not found"));
 }

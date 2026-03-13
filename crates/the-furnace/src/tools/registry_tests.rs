@@ -21,16 +21,28 @@ async fn test_read_manifest() {
 }
 
 #[tokio::test]
-async fn test_write_task() {
+async fn test_write_manifest() {
     let temp = tempdir().unwrap();
-    let task_path = temp.path().join("task.json");
-    let task = Task {
-        id: "T1".to_string(),
-        status: TaskStatus::Ready,
+    let manifest_path = temp.path().join("forge/registry/manifest.json");
+    std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    let manifest = Manifest {
+        project: "Test".to_string(),
+        version: "0.1.0".to_string(),
         ..Default::default()
     };
 
-    let res = call_tool("write_task", &json!({"path": "task.json", "task": task}), temp.path()).await;
+    let res = call_tool("write_manifest", &json!({"manifest": manifest}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(task_path.exists());
+    assert!(manifest_path.exists());
+}
+
+#[tokio::test]
+async fn test_read_blueprint_routing() {
+    let temp = tempdir().unwrap();
+    let bp_path = temp.path().join("blueprint.json");
+    let bp = json!({"id": "B1", "title": "T", "specification": "S"});
+    std::fs::write(&bp_path, bp.to_string()).unwrap();
+
+    let res = call_tool("read_blueprint", &json!({"path": "blueprint.json"}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
 }
