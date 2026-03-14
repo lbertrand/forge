@@ -15,9 +15,9 @@ Status: DRAFT
 * Ubiquitous: The system shall...
 
 ## 4. TECHNICAL CORE
-* **Primary Language:** [e.g., Rust, TypeScript]
-* **Architecture:** [e.g., Microservices, CLI, Monolith]
-* **State Management:** [e.g., Registry, SQL, NoSQL]
+* Primary Language: [e.g., Rust, TypeScript]
+* Architecture: [e.g., Microservices, CLI, Monolith]
+* State Management: [e.g., Registry, SQL, NoSQL]
 
 ## 5. SUCCESS CRITERIA
 * [Measurable Metric 1]
