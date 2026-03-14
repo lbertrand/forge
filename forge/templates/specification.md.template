@@ -17,7 +17,7 @@ Status: DRAFT
 - [BDD Scenarios: GIVEN/WHEN/THEN for complex logic and boundary conditions.]
 
 ### 3.2 Provable Properties (Invariants)
-- **P-1 ([Property Name]):** [Mathematical or logical invariant that must always hold true.]
+- P-1 ([Property Name]): [Mathematical or logical invariant that must always hold true.]
 
 ## 4. SUCCESS CRITERIA
 - [List of measurable outcomes that define the successful verification of this specification.]

@@ -23,18 +23,18 @@ pub mod pure {
 ```
 
 ### 2.2 Provable Properties (Invariants)
-- **P-1 (Purity Constraint)**: The system shall ensure that no module in `crates/forge-core/src/pure/` imports side-effecting standard library modules (std::fs, std::net, std::process, std::env).
-- **P-2 (Deterministic State)**: The system shall ensure that the `TaskMachine` transition function is a pure function of its current state and the incoming finding.
-- **P-3 (Total Dependency Coverage)**: The system shall ensure that the dependency resolver identifies 100% of promotable tasks in a single pass over the registry.
+- P-1 (Purity Constraint): The system shall ensure that no module in `crates/forge-core/src/pure/` imports side-effecting standard library modules (std::fs, std::net, std::process, std::env).
+- P-2 (Deterministic State): The system shall ensure that the `TaskMachine` transition function is a pure function of its current state and the incoming finding.
+- P-3 (Total Dependency Coverage): The system shall ensure that the dependency resolver identifies 100% of promotable tasks in a single pass over the registry.
 
 ### 2.3 External Dependencies
 - `kani`: Rust-based formal verification tool.
 - `cargo-mutants`: Mutation testing tool.
 
 ## 3. BDD SCENARIOS (RE-31)
-- **GIVEN** code in the Pure Core is modified **WHEN** the associated `#[kani::proof]` is not updated **THEN** the `cargo kani` command in the Auditor gate shall fail.
-- **GIVEN** a module within the `pure/` namespace **WHEN** an agent attempts to import `std::fs` **THEN** the `PurityValidator` shall detect it and trigger a `ProtocolViolation` error.
-- **GIVEN** an Inspector sub-agent session is initialized **WHEN** started by the Governor **THEN** the system shall ensure the `history` parameter is empty or restricted.
+- GIVEN code in the Pure Core is modified WHEN the associated `#[kani::proof]` is not updated THEN the `cargo kani` command in the Auditor gate shall fail.
+- GIVEN a module within the `pure/` namespace WHEN an agent attempts to import `std::fs` THEN the `PurityValidator` shall detect it and trigger a `ProtocolViolation` error.
+- GIVEN an Inspector sub-agent session is initialized WHEN started by the Governor THEN the system shall ensure the `history` parameter is empty or restricted.
 
 ## 4. SUCCESS CRITERIA
 - 100% of public methods in `forge_core::pure` are covered by formal proofs or property-based tests.

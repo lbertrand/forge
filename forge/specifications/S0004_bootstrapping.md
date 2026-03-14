@@ -23,8 +23,8 @@ This document outlines the "Primordial Pulse"—the sequence of steps required f
 - GIVEN a protocol evolution WHEN the facility monitors its own adherence THEN it must update its toolset to reflect the new standards without manual intervention.
 
 ### 3.2 Provable Properties (Invariants)
-- **P-1 (Lineage):** Every specification, blueprint, and task must trace back to a validated intent in S0000 or the Director's initial mandate.
-- **P-2 (Progressive Autonomy):** Each bootstrapping phase must reduce the ratio of manual-to-autonomous operations compared to the previous phase.
+- P-1 (Lineage): Every specification, blueprint, and task must trace back to a validated intent in S0000 or the Director's initial mandate.
+- P-2 (Progressive Autonomy): Each bootstrapping phase must reduce the ratio of manual-to-autonomous operations compared to the previous phase.
 
 ## 4. SUCCESS CRITERIA
 - Successful completion of all phases from Phase 0 (Manual) to Phase 7 (Verified Manufacturing).

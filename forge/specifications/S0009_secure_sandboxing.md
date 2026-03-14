@@ -27,9 +27,9 @@ This specification formally defines the requirements for OS-level sandboxing and
 - **Job Objects (Windows):** GIVEN a Windows host WHEN an agent is spawned THEN the system must utilize Job Objects to ensure complete process tree termination.
 
 ### 3.2 Provable Properties (Invariants)
-- **P-1 (Containment):** No agent process shall be capable of modifying or reading files outside its explicitly whitelisted sandbox boundaries.
-- **P-2 (Termination Finality):** No agent process shall leave orphaned child processes running after the primary pulse concludes, is timed out, or is manually terminated.
-- **P-3 (Platform Agnosticism):** High-level orchestration code (The Governor) shall contain zero platform-specific `#[cfg]` blocks for process or file operations.
+- P-1 (Containment): No agent process shall be capable of modifying or reading files outside its explicitly whitelisted sandbox boundaries.
+- P-2 (Termination Finality): No agent process shall leave orphaned child processes running after the primary pulse concludes, is timed out, or is manually terminated.
+- P-3 (Platform Agnosticism): High-level orchestration code (The Governor) shall contain zero platform-specific `#[cfg]` blocks for process or file operations.
 
 ## 4. SUCCESS CRITERIA
 - Implementation of the `PlatformProvider` trait and providers for macOS and Linux.

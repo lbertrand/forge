@@ -14,8 +14,8 @@ The system implements **The Anvil Engine** within the `forge-core` crate, provid
 - **Registry-Driven Dispatch:** Implements a mechanism where the facility's state transitions are managed by agents reasoning about and updating the Registry Floor.
 
 ### 2.2 Provable Properties (Invariants)
-- **P-1 (Spec Compliance)**: The Anvil Engine shall strictly enforce the tool restrictions and persona constraints defined in the agent's Spec (.md).
-- **P-2 (Traceable Decisioning)**: Every decision made by the Anvil Engine shall be recorded in the `audit.log` with the associated prompt and response.
+- P-1 (Spec Compliance): The Anvil Engine shall strictly enforce the tool restrictions and persona constraints defined in the agent's Spec (.md).
+- P-2 (Traceable Decisioning): Every decision made by the Anvil Engine shall be recorded in the `audit.log` with the associated prompt and response.
 
 ### 2.3 External Dependencies
 - `rig` / `async-openai`: LLM SDKs used for standardized provider integration.

@@ -25,9 +25,9 @@ The `Proposal` and `ProposalStatus` structs are entirely deleted from `crates/fo
 - None
 
 ## 3. BDD SCENARIOS (RE-31)
-- **GIVEN** a task transitions to COMPLETED **WHEN** the `merge` command is executed **THEN** all files in `.runtime/` and `reflections/` related to that task shall be moved to the archival directory.
-- **GIVEN** the facility is running **WHEN** ephemeral files (locks, worktrees) are created **THEN** they shall be stored exclusively within the `forge/.runtime/` namespace.
-- **GIVEN** an Analyst or Planner agent **WHEN** drafting updates **THEN** they shall follow the append-only specification protocol without modifying previous entries.
+- GIVEN a task transitions to COMPLETED WHEN the `merge` command is executed THEN all files in `.runtime/` and `reflections/` related to that task shall be moved to the archival directory.
+- GIVEN the facility is running WHEN ephemeral files (locks, worktrees) are created THEN they shall be stored exclusively within the `forge/.runtime/` namespace.
+- GIVEN an Analyst or Planner agent WHEN drafting updates THEN they shall follow the append-only specification protocol without modifying previous entries.
 
 ## 4. SUCCESS CRITERIA
 - Total removal of `Proposal` and `ProposalStatus` from the codebase.

@@ -24,9 +24,9 @@ This specification formalizes the transformation of the Forge into a "Verified M
 - **Adversarial Drift:** GIVEN a reviewer sub-agent launch THEN the system must ensure the prompt context is strictly limited to the specification and the change set, excluding implementation-phase chatter.
 
 ### 3.2 Provable Properties (Invariants)
-- **P-1 (Status Monotonicity):** Task status transitions shall strictly and exclusively follow the authorized state machine defined in the Pure Core.
-- **P-2 (Registry Atomicity):** Every Registry update shall be atomic and recoverable, ensuring the system never persists a partial or corrupt state.
-- **P-3 (Deterministic Purity):** All computations within the `pure` namespace shall be deterministic, producing identical outputs for identical inputs regardless of the execution environment.
+- P-1 (Status Monotonicity): Task status transitions shall strictly and exclusively follow the authorized state machine defined in the Pure Core.
+- P-2 (Registry Atomicity): Every Registry update shall be atomic and recoverable, ensuring the system never persists a partial or corrupt state.
+- P-3 (Deterministic Purity): All computations within the `pure` namespace shall be deterministic, producing identical outputs for identical inputs regardless of the execution environment.
 
 ## 4. SUCCESS CRITERIA
 - 100% of critical facility logic (Registry management, EARS parsing, Status transitions) is located within the Pure Core.

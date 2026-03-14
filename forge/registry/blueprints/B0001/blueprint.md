@@ -23,8 +23,8 @@ struct AtomicTransaction<T> {
 ```
 
 ### 2.2 Provable Properties (Invariants)
-- **P-1 (Registry Atomicity)**: The system shall ensure any Registry update operation either succeeds entirely or fails without modifying any file.
-- **P-2 (Worktree Hermeticity)**: The system shall ensure no file modification occurs outside the assigned workspace path during a task pulse.
+- P-1 (Registry Atomicity): The system shall ensure any Registry update operation either succeeds entirely or fails without modifying any file.
+- P-2 (Worktree Hermeticity): The system shall ensure no file modification occurs outside the assigned workspace path during a task pulse.
 
 ### 2.3 External Dependencies
 - `tokio`: Asynchronous runtime for CLI and MCP server.
@@ -34,10 +34,10 @@ struct AtomicTransaction<T> {
 - `fs2`: For process-level file locking.
 
 ## 3. BDD SCENARIOS (RE-31)
-- **GIVEN** a second agent requests the Registry lock while a first agent still holds it, **WHEN** the second agent waits, **THEN** it shall eventually acquire the lock or timeout.
-- **GIVEN** the parent CLI process terminates unexpectedly, **WHEN** a Furnace process is running, **THEN** the Furnace shall detect the closed pipe and exit gracefully.
-- **GIVEN** a Smith agent in a task workspace attempts to read a file in `forge/registry/`, **WHEN** the access is requested, **THEN** the system shall return a permission error.
-- **GIVEN** port 3000 is occupied, **WHEN** `forge furnace` starts, **THEN** the system shall automatically find an alternative port or fail with a descriptive error.
+- GIVEN a second agent requests the Registry lock while a first agent still holds it, WHEN the second agent waits, THEN it shall eventually acquire the lock or timeout.
+- GIVEN the parent CLI process terminates unexpectedly, WHEN a Furnace process is running, THEN the Furnace shall detect the closed pipe and exit gracefully.
+- GIVEN a Smith agent in a task workspace attempts to read a file in `forge/registry/`, WHEN the access is requested, THEN the system shall return a permission error.
+- GIVEN port 3000 is occupied, WHEN `forge furnace` starts, THEN the system shall automatically find an alternative port or fail with a descriptive error.
 
 ## 4. SUCCESS CRITERIA
 - `forge init` creates a functional Forge environment.

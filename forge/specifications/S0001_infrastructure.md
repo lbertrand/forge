@@ -38,17 +38,17 @@ This specification defines the foundational infrastructure for the Forge softwar
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- **GIVEN** multiple agents attempting to update the Registry simultaneously, **WHEN** race conditions occur on `manifest.json`, **THEN** the system shall ensure atomicity.
-- **GIVEN** a sub-agent attempting to access files, **WHEN** the files are outside its `forge/workspaces/<task_id>` directory, **THEN** the system shall block the isolation breach.
-- **GIVEN** a sub-agent being spawned, **WHEN** it has an incompatible or outdated Spec version, **THEN** the system shall detect the spec mismatch.
-- **GIVEN** a task is completed or aborted, **WHEN** Git Worktrees are not pruned, **THEN** the system shall prevent orphaned worktrees from leading to storage exhaustion.
-- **GIVEN** a task with too many EARS requirements, **WHEN** it leads to context window exhaustion, **THEN** the system shall handle the context overload.
+- GIVEN multiple agents attempting to update the Registry simultaneously, WHEN race conditions occur on `manifest.json`, THEN the system shall ensure atomicity.
+- GIVEN a sub-agent attempting to access files, WHEN the files are outside its `forge/workspaces/<task_id>` directory, THEN the system shall block the isolation breach.
+- GIVEN a sub-agent being spawned, WHEN it has an incompatible or outdated Spec version, THEN the system shall detect the spec mismatch.
+- GIVEN a task is completed or aborted, WHEN Git Worktrees are not pruned, THEN the system shall prevent orphaned worktrees from leading to storage exhaustion.
+- GIVEN a task with too many EARS requirements, WHEN it leads to context window exhaustion, THEN the system shall handle the context overload.
 
 ### 3.2 Provable Properties (Invariants)
-- **P-1 (Status Monotonicity):** A task's status shall only transition forward (e.g., PENDING -> READY -> IN_PROGRESS -> REVIEW -> COMPLETED), except when explicitly reset for REWORK.
-- **P-2 (Registry Atomicity):** Any Registry update operation shall either succeed entirely or fail without modifying any file.
-- **P-3 (Worktree Hermeticity):** No file modification outside the assigned workspace path shall be permitted during a task pulse.
-- **P-4 (Coverage Integrity):** The aggregate line coverage of the `src/` directory shall never decrease after an APPROVED merge.
+- P-1 (Status Monotonicity): A task's status shall only transition forward (e.g., PENDING -> READY -> IN_PROGRESS -> REVIEW -> COMPLETED), except when explicitly reset for REWORK.
+- P-2 (Registry Atomicity): Any Registry update operation shall either succeed entirely or fail without modifying any file.
+- P-3 (Worktree Hermeticity): No file modification outside the assigned workspace path shall be permitted during a task pulse.
+- P-4 (Coverage Integrity): The aggregate line coverage of the `src/` directory shall never decrease after an APPROVED merge.
 
 ## 4. SUCCESS CRITERIA
 - `forge init` creates a functional Forge environment.

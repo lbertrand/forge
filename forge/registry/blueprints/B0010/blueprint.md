@@ -20,15 +20,15 @@ The following "context hotspots" are targeted for refactoring:
 A new `check_module_health` tool is added to The Furnace to report on file metrics (line count, symbol density). This is used by the `ModularityValidator` in `forge-core` to verify compliance during the review phase.
 
 ### 2.2 Provable Properties (Invariants)
-- **P-1 (Context Optimization)**: The system shall ensure the average file size across refactored crates remains below 200 lines to optimize LLM reasoning.
-- **P-2 (Traceability)**: The system shall ensure every new source file can be mapped back to a specific architectural module or requirement.
+- P-1 (Context Optimization): The system shall ensure the average file size across refactored crates remains below 200 lines to optimize LLM reasoning.
+- P-2 (Traceability): The system shall ensure every new source file can be mapped back to a specific architectural module or requirement.
 
 ### 2.3 External Dependencies
 - None
 
 ## 3. BDD SCENARIOS (RE-31)
-- **GIVEN** a source file that exceeds the cognitive capacity threshold **WHEN** the `forge review` command is executed **THEN** the `ModularityValidator` shall fail the quality gate AND the Auditor shall mandate a modular decomposition pass.
-- **GIVEN** a newly refactored modular sub-component **WHEN** tests are executed via `cargo test` **THEN** aggregate coverage across the workspace shall be restored to >95% AND each module shall have targeted sibling tests.
+- GIVEN a source file that exceeds the cognitive capacity threshold WHEN the `forge review` command is executed THEN the `ModularityValidator` shall fail the quality gate AND the Auditor shall mandate a modular decomposition pass.
+- GIVEN a newly refactored modular sub-component WHEN tests are executed via `cargo test` THEN aggregate coverage across the workspace shall be restored to >95% AND each module shall have targeted sibling tests.
 
 ## 4. SUCCESS CRITERIA
 - 100% adherence to SCALPEL limits for non-generated files.

@@ -17,16 +17,16 @@ The system implements a unified `PlatformProvider` interface for OS-level sandbo
 - `fn set_process_group(&self, cmd: &mut Command) -> Result<()>;`
 
 ### 2.2 Provable Properties (Invariants)
-- **P-1 (Process Containment)**: The system shall ensure no child process spawned by an agent outlives the primary agent pulse.
-- **P-2 (Path Restriction)**: The platform provider shall block any write access attempt outside the authorized workspace path for the current task.
+- P-1 (Process Containment): The system shall ensure no child process spawned by an agent outlives the primary agent pulse.
+- P-2 (Path Restriction): The platform provider shall block any write access attempt outside the authorized workspace path for the current task.
 
 ### 2.3 External Dependencies
 - `sandbox-exec`: macOS kernel-level sandboxing.
 
 ## 3. BDD SCENARIOS (RE-31)
-- **GIVEN** a task is running **WHEN** the agent attempts to write outside its authorized worktree **THEN** the OS kernel shall block the operation via the sandbox policy.
-- **GIVEN** an agent pulse is killed **WHEN** the pulse had spawned child processes **THEN** the platform provider shall ensure all children are recursively terminated.
-- **GIVEN** an orchestration command (e.g., spawn_agent) **WHEN** running on different operating systems **THEN** the code shall use the injected `PlatformProvider` without conditional compilation blocks.
+- GIVEN a task is running WHEN the agent attempts to write outside its authorized worktree THEN the OS kernel shall block the operation via the sandbox policy.
+- GIVEN an agent pulse is killed WHEN the pulse had spawned child processes THEN the platform provider shall ensure all children are recursively terminated.
+- GIVEN an orchestration command (e.g., spawn_agent) WHEN running on different operating systems THEN the code shall use the injected `PlatformProvider` without conditional compilation blocks.
 
 ## 4. SUCCESS CRITERIA
 - Successful sandboxing of agent operations, verified by tests attempting out-of-bounds access.

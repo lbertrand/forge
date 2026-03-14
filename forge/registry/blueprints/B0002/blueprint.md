@@ -17,8 +17,8 @@ The facility employs a multi-agent orchestration model where a **Foreman** agent
 The **Delegation Protocol** ensures clear boundaries and state transitions between these roles. **Test Environment Isolation** is enforced via ephemeral ports and isolated workspaces to prevent resource collisions during parallel execution.
 
 ### 2.2 Provable Properties (Invariants)
-- **P-1 (Adversarial Isolation)**: The system shall ensure that the conversation history of a Smith agent is never visible to the Inspector agent reviewing the same task.
-- **P-2 (Resource Boundary)**: The system shall ensure every sub-agent process is terminated upon reaching its configured timeout.
+- P-1 (Adversarial Isolation): The system shall ensure that the conversation history of a Smith agent is never visible to the Inspector agent reviewing the same task.
+- P-2 (Resource Boundary): The system shall ensure every sub-agent process is terminated upon reaching its configured timeout.
 
 ### 2.3 External Dependencies
 - `gemini`: The underlying agent execution runtime.

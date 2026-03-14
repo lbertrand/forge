@@ -45,17 +45,17 @@ This specification defines the protocols for integrating validated code into the
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- **GIVEN** a partial merge failure, **WHEN** a merge operation succeeds for source code but fails for Registry JSON, **THEN** the system shall handle state drift.
-- **GIVEN** a semantic conflict, **WHEN** two agents update the same task's findings with contradictory information, **THEN** the system shall reconcile the JSON merge conflict.
-- **GIVEN** a Crisis Dashboard overflow, **WHEN** a task with massive logs causes failure or truncation, **THEN** the system shall ensure critical context is preserved.
-- **GIVEN** a Governor deadlock, **WHEN** a circular dependency in the Registry prevents any task from becoming READY, **THEN** the system shall detect the deadlock.
-- **GIVEN** an integrity breach during merge, **WHEN** a manual modification occurs in the `main` branch during an autonomous merge, **THEN** the system shall maintain registry integrity.
+- GIVEN a partial merge failure, WHEN a merge operation succeeds for source code but fails for Registry JSON, THEN the system shall handle state drift.
+- GIVEN a semantic conflict, WHEN two agents update the same task's findings with contradictory information, THEN the system shall reconcile the JSON merge conflict.
+- GIVEN a Crisis Dashboard overflow, WHEN a task with massive logs causes failure or truncation, THEN the system shall ensure critical context is preserved.
+- GIVEN a Governor deadlock, WHEN a circular dependency in the Registry prevents any task from becoming READY, THEN the system shall detect the deadlock.
+- GIVEN an integrity breach during merge, WHEN a manual modification occurs in the `main` branch during an autonomous merge, THEN the system shall maintain registry integrity.
 
 ### 3.2 Provable Properties (Invariants)
-- **P-1 (Integration Order):** No task shall be merged until all its dependencies (upstream tasks) are already COMPLETED in the `main` branch.
-- **P-2 (State Reconcilability):** Every semantic merge of Registry JSON files shall result in a valid, parsable JSON structure that preserves all unique findings and lessons.
-- **P-3 (Traceable Recovery):** Every transition to STUCK or DEAD-LETTER shall be accompanied by a unique Crisis Dashboard ID linked to the task's history.
-- **P-4 (Pruning Guarantee):** Every successfully merged task shall result in the immediate and total deletion of its associated Git Worktree and temporary workspace artifacts.
+- P-1 (Integration Order): No task shall be merged until all its dependencies (upstream tasks) are already COMPLETED in the `main` branch.
+- P-2 (State Reconcilability): Every semantic merge of Registry JSON files shall result in a valid, parsable JSON structure that preserves all unique findings and lessons.
+- P-3 (Traceable Recovery): Every transition to STUCK or DEAD-LETTER shall be accompanied by a unique Crisis Dashboard ID linked to the task's history.
+- P-4 (Pruning Guarantee): Every successfully merged task shall result in the immediate and total deletion of its associated Git Worktree and temporary workspace artifacts.
 
 ## 4. SUCCESS CRITERIA
 - 100% of approved tasks are merged without conflicts.

@@ -10,7 +10,7 @@ Status: DRAFT
 [Detailed description of the architectural approach, data structures, and module hierarchy.]
 
 ### 2.2 Provable Properties (Invariants)
-- **P-1 ([Property Name]):** [Implementation-specific invariant that must always hold true.]
+- P-1 ([Property Name]): [Implementation-specific invariant that must always hold true.]
 
 ### 2.3 External Dependencies
 - [Library/Binary]: [Justification for inclusion]

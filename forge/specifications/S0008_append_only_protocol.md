@@ -26,9 +26,9 @@ This specification mandates an "Append-Only" ledger for all Specifications (`Sxx
 - **Concurrent Sweep:** GIVEN multiple tasks are completing and merging simultaneously THEN the Archival Sweep must be atomic and thread-safe to prevent file collisions or data loss in the `forge/archives/` directory.
 
 ### 3.2 Provable Properties (Invariants)
-- **P-1 (Runtime Ephemerality):** No file within the `forge/.runtime/` namespace shall ever be tracked or committed to the primary Git repository.
-- **P-2 (Specification Immutability):** Once a Specification's associated Blueprint is marked `VERIFIED`, the Specification's source file (`Sxxxx.md`) shall remain immutable.
-- **P-3 (Traceability Ledger):** Every architectural evolution must be represented by a unique, sequentially numbered Specification file, ensuring a non-repudiable audit trail of intent.
+- P-1 (Runtime Ephemerality): No file within the `forge/.runtime/` namespace shall ever be tracked or committed to the primary Git repository.
+- P-2 (Specification Immutability): Once a Specification's associated Blueprint is marked `VERIFIED`, the Specification's source file (`Sxxxx.md`) shall remain immutable.
+- P-3 (Traceability Ledger): Every architectural evolution must be represented by a unique, sequentially numbered Specification file, ensuring a non-repudiable audit trail of intent.
 
 ## 4. SUCCESS CRITERIA
 - Permanent removal of the `forge/proposals/` directory and the `Proposal` struct from the `forge-core` crate.

@@ -14,8 +14,8 @@ The system implements a robust integration and crisis management layer consistin
 - **Audit & Archiving:** Automates the movement of transient audit logs, crisis dashboards, and post-pulse reflections to blueprint-linked archives upon successful task completion.
 
 ### 2.2 Provable Properties (Invariants)
-- **P-1 (Status Monotonicity)**: The system shall ensure a task's status only transitions forward through the lifecycle, except when explicitly reset for RE-PLAN.
-- **P-2 (Registry Primacy)**: The system shall ensure that no Markdown file update can occur without a corresponding and successful Registry JSON update.
+- P-1 (Status Monotonicity): The system shall ensure a task's status only transitions forward through the lifecycle, except when explicitly reset for RE-PLAN.
+- P-2 (Registry Primacy): The system shall ensure that no Markdown file update can occur without a corresponding and successful Registry JSON update.
 
 ### 2.3 External Dependencies
 - `git`: Used for worktree management, branch merging, and atomic commits of registry state transitions.

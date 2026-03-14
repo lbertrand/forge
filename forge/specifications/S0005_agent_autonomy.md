@@ -34,11 +34,11 @@ This specification defines the evolution of the Forge from an external-agent dep
 - **Tool Call Hallucination:** GIVEN an agent attempts to call a tool that is not registered in The Furnace THEN the system must return a tool-not-found error to the agent.
 
 ### 3.2 Provable Properties (Invariants)
-- **P-1 (Deterministic Reasoning):** For a fixed context and seed (where supported), the Anvil Engine shall produce consistent tool-calling sequences.
-- **P-2 (Traceable Decisioning):** Every decision made by the Anvil Engine shall be recorded in the `audit.log` with the associated prompt and response.
-- **P-3 (Resource Boundary):** The Anvil Engine shall never allow an agent to exceed its allocated execution time (timeout) or token limit.
-- **P-4 (Spec Compliance):** The Anvil Engine shall strictly enforce the tool restrictions and persona constraints defined in the agent's Spec (.md).
-- **P-5 (Zero Leakage):** No API keys or sensitive provider configuration shall ever be exposed in the agent's output or the `audit.log`.
+- P-1 (Deterministic Reasoning): For a fixed context and seed (where supported), the Anvil Engine shall produce consistent tool-calling sequences.
+- P-2 (Traceable Decisioning): Every decision made by the Anvil Engine shall be recorded in the `audit.log` with the associated prompt and response.
+- P-3 (Resource Boundary): The Anvil Engine shall never allow an agent to exceed its allocated execution time (timeout) or token limit.
+- P-4 (Spec Compliance): The Anvil Engine shall strictly enforce the tool restrictions and persona constraints defined in the agent's Spec (.md).
+- P-5 (Zero Leakage): No API keys or sensitive provider configuration shall ever be exposed in the agent's output or the `audit.log`.
 
 ## 4. SUCCESS CRITERIA
 - The facility can successfully complete a TDD pulse using only the internal Anvil Engine and Governor dispatch.

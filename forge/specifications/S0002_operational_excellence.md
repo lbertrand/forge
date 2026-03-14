@@ -46,17 +46,17 @@ This specification defines the behaviors, responsibilities, and technical contra
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- **GIVEN** an incomplete Specification, **WHEN** the Inspector fails to identify a critical logical flaw, **THEN** the system shall handle the adversarial blindness.
-- **GIVEN** correct behavior, **WHEN** the Inspector identifies it as a "flaw", **THEN** the system shall prevent adversarial hallucination from leading to unnecessary Smith rework.
-- **GIVEN** a large Specification or Code Diff, **WHEN** it exceeds the Inspector's context window, **THEN** the system shall manage context truncation.
-- **GIVEN** a side-effect in the Pure Core, **WHEN** it is not caught by the Auditor, **THEN** the system shall prevent impurity leak.
-- **GIVEN** a complex formal verification task, **WHEN** it exceeds the allocated pulse time, **THEN** the system shall handle formal proof timeout.
+- GIVEN an incomplete Specification, WHEN the Inspector fails to identify a critical logical flaw, THEN the system shall handle the adversarial blindness.
+- GIVEN correct behavior, WHEN the Inspector identifies it as a "flaw", THEN the system shall prevent adversarial hallucination from leading to unnecessary Smith rework.
+- GIVEN a large Specification or Code Diff, WHEN it exceeds the Inspector's context window, THEN the system shall manage context truncation.
+- GIVEN a side-effect in the Pure Core, WHEN it is not caught by the Auditor, THEN the system shall prevent impurity leak.
+- GIVEN a complex formal verification task, WHEN it exceeds the allocated pulse time, THEN the system shall handle formal proof timeout.
 
 ### 3.2 Provable Properties (Invariants)
-- **P-1 (Reviewer Objectivity):** The Inspector and Auditor shall never have access to the Smith's conversation history during the review pulse.
-- **P-2 (Boundary Integrity):** The Pure Core shall have zero imports or direct calls to the Effectful Shell.
-- **P-3 (Functional Correspondence):** Every EARS requirement in the Specification shall map to at least one test case and its corresponding implementation block.
-- **P-4 (Signature Mandate):** No task shall transition to REVIEW status without a timestamped and cryptographically signed (or equivalent unique identifier) verification log from both the Inspector and Auditor.
+- P-1 (Reviewer Objectivity): The Inspector and Auditor shall never have access to the Smith's conversation history during the review pulse.
+- P-2 (Boundary Integrity): The Pure Core shall have zero imports or direct calls to the Effectful Shell.
+- P-3 (Functional Correspondence): Every EARS requirement in the Specification shall map to at least one test case and its corresponding implementation block.
+- P-4 (Signature Mandate): No task shall transition to REVIEW status without a timestamped and cryptographically signed (or equivalent unique identifier) verification log from both the Inspector and Auditor.
 
 ## 4. SUCCESS CRITERIA
 - 100% of tasks processed by the Foreman follow the TDD pulse.

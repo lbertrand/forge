@@ -36,11 +36,11 @@ This specification defines the transition from a centralized process-spawning mo
 - **Thundering Herd:** GIVEN multiple agents waking up simultaneously to poll the Registry THEN the system must implement jitter or exponential backoff to manage I/O contention.
 
 ### 3.2 Provable Properties (Invariants)
-- **P-1 (Lease Mutex):** At most one AgentID shall hold a valid Lease for any given TaskID at any point in time.
-- **P-2 (Status Progress):** Every status transition initiated by an agent shall be recorded in the task's `PulseContext`.
-- **P-3 (Finality):** Once a task reaches `COMPLETED` status, its status shall be immutable and its Lease shall be permanently released.
-- **P-4 (Choreographic Safety):** No agent shall transition a task to a status that is not within its assigned Role-Specific Domain.
-- **P-5 (Audit Integrity):** Every Lease acquisition and release shall be logged in the `audit.log` with a unique transaction ID.
+- P-1 (Lease Mutex): At most one AgentID shall hold a valid Lease for any given TaskID at any point in time.
+- P-2 (Status Progress): Every status transition initiated by an agent shall be recorded in the task's `PulseContext`.
+- P-3 (Finality): Once a task reaches `COMPLETED` status, its status shall be immutable and its Lease shall be permanently released.
+- P-4 (Choreographic Safety): No agent shall transition a task to a status that is not within its assigned Role-Specific Domain.
+- P-5 (Audit Integrity): Every Lease acquisition and release shall be logged in the `audit.log` with a unique transaction ID.
 
 ## 4. SUCCESS CRITERIA
 - The facility can reach the `AUDITED` phase with the Governor acting only as a simple role-launcher.
