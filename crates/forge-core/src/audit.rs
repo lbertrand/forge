@@ -208,6 +208,13 @@ mod tests {
     }
 
     #[test]
+    fn test_archive_error_paths() {
+        // Path with no parent directory component
+        let logger = AuditLog { log_path: PathBuf::from("/") };
+        assert!(logger.archive("B1").is_err());
+    }
+
+    #[test]
     fn test_archive_audit_log() {
         let forge_dir = tempdir().unwrap();
         let logger = AuditLog::new(forge_dir.path());

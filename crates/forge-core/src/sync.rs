@@ -860,4 +860,23 @@ mod tests {
         sync_tool.sync()?;
         Ok(())
     }
+
+    #[test]
+    fn test_sync_blueprint_no_tasks_dir_logic() -> Result<()> {
+        let sandbox = Sandbox::new();
+        let project_root = sandbox.path();
+        let blueprint_dir = project_root.join("forge/registry/blueprints/B1");
+        std::fs::create_dir_all(&blueprint_dir)?;
+        let blueprint_path = blueprint_dir.join("blueprint.md");
+        std::fs::write(&blueprint_path, "# B1")?;
+
+        let sync_tool = SyncTool::new(project_root);
+        let mut report = crate::validator::ValidationReport::default();
+        // tasks_dir does not exist
+        sync_tool.sync_blueprint("B1", "APPROVED", &mut report)?;
+        
+        let content = std::fs::read_to_string(&blueprint_path)?;
+        assert!(content.contains("Status: APPROVED"));
+        Ok(())
+    }
 }

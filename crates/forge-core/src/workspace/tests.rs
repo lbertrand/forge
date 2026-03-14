@@ -119,6 +119,10 @@ fn test_git_manager_commit_file() {
     fs::create_dir_all(&non_git).unwrap();
     let manager2 = GitManager::new(non_git.clone());
     manager2.commit_file(&non_git.join("file.txt"), "msg").unwrap();
+
+    // 4. Staging failure
+    let manager3 = GitManager::new(repo_dir.clone());
+    assert!(manager3.commit_file(&repo_dir.join("NON_EXISTENT"), "msg").is_err());
 }
 
 #[test]
@@ -168,6 +172,10 @@ fn test_path_discovery() {
     // We can't easily test find_forge_root() perfectly because it uses env::current_dir(),
     // but we covered find_git_root_from which is the core logic.
     assert!(PathDiscovery::find_git_root_from(root).is_some());
+
+    // 3. find_git_root_from returns None if no .git found
+    let empty = tempdir().unwrap();
+    assert!(PathDiscovery::find_git_root_from(empty.path()).is_none());
 }
 
 #[test]
@@ -183,4 +191,34 @@ fn test_workspace_manager_errors() {
 
     // 2. sanitize fail (not git repo)
     assert!(manager.sanitize().is_err());
+}
+
+#[test]
+fn test_workspace_manager_prune_safe_errors() {
+    let _guard = SERIAL_TEST.lock().unwrap();
+    let temp = tempdir().unwrap();
+    let repo_dir = temp.path().join("repo");
+    fs::create_dir_all(&repo_dir).unwrap();
+    setup_basic_repo(&repo_dir);
+
+    let manager = WorkspaceManager::new(&repo_dir);
+    let wt_path = temp.path().join("wt");
+    
+    // 1. Unmerged branch error
+    manager.add_worktree("feature", &wt_path).unwrap();
+    fs::write(wt_path.join("file.txt"), "data").unwrap();
+    Command::new("git").arg("-C").arg(&wt_path).arg("add").arg(".").output().unwrap();
+    Command::new("git").arg("-C").arg(&wt_path).arg("commit").arg("-m").arg("feat").output().unwrap();
+    
+    assert!(manager.prune_worktree_safe(&wt_path, "main").is_err());
+
+    // 2. Untracked files error
+    // Merge it first to pass the merge check
+    Command::new("git").arg("-C").arg(&repo_dir).arg("merge").arg("feature").output().unwrap();
+    fs::write(wt_path.join("untracked.txt"), "noise").unwrap();
+    assert!(manager.prune_worktree_safe(&wt_path, "main").is_err());
+    
+    // 3. Readiness check failure
+    fs::write(repo_dir.join("untracked_in_main.txt"), "noise").unwrap();
+    assert!(manager.verify_review_readiness().is_err());
 }
