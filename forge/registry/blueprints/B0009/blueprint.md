@@ -2,40 +2,42 @@
 Status: DRAFT
 
 ## 1. OBJECTIVE
-This Blueprint implements the requirements defined in S0009 (Secure Sandboxing & Platform Abstraction) to ensure that agent processes are contained and platform-agnostic.
+- INTENT: Implement requirements defined in S0009.
+- SCOPE: Ensure agent processes are contained and platform-agnostic.
+- GOAL: Establish kernel-level sandboxing and recursive process termination.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-The system implements a unified `PlatformProvider` interface for OS-level sandboxing and cross-platform abstraction.
-- PlatformProvider Interface: Core abstraction for all OS-specific operations (spawning, termination, file permissions).
-- macOS Implementation: Uses `sandbox-exec` for isolation and Unix process groups (`pgid`) for recursive tree termination.
+- PROVIDER API: Core abstraction for OS-specific operations.
+- SANDBOXING: Enforce workspace isolation via sandbox-exec on macOS.
+- TERMINATION: Use Unix process groups for recursive tree termination.
+- CROSS-PLATFORM: Specialized providers for macOS and Linux.
 
 #### Interface Methods
-- `fn wrap_command(&self, cmd: &mut Command, policy: &SandboxPolicy) -> Result<()>;`
-- `fn kill_process_tree(&self, pid: u32) -> Result<()>;`
-- `fn set_process_group(&self, cmd: &mut Command) -> Result<()>;`
+- fn wrap_command(&self, cmd: &mut Command, policy: &SandboxPolicy) -> Result<()>;
+- fn kill_process_tree(&self, pid: u32) -> Result<()>;
+- fn set_process_group(&self, cmd: &mut Command) -> Result<()>;
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Process Containment): The system shall ensure no child process spawned by an agent outlives the primary agent pulse.
-- P-2 (Path Restriction): The platform provider shall block any write access attempt outside the authorized workspace path for the current task.
+- P-1 (Process Containment): Child processes shall not outlive primary agent pulse.
+- P-2 (Path Restriction): Provider shall block write access outside authorized path.
 
 ### 2.3 External Dependencies
-- `sandbox-exec`: macOS kernel-level sandboxing.
+- sandbox-exec: macOS kernel-level sandboxing.
 
 ## 3. BDD SCENARIOS (RE-31)
-- GIVEN a task is running WHEN the agent attempts to write outside its authorized worktree THEN the OS kernel shall block the operation via the sandbox policy.
-- GIVEN an agent pulse is killed WHEN the pulse had spawned child processes THEN the platform provider shall ensure all children are recursively terminated.
-- GIVEN an orchestration command (e.g., spawn_agent) WHEN running on different operating systems THEN the code shall use the injected `PlatformProvider` without conditional compilation blocks.
+- Write Access: GIVEN task running, WHEN agent attempts unauthorized write, THEN OS SHALL block operation.
+- Tree Termination: GIVEN pulse killed, WHEN pulse had spawned children, THEN provider SHALL ensure recursive termination.
+- Build Agnosticism: GIVEN orchestration command, WHEN running on different OS, THEN code SHALL use PlatformProvider without conditional blocks.
 
 ## 4. SUCCESS CRITERIA
-- Successful sandboxing of agent operations, verified by tests attempting out-of-bounds access.
-- Zero orphaned child processes after agent termination, verified by system process tree checks.
-- Successful builds and tests on macOS using the `MacOsProvider` abstraction.
-- Removal of `#[cfg(unix)]` blocks from Governor orchestration logic.
+- Sandboxing Success: Agent operations successfully sandboxed and verified by tests.
+- Process Hygiene: Zero orphaned child processes after termination.
+- Platform Support: Successful builds and tests on macOS.
+- Conditional Removal: Removal of conditional compilation blocks from Governor.
 
 ## 5. TASK LIST
-
 | ID | Title | Status |
 |----|-------|--------|
 | B0009-T01 | Define Platform Provider API | READY |

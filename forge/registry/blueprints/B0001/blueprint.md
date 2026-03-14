@@ -2,17 +2,20 @@
 Status: VERIFIED
 
 ## 1. OBJECTIVE
-The objective of this blueprint is to implement the "Primordial Infrastructure" of Forge as defined in Specification S0001. It provides the CLI entry point, the background MCP server (The Furnace), and the atomic registry operations required for all other agents to function. It establishes the Rust-based multi-crate workspace and the initial command suite.
+- INTENT: Implement Primordial Infrastructure of Forge defined in S0001.
+- SCOPE: Provide CLI entry point, background MCP server (The Furnace), and atomic registry operations.
+- GOAL: Establish Rust-based multi-crate workspace and initial command suite.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-The system is delivered as a single binary containing both the CLI logic and the MCP server (The Furnace), using a hidden subcommand `forge furnace` for the Smart Launcher.
-- CLI Orchestration: Uses `tokio::process` to manage The Furnace as a detached background process.
-- The Furnace: Implements the `Model Context Protocol` using SSE (Server-Sent Events) over HTTP as the transport layer to allow multiple concurrent agent sessions. It records every MCP tool call to `forge/audit.log` including parameters, results, and duration.
-- Registry Core: All Registry manipulation logic (parsing, EARS validation, and file locking) lives exclusively in the `forge-core` crate.
-- Atomicity: Implements an `AtomicTransaction` wrapper within the `forge-core` crate that combines `flock` (process-level) and `RwLock` (thread-level) to ensure registry integrity.
-- Isolation: Executes `git worktree add` and `git worktree remove` commands to manage task isolation.
+- DELIVERY: Single binary containing CLI logic and MCP server.
+- LAUNCHER: Hidden subcommand forge furnace manages background process.
+- THE FURNACE: Implements MCP using SSE over HTTP.
+- AUDIT: Records every tool call to forge/audit.log.
+- REGISTRY CORE: Manipulation logic resides in forge-core crate.
+- ATOMICITY: AtomicTransaction wrapper combines flock and RwLock.
+- ISOLATION: Git worktree commands manage task isolation.
 
 #### Data Structures
 ```rust
@@ -23,29 +26,28 @@ struct AtomicTransaction<T> {
 ```
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Registry Atomicity): The system shall ensure any Registry update operation either succeeds entirely or fails without modifying any file.
-- P-2 (Worktree Hermeticity): The system shall ensure no file modification occurs outside the assigned workspace path during a task pulse.
+- P-1 (Registry Atomicity): Registry update operation shall either succeed entirely or fail without modification.
+- P-2 (Worktree Hermeticity): No file modification occurs outside assigned workspace path during pulse.
 
 ### 2.3 External Dependencies
-- `tokio`: Asynchronous runtime for CLI and MCP server.
-- `axum`: For implementing the SSE/HTTP transport.
-- `clap`: CLI argument parsing.
-- `serde`: Serialization/Deserialization of Registry JSON.
-- `fs2`: For process-level file locking.
+- tokio: Async runtime.
+- axum: SSE/HTTP transport.
+- clap: CLI argument parsing.
+- serde: Registry JSON serialization.
+- fs2: Process-level file locking.
 
 ## 3. BDD SCENARIOS (RE-31)
-- GIVEN a second agent requests the Registry lock while a first agent still holds it, WHEN the second agent waits, THEN it shall eventually acquire the lock or timeout.
-- GIVEN the parent CLI process terminates unexpectedly, WHEN a Furnace process is running, THEN the Furnace shall detect the closed pipe and exit gracefully.
-- GIVEN a Smith agent in a task workspace attempts to read a file in `forge/registry/`, WHEN the access is requested, THEN the system shall return a permission error.
-- GIVEN port 3000 is occupied, WHEN `forge furnace` starts, THEN the system shall automatically find an alternative port or fail with a descriptive error.
+- Lock Contention: GIVEN second agent requests Registry lock, WHEN first agent holds it, THEN second agent SHALL wait or timeout.
+- Process Termination: GIVEN parent CLI process terminates, WHEN Furnace is running, THEN Furnace SHALL exit gracefully.
+- Access Restriction: GIVEN Smith agent in task workspace, WHEN registry access is requested, THEN system SHALL return permission error.
+- Port Occupation: GIVEN port 3000 is occupied, WHEN forge furnace starts, THEN system SHALL find alternative port or fail.
 
 ## 4. SUCCESS CRITERIA
-- `forge init` creates a functional Forge environment.
-- Registry updates are proven to be atomic via stress tests.
-- 100% line coverage for the infrastructure core (RE-4).
+- Environment Readiness: forge init creates functional Forge environment.
+- Atomic Integrity: Registry updates proven atomic via stress tests.
+- Core Coverage: 100% line coverage for infrastructure core.
 
 ## 5. TASK LIST
-
 | ID | Title | Status |
 |----|-------|--------|
 | B0001-T01 | Initialize Rust Multi-Crate Workspace | COMPLETED |

@@ -2,16 +2,18 @@
 Status: VERIFIED
 
 ## 1. OBJECTIVE
-This blueprint defines the technical enforcement of the "Verified Manufacturing" protocols. It focuses on the refactoring of `forge-core` to establish a strict Pure Core vs. Effectful Shell boundary, the implementation of formal verification proofs for critical logic, and the hardening of the adversarial review pipeline.
+- INTENT: Technical enforcement of Verified Manufacturing protocols.
+- SCOPE: Refactor forge-core to establish Pure Core vs. Effectful Shell boundary.
+- GOAL: Support requirements of Specification S0007.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-The system refactors `forge-core` to establish a strict boundary between the side-effect-free "Pure Core" and the "Effectful Shell." 
-- Purity Separation: Identify and move deterministic logic (EARS parsing, Task state machine, dependency graph traversal) into `crates/forge-core/src/pure/`.
-- Effectful Shell: Consolidate all I/O, Git, and Registry file operations into `crates/forge-core/src/shell/`.
-- Formal Verification: Implement Kani proofs for Task state machine transitions and Registry dependency resolution. Implement Proptests for Registry JSON serialization/deserialization.
-- Purity Check: Automated Auditor-level checks for forbidden imports (e.g., `std::fs`) in pure modules.
+- PURITY SEPARATION: Deterministic logic moved to crates/forge-core/src/pure/.
+- EFFECTFUL SHELL: I/O, Git, and Registry operations moved to crates/forge-core/src/shell/.
+- FORMAL VERIFICATION: Kani proofs for state machine and dependency resolution.
+- PROPERTY TESTING: Proptests for Registry JSON serialization.
+- PURITY CHECK: Auditor-level check for forbidden imports in pure modules.
 
 #### Pure Core Structure
 ```rust
@@ -23,27 +25,26 @@ pub mod pure {
 ```
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Purity Constraint): The system shall ensure that no module in `crates/forge-core/src/pure/` imports side-effecting standard library modules (std::fs, std::net, std::process, std::env).
-- P-2 (Deterministic State): The system shall ensure that the `TaskMachine` transition function is a pure function of its current state and the incoming finding.
-- P-3 (Total Dependency Coverage): The system shall ensure that the dependency resolver identifies 100% of promotable tasks in a single pass over the registry.
+- P-1 (Purity Constraint): Pure modules shall not import side-effecting standard library modules.
+- P-2 (Deterministic State): TaskMachine transition shall be a pure function of state and finding.
+- P-3 (Dependency Coverage): Resolver shall identify 100% of promotable tasks in one pass.
 
 ### 2.3 External Dependencies
-- `kani`: Rust-based formal verification tool.
-- `cargo-mutants`: Mutation testing tool.
+- kani: Formal verification tool.
+- cargo-mutants: Mutation testing tool.
 
 ## 3. BDD SCENARIOS (RE-31)
-- GIVEN code in the Pure Core is modified WHEN the associated `#[kani::proof]` is not updated THEN the `cargo kani` command in the Auditor gate shall fail.
-- GIVEN a module within the `pure/` namespace WHEN an agent attempts to import `std::fs` THEN the `PurityValidator` shall detect it and trigger a `ProtocolViolation` error.
-- GIVEN an Inspector sub-agent session is initialized WHEN started by the Governor THEN the system shall ensure the `history` parameter is empty or restricted.
+- Proof Synchronization: GIVEN Pure Core modification, WHEN kani proof not updated, THEN cargo kani SHALL fail Auditor gate.
+- Purity Violation: GIVEN pure module, WHEN agent attempts side-effecting import, THEN PurityValidator SHALL detect and trigger error.
+- Context Isolation: GIVEN Inspector sub-agent initialization, WHEN started by Governor, THEN system SHALL ensure history is restricted.
 
 ## 4. SUCCESS CRITERIA
-- 100% of public methods in `forge_core::pure` are covered by formal proofs or property-based tests.
-- Zero side-effecting imports in the Pure Core, verified by automated tooling.
-- Mandatory adversarial review pipeline enforced for all specification-impacting changes.
-- Cryptographic confirmation of context isolation for all Inspector-led reviews.
+- Proof Coverage: 100% of public methods in forge_core::pure covered by formal proofs or property tests.
+- Purity Enforcement: Zero side-effecting imports in Pure Core verified by automated tooling.
+- Pipeline Enforcement: Adversarial review pipeline enforced for all specification-impacting changes.
+- Isolation Verification: Confirmation of context isolation for Inspector-led reviews.
 
 ## 5. TASK LIST
-
 | ID | Title | Status |
 |----|-------|--------|
 | B0007-T01 | Audit forge-core for Impurity Leaks | COMPLETED |

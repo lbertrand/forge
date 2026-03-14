@@ -2,41 +2,37 @@
 Status: VERIFIED
 
 ## 1. OBJECTIVE
-The objective of this blueprint is to implement and enforce the SCALPEL standards defined in Specification S0010. This involves refactoring existing monolithic source files into modular sub-components and establishing automated verification tools to ensure all future development remains within "Cognitive Capacity Thresholds" for LLM agents.
+- INTENT: Implement and enforce SCALPEL standards defined in S0010.
+- SCOPE: Refactor monolithic source files and establish automated verification tools.
+- GOAL: Ensure development remains within cognitive capacity thresholds.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-The SCALPEL standards are implemented as a facility-wide protocol. Enforcement occurs at three levels:
-1.  Planning Level: The Planner agent is updated to design for modularity from the start.
-2.  Implementation Level: Strict file size and Single Responsibility Principle (SRP) enforcement during the TDD pulse.
-3.  Review Level: An automated `ModularityValidator` integrated into the `forge review` pipeline.
-
-The following "context hotspots" are targeted for refactoring:
-- The Furnace Tools (`tools.rs`): Split into `tools/registry.rs`, `tools/workspace.rs`, `tools/verification.rs`, `tools/agent.rs`, and `tools/system.rs`.
-- The Governor (`work.rs`): Split into `work/orchestrator.rs`, `work/worker.rs`, `work/crisis.rs`, and `work/utils.rs`.
-- Workspace Manager (`workspace.rs`): Split into `workspace/git.rs`, `workspace/sanitization.rs`, and `workspace/discovery.rs`.
-
-A new `check_module_health` tool is added to The Furnace to report on file metrics (line count, symbol density). This is used by the `ModularityValidator` in `forge-core` to verify compliance during the review phase.
+- PROTOCOL: Enforce SCALPEL standards lifecycle-wide.
+- PLANNING: Planner designs for modularity at start.
+- IMPLEMENTATION: Strict file size and SRP enforcement.
+- REVIEW: ModularityValidator integrated into review pipeline.
+- HOTSPOTS: Target tools.rs, work.rs, and workspace.rs for refactoring.
+- HEALTH TOOL: check_module_health tool added to Furnace.
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Context Optimization): The system shall ensure the average file size across refactored crates remains below 200 lines to optimize LLM reasoning.
-- P-2 (Traceability): The system shall ensure every new source file can be mapped back to a specific architectural module or requirement.
+- P-1 (Context Optimization): Average file size across refactored crates below 200 lines.
+- P-2 (Traceability): Every source file maps to specific architectural module or requirement.
 
 ### 2.3 External Dependencies
 - None
 
 ## 3. BDD SCENARIOS (RE-31)
-- GIVEN a source file that exceeds the cognitive capacity threshold WHEN the `forge review` command is executed THEN the `ModularityValidator` shall fail the quality gate AND the Auditor shall mandate a modular decomposition pass.
-- GIVEN a newly refactored modular sub-component WHEN tests are executed via `cargo test` THEN aggregate coverage across the workspace shall be restored to >95% AND each module shall have targeted sibling tests.
+- Threshold Violation: GIVEN source file exceeding threshold, WHEN review executed, THEN ModularityValidator SHALL fail quality gate.
+- Refactor Integrity: GIVEN refactored modular component, WHEN tests executed, THEN aggregate coverage SHALL be >95%.
 
 ## 4. SUCCESS CRITERIA
-- 100% adherence to SCALPEL limits for non-generated files.
-- Aggregate coverage restored to 95%+.
-- Automated enforcement active in the Quality Gate.
+- Limit Adherence: 100% adherence to SCALPEL limits for non-generated files.
+- Coverage Maintenance: Aggregate coverage maintained at 95%+.
+- Gate Enforcement: Automated enforcement active in Quality Gate.
 
 ## 5. TASK LIST
-
 | ID | Title | Status |
 |----|-------|--------|
 | B0010-T01 | Update Forge Protocol with SCALPEL requirements | COMPLETED |
@@ -45,4 +41,4 @@ A new `check_module_health` tool is added to The Furnace to report on file metri
 | B0010-T04 | Refactor tools.rs into modular sub-modules | COMPLETED |
 | B0010-T05 | Refactor work.rs into modular sub-modules | COMPLETED |
 | B0010-T06 | Refactor workspace.rs into modular sub-modules | COMPLETED |
-| B0010-T07 | Update Planner Spec for Modular Design (RE-35) | COMPLETED |
+| B0010-T07 | Update Planner Spec for Modular Design | COMPLETED |

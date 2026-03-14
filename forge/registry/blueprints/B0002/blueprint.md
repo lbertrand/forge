@@ -2,43 +2,43 @@
 Status: VERIFIED
 
 ## 1. OBJECTIVE
-This blueprint defines the "Operational Swarm" of Forge. It establishes the specialized agent specs and the delegation logic that allows the facility to manufacture software autonomously, codifying the personas and their specific toolsets. It directly supports the autonomy requirements outlined in Specification S0005.
+- INTENT: Define Operational Swarm of Forge.
+- SCOPE: Establish specialized agent specs and delegation logic for autonomous manufacturing.
+- GOAL: Codify personas and toolsets in support of Specification S0005.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-The facility employs a multi-agent orchestration model where a Foreman agent delegates tasks to specialized sub-agents via the Registry.
-- Smith: Responsible for implementation, file manipulation, and local test execution.
-- Inspector: Responsible for technical validation, ensuring adherence to specifications and verifying test results.
-- Auditor: Responsible for governance validation, including static analysis, purity checks, and coverage enforcement.
-- Chief: Manages the release process, generates diffs, and enforces the Human-in-the-loop (HITL) Gate for all merges.
-- Analyst/Planner: Manage the higher-level vision-to-task mapping and architectural planning.
-
-The Delegation Protocol ensures clear boundaries and state transitions between these roles. Test Environment Isolation is enforced via ephemeral ports and isolated workspaces to prevent resource collisions during parallel execution.
+- MODEL: Multi-agent orchestration with Foreman delegation.
+- SMITH: Responsible for implementation and local tests.
+- INSPECTOR: Technical validation against specifications.
+- AUDITOR: Governance validation including purity and coverage.
+- CHIEF: Release process management and HITL gate enforcement.
+- ANALYST/PLANNER: Vision-to-task mapping and architectural planning.
+- ISOLATION: Enforced via ephemeral ports and isolated workspaces.
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Adversarial Isolation): The system shall ensure that the conversation history of a Smith agent is never visible to the Inspector agent reviewing the same task.
-- P-2 (Resource Boundary): The system shall ensure every sub-agent process is terminated upon reaching its configured timeout.
+- P-1 (Adversarial Isolation): Smith conversation history never visible to Inspector.
+- P-2 (Resource Boundary): Sub-agent process terminated upon reaching configured timeout.
 
 ### 2.3 External Dependencies
-- `gemini`: The underlying agent execution runtime.
-- `cargo test`: Primary test runner for the Rust codebase.
-- `tarpaulin`: Coverage tool used to enforce the 100% coverage rule.
-- `cargo mutants`: Mutation testing tool used to verify test suite effectiveness.
+- gemini: Agent execution runtime.
+- cargo test: Primary test runner.
+- tarpaulin: Coverage enforcement tool.
+- cargo mutants: Mutation testing tool.
 
 ## 3. BDD SCENARIOS (RE-31)
-- Adversarial Drift Prevention: GIVEN an Inspector sub-agent is spawned for a task WHEN the context window is assembled by the Foreman THEN it SHALL strictly exclude the conversation history of the Smith agent to ensure objective review.
-- Impurity Detection: GIVEN a module in `crates/forge-core/src/pure/` WHEN the Auditor executes a purity scan THEN the presence of `std::fs` or `println!` SHALL trigger a protocol violation and reject the change.
-- Resource Starvation Handling: GIVEN a sub-agent execution that exceeds its configured timeout WHEN the Foreman monitors the process THEN the Foreman SHALL forcibly terminate the sub-agent and mark the pulse as FAILED with a TIMEOUT error.
+- Context Isolation: GIVEN Inspector sub-agent spawned, WHEN context window assembled, THEN history SHALL strictly exclude Smith conversation.
+- Impurity Detection: GIVEN module in pure core, WHEN Auditor executes purity scan, THEN presence of side-effecting symbols SHALL trigger violation.
+- Resource Starvation: GIVEN sub-agent execution exceeds timeout, WHEN Foreman monitors process, THEN Foreman SHALL forcibly terminate pulse.
 
 ## 4. SUCCESS CRITERIA
-- All specialized agent personas are defined with clear toolsets and operational boundaries.
-- The Governor successfully orchestrates multi-agent pulses, transitioning tasks through the full lifecycle.
-- Automated enforcement of 100% test coverage and high mutation scores (90%+) is active.
-- The Human-in-the-loop (HITL) Gate is successfully integrated into the `forge merge` workflow.
+- Role Definition: Persona toolsets and boundaries clearly defined.
+- Orchestration Loop: Governor successfully transitions tasks through lifecycle.
+- Quality Thresholds: Automated enforcement of 100% coverage and high mutation scores active.
+- HITL Gate: Human approval integrated into forge merge workflow.
 
 ## 5. TASK LIST
-
 | ID | Title | Status |
 |----|-------|--------|
 | B0002-T01 | Define Foreman spec (Delegation & Versioning) | COMPLETED |
@@ -51,5 +51,5 @@ The Delegation Protocol ensures clear boundaries and state transitions between t
 | B0002-T08 | Implement Analyst Strategic Sync logic | COMPLETED |
 | B0002-T09 | Implement forge vision command | COMPLETED |
 | B0002-T10 | Implement forge plan command | COMPLETED |
-| B0002-T11 | Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34) | COMPLETED |
+| B0002-T11 | Standardize Test Utilities and implement Adaptive Timeouts | COMPLETED |
 | B0002-T12 | Integrate Mutation Testing into Auditor Workflow | COMPLETED |

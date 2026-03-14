@@ -134,15 +134,13 @@
       "id": "S0008",
       "title": "Append-Only Specification & Runtime Hygiene Protocol",
       "file": "forge/specifications/S0008_append_only_protocol.md",
-      "blueprint": "B0008",
-      "status": "PROPOSED"
+      "blueprint": "B0008"
     },
     {
       "id": "S0009",
       "title": "Secure Sandboxing Protocol",
       "file": "forge/specifications/S0009_secure_sandboxing.md",
-      "blueprint": "B0009",
-      "status": "PROPOSED"
+      "blueprint": "B0009"
     },
     {
       "id": "S0010",

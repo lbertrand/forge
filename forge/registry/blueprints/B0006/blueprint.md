@@ -2,16 +2,17 @@
 Status: IMPLEMENTATION
 
 ## 1. OBJECTIVE
-This blueprint defines the transition from a centralized process-spawning model (Orchestration) to a decentralized, state-driven model (Choreography). By utilizing the project Registry as the Industrial Floor, the facility removes the complexity of hierarchical process management and allows specialized agents to operate as autonomous, infinite-loop agents.
+- INTENT: Transition from centralized orchestration to state-driven choreography.
+- SCOPE: Utilize project Registry as Industrial Floor to remove hierarchical complexity.
+- GOAL: Support requirements of Specification S0006.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-The system shifts from an active orchestrator to a passive registry where agents compete for leases. 
-- Atomic Lease Acquisition: The system shall implement atomic Lease acquisition and release.
-- Event-Driven Polling: Specialized agents will operate in an event-driven polling loop.
-- State Transitions: Implementation of transitions from STUCK to DEAD-LETTER or RE-PLAN.
-- Observability: Implementation of the observability layer (TUI).
+- LEASING: Implement atomic Lease acquisition and release on Registry Floor.
+- POLLING: Event-driven polling loops for specialized agents.
+- TRANSITIONS: Implementation of STUCK, DEAD-LETTER, and RE-PLAN transitions.
+- OBSERVABILITY: Real-time TUI layer for monitoring and governance.
 
 #### Lease Data Structure
 ```json
@@ -23,27 +24,26 @@ The system shifts from an active orchestrator to a passive registry where agents
 ```
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Exclusive Ownership): The system shall ensure at most one AgentID holds a valid Lease for any given TaskID at any point in time.
-- P-2 (Traceable Transitions): The system shall ensure every status transition initiated by an agent is recorded in the task's `PulseContext`.
-- P-3 (Post-Completion Released): The system shall ensure once a task reaches COMPLETED status, its status is immutable and its Lease is permanently released.
-- P-4 (Domain Integrity): The system shall ensure no agent transitions a task to a status that is not within its assigned Role-Specific Domain.
+- P-1 (Exclusive Ownership): At most one AgentID holds a valid Lease for a TaskID.
+- P-2 (Traceable Transitions): Status transitions recorded in task PulseContext.
+- P-3 (Post-Completion Released): COMPLETED tasks are immutable and leases released.
+- P-4 (Domain Integrity): Agents transition tasks only within their Role-Specific Domain.
 
 ### 2.3 External Dependencies
 - None
 
 ## 3. BDD SCENARIOS (RE-31)
-- GIVEN an agent process terminates without releasing a Lease WHEN the `expiry_secs` has passed THEN the system shall allow another agent to claim the task.
-- GIVEN two agents attempt to `acquire_lease` for the same task WHEN they are in the same registry transaction THEN the system shall ensure only one succeeds and the other receives a `LeaseConflict` error.
-- GIVEN the `graph_solver` detects a circular dependency between tasks WHEN scanning the registry THEN the system shall mark both tasks as `STUCK` with a `CircularDependency` report.
+- Lease Expiry: GIVEN agent crashes without release, WHEN expiry period elapses, THEN system SHALL allow new claim.
+- Lease Conflict: GIVEN two agents attempt claim, WHEN in same transaction, THEN system SHALL ensure only one succeeds.
+- Graph Deadlock: GIVEN circular dependency detected, WHEN scanning Registry, THEN system SHALL mark tasks STUCK.
 
 ## 4. SUCCESS CRITERIA
-- Successful implementation of atomic lease acquisition and release logic.
-- Specialized agents operating autonomously via the event-driven polling loop.
-- Observability layer (TUI) accurately reflecting the decentralized state.
-- Proven enforcement of task status immutability once COMPLETED.
+- Mutex Logic: Successful implementation of atomic lease acquisition.
+- Autonomous Polling: Specialized agents operating autonomously via event loop.
+- TUI Visualization: Observability layer accurately reflects decentralized state.
+- Status Finality: Proven enforcement of status immutability once COMPLETED.
 
 ## 5. TASK LIST
-
 | ID | Title | Status |
 |----|-------|--------|
 | B0006-T01 | Implement Task Leasing (Mutex) Logic | COMPLETED |

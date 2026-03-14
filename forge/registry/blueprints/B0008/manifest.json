@@ -1,6 +1,6 @@
 {
   "id": "B0008",
-  "title": "Optimization & Cleanup",
+  "title": "Append-Only Protocol Enforcement",
   "specification": "S0008",
-  "status": "APPROVED"
+  "status": "VERIFIED"
 }
