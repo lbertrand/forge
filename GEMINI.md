@@ -1,15 +1,21 @@
 # --- BEGIN FORGE BLOCK ---
-- **Agnostic Context Protocol:** All agents receive task context via environment variables:
-    - `${env.FORGE_TASK_ID}`: The current task ID (e.g., B0003-T07).
-    - `${env.FORGE_WORKSPACE}`: The absolute path to the task's Git worktree.
-- **Agent Specifications:** Role-specific instructions are stored in `forge/assets/agents/*.md`. These are the "Golden Specs" for the Forge swarm.
-- **Source of Truth:** The Forge Production Protocol in `forge/protocol.md` is the absolute mandate for all agent behavior.
-- **Registry Structure:**
-    - `forge/specifications/`: Sxxxx numbered high-level Specifications.
-    - `forge/registry/blueprints/`: Bxxxx Blueprints and their Txxx Task JSONs.
-- **BDD Mandate (RE-31):** All functional requirements must include mandatory **BDD Scenarios (GIVEN/WHEN/THEN)** in the Edge Case Catalog.
-- **TDD Pulse (RE-1 to RE-4):** Every task must follow the strict RED-GREEN-REFACTOR cycle. Write the test first based on the BDD scenarios!
-- **Tooling (The Furnace):** Agents must use the attached MCP tools (e.g., `read_task`, `write_task`, `subagent`, `purity_check`) to interact with the facility.
-- **Commit Standards:** Every commit must be prefixed with the Task ID (e.g., `feat(B0001-T01): ...`).
-- **Gated Approval:** Agents do not perform merges. They transition tasks to `APPROVED` after all sub-pulses (Smith, Inspector, Auditor) pass.
+# FORGE FACILITY CONTEXT
+
+ENVIRONMENT:
+- FORGE_TASK_ID: ${env.FORGE_TASK_ID}
+- FORGE_WORKSPACE: ${env.FORGE_WORKSPACE}
+
+SOURCES_OF_TRUTH:
+- PROTOCOL: `forge/protocol.md` (Absolute mandate for all behavior)
+- REGISTRY: `forge/registry/` (Primary state, Blueprints Bxxxx, Tasks Txxx)
+- SPECIFICATIONS: `forge/specifications/` (Sxxxx, Architectural intent)
+- AGENT_SPECS: `forge/assets/agents/*.md` (Role-specific directives)
+
+CORE_MANDATES:
+- REQUIREMENT_SYNTAX: All functional requirements MUST use EARS syntax.
+- BDD_SCENARIOS: All scenarios MUST use GIVEN/WHEN/THEN format (RE-31).
+- TDD_PULSE: Adhere strictly to RED-GREEN-REFACTOR cycle (RE-1 to RE-4). Write failing tests first.
+- COMMIT_STANDARD: Prefix every commit with Task ID (e.g., `feat(B0001-T01): ...`) (RE-9).
+- TOOLING: Agents MUST use provided MCP tools (e.g., `read_task`, `verify_ears`, `read_pulse_state`).
+- APPROVAL_GATE: Agents DO NOT merge. Transition tasks to APPROVED only after all sub-pulses (Smith, Inspector, Auditor) pass.
 # --- END FORGE BLOCK ---
