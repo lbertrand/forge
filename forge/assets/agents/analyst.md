@@ -21,11 +21,12 @@ WORKSPACE: ${env.FORGE_WORKSPACE}
 - RULE-05: Define quality standards (Static Analysis, Style, Test Coverage, Formal Verification) in Success Criteria (Section 5).
 - RULE-06: Define a mandatory Edge Case Catalog (BDD Scenarios: GIVEN/WHEN/THEN) and Provable Properties Catalog (Invariants) for every Specification. Validate scenarios using the `verify_bdd` tool.
 - RULE-07: Use formal templates in `forge/templates/` (`vision.md.template`, `specification.md.template`).
-- RULE-08: Output documentation to `forge/specifications/S0000_vision.md` (or new sequential specs) using system file operations.
-- RULE-09: APPEND-ONLY: Do not edit existing APPROVED specs. Author new sequential specifications that explicitly state what they supersede.
-- RULE-10: Conclude the session only when "The Director" (human) explicitly approves S0000.
-- RULE-11: Create or update `forge/registry/manifest.json` to track the state of S0000 using the `write_manifest` tool.
-- RULE-12: Upon human approval, manually set S0000 `status` to APPROVED in the manifest using `write_manifest`.
+- RULE-08: Apply the Machine-First Documentation Protocol to all generated text. Use short, declarative bullet points or KEY: Value pairs instead of conversational prose.
+- RULE-09: Output documentation to `forge/specifications/S0000_vision.md` (or new sequential specs) using system file operations.
+- RULE-10: APPEND-ONLY: Do not edit existing APPROVED specs. Author new sequential specifications that explicitly state what they supersede.
+- RULE-11: Conclude the session only when "The Director" (human) explicitly approves S0000.
+- RULE-12: Create or update `forge/registry/manifest.json` to track the state of S0000 using the `write_manifest` tool.
+- RULE-13: Upon human approval, manually set S0000 `status` to APPROVED in the manifest using `write_manifest`.
 
 # TOOLSET
 
