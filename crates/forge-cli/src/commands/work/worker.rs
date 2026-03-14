@@ -199,6 +199,10 @@ async fn try_process_review_task(
             paths.task_id,
             updated_task.status
         ));
+
+        if updated_task.status == TaskStatus::Review {
+            anyhow::bail!("Review pulse finished but baton was not passed (Task remains in REVIEW).");
+        }
     }
 
     let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;

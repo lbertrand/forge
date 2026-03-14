@@ -560,4 +560,32 @@ mod tests {
         let temp = tempdir().unwrap();
         assert!(patch_manifest(temp.path().join("missing.json")).is_ok());
     }
+
+    #[test]
+    fn test_extract_block_reversed_markers() {
+        assert_eq!(extract_block("END\ncontent\nSTART", "START", "END"), "");
+    }
+
+    #[test]
+    fn test_patch_forge_block_empty_file() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("empty.txt");
+        patch_forge_block(path.clone(), "payload").unwrap();
+        let content = fs::read_to_string(path).unwrap();
+        assert!(content.contains("BEGIN FORGE BLOCK"));
+    }
+
+    #[test]
+    fn test_evolve_invalid_settings_json() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let settings_path = path.join(".gemini/settings.json");
+        fs::create_dir_all(settings_path.parent().unwrap()).unwrap();
+        fs::write(&settings_path, "INVALID JSON").unwrap();
+        
+        evolve(path).unwrap();
+        
+        let content = fs::read_to_string(settings_path).unwrap();
+        assert!(content.contains("the-furnace"));
+    }
 }

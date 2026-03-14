@@ -355,7 +355,7 @@ impl SpecificationValidator {
     pub fn check_bdd_scenarios(path: &Path, project_root: &Path) -> Result<()> {
         let report = Self::validate_markdown(path, false, project_root)?;
         if !report.bdd_warnings.is_empty() {
-            return Err(anyhow!("BDD validation failed for {:?}", path));
+            anyhow::bail!("BDD validation failed for {:?}: {}", path, report.bdd_warnings.join(", "));
         }
         Ok(())
     }
@@ -495,6 +495,28 @@ mod tests {
     }
 
     #[test]
+    fn test_check_bdd_scenarios() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("spec.md");
+        let root = temp.path();
+
+        // 1. Success
+        std::fs::write(&path, "## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a WHEN b THEN c").unwrap();
+        assert!(SpecificationValidator::check_bdd_scenarios(&path, root).is_ok());
+
+        // 2. Failure (Missing WHEN)
+        std::fs::write(&path, "## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a THEN c").unwrap();
+        assert!(SpecificationValidator::check_bdd_scenarios(&path, root).is_err());
+    }
+
+    #[test]
+    fn test_find_line_number() {
+        let content = "line1\nline2\nline3";
+        assert_eq!(find_line_number(content, "line2"), Some(2));
+        assert_eq!(find_line_number(content, "missing"), None);
+    }
+
+    #[test]
     fn test_modularity_validator() {
         let temp = tempdir().unwrap();
         let path = temp.path().join("test.rs");
@@ -530,6 +552,19 @@ mod tests {
         std::fs::write(&path, content).unwrap();
         let report = CoverageValidator::parse_lcov(&path).unwrap();
         assert_eq!(report.percentage, 80.0);
+
+        // 3. Malformed LCOV (missing LF/LH)
+        std::fs::write(&path, "TN:\nSF:src/lib.rs\nend_of_record\n").unwrap();
+        let report = CoverageValidator::parse_lcov(&path).unwrap();
+        assert_eq!(report.total_lines, 0);
+    }
+
+    #[test]
+    fn test_specification_validator_ears_errors() {
+        // Test various EARS syntax errors
+        assert!(SpecificationValidator::verify_ears_requirement("When X happens, the system shall Y").is_err()); // Missing keyword prefix
+        assert!(SpecificationValidator::verify_ears_requirement("Ubiquitous: system shall").is_err()); // Missing "The" or "shall"
+        assert!(SpecificationValidator::verify_ears_requirement("Event-driven: If X, system should Y").is_err()); // Wrong terminology
     }
 
     #[test]
@@ -546,8 +581,8 @@ mod tests {
         // 2. Missing file
         assert!(MutationValidator::parse_summary(&temp.path().join("missing.json")).is_err());
 
-        // 3. Invalid JSON
-        std::fs::write(&path, "{ invalid }").unwrap();
+        // 3. Malformed JSON
+        std::fs::write(&path, "{ invalid").unwrap();
         assert!(MutationValidator::parse_summary(&path).is_err());
     }
 

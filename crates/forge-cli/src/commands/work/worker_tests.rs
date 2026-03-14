@@ -748,6 +748,107 @@ fn test_sync_status_from_workspace_basic() {
     assert_eq!(updated.status, TaskStatus::Completed);
 }
 
+#[tokio::test]
+async fn test_process_review_task_error() {
+    {
+        let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    let reg_dir = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let task_path = reg_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Review,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    // No gemini mock, so spawn_agent will fail
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let res = process_review_task(path.clone(), task, task_path.clone(), tx).await;
+    assert!(res.is_ok()); // Error handled via handle_task_error
+
+    let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
+    // Should remain in Review or move to Ready if it was a Smith fail, 
+    // but handle_task_error moves it to its 'failed_status' which is Review for Chief.
+    assert_eq!(updated.status, TaskStatus::Review);
+}
+
+#[tokio::test]
+async fn test_process_review_task_logical_impossibility() {
+    {
+        let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    let reg_dir = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&reg_dir).unwrap();
+    
+    // Create agent asset
+    let agent_dir = path.join("forge/assets/agents");
+    fs::create_dir_all(&agent_dir).unwrap();
+    fs::write(agent_dir.join("chief.md"), "# Chief").unwrap();
+
+    let task_path = reg_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Review,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    // Setup workspace with logically impossible finding AND update status there
+    let ws_root = path.join("forge/.runtime/workspaces/T1");
+    let ws_task_dir = ws_root.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&ws_task_dir).unwrap();
+    let mut ws_task = task.clone();
+    ws_task.status = TaskStatus::Completed; // Definitely pass baton
+    ws_task.findings.push(forge_core::registry::Finding {
+        agent: "chief".to_string(),
+        verdict: "LOGICALLY_IMPOSSIBLE".to_string(),
+        ..Default::default()
+    });
+    fs::write(ws_task_dir.join("T1.json"), serde_json::to_string(&ws_task).unwrap()).unwrap();
+
+    // Mock gemini to succeed immediately
+    let gemini_path = path.join("gemini");
+    fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    unsafe { std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path); }
+
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let handle = tokio::spawn(async move {
+        while let Some(msg) = rx.recv().await {
+            println!("{}", msg);
+        }
+    });
+
+    tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
+
+    let _ = process_review_task(path.clone(), task, task_path.clone(), tx).await;
+    
+    // Give time for final messages to be processed
+    tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
+    handle.abort();
+
+    let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
+    assert_eq!(updated.status, TaskStatus::DeadLetter);
+
+    unsafe { std::env::remove_var("FORGE_GEMINI_BINARY"); }
+}
+
 #[test]
 fn test_sync_status_from_workspace_missing_file() {
     let temp = tempdir().unwrap();
