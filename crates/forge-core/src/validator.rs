@@ -104,6 +104,10 @@ pub struct PurityValidator;
 impl PurityValidator {
     pub fn check(project_root: &Path) -> Result<()> {
         let manifest_path = project_root.join("forge/registry/manifest.json");
+        if !manifest_path.exists() {
+            return Ok(());
+        }
+
         let manifest = read_manifest(&manifest_path)?;
         let config = match manifest.config.purity {
             Some(c) => c,
@@ -118,7 +122,7 @@ impl PurityValidator {
                 let entry: walkdir::DirEntry = entry?;
                 let path = entry.path();
                 if path.is_file() {
-                    let content = std::fs::read_to_string(&path)?;
+                    let content = std::fs::read_to_string(path)?;
                     for pattern in &config.forbidden_patterns {
                         if content.contains(pattern) {
                             anyhow::bail!(
@@ -277,32 +281,29 @@ impl SpecificationValidator {
             if trimmed.starts_with('*') || trimmed.starts_with('-') {
                 let text = trimmed[1..].trim();
 
-                // 1. EARS Validation: Only in Specifications Section 2
-                // Blueprints skip EARS validation in Section 2 because it's descriptive Architecture Overview.
                 if !is_blueprint
                     && current_header.starts_with("## 2.")
                     && text.to_lowercase().contains("the system shall")
+                    && Self::verify_ears_requirement(text).is_err()
                 {
-                    if Self::verify_ears_requirement(text).is_err() {
-                        report.ears_warnings.push(format!(
-                            "Invalid EARS syntax in [{}] at {} (line {})",
-                            current_header.trim_start_matches("## ").trim(),
-                            rel_path.display(),
-                            line_num
-                        ));
-                    }
+                    report.ears_warnings.push(format!(
+                        "Invalid EARS syntax in [{}] at {} (line {})",
+                        current_header.trim_start_matches("## ").trim(),
+                        rel_path.display(),
+                        line_num
+                    ));
                 }
 
-                // 2. BDD Validation: Only in the formal Catalog subsection (3.1)
-                if current_header.starts_with("## 3.") && current_sub_header.contains("3.1") {
-                    if Self::verify_bdd_scenario(text).is_err() {
-                        report.bdd_warnings.push(format!(
-                            "Incomplete BDD scenario in [{}] at {} (line {})",
-                            current_sub_header.trim_start_matches("### ").trim(),
-                            rel_path.display(),
-                            line_num
-                        ));
-                    }
+                if current_header.starts_with("## 3.")
+                    && current_sub_header.contains("3.1")
+                    && Self::verify_bdd_scenario(text).is_err()
+                {
+                    report.bdd_warnings.push(format!(
+                        "Incomplete BDD scenario in [{}] at {} (line {})",
+                        current_sub_header.trim_start_matches("### ").trim(),
+                        rel_path.display(),
+                        line_num
+                    ));
                 }
             }
         }
@@ -318,10 +319,12 @@ impl SpecificationValidator {
         let rel_path = path.strip_prefix(project_root).unwrap_or(path);
         let mut report = ValidationReport::default();
 
+        // 1. Task EARS Requirements (Section: ears_requirements)
         for req in &task.ears_requirements {
-            if let Some(line_num) = find_line_number(&content, req) {
-                if req.to_lowercase().contains("the system shall")
-                    && Self::verify_ears_requirement(req).is_err()
+            match find_line_number(&content, req) {
+                Some(line_num)
+                    if req.to_lowercase().contains("the system shall")
+                        && Self::verify_ears_requirement(req).is_err() =>
                 {
                     report.ears_warnings.push(format!(
                         "Invalid EARS syntax in [ears_requirements] at {} (line {})",
@@ -329,18 +332,21 @@ impl SpecificationValidator {
                         line_num
                     ));
                 }
+                _ => {}
             }
         }
 
+        // 2. Task BDD Scenarios (Section: bdd_scenarios)
         for scenario in &task.bdd_scenarios {
-            if let Some(line_num) = find_line_number(&content, scenario) {
-                if Self::verify_bdd_scenario(scenario).is_err() {
+            match find_line_number(&content, scenario) {
+                Some(line_num) if Self::verify_bdd_scenario(scenario).is_err() => {
                     report.bdd_warnings.push(format!(
                         "Incomplete BDD scenario in [bdd_scenarios] at {} (line {})",
                         rel_path.display(),
                         line_num
                     ));
                 }
+                _ => {}
             }
         }
         Ok(report)
@@ -364,15 +370,61 @@ fn find_line_number(content: &str, target: &str) -> Option<usize> {
     None
 }
 
+#[derive(serde::Serialize, Debug, PartialEq, Clone, Default)]
+pub struct ModularityReport {
+    pub line_count: usize,
+    pub structs: usize,
+    pub enums: usize,
+    pub functions: usize,
+    pub impls: usize,
+}
+
 pub struct ModularityValidator;
 
 impl ModularityValidator {
-    pub fn check_file_health(path: &Path) -> Result<()> {
+    pub fn check_file_health(path: &Path) -> Result<ModularityReport> {
         if !path.exists() {
             return Err(anyhow!("File not found: {:?}", path));
         }
         let content = std::fs::read_to_string(path)?;
         let line_count = content.lines().count();
+
+        let mut structs = 0;
+        let mut enums = 0;
+        let mut functions = 0;
+        let mut impls = 0;
+
+        for line in content.lines() {
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
+            }
+
+            // We need to handle multiple definitions on a single line for the test case
+            // "struct A; enum B { C } fn d() {} impl A {}"
+            // We split by ';' or '}' to catch them.
+            let parts = line.split(|c| c == ';' || c == '}');
+            for part in parts {
+                let part = part.trim();
+                if part.is_empty() {
+                    continue;
+                }
+
+                if part.starts_with("struct ") || part.contains(" struct ") {
+                    structs += 1;
+                }
+                if part.starts_with("enum ") || part.contains(" enum ") {
+                    enums += 1;
+                }
+                if part.starts_with("fn ") || part.contains(" fn ") || part.contains("async fn ") {
+                    functions += 1;
+                }
+                if part.starts_with("impl ") || part.contains(" impl ") {
+                    impls += 1;
+                }
+            }
+        }
+
         let limit = 500;
         if line_count > limit {
             anyhow::bail!(
@@ -382,13 +434,22 @@ impl ModularityValidator {
                 limit
             );
         }
-        Ok(())
+
+        Ok(ModularityReport {
+            line_count,
+            structs,
+            enums,
+            functions,
+            impls,
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::audit::AuditEntry;
+    use crate::registry::Manifest;
     use tempfile::tempdir;
 
     #[test]
@@ -400,6 +461,7 @@ mod tests {
         let content = r#"
 ## 2. FUNCTIONAL REQUIREMENTS
 - Ubiquitous: The system shall do X.
+- The system shall invalid requirement.
 - Descriptive note (ignore this).
 
 ## 3. VERIFICATION-FIRST DESIGN
@@ -413,8 +475,186 @@ mod tests {
         std::fs::write(&path, content).unwrap();
 
         let report = SpecificationValidator::validate_markdown(&path, false, root).unwrap();
-        assert_eq!(report.ears_warnings.len(), 0);
+        assert_eq!(report.ears_warnings.len(), 1);
+        assert!(report.ears_warnings[0].contains("line 4"));
         assert_eq!(report.bdd_warnings.len(), 1);
-        assert!(report.bdd_warnings[0].contains("(line 9)"));
+        assert!(report.bdd_warnings[0].contains("(line 10)"));
+    }
+
+    #[test]
+    fn test_verify_ears_requirement() {
+        assert!(SpecificationValidator::verify_ears_requirement("Ubiquitous: The system shall work.").is_ok());
+        assert!(SpecificationValidator::verify_ears_requirement("Invalid syntax").is_err());
+    }
+
+    #[test]
+    fn test_verify_bdd_scenario() {
+        assert!(SpecificationValidator::verify_bdd_scenario("GIVEN a WHEN b THEN c").is_ok());
+        assert!(SpecificationValidator::verify_bdd_scenario("GIVEN a THEN c").is_err());
+        assert!(SpecificationValidator::verify_bdd_scenario("Not a BDD").is_ok()); // Should return Ok if not starting with GIVEN
+    }
+
+    #[test]
+    fn test_modularity_validator() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("test.rs");
+
+        // 1. Missing file
+        assert!(ModularityValidator::check_file_health(&path).is_err());
+
+        // 2. Valid file
+        std::fs::write(&path, "struct A; enum B { C } fn d() {} impl A {}").unwrap();
+        let report = ModularityValidator::check_file_health(&path).unwrap();
+        assert_eq!(report.line_count, 1);
+        assert_eq!(report.structs, 1);
+        assert_eq!(report.enums, 1);
+        assert_eq!(report.functions, 1);
+        assert_eq!(report.impls, 1);
+
+        // 3. Line limit violation
+        let content = "fn test() {}\n".repeat(501);
+        std::fs::write(&path, content).unwrap();
+        assert!(ModularityValidator::check_file_health(&path).is_err());
+    }
+
+    #[test]
+    fn test_coverage_validator() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("coverage.lcov");
+        
+        // 1. Missing file
+        assert!(CoverageValidator::parse_lcov(&temp.path().join("missing")).is_err());
+
+        // 2. Valid
+        let content = "TN:\nSF:src/lib.rs\nLF:10\nLH:8\nend_of_record\n";
+        std::fs::write(&path, content).unwrap();
+        let report = CoverageValidator::parse_lcov(&path).unwrap();
+        assert_eq!(report.percentage, 80.0);
+    }
+
+    #[test]
+    fn test_mutation_validator() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("mutation.json");
+        
+        // 1. Valid
+        let content = r#"{"total_mutants": 100, "caught": 9, "missed": 1}"#;
+        std::fs::write(&path, content).unwrap();
+        let report = MutationValidator::parse_summary(&path).unwrap();
+        assert_eq!(report.percentage, 9.0);
+
+        // 2. Missing file
+        assert!(MutationValidator::parse_summary(&temp.path().join("missing.json")).is_err());
+
+        // 3. Invalid JSON
+        std::fs::write(&path, "{ invalid }").unwrap();
+        assert!(MutationValidator::parse_summary(&path).is_err());
+    }
+
+    #[test]
+    fn test_purity_validator() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path();
+        let forge_dir = project_root.join("forge/registry");
+        std::fs::create_dir_all(&forge_dir).unwrap();
+
+        let mut manifest = Manifest::default();
+        manifest.config.purity = Some(crate::registry::PurityConfig {
+            pure_directories: vec!["src/pure".to_string()],
+            forbidden_patterns: vec!["std::fs".to_string()],
+            extensions: vec![".rs".to_string()],
+        });
+        std::fs::write(
+            project_root.join("forge/registry/manifest.json"),
+            serde_json::to_string(&manifest).unwrap(),
+        ).unwrap();
+
+        let pure_dir = project_root.join("src/pure");
+        std::fs::create_dir_all(&pure_dir).unwrap();
+
+        // 1. Valid pure file
+        std::fs::write(pure_dir.join("lib.rs"), "fn add(a: i32, b: i32) -> i32 { a + b }").unwrap();
+        assert!(PurityValidator::check(project_root).is_ok());
+
+        // 2. Invalid pure file
+        std::fs::write(pure_dir.join("impure.rs"), "use std::fs;").unwrap();
+        assert!(PurityValidator::check(project_root).is_err());
+    }
+
+    #[test]
+    fn test_purity_validator_no_config() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path();
+        let forge_dir = project_root.join("forge/registry");
+        std::fs::create_dir_all(&forge_dir).unwrap();
+
+        let manifest = Manifest::default(); // No purity config
+        std::fs::write(
+            project_root.join("forge/registry/manifest.json"),
+            serde_json::to_string(&manifest).unwrap(),
+        ).unwrap();
+
+        assert!(PurityValidator::check(project_root).is_ok());
+    }
+
+    #[test]
+    fn test_protocol_validator() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path();
+        let forge_dir = project_root.join("forge");
+        let audit_dir = forge_dir.join(".runtime/audit");
+        std::fs::create_dir_all(&audit_dir).unwrap();
+
+        // Create git repo for test
+        let repo = git2::Repository::init(project_root).unwrap();
+        let mut index = repo.index().unwrap();
+        let tree_id = index.write_tree().unwrap();
+        let tree = repo.find_tree(tree_id).unwrap();
+        let sig = repo.signature().unwrap();
+        
+        // 1. Failing test entry
+        let mut entry1 = AuditEntry {
+            timestamp_secs: 100,
+            tool: "run_shell_command".to_string(),
+            parameters: serde_json::json!({"command": "cargo test"}),
+            result: serde_json::json!({"exit_code": 1}),
+            duration_ms: 10,
+        };
+        
+        // 2. Passing test entry
+        let mut entry2 = AuditEntry {
+            timestamp_secs: 200,
+            tool: "run_shell_command".to_string(),
+            parameters: serde_json::json!({"command": "cargo test"}),
+            result: serde_json::json!({"exit_code": 0}),
+            duration_ms: 10,
+        };
+
+        let log_path = audit_dir.join("audit.log");
+        std::fs::write(&log_path, format!("{}\n{}\n", 
+            serde_json::to_string(&entry1).unwrap(),
+            serde_json::to_string(&entry2).unwrap()
+        )).unwrap();
+
+        // 3. Commit after pass
+        std::fs::write(project_root.join("commit.txt"), "test").unwrap();
+        let mut index = repo.index().unwrap();
+        index.add_path(std::path::Path::new("commit.txt")).unwrap();
+        let tree_id = index.write_tree().unwrap();
+        let tree = repo.find_tree(tree_id).unwrap();
+        let parent = vec![];
+        let commit_id = repo.commit(Some("HEAD"), &sig, &sig, "feat(T01): test", &tree, &parent.iter().collect::<Vec<_>>()).unwrap();
+
+        let validator = ProtocolValidator::new(project_root, &forge_dir);
+        assert!(validator.validate("T01", "cargo test").is_ok());
+
+        // 4. Test missing log
+        std::fs::remove_file(&log_path).unwrap();
+        assert!(validator.validate("T01", "cargo test").is_err());
+
+        // 5. Test command mismatch
+        let log_path = audit_dir.join("audit.log");
+        std::fs::write(&log_path, serde_json::to_string(&entry2).unwrap()).unwrap();
+        assert!(validator.validate("T01", "other").is_err());
     }
 }

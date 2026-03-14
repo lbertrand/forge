@@ -128,3 +128,38 @@ async fn test_check_module_health_success() {
     assert!(output.contains("\"functions\": 1"));
     assert!(output.contains("\"impls\": 1"));
 }
+
+#[tokio::test]
+async fn test_pulse_state_tools() {
+    let temp = tempdir().unwrap();
+    let task_id = "T1";
+    
+    // 1. Write pulse state
+    let state = json!({
+        "taskId": task_id,
+        "state": {
+            "taskId": task_id,
+            "context": {
+                "failure_count": 0
+            }
+        }
+    });
+    let res = call_tool("write_pulse_state", &state, temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+
+    // 2. Read pulse state
+    let res = call_tool("read_pulse_state", &json!({"taskId": task_id}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    let output = res["content"][0]["text"].as_str().unwrap();
+    assert!(output.contains("failure_count"));
+
+    // 3. Read missing pulse state
+    let res = call_tool("read_pulse_state", &json!({"taskId": "MISSING"}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("{}")); // Default TaskPulse serializes to {}
+
+    // 4. Write invalid pulse state format (state should be an object, not a string)
+    let res = call_tool("write_pulse_state", &json!({"taskId": task_id, "state": "invalid"}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("Invalid pulse state format"));
+}

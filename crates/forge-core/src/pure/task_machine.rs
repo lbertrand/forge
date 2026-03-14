@@ -9,6 +9,7 @@ pub enum AgentRole {
     Auditor,
     Analyst,
     Planner,
+    Chief,
 }
 
 impl std::fmt::Display for AgentRole {
@@ -20,6 +21,7 @@ impl std::fmt::Display for AgentRole {
             AgentRole::Auditor => "AUDITOR",
             AgentRole::Analyst => "ANALYST",
             AgentRole::Planner => "PLANNER",
+            AgentRole::Chief => "CHIEF",
         };
         write!(f, "{}", s)
     }
@@ -174,6 +176,7 @@ mod tests {
         assert_eq!(AgentRole::Auditor.to_string(), "AUDITOR");
         assert_eq!(AgentRole::Analyst.to_string(), "ANALYST");
         assert_eq!(AgentRole::Planner.to_string(), "PLANNER");
+        assert_eq!(AgentRole::Chief.to_string(), "CHIEF");
     }
 }
 
@@ -259,6 +262,7 @@ mod property_tests {
                 Just(AgentRole::Auditor),
                 Just(AgentRole::Analyst),
                 Just(AgentRole::Planner),
+                Just(AgentRole::Chief),
             ]
             .boxed()
         }

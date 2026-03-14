@@ -332,10 +332,10 @@ mod tests {
         }"#;
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-        // 2. Setup Blueprint (HAS DESIGN but INVALID BDD)
+        // 2. Setup Blueprint (HAS DESIGN but INVALID BDD in Section 3.1)
         fs::write(
             b_dir.join("blueprint.md"),
-            "# B1\n## 2. TECHNICAL DESIGN\n## 3. BDD SCENARIOS\n* GIVEN a state without the required keywords\n",
+            "# B1\n## 2. TECHNICAL DESIGN\n## 3. BDD SCENARIOS\n### 3.1 Edge Case Catalog\n* GIVEN a state without the required keywords\n",
         )
         .unwrap();
 

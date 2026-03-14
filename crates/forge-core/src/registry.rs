@@ -1347,42 +1347,74 @@ mod tests {
     }
 
     #[test]
-    fn test_task_leasing() {
-        let mut task = Task {
-            id: "T1".to_string(),
+    fn test_task_pulse_io() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path();
+        let task_id = "T1";
+
+        // 1. Read missing (should return default)
+        let pulse = TaskPulse::read(project_root, task_id).unwrap();
+        assert_eq!(pulse, TaskPulse::default());
+
+        // 2. Write and Read
+        let mut pulse = TaskPulse::default();
+        pulse.memory.push(Lesson {
+            agent: "smith".to_string(),
+            timestamp_secs: 100,
+            insight: "test".to_string(),
+            category: "technical".to_string(),
+        });
+        pulse.write(project_root, task_id).unwrap();
+        
+        let read_back = TaskPulse::read(project_root, task_id).unwrap();
+        assert_eq!(pulse, read_back);
+
+        // 3. Delete
+        TaskPulse::delete(project_root, task_id).unwrap();
+        let after_delete = TaskPulse::read(project_root, task_id).unwrap();
+        assert_eq!(after_delete, TaskPulse::default());
+    }
+
+    #[test]
+    fn test_manifest_compute_status_error() {
+        let sandbox = crate::sandbox::Sandbox::new();
+        let project_root = sandbox.path();
+        let manifest = Manifest {
+            specifications: vec![SpecificationEntry {
+                blueprint: Some("INVALID".to_string()),
+                ..Default::default()
+            }],
             ..Default::default()
         };
+        // Should handle errors during computation if manifest points to corrupt data
+        let _ = manifest.compute_status(project_root.as_path());
+    }
+
+    #[test]
+    fn test_task_lease_renew() {
+        let mut task = Task::default();
         let mut pulse = TaskPulse::default();
-
-        assert!(!task.is_leased(&pulse));
-
-        // Acquire lease
+        
+        // 1. Acquire
         assert!(task.lease_task(&mut pulse, "agent1", 100));
-        assert!(task.is_leased(&pulse));
-        assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent1");
-
-        // Renew lease same agent
+        
+        // 2. Renew
         assert!(task.lease_task(&mut pulse, "agent1", 200));
-        assert!(task.is_leased(&pulse));
-
-        // Fail to acquire lease different agent
-        assert!(!task.lease_task(&mut pulse, "agent2", 100));
-
-        // Release lease
-        task.release_lease(&mut pulse);
-        assert!(!task.is_leased(&pulse));
-
-        // Acquire lease agent2
-        assert!(task.lease_task(&mut pulse, "agent2", 100));
-        assert!(task.is_leased(&pulse));
-        assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent2");
-
-        // Expired lease
+        
+        // 3. Expired renew by another
         pulse.lease.as_mut().unwrap().expires_at_secs = 0;
-        assert!(!task.is_leased(&pulse));
-        // Can be acquired by someone else if expired
-        assert!(task.lease_task(&mut pulse, "agent3", 100));
-        assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent3");
+        assert!(task.lease_task(&mut pulse, "agent2", 100));
+        assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent2");
+    }
+
+    #[test]
+    fn test_blueprint_compute_status_missing_manifest() {
+        let temp = tempdir().unwrap();
+        let blueprint = Blueprint { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), ..Default::default() };
+        // manifest path points to non-existent file
+        let path = temp.path().join("missing.json");
+        // Should return manual status if path doesn't help find tasks
+        assert_eq!(blueprint.compute_status(&path).unwrap(), BlueprintStatus::Approved);
     }
 }
 

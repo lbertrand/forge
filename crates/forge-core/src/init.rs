@@ -518,4 +518,46 @@ mod tests {
         let result = patch_manifest(manifest_path);
         assert!(result.is_ok());
     }
+
+    #[test]
+    fn test_check_dependencies_no_stack() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let forge_reg = path.join("forge/registry");
+        fs::create_dir_all(&forge_reg).unwrap();
+
+        let manifest = Manifest {
+            project: "Test".to_string(),
+            version: "0.1.0".to_string(),
+            config: FacilityConfig {
+                stack: None,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let content = serde_json::to_string(&manifest).unwrap();
+        fs::write(forge_reg.join("manifest.json"), content).unwrap();
+
+        let checks = check_dependencies(path);
+        assert!(checks.is_empty());
+    }
+
+    #[test]
+    fn test_bootstrap_existing_manifest() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let manifest_path = path.join("forge/registry/manifest.json");
+        fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+        fs::write(&manifest_path, "EXISTING").unwrap();
+        
+        bootstrap(path).unwrap();
+        
+        assert_eq!(fs::read_to_string(&manifest_path).unwrap(), "EXISTING");
+    }
+
+    #[test]
+    fn test_patch_manifest_missing() {
+        let temp = tempdir().unwrap();
+        assert!(patch_manifest(temp.path().join("missing.json")).is_ok());
+    }
 }

@@ -498,7 +498,7 @@ mod tests {
             id: serde_json::json!(1),
             method: "tools/call".to_string(),
             params: serde_json::json!({
-                "name": "ears_validate",
+                "name": "verify_ears",
                 "arguments": { "text": "Ubiquitous: The system shall test." }
             }),
         };
@@ -525,7 +525,7 @@ mod tests {
             id: serde_json::json!(1),
             method: "tools/call".to_string(),
             params: serde_json::json!({
-                "name": "ears_validate",
+                "name": "verify_ears",
                 "arguments": { "text": 123 } // Invalid type
             }),
         };
@@ -646,7 +646,7 @@ mod tests {
             jsonrpc: "2.0".to_string(),
             id: serde_json::json!(1),
             method: "tools/call".to_string(),
-            params: serde_json::json!({ "name": "ears_validate" }),
+            params: serde_json::json!({ "name": "verify_ears" }),
         };
         let res1 = process_jsonrpc(req1, &project_root, &audit_log, &tool_call_count).await;
         assert!(res1.result["isError"].as_bool().unwrap());
@@ -759,7 +759,7 @@ mod tests {
             id: serde_json::json!(1),
             method: "tools/call".to_string(),
             params: serde_json::json!({
-                "name": "ears_validate",
+                "name": "verify_ears",
                 "arguments": { "text": "Ubiquitous: The system shall test." }
             }),
         };

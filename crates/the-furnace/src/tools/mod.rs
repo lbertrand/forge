@@ -57,8 +57,8 @@ pub async fn call_tool(
         }
 
         // Validation Tools
-        "validate_ears" | "validate_bdd" | "validate_coverage" | "validate_mutation"
-        | "validate_purity" => verification::call_tool(name, arguments, project_root).await,
+        "verify_ears" | "verify_bdd" | "verify_coverage" | "verify_mutation"
+        | "verify_purity" | "verify_modularity" => verification::call_tool(name, arguments, project_root).await,
 
         // Agent Tools
         "subagent" => agent::call_tool(name, arguments, project_root).await,
@@ -66,7 +66,7 @@ pub async fn call_tool(
         // System Tools
         "facility_sync"
         | "facility_set_phase"
-        | "validate_modularity"
+        | "check_module_health"
         | "read_pulse_state"
         | "write_pulse_state" => system::call_tool(name, arguments, project_root).await,
 

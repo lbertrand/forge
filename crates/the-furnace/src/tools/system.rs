@@ -26,6 +26,17 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
+                "name": "check_module_health",
+                "description": "Provide detailed health and cognitive stats for a Rust file.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
+                }
+            },
+            {
                 "name": "read_pulse_state",
                 "description": "Get the transient operational state for a task (context, checkpoints, memory).",
                 "inputSchema": {
@@ -82,6 +93,17 @@ pub async fn call_tool(
                     }
                 }
                 Err(e) => tool_error(format!("Failed to read manifest: {}", e)),
+            }
+        }
+        "check_module_health" => {
+            let path_str = arguments["path"].as_str().unwrap_or_default();
+            let full_path = project_root.join(path_str);
+            if !full_path.exists() {
+                return tool_error("File not found");
+            }
+            match forge_core::validator::ModularityValidator::check_file_health(&full_path) {
+                Ok(report) => tool_result(report),
+                Err(e) => tool_error(format!("Modularity analysis failure: {}", e)),
             }
         }
         "read_pulse_state" => {

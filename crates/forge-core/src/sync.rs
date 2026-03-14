@@ -740,7 +740,7 @@ mod tests {
         let sync_tool = SyncTool::new(project_root);
         let mut report = crate::validator::ValidationReport::default();
         sync_tool.sync_blueprint("B1", "READY", &mut report)?;
-        assert!(report.ears_warnings.len() >= 2);
+        assert_eq!(report.ears_warnings.len(), 1);
         Ok(())
     }
 
@@ -824,6 +824,40 @@ mod tests {
         // 4. Verify old log is gone
         assert!(!old_log.exists(), "Old log should be pruned during sync");
 
+        Ok(())
+    }
+
+    #[test]
+    fn test_sync_all_with_bdd_warnings() -> Result<()> {
+        let sandbox = Sandbox::new();
+        let project_root = sandbox.path();
+
+        let manifest_dir = project_root.join("forge/registry");
+        std::fs::create_dir_all(&manifest_dir)?;
+
+        let manifest = Manifest {
+            project: "Test".to_string(),
+            version: "1".to_string(),
+            specifications: vec![SpecificationEntry {
+                id: "S1".to_string(),
+                title: "Test Spec".to_string(),
+                file: "spec.md".to_string(),
+                blueprint: None,
+                status: Some(BlueprintStatus::Draft),
+            }],
+            ..Default::default()
+        };
+        write_manifest(&manifest_dir.join("manifest.json"), &manifest)?;
+
+        // Create spec file with invalid BDD scenario (missing WHEN/THEN)
+        std::fs::write(
+            project_root.join("spec.md"),
+            "# Test\n\nStatus: Draft\n\n## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n* GIVEN a scenario without when/then\n",
+        )?;
+
+        // sync() should succeed and print BDD warnings (covers L63-68)
+        let sync_tool = SyncTool::new(project_root);
+        sync_tool.sync()?;
         Ok(())
     }
 }

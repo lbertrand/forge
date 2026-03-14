@@ -1,7 +1,7 @@
 use crate::commands::work::worker::{
     process_ready_task, process_review_task, spawn_agent, sync_status_from_workspace,
 };
-use forge_core::registry::{ErrorContext, Finding, PulseContext, Task, TaskPulse, TaskStatus};
+use forge_core::registry::{Finding, Task, TaskPulse, TaskStatus};
 use std::fs;
 use tempfile::tempdir;
 
@@ -675,4 +675,84 @@ async fn test_process_ready_task_incomplete_bail() {
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_timeout_env() {
+    {
+        let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    
+    let agent_dir = path.join("forge/assets/agents");
+    fs::create_dir_all(&agent_dir).unwrap();
+    fs::write(agent_dir.join("smith.md"), "# Smith").unwrap();
+
+    let gemini_path = path.join("gemini");
+    #[cfg(unix)]
+    {
+        fs::write(&gemini_path, "#!/bin/sh\nsleep 10").unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    #[cfg(windows)]
+    {
+        fs::write(&gemini_path, "@timeout /t 10").unwrap();
+    }
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        std::env::set_var("FORGE_PULSE_TIMEOUT_SECONDS", "1");
+    }
+
+    let res = spawn_agent(&path, &path, "T1", "smith", None, None, false).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("hard timed out"));
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_PULSE_TIMEOUT_SECONDS");
+    }
+}
+
+#[test]
+fn test_sync_status_from_workspace_basic() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    
+    let ws_path = path.join("ws/forge/registry/blueprints/B1/tasks");
+    let reg_path = path.join("reg/forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&ws_path).unwrap();
+    fs::create_dir_all(&reg_path).unwrap();
+
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Completed,
+        ..Default::default()
+    };
+    fs::write(ws_path.join("T1.json"), serde_json::to_string(&task).unwrap()).unwrap();
+    fs::write(reg_path.join("T1.json"), serde_json::to_string(&Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    }).unwrap()).unwrap();
+
+    sync_status_from_workspace(&path.join("reg"), &path.join("ws"), &reg_path.join("T1.json")).unwrap();
+    
+    let updated: Task = serde_json::from_str(&fs::read_to_string(reg_path.join("T1.json")).unwrap()).unwrap();
+    assert_eq!(updated.status, TaskStatus::Completed);
+}
+
+#[test]
+fn test_sync_status_from_workspace_missing_file() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let reg_file = path.join("T1.json");
+    // Should return Err if file missing
+    assert!(sync_status_from_workspace(path, path, &reg_file).is_err());
 }

@@ -18,10 +18,12 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     let mut pulse_count = 0;
 
     loop {
-        if max_pulses.is_some_and(|max| pulse_count >= max) {
-            break;
+        if let Some(limit) = max_pulses {
+            if pulse_count >= limit {
+                writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Pulse limit reached ({}).", timestamp(), limit)?;
+                break;
+            }
         }
-        pulse_count += 1;
 
         let manifest_path = cwd.join("forge/registry/manifest.json");
         if !manifest_path.exists() {
@@ -127,10 +129,11 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             writer,
             "[{}] [GOVERNOR] [SYSTEM] Pulse #{} Initiated. Processing {} REVIEW and {} READY tasks.",
             timestamp(),
-            pulse_count,
+            pulse_count + 1,
             review_tasks_sorted.len(),
             ready_tasks_sorted.len()
         )?;
+        pulse_count += 1;
 
         let mut set = JoinSet::new();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -142,16 +145,24 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
                 let cwd = cwd.clone();
                 let tx = tx.clone();
                 set.spawn(async move { process_review_task(cwd, task, path, tx).await });
+                if !interactive {
+                    break;
+                }
             }
         }
 
-        for task in ready_tasks_sorted {
-            if let Some((_, path)) = all_tasks.get(&task.id) {
-                let task = task.clone();
-                let path = path.clone();
-                let cwd = cwd.clone();
-                let tx = tx.clone();
-                set.spawn(async move { process_ready_task(cwd, task, path, tx).await });
+        if set.is_empty() || interactive {
+            for task in ready_tasks_sorted {
+                if let Some((_, path)) = all_tasks.get(&task.id) {
+                    let task = task.clone();
+                    let path = path.clone();
+                    let cwd = cwd.clone();
+                    let tx = tx.clone();
+                    set.spawn(async move { process_ready_task(cwd, task, path, tx).await });
+                    if !interactive {
+                        break;
+                    }
+                }
             }
         }
 
