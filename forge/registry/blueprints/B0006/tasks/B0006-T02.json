@@ -13,11 +13,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a project with no ready tasks, WHEN the Governor is in continuous mode, THEN it SHALL poll the registry every 30 seconds and only exit if a stop signal is received."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

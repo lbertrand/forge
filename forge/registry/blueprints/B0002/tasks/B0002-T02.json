@@ -11,11 +11,5 @@
     "Ubiquitous: The system shall ensure Smith execute the TDD pulse (Red-Green-Refactor) strictly.",
     "Ubiquitous: The system shall ensure Smith be prohibited from writing implementation code until a failing test is established."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

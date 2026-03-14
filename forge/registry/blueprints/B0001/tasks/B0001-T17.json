@@ -13,11 +13,5 @@
     "Ubiquitous: The system shall ensure Furnace maintain an audit log in the forge/audit/ directory that records every MCP tool call, including parameters, timestamps, and results.",
     "Ubiquitous: The system shall ensure the forge/audit/ directory exists before attempting to write logs."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

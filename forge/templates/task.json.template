@@ -11,13 +11,6 @@
   "bdd_scenarios": [
     "GIVEN [context], WHEN [action], THEN [outcome]"
   ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [
-      "[Step 1]",
-      "[Step 2]"
-    ],
-    "failure_count": 0
-  }
+  "findings": [],
+  "review": null
 }

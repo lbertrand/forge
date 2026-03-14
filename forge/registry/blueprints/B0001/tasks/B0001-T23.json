@@ -15,11 +15,5 @@
     "Ubiquitous: The system shall implement a heartbeat mechanism to verify the availability and responsiveness of the Furnace MCP server.",
     "State-driven: While The system shall ensure Furnace is running, the CLI use the heartbeat to ensure the background process is healthy before sending tool requests."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

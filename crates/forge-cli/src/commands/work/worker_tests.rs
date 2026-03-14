@@ -1,7 +1,7 @@
 use crate::commands::work::worker::{
     process_ready_task, process_review_task, spawn_agent, sync_status_from_workspace,
 };
-use forge_core::registry::{Finding, Task, TaskStatus};
+use forge_core::registry::{ErrorContext, Finding, PulseContext, Task, TaskPulse, TaskStatus};
 use std::fs;
 use tempfile::tempdir;
 
@@ -449,7 +449,8 @@ async fn test_handle_task_error_retry() {
     .unwrap();
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(&task_path).unwrap()).unwrap();
-    assert_eq!(updated.context.unwrap().failure_count, 1);
+    let pulse = TaskPulse::read(root, "T1").unwrap();
+    assert_eq!(pulse.context.unwrap().failure_count, 1);
     assert_eq!(updated.status, TaskStatus::Ready);
 
     let msg = rx.recv().await.unwrap();
@@ -472,6 +473,12 @@ async fn test_handle_task_error_stuck() {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Ready,
+        ..Default::default()
+    };
+
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    let pulse = TaskPulse {
         context: Some(forge_core::registry::PulseContext {
             failure_count: 2,
             last_error: Some(forge_core::registry::ErrorContext {
@@ -482,8 +489,7 @@ async fn test_handle_task_error_stuck() {
         }),
         ..Default::default()
     };
-
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    pulse.write(root, "T1").unwrap();
 
     let ws_path = root.join("ws");
     fs::create_dir_all(&ws_path).unwrap();
@@ -533,7 +539,8 @@ async fn test_handle_task_error_stuck() {
     .unwrap();
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(&task_path).unwrap()).unwrap();
-    assert_eq!(updated.context.unwrap().failure_count, 3);
+    let pulse = TaskPulse::read(root, "T1").unwrap();
+    assert_eq!(pulse.context.unwrap().failure_count, 3);
     assert_eq!(updated.status, TaskStatus::Stuck);
 
     let msg = rx.recv().await.unwrap();
@@ -661,7 +668,9 @@ async fn test_process_ready_task_incomplete_bail() {
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
     assert_eq!(updated.status, TaskStatus::Ready);
-    assert_eq!(updated.context.unwrap().failure_count, 1);
+
+    let pulse = forge_core::registry::TaskPulse::read(&path, "T1").unwrap();
+    assert_eq!(pulse.context.unwrap().failure_count, 1);
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");

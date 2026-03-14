@@ -15,10 +15,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN multiple tasks in READY status, WHEN the Governor performs its task selection sweep, THEN it SHALL select the task with the highest numeric priority value first."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

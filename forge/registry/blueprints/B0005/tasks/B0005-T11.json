@@ -15,11 +15,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a merge conflict in a Task JSON file during integration, WHEN the Integrator agent attempts a merge, THEN it SHALL spawn a conflict-resolution agent to reconcile the JSON fields semantically."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

@@ -12,11 +12,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN the Auditor agent specification WHEN modularity verification is integrated THEN the Auditor shall reject tasks with context-bloated files."
-  ],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

@@ -16,11 +16,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a MacOsProvider WHEN wrap_command is called THEN it prefixes the command with sandbox-exec and the profile path."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

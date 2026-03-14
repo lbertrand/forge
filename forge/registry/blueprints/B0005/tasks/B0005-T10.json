@@ -15,11 +15,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a Chief agent requiring Director approval for a merge, WHEN it calls `facility_request_approval`, THEN the pulse SHALL be suspended and the Director SHALL be notified via the Forge status report."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

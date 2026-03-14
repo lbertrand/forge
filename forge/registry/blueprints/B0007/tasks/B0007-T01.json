@@ -14,20 +14,5 @@
     "Ubiquitous: The system shall identify all side-effecting code in forge-core that should be isolated in the 'Effectful Shell'.",
     "Ubiquitous: The system shall produce a mapping of 'Pure Core' candidates vs 'Effectful Shell' wrappers."
   ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [
-      "Scan all modules in forge-core/src/ for direct I/O.",
-      "Identify deterministic logic in registry.rs and ears.rs.",
-      "Document the proposed architectural boundaries in B0007-T01.md."
-    ],
-    "last_error": null,
-    "planned_steps": [
-      "Scan all modules in forge-core/src/ for direct I/O (fs::, File::).",
-      "Identify deterministic logic in registry.rs, ears.rs, and traceability.rs.",
-      "Document the proposed architectural boundaries."
-    ],
-    "failure_count": 0
-  },
   "bdd_scenarios": []
 }

@@ -16,11 +16,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a modified blueprint Markdown file, WHEN 'facility_sync_registry' is called, THEN it SHALL update the corresponding Task JSON files to reflect any new EARS requirements or status changes."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

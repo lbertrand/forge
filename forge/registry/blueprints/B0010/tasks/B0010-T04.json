@@ -12,11 +12,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN the large tools.rs file WHEN it is refactored into modular sub-modules THEN the implementation shall comply with SCALPEL modularity limits."
-  ],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

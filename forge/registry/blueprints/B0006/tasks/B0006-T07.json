@@ -15,11 +15,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN an agent requesting a task, WHEN the task's `lease` field is null in the registry, THEN the system SHALL successfully assign the lease to that agent."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

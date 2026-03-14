@@ -1,14 +1,16 @@
 use crate::tools::{tool_error, tool_result};
-use forge_core::pure::ears_parser::validate_ears_syntax;
-use forge_core::validator::{CoverageValidator, MutationValidator, PurityValidator};
+use forge_core::validator::{
+    CoverageValidator, ModularityValidator, MutationValidator, PurityValidator,
+    SpecificationValidator,
+};
 use std::path::Path;
 
 pub fn list_tools() -> serde_json::Value {
     serde_json::json!({
         "tools": [
             {
-                "name": "ears_validate",
-                "description": "Validate EARS syntax",
+                "name": "verify_ears",
+                "description": "Verify strict EARS syntax compliance",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -18,8 +20,19 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "coverage_check",
-                "description": "Check LCOV coverage report",
+                "name": "verify_bdd",
+                "description": "Verify GIVEN/WHEN/THEN BDD scenario completeness",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "text": { "type": "string" }
+                    },
+                    "required": ["text"]
+                }
+            },
+            {
+                "name": "verify_coverage",
+                "description": "Verify aggregate line coverage from LCOV reports",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -29,8 +42,8 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "mutation_check",
-                "description": "Check mutation test results",
+                "name": "verify_mutation",
+                "description": "Verify test suite efficacy via mutation testing reports",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -40,11 +53,22 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "purity_check",
-                "description": "Check core module purity",
+                "name": "verify_purity",
+                "description": "Verify that Pure Core modules contain no side-effecting imports",
                 "inputSchema": {
                     "type": "object",
                     "properties": {}
+                }
+            },
+            {
+                "name": "verify_modularity",
+                "description": "Verify SCALPEL modularity compliance (file size, responsibility).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
                 }
             }
         ]
@@ -57,21 +81,28 @@ pub async fn call_tool(
     project_root: &Path,
 ) -> serde_json::Value {
     match name {
-        "ears_validate" => {
+        "verify_ears" => {
             let text = arguments["text"].as_str().unwrap_or_default();
-            match validate_ears_syntax(text) {
+            match SpecificationValidator::verify_ears_requirement(text) {
                 Ok(_) => tool_result("EARS syntax valid"),
                 Err(e) => tool_error(format!("EARS syntax error: {}", e)),
             }
         }
-        "coverage_check" => {
+        "verify_bdd" => {
+            let text = arguments["text"].as_str().unwrap_or_default();
+            match SpecificationValidator::verify_bdd_scenario(text) {
+                Ok(_) => tool_result("BDD scenario valid"),
+                Err(e) => tool_error(format!("BDD scenario error: {}", e)),
+            }
+        }
+        "verify_coverage" => {
             let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
             match CoverageValidator::parse_lcov(&path) {
                 Ok(report) => tool_result(format!("Coverage verified: {}%", report.percentage)),
                 Err(e) => tool_result(format!("Coverage report error: {}", e)),
             }
         }
-        "mutation_check" => {
+        "verify_mutation" => {
             let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
             match MutationValidator::parse_summary(&path) {
                 Ok(report) => {
@@ -80,10 +111,18 @@ pub async fn call_tool(
                 Err(e) => tool_result(format!("Mutation report error: {}", e)),
             }
         }
-        "purity_check" => match PurityValidator::check(project_root) {
+        "verify_purity" => match PurityValidator::check(project_root) {
             Ok(_) => tool_result("Pure Core verified"),
             Err(e) => tool_error(format!("Purity Violation: {}", e)),
         },
+        "verify_modularity" => {
+            let path_str = arguments["path"].as_str().unwrap_or_default();
+            let full_path = project_root.join(path_str);
+            match ModularityValidator::check_file_health(&full_path) {
+                Ok(_) => tool_result("Modularity verified"),
+                Err(e) => tool_error(format!("Modularity Violation: {}", e)),
+            }
+        }
         _ => tool_error(format!("Unknown verification tool: {}", name)),
     }
 }

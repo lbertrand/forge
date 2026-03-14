@@ -11,11 +11,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN the Forge Protocol (protocol.md) WHEN the SCALPEL requirements are added THEN the protocol shall include 'Cognitive Thresholds' for atomic reasoning."
-  ],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

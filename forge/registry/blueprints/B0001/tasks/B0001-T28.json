@@ -15,11 +15,5 @@
     "Ubiquitous: The system shall ensure forge status command correctly report these standardized statuses.",
     "Ubiquitous: The system shall ensure existing entities in the registry be migrated to use the standardized statuses."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

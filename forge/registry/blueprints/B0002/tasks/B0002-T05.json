@@ -13,11 +13,5 @@
     "Ubiquitous: The system shall ensure Chief facilitate the Quality Gate by presenting a Review Package to the Director.",
     "Ubiquitous: The system shall ensure Chief enforce a Human-in-the-loop (HITL) Gate, requiring explicit Director approval before marking a task as READY FOR MERGE."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

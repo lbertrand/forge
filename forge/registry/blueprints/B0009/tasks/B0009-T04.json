@@ -13,11 +13,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a custom sandbox policy in manifest.json WHEN a task is executed THEN the subagent shall be spawned under the configured isolation level."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

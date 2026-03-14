@@ -12,22 +12,5 @@
   "ears_requirements": [
     "Ubiquitous: The system shall implement a Pure Dependency Resolver that computes the task execution order from in-memory Registry objects."
   ],
-  "context": {
-    "current_phase": "IDLE",
-    "completed_steps": [
-      "Extract dependency graph logic to pure::graph_solver",
-      "Implement project/blueprint status computation from in-memory structures",
-      "Refactor registry.rs to use pure engine",
-      "Verify 100% line coverage"
-    ],
-    "last_error": null,
-    "planned_steps": [
-      "Extract dependency graph logic to pure::graph_solver",
-      "Implement project/blueprint status computation from in-memory structures",
-      "Refactor registry.rs to use the pure solver",
-      "Verify with unit tests"
-    ],
-    "failure_count": 0
-  },
   "bdd_scenarios": []
 }

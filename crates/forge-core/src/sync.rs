@@ -702,8 +702,7 @@ mod tests {
         let sandbox = Sandbox::new();
         let project_root = sandbox.path();
         let spec_path = project_root.join("S0001_test.md");
-        let content =
-            "# Test\n\n* THE SYSTEM SHALL BE BROKEN (Invalid EARS)\n\n## Status\nStatus: Pending\n";
+        let content = "# Test\n\n## 2. FUNCTIONAL REQUIREMENTS\n* THE SYSTEM SHALL BE BROKEN (Invalid EARS)\n\n## Status\nStatus: Pending\n";
         std::fs::write(&spec_path, content).unwrap();
 
         let sync_tool = SyncTool::new(project_root);
@@ -733,12 +732,14 @@ mod tests {
 
         // 2. Blueprint with invalid EARS
         let blueprint_path = blueprint_dir.join("blueprint.md");
-        std::fs::write(&blueprint_path, "# B1\n\n* THE SYSTEM SHALL ALSO FAIL")?;
+        std::fs::write(
+            &blueprint_path,
+            "# B1\n\n## 2. TECHNICAL DESIGN\n* THE SYSTEM SHALL ALSO FAIL",
+        )?;
 
         let sync_tool = SyncTool::new(project_root);
         let mut report = crate::validator::ValidationReport::default();
         sync_tool.sync_blueprint("B1", "READY", &mut report)?;
-
         assert!(report.ears_warnings.len() >= 2);
         Ok(())
     }

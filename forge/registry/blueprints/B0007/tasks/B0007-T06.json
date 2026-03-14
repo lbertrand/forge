@@ -10,22 +10,5 @@
   "ears_requirements": [
     "Ubiquitous: The system shall implement property-based tests to ensure Registry JSON serialization and deserialization are perfectly symmetric."
   ],
-  "context": {
-    "current_phase": "IDLE",
-    "completed_steps": [
-      "Add proptest to forge-core dev-dependencies",
-      "Implement Arbitrary for Registry structures",
-      "Add round-trip serialization property tests",
-      "Verify with cargo test"
-    ],
-    "last_error": null,
-    "planned_steps": [
-      "Add proptest to forge-core dev-dependencies",
-      "Implement Arbitrary for Registry structures",
-      "Add round-trip serialization property tests",
-      "Verify with cargo test"
-    ],
-    "failure_count": 0
-  },
   "bdd_scenarios": []
 }

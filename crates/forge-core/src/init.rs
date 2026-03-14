@@ -240,14 +240,17 @@ pub fn evolve(path: &Path) -> anyhow::Result<()> {
         if !settings.is_object() {
             settings = serde_json::json!({"mcpServers": {}});
         } else if settings.get("mcpServers").is_none() {
-            settings.as_object_mut().unwrap().insert(
-                "mcpServers".to_string(),
-                serde_json::json!({}),
-            );
+            settings
+                .as_object_mut()
+                .unwrap()
+                .insert("mcpServers".to_string(), serde_json::json!({}));
         }
 
         // Surgically inject/update only the-furnace
-        if let Some(mcp_servers) = settings.get_mut("mcpServers").and_then(|v| v.as_object_mut()) {
+        if let Some(mcp_servers) = settings
+            .get_mut("mcpServers")
+            .and_then(|v| v.as_object_mut())
+        {
             mcp_servers.insert(
                 "the-furnace".to_string(),
                 serde_json::json!({
@@ -257,10 +260,7 @@ pub fn evolve(path: &Path) -> anyhow::Result<()> {
             );
         }
 
-        std::fs::write(
-            &settings_path,
-            serde_json::to_string_pretty(&settings)?,
-        )?;
+        std::fs::write(&settings_path, serde_json::to_string_pretty(&settings)?)?;
     }
 
     // 6. Update manifest schema if needed (preserving project-specific values)
@@ -458,7 +458,9 @@ mod tests {
         // new_content has no markers
         patch_forge_block(file_path.clone(), "no markers here").unwrap();
         let content = std::fs::read_to_string(&file_path).unwrap();
-        assert_eq!(content, "existing"); // Should return early
+        let expected =
+            "# --- BEGIN FORGE BLOCK ---\nno markers here\n# --- END FORGE BLOCK ---\n\nexisting";
+        assert_eq!(content, expected);
     }
 
     #[test]

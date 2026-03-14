@@ -12,11 +12,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN the Planner agent specification WHEN the specification is updated for modular design THEN the Planner shall decompose Blueprints into Tasks adhering to SCALPEL standards."
-  ],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

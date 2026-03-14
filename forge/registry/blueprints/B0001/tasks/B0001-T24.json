@@ -14,11 +14,5 @@
     "Ubiquitous: The system shall ensure SyncTool be refactored to use this computation engine as the source of truth for all Markdown and Registry updates.",
     "Ubiquitous: Redundant status fields in structural manifests the system shall be eliminated to ensure a single source of truth at the task level."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

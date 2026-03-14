@@ -13,10 +13,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN multiple APPROVED tasks, WHEN 'forge merge' is called, THEN the Integrator agent SHALL be spawned to execute the merge logic and ensure the Registry state is updated atomically."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

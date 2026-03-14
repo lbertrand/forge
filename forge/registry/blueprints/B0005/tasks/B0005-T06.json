@@ -12,10 +12,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a project with unsynchronized Markdown specs, WHEN 'forge sync' is called, THEN a specialized agent SHALL be spawned to ensure the Registry JSON and Markdown views are perfectly aligned."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

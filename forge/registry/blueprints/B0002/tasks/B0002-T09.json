@@ -8,11 +8,5 @@
   "ears_requirements": [
     "Event-driven: When the Director issues the 'vision' command, the system shall initiate the Vision Phase (spawning the Analyst)."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

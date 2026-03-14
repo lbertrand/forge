@@ -13,11 +13,5 @@
     "Ubiquitous: The system shall ensure forge-core crate provide a Sandbox Helper for tests that ensures all filesystem operations are strictly jailboxed to ephemeral temporary directories.",
     "Ubiquitous: The system shall prevent tests from writing to the real project root."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

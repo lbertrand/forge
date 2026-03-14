@@ -13,11 +13,5 @@
     "Ubiquitous: The system shall preserve all project-specific content outside of the Forge-owned blocks during an update.",
     "Ubiquitous: The system shall prohibit updates if the workspace contains uncommitted changes."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

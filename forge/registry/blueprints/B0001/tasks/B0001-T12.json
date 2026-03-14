@@ -14,11 +14,5 @@
     "Ubiquitous: The system shall automatically remove the furnace.lock file upon termination.",
     "Ubiquitous: The system shall provide a 'stop' command to terminate any existing background Furnace process."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

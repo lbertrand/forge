@@ -19,11 +19,5 @@
       "details": "Archival Sweep successfully implemented in 'forge merge'. Operational artifacts (Audit Logs, Crisis Dashboards, Reflections) are now autonomously moved to 'forge/archives/' upon task completion. Verified via test_merge_archives_artifacts."
     }
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

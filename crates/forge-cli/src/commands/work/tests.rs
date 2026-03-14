@@ -111,6 +111,8 @@ fn test_generate_crisis_dashboard_minimal() {
         ..Default::default()
     };
 
-    let result = generate_crisis_dashboard(&path, &ws_path, &task);
+    let pulse = registry::TaskPulse::default();
+
+    let result = generate_crisis_dashboard(&path, &ws_path, &task, &pulse);
     assert!(result.is_ok());
 }

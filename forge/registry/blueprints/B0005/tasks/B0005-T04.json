@@ -13,11 +13,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a project specification in APPROVED status, WHEN 'forge plan' is called, THEN the Planner agent SHALL be spawned with tools to decompose the specification into technical tasks."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

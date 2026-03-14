@@ -11,11 +11,5 @@
     "Ubiquitous: The system shall ensure forge binary embed the core Forge Specs as internal assets.",
     "Ubiquitous: The system shall ensure init command deploy specs by extracting them from the embedded assets."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

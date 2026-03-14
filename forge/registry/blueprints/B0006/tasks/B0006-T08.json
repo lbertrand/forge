@@ -12,11 +12,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a Smith agent is active, WHEN it polls the Registry for work, THEN it SHALL only be presented with tasks in READY status that it can lease."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

@@ -55,27 +55,5 @@
       "verdict": "FAIL",
       "details": "FAIL: 1. Test Failure: 'cargo test -p the-furnace --bin the-furnace' fails due to a mismatch between implementation and test expectations for 'mutation_check' and 'coverage_check' in tools.rs. 2. Slop: 'facility_set_phase' uses a non-atomic read-modify-write pattern on the manifest, creating an integrity risk (race conditions can lead to lost updates in the Specification/Proposal list). 3. Integrity Breach: Smith claimed local technical gates passed, but furnace tests are failing."
     }
-  ],
-  "checkpoints": [
-    {
-      "timestamp_secs": 1773355733,
-      "phase": "READY",
-      "description": "Resetting task to READY after environment stabilization and coverage restoration."
-    }
-  ],
-  "context": {
-    "current_phase": "READY",
-    "assigned_role": "SMITH",
-    "completed_steps": [
-      "Environment stabilized",
-      "Broken tests fixed in tools.rs",
-      "Aggregate coverage restored to target levels"
-    ],
-    "planned_steps": [
-      "Verify facility_set_phase implementation",
-      "Run industrial gates",
-      "Transition to REVIEW"
-    ],
-    "failure_count": 0
-  }
+  ]
 }

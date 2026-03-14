@@ -1,7 +1,7 @@
 use crate::commands::work::crisis::generate_crisis_dashboard;
 use crate::commands::work::utils::timestamp;
 use anyhow::{Result, anyhow};
-use forge_core::registry::{self, AgentRole, TaskStatus};
+use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
 use std::collections::HashMap;
 use std::io::{BufRead, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -43,7 +43,7 @@ pub async fn process_ready_task(
 
 async fn try_process_ready_task(
     paths: TaskPulsePaths<'_>,
-    task: &registry::Task,
+    _task: &registry::Task,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
 ) -> Result<()> {
     let _ = tx.send(format!(
@@ -52,7 +52,9 @@ async fn try_process_ready_task(
         paths.task_id
     ));
 
-    let role = if let Some(context) = &task.context {
+    let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+
+    let role = if let Some(context) = &pulse.context {
         if context.failure_count > 0 {
             AgentRole::Inspector
         } else {
@@ -119,6 +121,9 @@ async fn try_process_ready_task(
         updated_task.status
     ));
 
+    let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+    pulse.write(paths.cwd, paths.task_id)?;
+
     Ok(())
 }
 
@@ -156,6 +161,9 @@ async fn try_process_review_task(
         paths.task_id
     ));
 
+    let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+    pulse.write(paths.cwd, paths.task_id)?;
+
     spawn_agent(
         paths.cwd,
         paths.workspace_path,
@@ -192,6 +200,9 @@ async fn try_process_review_task(
             updated_task.status
         ));
     }
+
+    let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+    pulse.write(paths.cwd, paths.task_id)?;
 
     Ok(())
 }
@@ -420,7 +431,8 @@ pub async fn handle_task_error(
         Err(_) => return Err(error),
     };
 
-    let mut context = updated_task.context.clone().unwrap_or_default();
+    let mut pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+    let mut context = pulse.context.clone().unwrap_or_default();
     let mut last_error = context.last_error.clone().unwrap_or_default();
     last_error.agent = agent_name.to_string();
     last_error.message = error.to_string();
@@ -433,7 +445,7 @@ pub async fn handle_task_error(
     let failure_count = last_error.retry_count;
     context.last_error = Some(last_error);
     context.failure_count = failure_count;
-    updated_task.context = Some(context);
+    pulse.context = Some(context);
 
     if failure_count >= 3 {
         let _ = tx.send(format!(
@@ -446,7 +458,7 @@ pub async fn handle_task_error(
 
         if let (true, Ok(dashboard_path)) = (
             paths.workspace_path.exists(),
-            generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task),
+            generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task, &pulse),
         ) {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Crisis Dashboard generated at {}",
@@ -482,6 +494,7 @@ pub async fn handle_task_error(
     }
 
     registry::write_task(paths.task_path, &updated_task)?;
+    pulse.write(paths.cwd, paths.task_id)?;
     Ok(())
 }
 

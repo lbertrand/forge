@@ -18,10 +18,5 @@
     "Ubiquitous: The system shall update the Foreman spec to strictly prohibit manual implementation or verification, mandating delegation for all technical gates.",
     "Ubiquitous: The system shall ensure that the parent agent can autonomously reason about the success or failure of a sub-pulse based exclusively on the returned tool results."
   ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "failure_count": 0
-  },
   "bdd_scenarios": []
 }

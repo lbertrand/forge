@@ -10,20 +10,5 @@
   "ears_requirements": [
     "Ubiquitous: The system shall ensure that reviewing sub-agents (Inspector/Auditor) receive a fresh context window containing only the Specification and implementation diff (RE-28)."
   ],
-  "context": {
-    "current_phase": "IDLE",
-    "completed_steps": [
-      "Implement context stripping logic",
-      "Verify adversarial isolation"
-    ],
-    "last_error": null,
-    "planned_steps": [
-      "Update subagent tool schema to include fresh_context flag",
-      "Implement context stripping logic in the furnace and launcher",
-      "Update review phase delegation to enable fresh_context",
-      "Verify isolation in a test pulse"
-    ],
-    "failure_count": 0
-  },
   "bdd_scenarios": []
 }

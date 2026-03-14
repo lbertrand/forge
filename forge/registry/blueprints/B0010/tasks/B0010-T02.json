@@ -12,11 +12,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN The Furnace repository WHEN the check_module_health tool is implemented THEN it shall report file metrics like line count and symbol density."
-  ],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

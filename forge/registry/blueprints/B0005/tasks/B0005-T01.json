@@ -15,21 +15,5 @@
     "Ubiquitous: The system shall combine the 'prompt' and 'instructions' fields into the agent's system message to preserve specialized persona and protocol context.",
     "Ubiquitous: The system shall eliminate brittle string-based parsing ('instructions: |') from the agent launcher."
   ],
-  "context": {
-    "current_phase": "IMPLEMENTATION",
-    "completed_steps": [],
-    "last_error": {
-      "agent": "foreman",
-      "timestamp_secs": 1772064547,
-      "message": "foreman subagent timed out after 10 minutes",
-      "retry_count": 1
-    },
-    "planned_steps": [
-      "Spawn Smith sub-agent to implement EARS requirements.",
-      "Spawn Inspector to verify logic.",
-      "Spawn Auditor to verify protocol compliance."
-    ],
-    "failure_count": 1
-  },
   "bdd_scenarios": []
 }

@@ -13,11 +13,5 @@
     "Ubiquitous: The system shall provide a 'lease' mechanism for tasks to prevent concurrent agent execution.",
     "Ubiquitous: The system shall use atomic file locking to ensure that only one agent can lease a task at a time."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

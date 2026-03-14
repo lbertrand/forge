@@ -11,11 +11,5 @@
   "ears_requirements": [
     "Event-driven: When the Director issues the 'status' command, the system shall report the current phase and the real-time state of the Registry."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

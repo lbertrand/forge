@@ -10,22 +10,5 @@
   "ears_requirements": [
     "Ubiquitous: The system shall apply formal verification using Kani to prove the correctness of all Task State Machine transitions."
   ],
-  "context": {
-    "current_phase": "IDLE",
-    "completed_steps": [
-      "Implement Kani harnesses for TaskStatus",
-      "Prove Finality Invariant",
-      "Prove Rank Boundaries",
-      "Verify with cargo kani"
-    ],
-    "last_error": null,
-    "planned_steps": [
-      "Add kani to workspace dependencies",
-      "Implement Kani harnesses for TaskStatus",
-      "Prove Finality Invariant",
-      "Verify with cargo kani"
-    ],
-    "failure_count": 0
-  },
   "bdd_scenarios": []
 }

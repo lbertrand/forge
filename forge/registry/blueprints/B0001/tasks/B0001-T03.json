@@ -14,11 +14,5 @@
     "Ubiquitous: The system shall automatically verify if the MCP Server (The Furnace) is running before executing any command that requires tools.",
     "Event-driven: When the Furnace is not running, the system shall launch it as a background process using a subcommand (e.g., forge furnace) and verify its availability."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

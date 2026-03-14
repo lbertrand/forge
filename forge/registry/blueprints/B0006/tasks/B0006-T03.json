@@ -46,14 +46,5 @@
     },
     "verdict": "APPROVED"
   },
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [
-      "Verify existing logic for STUCK transition and Planner spawning.",
-      "Add regression test to ensure Planner is spawned with correct arguments.",
-      "Refine test with Smith.",
-      "Verify with Inspector and Auditor."
-    ]
-  },
   "bdd_scenarios": []
 }

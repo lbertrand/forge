@@ -11,11 +11,5 @@
     "Ubiquitous: The system shall provide a unified entry point for all facility operations as a single binary.",
     "Ubiquitous: The system shall ensure workspace contain forge-core, forge-cli, and the-furnace-mcp as internal crates."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

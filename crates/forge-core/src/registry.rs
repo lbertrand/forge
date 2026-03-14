@@ -169,13 +169,56 @@ pub struct Lease {
     pub expires_at_secs: u64,
 }
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct TaskPulse {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lease: Option<Lease>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context: Option<PulseContext>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub checkpoints: Vec<Checkpoint>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub memory: Vec<Lesson>,
+}
+
+impl TaskPulse {
+    pub fn read(project_root: &Path, task_id: &str) -> Result<Self> {
+        let path = project_root
+            .join("forge/.runtime/pulses")
+            .join(format!("{}.json", task_id));
+        if !path.exists() {
+            return Ok(Self::default());
+        }
+        let content = std::fs::read_to_string(path)?;
+        let pulse = serde_json::from_str(&content)?;
+        Ok(pulse)
+    }
+
+    pub fn write(&self, project_root: &Path, task_id: &str) -> Result<()> {
+        let pulse_dir = project_root.join("forge/.runtime/pulses");
+        std::fs::create_dir_all(&pulse_dir)?;
+        let path = pulse_dir.join(format!("{}.json", task_id));
+        let content = serde_json::to_string_pretty(self)?;
+        std::fs::write(path, content)?;
+        Ok(())
+    }
+
+    pub fn delete(project_root: &Path, task_id: &str) -> Result<()> {
+        let path = project_root
+            .join("forge/.runtime/pulses")
+            .join(format!("{}.json", task_id));
+        if path.exists() {
+            std::fs::remove_file(path)?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Task {
     pub id: String,
     pub blueprint: String,
     pub title: String,
     pub status: TaskStatus,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub lease: Option<Lease>,
     pub depends_on: Vec<String>,
     pub blocks: Vec<String>,
     pub ears_requirements: Vec<String>,
@@ -186,18 +229,12 @@ pub struct Task {
     pub findings: Vec<Finding>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub review: Option<ReviewPackage>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub checkpoints: Vec<Checkpoint>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub context: Option<PulseContext>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub memory: Vec<Lesson>,
 }
 
 impl Task {
     /// Checks if the task is currently leased and the lease has not expired.
-    pub fn is_leased(&self) -> bool {
-        if let Some(lease) = &self.lease {
+    pub fn is_leased(&self, pulse: &TaskPulse) -> bool {
+        if let Some(lease) = &pulse.lease {
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default()
@@ -209,8 +246,8 @@ impl Task {
 
     /// Attempts to lease the task for a specific agent.
     /// Returns true if the lease was acquired or renewed.
-    pub fn lease_task(&mut self, agent: &str, duration_secs: u64) -> bool {
-        if self.is_leased() && self.lease.as_ref().is_some_and(|l| l.agent != agent) {
+    pub fn lease_task(&mut self, pulse: &mut TaskPulse, agent: &str, duration_secs: u64) -> bool {
+        if self.is_leased(pulse) && pulse.lease.as_ref().is_some_and(|l| l.agent != agent) {
             return false;
         }
 
@@ -219,7 +256,7 @@ impl Task {
             .unwrap_or_default()
             .as_secs();
 
-        self.lease = Some(Lease {
+        pulse.lease = Some(Lease {
             agent: agent.to_string(),
             expires_at_secs: now + duration_secs,
         });
@@ -227,8 +264,8 @@ impl Task {
     }
 
     /// Explicitly releases a lease.
-    pub fn release_lease(&mut self) {
-        self.lease = None;
+    pub fn release_lease(&mut self, pulse: &mut TaskPulse) {
+        pulse.lease = None;
     }
 }
 
@@ -363,15 +400,14 @@ mod tests {
 
     #[test]
     fn test_task_pulse_context_failure_count() {
-        let task = Task {
-            id: "T1".to_string(),
+        let pulse = TaskPulse {
             context: Some(PulseContext {
                 failure_count: 3,
                 ..Default::default()
             }),
             ..Default::default()
         };
-        assert_eq!(task.context.unwrap().failure_count, 3);
+        assert_eq!(pulse.context.unwrap().failure_count, 3);
     }
 
     #[test]
@@ -1316,36 +1352,37 @@ mod tests {
             id: "T1".to_string(),
             ..Default::default()
         };
+        let mut pulse = TaskPulse::default();
 
-        assert!(!task.is_leased());
+        assert!(!task.is_leased(&pulse));
 
         // Acquire lease
-        assert!(task.lease_task("agent1", 100));
-        assert!(task.is_leased());
-        assert_eq!(task.lease.as_ref().unwrap().agent, "agent1");
+        assert!(task.lease_task(&mut pulse, "agent1", 100));
+        assert!(task.is_leased(&pulse));
+        assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent1");
 
         // Renew lease same agent
-        assert!(task.lease_task("agent1", 200));
-        assert!(task.is_leased());
+        assert!(task.lease_task(&mut pulse, "agent1", 200));
+        assert!(task.is_leased(&pulse));
 
         // Fail to acquire lease different agent
-        assert!(!task.lease_task("agent2", 100));
+        assert!(!task.lease_task(&mut pulse, "agent2", 100));
 
         // Release lease
-        task.release_lease();
-        assert!(!task.is_leased());
+        task.release_lease(&mut pulse);
+        assert!(!task.is_leased(&pulse));
 
         // Acquire lease agent2
-        assert!(task.lease_task("agent2", 100));
-        assert!(task.is_leased());
-        assert_eq!(task.lease.as_ref().unwrap().agent, "agent2");
+        assert!(task.lease_task(&mut pulse, "agent2", 100));
+        assert!(task.is_leased(&pulse));
+        assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent2");
 
         // Expired lease
-        task.lease.as_mut().unwrap().expires_at_secs = 0;
-        assert!(!task.is_leased());
+        pulse.lease.as_mut().unwrap().expires_at_secs = 0;
+        assert!(!task.is_leased(&pulse));
         // Can be acquired by someone else if expired
-        assert!(task.lease_task("agent3", 100));
-        assert_eq!(task.lease.as_ref().unwrap().agent, "agent3");
+        assert!(task.lease_task(&mut pulse, "agent3", 100));
+        assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent3");
     }
 }
 
@@ -1421,7 +1458,6 @@ mod property_tests {
                     ".*", // blueprint
                     ".*", // title
                     any::<TaskStatus>(),
-                    prop::option::of(any::<Lease>()),
                 ),
                 (
                     prop::collection::vec(".*", 0..5),  // depends_on
@@ -1432,32 +1468,25 @@ mod property_tests {
                 (
                     prop::collection::vec(any::<Finding>(), 0..5),
                     prop::option::of(any::<ReviewPackage>()),
-                    prop::collection::vec(any::<Checkpoint>(), 0..5),
-                    prop::option::of(any::<PulseContext>()),
-                    prop::collection::vec(any::<Lesson>(), 0..5),
                 ),
             )
                 .prop_map(
                     |(
-                        (id, blueprint, title, status, lease),
+                        (id, blueprint, title, status),
                         (depends_on, blocks, ears_requirements, bdd_scenarios),
-                        (findings, review, checkpoints, context, memory),
+                        (findings, review),
                     )| {
                         Task {
                             id,
                             blueprint,
                             title,
                             status,
-                            lease,
                             depends_on,
                             blocks,
                             ears_requirements,
                             bdd_scenarios,
                             findings,
                             review,
-                            checkpoints,
-                            context,
-                            memory,
                         }
                     },
                 )

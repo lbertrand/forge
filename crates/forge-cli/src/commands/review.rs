@@ -303,7 +303,7 @@ mod tests {
         let b_dir = reg_dir.join("blueprints/B0001");
         fs::write(
             b_dir.join("blueprint.md"),
-            "# B1\nGIVEN WHEN THEN\n## 3. TECHNICAL DESIGN\n",
+            "# B1\n## 2. TECHNICAL DESIGN\n## 3. BDD SCENARIOS\n* GIVEN a WHEN b THEN c\n",
         )
         .unwrap();
 
@@ -332,8 +332,12 @@ mod tests {
         }"#;
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-        // 2. Setup Blueprint (MISSING BDD)
-        fs::write(b_dir.join("blueprint.md"), "# B1\n## 3. TECHNICAL DESIGN\n").unwrap();
+        // 2. Setup Blueprint (HAS DESIGN but INVALID BDD)
+        fs::write(
+            b_dir.join("blueprint.md"),
+            "# B1\n## 2. TECHNICAL DESIGN\n## 3. BDD SCENARIOS\n* GIVEN a state without the required keywords\n",
+        )
+        .unwrap();
 
         // 3. Setup Task
         let task = forge_core::registry::Task {
@@ -395,8 +399,12 @@ mod tests {
         }"#;
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-        // 2. Setup Blueprint (WITH BDD, MISSING DESIGN)
-        fs::write(b_dir.join("blueprint.md"), "# B1\nGIVEN WHEN THEN\n").unwrap();
+        // 2. Setup Blueprint (WITH BDD, LACKS DESIGN SECTION)
+        fs::write(
+            b_dir.join("blueprint.md"),
+            "# B1\n## 3. BDD SCENARIOS\n* GIVEN a WHEN b THEN c\n",
+        )
+        .unwrap();
 
         // 3. Setup Task
         let task = forge_core::registry::Task {

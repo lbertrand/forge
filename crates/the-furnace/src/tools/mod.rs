@@ -56,18 +56,19 @@ pub async fn call_tool(
             workspace::call_tool(name, arguments, project_root).await
         }
 
-        // Verification Tools
-        "ears_validate" | "coverage_check" | "mutation_check" | "purity_check" => {
-            verification::call_tool(name, arguments, project_root).await
-        }
+        // Validation Tools
+        "validate_ears" | "validate_bdd" | "validate_coverage" | "validate_mutation"
+        | "validate_purity" => verification::call_tool(name, arguments, project_root).await,
 
         // Agent Tools
         "subagent" => agent::call_tool(name, arguments, project_root).await,
 
         // System Tools
-        "facility_sync" | "facility_set_phase" | "check_module_health" => {
-            system::call_tool(name, arguments, project_root).await
-        }
+        "facility_sync"
+        | "facility_set_phase"
+        | "validate_modularity"
+        | "read_pulse_state"
+        | "write_pulse_state" => system::call_tool(name, arguments, project_root).await,
 
         _ => tool_error(format!("Unknown tool: {}", name)),
     }

@@ -6,17 +6,13 @@ pub fn generate_crisis_dashboard(
     project_root: &Path,
     workspace_path: &Path,
     task: &registry::Task,
+    pulse: &registry::TaskPulse,
 ) -> anyhow::Result<PathBuf> {
     let crisis_dir = project_root.join("forge/.runtime/crisis");
     std::fs::create_dir_all(&crisis_dir)?;
     let dashboard_path = crisis_dir.join(format!("{}.md", task.id));
     let mut content = format!("# CRISIS DASHBOARD: TASK {}\n\n", task.id);
-    let failure_count = task
-        .context
-        .as_ref()
-        .and_then(|c| c.last_error.as_ref())
-        .map(|e| e.retry_count)
-        .unwrap_or(0);
+    let failure_count = pulse.context.as_ref().map(|c| c.failure_count).unwrap_or(0);
 
     content.push_str(&format!(
         "## Status: STUCK ({} failures)\n\n",
@@ -42,7 +38,7 @@ pub fn generate_crisis_dashboard(
     }
 
     content.push_str("## Error History\n");
-    if let Some(error) = task.context.as_ref().and_then(|c| c.last_error.as_ref()) {
+    if let Some(error) = pulse.context.as_ref().and_then(|c| c.last_error.as_ref()) {
         content.push_str(&format!(
             "- **Last Error (Agent: {}):** {}\n",
             error.agent, error.message

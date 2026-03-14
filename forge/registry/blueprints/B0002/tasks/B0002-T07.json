@@ -12,11 +12,5 @@
   "ears_requirements": [
     "Ubiquitous: The system shall ensure Foreman perform a 'Post-Pulse Reflection' after each task integration, identifying operational friction and proposing new tasks or spec refinements."
   ],
-  "bdd_scenarios": [],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  "bdd_scenarios": []
 }

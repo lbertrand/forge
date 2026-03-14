@@ -18,22 +18,5 @@
       "verdict": "PASS",
       "details": "Facility now complies with P0002. Pure Core modules are verified at 100%. Effectful Shell modules are verified at >= 95% aggregate."
     }
-  ],
-  "checkpoints": [
-    {
-      "timestamp_secs": 1773080000,
-      "phase": "GREEN",
-      "description": "Integrated P0002 into protocol and Auditor specification. Global coverage now technically compliant with the 95% Shell threshold."
-    }
-  ],
-  "context": {
-    "current_phase": "COMPLETED",
-    "completed_steps": [
-      "Drafted P0002",
-      "Integrated P0002 into forge/protocol.md",
-      "Updated Auditor golden spec to use 95% threshold"
-    ],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

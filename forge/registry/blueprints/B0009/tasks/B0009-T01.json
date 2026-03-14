@@ -17,11 +17,5 @@
   "bdd_scenarios": [
     "GIVEN a generic sandbox policy WHEN the provider is invoked THEN it returns a command configured for isolation.",
     "GIVEN a process ID WHEN kill_process_tree is called THEN it terminates the whole process tree."
-  ],
-  "context": {
-    "current_phase": "PLANNING",
-    "completed_steps": [],
-    "planned_steps": [],
-    "failure_count": 0
-  }
+  ]
 }

@@ -26,14 +26,26 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "check_module_health",
-                "description": "Report on module health metrics (line count, symbol density) to verify SCALPEL compliance.",
+                "name": "read_pulse_state",
+                "description": "Get the transient operational state for a task (context, checkpoints, memory).",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "path": { "type": "string" }
+                        "taskId": { "type": "string" }
                     },
-                    "required": ["path"]
+                    "required": ["taskId"]
+                }
+            },
+            {
+                "name": "write_pulse_state",
+                "description": "Update the transient operational state for a task.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "taskId": { "type": "string" },
+                        "state": { "type": "object" }
+                    },
+                    "required": ["taskId", "state"]
                 }
             }
         ]
@@ -72,37 +84,23 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Failed to read manifest: {}", e)),
             }
         }
-        "check_module_health" => {
-            let path_str = arguments["path"].as_str().unwrap_or_default();
-            let full_path = project_root.join(path_str);
-
-            if !full_path.exists() {
-                return tool_error(format!("File not found: {}", path_str));
+        "read_pulse_state" => {
+            let task_id = arguments["taskId"].as_str().unwrap_or_default();
+            match registry::TaskPulse::read(project_root, task_id) {
+                Ok(p) => tool_result(p),
+                Err(e) => tool_error(format!("Failed to read pulse state: {}", e)),
             }
-
-            match std::fs::read_to_string(&full_path) {
-                Ok(content) => {
-                    let line_count = content.lines().count();
-                    // Simple symbol density check (Rust-biased)
-                    let struct_count = content.matches("struct ").count();
-                    let enum_count = content.matches("enum ").count();
-                    let fn_count = content.matches("fn ").count();
-                    let impl_count = content.matches("impl ").count();
-
-                    tool_result(serde_json::json!({
-                        "path": path_str,
-                        "metrics": {
-                            "line_count": line_count,
-                            "symbol_stats": {
-                                "structs": struct_count,
-                                "enums": enum_count,
-                                "functions": fn_count,
-                                "impls": impl_count
-                            }
-                        }
-                    }))
-                }
-                Err(e) => tool_error(format!("Error reading file: {}", e)),
+        }
+        "write_pulse_state" => {
+            let task_id = arguments["taskId"].as_str().unwrap_or_default();
+            let state: registry::TaskPulse =
+                match serde_json::from_value(arguments["state"].clone()) {
+                    Ok(s) => s,
+                    Err(e) => return tool_error(format!("Invalid pulse state format: {}", e)),
+                };
+            match state.write(project_root, task_id) {
+                Ok(_) => tool_result("Pulse state updated"),
+                Err(e) => tool_error(format!("Failed to write pulse state: {}", e)),
             }
         }
         _ => tool_error(format!("Unknown system tool: {}", name)),
