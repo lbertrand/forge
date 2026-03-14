@@ -10,10 +10,10 @@ This blueprint executes the transition to an append-only specification model (S0
 The system transitions to an append-only specification model by dismantling the legacy Proposal architecture and establishing the strict `.runtime/` namespace for ephemeral facility state.
 
 #### Component Changes
-- **Registry Schema (`forge-core/src/registry.rs`)**: Strips `Proposal` structs and updates paths.
-- **Agent Directives (`forge/assets/agents/`)**: Re-educates Analyst and Planner on the Append-Only protocol.
-- **Workspace Manager (`forge-core/src/workspace.rs`)**: Migrates worktrees and locks to `.runtime/`.
-- **Governor Orchestration (`forge-cli/src/commands/`)**: Updates crisis and work loops to use the `.runtime/` namespace.
+- Registry Schema (`forge-core/src/registry.rs`): Strips `Proposal` structs and updates paths.
+- Agent Directives (`forge/assets/agents/`): Re-educates Analyst and Planner on the Append-Only protocol.
+- Workspace Manager (`forge-core/src/workspace.rs`): Migrates worktrees and locks to `.runtime/`.
+- Governor Orchestration (`forge-cli/src/commands/`): Updates crisis and work loops to use the `.runtime/` namespace.
 
 #### Archival Sweep Logic
 Upon successful transition to `COMPLETED`, the `merge` command will physically move files from `.runtime/` and `reflections/` into `forge/archives/{BlueprintID}/`. This ensures the root workspace remains lean and only contains current state.

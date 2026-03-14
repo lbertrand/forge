@@ -2,7 +2,7 @@
 Status: IMPLEMENTATION
 
 ## 1. STATEMENT OF INTENT
-This specification defines the evolution of the Forge from an external-agent dependent framework to a fully self-contained software manufacturing facility. It outlines the requirements for **The Anvil**, a native Rust-based execution engine that will eventually replace the need for the external `gemini` binary, enabling zero-dependency autonomous reasoning.
+This specification defines the evolution of the Forge from an external-agent dependent framework to a fully self-contained software manufacturing facility. It outlines the requirements for The Anvil, a native Rust-based execution engine that will eventually replace the need for the external `gemini` binary, enabling zero-dependency autonomous reasoning.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
@@ -26,12 +26,12 @@ This specification defines the evolution of the Forge from an external-agent dep
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- **Cognitive Collapse:** GIVEN the Anvil Engine enters an infinite loop of repetitive tool calls THEN the system must detect the stagnation and terminate the pulse.
-- **Provider Outage:** GIVEN the configured LLM provider becomes unavailable THEN the system must retry or fail gracefully with a descriptive error.
-- **Context Window Overflow:** GIVEN a task with massive codebases exceeding the LLM's context window THEN the system must employ summarization or task-splitting strategies.
-- **Persona Drift:** GIVEN a sub-agent begins to lose its specific instructions (e.g., Smith acting like a Planner) THEN the system must re-inject the Spec into the active context.
-- **Rate Limit Exhaustion:** GIVEN parallel agents exhaust the LLM provider's API limits THEN the system must implement exponential backoff and request queuing.
-- **Tool Call Hallucination:** GIVEN an agent attempts to call a tool that is not registered in The Furnace THEN the system must return a tool-not-found error to the agent.
+- Cognitive Collapse: GIVEN the Anvil Engine enters an infinite loop of repetitive tool calls THEN the system must detect the stagnation and terminate the pulse.
+- Provider Outage: GIVEN the configured LLM provider becomes unavailable THEN the system must retry or fail gracefully with a descriptive error.
+- Context Window Overflow: GIVEN a task with massive codebases exceeding the LLM's context window THEN the system must employ summarization or task-splitting strategies.
+- Persona Drift: GIVEN a sub-agent begins to lose its specific instructions (e.g., Smith acting like a Planner) THEN the system must re-inject the Spec into the active context.
+- Rate Limit Exhaustion: GIVEN parallel agents exhaust the LLM provider's API limits THEN the system must implement exponential backoff and request queuing.
+- Tool Call Hallucination: GIVEN an agent attempts to call a tool that is not registered in The Furnace THEN the system must return a tool-not-found error to the agent.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Deterministic Reasoning): For a fixed context and seed (where supported), the Anvil Engine shall produce consistent tool-calling sequences.

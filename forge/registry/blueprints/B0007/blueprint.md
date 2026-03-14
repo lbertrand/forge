@@ -8,10 +8,10 @@ This blueprint defines the technical enforcement of the "Verified Manufacturing"
 
 ### 2.1 Architecture Overview
 The system refactors `forge-core` to establish a strict boundary between the side-effect-free "Pure Core" and the "Effectful Shell." 
-- **Purity Separation**: Identify and move deterministic logic (EARS parsing, Task state machine, dependency graph traversal) into `crates/forge-core/src/pure/`.
-- **Effectful Shell**: Consolidate all I/O, Git, and Registry file operations into `crates/forge-core/src/shell/`.
-- **Formal Verification**: Implement Kani proofs for Task state machine transitions and Registry dependency resolution. Implement Proptests for Registry JSON serialization/deserialization.
-- **Purity Check**: Automated Auditor-level checks for forbidden imports (e.g., `std::fs`) in pure modules.
+- Purity Separation: Identify and move deterministic logic (EARS parsing, Task state machine, dependency graph traversal) into `crates/forge-core/src/pure/`.
+- Effectful Shell: Consolidate all I/O, Git, and Registry file operations into `crates/forge-core/src/shell/`.
+- Formal Verification: Implement Kani proofs for Task state machine transitions and Registry dependency resolution. Implement Proptests for Registry JSON serialization/deserialization.
+- Purity Check: Automated Auditor-level checks for forbidden imports (e.g., `std::fs`) in pure modules.
 
 #### Pure Core Structure
 ```rust

@@ -7,14 +7,14 @@ This blueprint defines the "Operational Swarm" of Forge. It establishes the spec
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-The facility employs a multi-agent orchestration model where a **Foreman** agent delegates tasks to specialized sub-agents via the Registry.
-- **Smith:** Responsible for implementation, file manipulation, and local test execution.
-- **Inspector:** Responsible for technical validation, ensuring adherence to specifications and verifying test results.
-- **Auditor:** Responsible for governance validation, including static analysis, purity checks, and coverage enforcement.
-- **Chief:** Manages the release process, generates diffs, and enforces the Human-in-the-loop (HITL) Gate for all merges.
-- **Analyst/Planner:** Manage the higher-level vision-to-task mapping and architectural planning.
+The facility employs a multi-agent orchestration model where a Foreman agent delegates tasks to specialized sub-agents via the Registry.
+- Smith: Responsible for implementation, file manipulation, and local test execution.
+- Inspector: Responsible for technical validation, ensuring adherence to specifications and verifying test results.
+- Auditor: Responsible for governance validation, including static analysis, purity checks, and coverage enforcement.
+- Chief: Manages the release process, generates diffs, and enforces the Human-in-the-loop (HITL) Gate for all merges.
+- Analyst/Planner: Manage the higher-level vision-to-task mapping and architectural planning.
 
-The **Delegation Protocol** ensures clear boundaries and state transitions between these roles. **Test Environment Isolation** is enforced via ephemeral ports and isolated workspaces to prevent resource collisions during parallel execution.
+The Delegation Protocol ensures clear boundaries and state transitions between these roles. Test Environment Isolation is enforced via ephemeral ports and isolated workspaces to prevent resource collisions during parallel execution.
 
 ### 2.2 Provable Properties (Invariants)
 - P-1 (Adversarial Isolation): The system shall ensure that the conversation history of a Smith agent is never visible to the Inspector agent reviewing the same task.
@@ -27,9 +27,9 @@ The **Delegation Protocol** ensures clear boundaries and state transitions betwe
 - `cargo mutants`: Mutation testing tool used to verify test suite effectiveness.
 
 ## 3. BDD SCENARIOS (RE-31)
-- **Adversarial Drift Prevention:** GIVEN an Inspector sub-agent is spawned for a task WHEN the context window is assembled by the Foreman THEN it SHALL strictly exclude the conversation history of the Smith agent to ensure objective review.
-- **Impurity Detection:** GIVEN a module in `crates/forge-core/src/pure/` WHEN the Auditor executes a purity scan THEN the presence of `std::fs` or `println!` SHALL trigger a protocol violation and reject the change.
-- **Resource Starvation Handling:** GIVEN a sub-agent execution that exceeds its configured timeout WHEN the Foreman monitors the process THEN the Foreman SHALL forcibly terminate the sub-agent and mark the pulse as FAILED with a TIMEOUT error.
+- Adversarial Drift Prevention: GIVEN an Inspector sub-agent is spawned for a task WHEN the context window is assembled by the Foreman THEN it SHALL strictly exclude the conversation history of the Smith agent to ensure objective review.
+- Impurity Detection: GIVEN a module in `crates/forge-core/src/pure/` WHEN the Auditor executes a purity scan THEN the presence of `std::fs` or `println!` SHALL trigger a protocol violation and reject the change.
+- Resource Starvation Handling: GIVEN a sub-agent execution that exceeds its configured timeout WHEN the Foreman monitors the process THEN the Foreman SHALL forcibly terminate the sub-agent and mark the pulse as FAILED with a TIMEOUT error.
 
 ## 4. SUCCESS CRITERIA
 - All specialized agent personas are defined with clear toolsets and operational boundaries.

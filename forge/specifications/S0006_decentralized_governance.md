@@ -2,7 +2,7 @@
 Status: IMPLEMENTATION
 
 ## 1. STATEMENT OF INTENT
-This specification defines the transition from a centralized process-spawning model (Orchestration) to a decentralized, state-driven model (Choreography). By utilizing the project Registry as the **Industrial Floor**, the facility removes the complexity of hierarchical process management and allows specialized agents to operate as autonomous, infinite-loop demons, ensuring greater resilience and scalability.
+This specification defines the transition from a centralized process-spawning model (Orchestration) to a decentralized, state-driven model (Choreography). By utilizing the project Registry as the Industrial Floor, the facility removes the complexity of hierarchical process management and allows specialized agents to operate as autonomous, infinite-loop demons, ensuring greater resilience and scalability.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
@@ -28,12 +28,12 @@ This specification defines the transition from a centralized process-spawning mo
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- **Lease Ghosting:** GIVEN an agent crashes after acquiring a Lease THEN the system must release the task after the Lease expiry period has elapsed.
-- **Race Condition on Lease Acquisition:** GIVEN two agents attempt to claim the same task simultaneously THEN the atomic locking mechanism must ensure only one agent succeeds.
-- **Circular Dependency Deadlock:** GIVEN two or more tasks are mutually waiting on each other THEN the Planner or Overseer must detect the stall and report the deadlock.
-- **Status Flapping:** GIVEN an agent repeatedly transitions a task between two statuses without progress THEN the failure count must increment and eventually trigger a `STUCK` transition.
-- **Blackboard Inconsistency:** GIVEN a Registry JSON corruption or partial write THEN the system must halt and require diagnostic repair or manual restoration.
-- **Thundering Herd:** GIVEN multiple agents waking up simultaneously to poll the Registry THEN the system must implement jitter or exponential backoff to manage I/O contention.
+- Lease Ghosting: GIVEN an agent crashes after acquiring a Lease THEN the system must release the task after the Lease expiry period has elapsed.
+- Race Condition on Lease Acquisition: GIVEN two agents attempt to claim the same task simultaneously THEN the atomic locking mechanism must ensure only one agent succeeds.
+- Circular Dependency Deadlock: GIVEN two or more tasks are mutually waiting on each other THEN the Planner or Overseer must detect the stall and report the deadlock.
+- Status Flapping: GIVEN an agent repeatedly transitions a task between two statuses without progress THEN the failure count must increment and eventually trigger a `STUCK` transition.
+- Blackboard Inconsistency: GIVEN a Registry JSON corruption or partial write THEN the system must halt and require diagnostic repair or manual restoration.
+- Thundering Herd: GIVEN multiple agents waking up simultaneously to poll the Registry THEN the system must implement jitter or exponential backoff to manage I/O contention.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Lease Mutex): At most one AgentID shall hold a valid Lease for any given TaskID at any point in time.

@@ -8,10 +8,10 @@ This blueprint defines the finalization and error-handling layers of Forge. It p
 
 ### 2.1 Architecture Overview
 The system implements a robust integration and crisis management layer consisting of:
-- **Integration Engine:** This component traverses the task dependency graph, executes atomic `git merge` operations for tasks in `APPROVED` status, and performs automated worktree and branch pruning.
-- **Crisis Management State Machine:** Manages the transition of tasks from `RUNNING` to `STUCK` or `DEAD-LETTER` based on failure counters and agent reports. It generates a `CrisisDashboard` to capture the exact state of any failure for Director review.
-- **Registry-First Protocol:** Ensures the Registry JSON remains the primary source of truth for the entire facility. Markdown specifications and blueprints are treated as generated views of this underlying state.
-- **Audit & Archiving:** Automates the movement of transient audit logs, crisis dashboards, and post-pulse reflections to blueprint-linked archives upon successful task completion.
+- Integration Engine: This component traverses the task dependency graph, executes atomic `git merge` operations for tasks in `APPROVED` status, and performs automated worktree and branch pruning.
+- Crisis Management State Machine: Manages the transition of tasks from `RUNNING` to `STUCK` or `DEAD-LETTER` based on failure counters and agent reports. It generates a `CrisisDashboard` to capture the exact state of any failure for Director review.
+- Registry-First Protocol: Ensures the Registry JSON remains the primary source of truth for the entire facility. Markdown specifications and blueprints are treated as generated views of this underlying state.
+- Audit & Archiving: Automates the movement of transient audit logs, crisis dashboards, and post-pulse reflections to blueprint-linked archives upon successful task completion.
 
 ### 2.2 Provable Properties (Invariants)
 - P-1 (Status Monotonicity): The system shall ensure a task's status only transitions forward through the lifecycle, except when explicitly reset for RE-PLAN.
@@ -22,9 +22,9 @@ The system implements a robust integration and crisis management layer consistin
 - `serde_json`: Used for the serialization and deserialization of the Registry and Crisis Dashboards.
 
 ## 3. BDD SCENARIOS (RE-31)
-- **Atomic Merge Failure:** GIVEN a successful `git merge` WHEN the subsequent Registry JSON update fails THEN the system SHALL roll back the git merge or mark the task as `STUCK` to ensure cross-system consistency.
-- **Log Archival Resilience:** GIVEN a task integration is complete WHEN moving the `audit.log` to the archives fails (e.g., due to disk space) THEN the system SHALL retain the log in the active directory and alert the Director.
-- **Concurrent Audit Access:** GIVEN multiple parallel agents attempting to write to the unified `forge/audit.log` THEN the system SHALL use a file-level append lock to ensure no entries are interleaved or lost.
+- Atomic Merge Failure: GIVEN a successful `git merge` WHEN the subsequent Registry JSON update fails THEN the system SHALL roll back the git merge or mark the task as `STUCK` to ensure cross-system consistency.
+- Log Archival Resilience: GIVEN a task integration is complete WHEN moving the `audit.log` to the archives fails (e.g., due to disk space) THEN the system SHALL retain the log in the active directory and alert the Director.
+- Concurrent Audit Access: GIVEN multiple parallel agents attempting to write to the unified `forge/audit.log` THEN the system SHALL use a file-level append lock to ensure no entries are interleaved or lost.
 
 ## 4. SUCCESS CRITERIA
 - The `forge merge` command reliably integrates `APPROVED` tasks and prunes associated workspaces without data loss.

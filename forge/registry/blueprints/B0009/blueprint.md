@@ -8,8 +8,8 @@ This Blueprint implements the requirements defined in S0009 (Secure Sandboxing &
 
 ### 2.1 Architecture Overview
 The system implements a unified `PlatformProvider` interface for OS-level sandboxing and cross-platform abstraction.
-- **PlatformProvider Interface**: Core abstraction for all OS-specific operations (spawning, termination, file permissions).
-- **macOS Implementation**: Uses `sandbox-exec` for isolation and Unix process groups (`pgid`) for recursive tree termination.
+- PlatformProvider Interface: Core abstraction for all OS-specific operations (spawning, termination, file permissions).
+- macOS Implementation: Uses `sandbox-exec` for isolation and Unix process groups (`pgid`) for recursive tree termination.
 
 #### Interface Methods
 - `fn wrap_command(&self, cmd: &mut Command, policy: &SandboxPolicy) -> Result<()>;`

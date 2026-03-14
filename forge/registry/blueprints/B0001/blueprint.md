@@ -8,11 +8,11 @@ The objective of this blueprint is to implement the "Primordial Infrastructure" 
 
 ### 2.1 Architecture Overview
 The system is delivered as a single binary containing both the CLI logic and the MCP server (The Furnace), using a hidden subcommand `forge furnace` for the Smart Launcher.
-- **CLI Orchestration:** Uses `tokio::process` to manage The Furnace as a detached background process.
-- **The Furnace:** Implements the `Model Context Protocol` using **SSE (Server-Sent Events) over HTTP** as the transport layer to allow multiple concurrent agent sessions. It records every MCP tool call to `forge/audit.log` including parameters, results, and duration.
-- **Registry Core:** All Registry manipulation logic (parsing, EARS validation, and file locking) lives exclusively in the `forge-core` crate.
-- **Atomicity:** Implements an `AtomicTransaction` wrapper within the `forge-core` crate that combines `flock` (process-level) and `RwLock` (thread-level) to ensure registry integrity.
-- **Isolation:** Executes `git worktree add` and `git worktree remove` commands to manage task isolation.
+- CLI Orchestration: Uses `tokio::process` to manage The Furnace as a detached background process.
+- The Furnace: Implements the `Model Context Protocol` using SSE (Server-Sent Events) over HTTP as the transport layer to allow multiple concurrent agent sessions. It records every MCP tool call to `forge/audit.log` including parameters, results, and duration.
+- Registry Core: All Registry manipulation logic (parsing, EARS validation, and file locking) lives exclusively in the `forge-core` crate.
+- Atomicity: Implements an `AtomicTransaction` wrapper within the `forge-core` crate that combines `flock` (process-level) and `RwLock` (thread-level) to ensure registry integrity.
+- Isolation: Executes `git worktree add` and `git worktree remove` commands to manage task isolation.
 
 #### Data Structures
 ```rust

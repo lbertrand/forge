@@ -19,9 +19,9 @@ This specification formalizes the transformation of the Forge into a "Verified M
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- **Partial Impurity:** GIVEN a function in the Pure Core THEN it must not rely on environment variables, system clocks, or any external global state.
-- **Proof Invalidation:** GIVEN a logic change that passes unit tests THEN it must also be verified against formal properties (Invariants) to ensure no regressions in provable correctness.
-- **Adversarial Drift:** GIVEN a reviewer sub-agent launch THEN the system must ensure the prompt context is strictly limited to the specification and the change set, excluding implementation-phase chatter.
+- Partial Impurity: GIVEN a function in the Pure Core THEN it must not rely on environment variables, system clocks, or any external global state.
+- Proof Invalidation: GIVEN a logic change that passes unit tests THEN it must also be verified against formal properties (Invariants) to ensure no regressions in provable correctness.
+- Adversarial Drift: GIVEN a reviewer sub-agent launch THEN the system must ensure the prompt context is strictly limited to the specification and the change set, excluding implementation-phase chatter.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Status Monotonicity): Task status transitions shall strictly and exclusively follow the authorized state machine defined in the Pure Core.

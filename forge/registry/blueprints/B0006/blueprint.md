@@ -2,16 +2,16 @@
 Status: IMPLEMENTATION
 
 ## 1. OBJECTIVE
-This blueprint defines the transition from a centralized process-spawning model (Orchestration) to a decentralized, state-driven model (Choreography). By utilizing the project Registry as the **Industrial Floor**, the facility removes the complexity of hierarchical process management and allows specialized agents to operate as autonomous, infinite-loop agents.
+This blueprint defines the transition from a centralized process-spawning model (Orchestration) to a decentralized, state-driven model (Choreography). By utilizing the project Registry as the Industrial Floor, the facility removes the complexity of hierarchical process management and allows specialized agents to operate as autonomous, infinite-loop agents.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
 The system shifts from an active orchestrator to a passive registry where agents compete for leases. 
-- **Atomic Lease Acquisition**: The system shall implement atomic Lease acquisition and release.
-- **Event-Driven Polling**: Specialized agents will operate in an event-driven polling loop.
-- **State Transitions**: Implementation of transitions from STUCK to DEAD-LETTER or RE-PLAN.
-- **Observability**: Implementation of the observability layer (TUI).
+- Atomic Lease Acquisition: The system shall implement atomic Lease acquisition and release.
+- Event-Driven Polling: Specialized agents will operate in an event-driven polling loop.
+- State Transitions: Implementation of transitions from STUCK to DEAD-LETTER or RE-PLAN.
+- Observability: Implementation of the observability layer (TUI).
 
 #### Lease Data Structure
 ```json

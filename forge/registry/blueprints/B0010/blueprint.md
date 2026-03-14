@@ -8,14 +8,14 @@ The objective of this blueprint is to implement and enforce the SCALPEL standard
 
 ### 2.1 Architecture Overview
 The SCALPEL standards are implemented as a facility-wide protocol. Enforcement occurs at three levels:
-1.  **Planning Level:** The Planner agent is updated to design for modularity from the start.
-2.  **Implementation Level:** Strict file size and Single Responsibility Principle (SRP) enforcement during the TDD pulse.
-3.  **Review Level:** An automated `ModularityValidator` integrated into the `forge review` pipeline.
+1.  Planning Level: The Planner agent is updated to design for modularity from the start.
+2.  Implementation Level: Strict file size and Single Responsibility Principle (SRP) enforcement during the TDD pulse.
+3.  Review Level: An automated `ModularityValidator` integrated into the `forge review` pipeline.
 
 The following "context hotspots" are targeted for refactoring:
-- **The Furnace Tools (`tools.rs`):** Split into `tools/registry.rs`, `tools/workspace.rs`, `tools/verification.rs`, `tools/agent.rs`, and `tools/system.rs`.
-- **The Governor (`work.rs`):** Split into `work/orchestrator.rs`, `work/worker.rs`, `work/crisis.rs`, and `work/utils.rs`.
-- **Workspace Manager (`workspace.rs`):** Split into `workspace/git.rs`, `workspace/sanitization.rs`, and `workspace/discovery.rs`.
+- The Furnace Tools (`tools.rs`): Split into `tools/registry.rs`, `tools/workspace.rs`, `tools/verification.rs`, `tools/agent.rs`, and `tools/system.rs`.
+- The Governor (`work.rs`): Split into `work/orchestrator.rs`, `work/worker.rs`, `work/crisis.rs`, and `work/utils.rs`.
+- Workspace Manager (`workspace.rs`): Split into `workspace/git.rs`, `workspace/sanitization.rs`, and `workspace/discovery.rs`.
 
 A new `check_module_health` tool is added to The Furnace to report on file metrics (line count, symbol density). This is used by the `ModularityValidator` in `forge-core` to verify compliance during the review phase.
 

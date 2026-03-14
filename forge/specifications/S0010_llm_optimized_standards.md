@@ -7,8 +7,11 @@ As the Forge matures toward Level 4 Autonomy, the complexity and size of source 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
 ### 2.1 Lifecycle-Wide Modularity (The Scalpel)
-- Ubiquitous: The system shall enforce "Cognitive Capacity Thresholds" across the entire manufacturing lifecycle including Planning, Implementation, and Review.
+- Ubiquitous: The system shall enforce Cognitive Capacity Thresholds across the entire manufacturing lifecycle including Planning, Implementation, and Review.
 - Ubiquitous: All source code and documentation artifacts shall be optimized for atomic LLM reasoning and verification.
+- Ubiquitous: The system shall enforce the Machine-First Documentation Protocol for all Specifications and Blueprints.
+- Ubiquitous: The Machine-First Documentation Protocol shall prohibit the use of aesthetic markdown formatting like bolding or italics.
+- Ubiquitous: The Machine-First Documentation Protocol shall require all narrative text to be written as concise, declarative bullet points or KEY: Value pairs.
 
 ### 2.2 Planning Standards (The Planner)
 - Ubiquitous: The Planner shall decompose Blueprints into Tasks whose implementation is expected to remain within "Cognitive Capacity Thresholds."

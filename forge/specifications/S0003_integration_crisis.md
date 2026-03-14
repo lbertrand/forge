@@ -9,14 +9,14 @@ This specification defines the protocols for integrating validated code into the
 ### 2.1 Task Integration (Merge)
 - Event-driven: When the Director issues the `merge` command, the system shall integrate all tasks marked `APPROVED` into the `main` branch (RE-18).
 - Ubiquitous: The system shall perform merges in the correct order dictated by task dependencies.
-- Ubiquitous: The system shall execute a final **Registry Integrity Check** before performing a merge to ensure all dependencies are COMPLETED in the `main` branch.
+- Ubiquitous: The system shall execute a final Registry Integrity Check before performing a merge to ensure all dependencies are COMPLETED in the `main` branch.
 - Ubiquitous: The system shall prune the associated Git Worktrees after a successful merge (RE-7).
-- Event-driven: When a merge conflict occurs in Registry JSON files, the system shall attempt an autonomous **Semantic Merge** (reconciling findings, context, and memory).
+- Event-driven: When a merge conflict occurs in Registry JSON files, the system shall attempt an autonomous Semantic Merge (reconciling findings, context, and memory).
 - Event-driven: When a merge conflict occurs in source code, the system shall halt and spawn a Manual Conflict Resolution session (Chief).
 
 ### 2.2 Crisis Management (STUCK)
 - Event-driven: When a task fails the TDD pulse three times, the system shall transition the task to `STUCK` status.
-- Event-driven: When a task is STUCK, the system shall generate a **Crisis Dashboard** Failure Report (logs, diffs, dependency analysis) and initiate a Crisis Dialogue with the Planner.
+- Event-driven: When a task is STUCK, the system shall generate a Crisis Dashboard Failure Report (logs, diffs, dependency analysis) and initiate a Crisis Dialogue with the Planner.
 
 ### 2.3 Logical Blockers (DEAD-LETTER)
 - Event-driven: When a task is determined to be logically impossible, the system shall transition the task to `DEAD-LETTER` status.
@@ -28,13 +28,13 @@ This specification defines the protocols for integrating validated code into the
 
 ### 2.5 The Facility Governor (Industrial Autonomy)
 - State-driven: While the Governor is in `--continuous` mode, the system shall execute the next available task pulse (Implementation or Review) without requiring human confirmation (RE-21, RE-23).
-- State-driven: While the Governor is active and no `READY` or `REVIEW` tasks are found, the system shall enter a **Facility Heartbeat** state, polling the Registry at regular intervals for new work.
+- State-driven: While the Governor is active and no `READY` or `REVIEW` tasks are found, the system shall enter a Facility Heartbeat state, polling the Registry at regular intervals for new work.
 - Event-driven: When the Governor updates a task status in the Registry JSON, the system shall automatically commit the change to Git to ensure traceability and prevent local state drift (B0003-T15).
-- Event-driven: When a task transitions to `STUCK`, the Governor shall autonomously spawn the **Planner** to perform an architectural review of the Crisis Dashboard.
+- Event-driven: When a task transitions to `STUCK`, the Governor shall autonomously spawn the Planner to perform an architectural review of the Crisis Dashboard.
 
 ### 2.6 Shared Industrial Services
 - Ubiquitous: The facility shall centralize core orchestration services (Logging, Timestamping, Error Handling) into `forge-core` to ensure consistent industrial reporting across all phases (Vision, Plan, Work, Review).
-- Ubiquitous: The system shall formalize **Task State Machine** transitions within `forge-core`, ensuring that status updates are validated against industrial protocols before being persisted.
+- Ubiquitous: The system shall formalize Task State Machine transitions within `forge-core`, ensuring that status updates are validated against industrial protocols before being persisted.
 - Ubiquitous: Common Git operations used across the facility (Merging, Diffing, Worktree management) shall be abstracted into shared utilities within `forge-core`.
 
 ### 2.7 Priority-Driven Orchestration (Emergency Escalation)

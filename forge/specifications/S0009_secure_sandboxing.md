@@ -2,7 +2,7 @@
 Status: DRAFT
 
 ## 1. STATEMENT OF INTENT
-This specification formally defines the requirements for OS-level sandboxing and cross-platform abstraction within the Forge manufacturing facility. Forge must move away from scattered platform-specific code in its "Effectful Shell" and instead utilize a unified **Platform Provider API**. This ensures that core logic remains portable while allowing for industrial-grade, OS-enforced security boundaries (e.g., macOS Seatbelt) and reliable process management across all supported platforms.
+This specification formally defines the requirements for OS-level sandboxing and cross-platform abstraction within the Forge manufacturing facility. Forge must move away from scattered platform-specific code in its "Effectful Shell" and instead utilize a unified Platform Provider API. This ensures that core logic remains portable while allowing for industrial-grade, OS-enforced security boundaries (e.g., macOS Seatbelt) and reliable process management across all supported platforms.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
@@ -22,9 +22,9 @@ This specification formally defines the requirements for OS-level sandboxing and
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- **Unauthorized Access:** GIVEN a task running in a sandbox WHEN it attempts to read sensitive files outside its whitelists (e.g., `~/.ssh/id_rsa`) THEN the operation must be blocked at the kernel level by the host OS.
-- **Zombie Prevention:** GIVEN a macOS or Linux host WHEN an agent is spawned THEN the system must use process group IDs (PGID) to ensure recursive termination of the entire process tree upon completion or failure.
-- **Job Objects (Windows):** GIVEN a Windows host WHEN an agent is spawned THEN the system must utilize Job Objects to ensure complete process tree termination.
+- Unauthorized Access: GIVEN a task running in a sandbox WHEN it attempts to read sensitive files outside its whitelists (e.g., `~/.ssh/id_rsa`) THEN the operation must be blocked at the kernel level by the host OS.
+- Zombie Prevention: GIVEN a macOS or Linux host WHEN an agent is spawned THEN the system must use process group IDs (PGID) to ensure recursive termination of the entire process tree upon completion or failure.
+- Job Objects (Windows): GIVEN a Windows host WHEN an agent is spawned THEN the system must utilize Job Objects to ensure complete process tree termination.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Containment): No agent process shall be capable of modifying or reading files outside its explicitly whitelisted sandbox boundaries.

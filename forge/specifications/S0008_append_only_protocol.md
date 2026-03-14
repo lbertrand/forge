@@ -22,8 +22,8 @@ This specification mandates an "Append-Only" ledger for all Specifications (`Sxx
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- **Legacy Proposals:** GIVEN the system boots with S0008 active AND legacy `Pxxxx` proposals exist in the registry THEN the system must treat them as legacy artifacts and enforce Append-Only rules for all future changes.
-- **Concurrent Sweep:** GIVEN multiple tasks are completing and merging simultaneously THEN the Archival Sweep must be atomic and thread-safe to prevent file collisions or data loss in the `forge/archives/` directory.
+- Legacy Proposals: GIVEN the system boots with S0008 active AND legacy `Pxxxx` proposals exist in the registry THEN the system must treat them as legacy artifacts and enforce Append-Only rules for all future changes.
+- Concurrent Sweep: GIVEN multiple tasks are completing and merging simultaneously THEN the Archival Sweep must be atomic and thread-safe to prevent file collisions or data loss in the `forge/archives/` directory.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Runtime Ephemerality): No file within the `forge/.runtime/` namespace shall ever be tracked or committed to the primary Git repository.
