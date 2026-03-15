@@ -35,8 +35,11 @@ impl WorkspaceManager {
     }
 
     pub fn provision_workspace(&self, task_id: &str) -> Result<PathBuf> {
-        let workspace_path = self.repo_path.join("forge/.runtime/workspaces").join(task_id);
-        
+        let workspace_path = self
+            .repo_path
+            .join("forge/.runtime/workspaces")
+            .join(task_id);
+
         if workspace_path.exists() {
             // If it exists, we assume it's already a worktree and just return it.
             // In a more robust implementation, we might want to check its status.
@@ -45,9 +48,9 @@ impl WorkspaceManager {
 
         // Branch name follows protocol Task ID
         let branch_name = format!("task/{}", task_id);
-        
+
         self.add_worktree(&branch_name, &workspace_path)?;
-        
+
         Ok(workspace_path)
     }
 

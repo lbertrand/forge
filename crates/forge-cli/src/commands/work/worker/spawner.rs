@@ -55,9 +55,15 @@ pub async fn spawn_agent(
     let mut cmd = tokio::process::Command::new(&gemini_bin);
 
     let prompt = if let Some(extra) = _extra_instruction {
-        format!("@{}\n\nADDITIONAL INSTRUCTION: {}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.", rel_agent_md, extra)
+        format!(
+            "@{}\n\nADDITIONAL INSTRUCTION: {}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.",
+            rel_agent_md, extra
+        )
     } else {
-        format!("@{}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.", rel_agent_md)
+        format!(
+            "@{}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.",
+            rel_agent_md
+        )
     };
 
     cmd.current_dir(workspace_path)
@@ -132,14 +138,15 @@ pub async fn spawn_agent(
                 if let Ok(entries) = std::fs::read_dir(workspace_path) {
                     for entry in entries.flatten() {
                         let path = entry.path();
-                        if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("log") {
-                            if let Ok(metadata) = std::fs::metadata(&path) {
-                                let new_len = metadata.len();
-                                let old_len = *watched_logs.get(&path).unwrap_or(&0);
-                                if new_len > old_len {
-                                    last_activity = Instant::now();
-                                    watched_logs.insert(path, new_len);
-                                }
+                        if path.is_file()
+                            && path.extension().and_then(|s| s.to_str()) == Some("log")
+                            && let Ok(metadata) = std::fs::metadata(&path)
+                        {
+                            let new_len = metadata.len();
+                            let old_len = *watched_logs.get(&path).unwrap_or(&0);
+                            if new_len > old_len {
+                                last_activity = Instant::now();
+                                watched_logs.insert(path, new_len);
                             }
                         }
                     }

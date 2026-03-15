@@ -52,7 +52,12 @@ fn setup_agent_assets(path: &Path) {
 
 fn setup_git_repo(path: &Path) {
     use std::process::Command;
-    Command::new("git").arg("-C").arg(path).arg("init").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .arg("init")
+        .output()
+        .unwrap();
     Command::new("git")
         .arg("-C")
         .arg(path)
@@ -66,7 +71,13 @@ fn setup_git_repo(path: &Path) {
         .output()
         .unwrap();
     fs::write(path.join("README.md"), "init").unwrap();
-    Command::new("git").arg("-C").arg(path).arg("add").arg(".").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
     Command::new("git")
         .arg("-C")
         .arg(path)
@@ -794,7 +805,7 @@ async fn test_process_review_task_error() {
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
     assert_eq!(updated.status, TaskStatus::Review);
-    }
+}
 
 #[tokio::test]
 async fn test_sync_status_from_workspace_missing_file() {

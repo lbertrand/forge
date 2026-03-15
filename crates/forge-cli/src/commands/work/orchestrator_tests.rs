@@ -74,7 +74,12 @@ fn setup_mock_gemini(path: &std::path::Path) -> std::path::PathBuf {
 
 fn setup_git_repo(path: &std::path::Path) {
     use std::process::Command;
-    Command::new("git").arg("-C").arg(path).arg("init").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .arg("init")
+        .output()
+        .unwrap();
     Command::new("git")
         .arg("-C")
         .arg(path)
@@ -88,7 +93,13 @@ fn setup_git_repo(path: &std::path::Path) {
         .output()
         .unwrap();
     fs::write(path.join("README.md"), "init").unwrap();
-    Command::new("git").arg("-C").arg(path).arg("add").arg(".").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
     Command::new("git")
         .arg("-C")
         .arg(path)
