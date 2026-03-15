@@ -178,3 +178,56 @@ async fn test_pulse_state_tools() {
             .contains("Invalid pulse state format")
     );
 }
+
+#[tokio::test]
+async fn test_read_audit_log() {
+    let temp = tempdir().unwrap();
+    let forge_dir = temp.path().join("forge");
+    let audit_dir = forge_dir.join(".runtime/audit");
+    std::fs::create_dir_all(&audit_dir).unwrap();
+
+    let entry = forge_core::audit::AuditEntry {
+        timestamp_secs: 100,
+        tool: "test_tool".to_string(),
+        parameters: json!({}),
+        result: json!({}),
+        duration_ms: 10,
+        task_id: Some("T1".to_string()),
+        requirement_id: Some("RE-01".to_string()),
+    };
+    let line = serde_json::to_string(&entry).unwrap() + "\n";
+    std::fs::write(audit_dir.join("audit.log"), line).unwrap();
+
+    // 1. Read by task_id
+    let res = call_tool("read_audit_log", &json!({"taskId": "T1"}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    let output = res["content"][0]["text"].as_str().unwrap();
+    assert!(output.contains("\"task_id\": \"T1\""));
+
+    // 2. Read by requirement_id
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"requirementId": "RE-01"}),
+        temp.path(),
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+    let output = res["content"][0]["text"].as_str().unwrap();
+    assert!(output.contains("\"requirement_id\": \"RE-01\""));
+
+    // 3. Read no results
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"taskId": "MISSING"}),
+        temp.path(),
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert_eq!(res["content"][0]["text"].as_str().unwrap(), "[]");
+
+    // 4. Read all (no filters)
+    let res = call_tool("read_audit_log", &json!({}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    let output = res["content"][0]["text"].as_str().unwrap();
+    assert!(output.contains("\"task_id\": \"T1\""));
+}

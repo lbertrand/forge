@@ -1,0 +1,112 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct AuditEntry {
+    pub timestamp_secs: u64,
+    pub tool: String,
+    pub parameters: serde_json::Value,
+    pub result: serde_json::Value,
+    pub duration_ms: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub requirement_id: Option<String>,
+}
+
+#[derive(Default, Debug, Clone)]
+pub struct AuditFilter {
+    pub task_id: Option<String>,
+    pub requirement_id: Option<String>,
+}
+
+impl AuditFilter {
+    pub fn matches(&self, entry: &AuditEntry) -> bool {
+        if let Some(tid) = &self.task_id {
+            if entry.task_id.as_deref() != Some(tid) {
+                return false;
+            }
+        }
+        if let Some(rid) = &self.requirement_id {
+            if entry.requirement_id.as_deref() != Some(rid) {
+                return false;
+            }
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    #[test]
+    fn test_filter_matching() {
+        let entry = AuditEntry {
+            timestamp_secs: 100,
+            tool: "t".to_string(),
+            parameters: serde_json::json!({}),
+            result: serde_json::json!({}),
+            duration_ms: 0,
+            task_id: Some("T1".to_string()),
+            requirement_id: Some("RE-01".to_string()),
+        };
+
+        let filter = AuditFilter {
+            task_id: Some("T1".to_string()),
+            requirement_id: Some("RE-01".to_string()),
+        };
+        assert!(filter.matches(&entry));
+
+        let filter_wrong_task = AuditFilter {
+            task_id: Some("T2".to_string()),
+            requirement_id: Some("RE-01".to_string()),
+        };
+        assert!(!filter_wrong_task.matches(&entry));
+
+        let filter_none = AuditFilter::default();
+        assert!(filter_none.matches(&entry));
+    }
+
+    proptest! {
+        #[test]
+        fn prop_filter_consistency(
+            task_id in any::<Option<String>>(),
+            req_id in any::<Option<String>>(),
+            entry_task_id in any::<Option<String>>(),
+            entry_req_id in any::<Option<String>>()
+        ) {
+            let entry = AuditEntry {
+                timestamp_secs: 0,
+                tool: "test".to_string(),
+                parameters: serde_json::json!({}),
+                result: serde_json::json!({}),
+                duration_ms: 0,
+                task_id: entry_task_id.clone(),
+                requirement_id: entry_req_id.clone(),
+            };
+
+            let filter = AuditFilter {
+                task_id: task_id.clone(),
+                requirement_id: req_id.clone(),
+            };
+
+            let result = filter.matches(&entry);
+
+            // Manual verification of the logic
+            let mut expected = true;
+            if let Some(tid) = task_id {
+                if entry_task_id.as_deref() != Some(&tid) {
+                    expected = false;
+                }
+            }
+            if let Some(rid) = req_id {
+                if entry_req_id.as_deref() != Some(&rid) {
+                    expected = false;
+                }
+            }
+
+            prop_assert_eq!(result, expected);
+        }
+    }
+}

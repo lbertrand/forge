@@ -28,6 +28,7 @@ impl ProtocolValidator {
         for line in content.lines() {
             if let Ok(entry) = serde_json::from_str::<crate::audit::AuditEntry>(line)
                 && entry.tool == "run_shell_command"
+                && entry.task_id.as_deref().is_some_and(|tid| tid.ends_with(task_id))
                 && entry.parameters["command"]
                     .as_str()
                     .is_some_and(|c| c.contains(test_command))

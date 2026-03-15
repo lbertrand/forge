@@ -1,18 +1,9 @@
+pub use crate::pure::audit::AuditEntry;
 use anyhow::Result;
-use serde::{Deserialize, Serialize};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
-
-#[derive(Serialize, Deserialize, Debug)]
-pub struct AuditEntry {
-    pub timestamp_secs: u64,
-    pub tool: String,
-    pub parameters: serde_json::Value,
-    pub result: serde_json::Value,
-    pub duration_ms: u64,
-}
 
 pub struct AuditLog {
     pub log_path: PathBuf,
@@ -31,6 +22,8 @@ impl AuditLog {
         parameters: &serde_json::Value,
         result: &serde_json::Value,
         duration_ms: u64,
+        task_id: Option<String>,
+        requirement_id: Option<String>,
     ) -> Result<()> {
         if let Some(parent) = self.log_path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -45,6 +38,8 @@ impl AuditLog {
             parameters: parameters.clone(),
             result: result.clone(),
             duration_ms,
+            task_id,
+            requirement_id,
         };
 
         let mut file = OpenOptions::new()
@@ -147,13 +142,24 @@ mod tests {
         let params = serde_json::json!({"key": "val"});
         let result = serde_json::json!({"status": "ok"});
 
-        logger.record("test_tool", &params, &result, 100).unwrap();
+        logger
+            .record(
+                "test_tool",
+                &params,
+                &result,
+                100,
+                Some("T1".to_string()),
+                Some("RE-01".to_string()),
+            )
+            .unwrap();
 
         assert!(logger.log_path.exists());
         let content = std::fs::read_to_string(&logger.log_path).unwrap();
         let entry: AuditEntry = serde_json::from_str(&content).unwrap();
         assert_eq!(entry.tool, "test_tool");
         assert_eq!(entry.duration_ms, 100);
+        assert_eq!(entry.task_id, Some("T1".to_string()));
+        assert_eq!(entry.requirement_id, Some("RE-01".to_string()));
     }
 
     #[test]
@@ -246,7 +252,14 @@ mod tests {
         let logger = AuditLog {
             log_path: path.clone(),
         };
-        let res = logger.record("t", &serde_json::json!({}), &serde_json::json!({}), 0);
+        let res = logger.record(
+            "t",
+            &serde_json::json!({}),
+            &serde_json::json!({}),
+            0,
+            None,
+            None,
+        );
         assert!(res.is_err());
     }
 

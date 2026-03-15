@@ -58,6 +58,17 @@ pub fn list_tools() -> serde_json::Value {
                     },
                     "required": ["taskId", "state"]
                 }
+            },
+            {
+                "name": "read_audit_log",
+                "description": "Read and filter the facility audit log.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "taskId": { "type": "string" },
+                        "requirementId": { "type": "string" }
+                    }
+                }
             }
         ]
     })
@@ -124,6 +135,41 @@ pub async fn call_tool(
                 Ok(_) => tool_result("Pulse state updated"),
                 Err(e) => tool_error(format!("Failed to write pulse state: {}", e)),
             }
+        }
+        "read_audit_log" => {
+            let task_id = arguments["taskId"].as_str().map(String::from);
+            let req_id = arguments["requirementId"].as_str().map(String::from);
+
+            let filter = forge_core::pure::audit::AuditFilter {
+                task_id,
+                requirement_id: req_id,
+            };
+
+            let log_path = project_root.join("forge/.runtime/audit/audit.log");
+            if !log_path.exists() {
+                return tool_result::<Vec<serde_json::Value>>(vec![]);
+            }
+
+            use std::io::{BufRead, BufReader};
+            let file = match std::fs::File::open(&log_path) {
+                Ok(f) => f,
+                Err(e) => return tool_error(format!("Failed to open audit log: {}", e)),
+            };
+
+            let reader = BufReader::new(file);
+            let mut entries = Vec::new();
+            for line in reader.lines() {
+                if let Ok(line_content) = line {
+                    if let Ok(entry) =
+                        serde_json::from_str::<forge_core::pure::audit::AuditEntry>(&line_content)
+                    {
+                        if filter.matches(&entry) {
+                            entries.push(entry);
+                        }
+                    }
+                }
+            }
+            tool_result(entries)
         }
         _ => tool_error(format!("Unknown system tool: {}", name)),
     }

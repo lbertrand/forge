@@ -68,7 +68,8 @@ pub async fn call_tool(
         | "facility_set_phase"
         | "check_module_health"
         | "read_pulse_state"
-        | "write_pulse_state" => system::call_tool(name, arguments, project_root).await,
+        | "write_pulse_state"
+        | "read_audit_log" => system::call_tool(name, arguments, project_root).await,
 
         _ => tool_error(format!("Unknown tool: {}", name)),
     }

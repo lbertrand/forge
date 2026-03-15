@@ -8,6 +8,8 @@ pub struct JsonRpcRequest {
     pub id: serde_json::Value,
     pub method: String,
     pub params: serde_json::Value,
+    pub task_id: Option<String>,
+    pub requirement_id: Option<String>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -55,7 +57,14 @@ pub async fn process_jsonrpc(
             let result = tool_manager::call_tool(name, arguments, project_root).await;
             let duration = start_time.elapsed().as_millis() as u64;
 
-            let _ = audit_log.record(name, arguments, &result, duration);
+            let _ = audit_log.record(
+                name,
+                arguments,
+                &result,
+                duration,
+                request.task_id.clone(),
+                request.requirement_id.clone(),
+            );
             result
         }
     } else {
@@ -91,6 +100,8 @@ mod tests {
             id: serde_json::json!(1),
             method: "initialize".to_string(),
             params: serde_json::json!({}),
+            task_id: None,
+            requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
         assert_eq!(res.result["serverInfo"]["name"], "the-furnace");
@@ -106,6 +117,8 @@ mod tests {
             id: serde_json::json!(1),
             method: "tools/list".to_string(),
             params: serde_json::json!({}),
+            task_id: None,
+            requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
         assert!(res.result["tools"].is_array());
@@ -121,6 +134,8 @@ mod tests {
             id: serde_json::json!(1),
             method: "tools/call".to_string(),
             params: serde_json::json!({"name": "test"}),
+            task_id: None,
+            requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
         assert!(
@@ -154,6 +169,8 @@ mod tests {
                 "name": "read_manifest",
                 "arguments": {}
             }),
+            task_id: Some("T1".to_string()),
+            requirement_id: Some("RE-01".to_string()),
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
         assert!(!res.result["isError"].as_bool().unwrap());
@@ -163,6 +180,12 @@ mod tests {
                 .unwrap()
                 .contains("T")
         );
+
+        // Verify audit entry has the task and requirement IDs
+        let content = std::fs::read_to_string(audit.log_path).unwrap();
+        let entry: forge_core::audit::AuditEntry = serde_json::from_str(&content).unwrap();
+        assert_eq!(entry.task_id, Some("T1".to_string()));
+        assert_eq!(entry.requirement_id, Some("RE-01".to_string()));
     }
 
     #[tokio::test]
@@ -175,6 +198,8 @@ mod tests {
             id: serde_json::json!(1),
             method: "unknown".to_string(),
             params: serde_json::json!({}),
+            task_id: None,
+            requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
         assert_eq!(res.result["error"]["code"], -32601);
