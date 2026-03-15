@@ -837,7 +837,7 @@ async fn test_process_review_task_logical_impossibility() {
 
     // Mock gemini to succeed immediately
     let gemini_path = path.join("gemini");
-    fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+    fs::write(&gemini_path, "#!/bin/sh\necho 'activity'\nsleep 1\nexit 0").unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -845,11 +845,14 @@ async fn test_process_review_task_logical_impossibility() {
         perms.set_mode(0o755);
         fs::set_permissions(&gemini_path, perms).unwrap();
     }
-    unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+    unsafe { 
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path); 
+        std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "666");
     }
+    tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+
     let handle = tokio::spawn(async move {
         while let Some(msg) = rx.recv().await {
             println!("{}", msg);
