@@ -161,9 +161,9 @@ pub async fn run_with_writer<W: Write>(
                 let cwd = cwd.clone();
                 let tx = tx.clone();
                 set.spawn(async move {
-                    process_review_task(cwd, task, path, tx, max_agents_per_pulse).await
+                    process_review_task(cwd, task, path, tx, max_agents_per_pulse, interactive).await
                 });
-                if !interactive {
+                if interactive {
                     break;
                 }
             }
@@ -177,9 +177,10 @@ pub async fn run_with_writer<W: Write>(
                     let cwd = cwd.clone();
                     let tx = tx.clone();
                     set.spawn(async move {
-                        process_ready_task(cwd, task, path, tx, max_agents_per_pulse).await
+                        process_ready_task(cwd, task, path, tx, max_agents_per_pulse, interactive)
+                            .await
                     });
-                    if !interactive {
+                    if interactive {
                         break;
                     }
                 }

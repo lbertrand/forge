@@ -7,13 +7,13 @@ use forge_core::registry::{self, TaskPulse, TaskStatus};
 use std::path::PathBuf;
 
 use forge_core::workspace::WorkspaceManager;
-
 pub async fn process_review_task(
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     max_agents_per_pulse: u32,
+    interactive: bool,
 ) -> Result<()> {
     let ws_manager = WorkspaceManager::new(cwd.clone());
     let workspace_path = ws_manager.provision_workspace(&task.id)?;
@@ -28,7 +28,7 @@ pub async fn process_review_task(
     let mut agents_run = 0;
 
     loop {
-        if agents_run >= max_agents_per_pulse {
+        if !interactive && agents_run >= max_agents_per_pulse {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Max agent threshold reached ({}) for this review pulse. Yielding.",
                 timestamp(),
@@ -52,18 +52,37 @@ pub async fn process_review_task(
 
         // Check if baton was passed to next reviewer
         let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
-        if pulse
-            .context
-            .as_ref()
-            .and_then(|c| c.assigned_role)
-            .is_none()
-        {
+        let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
+        if let Some(role) = next_role {
+            if interactive {
+                print!(
+                    "\n[{}] [GOVERNOR] [{}] Next agent in sequence: {}. Proceed? (Y/n): ",
+                    timestamp(),
+                    paths.task_id,
+                    role
+                );
+                std::io::Write::flush(&mut std::io::stdout())?;
+                let mut input = String::new();
+                std::io::stdin().read_line(&mut input)?;
+                let trimmed = input.trim().to_lowercase();
+                if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
+                    let _ = tx.send(format!(
+                        "[{}] [GOVERNOR] [{}] User stopped review pulse after {} agents.",
+                        timestamp(),
+                        paths.task_id,
+                        agents_run
+                    ));
+                    break;
+                }
+            }
+        } else {
             break;
         }
     }
 
     Ok(())
 }
+
 
 async fn try_process_review_task(
     paths: TaskPulsePaths<'_>,

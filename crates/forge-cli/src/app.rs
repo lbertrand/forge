@@ -42,7 +42,7 @@ pub async fn run_internal(
                 *continuous,
                 *max_pulses,
                 *max_agents_per_pulse,
-                false,
+                !*continuous,
             )
             .await
         }
