@@ -2,13 +2,14 @@ use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{process_ready_task, process_review_task, spawn_agent};
 use anyhow::{Result, anyhow};
 use forge_core::pure::graph_solver::DependencyResolver;
-use forge_core::registry::{self, TaskStatus};
+use forge_core::pure::task_machine::TaskStatus;
+use forge_core::registry::{self, Task};
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use tokio::task::JoinSet;
 
-pub async fn run_with_writer<W: Write + Send + 'static>(
+pub async fn run_with_writer<W: Write>(
     cwd: PathBuf,
     writer: &mut W,
     continuous: bool,
@@ -38,40 +39,43 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             ));
         }
 
-        let tasks_dir = cwd.join("forge/registry/blueprints");
+        let manifest = registry::read_manifest(&manifest_path)?;
+
         let mut all_tasks = HashMap::new();
-        if tasks_dir.exists() {
-            for blueprint_entry in std::fs::read_dir(&tasks_dir)? {
-                let blueprint_entry = blueprint_entry?;
-                let blueprint_tasks_dir = blueprint_entry.path().join("tasks");
-                if blueprint_tasks_dir.exists() {
-                    for task_entry in std::fs::read_dir(blueprint_tasks_dir)? {
-                        let task_entry = task_entry?;
-                        let path = task_entry.path();
-                        if path.is_file()
-                            && path.extension().and_then(|s| s.to_str()) == Some("json")
-                        {
-                            let task = registry::read_task(&path)?;
-                            all_tasks.insert(task.id.clone(), (task, path));
-                        }
+        for spec in &manifest.specifications {
+            if let Some(blueprint_id) = &spec.blueprint {
+                let blueprint_dir = cwd.join("forge/registry/blueprints").join(blueprint_id);
+                let tasks_dir = blueprint_dir.join("tasks");
+
+                if !tasks_dir.is_dir() {
+                    continue;
+                }
+
+                for entry in std::fs::read_dir(tasks_dir)? {
+                    let entry = entry?;
+                    let path = entry.path();
+                    if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
+                        let task = registry::read_task(&path)?;
+                        all_tasks.insert(task.id.clone(), (task, path));
                     }
                 }
             }
         }
 
-        let just_tasks: HashMap<String, registry::Task> = all_tasks
-            .iter()
-            .map(|(id, (t, _))| (id.clone(), t.clone()))
+        let task_map: HashMap<String, registry::Task> = all_tasks
+            .values()
+            .map(|(t, _)| (t.id.clone(), t.clone()))
             .collect();
-        let promotable_ids = DependencyResolver::identify_promotable_tasks(&just_tasks);
-        let mut promoted_count = 0;
-        for id in promotable_ids {
-            if let Some((task, path)) = all_tasks.get_mut(&id) {
+
+        let promoted_count = DependencyResolver::identify_promotable_tasks(&task_map)
+            .iter()
+            .map(|id| {
+                let (mut task, path) = all_tasks.get(id).unwrap().clone();
                 task.status = TaskStatus::Ready;
-                registry::write_task(path, task)?;
-                promoted_count += 1;
-            }
-        }
+                let _ = registry::write_task(&path, &task);
+                1
+            })
+            .sum::<u32>();
 
         if promoted_count > 0 {
             writeln!(
@@ -95,9 +99,20 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             }
         }
 
-        let tasks_vec: Vec<registry::Task> = all_tasks.values().map(|(t, _)| t.clone()).collect();
-        let (review_tasks_sorted, ready_tasks_sorted) =
-            DependencyResolver::sort_tasks_for_execution(tasks_vec);
+        let review_ids: Vec<String> = all_tasks
+            .values()
+            .filter(|(t, _)| t.status == TaskStatus::Review)
+            .map(|(t, _)| t.id.clone())
+            .collect();
+        let ready_ids: Vec<String> = all_tasks
+            .values()
+            .filter(|(t, _)| t.status == TaskStatus::Ready)
+            .map(|(t, _)| t.id.clone())
+            .collect();
+
+        let review_tasks_sorted =
+            DependencyResolver::sort_tasks_for_execution(&review_ids, &task_map);
+        let ready_tasks_sorted = DependencyResolver::sort_tasks_for_execution(&ready_ids, &task_map);
 
         if review_tasks_sorted.is_empty() && ready_tasks_sorted.is_empty() {
             writeln!(
@@ -109,23 +124,14 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         }
 
         if !continuous {
-            let review_ids: Vec<String> =
-                review_tasks_sorted.iter().map(|t| t.id.clone()).collect();
-            let ready_ids: Vec<String> = ready_tasks_sorted.iter().map(|t| t.id.clone()).collect();
-
             if !handle_interactive_pulse(
                 writer,
                 interactive,
-                &review_ids,
-                &ready_ids,
+                &review_tasks_sorted,
+                &ready_tasks_sorted,
                 &mut std::io::stdin().lock(),
                 false,
             )? {
-                writeln!(
-                    writer,
-                    "[{}] [GOVERNOR] [SYSTEM] Pulse cancelled by user.",
-                    timestamp()
-                )?;
                 break;
             }
         }
@@ -143,8 +149,8 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         let mut set = JoinSet::new();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
 
-        for task in review_tasks_sorted {
-            if let Some((_, path)) = all_tasks.get(&task.id) {
+        for task_id in review_tasks_sorted {
+            if let Some((task, path)) = all_tasks.get(&task_id) {
                 let task = task.clone();
                 let path = path.clone();
                 let cwd = cwd.clone();
@@ -157,8 +163,8 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         }
 
         if set.is_empty() || interactive {
-            for task in ready_tasks_sorted {
-                if let Some((_, path)) = all_tasks.get(&task.id) {
+            for task_id in ready_tasks_sorted {
+                if let Some((task, path)) = all_tasks.get(&task_id) {
                     let task = task.clone();
                     let path = path.clone();
                     let cwd = cwd.clone();
@@ -175,28 +181,15 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
 
         while let Some(msg) = rx.recv().await {
             writeln!(writer, "{}", msg)?;
-            writer.flush()?;
         }
 
         while let Some(res) = set.join_next().await {
-            match res {
-                Ok(Ok(_)) => {}
-                Ok(Err(e)) => writeln!(
-                    writer,
-                    "[{}] [GOVERNOR] [ERROR] Task processing failure: {}",
-                    timestamp(),
-                    e
-                )?,
-                Err(e) => writeln!(
-                    writer,
-                    "[{}] [GOVERNOR] [PANIC] Worker panicked: {}",
-                    timestamp(),
-                    e
-                )?,
+            if let Err(e) = res {
+                writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Worker panicked: {}", timestamp(), e)?;
+            } else if let Ok(Err(e)) = res {
+                writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Worker error: {}", timestamp(), e)?;
             }
         }
-
-        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
 
         if !continuous {
             break;
@@ -214,40 +207,43 @@ pub(crate) fn handle_interactive_pulse<W: Write, R: BufRead>(
     reader: &mut R,
     force_yes: bool,
 ) -> Result<bool> {
-    if !interactive || force_yes {
+    if force_yes || !interactive {
         return Ok(true);
     }
-    writeln!(writer, "\n--- PROPOSED PULSE ---")?;
-    if !review.is_empty() {
-        writeln!(writer, "REVIEW: {:?}", review)?;
+
+    writeln!(writer, "\n--- Next Pulse Plan ---")?;
+    for id in review {
+        writeln!(writer, "  [REVIEW] {}", id)?;
     }
-    if !ready.is_empty() {
-        writeln!(writer, "READY:  {:?}", ready)?;
+    for id in ready {
+        writeln!(writer, "  [READY]  {}", id)?;
     }
-    write!(writer, "\nExecute this pulse? [y/N]: ")?;
+    write!(writer, "\nProceed with pulse? (Y/n): ")?;
     writer.flush()?;
+
     let mut response = String::new();
     reader.read_line(&mut response)?;
-    Ok(response.trim().to_lowercase() == "y")
+    let response = response.trim().to_lowercase();
+
+    Ok(response.is_empty() || response == "y" || response == "yes")
 }
 
-pub async fn escalate_dead_letter<W: Write + Send + 'static>(
-    cwd: &Path,
-    task: &registry::Task,
-    writer: &mut W,
-) -> Result<()> {
+async fn escalate_dead_letter<W: Write>(cwd: &Path, task: &Task, writer: &mut W) -> Result<()> {
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
     std::fs::create_dir_all(&workspace_path)?;
+
+    let instruction = format!(
+        "CRISIS DIALOGUE: Task {} is marked as DEAD-LETTER. Revision of Blueprint {} required.",
+        task.id, task.blueprint
+    );
+
     writeln!(
         writer,
-        "[{}] [GOVERNOR] [{}] Spawning Planner for DEAD-LETTER task",
+        "[{}] [GOVERNOR] [{}] Spawning PLANNER for DEAD-LETTER resolution...",
         timestamp(),
         task.id
     )?;
-    let instruction = format!(
-        "ARCHITECTURAL REVISION REQUIRED: Task {} has been marked as DEAD-LETTER.",
-        task.id
-    );
+
     spawn_agent(
         cwd,
         &workspace_path,
@@ -258,5 +254,20 @@ pub async fn escalate_dead_letter<W: Write + Send + 'static>(
         false,
     )
     .await?;
+
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_handle_interactive_pulse_yes() {
+        let mut buffer = Vec::new();
+        let mut input = std::io::Cursor::new(b"y\n");
+        let res = handle_interactive_pulse(&mut buffer, true, &["T1".to_string()], &[], &mut input, false).unwrap();
+        assert!(res);
+    }
 }
