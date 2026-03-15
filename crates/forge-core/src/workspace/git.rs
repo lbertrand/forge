@@ -28,6 +28,8 @@ impl GitManager {
     }
 
     pub fn remove_worktree(&self, path: &Path) -> Result<()> {
+        let branch = self.get_worktree_branch(path).ok();
+
         let output = Command::new("git")
             .arg("-C")
             .arg(&self.repo_path)
@@ -40,6 +42,16 @@ impl GitManager {
                 String::from_utf8_lossy(&output.stderr)
             ));
         }
+
+        // Also delete the branch if we found it
+        if let Some(branch_name) = branch {
+            let _ = Command::new("git")
+                .arg("-C")
+                .arg(&self.repo_path)
+                .args(["branch", "-D", &branch_name])
+                .output();
+        }
+
         Ok(())
     }
 
