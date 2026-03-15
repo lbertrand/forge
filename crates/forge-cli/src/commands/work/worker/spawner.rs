@@ -10,7 +10,7 @@ use tokio::io::AsyncBufReadExt;
 use tokio::time::Instant;
 
 pub async fn spawn_agent(
-    project_root: &Path,
+    _project_root: &Path,
     workspace_path: &Path,
     task_id: &str,
     persona_name: &str,
@@ -18,11 +18,6 @@ pub async fn spawn_agent(
     timeout_minutes: Option<u64>,
     _fresh_context: bool,
 ) -> Result<()> {
-    let agent_md_path = std::fs::canonicalize(
-        project_root
-            .join("forge/assets/agents")
-            .join(format!("{}.md", persona_name)),
-    )?;
     let agent_tag = persona_name.to_uppercase();
 
     let log_path = workspace_path.join(format!(
@@ -37,6 +32,8 @@ pub async fn spawn_agent(
     let log_file = std::fs::File::create(&log_path)?;
     let start_instant = Instant::now();
 
+    let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
+    
     println!(
         "[{}] [GOVERNOR] [{}] DELEGATING to {}...",
         timestamp(),
@@ -44,23 +41,33 @@ pub async fn spawn_agent(
         agent_tag
     );
 
-    let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
+    // Use relative path for @ referencing as gemini CLI handles it better
+    let rel_agent_md = format!("forge/assets/agents/{}.md", persona_name);
+    
+    println!(
+        "[{}] [GOVERNOR] [{}] COMMAND: FORGE_TASK_ID={} FORGE_WORKSPACE={} {} -p \"@{}\" -y",
+        timestamp(),
+        task_id,
+        task_id,
+        workspace_path.display(),
+        gemini_bin,
+        rel_agent_md
+    );
+
     let mut cmd = tokio::process::Command::new(&gemini_bin);
 
-    let agent_spec = std::fs::read_to_string(&agent_md_path)?;
     let prompt = if let Some(extra) = _extra_instruction {
-        format!("{}\n\nADDITIONAL INSTRUCTION: {}", agent_spec, extra)
+        format!("@{}\n\nADDITIONAL INSTRUCTION: {}", rel_agent_md, extra)
     } else {
-        agent_spec
+        format!("@{}", rel_agent_md)
     };
 
     cmd.current_dir(workspace_path)
         .env("FORGE_TASK_ID", task_id)
         .env("FORGE_WORKSPACE", workspace_path)
-        .arg("--prompt")
+        .arg("-p")
         .arg(prompt)
-        .arg("--approval-mode")
-        .arg("yolo")
+        .arg("-y")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
