@@ -48,6 +48,7 @@ struct AtomicTransaction<T> {
 - Core Coverage: 100% line coverage for infrastructure core.
 
 ## 5. TASK LIST
+
 | ID | Title | Status |
 |----|-------|--------|
 | B0001-T01 | Initialize Rust Multi-Crate Workspace | COMPLETED |

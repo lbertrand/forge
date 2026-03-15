@@ -39,6 +39,7 @@ Status: VERIFIED
 - HITL Gate: Human approval integrated into forge merge workflow.
 
 ## 5. TASK LIST
+
 | ID | Title | Status |
 |----|-------|--------|
 | B0002-T01 | Define Foreman spec (Delegation & Versioning) | COMPLETED |
@@ -51,5 +52,5 @@ Status: VERIFIED
 | B0002-T08 | Implement Analyst Strategic Sync logic | COMPLETED |
 | B0002-T09 | Implement forge vision command | COMPLETED |
 | B0002-T10 | Implement forge plan command | COMPLETED |
-| B0002-T11 | Standardize Test Utilities and implement Adaptive Timeouts | COMPLETED |
+| B0002-T11 | Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34) | COMPLETED |
 | B0002-T12 | Integrate Mutation Testing into Auditor Workflow | COMPLETED |

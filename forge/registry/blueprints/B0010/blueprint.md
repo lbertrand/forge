@@ -33,6 +33,7 @@ Status: VERIFIED
 - Gate Enforcement: Automated enforcement active in Quality Gate.
 
 ## 5. TASK LIST
+
 | ID | Title | Status |
 |----|-------|--------|
 | B0010-T01 | Update Forge Protocol with SCALPEL requirements | COMPLETED |
@@ -41,4 +42,4 @@ Status: VERIFIED
 | B0010-T04 | Refactor tools.rs into modular sub-modules | COMPLETED |
 | B0010-T05 | Refactor work.rs into modular sub-modules | COMPLETED |
 | B0010-T06 | Refactor workspace.rs into modular sub-modules | COMPLETED |
-| B0010-T07 | Update Planner Spec for Modular Design | COMPLETED |
+| B0010-T07 | Update Planner Spec for Modular Design (RE-35) | COMPLETED |

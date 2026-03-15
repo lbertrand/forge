@@ -38,6 +38,7 @@ Status: DRAFT
 - Conditional Removal: Removal of conditional compilation blocks from Governor.
 
 ## 5. TASK LIST
+
 | ID | Title | Status |
 |----|-------|--------|
 | B0009-T01 | Define Platform Provider API | READY |

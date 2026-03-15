@@ -45,6 +45,7 @@ pub mod pure {
 - Isolation Verification: Confirmation of context isolation for Inspector-led reviews.
 
 ## 5. TASK LIST
+
 | ID | Title | Status |
 |----|-------|--------|
 | B0007-T01 | Audit forge-core for Impurity Leaks | COMPLETED |

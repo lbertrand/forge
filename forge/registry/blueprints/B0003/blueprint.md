@@ -36,6 +36,7 @@ Status: IMPLEMENTATION
 - Audit Archiving: Logs and reflections correctly archived to blueprint folders.
 
 ## 5. TASK LIST
+
 | ID | Title | Status |
 |----|-------|--------|
 | B0003-T01 | Implement forge merge command | COMPLETED |

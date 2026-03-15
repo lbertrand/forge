@@ -9,12 +9,12 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
         || lower.starts_with("event-driven:")
         || lower.starts_with("state-driven:")
         || lower.starts_with("optional:"))
-        && lower.contains("the system shall")
+        && lower.contains("shall")
     {
         return Ok(());
     }
     Err(anyhow!(
-        "Invalid EARS syntax: {}. Requirements must start with 'Ubiquitous:', 'Event-driven:', 'State-driven:', or 'Optional:' and contain 'the system shall'.",
+        "Invalid EARS syntax: {}. Requirements must start with 'Ubiquitous:', 'Event-driven:', 'State-driven:', or 'Optional:' and contain 'shall'.",
         text
     ))
 }
@@ -87,13 +87,13 @@ mod property_tests {
             let res = validate_ears_syntax(&s);
             if res.is_ok() {
                 let lower = s.to_lowercase();
-                // PROVE: A passing result MUST start with a keyword and contain "the system shall"
+                // PROVE: A passing result MUST start with a keyword and contain "shall"
                 let has_keyword = lower.starts_with("ubiquitous:") ||
                                  lower.starts_with("event-driven:") ||
                                  lower.starts_with("state-driven:") ||
                                  lower.starts_with("optional:");
                 assert!(has_keyword);
-                assert!(lower.contains("the system shall"));
+                assert!(lower.contains("shall"));
             }
         }
     }

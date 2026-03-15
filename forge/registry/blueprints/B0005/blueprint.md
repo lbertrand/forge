@@ -36,6 +36,7 @@ Status: IMPLEMENTATION
 - Provider Agnostic: Successful implementation of provider-agnostic interface in forge-core.
 
 ## 5. TASK LIST
+
 | ID | Title | Status |
 |----|-------|--------|
 | B0005-T01 | Implement Centralized Subagent Spawning and Robust Spec Loading | COMPLETED |
@@ -48,4 +49,4 @@ Status: IMPLEMENTATION
 | B0005-T08 | Enable Subagent Feedback and Enforce Foreman Delegation Protocol | COMPLETED |
 | B0005-T09 | Implement Asynchronous Subagent Management | DEPRECATED |
 | B0005-T10 | Implement Agent-led HITL Approval Gate | READY |
-| B0005-T11 | Implement Autonomous Conflict Resolution | READY |
+| B0005-T11 | Implement Autonomous Conflict Resolution (RE-32) | READY |

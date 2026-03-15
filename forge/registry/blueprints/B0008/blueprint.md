@@ -29,6 +29,7 @@ Status: VERIFIED
 - Coverage Maintenance: Aggregate code coverage maintained at 95%+.
 
 ## 5. TASK LIST
+
 | ID | Title | Status |
 |----|-------|--------|
 | B0008-T01 | Dismantle Legacy Proposal Architecture | COMPLETED |

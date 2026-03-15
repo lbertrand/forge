@@ -44,6 +44,7 @@ Status: IMPLEMENTATION
 - Status Finality: Proven enforcement of status immutability once COMPLETED.
 
 ## 5. TASK LIST
+
 | ID | Title | Status |
 |----|-------|--------|
 | B0006-T01 | Implement Task Leasing (Mutex) Logic | COMPLETED |

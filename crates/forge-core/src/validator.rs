@@ -281,11 +281,11 @@ impl SpecificationValidator {
             if trimmed.starts_with('*') || trimmed.starts_with('-') {
                 let text = trimmed[1..].trim();
 
-                if current_header.starts_with("## 2.")
-                    && (text.to_lowercase().contains("the system shall")
-                        || text.to_lowercase().contains("shall"))
+                if current_header.to_lowercase().contains("functional requirements")
+                    && (text.to_lowercase().contains("the system shall") || text.to_lowercase().contains("shall"))
                     && Self::verify_ears_requirement(text).is_err()
                 {
+
                     report.ears_warnings.push(format!(
                         "Invalid EARS syntax in [{}] at {} (line {}): {}",
                         current_header.trim_start_matches("## ").trim(),
@@ -578,18 +578,11 @@ mod tests {
     #[test]
     fn test_specification_validator_ears_errors() {
         // Test various EARS syntax errors
-        assert!(
-            SpecificationValidator::verify_ears_requirement("When X happens, the system shall Y")
-                .is_err()
-        ); // Missing keyword prefix
-        assert!(
-            SpecificationValidator::verify_ears_requirement("Ubiquitous: system shall").is_err()
-        ); // Missing "The" or "shall"
-        assert!(
-            SpecificationValidator::verify_ears_requirement("Event-driven: If X, system should Y")
-                .is_err()
-        ); // Wrong terminology
+        assert!(SpecificationValidator::verify_ears_requirement("When X happens, the system shall Y").is_err()); // Missing keyword prefix
+        assert!(SpecificationValidator::verify_ears_requirement("Ubiquitous: The system will do X").is_err()); // Missing "shall"
+        assert!(SpecificationValidator::verify_ears_requirement("Event-driven: If X, system should Y").is_err()); // Wrong terminology
     }
+
 
     #[test]
     fn test_mutation_validator() {
