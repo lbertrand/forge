@@ -258,5 +258,45 @@ pub fn sync_status_from_workspace(
     }
     let ws_task = forge_core::registry::read_task(&ws_task_path)?;
     forge_core::registry::write_task(task_path, &ws_task)?;
+
+    // Sync pulse state
+    let task_id = &ws_task.id;
+    let rel_pulse_path = Path::new("forge/.runtime/pulses").join(format!("{}.json", task_id));
+    let ws_pulse_path = workspace_path.join(&rel_pulse_path);
+
+    if ws_pulse_path.exists() {
+        let ws_pulse = forge_core::registry::TaskPulse::read(workspace_path, task_id)?;
+        ws_pulse.write(project_root, task_id)?;
+    }
+
+    // Sync audit log (append)
+    let rel_audit_path = Path::new("forge/.runtime/audit/audit.log");
+    let ws_audit_path = workspace_path.join(rel_audit_path);
+    let project_audit_path = project_root.join(rel_audit_path);
+
+    if ws_audit_path.exists() {
+        if let Some(parent) = project_audit_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let mut ws_file = std::fs::File::open(&ws_audit_path)?;
+        let mut project_file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&project_audit_path)?;
+        std::io::copy(&mut ws_file, &mut project_file)?;
+    }
+
+    // Sync crisis dashboard (if any)
+    let rel_crisis_path = Path::new("forge/.runtime/crisis").join(format!("{}.md", task_id));
+    let ws_crisis_path = workspace_path.join(&rel_crisis_path);
+    let project_crisis_path = project_root.join(&rel_crisis_path);
+
+    if ws_crisis_path.exists() {
+        if let Some(parent) = project_crisis_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::copy(&ws_crisis_path, &project_crisis_path)?;
+    }
+
     Ok(())
 }

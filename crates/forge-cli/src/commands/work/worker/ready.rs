@@ -45,7 +45,9 @@ async fn try_process_ready_task(
     let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
 
     let role = if let Some(context) = &pulse.context {
-        if context.failure_count > 0 {
+        if let Some(assigned) = context.assigned_role {
+            assigned
+        } else if context.failure_count > 0 {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
                 timestamp(),
@@ -72,6 +74,8 @@ async fn try_process_ready_task(
 
     let persona = match role {
         AgentRole::Inspector => "inspector",
+        AgentRole::Foreman => "foreman",
+        AgentRole::Auditor => "auditor",
         _ => "smith",
     };
 
@@ -100,7 +104,17 @@ async fn try_process_ready_task(
     sync_status_from_workspace(paths.cwd, paths.workspace_path, paths.task_path)?;
 
     let updated_task = registry::read_task(paths.task_path)?;
-    if updated_task.status == TaskStatus::Ready || updated_task.status == TaskStatus::InProgress {
+    let updated_pulse = registry::TaskPulse::read(paths.cwd, paths.task_id)?;
+
+    let baton_passed = if let Some(context) = &updated_pulse.context {
+        context.assigned_role.is_some_and(|r| r != role)
+    } else {
+        false
+    };
+
+    if (updated_task.status == TaskStatus::Ready || updated_task.status == TaskStatus::InProgress)
+        && !baton_passed
+    {
         if updated_task.status == TaskStatus::InProgress {
             anyhow::bail!("Pulse incomplete: Task remained IN_PROGRESS after execution.");
         } else {
@@ -132,8 +146,7 @@ async fn try_process_ready_task(
         updated_task.status
     ));
 
-    let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
-    pulse.write(paths.cwd, paths.task_id)?;
+    updated_pulse.write(paths.cwd, paths.task_id)?;
 
     Ok(())
 }

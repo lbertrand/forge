@@ -64,7 +64,8 @@ impl SerialLock {
         let guard = TEST_MUTEX.lock().await;
 
         // Then acquire the cross-process file lock
-        let lock_path = env::temp_dir().join(format!("forge-serial-test-{}.lock", std::process::id()));
+        let lock_path =
+            env::temp_dir().join(format!("forge-serial-test-{}.lock", std::process::id()));
         let file = File::create(lock_path)?;
         file.lock_exclusive()?;
 
