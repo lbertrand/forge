@@ -13,6 +13,7 @@ pub async fn process_ready_task(
     task: registry::Task,
     task_path: PathBuf,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
+    max_agents_per_pulse: u32,
 ) -> Result<()> {
     let ws_manager = WorkspaceManager::new(cwd.clone());
     let workspace_path = ws_manager.provision_workspace(&task.id)?;
@@ -25,15 +26,14 @@ pub async fn process_ready_task(
     };
 
     let mut agents_run = 0;
-    const MAX_AGENTS_PER_PULSE: u32 = 5;
 
     loop {
-        if agents_run >= MAX_AGENTS_PER_PULSE {
+        if agents_run >= max_agents_per_pulse {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Max agent threshold reached ({}) for this pulse. Yielding.",
                 timestamp(),
                 paths.task_id,
-                MAX_AGENTS_PER_PULSE
+                max_agents_per_pulse
             ));
             break;
         }

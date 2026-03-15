@@ -14,6 +14,7 @@ pub async fn run_with_writer<W: Write>(
     writer: &mut W,
     continuous: bool,
     max_pulses: Option<u32>,
+    max_agents_per_pulse: u32,
     interactive: bool,
 ) -> Result<()> {
     // Ensure the Furnace is running before we start the work cycle
@@ -159,7 +160,9 @@ pub async fn run_with_writer<W: Write>(
                 let path = path.clone();
                 let cwd = cwd.clone();
                 let tx = tx.clone();
-                set.spawn(async move { process_review_task(cwd, task, path, tx).await });
+                set.spawn(async move {
+                    process_review_task(cwd, task, path, tx, max_agents_per_pulse).await
+                });
                 if !interactive {
                     break;
                 }
@@ -173,7 +176,9 @@ pub async fn run_with_writer<W: Write>(
                     let path = path.clone();
                     let cwd = cwd.clone();
                     let tx = tx.clone();
-                    set.spawn(async move { process_ready_task(cwd, task, path, tx).await });
+                    set.spawn(async move {
+                        process_ready_task(cwd, task, path, tx, max_agents_per_pulse).await
+                    });
                     if !interactive {
                         break;
                     }

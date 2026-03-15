@@ -129,7 +129,7 @@ async fn test_governor_promotes_tasks() {
     .unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), false).await;
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 50, false).await;
 
     let updated: Task =
         serde_json::from_str(&fs::read_to_string(tasks_dir.join("T1.json")).unwrap()).unwrap();
@@ -141,20 +141,15 @@ async fn test_governor_promotes_tasks() {
 async fn test_orchestrator_manifest_missing() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
+    let path = _temp.path();
 
     // Create furnace lock
-    fs::create_dir_all(_temp.path().join("forge/.runtime")).unwrap();
-    fs::write(_temp.path().join("forge/.runtime/furnace.lock"), "1234").unwrap();
+    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
 
     let mut buffer = Vec::new();
-    let res = run_with_writer(
-        _temp.path().to_path_buf(),
-        &mut buffer,
-        false,
-        Some(1),
-        false,
-    )
-    .await;
+    let res = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 50, false).await;
+
     assert!(res.is_err());
 }
 
@@ -185,7 +180,7 @@ async fn test_orchestrator_max_pulses() {
     .unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), false).await;
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 50, false).await;
 
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("Pulse #1 Initiated"));
@@ -199,17 +194,12 @@ async fn test_orchestrator_max_pulses() {
 async fn test_orchestrator_idle_break() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
-    setup_registry(_temp.path(), "B1");
+    let path = _temp.path();
+    setup_registry(path, "B1");
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(
-        _temp.path().to_path_buf(),
-        &mut buffer,
-        true,
-        Some(1),
-        false,
-    )
-    .await;
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 50, false).await;
+
     assert!(String::from_utf8_lossy(&buffer).contains("Facility IDLE"));
 }
 
@@ -239,7 +229,7 @@ async fn test_orchestrator_processes_review_task() {
     .unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), false).await;
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 50, false).await;
     assert!(String::from_utf8_lossy(&buffer).contains("REVIEW"));
 
     unsafe {
@@ -251,7 +241,8 @@ async fn test_orchestrator_processes_review_task() {
 async fn test_orchestrator_skips_blueprint_without_tasks_dir() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
-    let reg_dir = _temp.path().join("forge/registry");
+    let path = _temp.path();
+    let reg_dir = path.join("forge/registry");
     fs::create_dir_all(reg_dir.join("blueprints/B_EMPTY")).unwrap();
     fs::write(
         reg_dir.join("manifest.json"),
@@ -260,18 +251,12 @@ async fn test_orchestrator_skips_blueprint_without_tasks_dir() {
     .unwrap();
 
     // Create furnace lock
-    fs::create_dir_all(_temp.path().join("forge/.runtime")).unwrap();
-    fs::write(_temp.path().join("forge/.runtime/furnace.lock"), "1234").unwrap();
+    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(
-        _temp.path().to_path_buf(),
-        &mut buffer,
-        false,
-        Some(1),
-        false,
-    )
-    .await;
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 50, false).await;
+
     assert!(String::from_utf8_lossy(&buffer).contains("Facility IDLE"));
 }
 
@@ -335,7 +320,7 @@ async fn test_orchestrator_max_pulses_limit() {
 
     let mut buffer = Vec::new();
     // Run with 1 pulse limit, 1 worker at a time (sequential)
-    let _ = run_with_writer(path.to_path_buf(), &mut buffer, true, Some(1), false).await;
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, true, Some(1), 50, false).await;
 
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("Pulse limit reached"));
@@ -371,7 +356,7 @@ async fn test_orchestrator_dead_letter_escalation() {
     .unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), false).await;
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 50, false).await;
     assert!(String::from_utf8_lossy(&buffer).contains("Spawning PLANNER for DEAD-LETTER"));
 
     unsafe {
@@ -405,7 +390,7 @@ async fn test_orchestrator_worker_error() {
     .unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), false).await;
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 50, false).await;
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -446,7 +431,7 @@ async fn test_orchestrator_promotion_complex() {
     .unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), false).await;
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 50, false).await;
 
     let updated: Task =
         serde_json::from_str(&fs::read_to_string(tasks_dir.join("T2.json")).unwrap()).unwrap();

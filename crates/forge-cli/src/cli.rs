@@ -33,6 +33,8 @@ pub enum Commands {
         /// Maximum number of pulses to execute (useful for automation/testing)
         #[arg(long)]
         max_pulses: Option<u32>,
+        #[arg(long, default_value = "50")]
+        max_agents_per_pulse: u32,
     },
     /// Initiate the Quality Gate phase (spawning the Chief)
     Review,

@@ -92,7 +92,7 @@ async fn test_governor_pulse_integration() {
     registry::write_task(&b_dir.join("tasks/B0001-T01.json"), &task).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
-    let result = run_with_writer(path.clone(), &mut buffer, false, Some(1), false).await;
+    let result = run_with_writer(path.clone(), &mut buffer, false, Some(1), 50, false).await;
     assert!(result.is_ok());
 
     unsafe {

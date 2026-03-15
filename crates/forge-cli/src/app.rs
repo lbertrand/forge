@@ -34,12 +34,14 @@ pub async fn run_internal(
         Commands::Work {
             continuous,
             max_pulses,
+            max_agents_per_pulse,
         } => {
             commands::governor::run_with_writer(
                 cwd,
                 &mut std::io::stdout(),
                 *continuous,
                 *max_pulses,
+                *max_agents_per_pulse,
                 false,
             )
             .await
