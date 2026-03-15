@@ -73,3 +73,96 @@ pub async fn process_jsonrpc(
         result,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+    use std::sync::atomic::AtomicU32;
+    use forge_core::audit::AuditLog;
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_initialize() {
+        let temp = tempdir().unwrap();
+        let audit = AuditLog::new(temp.path());
+        let count = AtomicU32::new(0);
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "initialize".to_string(),
+            params: serde_json::json!({}),
+        };
+        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        assert_eq!(res.result["serverInfo"]["name"], "the-furnace");
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_tools_list() {
+        let temp = tempdir().unwrap();
+        let audit = AuditLog::new(temp.path());
+        let count = AtomicU32::new(0);
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/list".to_string(),
+            params: serde_json::json!({}),
+        };
+        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        assert!(res.result["tools"].is_array());
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_safety_valve() {
+        let temp = tempdir().unwrap();
+        let audit = AuditLog::new(temp.path());
+        let count = AtomicU32::new(50); // Already at limit
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/call".to_string(),
+            params: serde_json::json!({"name": "test"}),
+        };
+        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        assert!(res.result["error"]["message"].as_str().unwrap().contains("Safety Valve"));
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_tools_call() {
+        let temp = tempdir().unwrap();
+        let audit = AuditLog::new(temp.path());
+        let count = AtomicU32::new(0);
+        
+        // Setup a dummy manifest for the tool to read
+        let manifest_dir = temp.path().join("forge/registry");
+        std::fs::create_dir_all(&manifest_dir).unwrap();
+        std::fs::write(manifest_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[]}"#).unwrap();
+
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/call".to_string(),
+            params: serde_json::json!({
+                "name": "read_manifest",
+                "arguments": {}
+            }),
+        };
+        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        assert!(!res.result["isError"].as_bool().unwrap());
+        assert!(res.result["content"][0]["text"].as_str().unwrap().contains("T"));
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_unknown_method() {
+        let temp = tempdir().unwrap();
+        let audit = AuditLog::new(temp.path());
+        let count = AtomicU32::new(0);
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "unknown".to_string(),
+            params: serde_json::json!({}),
+        };
+        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        assert_eq!(res.result["error"]["code"], -32601);
+    }
+}

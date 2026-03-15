@@ -58,3 +58,95 @@ async fn messages_handler(
         StatusCode::NOT_FOUND
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+    use http::{Request, StatusCode};
+    use tempfile::tempdir;
+    use tower::ServiceExt;
+
+    #[tokio::test]
+    async fn test_sse_and_messages_handlers() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let app = Router::new()
+            .route("/sse", get(sse_handler))
+            .route("/messages", post(messages_handler))
+            .with_state(state);
+
+        // 1. Trigger SSE handler to register session
+        let req = Request::builder()
+            .uri("/sse?session_id=test-session")
+            .body(Body::empty())
+            .unwrap();
+        let res = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+
+        // 2. Post message to that session
+        let rpc_req = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/list",
+            "params": {}
+        });
+        let req = Request::builder()
+            .method("POST")
+            .uri("/messages?session_id=test-session")
+            .header("content-type", "application/json")
+            .body(Body::from(serde_json::to_string(&rpc_req).unwrap()))
+            .unwrap();
+        let res = app.oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::ACCEPTED);
+    }
+
+    #[tokio::test]
+    async fn test_run_server_init() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let addr = "127.0.0.1:0".to_string();
+        
+        let handle = tokio::spawn(async move {
+            run_server(addr, state).await
+        });
+        
+        tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
+        assert!(!handle.is_finished());
+        handle.abort();
+    }
+
+    #[tokio::test]
+    async fn test_sse_session_handover() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let (tx, mut rx) = tokio::sync::mpsc::channel(10);
+        
+        // Manual insertion into state to simulate SSE handler
+        state.sessions.write().unwrap().insert("test-sid".to_string(), tx);
+        
+        let app = Router::new()
+            .route("/messages", post(messages_handler))
+            .with_state(state);
+
+        let rpc_req = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/list",
+            "params": {}
+        });
+        
+        let req = Request::builder()
+            .method("POST")
+            .uri("/messages?session_id=test-sid")
+            .header("content-type", "application/json")
+            .body(Body::from(serde_json::to_string(&rpc_req).unwrap()))
+            .unwrap();
+            
+        let res = app.oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::ACCEPTED);
+        
+        // Verify event was sent
+        let _event = rx.recv().await.unwrap();
+    }
+}

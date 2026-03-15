@@ -42,3 +42,28 @@ impl Default for AppState {
 pub struct MessageQuery {
     pub session_id: String,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_app_state_new() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        assert_eq!(state.project_root, temp.path());
+    }
+
+    #[test]
+    fn test_app_state_default() {
+        let _state = AppState::default();
+    }
+
+    #[test]
+    fn test_app_state_clone() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let _clone = state.clone();
+    }
+}
