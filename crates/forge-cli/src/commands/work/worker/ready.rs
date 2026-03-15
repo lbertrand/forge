@@ -54,9 +54,19 @@ async fn try_process_ready_task(
             ));
             AgentRole::Inspector
         } else {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Assigning SMITH persona for implementation.",
+                timestamp(),
+                paths.task_id
+            ));
             AgentRole::Smith
         }
     } else {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Assigning SMITH persona for initial implementation.",
+            timestamp(),
+            paths.task_id
+        ));
         AgentRole::Smith
     };
 
@@ -82,6 +92,11 @@ async fn try_process_ready_task(
     )
     .await?;
 
+    let _ = tx.send(format!(
+        "[{}] [GOVERNOR] [{}] Synchronizing task state from workspace...",
+        timestamp(),
+        paths.task_id
+    ));
     sync_status_from_workspace(paths.cwd, paths.workspace_path, paths.task_path)?;
 
     let updated_task = registry::read_task(paths.task_path)?;

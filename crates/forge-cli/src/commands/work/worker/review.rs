@@ -56,6 +56,11 @@ async fn try_process_review_task(
     )
     .await?;
 
+    let _ = tx.send(format!(
+        "[{}] [GOVERNOR] [{}] Synchronizing task state from workspace...",
+        timestamp(),
+        paths.task_id
+    ));
     sync_status_from_workspace(paths.cwd, paths.workspace_path, paths.task_path)?;
 
     let updated_task = registry::read_task(paths.task_path)?;
