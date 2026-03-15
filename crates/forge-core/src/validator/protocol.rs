@@ -3,14 +3,14 @@ use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
 
 pub struct ProtocolValidator {
-    repo_path: PathBuf,
+    _repo_path: PathBuf,
     forge_dir: PathBuf,
 }
 
 impl ProtocolValidator {
     pub fn new(repo_path: &Path, forge_dir: &Path) -> Self {
         Self {
-            repo_path: repo_path.to_path_buf(),
+            _repo_path: repo_path.to_path_buf(),
             forge_dir: forge_dir.to_path_buf(),
         }
     }
@@ -26,17 +26,16 @@ impl ProtocolValidator {
         let mut test_passed = false;
 
         for line in content.lines() {
-            if let Ok(entry) = serde_json::from_str::<crate::audit::AuditEntry>(line) {
-                if entry.tool == "run_shell_command"
-                    && entry.parameters["command"]
-                        .as_str()
-                        .is_some_and(|c| c.contains(test_command))
-                {
-                    if entry.result["exit_code"].as_i64() != Some(0) {
-                        test_failed = true;
-                    } else if test_failed {
-                        test_passed = true;
-                    }
+            if let Ok(entry) = serde_json::from_str::<crate::audit::AuditEntry>(line)
+                && entry.tool == "run_shell_command"
+                && entry.parameters["command"]
+                    .as_str()
+                    .is_some_and(|c| c.contains(test_command))
+            {
+                if entry.result["exit_code"].as_i64() != Some(0) {
+                    test_failed = true;
+                } else if test_failed {
+                    test_passed = true;
                 }
             }
         }

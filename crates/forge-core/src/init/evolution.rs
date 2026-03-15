@@ -1,5 +1,5 @@
 use crate::init::assets::{AGENTS, CORE_ASSETS};
-use crate::registry::{self, Manifest};
+use crate::registry;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
@@ -24,6 +24,9 @@ pub fn evolve(path: &Path) -> Result<()> {
     let furnace_exe = crate::test_utils::get_the_furnace_bin();
     if let Some(exe) = furnace_exe {
         let settings_path = path.join(".gemini/settings.json");
+        if let Some(parent) = settings_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
         let mut settings: serde_json::Value = if settings_path.exists() {
             let content = std::fs::read_to_string(&settings_path)?;
             serde_json::from_str(&content).unwrap_or_else(|_| serde_json::json!({}))
@@ -109,7 +112,7 @@ pub fn patch_forge_block(path: PathBuf, source_content: &str) -> Result<()> {
         new_content.push_str(&target_content[..start_idx]);
         new_content.push_str(start_marker);
         new_content.push('\n');
-        new_content.push_str(&payload);
+        new_content.push_str(payload);
         new_content.push('\n');
         new_content.push_str(end_marker);
         new_content.push_str(&target_content[end_idx + end_marker.len()..]);
@@ -124,7 +127,7 @@ pub fn patch_forge_block(path: PathBuf, source_content: &str) -> Result<()> {
         if path.to_string_lossy().contains("protocol.md") {
             new_content.push_str(start_marker);
             new_content.push('\n');
-            new_content.push_str(&payload);
+            new_content.push_str(payload);
             new_content.push('\n');
             new_content.push_str(end_marker);
             new_content.push('\n');
@@ -136,7 +139,7 @@ pub fn patch_forge_block(path: PathBuf, source_content: &str) -> Result<()> {
             }
             new_content.push_str(start_marker);
             new_content.push('\n');
-            new_content.push_str(&payload);
+            new_content.push_str(payload);
             new_content.push('\n');
             new_content.push_str(end_marker);
             new_content.push('\n');

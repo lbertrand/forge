@@ -124,17 +124,17 @@ pub async fn run_with_writer<W: Write>(
             break;
         }
 
-        if !continuous {
-            if !handle_interactive_pulse(
+        if !continuous
+            && !handle_interactive_pulse(
                 writer,
                 interactive,
                 &review_tasks_sorted,
                 &ready_tasks_sorted,
                 &mut std::io::stdin().lock(),
                 false,
-            )? {
-                break;
-            }
+            )?
+        {
+            break;
         }
 
         writeln!(
@@ -272,7 +272,6 @@ async fn escalate_dead_letter<W: Write>(cwd: &Path, task: &Task, writer: &mut W)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
 
     #[test]
     fn test_handle_interactive_pulse_yes() {

@@ -16,4 +16,6 @@ pub struct TaskPulsePaths<'a> {
 pub use self::errors::handle_task_error;
 pub use self::ready::process_ready_task;
 pub use self::review::process_review_task;
-pub use self::spawner::{process_log_line, spawn_agent, sync_status_from_workspace};
+#[cfg(test)]
+pub use self::spawner::process_log_line;
+pub use self::spawner::{spawn_agent, sync_status_from_workspace};

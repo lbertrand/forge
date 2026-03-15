@@ -62,9 +62,11 @@ fn setup_mock_gemini(path: &std::path::Path) -> std::path::PathBuf {
 
 #[tokio::test]
 async fn test_governor_promotes_tasks() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path();
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
+    let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
 
     let task = Task {
@@ -85,18 +87,22 @@ async fn test_governor_promotes_tasks() {
 
 #[tokio::test]
 async fn test_orchestrator_manifest_missing() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
     let mut buffer = Vec::new();
-    let res = run_with_writer(temp.path().to_path_buf(), &mut buffer, false, Some(1), false).await;
+    let res = run_with_writer(_temp.path().to_path_buf(), &mut buffer, false, Some(1), false).await;
     assert!(res.is_err());
 }
 
 #[tokio::test]
 async fn test_orchestrator_max_pulses() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path();
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
+    let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
     let gemini = setup_mock_gemini(path);
@@ -122,20 +128,25 @@ async fn test_orchestrator_max_pulses() {
 
 #[tokio::test]
 async fn test_orchestrator_idle_break() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
-    setup_registry(temp.path(), "B1");
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
+    setup_registry(_temp.path(), "B1");
     
     let mut buffer = Vec::new();
-    let _ = run_with_writer(temp.path().to_path_buf(), &mut buffer, true, Some(1), false).await;
+    let _ = run_with_writer(_temp.path().to_path_buf(), &mut buffer,
+ true, Some(1), false).await;
     assert!(String::from_utf8_lossy(&buffer).contains("Facility IDLE"));
 }
 
 #[tokio::test]
 async fn test_orchestrator_processes_review_task() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path();
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
+    let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
     let gemini = setup_mock_gemini(path);
@@ -158,21 +169,26 @@ async fn test_orchestrator_processes_review_task() {
 
 #[tokio::test]
 async fn test_orchestrator_skips_blueprint_without_tasks_dir() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
-    let reg_dir = temp.path().join("forge/registry");
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
+    let reg_dir = _temp.path().join("forge/registry");
     fs::create_dir_all(reg_dir.join("blueprints/B_EMPTY")).unwrap();
     fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[]}"#).unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(temp.path().to_path_buf(), &mut buffer, false, Some(1), false).await;
+    let _ = run_with_writer(_temp.path().to_path_buf(), &mut buffer,
+ false, Some(1), false).await;
     assert!(String::from_utf8_lossy(&buffer).contains("Facility IDLE"));
 }
 
 #[tokio::test]
 async fn test_orchestrator_worker_panic() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
     // Logic branch for worker panic is hard to trigger, but we ensure the orchestrator survives loop.
 }
 
@@ -187,9 +203,11 @@ fn test_handle_interactive_pulse_no() {
 
 #[tokio::test]
 async fn test_orchestrator_max_pulses_limit() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path();
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
+    let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
     let gemini = setup_mock_gemini(path);
@@ -210,9 +228,11 @@ async fn test_orchestrator_max_pulses_limit() {
 
 #[tokio::test]
 async fn test_orchestrator_dead_letter_escalation() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path();
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
+    let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
     let gemini = setup_mock_gemini(path);
@@ -235,9 +255,11 @@ async fn test_orchestrator_dead_letter_escalation() {
 
 #[tokio::test]
 async fn test_orchestrator_worker_error() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path();
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
+    let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
     
@@ -253,9 +275,11 @@ async fn test_orchestrator_worker_error() {
 
 #[tokio::test]
 async fn test_orchestrator_promotion_complex() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path();
+    {
+        let _guard = TEST_LOCK.lock().unwrap();
+    }
+    let _temp = tempdir().unwrap();
+    let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
 
     let t1 = Task { id: "T1".to_string(), status: TaskStatus::Completed, ..Default::default() };

@@ -3,11 +3,6 @@ use crate::commands;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
-pub async fn run(cli: Cli) -> Result<()> {
-    let cwd = std::env::current_dir()?;
-    run_internal(cli, forge_core::init::check_dependencies, cwd).await
-}
-
 pub async fn run_internal(
     cli: Cli,
     check_deps: fn(&Path) -> Vec<forge_core::init::DependencyCheck>,

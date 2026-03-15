@@ -67,6 +67,9 @@ mod tests {
             .unwrap();
 
         let result = run(path.to_path_buf()).await;
+        if let Err(e) = &result {
+            println!("Update failed: {:?}", e);
+        }
         assert!(result.is_ok());
     }
 }

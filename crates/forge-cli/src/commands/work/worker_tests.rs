@@ -235,6 +235,9 @@ async fn test_process_ready_task_basic() {
 
 #[test]
 fn test_sync_status_from_workspace() {
+    {
+        let _guard = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let root = temp.path();
     let ws = root.join("ws");
@@ -557,6 +560,9 @@ async fn test_handle_task_error_stuck() {
 
 #[tokio::test]
 async fn test_process_log_line_filters() {
+    {
+        let _guard = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let log_path = temp.path().join("test.log");
     let mut log_file = fs::File::create(&log_path).unwrap();
@@ -720,6 +726,9 @@ async fn test_spawn_agent_timeout_env() {
 
 #[test]
 fn test_sync_status_from_workspace_basic() {
+    {
+        let _guard = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -836,7 +845,7 @@ async fn test_process_review_task_logical_impossibility() {
     .unwrap();
 
     // Mock gemini to succeed immediately
-    let gemini_path = path.join("gemini");
+    let gemini_path = path.join("gemini_logical_impossibility_mock");
     fs::write(&gemini_path, "#!/bin/sh\necho 'activity'\nsleep 1\nexit 0").unwrap();
     #[cfg(unix)]
     {
@@ -877,6 +886,9 @@ async fn test_process_review_task_logical_impossibility() {
 
 #[test]
 fn test_sync_status_from_workspace_missing_file() {
+    {
+        let _guard = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    }
     let temp = tempdir().unwrap();
     let path = temp.path();
     let reg_file = path.join("T1.json");

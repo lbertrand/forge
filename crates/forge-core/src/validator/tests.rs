@@ -1,7 +1,6 @@
 use super::*;
 use crate::audit::AuditEntry;
 use crate::registry::Manifest;
-use std::path::Path;
 use tempfile::tempdir;
 
 #[test]

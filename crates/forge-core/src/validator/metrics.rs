@@ -20,10 +20,10 @@ impl CoverageValidator {
         let mut covered_lines = 0;
 
         for line in content.lines() {
-            if line.starts_with("LF:") {
-                total_lines += line[3..].parse::<usize>().unwrap_or(0);
-            } else if line.starts_with("LH:") {
-                covered_lines += line[3..].parse::<usize>().unwrap_or(0);
+            if let Some(stripped) = line.strip_prefix("LF:") {
+                total_lines += stripped.parse::<usize>().unwrap_or(0);
+            } else if let Some(stripped) = line.strip_prefix("LH:") {
+                covered_lines += stripped.parse::<usize>().unwrap_or(0);
             }
         }
 
