@@ -9,12 +9,12 @@ Status: IMPLEMENTATION
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- INTEGRATION ENGINE: Dependency graph traversal and git merge operations.
-- PRUNING: Automated worktree and branch pruning upon integration.
-- CRISIS STATE MACHINE: Management of STUCK and DEAD-LETTER transitions.
-- CRISIS DASHBOARD: State capture for Director review.
-- REGISTRY-FIRST PROTOCOL: JSON Registry as primary source of truth.
-- ARCHIVING: Automated archival of logs and reflections to blueprint archives.
+- INTEGRATION ENGINE: Orchestration in `crates/forge-cli/src/commands/merge/mod.rs`; topological analysis in `crates/forge-core/src/pure/graph_solver/resolver.rs`.
+- PRUNING: Automated worktree removal in `crates/forge-core/src/workspace/git.rs`; archival logic in `crates/forge-cli/src/commands/merge/archival.rs`.
+- CRISIS STATE MACHINE: Centralized error and retry logic in `crates/forge-cli/src/commands/work/worker/errors.rs`.
+- CRISIS DASHBOARD: Diagnostic state capture in `crates/forge-cli/src/commands/work/crisis.rs`.
+- REGISTRY-FIRST PROTOCOL: Decomposed JSON I/O in `crates/forge-core/src/registry/`.
+- ARCHIVING: Log and pulse preservation in `crates/forge-cli/src/commands/merge/archival.rs` and `crates/forge-core/src/audit.rs`.
 
 ### 2.2 Provable Properties (Invariants)
 - P-1 (Status Monotonicity): Task status transitions strictly forward through lifecycle.

@@ -9,13 +9,13 @@ Status: VERIFIED
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- DELIVERY: Single binary containing CLI logic and MCP server.
-- LAUNCHER: Hidden subcommand forge furnace manages background process.
-- THE FURNACE: Implements MCP using SSE over HTTP.
-- AUDIT: Records every tool call to forge/audit.log.
-- REGISTRY CORE: Manipulation logic resides in forge-core crate.
-- ATOMICITY: AtomicTransaction wrapper combines flock and RwLock.
-- ISOLATION: Git worktree commands manage task isolation.
+- DELIVERY: Modular CLI in `crates/forge-cli/src/` and background MCP server in `crates/the-furnace/src/`.
+- LAUNCHER: Background process management in `crates/forge-core/src/launcher.rs`.
+- THE FURNACE: JSON-RPC and SSE implementation in `crates/the-furnace/src/rpc.rs` and `server.rs`.
+- AUDIT: Persistent call tracking in `crates/forge-core/src/audit.rs`.
+- REGISTRY CORE: Decomposed state management in `crates/forge-core/src/registry/`.
+- ATOMICITY: Safe concurrency wrapper in `crates/forge-core/src/transaction.rs`.
+- ISOLATION: Managed Git worktrees in `crates/forge-core/src/workspace/`.
 
 #### Data Structures
 ```rust
