@@ -21,10 +21,10 @@ pub struct Blueprint {
 impl Blueprint {
     pub fn compute_status(&self, path: &Path) -> Result<BlueprintStatus> {
         // DRAFT and PROPOSED are hard administrative locks
-        if let Some(status) = self.status {
-            if status == BlueprintStatus::Draft || status == BlueprintStatus::Proposed {
-                return Ok(status);
-            }
+        if let Some(status) = self.status
+            && (status == BlueprintStatus::Draft || status == BlueprintStatus::Proposed)
+        {
+            return Ok(status);
         }
 
         let mut task_statuses = Vec::new();

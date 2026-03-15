@@ -255,7 +255,7 @@ impl SpecificationValidator {
 
     pub fn validate_markdown(
         path: &Path,
-        is_blueprint: bool,
+        _is_blueprint: bool,
         project_root: &Path,
     ) -> Result<ValidationReport> {
         let content = std::fs::read_to_string(path)?;
@@ -403,7 +403,7 @@ impl ModularityValidator {
             // We need to handle multiple definitions on a single line for the test case
             // "struct A; enum B { C } fn d() {} impl A {}"
             // We split by ';' or '}' to catch them.
-            let parts = line.split(|c| c == ';' || c == '}');
+            let parts = line.split([';', '}']);
             for part in parts {
                 let part = part.trim();
                 if part.is_empty() {
@@ -644,11 +644,11 @@ mod tests {
         let repo = git2::Repository::init(project_root).unwrap();
         let mut index = repo.index().unwrap();
         let tree_id = index.write_tree().unwrap();
-        let tree = repo.find_tree(tree_id).unwrap();
+        let _tree = repo.find_tree(tree_id).unwrap();
         let sig = repo.signature().unwrap();
         
         // 1. Failing test entry
-        let mut entry1 = AuditEntry {
+        let entry1 = AuditEntry {
             timestamp_secs: 100,
             tool: "run_shell_command".to_string(),
             parameters: serde_json::json!({"command": "cargo test"}),
@@ -657,7 +657,7 @@ mod tests {
         };
         
         // 2. Passing test entry
-        let mut entry2 = AuditEntry {
+        let entry2 = AuditEntry {
             timestamp_secs: 200,
             tool: "run_shell_command".to_string(),
             parameters: serde_json::json!({"command": "cargo test"}),
@@ -676,9 +676,9 @@ mod tests {
         let mut index = repo.index().unwrap();
         index.add_path(std::path::Path::new("commit.txt")).unwrap();
         let tree_id = index.write_tree().unwrap();
-        let tree = repo.find_tree(tree_id).unwrap();
-        let parent = vec![];
-        let commit_id = repo.commit(Some("HEAD"), &sig, &sig, "feat(T01): test", &tree, &parent.iter().collect::<Vec<_>>()).unwrap();
+        let _tree = repo.find_tree(tree_id).unwrap();
+        let _ = repo.commit(Some("HEAD"), &sig, &sig, "feat(T01): test", &_tree, &[]).unwrap();
+
 
         let validator = ProtocolValidator::new(project_root, &forge_dir);
         assert!(validator.validate("T01", "cargo test").is_ok());

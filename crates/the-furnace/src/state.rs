@@ -19,7 +19,7 @@ impl AppState {
         Self {
             sessions: Arc::new(RwLock::new(HashMap::new())),
             project_root,
-            audit_log: Arc::new(forge_core::audit::AuditLog::new(forge_dir)),
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(&forge_dir)),
             tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
         }
     }
@@ -32,7 +32,7 @@ impl Default for AppState {
         Self {
             sessions: Arc::new(RwLock::new(HashMap::new())),
             project_root,
-            audit_log: Arc::new(forge_core::audit::AuditLog::new(forge_dir)),
+            audit_log: Arc::new(forge_core::audit::AuditLog::new(&forge_dir)),
             tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
         }
     }

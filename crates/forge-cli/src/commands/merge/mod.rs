@@ -2,7 +2,7 @@ pub mod archival;
 pub mod sorting;
 
 use anyhow::{Result, anyhow};
-use forge_core::registry::{self, Task, TaskStatus};
+use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
 use std::collections::HashMap;
 use std::path::PathBuf;

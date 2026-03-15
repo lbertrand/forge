@@ -18,11 +18,11 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     let mut pulse_count = 0;
 
     loop {
-        if let Some(limit) = max_pulses {
-            if pulse_count >= limit {
-                writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Pulse limit reached ({}).", timestamp(), limit)?;
-                break;
-            }
+        if let Some(limit) = max_pulses
+            && pulse_count >= limit
+        {
+            writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Pulse limit reached ({}).", timestamp(), limit)?;
+            break;
         }
 
         let manifest_path = cwd.join("forge/registry/manifest.json");

@@ -119,12 +119,11 @@ impl AuditLog {
             .filter(|e| e.file_type().is_dir())
         {
             let path = entry.path();
-            if path != archives_dir && path.exists() {
-                if let Ok(mut entries) = std::fs::read_dir(path) {
-                    if entries.next().is_none() {
-                        let _ = std::fs::remove_dir(path);
-                    }
-                }
+            if path != archives_dir && path.exists() 
+                && let Ok(mut entries) = std::fs::read_dir(path) 
+                && entries.next().is_none() 
+            {
+                let _ = std::fs::remove_dir(path);
             }
         }
 
