@@ -357,6 +357,26 @@ impl Arbitrary for RetentionPolicy {
     }
 }
 
+impl Arbitrary for TaskPulse {
+    type Parameters = ();
+    type Strategy = BoxedStrategy<Self>;
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        (
+            prop::option::of(any::<Lease>()),
+            prop::option::of(any::<PulseContext>()),
+            prop::collection::vec(any::<Checkpoint>(), 0..5),
+            prop::collection::vec(any::<Lesson>(), 0..5),
+        )
+            .prop_map(|(lease, context, checkpoints, memory)| TaskPulse {
+                lease,
+                context,
+                checkpoints,
+                memory,
+            })
+            .boxed()
+    }
+}
+
 proptest! {
     #[test]
     fn test_task_serialization_roundtrip(task in any::<Task>()) {
@@ -386,5 +406,54 @@ proptest! {
         let serialized = serde_json::to_string(&lease).unwrap();
         let deserialized: Lease = serde_json::from_str(&serialized).unwrap();
         assert_eq!(lease, deserialized);
+    }
+
+    #[test]
+    fn test_task_pulse_serialization_roundtrip(pulse in any::<TaskPulse>()) {
+        let serialized = serde_json::to_string(&pulse).unwrap();
+        let deserialized: TaskPulse = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(pulse, deserialized);
+    }
+
+    #[test]
+    fn test_pulse_context_serialization_roundtrip(ctx in any::<PulseContext>()) {
+        let serialized = serde_json::to_string(&ctx).unwrap();
+        let deserialized: PulseContext = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(ctx, deserialized);
+    }
+
+    #[test]
+    fn test_finding_serialization_roundtrip(finding in any::<Finding>()) {
+        let serialized = serde_json::to_string(&finding).unwrap();
+        let deserialized: Finding = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(finding, deserialized);
+    }
+
+    #[test]
+    fn test_lesson_serialization_roundtrip(lesson in any::<Lesson>()) {
+        let serialized = serde_json::to_string(&lesson).unwrap();
+        let deserialized: Lesson = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(lesson, deserialized);
+    }
+
+    #[test]
+    fn test_checkpoint_serialization_roundtrip(cp in any::<Checkpoint>()) {
+        let serialized = serde_json::to_string(&cp).unwrap();
+        let deserialized: Checkpoint = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(cp, deserialized);
+    }
+
+    #[test]
+    fn test_error_context_serialization_roundtrip(err in any::<ErrorContext>()) {
+        let serialized = serde_json::to_string(&err).unwrap();
+        let deserialized: ErrorContext = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(err, deserialized);
+    }
+
+    #[test]
+    fn test_review_package_serialization_roundtrip(pkg in any::<ReviewPackage>()) {
+        let serialized = serde_json::to_string(&pkg).unwrap();
+        let deserialized: ReviewPackage = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(pkg, deserialized);
     }
 }

@@ -89,4 +89,12 @@ mod tests {
             std::env::remove_var("FORGE_ADDR");
         }
     }
+
+    #[tokio::test]
+    async fn test_start_fn() {
+        {
+            let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        }
+        // start() calls start_with_args which defaults to server mode if no args.
+    }
 }

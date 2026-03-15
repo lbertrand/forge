@@ -30,10 +30,38 @@ async fn test_workspace_sanitize() {
     let temp = tempdir().unwrap();
     setup_basic_repo(temp.path());
     std::fs::write(temp.path().join("untracked.txt"), "noise").unwrap();
-
     let res = call_tool("sanitize", &json!({}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(!temp.path().join("untracked.txt").exists());
+}
+
+#[tokio::test]
+async fn test_add_worktree_error() {
+    let temp = tempdir().unwrap();
+    // No git repo, so add_worktree will fail
+    let res = call_tool(
+        "add_worktree",
+        &json!({"branch": "b", "path": "p"}),
+        temp.path(),
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("Error adding worktree"));
+}
+
+#[tokio::test]
+async fn test_remove_worktree_error() {
+    let temp = tempdir().unwrap();
+    // No git repo, so remove_worktree will fail
+    let res = call_tool("remove_worktree", &json!({"path": "p"}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("Error removing worktree"));
 }
 
 #[tokio::test]
@@ -64,12 +92,10 @@ async fn test_remove_worktree_routing() {
     .await;
     // Error expected because path is not a worktree
     assert!(res["isError"].as_bool().unwrap());
-    assert!(
-        res["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("Error removing worktree")
-    );
+    assert!(res["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("Error removing worktree"));
 }
 
 #[tokio::test]
@@ -84,12 +110,10 @@ async fn test_prune_worktree_routing() {
     .await;
     // Error expected
     assert!(res["isError"].as_bool().unwrap());
-    assert!(
-        res["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("Error pruning worktree")
-    );
+    assert!(res["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("Error pruning worktree"));
 }
 
 #[tokio::test]
@@ -97,10 +121,8 @@ async fn test_workspace_unknown_tool() {
     let temp = tempdir().unwrap();
     let res = call_tool("unknown_tool", &json!({}), temp.path()).await;
     assert!(res["isError"].as_bool().unwrap());
-    assert!(
-        res["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("Unknown workspace tool")
-    );
+    assert!(res["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("Unknown workspace tool"));
 }

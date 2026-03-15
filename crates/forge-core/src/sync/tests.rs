@@ -457,6 +457,79 @@ fn test_sync_prunes_archives() -> Result<()> {
 }
 
 #[test]
+fn test_sync_warning_reports() -> Result<()> {
+    let sandbox = Sandbox::new();
+    let project_root = sandbox.path();
+
+    let manifest_dir = project_root.join("forge/registry");
+    std::fs::create_dir_all(&manifest_dir)?;
+    let manifest_path = manifest_dir.join("manifest.json");
+
+    let manifest = Manifest {
+        project: "Forge".to_string(),
+        version: "0.1.0".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            title: "S1".to_string(),
+            file: "S1.md".to_string(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    write_manifest(&manifest_path, &manifest)?;
+
+    // Create spec with both EARS and BDD warnings
+    std::fs::write(project_root.join("S1.md"), "# S1\nStatus: DRAFT\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a THEN c\n")?;
+
+    let sync_tool = SyncTool::new(project_root);
+    sync_tool.sync()?;
+    Ok(())
+}
+
+#[test]
+fn test_sync_prune_archives_error_handling() -> Result<()> {
+    let sandbox = Sandbox::new();
+    let project_root = sandbox.path();
+
+    let manifest_dir = project_root.join("forge/registry");
+    std::fs::create_dir_all(&manifest_dir)?;
+    let manifest_path = manifest_dir.join("manifest.json");
+
+    let mut manifest = Manifest::default();
+    manifest.config.retention = Some(crate::registry::RetentionPolicy {
+        archive_retention_days: 1,
+    });
+    write_manifest(&manifest_path, &manifest)?;
+
+    // Create a directory where archives file should be
+    let archives_dir = project_root.join("forge/archives");
+    std::fs::create_dir_all(&archives_dir).unwrap();
+    
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = std::fs::metadata(&archives_dir).unwrap().permissions();
+        perms.set_mode(0o000); // Unreadable/Unwritable
+        std::fs::set_permissions(&archives_dir, perms).unwrap();
+    }
+
+    let sync_tool = SyncTool::new(project_root);
+    // sync should still succeed but print a warning
+    let res = sync_tool.sync();
+    
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = std::fs::metadata(&archives_dir).unwrap().permissions();
+        perms.set_mode(0o755);
+        std::fs::set_permissions(&archives_dir, perms).unwrap();
+    }
+    
+    assert!(res.is_ok());
+    Ok(())
+}
+
+#[test]
 fn test_sync_all_with_bdd_warnings() -> Result<()> {
     let sandbox = Sandbox::new();
     let project_root = sandbox.path();

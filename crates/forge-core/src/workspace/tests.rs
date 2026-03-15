@@ -124,11 +124,13 @@ fn test_git_manager_commit_file() {
 
     // 4. Staging failure
     let manager3 = GitManager::new(repo_dir.clone());
-    assert!(
-        manager3
-            .commit_file(&repo_dir.join("NON_EXISTENT"), "msg")
-            .is_err()
-    );
+    assert!(manager3
+        .commit_file(&repo_dir.join("NON_EXISTENT"), "msg")
+        .is_err());
+
+    // 5. get_worktree_branch failure
+    let wt_missing = temp.path().join("missing_wt");
+    assert!(manager3.get_worktree_branch(&wt_missing).is_err());
 }
 
 #[test]
@@ -182,6 +184,16 @@ fn test_path_discovery() {
     // 3. find_git_root_from returns None if no .git found
     let empty = tempdir().unwrap();
     assert!(PathDiscovery::find_git_root_from(empty.path()).is_none());
+
+    // 4. find_git_root_from with .git dir but git command fails (manual traversal)
+    let manual = tempdir().unwrap();
+    fs::create_dir(manual.path().join(".git")).unwrap();
+    // git rev-parse will fail because it's just an empty .git dir
+    assert_eq!(PathDiscovery::find_git_root_from(manual.path()).unwrap(), manual.path());
+
+    // 5. find_forge_root fallback logic (when no forge dir or git root exists)
+    // We can't change current_dir easily in tests, but find_forge_root uses it.
+    // However, the core logic loop is covered by find_git_root_from.
 }
 
 #[test]

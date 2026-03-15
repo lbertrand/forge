@@ -646,13 +646,18 @@ mod tests {
     }
 
     #[test]
-    fn test_purity_validator_no_config() {
+    fn test_purity_validator_missing_dir() {
         let temp = tempdir().unwrap();
         let project_root = temp.path();
         let forge_dir = project_root.join("forge/registry");
         std::fs::create_dir_all(&forge_dir).unwrap();
 
-        let manifest = Manifest::default(); // No purity config
+        let mut manifest = Manifest::default();
+        manifest.config.purity = Some(crate::registry::PurityConfig {
+            pure_directories: vec!["src/missing".to_string()],
+            forbidden_patterns: vec!["std::fs".to_string()],
+            extensions: vec![".rs".to_string()],
+        });
         std::fs::write(
             project_root.join("forge/registry/manifest.json"),
             serde_json::to_string(&manifest).unwrap(),
@@ -660,6 +665,28 @@ mod tests {
         .unwrap();
 
         assert!(PurityValidator::check(project_root).is_ok());
+    }
+
+    #[test]
+    fn test_validate_task() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path();
+        
+        let blueprint_dir = project_root.join("forge/registry/blueprints/B1/tasks");
+        std::fs::create_dir_all(&blueprint_dir).unwrap();
+        let task_path = blueprint_dir.join("T1.json");
+        
+        let task = crate::registry::Task {
+            id: "T1".to_string(),
+            ears_requirements: vec!["Ubiquitous: The system shall work.".to_string(), "The system shall invalid requirement.".to_string()],
+            bdd_scenarios: vec!["GIVEN a WHEN b THEN c".to_string(), "GIVEN invalid".to_string()],
+            ..Default::default()
+        };
+        std::fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+        let report = SpecificationValidator::validate_task(&task, &task_path, project_root).unwrap();
+        assert_eq!(report.ears_warnings.len(), 1);
+        assert_eq!(report.bdd_warnings.len(), 1);
     }
 
     #[test]
