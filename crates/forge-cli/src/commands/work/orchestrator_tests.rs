@@ -72,11 +72,37 @@ fn setup_mock_gemini(path: &std::path::Path) -> std::path::PathBuf {
     gemini_path
 }
 
+fn setup_git_repo(path: &std::path::Path) {
+    use std::process::Command;
+    Command::new("git").arg("-C").arg(path).arg("init").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.email", "test@example.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.name", "test"])
+        .output()
+        .unwrap();
+    fs::write(path.join("README.md"), "init").unwrap();
+    Command::new("git").arg("-C").arg(path).arg("add").arg(".").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["commit", "-m", "initial commit"])
+        .output()
+        .unwrap();
+}
+
 #[tokio::test]
 async fn test_governor_promotes_tasks() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
+    setup_git_repo(path);
     let tasks_dir = setup_registry(path, "B1");
 
     let task = Task {
@@ -126,6 +152,7 @@ async fn test_orchestrator_max_pulses() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
+    setup_git_repo(path);
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
     let gemini = setup_mock_gemini(path);
@@ -180,6 +207,7 @@ async fn test_orchestrator_processes_review_task() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
+    setup_git_repo(path);
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
     let gemini = setup_mock_gemini(path);
@@ -265,6 +293,7 @@ async fn test_orchestrator_max_pulses_limit() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
+    setup_git_repo(path);
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
     let gemini = setup_mock_gemini(path);
@@ -310,6 +339,7 @@ async fn test_orchestrator_dead_letter_escalation() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
+    setup_git_repo(path);
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
     let gemini = setup_mock_gemini(path);
@@ -343,6 +373,7 @@ async fn test_orchestrator_worker_error() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
+    setup_git_repo(path);
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
 

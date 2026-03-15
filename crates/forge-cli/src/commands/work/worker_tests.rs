@@ -50,12 +50,38 @@ fn setup_agent_assets(path: &Path) {
     fs::write(agent_dir.join("planner.md"), agent_md).unwrap();
 }
 
+fn setup_git_repo(path: &Path) {
+    use std::process::Command;
+    Command::new("git").arg("-C").arg(path).arg("init").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.email", "test@example.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.name", "test"])
+        .output()
+        .unwrap();
+    fs::write(path.join("README.md"), "init").unwrap();
+    Command::new("git").arg("-C").arg(path).arg("add").arg(".").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["commit", "-m", "initial commit"])
+        .output()
+        .unwrap();
+}
+
 #[tokio::test]
 async fn test_process_review_task_basic() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
+    setup_git_repo(&path);
     setup_mock_gemini(&path);
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
@@ -97,6 +123,7 @@ async fn test_logical_impossibility_dead_letter() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
+    setup_git_repo(&path);
     setup_mock_gemini(&path);
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
@@ -165,6 +192,7 @@ async fn test_process_ready_task_basic() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
+    setup_git_repo(&path);
     setup_mock_gemini(&path);
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
@@ -325,6 +353,7 @@ async fn test_process_review_task_logical_impossibility() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
+    setup_git_repo(&path);
     setup_mock_gemini(&path);
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
@@ -404,6 +433,7 @@ async fn test_logical_impossibility_dead_letter_review() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
+    setup_git_repo(&path);
     setup_mock_gemini(&path);
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
@@ -620,6 +650,7 @@ async fn test_process_ready_task_incomplete_bail() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
+    setup_git_repo(&path);
     setup_mock_gemini(&path);
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
@@ -734,6 +765,8 @@ async fn test_process_review_task_error() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
+    setup_git_repo(&path);
+
     let reg_dir = path.join("forge/registry/blueprints/B1/tasks");
     fs::create_dir_all(&reg_dir).unwrap();
     let task_path = reg_dir.join("T1.json");
@@ -761,7 +794,7 @@ async fn test_process_review_task_error() {
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
     assert_eq!(updated.status, TaskStatus::Review);
-}
+    }
 
 #[tokio::test]
 async fn test_sync_status_from_workspace_missing_file() {

@@ -1,8 +1,6 @@
 use crate::commands::work::utils::timestamp;
-use anyhow::{Result, anyhow};
-use forge_core::registry;
+use anyhow::Result;
 use std::collections::HashMap;
-use std::io::{BufRead, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
@@ -57,9 +55,9 @@ pub async fn spawn_agent(
     let mut cmd = tokio::process::Command::new(&gemini_bin);
 
     let prompt = if let Some(extra) = _extra_instruction {
-        format!("@{}\n\nADDITIONAL INSTRUCTION: {}", rel_agent_md, extra)
+        format!("@{}\n\nADDITIONAL INSTRUCTION: {}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.", rel_agent_md, extra)
     } else {
-        format!("@{}", rel_agent_md)
+        format!("@{}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.", rel_agent_md)
     };
 
     cmd.current_dir(workspace_path)
@@ -76,18 +74,20 @@ pub async fn spawn_agent(
     struct ChildGuard {
         child: tokio::process::Child,
     }
+
     impl Drop for ChildGuard {
         fn drop(&mut self) {
             let _ = self.child.start_kill();
         }
     }
-    let mut child_guard = ChildGuard { child };
 
-    let stdout = child_guard.child.stdout.take().unwrap();
-    let stderr = child_guard.child.stderr.take().unwrap();
-    let mut stdout_reader = Some(tokio::io::BufReader::new(stdout).lines());
-    let mut stderr_reader = Some(tokio::io::BufReader::new(stderr).lines());
-    let mut log_file_clone = log_file.try_clone()?;
+    let mut guard = ChildGuard { child };
+
+    let stdout = guard.child.stdout.take().unwrap();
+    let stderr = guard.child.stderr.take().unwrap();
+
+    let mut stdout_reader = tokio::io::BufReader::new(stdout).lines();
+    let mut stderr_reader = tokio::io::BufReader::new(stderr).lines();
 
     let timeout_seconds = std::env::var("FORGE_PULSE_TIMEOUT_SECONDS")
         .ok()
@@ -100,46 +100,67 @@ pub async fn spawn_agent(
         .and_then(|v| v.parse().ok())
         .unwrap_or(10 * 60);
     let silence_duration = Duration::from_secs(silence_seconds);
-    let pulse_start = Instant::now();
     let mut last_activity = Instant::now();
 
     let mut watched_logs: HashMap<PathBuf, u64> = HashMap::new();
+    let mut log_file_ref = log_file;
 
     loop {
         tokio::select! {
-            line = async {
-                if let Some(ref mut r) = stdout_reader {
-                    r.next_line().await
-                } else {
-                    std::future::pending().await
-                }
-            } => {
+            line = stdout_reader.next_line() => {
                 match line {
                     Ok(Some(l)) => {
-                        process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
                         last_activity = Instant::now();
+                        process_log_line(&l, &mut log_file_ref, &agent_tag, task_id);
                     }
-                    Ok(None) => stdout_reader = None,
-                    Err(_) => stdout_reader = None,
+                    Ok(None) => break,
+                    Err(_) => break,
                 }
             }
-            line = async {
-                if let Some(ref mut r) = stderr_reader {
-                    r.next_line().await
-                } else {
-                    std::future::pending().await
-                }
-            } => {
+            line = stderr_reader.next_line() => {
                 match line {
                     Ok(Some(l)) => {
-                        process_log_line(&l, &mut log_file_clone, &agent_tag, task_id);
                         last_activity = Instant::now();
+                        process_log_line(&l, &mut log_file_ref, &agent_tag, task_id);
                     }
-                    Ok(None) => stderr_reader = None,
-                    Err(_) => stderr_reader = None,
+                    Ok(None) => {},
+                    Err(_) => break,
                 }
             }
-            status = child_guard.child.wait() => {
+            _ = tokio::time::sleep(Duration::from_secs(5)) => {
+                // Check if any log files in the workspace have changed
+                if let Ok(entries) = std::fs::read_dir(workspace_path) {
+                    for entry in entries.flatten() {
+                        let path = entry.path();
+                        if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("log") {
+                            if let Ok(metadata) = std::fs::metadata(&path) {
+                                let new_len = metadata.len();
+                                let old_len = *watched_logs.get(&path).unwrap_or(&0);
+                                if new_len > old_len {
+                                    last_activity = Instant::now();
+                                    watched_logs.insert(path, new_len);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if last_activity.elapsed() > silence_duration {
+                    return Err(anyhow::anyhow!(
+                        "{} pulse failed: silence timeout ({}s) exceeded",
+                        agent_tag,
+                        silence_duration.as_secs()
+                    ));
+                }
+                if start_instant.elapsed() > timeout_duration {
+                    return Err(anyhow::anyhow!(
+                        "{} pulse failed: hard timed out ({}s)",
+                        agent_tag,
+                        timeout_duration.as_secs()
+                    ));
+                }
+            }
+            status = guard.child.wait() => {
                 let duration = start_instant.elapsed();
                 let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
                 match status {
@@ -148,58 +169,34 @@ pub async fn spawn_agent(
                         return Ok(());
                     }
                     Ok(s) => {
-                        println!("[{}] [{}] [{}] pulse FAILED (Status: {}, Duration: {})", timestamp(), agent_tag, task_id, s, duration_str);
-                        return Err(anyhow!("{} subagent exited with status: {}", persona_name, s));
+                        return Err(anyhow::anyhow!("{} subagent exited with status: {}", agent_tag, s));
                     }
-                    Err(e) => {
-                        println!("[{}] [GOVERNOR] [{}] ERROR waiting for {}: {}", timestamp(), task_id, agent_tag, e);
-                        return Err(anyhow!("Failed to wait for subagent: {}", e));
-                    }
-                }
-            }
-            _ = tokio::time::sleep(Duration::from_secs(1)) => {
-                let elapsed = pulse_start.elapsed();
-                if elapsed >= timeout_duration {
-                    let _ = child_guard.child.kill().await;
-                    return Err(anyhow!("{} subagent hard timed out after {} minutes", persona_name, timeout_duration.as_secs() / 60));
-                }
-                if last_activity.elapsed() >= silence_duration {
-                    let _ = child_guard.child.kill().await;
-                    let secs = silence_duration.as_secs();
-                    let timeout_msg = if secs < 60 {
-                        format!("{} seconds", secs)
-                    } else {
-                        format!("{} minutes", secs / 60)
-                    };
-                    return Err(anyhow!("{} subagent silence timeout (No output for {})", persona_name, timeout_msg));
-                }
-
-                if let Ok(entries) = std::fs::read_dir(workspace_path) {
-                    for entry in entries.flatten() {
-                        let path = entry.path();
-                        if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                            if path == log_path { continue; }
-                            if name.starts_with("agent_") && (name.ends_with(".log") || name.ends_with("_err.log")) {
-                                let offset = watched_logs.entry(path.clone()).or_insert_with(|| {
-                                    std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0)
-                                });
-                                if let Ok((mut file, meta)) = std::fs::File::open(&path).and_then(|f| f.metadata().map(|m| (f, m))) {
-                                    let new_len = meta.len();
-                                    if new_len > *offset && file.seek(SeekFrom::Start(*offset)).is_ok() {
-                                        let reader = std::io::BufReader::new(file);
-                                        for line in reader.lines().map_while(Result::ok) {
-                                            process_log_line(&line, &mut log_file_clone, &agent_tag, task_id);
-                                            last_activity = Instant::now();
-                                        }
-                                        *offset = new_len;
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    Err(e) => return Err(e.into()),
                 }
             }
         }
+    }
+
+    // Ensure the child process is reaped and check its exit status if we didn't return from the loop
+    let status = guard.child.wait().await?;
+    let duration = start_instant.elapsed();
+    let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
+
+    if status.success() {
+        println!(
+            "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
+            timestamp(),
+            agent_tag,
+            task_id,
+            duration_str
+        );
+        Ok(())
+    } else {
+        Err(anyhow::anyhow!(
+            "{} subagent exited with status: {}",
+            agent_tag,
+            status
+        ))
     }
 }
 
@@ -252,7 +249,7 @@ pub fn sync_status_from_workspace(
             ws_task_path.display()
         );
     }
-    let ws_task = registry::read_task(&ws_task_path)?;
-    registry::write_task(task_path, &ws_task)?;
+    let ws_task = forge_core::registry::read_task(&ws_task_path)?;
+    forge_core::registry::write_task(task_path, &ws_task)?;
     Ok(())
 }

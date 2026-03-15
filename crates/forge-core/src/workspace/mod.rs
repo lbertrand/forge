@@ -34,6 +34,23 @@ impl WorkspaceManager {
         self.with_git_lock(|| self.git.add_worktree(branch, path.as_ref()))
     }
 
+    pub fn provision_workspace(&self, task_id: &str) -> Result<PathBuf> {
+        let workspace_path = self.repo_path.join("forge/.runtime/workspaces").join(task_id);
+        
+        if workspace_path.exists() {
+            // If it exists, we assume it's already a worktree and just return it.
+            // In a more robust implementation, we might want to check its status.
+            return Ok(workspace_path);
+        }
+
+        // Branch name follows protocol Task ID
+        let branch_name = format!("task/{}", task_id);
+        
+        self.add_worktree(&branch_name, &workspace_path)?;
+        
+        Ok(workspace_path)
+    }
+
     pub fn remove_worktree<P: AsRef<Path>>(&self, path: P) -> Result<()> {
         self.with_git_lock(|| self.git.remove_worktree(path.as_ref()))
     }

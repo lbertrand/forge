@@ -6,14 +6,16 @@ use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 use std::path::PathBuf;
 
+use forge_core::workspace::WorkspaceManager;
+
 pub async fn process_review_task(
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
 ) -> Result<()> {
-    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
-    std::fs::create_dir_all(&workspace_path)?;
+    let ws_manager = WorkspaceManager::new(cwd.clone());
+    let workspace_path = ws_manager.provision_workspace(&task.id)?;
 
     let paths = TaskPulsePaths {
         cwd: &cwd,
