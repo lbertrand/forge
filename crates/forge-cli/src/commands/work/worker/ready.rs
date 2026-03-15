@@ -24,8 +24,43 @@ pub async fn process_ready_task(
         workspace_path: &workspace_path,
     };
 
-    if let Err(e) = try_process_ready_task(paths, &task, &tx).await {
-        handle_task_error(paths, e, &tx, "smith", TaskStatus::Ready).await?;
+    let mut agents_run = 0;
+    const MAX_AGENTS_PER_PULSE: u32 = 5;
+
+    loop {
+        if agents_run >= MAX_AGENTS_PER_PULSE {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Max agent threshold reached ({}) for this pulse. Yielding.",
+                timestamp(),
+                paths.task_id,
+                MAX_AGENTS_PER_PULSE
+            ));
+            break;
+        }
+
+        let current_task = registry::read_task(paths.task_path)?;
+        if current_task.status != TaskStatus::Ready && current_task.status != TaskStatus::InProgress
+        {
+            break;
+        }
+
+        if let Err(e) = try_process_ready_task(paths, &current_task, &tx).await {
+            handle_task_error(paths, e, &tx, "smith", TaskStatus::Ready).await?;
+            break;
+        }
+
+        agents_run += 1;
+
+        // Check if baton exists for next agent
+        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+        if pulse
+            .context
+            .as_ref()
+            .and_then(|c| c.assigned_role)
+            .is_none()
+        {
+            break;
+        }
     }
 
     Ok(())
@@ -47,7 +82,7 @@ async fn try_process_ready_task(
     let role = if let Some(context) = &pulse.context {
         if let Some(assigned) = context.assigned_role {
             assigned
-        } else if context.failure_count > 0 {
+        } else if context.failure_count >= 3 {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
                 timestamp(),

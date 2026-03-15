@@ -24,8 +24,42 @@ pub async fn process_review_task(
         workspace_path: &workspace_path,
     };
 
-    if let Err(e) = try_process_review_task(paths, &task, &tx).await {
-        handle_task_error(paths, e, &tx, "chief", TaskStatus::Review).await?;
+    let mut agents_run = 0;
+    const MAX_AGENTS_PER_PULSE: u32 = 5;
+
+    loop {
+        if agents_run >= MAX_AGENTS_PER_PULSE {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Max agent threshold reached ({}) for this review pulse. Yielding.",
+                timestamp(),
+                paths.task_id,
+                MAX_AGENTS_PER_PULSE
+            ));
+            break;
+        }
+
+        let current_task = registry::read_task(paths.task_path)?;
+        if current_task.status != TaskStatus::Review {
+            break;
+        }
+
+        if let Err(e) = try_process_review_task(paths, &current_task, &tx).await {
+            handle_task_error(paths, e, &tx, "chief", TaskStatus::Review).await?;
+            break;
+        }
+
+        agents_run += 1;
+
+        // Check if baton was passed to next reviewer
+        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+        if pulse
+            .context
+            .as_ref()
+            .and_then(|c| c.assigned_role)
+            .is_none()
+        {
+            break;
+        }
     }
 
     Ok(())
