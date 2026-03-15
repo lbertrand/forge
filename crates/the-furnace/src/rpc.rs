@@ -77,9 +77,9 @@ pub async fn process_jsonrpc(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
-    use std::sync::atomic::AtomicU32;
     use forge_core::audit::AuditLog;
+    use std::sync::atomic::AtomicU32;
+    use tempfile::tempdir;
 
     #[tokio::test]
     async fn test_process_jsonrpc_initialize() {
@@ -123,7 +123,12 @@ mod tests {
             params: serde_json::json!({"name": "test"}),
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
-        assert!(res.result["error"]["message"].as_str().unwrap().contains("Safety Valve"));
+        assert!(
+            res.result["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("Safety Valve")
+        );
     }
 
     #[tokio::test]
@@ -131,11 +136,15 @@ mod tests {
         let temp = tempdir().unwrap();
         let audit = AuditLog::new(temp.path());
         let count = AtomicU32::new(0);
-        
+
         // Setup a dummy manifest for the tool to read
         let manifest_dir = temp.path().join("forge/registry");
         std::fs::create_dir_all(&manifest_dir).unwrap();
-        std::fs::write(manifest_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[]}"#).unwrap();
+        std::fs::write(
+            manifest_dir.join("manifest.json"),
+            r#"{"project":"T","version":"1","specifications":[]}"#,
+        )
+        .unwrap();
 
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
@@ -148,7 +157,12 @@ mod tests {
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
         assert!(!res.result["isError"].as_bool().unwrap());
-        assert!(res.result["content"][0]["text"].as_str().unwrap().contains("T"));
+        assert!(
+            res.result["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("T")
+        );
     }
 
     #[tokio::test]

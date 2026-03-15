@@ -106,11 +106,9 @@ mod tests {
         let temp = tempdir().unwrap();
         let state = AppState::new(temp.path().to_path_buf());
         let addr = "127.0.0.1:0".to_string();
-        
-        let handle = tokio::spawn(async move {
-            run_server(addr, state).await
-        });
-        
+
+        let handle = tokio::spawn(async move { run_server(addr, state).await });
+
         tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
         assert!(!handle.is_finished());
         handle.abort();
@@ -121,10 +119,14 @@ mod tests {
         let temp = tempdir().unwrap();
         let state = AppState::new(temp.path().to_path_buf());
         let (tx, mut rx) = tokio::sync::mpsc::channel(10);
-        
+
         // Manual insertion into state to simulate SSE handler
-        state.sessions.write().unwrap().insert("test-sid".to_string(), tx);
-        
+        state
+            .sessions
+            .write()
+            .unwrap()
+            .insert("test-sid".to_string(), tx);
+
         let app = Router::new()
             .route("/messages", post(messages_handler))
             .with_state(state);
@@ -135,17 +137,17 @@ mod tests {
             "method": "tools/list",
             "params": {}
         });
-        
+
         let req = Request::builder()
             .method("POST")
             .uri("/messages?session_id=test-sid")
             .header("content-type", "application/json")
             .body(Body::from(serde_json::to_string(&rpc_req).unwrap()))
             .unwrap();
-            
+
         let res = app.oneshot(req).await.unwrap();
         assert_eq!(res.status(), StatusCode::ACCEPTED);
-        
+
         // Verify event was sent
         let _event = rx.recv().await.unwrap();
     }

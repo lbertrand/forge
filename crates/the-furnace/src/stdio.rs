@@ -31,9 +31,9 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Cursor;
     use tempfile::tempdir;
     use tokio::io::BufReader;
-    use std::io::Cursor;
 
     #[tokio::test]
     async fn test_run_stdio_logic() {
@@ -41,7 +41,7 @@ mod tests {
         let state = AppState::new(temp.path().to_path_buf());
         let input = r#"{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}"#;
         let reader = BufReader::new(Cursor::new(input.as_bytes()));
-        
+
         run_stdio_with_logging(reader, state).await;
     }
 
@@ -51,7 +51,7 @@ mod tests {
         let state = AppState::new(temp.path().to_path_buf());
         let input = "invalid\n";
         let reader = BufReader::new(Cursor::new(input.as_bytes()));
-        
+
         run_stdio_with_logging(reader, state).await;
     }
 }

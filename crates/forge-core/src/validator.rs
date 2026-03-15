@@ -671,20 +671,27 @@ mod tests {
     fn test_validate_task() {
         let temp = tempdir().unwrap();
         let project_root = temp.path();
-        
+
         let blueprint_dir = project_root.join("forge/registry/blueprints/B1/tasks");
         std::fs::create_dir_all(&blueprint_dir).unwrap();
         let task_path = blueprint_dir.join("T1.json");
-        
+
         let task = crate::registry::Task {
             id: "T1".to_string(),
-            ears_requirements: vec!["Ubiquitous: The system shall work.".to_string(), "The system shall invalid requirement.".to_string()],
-            bdd_scenarios: vec!["GIVEN a WHEN b THEN c".to_string(), "GIVEN invalid".to_string()],
+            ears_requirements: vec![
+                "Ubiquitous: The system shall work.".to_string(),
+                "The system shall invalid requirement.".to_string(),
+            ],
+            bdd_scenarios: vec![
+                "GIVEN a WHEN b THEN c".to_string(),
+                "GIVEN invalid".to_string(),
+            ],
             ..Default::default()
         };
         std::fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
-        let report = SpecificationValidator::validate_task(&task, &task_path, project_root).unwrap();
+        let report =
+            SpecificationValidator::validate_task(&task, &task_path, project_root).unwrap();
         assert_eq!(report.ears_warnings.len(), 1);
         assert_eq!(report.bdd_warnings.len(), 1);
     }

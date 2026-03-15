@@ -479,7 +479,10 @@ fn test_sync_warning_reports() -> Result<()> {
     write_manifest(&manifest_path, &manifest)?;
 
     // Create spec with both EARS and BDD warnings
-    std::fs::write(project_root.join("S1.md"), "# S1\nStatus: DRAFT\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a THEN c\n")?;
+    std::fs::write(
+        project_root.join("S1.md"),
+        "# S1\nStatus: DRAFT\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a THEN c\n",
+    )?;
 
     let sync_tool = SyncTool::new(project_root);
     sync_tool.sync()?;
@@ -504,7 +507,7 @@ fn test_sync_prune_archives_error_handling() -> Result<()> {
     // Create a directory where archives file should be
     let archives_dir = project_root.join("forge/archives");
     std::fs::create_dir_all(&archives_dir).unwrap();
-    
+
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -516,7 +519,7 @@ fn test_sync_prune_archives_error_handling() -> Result<()> {
     let sync_tool = SyncTool::new(project_root);
     // sync should still succeed but print a warning
     let res = sync_tool.sync();
-    
+
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -524,7 +527,7 @@ fn test_sync_prune_archives_error_handling() -> Result<()> {
         perms.set_mode(0o755);
         std::fs::set_permissions(&archives_dir, perms).unwrap();
     }
-    
+
     assert!(res.is_ok());
     Ok(())
 }
