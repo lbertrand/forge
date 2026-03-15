@@ -110,7 +110,7 @@ pub async fn run_with_writer<W: Write>(
             .collect();
         let ready_ids: Vec<String> = all_tasks
             .values()
-            .filter(|(t, _)| t.status == TaskStatus::Ready)
+            .filter(|(t, _)| t.status == TaskStatus::Ready || t.status == TaskStatus::InProgress)
             .map(|(t, _)| t.id.clone())
             .collect();
 
