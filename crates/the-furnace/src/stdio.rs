@@ -1,10 +1,10 @@
-use tokio::io::AsyncBufReadExt;
+use crate::rpc::{JsonRpcRequest, process_jsonrpc};
 use crate::state::AppState;
-use crate::rpc::{process_jsonrpc, JsonRpcRequest};
+use tokio::io::AsyncBufReadExt;
 
-pub async fn run_stdio_with_logging<R>(reader: R, state: AppState) 
-where 
-    R: tokio::io::AsyncBufRead + Unpin + Send + 'static 
+pub async fn run_stdio_with_logging<R>(reader: R, state: AppState)
+where
+    R: tokio::io::AsyncBufRead + Unpin + Send + 'static,
 {
     let (_tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let project_root = state.project_root.clone();

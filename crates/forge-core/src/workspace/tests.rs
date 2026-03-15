@@ -83,9 +83,9 @@ fn test_git_manager_errors() {
     let temp = tempdir().unwrap();
     let repo_dir = temp.path().join("repo");
     // No repo setup here yet
-    
+
     let manager = GitManager::new(repo_dir.clone());
-    
+
     // 1. rev-parse fail (no git dir)
     assert!(manager.get_worktree_branch(temp.path()).is_err());
 
@@ -118,11 +118,17 @@ fn test_git_manager_commit_file() {
     let non_git = temp.path().join("non-git");
     fs::create_dir_all(&non_git).unwrap();
     let manager2 = GitManager::new(non_git.clone());
-    manager2.commit_file(&non_git.join("file.txt"), "msg").unwrap();
+    manager2
+        .commit_file(&non_git.join("file.txt"), "msg")
+        .unwrap();
 
     // 4. Staging failure
     let manager3 = GitManager::new(repo_dir.clone());
-    assert!(manager3.commit_file(&repo_dir.join("NON_EXISTENT"), "msg").is_err());
+    assert!(
+        manager3
+            .commit_file(&repo_dir.join("NON_EXISTENT"), "msg")
+            .is_err()
+    );
 }
 
 #[test]
@@ -134,10 +140,10 @@ fn test_is_branch_merged() {
     setup_basic_repo(&repo_dir);
 
     let manager = GitManager::new(repo_dir.clone());
-    
+
     // Current HEAD is ancestor of HEAD
     assert!(manager.is_branch_merged("HEAD", "HEAD").unwrap());
-    
+
     // Non-existent branch
     assert!(!manager.is_branch_merged("non-existent", "HEAD").unwrap());
 }
@@ -148,7 +154,7 @@ fn test_sanitizer_errors() {
     let temp = tempdir().unwrap();
     let non_git = temp.path().join("non-git");
     fs::create_dir_all(&non_git).unwrap();
-    
+
     // 1. is_path_sanitary fail (not a git repo)
     assert!(Sanitizer::is_path_sanitary(&non_git).is_err());
 
@@ -183,9 +189,9 @@ fn test_workspace_manager_errors() {
     let _guard = SERIAL_TEST.lock().unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path();
-    
+
     let manager = WorkspaceManager::new(root);
-    
+
     // 1. is_sanitary fail (not git repo)
     assert!(manager.is_sanitary().is_err());
 
@@ -203,21 +209,40 @@ fn test_workspace_manager_prune_safe_errors() {
 
     let manager = WorkspaceManager::new(&repo_dir);
     let wt_path = temp.path().join("wt");
-    
+
     // 1. Unmerged branch error
     manager.add_worktree("feature", &wt_path).unwrap();
     fs::write(wt_path.join("file.txt"), "data").unwrap();
-    Command::new("git").arg("-C").arg(&wt_path).arg("add").arg(".").output().unwrap();
-    Command::new("git").arg("-C").arg(&wt_path).arg("commit").arg("-m").arg("feat").output().unwrap();
-    
+    Command::new("git")
+        .arg("-C")
+        .arg(&wt_path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&wt_path)
+        .arg("commit")
+        .arg("-m")
+        .arg("feat")
+        .output()
+        .unwrap();
+
     assert!(manager.prune_worktree_safe(&wt_path, "main").is_err());
 
     // 2. Untracked files error
     // Merge it first to pass the merge check
-    Command::new("git").arg("-C").arg(&repo_dir).arg("merge").arg("feature").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&repo_dir)
+        .arg("merge")
+        .arg("feature")
+        .output()
+        .unwrap();
     fs::write(wt_path.join("untracked.txt"), "noise").unwrap();
     assert!(manager.prune_worktree_safe(&wt_path, "main").is_err());
-    
+
     // 3. Readiness check failure
     fs::write(repo_dir.join("untracked_in_main.txt"), "noise").unwrap();
     assert!(manager.verify_review_readiness().is_err());

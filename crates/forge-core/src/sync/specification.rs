@@ -1,7 +1,7 @@
-use anyhow::{Result, anyhow};
-use crate::sync::SyncTool;
-use crate::validator::{ValidationReport, SpecificationValidator};
 use crate::pure::graph_solver::StatusEngine;
+use crate::sync::SyncTool;
+use crate::validator::{SpecificationValidator, ValidationReport};
+use anyhow::{Result, anyhow};
 
 impl SyncTool {
     pub fn sync_specification(
@@ -17,11 +17,8 @@ impl SyncTool {
 
         // Validate using consolidated validator (Skip S0000)
         if !file_path.contains("S0000_vision.md") {
-            let val_report = SpecificationValidator::validate_markdown(
-                &full_path,
-                false,
-                &self.project_root,
-            )?;
+            let val_report =
+                SpecificationValidator::validate_markdown(&full_path, false, &self.project_root)?;
             report.append(val_report);
         }
 

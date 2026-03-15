@@ -1,8 +1,8 @@
+use crate::registry::*;
+use crate::transaction::AtomicTransaction;
 use std::sync::{Arc, Barrier};
 use std::thread;
 use tempfile::NamedTempFile;
-use crate::registry::*;
-use crate::transaction::AtomicTransaction;
 
 #[test]
 fn test_registry_stress_concurrency() {

@@ -17,20 +17,20 @@ async fn test_ears_validate() {
 #[tokio::test]
 async fn test_ears_validate_error() {
     let temp = tempdir().unwrap();
-    let res = call_tool(
-        "verify_ears",
-        &json!({"text": "Invalid"}),
-        temp.path(),
-    )
-    .await;
+    let res = call_tool("verify_ears", &json!({"text": "Invalid"}), temp.path()).await;
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("EARS syntax error"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("EARS syntax error")
+    );
 }
 
 #[tokio::test]
 async fn test_bdd_validate() {
     let temp = tempdir().unwrap();
-    
+
     // 1. Success
     let res = call_tool(
         "verify_bdd",

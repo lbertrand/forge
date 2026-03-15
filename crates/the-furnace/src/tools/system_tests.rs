@@ -133,7 +133,7 @@ async fn test_check_module_health_success() {
 async fn test_pulse_state_tools() {
     let temp = tempdir().unwrap();
     let task_id = "T1";
-    
+
     // 1. Write pulse state
     let state = json!({
         "taskId": task_id,
@@ -154,12 +154,27 @@ async fn test_pulse_state_tools() {
     assert!(output.contains("failure_count"));
 
     // 3. Read missing pulse state
-    let res = call_tool("read_pulse_state", &json!({"taskId": "MISSING"}), temp.path()).await;
+    let res = call_tool(
+        "read_pulse_state",
+        &json!({"taskId": "MISSING"}),
+        temp.path(),
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(res["content"][0]["text"].as_str().unwrap().contains("{}")); // Default TaskPulse serializes to {}
 
     // 4. Write invalid pulse state format (state should be an object, not a string)
-    let res = call_tool("write_pulse_state", &json!({"taskId": task_id, "state": "invalid"}), temp.path()).await;
+    let res = call_tool(
+        "write_pulse_state",
+        &json!({"taskId": task_id, "state": "invalid"}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("Invalid pulse state format"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Invalid pulse state format")
+    );
 }

@@ -1,3 +1,5 @@
+use crate::rpc::{JsonRpcRequest, process_jsonrpc};
+use crate::state::{AppState, MessageQuery};
 use axum::{
     Json, Router,
     extract::{Query, State},
@@ -7,8 +9,6 @@ use axum::{
 };
 use futures_util::stream::{self, Stream};
 use tokio::sync::mpsc;
-use crate::state::{AppState, MessageQuery};
-use crate::rpc::{process_jsonrpc, JsonRpcRequest};
 
 pub async fn run_server(addr: String, state: AppState) -> anyhow::Result<()> {
     let app = Router::new()

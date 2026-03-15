@@ -1,6 +1,6 @@
-use proptest::prelude::*;
+use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, TaskStatus};
 use crate::registry::*;
-use crate::pure::task_machine::{TaskStatus, AgentRole, BlueprintStatus, ProjectPhase};
+use proptest::prelude::*;
 
 // Helper for generating random JSON values (excluding arbitrary floats for precision stability)
 fn any_json() -> impl Strategy<Value = serde_json::Value> {

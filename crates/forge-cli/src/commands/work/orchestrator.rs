@@ -21,7 +21,12 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         if let Some(limit) = max_pulses
             && pulse_count >= limit
         {
-            writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Pulse limit reached ({}).", timestamp(), limit)?;
+            writeln!(
+                writer,
+                "[{}] [GOVERNOR] [SYSTEM] Pulse limit reached ({}).",
+                timestamp(),
+                limit
+            )?;
             break;
         }
 

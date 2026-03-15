@@ -1,11 +1,11 @@
-use anyhow::Result;
-use serde::{Deserialize, Serialize};
-use std::path::Path;
 use crate::pure::task_machine::TaskStatus;
-use crate::registry::pulse::{TaskPulse, Finding, ReviewPackage, Lease};
+use crate::registry::pulse::{Finding, Lease, ReviewPackage, TaskPulse};
 use crate::registry::utils::read_json;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
+use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Task {

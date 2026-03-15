@@ -549,9 +549,9 @@ mod tests {
         let manifest_path = path.join("forge/registry/manifest.json");
         fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
         fs::write(&manifest_path, "EXISTING").unwrap();
-        
+
         bootstrap(path).unwrap();
-        
+
         assert_eq!(fs::read_to_string(&manifest_path).unwrap(), "EXISTING");
     }
 
@@ -582,9 +582,9 @@ mod tests {
         let settings_path = path.join(".gemini/settings.json");
         fs::create_dir_all(settings_path.parent().unwrap()).unwrap();
         fs::write(&settings_path, "INVALID JSON").unwrap();
-        
+
         evolve(path).unwrap();
-        
+
         let content = fs::read_to_string(settings_path).unwrap();
         assert!(content.contains("the-furnace"));
     }

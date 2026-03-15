@@ -57,8 +57,8 @@ pub async fn call_tool(
         }
 
         // Validation Tools
-        "verify_ears" | "verify_bdd" | "verify_coverage" | "verify_mutation"
-        | "verify_purity" | "verify_modularity" => verification::call_tool(name, arguments, project_root).await,
+        "verify_ears" | "verify_bdd" | "verify_coverage" | "verify_mutation" | "verify_purity"
+        | "verify_modularity" => verification::call_tool(name, arguments, project_root).await,
 
         // Agent Tools
         "subagent" => agent::call_tool(name, arguments, project_root).await,

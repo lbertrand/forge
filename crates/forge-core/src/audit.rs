@@ -62,7 +62,10 @@ impl AuditLog {
             return Ok(());
         }
 
-        let audit_dir = self.log_path.parent().ok_or_else(|| anyhow::anyhow!("Audit log directory not found"))?;
+        let audit_dir = self
+            .log_path
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("Audit log directory not found"))?;
         let forge_dir = audit_dir
             .parent()
             .and_then(|p| p.parent())
@@ -119,9 +122,10 @@ impl AuditLog {
             .filter(|e| e.file_type().is_dir())
         {
             let path = entry.path();
-            if path != archives_dir && path.exists() 
-                && let Ok(mut entries) = std::fs::read_dir(path) 
-                && entries.next().is_none() 
+            if path != archives_dir
+                && path.exists()
+                && let Ok(mut entries) = std::fs::read_dir(path)
+                && entries.next().is_none()
             {
                 let _ = std::fs::remove_dir(path);
             }
@@ -162,7 +166,9 @@ mod tests {
 
     #[test]
     fn test_archive_error_paths() {
-        let logger = AuditLog { log_path: PathBuf::from("/") };
+        let logger = AuditLog {
+            log_path: PathBuf::from("/"),
+        };
         assert!(logger.archive("B1").is_err());
     }
 
@@ -220,7 +226,10 @@ mod tests {
 
         AuditLog::prune_archives(&forge_dir, 0).unwrap();
 
-        assert!(old_log.exists(), "Old log should NOT be pruned when retention is 0");
+        assert!(
+            old_log.exists(),
+            "Old log should NOT be pruned when retention is 0"
+        );
     }
 
     #[test]
@@ -234,7 +243,9 @@ mod tests {
         // Use a path that is a directory
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        let logger = AuditLog { log_path: path.clone() };
+        let logger = AuditLog {
+            log_path: path.clone(),
+        };
         let res = logger.record("t", &serde_json::json!({}), &serde_json::json!({}), 0);
         assert!(res.is_err());
     }
@@ -259,8 +270,8 @@ mod tests {
         std::fs::create_dir_all(&archives_dir).unwrap();
         let file = archives_dir.join("test.log");
         std::fs::write(&file, "test").unwrap();
-        
-        // We can't easily force metadata() to fail on a normal file, 
+
+        // We can't easily force metadata() to fail on a normal file,
         // but we've covered the logic branches.
     }
 }

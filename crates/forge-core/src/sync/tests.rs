@@ -49,11 +49,17 @@ fn test_sync_spec_status() -> Result<()> {
 
     // 2.1 Setup Blueprint Markdown
     let blueprint_path = blueprint_dir.join("blueprint.md");
-    std::fs::write(&blueprint_path, "# B0001\nStatus: DRAFT\n## 5. TASK LIST\n| ID | Title |\n|---|---|\n")?;
+    std::fs::write(
+        &blueprint_path,
+        "# B0001\nStatus: DRAFT\n## 5. TASK LIST\n| ID | Title |\n|---|---|\n",
+    )?;
 
     // 3. Setup Specification Markdown
     let spec_path = project_root.join("S0001.md");
-    std::fs::write(&spec_path, "# S0001\nStatus: DRAFT\n## 2. FUNCTIONAL REQUIREMENTS\n- Ubiquitous: The system shall work.\n")?;
+    std::fs::write(
+        &spec_path,
+        "# S0001\nStatus: DRAFT\n## 2. FUNCTIONAL REQUIREMENTS\n- Ubiquitous: The system shall work.\n",
+    )?;
 
     // 4. Run Sync
     let sync_tool = SyncTool::new(&project_root);
@@ -74,7 +80,10 @@ fn test_sync_blueprint_task_list_append() -> Result<()> {
     let blueprint_dir = project_root.join("forge/registry/blueprints/B1");
     std::fs::create_dir_all(blueprint_dir.join("tasks"))?;
     let blueprint_path = blueprint_dir.join("blueprint.md");
-    std::fs::write(&blueprint_path, "# B1\n\n## 5. TASK LIST\n| ID | Title |\n|---|---|\n")?;
+    std::fs::write(
+        &blueprint_path,
+        "# B1\n\n## 5. TASK LIST\n| ID | Title |\n|---|---|\n",
+    )?;
 
     let task = Task {
         id: "T1".to_string(),
@@ -302,7 +311,7 @@ fn test_sync_blueprint_manifest_missing() -> Result<()> {
         ..Default::default()
     };
     write_manifest(&manifest_path, &manifest)?;
-    
+
     // Create empty spec file so sync_specification doesn't fail
     std::fs::write(project_root.join("S1.md"), "# S1")?;
 
@@ -380,7 +389,10 @@ fn test_sync_blueprint_invalid_ears_warning() -> Result<()> {
     std::fs::create_dir_all(blueprint_dir.join("tasks"))?;
     let blueprint_path = blueprint_dir.join("blueprint.md");
     // Invalid EARS in blueprint - must be in section 2
-    std::fs::write(&blueprint_path, "# B1\n\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n")?;
+    std::fs::write(
+        &blueprint_path,
+        "# B1\n\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n",
+    )?;
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
@@ -395,7 +407,10 @@ fn test_sync_specification_invalid_ears_warning() -> Result<()> {
     let project_root = sandbox.path();
 
     let spec_path = project_root.join("S1.md");
-    std::fs::write(&spec_path, "# S1\n\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n")?;
+    std::fs::write(
+        &spec_path,
+        "# S1\n\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n",
+    )?;
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
@@ -488,7 +503,7 @@ fn test_sync_blueprint_no_tasks_dir_logic() -> Result<()> {
     let mut report = crate::validator::ValidationReport::default();
     // tasks_dir does not exist
     sync_tool.sync_blueprint("B1", "APPROVED", &mut report)?;
-    
+
     let content = std::fs::read_to_string(&blueprint_path)?;
     assert!(content.contains("Status: APPROVED"));
     Ok(())

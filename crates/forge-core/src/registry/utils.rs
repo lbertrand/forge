@@ -1,7 +1,7 @@
+use crate::transaction::get_thread_lock;
 use anyhow::Result;
 use serde::de::DeserializeOwned;
 use std::path::Path;
-use crate::transaction::get_thread_lock;
 
 pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     let lock = get_thread_lock(path);

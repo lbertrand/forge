@@ -1,14 +1,14 @@
+mod rpc;
+mod server;
+mod state;
+mod stdio;
 mod tool_manager;
 mod tools;
-mod state;
-mod rpc;
-mod stdio;
-mod server;
 
+use server::run_server;
 pub use state::AppState;
 use std::marker::Unpin;
 use stdio::run_stdio_with_logging;
-use server::run_server;
 
 pub async fn start() {
     let args: Vec<String> = std::env::args().collect();
@@ -16,9 +16,9 @@ pub async fn start() {
     start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>).await;
 }
 
-pub async fn start_with_args<R>(args: Vec<String>, state: AppState, mock_stdin: Option<R>) 
-where 
-    R: tokio::io::AsyncBufRead + Unpin + Send + 'static 
+pub async fn start_with_args<R>(args: Vec<String>, state: AppState, mock_stdin: Option<R>)
+where
+    R: tokio::io::AsyncBufRead + Unpin + Send + 'static,
 {
     // Support both stdio and HTTP/SSE modes
     if args.iter().any(|arg| arg == "--stdio") {
@@ -45,21 +45,23 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
-    use std::sync::Mutex;
     use once_cell::sync::Lazy;
+    use std::sync::Mutex;
+    use tempfile::tempdir;
 
     static TEST_MUTEX: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 
     #[tokio::test]
     async fn test_start_stdio_args() {
         {
-            let _lock = TEST_MUTEX.lock().unwrap_or_else(|e: std::sync::PoisonError<_>| e.into_inner());
+            let _lock = TEST_MUTEX
+                .lock()
+                .unwrap_or_else(|e: std::sync::PoisonError<_>| e.into_inner());
         }
         let temp = tempdir().unwrap();
         let state = AppState::new(temp.path().to_path_buf());
         let args = vec!["the-furnace".to_string(), "--stdio".to_string()];
-        
+
         let mock_stdin = tokio::io::BufReader::new(std::io::Cursor::new(b""));
         start_with_args(args, state, Some(mock_stdin)).await;
     }
@@ -67,7 +69,9 @@ mod tests {
     #[tokio::test]
     async fn test_start_server_error() {
         {
-            let _lock = TEST_MUTEX.lock().unwrap_or_else(|e: std::sync::PoisonError<_>| e.into_inner());
+            let _lock = TEST_MUTEX
+                .lock()
+                .unwrap_or_else(|e: std::sync::PoisonError<_>| e.into_inner());
         }
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();

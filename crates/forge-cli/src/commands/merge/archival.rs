@@ -4,7 +4,10 @@ use std::path::Path;
 
 pub fn perform_archival_sweep(cwd: &Path, task: &Task) -> Result<()> {
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
-    let archive_base = cwd.join("forge/archives").join(&task.blueprint).join(&task.id);
+    let archive_base = cwd
+        .join("forge/archives")
+        .join(&task.blueprint)
+        .join(&task.id);
     std::fs::create_dir_all(&archive_base)?;
 
     // 1. Archive audit.log entries for this task

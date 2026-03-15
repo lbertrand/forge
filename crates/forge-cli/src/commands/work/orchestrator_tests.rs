@@ -398,10 +398,10 @@ async fn test_orchestrator_worker_panic() {
     fs::create_dir_all(&agent_dir).unwrap();
     fs::write(agent_dir.join("smith.md"), "# Smith").unwrap();
 
-    // T1: Ready - we will make it panic by some means if possible, 
+    // T1: Ready - we will make it panic by some means if possible,
     // but JoinSet panic usually comes from explicit panic! in the task.
-    // Since we can't easily inject a panic! into the spawned process_ready_task 
-    // without more refactoring, we'll assume the current JoinSet logic is 
+    // Since we can't easily inject a panic! into the spawned process_ready_task
+    // without more refactoring, we'll assume the current JoinSet logic is
     // partially covered by existing tests if any worker fails.
     // Actually, let's just add a test that covers the handle_interactive_pulse force_yes branch.
 }
@@ -411,7 +411,15 @@ fn test_handle_interactive_pulse_no() {
     let mut buffer = Vec::new();
     let mut input = std::io::Cursor::new(b"n\n");
     use crate::commands::work::orchestrator::handle_interactive_pulse;
-    let res = handle_interactive_pulse(&mut buffer, true, &["T1".to_string()], &[], &mut input, false).unwrap();
+    let res = handle_interactive_pulse(
+        &mut buffer,
+        true,
+        &["T1".to_string()],
+        &[],
+        &mut input,
+        false,
+    )
+    .unwrap();
     assert!(!res);
 }
 
@@ -432,7 +440,7 @@ async fn test_orchestrator_max_pulses_limit() {
         r#"{"project":"T","version":"1","specifications":[]}"#,
     )
     .unwrap();
-    
+
     let task = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
@@ -447,7 +455,11 @@ async fn test_orchestrator_max_pulses_limit() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    fs::write(b_dir.join("T2.json"), serde_json::to_string(&task2).unwrap()).unwrap();
+    fs::write(
+        b_dir.join("T2.json"),
+        serde_json::to_string(&task2).unwrap(),
+    )
+    .unwrap();
 
     // Setup Agent Asset
     let agent_dir = path.join("forge/assets/agents");
@@ -476,7 +488,7 @@ async fn test_orchestrator_max_pulses_limit() {
     // Run with max_pulses = 1 and continuous = true, should execute one pulse then hit limit in next loop
     let mut buffer = Vec::new();
     let res = run_with_writer(path, &mut buffer, true, Some(1), false).await;
-    
+
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
@@ -502,7 +514,7 @@ async fn test_orchestrator_processes_review_task() {
         r#"{"project":"T","version":"1","specifications":[]}"#,
     )
     .unwrap();
-    
+
     let task = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
@@ -514,7 +526,7 @@ async fn test_orchestrator_processes_review_task() {
     let mut buffer = Vec::new();
     // Run one pulse, should spawn review worker
     let _ = run_with_writer(path, &mut buffer, false, Some(1), false).await;
-    
+
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("REVIEW"));
 }

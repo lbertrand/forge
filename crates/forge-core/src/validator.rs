@@ -282,7 +282,8 @@ impl SpecificationValidator {
                 let text = trimmed[1..].trim();
 
                 if current_header.starts_with("## 2.")
-                    && (text.to_lowercase().contains("the system shall") || text.to_lowercase().contains("shall"))
+                    && (text.to_lowercase().contains("the system shall")
+                        || text.to_lowercase().contains("shall"))
                     && Self::verify_ears_requirement(text).is_err()
                 {
                     report.ears_warnings.push(format!(
@@ -355,7 +356,11 @@ impl SpecificationValidator {
     pub fn check_bdd_scenarios(path: &Path, project_root: &Path) -> Result<()> {
         let report = Self::validate_markdown(path, false, project_root)?;
         if !report.bdd_warnings.is_empty() {
-            anyhow::bail!("BDD validation failed for {:?}: {}", path, report.bdd_warnings.join(", "));
+            anyhow::bail!(
+                "BDD validation failed for {:?}: {}",
+                path,
+                report.bdd_warnings.join(", ")
+            );
         }
         Ok(())
     }
@@ -483,7 +488,10 @@ mod tests {
 
     #[test]
     fn test_verify_ears_requirement() {
-        assert!(SpecificationValidator::verify_ears_requirement("Ubiquitous: The system shall work.").is_ok());
+        assert!(
+            SpecificationValidator::verify_ears_requirement("Ubiquitous: The system shall work.")
+                .is_ok()
+        );
         assert!(SpecificationValidator::verify_ears_requirement("Invalid syntax").is_err());
     }
 
@@ -501,11 +509,19 @@ mod tests {
         let root = temp.path();
 
         // 1. Success
-        std::fs::write(&path, "## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a WHEN b THEN c").unwrap();
+        std::fs::write(
+            &path,
+            "## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a WHEN b THEN c",
+        )
+        .unwrap();
         assert!(SpecificationValidator::check_bdd_scenarios(&path, root).is_ok());
 
         // 2. Failure (Missing WHEN)
-        std::fs::write(&path, "## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a THEN c").unwrap();
+        std::fs::write(
+            &path,
+            "## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a THEN c",
+        )
+        .unwrap();
         assert!(SpecificationValidator::check_bdd_scenarios(&path, root).is_err());
     }
 
@@ -543,7 +559,7 @@ mod tests {
     fn test_coverage_validator() {
         let temp = tempdir().unwrap();
         let path = temp.path().join("coverage.lcov");
-        
+
         // 1. Missing file
         assert!(CoverageValidator::parse_lcov(&temp.path().join("missing")).is_err());
 
@@ -562,16 +578,24 @@ mod tests {
     #[test]
     fn test_specification_validator_ears_errors() {
         // Test various EARS syntax errors
-        assert!(SpecificationValidator::verify_ears_requirement("When X happens, the system shall Y").is_err()); // Missing keyword prefix
-        assert!(SpecificationValidator::verify_ears_requirement("Ubiquitous: system shall").is_err()); // Missing "The" or "shall"
-        assert!(SpecificationValidator::verify_ears_requirement("Event-driven: If X, system should Y").is_err()); // Wrong terminology
+        assert!(
+            SpecificationValidator::verify_ears_requirement("When X happens, the system shall Y")
+                .is_err()
+        ); // Missing keyword prefix
+        assert!(
+            SpecificationValidator::verify_ears_requirement("Ubiquitous: system shall").is_err()
+        ); // Missing "The" or "shall"
+        assert!(
+            SpecificationValidator::verify_ears_requirement("Event-driven: If X, system should Y")
+                .is_err()
+        ); // Wrong terminology
     }
 
     #[test]
     fn test_mutation_validator() {
         let temp = tempdir().unwrap();
         let path = temp.path().join("mutation.json");
-        
+
         // 1. Valid
         let content = r#"{"total_mutants": 100, "caught": 9, "missed": 1}"#;
         std::fs::write(&path, content).unwrap();
@@ -602,13 +626,18 @@ mod tests {
         std::fs::write(
             project_root.join("forge/registry/manifest.json"),
             serde_json::to_string(&manifest).unwrap(),
-        ).unwrap();
+        )
+        .unwrap();
 
         let pure_dir = project_root.join("src/pure");
         std::fs::create_dir_all(&pure_dir).unwrap();
 
         // 1. Valid pure file
-        std::fs::write(pure_dir.join("lib.rs"), "fn add(a: i32, b: i32) -> i32 { a + b }").unwrap();
+        std::fs::write(
+            pure_dir.join("lib.rs"),
+            "fn add(a: i32, b: i32) -> i32 { a + b }",
+        )
+        .unwrap();
         assert!(PurityValidator::check(project_root).is_ok());
 
         // 2. Invalid pure file
@@ -627,7 +656,8 @@ mod tests {
         std::fs::write(
             project_root.join("forge/registry/manifest.json"),
             serde_json::to_string(&manifest).unwrap(),
-        ).unwrap();
+        )
+        .unwrap();
 
         assert!(PurityValidator::check(project_root).is_ok());
     }
@@ -646,7 +676,7 @@ mod tests {
         let tree_id = index.write_tree().unwrap();
         let _tree = repo.find_tree(tree_id).unwrap();
         let sig = repo.signature().unwrap();
-        
+
         // 1. Failing test entry
         let entry1 = AuditEntry {
             timestamp_secs: 100,
@@ -655,7 +685,7 @@ mod tests {
             result: serde_json::json!({"exit_code": 1}),
             duration_ms: 10,
         };
-        
+
         // 2. Passing test entry
         let entry2 = AuditEntry {
             timestamp_secs: 200,
@@ -666,10 +696,15 @@ mod tests {
         };
 
         let log_path = audit_dir.join("audit.log");
-        std::fs::write(&log_path, format!("{}\n{}\n", 
-            serde_json::to_string(&entry1).unwrap(),
-            serde_json::to_string(&entry2).unwrap()
-        )).unwrap();
+        std::fs::write(
+            &log_path,
+            format!(
+                "{}\n{}\n",
+                serde_json::to_string(&entry1).unwrap(),
+                serde_json::to_string(&entry2).unwrap()
+            ),
+        )
+        .unwrap();
 
         // 3. Commit after pass
         std::fs::write(project_root.join("commit.txt"), "test").unwrap();
@@ -677,8 +712,9 @@ mod tests {
         index.add_path(std::path::Path::new("commit.txt")).unwrap();
         let tree_id = index.write_tree().unwrap();
         let _tree = repo.find_tree(tree_id).unwrap();
-        let _ = repo.commit(Some("HEAD"), &sig, &sig, "feat(T01): test", &_tree, &[]).unwrap();
-
+        let _ = repo
+            .commit(Some("HEAD"), &sig, &sig, "feat(T01): test", &_tree, &[])
+            .unwrap();
 
         let validator = ProtocolValidator::new(project_root, &forge_dir);
         assert!(validator.validate("T01", "cargo test").is_ok());

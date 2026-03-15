@@ -1,14 +1,14 @@
 pub mod archival;
 pub mod sorting;
 
+use self::archival::perform_archival_sweep;
+use self::sorting::sort_approved_tasks;
 use anyhow::{Result, anyhow};
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::Command;
-use self::sorting::sort_approved_tasks;
-use self::archival::perform_archival_sweep;
 
 pub fn run(cwd: PathBuf) -> Result<()> {
     println!("Integration Started (Merging approved tasks)");
@@ -114,7 +114,10 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         if !output.status.success() {
             let stdout = String::from_utf8_lossy(&output.stdout);
             let stderr = String::from_utf8_lossy(&output.stderr);
-            if stdout.contains("CONFLICT") || stderr.contains("CONFLICT") || stdout.contains("Automatic merge failed") {
+            if stdout.contains("CONFLICT")
+                || stderr.contains("CONFLICT")
+                || stdout.contains("Automatic merge failed")
+            {
                 println!(
                     "MERGE CONFLICT in {}. Halting for manual resolution.",
                     task_id
@@ -137,12 +140,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         // Update status
         task.status = TaskStatus::Completed;
         registry::write_task(&path, &task)?;
-        
+
         // Update in-memory map for integrity checks of subsequent tasks in this run
         if let Some(entry) = all_tasks.get_mut(&task_id) {
             entry.0.status = TaskStatus::Completed;
         }
-        
+
         println!("Task {} integrated successfully.", task.id);
 
         // Delete the task branch
@@ -163,10 +166,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         if workspace_path.exists() {
             let ws_manager = WorkspaceManager::new(&cwd);
             if let Err(e) = ws_manager.prune_worktree_safe(&workspace_path, &main_branch) {
-                eprintln!(
-                    "Warning: Failed to prune worktree for {}: {}",
-                    task.id, e
-                );
+                eprintln!("Warning: Failed to prune worktree for {}: {}", task.id, e);
             }
         }
     }

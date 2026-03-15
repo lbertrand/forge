@@ -1,7 +1,7 @@
+use crate::pure::task_machine::AgentRole;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
-use crate::pure::task_machine::AgentRole;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct ReviewPackage {

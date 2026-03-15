@@ -4,15 +4,20 @@ pub mod pulse;
 pub mod task;
 pub mod utils;
 
-pub use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, TaskStatus};
 pub use self::blueprint::{Blueprint, read_blueprint, write_blueprint};
-pub use self::manifest::{Manifest, SpecificationEntry, FacilityConfig, TechnologyStack, StackDependency, PurityConfig, RetentionPolicy, read_manifest, write_manifest};
-pub use self::pulse::{TaskPulse, Lease, PulseContext, Checkpoint, Lesson, Finding, ReviewPackage, ErrorContext};
+pub use self::manifest::{
+    FacilityConfig, Manifest, PurityConfig, RetentionPolicy, SpecificationEntry, StackDependency,
+    TechnologyStack, read_manifest, write_manifest,
+};
+pub use self::pulse::{
+    Checkpoint, ErrorContext, Finding, Lease, Lesson, PulseContext, ReviewPackage, TaskPulse,
+};
 pub use self::task::{Task, read_task, write_task};
+pub use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, TaskStatus};
 
 #[cfg(test)]
-mod tests;
+mod property_tests;
 #[cfg(test)]
 mod stress_tests;
 #[cfg(test)]
-mod property_tests;
+mod tests;

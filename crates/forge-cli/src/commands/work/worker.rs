@@ -201,7 +201,9 @@ async fn try_process_review_task(
         ));
 
         if updated_task.status == TaskStatus::Review {
-            anyhow::bail!("Review pulse finished but baton was not passed (Task remains in REVIEW).");
+            anyhow::bail!(
+                "Review pulse finished but baton was not passed (Task remains in REVIEW)."
+            );
         }
     }
 
@@ -510,7 +512,10 @@ pub fn sync_status_from_workspace(
     let rel_task_path = task_path.strip_prefix(project_root)?;
     let ws_task_path = workspace_path.join(rel_task_path);
     if !ws_task_path.exists() {
-        anyhow::bail!("Workspace task file not found at {}", ws_task_path.display());
+        anyhow::bail!(
+            "Workspace task file not found at {}",
+            ws_task_path.display()
+        );
     }
     let ws_task = registry::read_task(&ws_task_path)?;
     registry::write_task(task_path, &ws_task)?;

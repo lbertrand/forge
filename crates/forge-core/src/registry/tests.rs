@@ -1,7 +1,7 @@
 use super::*;
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
 use std::io::Write;
 use tempfile::{NamedTempFile, tempdir};
-use crate::pure::task_machine::{BlueprintStatus, TaskStatus, ProjectPhase};
 
 #[test]
 fn test_task_pulse_context_failure_count() {
@@ -155,7 +155,7 @@ fn test_task_pulse_io() {
         category: "technical".to_string(),
     });
     pulse.write(project_root, task_id).unwrap();
-    
+
     let read_back = TaskPulse::read(project_root, task_id).unwrap();
     assert_eq!(pulse, read_back);
 
@@ -169,13 +169,13 @@ fn test_task_pulse_io() {
 fn test_task_lease_renew() {
     let mut task = Task::default();
     let mut pulse = TaskPulse::default();
-    
+
     // 1. Acquire
     assert!(task.lease_task(&mut pulse, "agent1", 100));
-    
+
     // 2. Renew
     assert!(task.lease_task(&mut pulse, "agent1", 200));
-    
+
     // 3. Expired renew by another
     pulse.lease.as_mut().unwrap().expires_at_secs = 0;
     assert!(task.lease_task(&mut pulse, "agent2", 100));
