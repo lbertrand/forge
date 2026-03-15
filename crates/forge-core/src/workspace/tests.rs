@@ -26,9 +26,9 @@ fn setup_basic_repo(path: &Path) {
         .unwrap();
 }
 
-#[test]
-fn test_add_worktree() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+#[tokio::test]
+async fn test_add_worktree() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let repo_dir = temp.path().join("repo");
     fs::create_dir_all(&repo_dir).unwrap();
@@ -42,9 +42,9 @@ fn test_add_worktree() {
     assert!(worktree_path.join(".git").exists());
 }
 
-#[test]
-fn test_remove_worktree() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+#[tokio::test]
+async fn test_remove_worktree() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let repo_dir = temp.path().join("repo");
     fs::create_dir_all(&repo_dir).unwrap();
@@ -59,9 +59,9 @@ fn test_remove_worktree() {
     assert!(!worktree_path.exists());
 }
 
-#[test]
-fn test_workspace_sanitization() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+#[tokio::test]
+async fn test_workspace_sanitization() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let repo_dir = temp.path().join("repo");
     fs::create_dir_all(&repo_dir).unwrap();
@@ -77,9 +77,9 @@ fn test_workspace_sanitization() {
     assert!(manager.is_sanitary().unwrap());
 }
 
-#[test]
-fn test_git_manager_errors() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+#[tokio::test]
+async fn test_git_manager_errors() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let repo_dir = temp.path().join("repo");
     // No repo setup here yet
@@ -96,9 +96,9 @@ fn test_git_manager_errors() {
     assert!(manager.remove_worktree(&temp.path().join("wt")).is_err());
 }
 
-#[test]
-fn test_git_manager_commit_file() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+#[tokio::test]
+async fn test_git_manager_commit_file() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let repo_dir = temp.path().join("repo");
     fs::create_dir_all(&repo_dir).unwrap();
@@ -135,9 +135,9 @@ fn test_git_manager_commit_file() {
     assert!(manager3.get_worktree_branch(&wt_missing).is_err());
 }
 
-#[test]
-fn test_is_branch_merged() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+#[tokio::test]
+async fn test_is_branch_merged() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let repo_dir = temp.path().join("repo");
     fs::create_dir_all(&repo_dir).unwrap();
@@ -152,9 +152,9 @@ fn test_is_branch_merged() {
     assert!(!manager.is_branch_merged("non-existent", "HEAD").unwrap());
 }
 
-#[test]
-fn test_sanitizer_errors() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+#[tokio::test]
+async fn test_sanitizer_errors() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let non_git = temp.path().join("non-git");
     fs::create_dir_all(&non_git).unwrap();
@@ -166,8 +166,8 @@ fn test_sanitizer_errors() {
     assert!(Sanitizer::sanitize(&non_git).is_err());
 }
 
-#[test]
-fn test_path_discovery() {
+#[tokio::test]
+async fn test_path_discovery() {
     let temp = tempdir().unwrap();
     let root = temp.path();
     let sub = root.join("a/b/c");
@@ -201,9 +201,9 @@ fn test_path_discovery() {
     // However, the core logic loop is covered by find_git_root_from.
 }
 
-#[test]
-fn test_workspace_manager_errors() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+#[tokio::test]
+async fn test_workspace_manager_errors() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path();
 
@@ -216,9 +216,9 @@ fn test_workspace_manager_errors() {
     assert!(manager.sanitize().is_err());
 }
 
-#[test]
-fn test_workspace_manager_prune_safe_errors() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+#[tokio::test]
+async fn test_workspace_manager_prune_safe_errors() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let repo_dir = temp.path().join("repo");
     fs::create_dir_all(&repo_dir).unwrap();

@@ -6,12 +6,15 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use tempfile::tempdir;
 
-static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+use forge_core::test_utils::SERIAL_TEST;
 
 pub fn setup_test_agents(path: &Path) {
     let agent_dir = path.join("forge/assets/agents");
     fs::create_dir_all(&agent_dir).unwrap();
     fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+
+    // Create furnace lock so auto-launch returns immediately in tests
+    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
 
     let agent_md = "# AGENT: TEST\nContext: ${FORGE_TASK_ID}";
     fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();
@@ -45,7 +48,7 @@ pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
 #[tokio::test]
 async fn test_governor_pulse_integration() {
     {
-        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = SERIAL_TEST.lock().await.unwrap();
     }
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
@@ -97,9 +100,9 @@ async fn test_governor_pulse_integration() {
     }
 }
 
-#[test]
-fn test_generate_crisis_dashboard_minimal() {
-    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+#[tokio::test]
+async fn test_generate_crisis_dashboard_minimal() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
     let ws_path = path.join("ws");

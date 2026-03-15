@@ -35,7 +35,7 @@ fn setup_git_repo(path: &Path) {
 
 #[tokio::test]
 async fn test_merge_order_dependencies() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -128,7 +128,7 @@ async fn test_merge_order_dependencies() {
 
 #[tokio::test]
 async fn test_merge_conflict() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -260,7 +260,7 @@ async fn test_merge_conflict() {
 
 #[tokio::test]
 async fn test_merge_rev_parse_fail() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     // No git repo here
     let res = run(temp.path().to_path_buf());
@@ -269,7 +269,7 @@ async fn test_merge_rev_parse_fail() {
 
 #[tokio::test]
 async fn test_merge_archives_artifacts() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -356,7 +356,7 @@ async fn test_merge_archives_artifacts() {
 
 #[tokio::test]
 async fn test_merge_dependency_not_completed() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -433,7 +433,7 @@ async fn test_merge_dependency_not_completed() {
 
 #[tokio::test]
 async fn test_merge_deprecated_dependency() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -522,7 +522,7 @@ async fn test_merge_deprecated_dependency() {
 
 #[tokio::test]
 async fn test_merge_missing_dependency() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -573,7 +573,7 @@ async fn test_merge_missing_dependency() {
 
 #[tokio::test]
 async fn test_merge_cycle_detection() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -633,7 +633,7 @@ async fn test_merge_cycle_detection() {
 
 #[tokio::test]
 async fn test_merge_git_failure_not_conflict() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -716,7 +716,7 @@ async fn test_merge_git_failure_not_conflict() {
 
 #[tokio::test]
 async fn test_merge_prunes_worktree() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -788,7 +788,7 @@ async fn test_merge_prunes_worktree() {
 
 #[tokio::test]
 async fn test_merge_prune_failure_warning() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -860,7 +860,7 @@ async fn test_merge_prune_failure_warning() {
 
 #[tokio::test]
 async fn test_merge_skips_blueprint_without_tasks_dir() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -899,7 +899,7 @@ async fn test_merge_skips_blueprint_without_tasks_dir() {
 
 #[tokio::test]
 async fn test_merge_conflict_manual_resolution() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -1021,7 +1021,7 @@ async fn test_merge_conflict_manual_resolution() {
 
 #[tokio::test]
 async fn test_merge_review_task() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().join("repo");
     fs::create_dir_all(&path).unwrap();
@@ -1074,7 +1074,7 @@ async fn test_merge_review_task() {
 
 #[tokio::test]
 async fn test_merge_cycle_detection_logic() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 

@@ -23,7 +23,7 @@ async fn test_subagent_fail_invalid_spec() {
 
 #[tokio::test]
 async fn test_subagent_spawn_mock() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let project_root = temp.path();
     let agent_dir = project_root.join("forge/assets/agents");
@@ -67,7 +67,7 @@ async fn test_subagent_spawn_mock() {
 
 #[tokio::test]
 async fn test_subagent_spawn_fail_status() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let project_root = temp.path();
     let agent_dir = project_root.join("forge/assets/agents");
@@ -113,7 +113,7 @@ async fn test_subagent_spawn_fail_status() {
 
 #[tokio::test]
 async fn test_subagent_hard_timeout() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let project_root = temp.path();
     let agent_dir = project_root.join("forge/assets/agents");
@@ -161,7 +161,7 @@ async fn test_subagent_hard_timeout() {
 
 #[tokio::test]
 async fn test_subagent_silence_timeout() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let project_root = temp.path();
     let agent_dir = project_root.join("forge/assets/agents");
@@ -216,7 +216,7 @@ async fn test_agent_unknown_tool() {
 
 #[tokio::test]
 async fn test_subagent_eof_stdout() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let project_root = temp.path();
     let agent_dir = project_root.join("forge/assets/agents");
@@ -273,7 +273,7 @@ async fn test_subagent_eof_stdout() {
 
 #[tokio::test]
 async fn test_subagent_eof_stderr() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let project_root = temp.path();
     let agent_dir = project_root.join("forge/assets/agents");
@@ -330,7 +330,7 @@ async fn test_subagent_eof_stderr() {
 
 #[tokio::test]
 async fn test_subagent_heartbeat_and_activity() {
-    let _lock = forge_core::test_utils::SERIAL_TEST.lock().unwrap();
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let project_root = temp.path();
     let agent_dir = project_root.join("forge/assets/agents");

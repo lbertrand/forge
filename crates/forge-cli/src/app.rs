@@ -21,14 +21,18 @@ pub async fn run_internal(
             continuous,
             max_pulses,
         } => {
-            commands::governor::run_with_writer(
-                cwd,
+            let res = commands::governor::run_with_writer(
+                cwd.clone(),
                 &mut std::io::stdout(),
                 *continuous,
                 *max_pulses,
                 false,
             )
-            .await
+            .await;
+            
+            // Stop the furnace on exit to release locks
+            let _ = commands::furnace::stop(cwd);
+            res
         }
         Commands::Review => commands::review::run(cwd),
         Commands::Merge => commands::merge::run(cwd),

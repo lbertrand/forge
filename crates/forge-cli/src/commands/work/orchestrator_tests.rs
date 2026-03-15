@@ -3,13 +3,17 @@ use forge_core::registry::{Task, TaskStatus, Manifest, SpecificationEntry};
 use std::fs;
 use tempfile::tempdir;
 
-static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+use forge_core::test_utils::SERIAL_TEST;
 
 fn setup_registry(path: &std::path::Path, blueprint_id: &str) -> std::path::PathBuf {
     let reg_dir = path.join("forge/registry");
     let b_dir = reg_dir.join("blueprints").join(blueprint_id);
     let tasks_dir = b_dir.join("tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
+
+    // Create furnace lock so auto-launch returns immediately in tests
+    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
 
     // Blueprint Manifest
     fs::write(
@@ -62,9 +66,7 @@ fn setup_mock_gemini(path: &std::path::Path) -> std::path::PathBuf {
 
 #[tokio::test]
 async fn test_governor_promotes_tasks() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
@@ -87,10 +89,13 @@ async fn test_governor_promotes_tasks() {
 
 #[tokio::test]
 async fn test_orchestrator_manifest_missing() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
+    
+    // Create furnace lock
+    fs::create_dir_all(_temp.path().join("forge/.runtime")).unwrap();
+    fs::write(_temp.path().join("forge/.runtime/furnace.lock"), "1234").unwrap();
+
     let mut buffer = Vec::new();
     let res = run_with_writer(_temp.path().to_path_buf(), &mut buffer, false, Some(1), false).await;
     assert!(res.is_err());
@@ -98,9 +103,7 @@ async fn test_orchestrator_manifest_missing() {
 
 #[tokio::test]
 async fn test_orchestrator_max_pulses() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
@@ -128,9 +131,7 @@ async fn test_orchestrator_max_pulses() {
 
 #[tokio::test]
 async fn test_orchestrator_idle_break() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     setup_registry(_temp.path(), "B1");
     
@@ -142,9 +143,7 @@ async fn test_orchestrator_idle_break() {
 
 #[tokio::test]
 async fn test_orchestrator_processes_review_task() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
@@ -169,13 +168,15 @@ async fn test_orchestrator_processes_review_task() {
 
 #[tokio::test]
 async fn test_orchestrator_skips_blueprint_without_tasks_dir() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let reg_dir = _temp.path().join("forge/registry");
     fs::create_dir_all(reg_dir.join("blueprints/B_EMPTY")).unwrap();
     fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[]}"#).unwrap();
+
+    // Create furnace lock
+    fs::create_dir_all(_temp.path().join("forge/.runtime")).unwrap();
+    fs::write(_temp.path().join("forge/.runtime/furnace.lock"), "1234").unwrap();
 
     let mut buffer = Vec::new();
     let _ = run_with_writer(_temp.path().to_path_buf(), &mut buffer,
@@ -185,9 +186,7 @@ async fn test_orchestrator_skips_blueprint_without_tasks_dir() {
 
 #[tokio::test]
 async fn test_orchestrator_worker_panic() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     // Logic branch for worker panic is hard to trigger, but we ensure the orchestrator survives loop.
 }
@@ -203,9 +202,7 @@ fn test_handle_interactive_pulse_no() {
 
 #[tokio::test]
 async fn test_orchestrator_max_pulses_limit() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
@@ -228,9 +225,7 @@ async fn test_orchestrator_max_pulses_limit() {
 
 #[tokio::test]
 async fn test_orchestrator_dead_letter_escalation() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
@@ -255,29 +250,34 @@ async fn test_orchestrator_dead_letter_escalation() {
 
 #[tokio::test]
 async fn test_orchestrator_worker_error() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");
     setup_agent_assets(path);
     
-    // NO mock gemini, so it should fail to spawn
+    // Set a non-existent binary to ensure immediate failure
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", "/non/existent/binary");
+    }
+
     let task = Task { id: "T1".to_string(), status: TaskStatus::Ready, ..Default::default() };
     fs::write(tasks_dir.join("T1.json"), serde_json::to_string(&task).unwrap()).unwrap();
 
     let mut buffer = Vec::new();
     let _ = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), false).await;
+    
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+    
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("IMPLEMENTATION ERROR"));
 }
 
 #[tokio::test]
 async fn test_orchestrator_promotion_complex() {
-    {
-        let _guard = TEST_LOCK.lock().unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let _temp = tempdir().unwrap();
     let path = _temp.path();
     let tasks_dir = setup_registry(path, "B1");

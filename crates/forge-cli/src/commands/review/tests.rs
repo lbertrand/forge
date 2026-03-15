@@ -6,7 +6,7 @@ use tempfile::tempdir;
 
 #[tokio::test]
 async fn test_review_success() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path();
 
@@ -72,7 +72,7 @@ async fn test_review_success() {
 
 #[tokio::test]
 async fn test_review_gate_failure() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path();
 
@@ -115,9 +115,9 @@ fn test_review_missing_manifest() {
     );
 }
 
-#[test]
-fn test_review_with_traceability() {
-    let _guard = SERIAL_TEST.lock().unwrap();
+#[tokio::test]
+async fn test_review_with_traceability() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path();
 

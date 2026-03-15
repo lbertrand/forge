@@ -16,6 +16,9 @@ pub async fn run_with_writer<W: Write>(
     max_pulses: Option<u32>,
     interactive: bool,
 ) -> Result<()> {
+    // Ensure the Furnace is running before we start the work cycle
+    forge_core::launcher::ensure_furnace_running_in_dir(&cwd).await?;
+
     let mut pulse_count = 0;
 
     loop {
