@@ -46,6 +46,12 @@ async fn try_process_ready_task(
 
     let role = if let Some(context) = &pulse.context {
         if context.failure_count > 0 {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
+                timestamp(),
+                paths.task_id,
+                context.failure_count
+            ));
             AgentRole::Inspector
         } else {
             AgentRole::Smith
