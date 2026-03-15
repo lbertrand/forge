@@ -3,11 +3,25 @@ use crate::commands;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
+struct FurnaceGuard {
+    cwd: PathBuf,
+}
+
+impl Drop for FurnaceGuard {
+    fn drop(&mut self) {
+        // We don't care about the error if it's already stopped
+        let _ = commands::furnace::stop(self.cwd.clone());
+    }
+}
+
 pub async fn run_internal(
     cli: Cli,
     check_deps: fn(&Path) -> Vec<forge_core::init::DependencyCheck>,
     cwd: PathBuf,
 ) -> Result<()> {
+    // Create a guard that will stop the furnace on drop (exit)
+    let _furnace_guard = FurnaceGuard { cwd: cwd.clone() };
+
     match &cli.command {
         Commands::Init => commands::init::run(check_deps, cwd).await,
         Commands::Furnace => commands::furnace::run(cwd).await,
@@ -21,18 +35,14 @@ pub async fn run_internal(
             continuous,
             max_pulses,
         } => {
-            let res = commands::governor::run_with_writer(
-                cwd.clone(),
+            commands::governor::run_with_writer(
+                cwd,
                 &mut std::io::stdout(),
                 *continuous,
                 *max_pulses,
                 false,
             )
-            .await;
-            
-            // Stop the furnace on exit to release locks
-            let _ = commands::furnace::stop(cwd);
-            res
+            .await
         }
         Commands::Review => commands::review::run(cwd),
         Commands::Merge => commands::merge::run(cwd),
