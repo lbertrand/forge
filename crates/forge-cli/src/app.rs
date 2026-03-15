@@ -29,8 +29,8 @@ pub async fn run_internal(
         Commands::Sync => commands::sync::run(cwd).await,
         Commands::Status => commands::status::run(cwd),
         Commands::Stop => commands::furnace::stop(cwd),
-        Commands::Vision => commands::vision::run(cwd),
-        Commands::Plan => commands::plan::run(cwd),
+        Commands::Vision => commands::vision::run(cwd).await,
+        Commands::Plan => commands::plan::run(cwd).await,
         Commands::Work {
             continuous,
             max_pulses,
@@ -44,7 +44,7 @@ pub async fn run_internal(
             )
             .await
         }
-        Commands::Review => commands::review::run(cwd),
+        Commands::Review => commands::review::run(cwd).await,
         Commands::Merge => commands::merge::run(cwd),
         Commands::Update => commands::update::run(cwd).await,
     }

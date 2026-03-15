@@ -66,9 +66,14 @@ async fn test_review_success() {
     fs::create_dir_all(&crates_dir).unwrap();
     fs::write(crates_dir.join("lib.rs"), "pub fn test() {}").unwrap();
 
-    let result = run(path.to_path_buf());
+    // Create furnace lock
+    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+
+    let result = run(path.to_path_buf()).await;
     assert!(result.is_ok());
-}
+    }
+
 
 #[tokio::test]
 async fn test_review_gate_failure() {
@@ -91,7 +96,12 @@ async fn test_review_gate_failure() {
     }"#;
     std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-    let result = run(path.to_path_buf());
+    // Create furnace lock
+    let forge_dir = path.join("forge");
+    std::fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
+    std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
+
+    let result = run(path.to_path_buf()).await;
     assert!(result.is_err());
     assert!(
         result
@@ -101,11 +111,17 @@ async fn test_review_gate_failure() {
     );
 }
 
-#[test]
-fn test_review_missing_manifest() {
+#[tokio::test]
+async fn test_review_missing_manifest() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
-    let result = run(path);
+
+    // Create furnace lock
+    let forge_dir = path.join("forge");
+    std::fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
+    std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
+
+    let result = run(path).await;
     assert!(result.is_err());
     assert!(
         result
@@ -192,6 +208,10 @@ async fn test_review_with_traceability() {
         .output()
         .unwrap();
 
-    let result = run(path.to_path_buf());
+    // Create furnace lock
+    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+
+    let result = run(path.to_path_buf()).await;
     assert!(result.is_ok());
 }

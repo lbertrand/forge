@@ -9,8 +9,11 @@ use anyhow::{Result, anyhow};
 use forge_core::registry::read_manifest;
 use std::path::PathBuf;
 
-pub fn run(cwd: PathBuf) -> Result<()> {
+use forge_core::launcher::ensure_furnace_running_in_dir;
+
+pub async fn run(cwd: PathBuf) -> Result<()> {
     println!("Quality Gate Initiated (Chief active)");
+    ensure_furnace_running_in_dir(&cwd).await?;
 
     let manifest_path = cwd.join("forge/registry/manifest.json");
     if !manifest_path.exists() {
