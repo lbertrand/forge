@@ -281,16 +281,16 @@ impl SpecificationValidator {
             if trimmed.starts_with('*') || trimmed.starts_with('-') {
                 let text = trimmed[1..].trim();
 
-                if !is_blueprint
-                    && current_header.starts_with("## 2.")
-                    && text.to_lowercase().contains("the system shall")
+                if current_header.starts_with("## 2.")
+                    && (text.to_lowercase().contains("the system shall") || text.to_lowercase().contains("shall"))
                     && Self::verify_ears_requirement(text).is_err()
                 {
                     report.ears_warnings.push(format!(
-                        "Invalid EARS syntax in [{}] at {} (line {})",
+                        "Invalid EARS syntax in [{}] at {} (line {}): {}",
                         current_header.trim_start_matches("## ").trim(),
                         rel_path.display(),
-                        line_num
+                        line_num,
+                        text
                     ));
                 }
 

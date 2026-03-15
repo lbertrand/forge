@@ -1,0 +1,105 @@
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+use crate::pure::graph_solver::StatusEngine;
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase};
+use crate::registry::blueprint::read_blueprint;
+use crate::registry::utils::read_json;
+use crate::transaction::AtomicTransaction;
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct SpecificationEntry {
+    pub id: String,
+    pub title: String,
+    pub file: String,
+    pub blueprint: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<BlueprintStatus>,
+}
+
+impl SpecificationEntry {
+    pub fn compute_status(&self, project_root: &Path) -> Result<BlueprintStatus> {
+        if let Some(blueprint_id) = &self.blueprint {
+            let blueprint_path = project_root
+                .join("forge/registry/blueprints")
+                .join(blueprint_id)
+                .join("manifest.json");
+            if blueprint_path.exists() {
+                let blueprint = read_blueprint(&blueprint_path)?;
+                return blueprint.compute_status(&blueprint_path);
+            }
+        }
+        Ok(self.status.unwrap_or(BlueprintStatus::Draft))
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct StackDependency {
+    pub name: String,
+    pub cmd: String,
+    pub args: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct TechnologyStack {
+    pub name: String,
+    pub dependencies: Vec<StackDependency>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct RetentionPolicy {
+    pub archive_retention_days: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct PurityConfig {
+    pub pure_directories: Vec<String>,
+    pub forbidden_patterns: Vec<String>,
+    pub extensions: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct FacilityConfig {
+    #[serde(default)]
+    pub gates: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
+    pub stack: Option<TechnologyStack>,
+    #[serde(default)]
+    pub retention: Option<RetentionPolicy>,
+    #[serde(default)]
+    pub purity: Option<PurityConfig>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct Manifest {
+    pub project: String,
+    pub version: String,
+    #[serde(default)]
+    pub config: FacilityConfig,
+    #[serde(default)]
+    pub status: ProjectPhase,
+    pub specifications: Vec<SpecificationEntry>,
+}
+
+impl Manifest {
+    pub fn compute_status(&self, project_root: &Path) -> Result<ProjectPhase> {
+        let mut statuses = Vec::new();
+        for spec in &self.specifications {
+            statuses.push(spec.compute_status(project_root)?);
+        }
+
+        Ok(StatusEngine::compute_project_phase(&statuses))
+    }
+}
+
+pub fn read_manifest(path: &Path) -> Result<Manifest> {
+    read_json(path)
+}
+
+pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
+    let tx = AtomicTransaction::new(path);
+    tx.execute(|m: &mut Manifest| {
+        *m = manifest.clone();
+        Ok(())
+    })
+}

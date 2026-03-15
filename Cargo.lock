@@ -1650,6 +1650,7 @@ dependencies = [
  "forge-core",
  "futures-util",
  "http",
+ "once_cell",
  "serde",
  "serde_json",
  "tempfile",

@@ -129,12 +129,22 @@ impl StatusEngine {
 
     /// Patches a blueprint's content with both status and a dynamic task list.
     pub fn patch_blueprint_markdown(
+        blueprint_id: &str,
         content: &str,
         status: &str,
         tasks: &[crate::registry::Task],
     ) -> String {
         let content = Self::patch_markdown_status(content, status);
-        let lines: Vec<String> = content.lines().map(|s| s.to_string()).collect();
+        let mut lines: Vec<String> = content.lines().map(|s| s.to_string()).collect();
+
+        // Ensure header exists
+        if lines.is_empty() || !lines[0].starts_with("# ") {
+            lines.insert(0, format!("# {}", blueprint_id));
+            if lines.len() > 1 && !lines[1].is_empty() {
+                lines.insert(1, "".to_string());
+            }
+        }
+
         let mut new_lines: Vec<String> = Vec::new();
         let mut in_task_list = false;
         let mut task_list_updated = false;
@@ -418,7 +428,7 @@ mod tests {
             status: TaskStatus::Ready,
             ..Default::default()
         };
-        let patched = StatusEngine::patch_blueprint_markdown(content, "READY", &[task]);
+        let patched = StatusEngine::patch_blueprint_markdown("B1", content, "READY", &[task]);
         assert!(patched.contains("Status: READY"));
         assert!(patched.contains("| T1 | T1 | READY |"));
         assert!(!patched.contains("| Existing | Table |"));
@@ -430,7 +440,7 @@ mod tests {
             status: TaskStatus::Completed,
             ..Default::default()
         };
-        let patched2 = StatusEngine::patch_blueprint_markdown(no_list, "COMPLETED", &[task2]);
+        let patched2 = StatusEngine::patch_blueprint_markdown("B1", no_list, "COMPLETED", &[task2]);
         assert!(patched2.contains("## 5. TASK LIST"));
         assert!(patched2.contains("| T2 | T2 | COMPLETED |"));
     }
