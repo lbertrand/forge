@@ -1,15 +1,15 @@
 use super::*;
-use crate::registry::{Manifest, FacilityConfig, TechnologyStack};
-use tempfile::tempdir;
+use crate::registry::{FacilityConfig, Manifest, TechnologyStack};
 use std::fs;
+use tempfile::tempdir;
 
 #[test]
 fn test_bootstrap_creates_all_agents() {
     let temp = tempdir().unwrap();
     let path = temp.path();
-    
+
     bootstrap(path).unwrap();
-    
+
     for (name, _) in assets::AGENTS {
         assert!(path.join("forge/assets/agents").join(name).exists());
     }
@@ -20,7 +20,7 @@ fn test_bootstrap_fail_on_file() {
     let temp = tempdir().unwrap();
     let path = temp.path().join("file");
     fs::write(&path, "not a dir").unwrap();
-    
+
     let res = bootstrap(&path);
     assert!(res.is_err());
 }
@@ -45,7 +45,7 @@ fn test_check_dependencies_from_manifest() {
             args: vec!["--version".to_string()],
         }],
     });
-    
+
     let content = serde_json::to_string(&manifest).unwrap();
     fs::write(forge_reg.join("manifest.json"), content).unwrap();
 
@@ -59,16 +59,16 @@ fn test_check_dependencies_from_manifest() {
 fn test_evolve_basic() {
     let temp = tempdir().unwrap();
     let path = temp.path();
-    
+
     // Setup existing project
     bootstrap(path).unwrap();
-    
+
     // Modify an agent spec to test overwrite
     let smith_path = path.join("forge/assets/agents/smith.md");
     fs::write(&smith_path, "OUTDATED").unwrap();
-    
+
     evolve(path).unwrap();
-    
+
     let content = fs::read_to_string(smith_path).unwrap();
     assert_ne!(content, "OUTDATED");
     assert!(content.to_uppercase().contains("SMITH"));
@@ -79,7 +79,7 @@ fn test_patch_manifest_evolution() {
     let temp = tempdir().unwrap();
     let path = temp.path();
     let manifest_path = path.join("manifest.json");
-    
+
     // Manifest missing some gates
     let manifest = Manifest {
         project: "Test".to_string(),
@@ -91,12 +91,16 @@ fn test_patch_manifest_evolution() {
         ..Default::default()
     };
     fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
-    
+
     patch_manifest(manifest_path.clone()).unwrap();
-    
-    let updated: Manifest = serde_json::from_str(&fs::read_to_string(manifest_path).unwrap()).unwrap();
+
+    let updated: Manifest =
+        serde_json::from_str(&fs::read_to_string(manifest_path).unwrap()).unwrap();
     assert!(updated.config.gates.contains_key("coverage"));
-    assert_eq!(updated.config.gates.get("coverage").unwrap(), "NOT MANDATED");
+    assert_eq!(
+        updated.config.gates.get("coverage").unwrap(),
+        "NOT MANDATED"
+    );
 }
 
 #[test]
@@ -109,8 +113,12 @@ fn test_patch_forge_block_no_markers() {
     let temp = tempdir().unwrap();
     let path = temp.path().join("test.txt");
     fs::write(&path, "original content").unwrap();
-    
-    patch_forge_block(path.clone(), "# --- BEGIN FORGE BLOCK ---\nnew payload\n# --- END FORGE BLOCK ---").unwrap();
+
+    patch_forge_block(
+        path.clone(),
+        "# --- BEGIN FORGE BLOCK ---\nnew payload\n# --- END FORGE BLOCK ---",
+    )
+    .unwrap();
     let content = fs::read_to_string(&path).unwrap();
     // Prepend/Append behavior for protocol.md/GEMINI.md logic
     // Default is append
@@ -123,9 +131,13 @@ fn test_patch_forge_block_start_only() {
     let temp = tempdir().unwrap();
     let path = temp.path().join("test.txt");
     fs::write(&path, "# --- BEGIN FORGE BLOCK ---\n").unwrap();
-    
+
     // Should append because no end marker
-    patch_forge_block(path.clone(), "# --- BEGIN FORGE BLOCK ---\npayload\n# --- END FORGE BLOCK ---").unwrap();
+    patch_forge_block(
+        path.clone(),
+        "# --- BEGIN FORGE BLOCK ---\npayload\n# --- END FORGE BLOCK ---",
+    )
+    .unwrap();
     let content = fs::read_to_string(&path).unwrap();
     assert!(content.contains("payload"));
 }
@@ -190,9 +202,9 @@ fn test_bootstrap_existing_manifest() {
     let manifest_path = path.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     fs::write(&manifest_path, "EXISTING").unwrap();
-    
+
     bootstrap(path).unwrap();
-    
+
     assert_eq!(fs::read_to_string(&manifest_path).unwrap(), "EXISTING");
 }
 
@@ -212,7 +224,11 @@ fn test_patch_forge_block_empty_file() {
     let temp = tempdir().unwrap();
     let path = temp.path().join("empty.txt");
     fs::write(&path, "").unwrap(); // Create empty file
-    patch_forge_block(path.clone(), "# --- BEGIN FORGE BLOCK ---\npayload\n# --- END FORGE BLOCK ---").unwrap();
+    patch_forge_block(
+        path.clone(),
+        "# --- BEGIN FORGE BLOCK ---\npayload\n# --- END FORGE BLOCK ---",
+    )
+    .unwrap();
     let content = fs::read_to_string(path).unwrap();
     assert!(content.contains("BEGIN FORGE BLOCK"));
 }
@@ -224,9 +240,9 @@ fn test_evolve_invalid_settings_json() {
     let settings_path = path.join(".gemini/settings.json");
     fs::create_dir_all(settings_path.parent().unwrap()).unwrap();
     fs::write(&settings_path, "INVALID JSON").unwrap();
-    
+
     evolve(path).unwrap();
-    
+
     let content = fs::read_to_string(settings_path).unwrap();
     assert!(content.contains("the-furnace"));
 }

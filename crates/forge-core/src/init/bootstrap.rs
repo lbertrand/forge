@@ -1,6 +1,6 @@
+use crate::init::assets::{AGENTS, CORE_ASSETS, TEMPLATES};
 use anyhow::Result;
 use std::path::Path;
-use crate::init::assets::{AGENTS, CORE_ASSETS, TEMPLATES};
 
 pub fn bootstrap(path: &Path) -> Result<()> {
     let dirs = vec![

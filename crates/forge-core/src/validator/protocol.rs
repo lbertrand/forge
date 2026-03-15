@@ -1,6 +1,6 @@
+use crate::registry::read_manifest;
 use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
-use crate::registry::read_manifest;
 
 pub struct ProtocolValidator {
     repo_path: PathBuf,

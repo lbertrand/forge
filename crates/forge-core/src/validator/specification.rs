@@ -1,6 +1,6 @@
+use crate::pure::ears_parser::validate_ears_syntax;
 use anyhow::{Result, anyhow};
 use std::path::Path;
-use crate::pure::ears_parser::validate_ears_syntax;
 
 #[derive(Default, Debug)]
 pub struct ValidationReport {
@@ -75,11 +75,13 @@ impl SpecificationValidator {
             if trimmed.starts_with('*') || trimmed.starts_with('-') {
                 let text = trimmed[1..].trim();
 
-                if current_header.to_lowercase().contains("functional requirements")
-                    && (text.to_lowercase().contains("the system shall") || text.to_lowercase().contains("shall"))
+                if current_header
+                    .to_lowercase()
+                    .contains("functional requirements")
+                    && (text.to_lowercase().contains("the system shall")
+                        || text.to_lowercase().contains("shall"))
                     && Self::verify_ears_requirement(text).is_err()
                 {
-
                     report.ears_warnings.push(format!(
                         "Invalid EARS syntax in [{}] at {} (line {}): {}",
                         current_header.trim_start_matches("## ").trim(),

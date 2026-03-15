@@ -1,8 +1,8 @@
 use super::*;
+use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::process::Command;
 use tempfile::tempdir;
-use forge_core::test_utils::SERIAL_TEST;
 
 #[tokio::test]
 async fn test_review_success() {
@@ -26,7 +26,12 @@ async fn test_review_success() {
     std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
     // 2. Setup Git
-    Command::new("git").arg("-C").arg(path).arg("init").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .arg("init")
+        .output()
+        .unwrap();
     Command::new("git")
         .arg("-C")
         .arg(path)
@@ -117,7 +122,12 @@ fn test_review_with_traceability() {
     let path = temp.path();
 
     // Setup Git
-    Command::new("git").arg("-C").arg(path).arg("init").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .arg("init")
+        .output()
+        .unwrap();
     Command::new("git")
         .arg("-C")
         .arg(path)
@@ -166,7 +176,13 @@ fn test_review_with_traceability() {
 
     // Commit
     std::fs::write(path.join("file.txt"), "content").unwrap();
-    Command::new("git").arg("-C").arg(path).arg("add").arg(".").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
     Command::new("git")
         .arg("-C")
         .arg(path)

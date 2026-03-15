@@ -1,8 +1,8 @@
 use super::*;
 use crate::audit::AuditEntry;
 use crate::registry::Manifest;
-use tempfile::tempdir;
 use std::path::Path;
+use tempfile::tempdir;
 
 #[test]
 fn test_specification_validator_validate_markdown() {
@@ -35,7 +35,10 @@ fn test_specification_validator_validate_markdown() {
 
 #[test]
 fn test_verify_ears_requirement() {
-    assert!(SpecificationValidator::verify_ears_requirement("Ubiquitous: The system shall work.").is_ok());
+    assert!(
+        SpecificationValidator::verify_ears_requirement("Ubiquitous: The system shall work.")
+            .is_ok()
+    );
     assert!(SpecificationValidator::verify_ears_requirement("Invalid syntax").is_err());
 }
 
@@ -53,11 +56,19 @@ fn test_check_bdd_scenarios() {
     let root = temp.path();
 
     // 1. Success
-    std::fs::write(&path, "## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a WHEN b THEN c").unwrap();
+    std::fs::write(
+        &path,
+        "## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a WHEN b THEN c",
+    )
+    .unwrap();
     assert!(SpecificationValidator::check_bdd_scenarios(&path, root).is_ok());
 
     // 2. Failure (Missing WHEN)
-    std::fs::write(&path, "## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a THEN c").unwrap();
+    std::fs::write(
+        &path,
+        "## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a THEN c",
+    )
+    .unwrap();
     assert!(SpecificationValidator::check_bdd_scenarios(&path, root).is_err());
 }
 
@@ -96,7 +107,7 @@ fn test_modularity_validator() {
 fn test_coverage_validator() {
     let temp = tempdir().unwrap();
     let path = temp.path().join("coverage.lcov");
-    
+
     // 1. Missing file
     assert!(CoverageValidator::parse_lcov(&temp.path().join("missing")).is_err());
 
@@ -115,16 +126,25 @@ fn test_coverage_validator() {
 #[test]
 fn test_specification_validator_ears_errors() {
     // Test various EARS syntax errors
-    assert!(SpecificationValidator::verify_ears_requirement("When X happens, the system shall Y").is_err()); // Missing keyword prefix
-    assert!(SpecificationValidator::verify_ears_requirement("Ubiquitous: The system will do X").is_err()); // Missing "shall"
-    assert!(SpecificationValidator::verify_ears_requirement("Event-driven: If X, system should Y").is_err()); // Wrong terminology
+    assert!(
+        SpecificationValidator::verify_ears_requirement("When X happens, the system shall Y")
+            .is_err()
+    ); // Missing keyword prefix
+    assert!(
+        SpecificationValidator::verify_ears_requirement("Ubiquitous: The system will do X")
+            .is_err()
+    ); // Missing "shall"
+    assert!(
+        SpecificationValidator::verify_ears_requirement("Event-driven: If X, system should Y")
+            .is_err()
+    ); // Wrong terminology
 }
 
 #[test]
 fn test_mutation_validator() {
     let temp = tempdir().unwrap();
     let path = temp.path().join("mutation.json");
-    
+
     // 1. Valid
     let content = r#"{"total_mutants": 100, "caught": 9, "missed": 1}"#;
     std::fs::write(&path, content).unwrap();
@@ -155,13 +175,18 @@ fn test_purity_validator() {
     std::fs::write(
         project_root.join("forge/registry/manifest.json"),
         serde_json::to_string(&manifest).unwrap(),
-    ).unwrap();
+    )
+    .unwrap();
 
     let pure_dir = project_root.join("src/pure");
     std::fs::create_dir_all(&pure_dir).unwrap();
 
     // 1. Valid pure file
-    std::fs::write(pure_dir.join("lib.rs"), "fn add(a: i32, b: i32) -> i32 { a + b }").unwrap();
+    std::fs::write(
+        pure_dir.join("lib.rs"),
+        "fn add(a: i32, b: i32) -> i32 { a + b }",
+    )
+    .unwrap();
     assert!(PurityValidator::check(project_root).is_ok());
 
     // 2. Invalid pure file
@@ -195,15 +220,21 @@ fn test_purity_validator_missing_dir() {
 fn test_validate_task() {
     let temp = tempdir().unwrap();
     let project_root = temp.path();
-    
+
     let blueprint_dir = project_root.join("forge/registry/blueprints/B1/tasks");
     std::fs::create_dir_all(&blueprint_dir).unwrap();
     let task_path = blueprint_dir.join("T1.json");
-    
+
     let task = crate::registry::Task {
         id: "T1".to_string(),
-        ears_requirements: vec!["Ubiquitous: The system shall work.".to_string(), "The system shall invalid requirement.".to_string()],
-        bdd_scenarios: vec!["GIVEN a WHEN b THEN c".to_string(), "GIVEN invalid".to_string()],
+        ears_requirements: vec![
+            "Ubiquitous: The system shall work.".to_string(),
+            "The system shall invalid requirement.".to_string(),
+        ],
+        bdd_scenarios: vec![
+            "GIVEN a WHEN b THEN c".to_string(),
+            "GIVEN invalid".to_string(),
+        ],
         ..Default::default()
     };
     std::fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
@@ -224,7 +255,7 @@ fn test_protocol_validator() {
     // Create git repo for test
     let repo = git2::Repository::init(project_root).unwrap();
     let sig = repo.signature().unwrap();
-    
+
     let entry1 = AuditEntry {
         timestamp_secs: 100,
         tool: "run_shell_command".to_string(),
@@ -241,23 +272,34 @@ fn test_protocol_validator() {
     };
 
     let log_path = audit_dir.join("audit.log");
-    std::fs::write(&log_path, format!("{}\n{}\n", 
-        serde_json::to_string(&entry1).unwrap(),
-        serde_json::to_string(&entry2).unwrap()
-    )).unwrap();
+    std::fs::write(
+        &log_path,
+        format!(
+            "{}\n{}\n",
+            serde_json::to_string(&entry1).unwrap(),
+            serde_json::to_string(&entry2).unwrap()
+        ),
+    )
+    .unwrap();
 
     // Create manifest.json
     let reg_dir = forge_dir.join("registry");
     std::fs::create_dir_all(&reg_dir).unwrap();
     let manifest = Manifest::default();
-    std::fs::write(reg_dir.join("manifest.json"), serde_json::to_string(&manifest).unwrap()).unwrap();
+    std::fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
 
     std::fs::write(project_root.join("commit.txt"), "test").unwrap();
     let mut index = repo.index().unwrap();
     index.add_path(std::path::Path::new("commit.txt")).unwrap();
     let tree_id = index.write_tree().unwrap();
     let _tree = repo.find_tree(tree_id).unwrap();
-    let _ = repo.commit(Some("HEAD"), &sig, &sig, "feat(T01): test", &_tree, &[]).unwrap();
+    let _ = repo
+        .commit(Some("HEAD"), &sig, &sig, "feat(T01): test", &_tree, &[])
+        .unwrap();
 
     let validator = ProtocolValidator::new(project_root, &forge_dir);
     assert!(validator.validate("T01", "cargo test").is_ok());

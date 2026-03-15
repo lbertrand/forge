@@ -1,6 +1,6 @@
 use anyhow::Result;
-use std::path::Path;
 use forge_core::validator::ModularityValidator;
+use std::path::Path;
 
 pub fn check_modularity(cwd: &Path) -> Result<()> {
     println!("Running Modularity Compliance Check (SCALPEL)...");

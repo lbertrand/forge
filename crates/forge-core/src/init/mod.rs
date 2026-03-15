@@ -5,9 +5,9 @@ pub mod evolution;
 #[cfg(test)]
 mod tests;
 
+use crate::registry;
 use std::path::Path;
 use std::process::Command;
-use crate::registry;
 
 pub struct DependencyCheck {
     pub name: String,
@@ -49,4 +49,4 @@ pub fn check_dependencies(path: &Path) -> Vec<DependencyCheck> {
 }
 
 pub use bootstrap::bootstrap;
-pub use evolution::{evolve, patch_forge_block, patch_manifest, extract_block};
+pub use evolution::{evolve, extract_block, patch_forge_block, patch_manifest};

@@ -1,8 +1,8 @@
 use anyhow::{Result, anyhow};
-use std::path::Path;
-use std::process::Command;
 use forge_core::traceability::TraceabilityProvider;
 use forge_core::validator::SpecificationValidator;
+use std::path::Path;
+use std::process::Command;
 
 pub fn check_traceability(cwd: &Path) -> Result<()> {
     println!("--- Traceability & Spec Compliance Report ---");
@@ -36,10 +36,7 @@ pub fn check_traceability(cwd: &Path) -> Result<()> {
 
                 if blueprint_path.exists() {
                     print!("Checking BDD Scenarios (RE-31)... ");
-                    match SpecificationValidator::check_bdd_scenarios(
-                        &blueprint_path,
-                        cwd,
-                    ) {
+                    match SpecificationValidator::check_bdd_scenarios(&blueprint_path, cwd) {
                         Ok(_) => println!("\x1b[32mPASSED\x1b[0m"),
                         Err(e) => {
                             println!("\x1b[31mFAILED\x1b[0m");

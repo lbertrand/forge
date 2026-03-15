@@ -10,22 +10,28 @@ fn test_compute_project_phase() {
         BlueprintStatus::Proposed,
         BlueprintStatus::Approved,
     ];
-    assert_eq!(StatusEngine::compute_project_phase(&statuses), ProjectPhase::Planning);
+    assert_eq!(
+        StatusEngine::compute_project_phase(&statuses),
+        ProjectPhase::Planning
+    );
 
-    let statuses2 = vec![
-        BlueprintStatus::Implementation,
-        BlueprintStatus::Verified,
-    ];
-    assert_eq!(StatusEngine::compute_project_phase(&statuses2), ProjectPhase::Review);
+    let statuses2 = vec![BlueprintStatus::Implementation, BlueprintStatus::Verified];
+    assert_eq!(
+        StatusEngine::compute_project_phase(&statuses2),
+        ProjectPhase::Review
+    );
 
-    let mixed = vec![
-        BlueprintStatus::Verified,
-        BlueprintStatus::Draft,
-    ];
-    assert_eq!(StatusEngine::compute_project_phase(&mixed), ProjectPhase::Implementation);
+    let mixed = vec![BlueprintStatus::Verified, BlueprintStatus::Draft];
+    assert_eq!(
+        StatusEngine::compute_project_phase(&mixed),
+        ProjectPhase::Implementation
+    );
 
     let all_deprecated = vec![BlueprintStatus::Deprecated];
-    assert_eq!(StatusEngine::compute_project_phase(&all_deprecated), ProjectPhase::Idle);
+    assert_eq!(
+        StatusEngine::compute_project_phase(&all_deprecated),
+        ProjectPhase::Idle
+    );
 }
 
 #[test]
@@ -58,23 +64,32 @@ fn test_compute_blueprint_status() {
 #[test]
 fn test_identify_promotable_tasks() {
     let mut all_tasks = HashMap::new();
-    all_tasks.insert("T1".to_string(), Task {
-        id: "T1".to_string(),
-        status: TaskStatus::Completed,
-        ..Default::default()
-    });
-    all_tasks.insert("T2".to_string(), Task {
-        id: "T2".to_string(),
-        status: TaskStatus::Pending,
-        depends_on: vec!["T1".to_string()],
-        ..Default::default()
-    });
-    all_tasks.insert("T3".to_string(), Task {
-        id: "T3".to_string(),
-        status: TaskStatus::Pending,
-        depends_on: vec!["T4".to_string()], // Missing dependency
-        ..Default::default()
-    });
+    all_tasks.insert(
+        "T1".to_string(),
+        Task {
+            id: "T1".to_string(),
+            status: TaskStatus::Completed,
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T2".to_string(),
+        Task {
+            id: "T2".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T3".to_string(),
+        Task {
+            id: "T3".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T4".to_string()], // Missing dependency
+            ..Default::default()
+        },
+    );
 
     let promotable = DependencyResolver::identify_promotable_tasks(&all_tasks);
     assert_eq!(promotable, vec!["T2".to_string()]);
@@ -83,15 +98,21 @@ fn test_identify_promotable_tasks() {
 #[test]
 fn test_sort_tasks_for_execution() {
     let mut all_tasks = HashMap::new();
-    all_tasks.insert("T1".to_string(), Task {
-        id: "T1".to_string(),
-        ..Default::default()
-    });
-    all_tasks.insert("T2".to_string(), Task {
-        id: "T2".to_string(),
-        depends_on: vec!["T1".to_string()],
-        ..Default::default()
-    });
+    all_tasks.insert(
+        "T1".to_string(),
+        Task {
+            id: "T1".to_string(),
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T2".to_string(),
+        Task {
+            id: "T2".to_string(),
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        },
+    );
 
     let target = vec!["T2".to_string(), "T1".to_string()];
     let sorted = DependencyResolver::sort_tasks_for_execution(&target, &all_tasks);

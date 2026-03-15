@@ -1,4 +1,6 @@
+use crate::commands::work::utils::timestamp;
 use anyhow::{Result, anyhow};
+use forge_core::registry;
 use std::collections::HashMap;
 use std::io::{BufRead, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -6,8 +8,6 @@ use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::AsyncBufReadExt;
 use tokio::time::Instant;
-use forge_core::registry;
-use crate::commands::work::utils::timestamp;
 
 pub async fn spawn_agent(
     project_root: &Path,
@@ -78,7 +78,7 @@ pub async fn spawn_agent(
         .and_then(|v| v.parse().ok())
         .unwrap_or(timeout_minutes.unwrap_or(60) * 60);
     let timeout_duration = Duration::from_secs(timeout_seconds);
-    
+
     let silence_seconds = std::env::var("FORGE_SILENCE_TIMEOUT_SECONDS")
         .ok()
         .and_then(|v| v.parse().ok())
@@ -187,12 +187,7 @@ pub async fn spawn_agent(
     }
 }
 
-pub fn process_log_line(
-    line: &str,
-    log_file: &mut std::fs::File,
-    agent_tag: &str,
-    task_id: &str,
-) {
+pub fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, task_id: &str) {
     use std::io::Write;
     let _ = writeln!(log_file, "{}", line);
     let _ = log_file.flush();
@@ -236,7 +231,10 @@ pub fn sync_status_from_workspace(
     let rel_task_path = task_path.strip_prefix(project_root)?;
     let ws_task_path = workspace_path.join(rel_task_path);
     if !ws_task_path.exists() {
-        anyhow::bail!("Workspace task file not found at {}", ws_task_path.display());
+        anyhow::bail!(
+            "Workspace task file not found at {}",
+            ws_task_path.display()
+        );
     }
     let ws_task = registry::read_task(&ws_task_path)?;
     registry::write_task(task_path, &ws_task)?;

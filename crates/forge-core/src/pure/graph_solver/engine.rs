@@ -46,7 +46,7 @@ impl StatusEngine {
         {
             return status;
         }
-        
+
         let manual = manual_status.unwrap_or(BlueprintStatus::Draft);
 
         if task_statuses.is_empty() {

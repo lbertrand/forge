@@ -2,12 +2,12 @@ pub mod gates;
 pub mod modularity;
 pub mod traceability;
 
+use self::gates::run_gates;
+use self::modularity::check_modularity;
+use self::traceability::check_traceability;
 use anyhow::{Result, anyhow};
 use forge_core::registry::read_manifest;
 use std::path::PathBuf;
-use self::traceability::check_traceability;
-use self::gates::run_gates;
-use self::modularity::check_modularity;
 
 pub fn run(cwd: PathBuf) -> Result<()> {
     println!("Quality Gate Initiated (Chief active)");

@@ -112,7 +112,8 @@ pub async fn run_with_writer<W: Write>(
 
         let review_tasks_sorted =
             DependencyResolver::sort_tasks_for_execution(&review_ids, &task_map);
-        let ready_tasks_sorted = DependencyResolver::sort_tasks_for_execution(&ready_ids, &task_map);
+        let ready_tasks_sorted =
+            DependencyResolver::sort_tasks_for_execution(&ready_ids, &task_map);
 
         if review_tasks_sorted.is_empty() && ready_tasks_sorted.is_empty() {
             writeln!(
@@ -185,9 +186,19 @@ pub async fn run_with_writer<W: Write>(
 
         while let Some(res) = set.join_next().await {
             if let Err(e) = res {
-                writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Worker panicked: {}", timestamp(), e)?;
+                writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [SYSTEM] Worker panicked: {}",
+                    timestamp(),
+                    e
+                )?;
             } else if let Ok(Err(e)) = res {
-                writeln!(writer, "[{}] [GOVERNOR] [SYSTEM] Worker error: {}", timestamp(), e)?;
+                writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [SYSTEM] Worker error: {}",
+                    timestamp(),
+                    e
+                )?;
             }
         }
 
@@ -267,7 +278,15 @@ mod tests {
     fn test_handle_interactive_pulse_yes() {
         let mut buffer = Vec::new();
         let mut input = std::io::Cursor::new(b"y\n");
-        let res = handle_interactive_pulse(&mut buffer, true, &["T1".to_string()], &[], &mut input, false).unwrap();
+        let res = handle_interactive_pulse(
+            &mut buffer,
+            true,
+            &["T1".to_string()],
+            &[],
+            &mut input,
+            false,
+        )
+        .unwrap();
         assert!(res);
     }
 }

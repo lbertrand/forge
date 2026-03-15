@@ -1,7 +1,7 @@
-use anyhow::Result;
-use std::path::{Path, PathBuf};
 use crate::cli::{Cli, Commands};
 use crate::commands;
+use anyhow::Result;
+use std::path::{Path, PathBuf};
 
 pub async fn run(cli: Cli) -> Result<()> {
     let cwd = std::env::current_dir()?;

@@ -1,8 +1,10 @@
-use anyhow::Result;
-use std::path::PathBuf;
-use forge_core::registry::{self, TaskPulse, TaskStatus};
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{TaskPulsePaths, spawn_agent, sync_status_from_workspace, handle_task_error};
+use crate::commands::work::worker::{
+    TaskPulsePaths, handle_task_error, spawn_agent, sync_status_from_workspace,
+};
+use anyhow::Result;
+use forge_core::registry::{self, TaskPulse, TaskStatus};
+use std::path::PathBuf;
 
 pub async fn process_review_task(
     cwd: PathBuf,
@@ -78,7 +80,9 @@ async fn try_process_review_task(
         ));
 
         if updated_task.status == TaskStatus::Review {
-            anyhow::bail!("Review pulse finished but baton was not passed (Task remains in REVIEW).");
+            anyhow::bail!(
+                "Review pulse finished but baton was not passed (Task remains in REVIEW)."
+            );
         }
     }
 

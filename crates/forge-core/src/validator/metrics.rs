@@ -59,8 +59,12 @@ impl MutationValidator {
         let content = std::fs::read_to_string(path)?;
         let data: serde_json::Value = serde_json::from_str(&content)?;
 
-        let total = data["total_mutants"].as_u64().ok_or_else(|| anyhow!("missing total_mutants"))? as usize;
-        let caught = data["caught"].as_u64().ok_or_else(|| anyhow!("missing caught"))? as usize;
+        let total = data["total_mutants"]
+            .as_u64()
+            .ok_or_else(|| anyhow!("missing total_mutants"))? as usize;
+        let caught = data["caught"]
+            .as_u64()
+            .ok_or_else(|| anyhow!("missing caught"))? as usize;
         let missed = data["missed"].as_u64().unwrap_or(0) as usize;
 
         let percentage = if total > 0 {

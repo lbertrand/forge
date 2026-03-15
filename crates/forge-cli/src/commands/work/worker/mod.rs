@@ -1,7 +1,7 @@
+pub mod errors;
 pub mod ready;
 pub mod review;
 pub mod spawner;
-pub mod errors;
 
 use std::path::Path;
 
@@ -13,7 +13,7 @@ pub struct TaskPulsePaths<'a> {
     pub workspace_path: &'a Path,
 }
 
+pub use self::errors::handle_task_error;
 pub use self::ready::process_ready_task;
 pub use self::review::process_review_task;
-pub use self::spawner::{spawn_agent, sync_status_from_workspace, process_log_line};
-pub use self::errors::handle_task_error;
+pub use self::spawner::{process_log_line, spawn_agent, sync_status_from_workspace};

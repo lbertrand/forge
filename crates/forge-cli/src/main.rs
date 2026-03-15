@@ -84,7 +84,8 @@ mod tests {
             command: Commands::TestTools,
         };
 
-        let result = app::run_internal(cli, forge_core::init::check_dependencies, path.clone()).await;
+        let result =
+            app::run_internal(cli, forge_core::init::check_dependencies, path.clone()).await;
         assert!(result.is_ok());
     }
 

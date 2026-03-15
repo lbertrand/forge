@@ -8,7 +8,7 @@ pub use self::metrics::{CoverageReport, CoverageValidator, MutationReport, Mutat
 pub use self::modularity::{ModularityReport, ModularityValidator};
 pub use self::protocol::ProtocolValidator;
 pub use self::purity::PurityValidator;
-pub use self::specification::{ValidationReport, SpecificationValidator};
+pub use self::specification::{SpecificationValidator, ValidationReport};
 
 #[cfg(test)]
 mod tests;

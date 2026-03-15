@@ -1,7 +1,7 @@
-use anyhow::Result;
-use std::path::{Path, PathBuf};
 use crate::init::assets::{AGENTS, CORE_ASSETS};
 use crate::registry::{self, Manifest};
+use anyhow::Result;
+use std::path::{Path, PathBuf};
 
 pub fn evolve(path: &Path) -> Result<()> {
     // 1. Force update agents
@@ -31,16 +31,20 @@ pub fn evolve(path: &Path) -> Result<()> {
             serde_json::json!({})
         };
 
-        let servers = settings.as_object_mut().unwrap().entry("mcpServers").or_insert(serde_json::json!({}));
-        servers.as_object_mut().unwrap().insert("the-furnace".to_string(), serde_json::json!({
-            "command": exe.to_string_lossy(),
-            "args": ["--stdio"]
-        }));
+        let servers = settings
+            .as_object_mut()
+            .unwrap()
+            .entry("mcpServers")
+            .or_insert(serde_json::json!({}));
+        servers.as_object_mut().unwrap().insert(
+            "the-furnace".to_string(),
+            serde_json::json!({
+                "command": exe.to_string_lossy(),
+                "args": ["--stdio"]
+            }),
+        );
 
-        std::fs::write(
-            &settings_path,
-            serde_json::to_string_pretty(&settings)?,
-        )?;
+        std::fs::write(&settings_path, serde_json::to_string_pretty(&settings)?)?;
     }
 
     // 4. Update Manifest with latest standard fields (non-destructive)
@@ -61,11 +65,19 @@ pub fn patch_manifest(path: PathBuf) -> Result<()> {
 
     // Ensure all standard gates exist
     let standard_gates = vec![
-        "coverage", "formal_verification", "mutation_testing", 
-        "static_analysis", "style", "test"
+        "coverage",
+        "formal_verification",
+        "mutation_testing",
+        "static_analysis",
+        "style",
+        "test",
     ];
     for gate in standard_gates {
-        updated.config.gates.entry(gate.to_string()).or_insert("NOT MANDATED".to_string());
+        updated
+            .config
+            .gates
+            .entry(gate.to_string())
+            .or_insert("NOT MANDATED".to_string());
     }
 
     if updated != manifest {
@@ -76,9 +88,13 @@ pub fn patch_manifest(path: PathBuf) -> Result<()> {
 
 pub fn patch_forge_block(path: PathBuf, source_content: &str) -> Result<()> {
     let target_content = std::fs::read_to_string(&path)?;
-    
+
     // Extract block from source
-    let payload = extract_block(source_content, "# --- BEGIN FORGE BLOCK ---", "# --- END FORGE BLOCK ---");
+    let payload = extract_block(
+        source_content,
+        "# --- BEGIN FORGE BLOCK ---",
+        "# --- END FORGE BLOCK ---",
+    );
     if payload.is_empty() {
         return Ok(());
     }
@@ -86,7 +102,7 @@ pub fn patch_forge_block(path: PathBuf, source_content: &str) -> Result<()> {
     let start_marker = "# --- BEGIN FORGE BLOCK ---";
     let end_marker = "# --- END FORGE BLOCK ---";
 
-    if let Some(start_idx) = target_content.find(start_marker) 
+    if let Some(start_idx) = target_content.find(start_marker)
         && let Some(end_idx) = target_content.find(end_marker)
     {
         let mut new_content = String::new();
@@ -97,7 +113,7 @@ pub fn patch_forge_block(path: PathBuf, source_content: &str) -> Result<()> {
         new_content.push('\n');
         new_content.push_str(end_marker);
         new_content.push_str(&target_content[end_idx + end_marker.len()..]);
-        
+
         if new_content != target_content {
             std::fs::write(path, new_content)?;
         }
@@ -132,7 +148,7 @@ pub fn patch_forge_block(path: PathBuf, source_content: &str) -> Result<()> {
 }
 
 pub fn extract_block<'a>(content: &'a str, start: &str, end: &str) -> &'a str {
-    if let Some(start_idx) = content.find(start) 
+    if let Some(start_idx) = content.find(start)
         && let Some(end_idx) = content.find(end)
         && start_idx < end_idx
     {

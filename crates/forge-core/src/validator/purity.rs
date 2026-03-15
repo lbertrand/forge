@@ -1,7 +1,7 @@
+use crate::registry::read_manifest;
 use anyhow::Result;
 use std::path::Path;
 use walkdir::WalkDir;
-use crate::registry::read_manifest;
 
 pub struct PurityValidator;
 
@@ -24,7 +24,10 @@ impl PurityValidator {
             for entry in WalkDir::new(pure_dir).into_iter().filter_map(|e| e.ok()) {
                 if entry.file_type().is_file() {
                     let path = entry.path();
-                    let ext = path.extension().and_then(|s| s.to_str()).unwrap_or_default();
+                    let ext = path
+                        .extension()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or_default();
                     if config
                         .extensions
                         .iter()

@@ -845,8 +845,8 @@ async fn test_process_review_task_logical_impossibility() {
         perms.set_mode(0o755);
         fs::set_permissions(&gemini_path, perms).unwrap();
     }
-    unsafe { 
-        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path); 
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
         std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "666");
     }
     tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
