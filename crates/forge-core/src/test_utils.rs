@@ -95,7 +95,10 @@ mod tests {
 
     #[tokio::test]
     async fn test_serial_lock() {
-        let lock = SERIAL_TEST.lock().await.expect("Should acquire serial lock");
+        let lock = SERIAL_TEST
+            .lock()
+            .await
+            .expect("Should acquire serial lock");
         drop(lock);
     }
 }

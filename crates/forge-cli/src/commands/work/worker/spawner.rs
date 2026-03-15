@@ -33,7 +33,7 @@ pub async fn spawn_agent(
     let start_instant = Instant::now();
 
     let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
-    
+
     println!(
         "[{}] [GOVERNOR] [{}] DELEGATING to {}...",
         timestamp(),
@@ -43,7 +43,7 @@ pub async fn spawn_agent(
 
     // Use relative path for @ referencing as gemini CLI handles it better
     let rel_agent_md = format!("forge/assets/agents/{}.md", persona_name);
-    
+
     println!(
         "[{}] [GOVERNOR] [{}] COMMAND: FORGE_TASK_ID={} FORGE_WORKSPACE={} {} -p \"@{}\" -y",
         timestamp(),

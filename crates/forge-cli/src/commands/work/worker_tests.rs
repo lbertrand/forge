@@ -1,8 +1,8 @@
 use crate::commands::work::worker::{
-    handle_task_error, process_ready_task, process_review_task, spawn_agent,
-    sync_status_from_workspace, TaskPulsePaths,
+    TaskPulsePaths, handle_task_error, process_ready_task, process_review_task, spawn_agent,
+    sync_status_from_workspace,
 };
-use forge_core::registry::{Finding, Task, TaskPulse, TaskStatus, PulseContext, ErrorContext};
+use forge_core::registry::{ErrorContext, Finding, PulseContext, Task, TaskPulse, TaskStatus};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -286,7 +286,14 @@ async fn test_handle_task_error_retry() {
     };
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    let res = handle_task_error(paths, anyhow::anyhow!("test"), &tx, "smith", TaskStatus::Ready).await;
+    let res = handle_task_error(
+        paths,
+        anyhow::anyhow!("test"),
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+    )
+    .await;
     assert!(res.is_ok());
 
     let msg = rx.recv().await.unwrap();
@@ -311,7 +318,6 @@ async fn test_process_log_line_filters() {
     assert!(content.contains("normal line"));
     assert!(content.contains("executing tool"));
 }
-
 
 #[tokio::test]
 async fn test_process_review_task_logical_impossibility() {
@@ -538,17 +544,19 @@ async fn test_handle_task_error_stuck() {
 
     let ws = root.join("ws");
     fs::create_dir_all(&ws).unwrap();
-    
+
     // Setup for planner spawn on stuck
     setup_agent_assets(root);
     setup_mock_gemini(root);
 
     let mut pulse = TaskPulse::default();
-    let mut context = PulseContext::default();
-    context.last_error = Some(ErrorContext {
-        retry_count: 2,
+    let context = PulseContext {
+        last_error: Some(ErrorContext {
+            retry_count: 2,
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.context = Some(context);
     pulse.write(root, "T1").unwrap();
 
@@ -560,13 +568,22 @@ async fn test_handle_task_error_stuck() {
     };
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res = handle_task_error(paths, anyhow::anyhow!("test"), &tx, "smith", TaskStatus::Ready).await;
+    let res = handle_task_error(
+        paths,
+        anyhow::anyhow!("test"),
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+    )
+    .await;
     assert!(res.is_ok());
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
     assert_eq!(updated.status, TaskStatus::Stuck);
-    
-    unsafe { std::env::remove_var("FORGE_GEMINI_BINARY"); }
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
 }
 
 #[tokio::test]
@@ -585,7 +602,14 @@ async fn test_handle_task_error_read_task_fail() {
         workspace_path: &ws,
     };
 
-    let res = handle_task_error(paths, anyhow::anyhow!("original"), &tx, "smith", TaskStatus::Ready).await;
+    let res = handle_task_error(
+        paths,
+        anyhow::anyhow!("original"),
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+    )
+    .await;
     assert!(res.is_err());
     assert_eq!(res.unwrap_err().to_string(), "original");
 }
@@ -614,7 +638,11 @@ async fn test_process_ready_task_incomplete_bail() {
     // Setup Workspace Task that remains READY (baton not passed)
     let ws_task_dir = path.join("forge/.runtime/workspaces/T1/forge/registry/blueprints/B1/tasks");
     fs::create_dir_all(&ws_task_dir).unwrap();
-    fs::write(ws_task_dir.join("T1.json"), serde_json::to_string(&task).unwrap()).unwrap();
+    fs::write(
+        ws_task_dir.join("T1.json"),
+        serde_json::to_string(&task).unwrap(),
+    )
+    .unwrap();
 
     unsafe {
         std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "666");
@@ -630,7 +658,10 @@ async fn test_process_ready_task_incomplete_bail() {
             found_bail = true;
         }
     }
-    assert!(found_bail, "Did not find 'baton was not passed' error in pulse messages");
+    assert!(
+        found_bail,
+        "Did not find 'baton was not passed' error in pulse messages"
+    );
 
     unsafe {
         std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
@@ -721,11 +752,11 @@ async fn test_process_review_task_error() {
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let res = process_review_task(path.clone(), task, task_path.clone(), tx).await;
-    
+
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
-    
+
     assert!(res.is_ok()); // Error handled via handle_task_error
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();

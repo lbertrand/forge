@@ -1,6 +1,6 @@
 use anyhow::Result;
-use std::path::PathBuf;
 use forge_core::launcher::ensure_furnace_running_in_dir;
+use std::path::PathBuf;
 
 pub async fn run(cwd: PathBuf) -> Result<()> {
     println!("Vision Phase Initiated (Analyst active)");
@@ -11,14 +11,14 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
     use std::fs;
+    use tempfile::tempdir;
 
     #[tokio::test]
     async fn test_vision_run() {
         let temp = tempdir().unwrap();
         let path = temp.path();
-        
+
         // Create furnace lock to satisfy auto-launch
         fs::create_dir_all(path.join("forge/.runtime")).unwrap();
         fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();

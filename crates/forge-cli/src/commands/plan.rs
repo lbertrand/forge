@@ -1,6 +1,6 @@
 use anyhow::Result;
-use std::path::PathBuf;
 use forge_core::launcher::ensure_furnace_running_in_dir;
+use std::path::PathBuf;
 
 pub async fn run(cwd: PathBuf) -> Result<()> {
     println!("Planning Phase Initiated (Planner active)");
@@ -11,8 +11,8 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
     use std::fs;
+    use tempfile::tempdir;
 
     #[tokio::test]
     async fn test_plan_run() {

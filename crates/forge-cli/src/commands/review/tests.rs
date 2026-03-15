@@ -72,8 +72,7 @@ async fn test_review_success() {
 
     let result = run(path.to_path_buf()).await;
     assert!(result.is_ok());
-    }
-
+}
 
 #[tokio::test]
 async fn test_review_gate_failure() {
