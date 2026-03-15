@@ -47,11 +47,20 @@ pub async fn spawn_agent(
     let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
     let mut cmd = tokio::process::Command::new(&gemini_bin);
 
+    let agent_spec = std::fs::read_to_string(&agent_md_path)?;
+    let prompt = if let Some(extra) = _extra_instruction {
+        format!("{}\n\nADDITIONAL INSTRUCTION: {}", agent_spec, extra)
+    } else {
+        agent_spec
+    };
+
     cmd.current_dir(workspace_path)
         .env("FORGE_TASK_ID", task_id)
         .env("FORGE_WORKSPACE", workspace_path)
-        .arg("--spec")
-        .arg(agent_md_path)
+        .arg("--prompt")
+        .arg(prompt)
+        .arg("--approval-mode")
+        .arg("yolo")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 

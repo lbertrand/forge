@@ -846,7 +846,7 @@ async fn test_process_review_task_logical_impossibility() {
 
     // Mock gemini to succeed immediately
     let gemini_path = path.join("gemini_logical_impossibility_mock");
-    fs::write(&gemini_path, "#!/bin/sh\necho 'activity'\nsleep 1\nexit 0").unwrap();
+    fs::write(&gemini_path, "#!/bin/sh\nwhile [ $# -gt 0 ]; do shift; done\necho 'activity'\nsleep 1\nexit 0").unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
