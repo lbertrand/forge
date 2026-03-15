@@ -1,0 +1,138 @@
+use super::*;
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
+use crate::registry::Task;
+use std::collections::HashMap;
+
+#[test]
+fn test_compute_project_phase() {
+    let statuses = vec![
+        BlueprintStatus::Draft,
+        BlueprintStatus::Proposed,
+        BlueprintStatus::Approved,
+    ];
+    assert_eq!(StatusEngine::compute_project_phase(&statuses), ProjectPhase::Planning);
+
+    let statuses2 = vec![
+        BlueprintStatus::Implementation,
+        BlueprintStatus::Verified,
+    ];
+    assert_eq!(StatusEngine::compute_project_phase(&statuses2), ProjectPhase::Review);
+
+    let mixed = vec![
+        BlueprintStatus::Verified,
+        BlueprintStatus::Draft,
+    ];
+    assert_eq!(StatusEngine::compute_project_phase(&mixed), ProjectPhase::Implementation);
+
+    let all_deprecated = vec![BlueprintStatus::Deprecated];
+    assert_eq!(StatusEngine::compute_project_phase(&all_deprecated), ProjectPhase::Idle);
+}
+
+#[test]
+fn test_compute_blueprint_status() {
+    let tasks = vec![TaskStatus::Completed, TaskStatus::Completed];
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&tasks, None),
+        BlueprintStatus::Verified
+    );
+
+    let tasks2 = vec![TaskStatus::Pending, TaskStatus::Pending];
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&tasks2, None),
+        BlueprintStatus::Approved
+    );
+
+    let mixed = vec![TaskStatus::Completed, TaskStatus::Pending];
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&mixed, None),
+        BlueprintStatus::Implementation
+    );
+
+    let all_deprecated = vec![TaskStatus::Deprecated];
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&all_deprecated, None),
+        BlueprintStatus::Deprecated
+    );
+}
+
+#[test]
+fn test_identify_promotable_tasks() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert("T1".to_string(), Task {
+        id: "T1".to_string(),
+        status: TaskStatus::Completed,
+        ..Default::default()
+    });
+    all_tasks.insert("T2".to_string(), Task {
+        id: "T2".to_string(),
+        status: TaskStatus::Pending,
+        depends_on: vec!["T1".to_string()],
+        ..Default::default()
+    });
+    all_tasks.insert("T3".to_string(), Task {
+        id: "T3".to_string(),
+        status: TaskStatus::Pending,
+        depends_on: vec!["T4".to_string()], // Missing dependency
+        ..Default::default()
+    });
+
+    let promotable = DependencyResolver::identify_promotable_tasks(&all_tasks);
+    assert_eq!(promotable, vec!["T2".to_string()]);
+}
+
+#[test]
+fn test_sort_tasks_for_execution() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert("T1".to_string(), Task {
+        id: "T1".to_string(),
+        ..Default::default()
+    });
+    all_tasks.insert("T2".to_string(), Task {
+        id: "T2".to_string(),
+        depends_on: vec!["T1".to_string()],
+        ..Default::default()
+    });
+
+    let target = vec!["T2".to_string(), "T1".to_string()];
+    let sorted = DependencyResolver::sort_tasks_for_execution(&target, &all_tasks);
+    assert_eq!(sorted, vec!["T1".to_string(), "T2".to_string()]);
+}
+
+#[test]
+fn test_sort_tasks_empty() {
+    let sorted = DependencyResolver::sort_tasks_for_execution(&[], &HashMap::new());
+    assert!(sorted.is_empty());
+}
+
+#[test]
+fn test_patch_markdown_status() {
+    let content = "# Header\n\nSome content.";
+    let patched = StatusEngine::patch_markdown_status(content, "VERIFIED");
+    assert!(patched.contains("Status: VERIFIED"));
+}
+
+#[test]
+fn test_patch_blueprint_markdown() {
+    let content = "# Blueprint\n\n## 5. TASK LIST\n| ID | Title | Status |\n|----|-------|--------|\n| Existing | Table | Content |\n";
+    let task = Task {
+        id: "T1".to_string(),
+        title: "T1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    let patched = StatusEngine::patch_blueprint_markdown("B1", content, "READY", &[task]);
+    assert!(patched.contains("Status: READY"));
+    assert!(patched.contains("| T1 | T1 | READY |"));
+    assert!(!patched.contains("| Existing | Table |"));
+
+    let no_list = "# Blueprint\n\nSome text.";
+    let task2 = Task {
+        id: "T2".to_string(),
+        title: "T2".to_string(),
+        status: TaskStatus::Completed,
+        ..Default::default()
+    };
+    let patched2 = StatusEngine::patch_blueprint_markdown("B1", no_list, "COMPLETED", &[task2]);
+    assert!(patched2.contains("## 5. TASK LIST"));
+    assert!(patched2.contains("| T2 | T2 | COMPLETED |"));
+}
