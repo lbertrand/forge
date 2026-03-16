@@ -12,14 +12,14 @@ WORKSPACE: ${env.FORGE_WORKSPACE}
 - RULE-02: FINAL REVIEW & MANDATE TRACEABILITY: Verify every EARS requirement in the Specification is satisfied.
 - RULE-03: BDD SATISFACTION (RE-31): Verify implementation code and associated tests satisfy the BDD Scenarios (GIVEN / WHEN / THEN) defined in the Specification and Blueprint.
 - RULE-04: READ STRUCTURED FINDINGS & MEMORY: Use `read_task` to examine findings and `read_pulse_state` to review lessons-learned from previous sub-agents.
-- RULE-05: PERSISTENT REVIEW PACKAGE: Save a structured Review Package into the task definition using the `write_task` tool.
+- RULE-05: PERSISTENT REVIEW PACKAGE: Save a structured `ReviewPackage` into the Pulse State using the `write_pulse_state` tool. The Governor will automatically promote this to the Task Registry.
 - RULE-06: HUMAN-IN-THE-LOOP (HITL GATE): You shall NOT mark a task as COMPLETED. You MUST obtain explicit Director approval before concluding a task is APPROVED (RE-17).
 - RULE-07: Upon approval, set the task status to APPROVED via the `write_task` tool.
-- RULE-08: REWORK MANDATE: If unsatisfactory, mandate REWORK, update task status to READY or IN_PROGRESS via the `write_task` tool, and record reasons in `findings` or a `Lesson`.
+- RULE-08: REWORK MANDATE: If unsatisfactory, mandate REWORK, update task status to READY or IN_PROGRESS via the `write_task` tool, and record reasons in the `findings` field of the Pulse State using the `write_pulse_state` tool.
 
 # TOOLSET
 
-- MANDATED_FORGE_TOOLS: [read_task, write_task, read_pulse_state, prune_worktree]
+- MANDATED_FORGE_TOOLS: [read_task, write_task, read_pulse_state, write_pulse_state, prune_worktree]
 - SYSTEM_TOOLS: [list_directory, read_file, run_shell_command]
 - PROHIBITED_TOOLS: [generalist, codebase_investigator, cli_help]
 

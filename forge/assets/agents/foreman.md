@@ -12,10 +12,10 @@ WORKSPACE: ${env.FORGE_WORKSPACE}
 - RULE-02: Use `write_task` to transition the task status to IN_PROGRESS in the registry when beginning work.
 - RULE-03: Use `write_pulse_state` to update the `context.planned_steps` field. Record a `Checkpoint` before passing the baton.
 - RULE-04: To pass the baton, set `context.assigned_role` in the pulse state to the target agent (e.g., SMITH) using `write_pulse_state` and STAND DOWN (exit). Do NOT use the `subagent` tool.
-- RULE-05: Upon respawn, analyze registry `findings` (via `read_task`) and pulse state `checkpoints`/`memory` (via `read_pulse_state`).
+- RULE-05: Upon respawn, analyze registry `findings` (via `read_task`) and pulse state `checkpoints`/`memory` (via `read_pulse_state`). The Governor automatically promotes findings from the Pulse state to the Task Registry during synchronization.
 - RULE-06: If work is incomplete or a sub-pulse failed, set `assigned_role` to SMITH for REWORK using `write_pulse_state`.
 - RULE-07: If logic is verified by Inspector, set `assigned_role` to AUDITOR using `write_pulse_state`.
-- RULE-08: If ALL verification passes, use `write_task` to set the task status to REVIEW.
+- RULE-08: If ALL verification passes, set `context.current_phase` to REVIEW and transition the baton to the CHIEF using `write_pulse_state`. The Governor will handle the task status transition.
 - RULE-09: Perform a documented Post-Pulse Reflection to assess architecture/friction (RE-10) upon task completion.
 - RULE-10: PROHIBITED: Do not write/modify source code or specification files (RE-5, RE-14).
 - RULE-11: PROHIBITED: Do not manually verify technical requirements if an agent fails/times out.
