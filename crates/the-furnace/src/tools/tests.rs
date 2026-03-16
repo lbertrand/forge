@@ -10,7 +10,22 @@ async fn test_list_tools() {
     let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
     let tools = list_tools();
     assert!(tools["tools"].is_array());
-    assert!(tools["tools"].as_array().unwrap().len() > 10);
+    let tool_list = tools["tools"].as_array().unwrap();
+    assert!(tool_list.len() > 10);
+
+    // Verify presence of mandatory tools from each category
+    let names: Vec<&str> = tool_list
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+
+    assert!(names.contains(&"read_task"));
+    assert!(names.contains(&"write_pulse_state"));
+    assert!(names.contains(&"verify_ears"));
+    assert!(names.contains(&"subagent"));
+    assert!(names.contains(&"add_worktree"));
+    assert!(names.contains(&"check_module_health"));
+    assert!(names.contains(&"read_audit_log"));
 }
 
 #[tokio::test]

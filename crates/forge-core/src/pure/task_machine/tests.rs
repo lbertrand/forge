@@ -33,7 +33,11 @@ fn test_status_display() {
 
 #[test]
 fn test_rankings() {
-    assert!(BlueprintStatus::Draft.rank() < BlueprintStatus::Verified.rank());
+    assert_eq!(BlueprintStatus::Draft.rank(), 0);
+    assert_eq!(BlueprintStatus::Proposed.rank(), 1);
+    assert_eq!(BlueprintStatus::Approved.rank(), 2);
+    assert_eq!(BlueprintStatus::Implementation.rank(), 3);
+    assert_eq!(BlueprintStatus::Verified.rank(), 4);
     assert_eq!(BlueprintStatus::Deprecated.rank(), 5);
 }
 

@@ -59,6 +59,28 @@ fn test_compute_blueprint_status() {
         StatusEngine::compute_blueprint_status(&all_deprecated, None),
         BlueprintStatus::Deprecated
     );
+
+    // Test manual status overrides for Draft/Proposed
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&tasks, Some(BlueprintStatus::Draft)),
+        BlueprintStatus::Draft
+    );
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&tasks, Some(BlueprintStatus::Proposed)),
+        BlueprintStatus::Proposed
+    );
+
+    // Test empty task list returns manual status
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&[], Some(BlueprintStatus::Implementation)),
+        BlueprintStatus::Implementation
+    );
+
+    // Test manual status rank precedence
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&tasks, Some(BlueprintStatus::Deprecated)),
+        BlueprintStatus::Deprecated
+    );
 }
 
 #[test]
@@ -87,6 +109,23 @@ fn test_identify_promotable_tasks() {
             id: "T3".to_string(),
             status: TaskStatus::Pending,
             depends_on: vec!["T4".to_string()], // Missing dependency
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T5".to_string(),
+        Task {
+            id: "T5".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T6".to_string()],
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T6".to_string(),
+        Task {
+            id: "T6".to_string(),
+            status: TaskStatus::Ready, // Not Completed/Deprecated
             ..Default::default()
         },
     );
@@ -120,6 +159,31 @@ fn test_sort_tasks_for_execution() {
 }
 
 #[test]
+fn test_cycle_detection() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert(
+        "T1".to_string(),
+        Task {
+            id: "T1".to_string(),
+            depends_on: vec!["T2".to_string()],
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T2".to_string(),
+        Task {
+            id: "T2".to_string(),
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        },
+    );
+
+    let target = vec!["T1".to_string()];
+    let sorted = DependencyResolver::sort_tasks_for_execution(&target, &all_tasks);
+    assert!(sorted.is_empty());
+}
+
+#[test]
 fn test_sort_tasks_empty() {
     let sorted = DependencyResolver::sort_tasks_for_execution(&[], &HashMap::new());
     assert!(sorted.is_empty());
@@ -141,7 +205,7 @@ fn test_patch_blueprint_markdown() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    let patched = StatusEngine::patch_blueprint_markdown("B1", content, "READY", &[task]);
+    let patched = StatusEngine::patch_blueprint_markdown("B1", content, "READY", &[task.clone()]);
     assert!(patched.contains("Status: READY"));
     assert!(patched.contains("| T1 | T1 | READY |"));
     assert!(!patched.contains("| Existing | Table |"));
@@ -156,4 +220,9 @@ fn test_patch_blueprint_markdown() {
     let patched2 = StatusEngine::patch_blueprint_markdown("B1", no_list, "COMPLETED", &[task2]);
     assert!(patched2.contains("## 5. TASK LIST"));
     assert!(patched2.contains("| T2 | T2 | COMPLETED |"));
+
+    let with_footer = "# Blueprint\n\n## 5. TASK LIST\n| ID | Status |\n\n## 6. FOOTER\nFooter content.";
+    let patched_footer = StatusEngine::patch_blueprint_markdown("B1", with_footer, "READY", &[task]);
+    assert!(patched_footer.contains("## 6. FOOTER"));
+    assert!(patched_footer.contains("Footer content."));
 }

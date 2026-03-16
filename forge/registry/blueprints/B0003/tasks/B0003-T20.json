@@ -1,0 +1,18 @@
+{
+  "id": "B0003-T20",
+  "blueprint": "B0003",
+  "title": "Final Compliance Verification for Audit Traceability",
+  "status": "READY",
+  "depends_on": [
+    "B0003-T17",
+    "B0003-T18",
+    "B0003-T19"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall ensure audit logs are traceable to the originating task and requirement."
+  ],
+  "bdd_scenarios": [
+    "GIVEN implemented audit visibility changes, WHEN the Auditor verifies them, THEN the system SHALL confirm that task IDs and requirement IDs are correctly propagated from both RPC and environment variables."
+  ]
+}

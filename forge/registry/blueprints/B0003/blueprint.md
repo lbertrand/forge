@@ -55,7 +55,11 @@ Status: IMPLEMENTATION
 | B0003-T12 | Implement facility_sync_registry Furnace Tool | READY |
 | B0003-T13 | Implement facility_merge_task Furnace Tool | READY |
 | B0003-T14 | Implement Registry Integrity & Self-Healing | PENDING |
-| B0003-T15 | Harden Observability & Audit Visibility | READY |
+| B0003-T15 | Harden Observability & Audit Visibility | REVIEW |
 | B0003-T16 | Address Tiered Coverage Protocol compliance | COMPLETED |
-| B0003-T17 | Implement Pulse Heartbeat Mechanism | READY |
-| B0003-T18 | Implement Differential Quality Gates for Fast Feedback | READY |
+| B0003-T17 | Refactor Sub-agent Tests for Determinism | READY |
+| B0003-T18 | Eliminate Mutation Survivors in Tool Listing | READY |
+| B0003-T19 | Stream Audit Log for Efficiency | READY |
+| B0003-T20 | Final Compliance Verification for Audit Traceability | READY |
+| B0003-T21 | Implement Pulse Heartbeat Mechanism | READY |
+| B0003-T22 | Implement Differential Quality Gates for Fast Feedback | READY |

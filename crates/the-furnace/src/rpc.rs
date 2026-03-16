@@ -57,14 +57,16 @@ pub async fn process_jsonrpc(
             let result = tool_manager::call_tool(name, arguments, project_root).await;
             let duration = start_time.elapsed().as_millis() as u64;
 
-            let _ = audit_log.record(
-                name,
-                arguments,
-                &result,
-                duration,
-                request.task_id.clone(),
-                request.requirement_id.clone(),
-            );
+            let task_id = request
+                .task_id
+                .clone()
+                .or_else(|| std::env::var("FORGE_TASK_ID").ok());
+            let requirement_id = request
+                .requirement_id
+                .clone()
+                .or_else(|| std::env::var("FORGE_REQUIREMENT_ID").ok());
+
+            let _ = audit_log.record(name, arguments, &result, duration, task_id, requirement_id);
             result
         }
     } else {
@@ -186,6 +188,52 @@ mod tests {
         let entry: forge_core::audit::AuditEntry = serde_json::from_str(&content).unwrap();
         assert_eq!(entry.task_id, Some("T1".to_string()));
         assert_eq!(entry.requirement_id, Some("RE-01".to_string()));
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_tools_call_env_fallback() {
+        let temp = tempdir().unwrap();
+        let audit = AuditLog::new(temp.path());
+        let count = AtomicU32::new(0);
+
+        unsafe {
+            std::env::set_var("FORGE_TASK_ID", "ENV_T1");
+            std::env::set_var("FORGE_REQUIREMENT_ID", "ENV_RE1");
+        }
+
+        // Setup a dummy manifest for the tool to read
+        let manifest_dir = temp.path().join("forge/registry");
+        std::fs::create_dir_all(&manifest_dir).unwrap();
+        std::fs::write(
+            manifest_dir.join("manifest.json"),
+            r#"{"project":"T","version":"1","specifications":[]}"#,
+        )
+        .unwrap();
+
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/call".to_string(),
+            params: serde_json::json!({
+                "name": "read_manifest",
+                "arguments": {}
+            }),
+            task_id: None,
+            requirement_id: None,
+        };
+        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        assert!(!res.result["isError"].as_bool().unwrap());
+
+        // Verify audit entry has the task and requirement IDs from env
+        let content = std::fs::read_to_string(audit.log_path).unwrap();
+        let entry: forge_core::audit::AuditEntry = serde_json::from_str(&content).unwrap();
+        assert_eq!(entry.task_id, Some("ENV_T1".to_string()));
+        assert_eq!(entry.requirement_id, Some("ENV_RE1".to_string()));
+
+        unsafe {
+            std::env::remove_var("FORGE_TASK_ID");
+            std::env::remove_var("FORGE_REQUIREMENT_ID");
+        }
     }
 
     #[tokio::test]
