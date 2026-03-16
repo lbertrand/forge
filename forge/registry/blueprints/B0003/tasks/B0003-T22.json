@@ -1,0 +1,23 @@
+{
+  "id": "B0003-T22",
+  "blueprint": "B0003",
+  "title": "Implement Differential Quality Gates for Fast Feedback",
+  "status": "READY",
+  "depends_on": [
+    "B0003-T21"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall provide a facility_run_differential_gates tool that identifies modified files and executes quality gates only against affected modules.",
+    "Ubiquitous: The system shall identify affected modules by mapping modified file paths (via Git) to the 'modules' registry in 'manifest.json'.",
+    "Ubiquitous: The system shall execute differential gates by substituting module-specific metadata (ID, Path) into 'gates.differential' templates defined in the manifest.",
+    "Ubiquitous: The system shall remain agnostic of the underlying language by relying exclusively on path-to-module mapping and shell command execution.",
+    "State-driven: While the SMITH or INSPECTOR role is active, the system shall prefer differential gates to minimize implementation feedback latency.",
+    "State-driven: While the AUDITOR role is active, the system shall continue to execute full workspace-wide gates to ensure global regression-free status."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a task worktree with changes in only one module, WHEN the SMITH agent triggers differential gates, THEN only that module's tests and gates SHALL be executed.",
+    "GIVEN a change in a shared module, WHEN differential gates are triggered, THEN all dependent modules defined in the manifest SHALL also be executed.",
+    "GIVEN a task in FINAL_AUDIT, WHEN the AUDITOR triggers verification, THEN a full workspace-wide scan SHALL be performed regardless of the diff size."
+  ]
+}

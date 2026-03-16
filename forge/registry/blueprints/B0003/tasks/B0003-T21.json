@@ -1,0 +1,17 @@
+{
+  "id": "B0003-T21",
+  "blueprint": "B0003",
+  "title": "Implement Pulse Heartbeat Mechanism",
+  "status": "READY",
+  "depends_on": [
+    "B0003-T15"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall emit a heartbeat entry to the audit log every 60 seconds during long-running tool executions.",
+    "Event-Driven: When a tool execution exceeds the silence timeout, the orchestrator shall only fail the task if no heartbeat or output has been recorded within the timeout window."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a long-running quality gate, WHEN the execution exceeds 600 seconds BUT emits periodic heartbeats, THEN the pulse SHALL NOT be terminated by a silence timeout."
+  ]
+}
