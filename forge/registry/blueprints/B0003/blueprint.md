@@ -10,6 +10,7 @@ Status: IMPLEMENTATION
 
 ### 2.1 Architecture Overview
 - INTEGRATION ENGINE: Orchestration in `crates/forge-cli/src/commands/merge/mod.rs`; topological analysis in `crates/forge-core/src/pure/graph_solver/resolver.rs`.
+- AGNOSTIC QUALITY GATES: Language-independent orchestration via `manifest.json` module mapping and variable substitution (e.g., `{{module.path}}`). Logic identifies modified files via Git and maps them to manifest modules.
 - PRUNING: Automated worktree removal in `crates/forge-core/src/workspace/git.rs`; archival logic in `crates/forge-cli/src/commands/merge/archival.rs`.
 - CRISIS STATE MACHINE: Centralized error and retry logic in `crates/forge-cli/src/commands/work/worker/errors.rs`.
 - CRISIS DASHBOARD: Diagnostic state capture in `crates/forge-cli/src/commands/work/crisis.rs`.
@@ -56,3 +57,5 @@ Status: IMPLEMENTATION
 | B0003-T14 | Implement Registry Integrity & Self-Healing | PENDING |
 | B0003-T15 | Harden Observability & Audit Visibility | READY |
 | B0003-T16 | Address Tiered Coverage Protocol compliance | COMPLETED |
+| B0003-T17 | Implement Pulse Heartbeat Mechanism | READY |
+| B0003-T18 | Implement Differential Quality Gates for Fast Feedback | READY |

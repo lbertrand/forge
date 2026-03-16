@@ -9,6 +9,7 @@ forge-core = { path = "../forge-core" }
 
 anyhow.workspace = true
 clap.workspace = true
+fs2.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 walkdir.workspace = true

@@ -3,14 +3,26 @@ use crate::commands;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
+use fs2::FileExt;
+use std::fs::File;
+
 struct FurnaceGuard {
     cwd: PathBuf,
+    _usage_lock: File,
 }
 
 impl Drop for FurnaceGuard {
     fn drop(&mut self) {
-        // We don't care about the error if it's already stopped
-        let _ = commands::furnace::stop(self.cwd.clone());
+        let usage_lock_path = self.cwd.join("forge/.runtime/furnace.usage");
+
+        // Try to upgrade to exclusive lock.
+        // If it succeeds, we are the last ones!
+        if let Ok(file) = File::open(&usage_lock_path) {
+            if file.try_lock_exclusive().is_ok() {
+                // No one else is using it. Stop the furnace.
+                let _ = commands::furnace::stop(self.cwd.clone());
+            }
+        }
     }
 }
 
@@ -19,8 +31,21 @@ pub async fn run_internal(
     check_deps: fn(&Path) -> Vec<forge_core::init::DependencyCheck>,
     cwd: PathBuf,
 ) -> Result<()> {
-    // Create a guard that will stop the furnace on drop (exit)
-    let _furnace_guard = FurnaceGuard { cwd: cwd.clone() };
+    let runtime_dir = cwd.join("forge/.runtime");
+    if !runtime_dir.exists() {
+        std::fs::create_dir_all(&runtime_dir)?;
+    }
+
+    let usage_lock_path = runtime_dir.join("furnace.usage");
+    let usage_file = File::create(&usage_lock_path)?;
+
+    // Take a shared lock to indicate we are using the furnace
+    usage_file.lock_shared()?;
+
+    let _furnace_guard = FurnaceGuard {
+        cwd: cwd.clone(),
+        _usage_lock: usage_file,
+    };
 
     match &cli.command {
         Commands::Init => commands::init::run(check_deps, cwd).await,

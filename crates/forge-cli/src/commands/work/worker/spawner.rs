@@ -104,7 +104,7 @@ pub async fn spawn_agent(
     let silence_seconds = std::env::var("FORGE_SILENCE_TIMEOUT_SECONDS")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(10 * 60);
+        .unwrap_or(20 * 60);
     let silence_duration = Duration::from_secs(silence_seconds);
     let mut last_activity = Instant::now();
 

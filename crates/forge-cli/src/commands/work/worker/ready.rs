@@ -133,7 +133,7 @@ async fn try_process_ready_task(
         _ => "smith",
     };
 
-    let pulse_timeout = if role == AgentRole::Inspector {
+    let pulse_timeout = if role == AgentRole::Inspector || role == AgentRole::Auditor {
         Some(120)
     } else {
         None
