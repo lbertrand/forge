@@ -383,6 +383,7 @@ dependencies = [
  "anyhow",
  "clap",
  "forge-core",
+ "fs2",
  "git2",
  "serde_json",
  "tempfile",
