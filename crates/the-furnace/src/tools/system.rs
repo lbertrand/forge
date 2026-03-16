@@ -157,18 +157,14 @@ pub async fn call_tool(
             };
 
             let reader = BufReader::new(file);
-            let mut entries = Vec::new();
-            for line in reader.lines() {
-                if let Ok(line_content) = line {
-                    if let Ok(entry) =
-                        serde_json::from_str::<forge_core::pure::audit::AuditEntry>(&line_content)
-                    {
-                        if filter.matches(&entry) {
-                            entries.push(entry);
-                        }
-                    }
-                }
-            }
+            let entries: Vec<_> = reader
+                .lines()
+                .map_while(Result::ok)
+                .filter_map(|line| {
+                    serde_json::from_str::<forge_core::pure::audit::AuditEntry>(&line).ok()
+                })
+                .filter(|entry| filter.matches(entry))
+                .collect();
             tool_result(entries)
         }
         _ => tool_error(format!("Unknown system tool: {}", name)),

@@ -21,15 +21,19 @@ pub struct AuditFilter {
 
 impl AuditFilter {
     pub fn matches(&self, entry: &AuditEntry) -> bool {
-        if let Some(tid) = &self.task_id {
-            if entry.task_id.as_deref() != Some(tid) {
-                return false;
-            }
+        if self
+            .task_id
+            .as_ref()
+            .is_some_and(|tid| entry.task_id.as_deref() != Some(tid))
+        {
+            return false;
         }
-        if let Some(rid) = &self.requirement_id {
-            if entry.requirement_id.as_deref() != Some(rid) {
-                return false;
-            }
+        if self
+            .requirement_id
+            .as_ref()
+            .is_some_and(|rid| entry.requirement_id.as_deref() != Some(rid))
+        {
+            return false;
         }
         true
     }
@@ -95,15 +99,11 @@ mod tests {
 
             // Manual verification of the logic
             let mut expected = true;
-            if let Some(tid) = task_id {
-                if entry_task_id.as_deref() != Some(&tid) {
-                    expected = false;
-                }
+            if task_id.as_ref().is_some_and(|tid| entry_task_id.as_deref() != Some(tid)) {
+                expected = false;
             }
-            if let Some(rid) = req_id {
-                if entry_req_id.as_deref() != Some(&rid) {
-                    expected = false;
-                }
+            if req_id.as_ref().is_some_and(|rid| entry_req_id.as_deref() != Some(rid)) {
+                expected = false;
             }
 
             prop_assert_eq!(result, expected);
