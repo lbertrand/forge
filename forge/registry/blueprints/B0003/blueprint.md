@@ -55,7 +55,7 @@ Status: IMPLEMENTATION
 | B0003-T12 | Implement facility_sync_registry Furnace Tool | READY |
 | B0003-T13 | Implement facility_merge_task Furnace Tool | READY |
 | B0003-T14 | Implement Registry Integrity & Self-Healing | PENDING |
-| B0003-T15 | Harden Observability & Audit Visibility | REVIEW |
+| B0003-T15 | Harden Observability & Audit Visibility | COMPLETED |
 | B0003-T16 | Address Tiered Coverage Protocol compliance | COMPLETED |
 | B0003-T17 | Refactor Sub-agent Tests for Determinism | READY |
 | B0003-T18 | Eliminate Mutation Survivors in Tool Listing | READY |
