@@ -50,7 +50,7 @@ Status: IMPLEMENTATION
 | B0003-T07 | Implement Project Phase transition tool | READY |
 | B0003-T08 | Implement --continuous mode for non-interactive operation | COMPLETED |
 | B0003-T09 | Implement automated Git commits for Registry status transitions | COMPLETED |
-| B0003-T10 | Implement facility_run_gates Furnace Tool | IN_PROGRESS |
+| B0003-T10 | Implement facility_run_gates Furnace Tool | READY |
 | B0003-T11 | Implement facility_get_ready_tasks Furnace Tool | READY |
 | B0003-T12 | Implement facility_sync_registry Furnace Tool | READY |
 | B0003-T13 | Implement facility_merge_task Furnace Tool | READY |
