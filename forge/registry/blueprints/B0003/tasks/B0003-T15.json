@@ -2,7 +2,7 @@
   "id": "B0003-T15",
   "blueprint": "B0003",
   "title": "Harden Observability & Audit Visibility",
-  "status": "READY",
+  "status": "STUCK",
   "depends_on": [
     "B0001-T06"
   ],
