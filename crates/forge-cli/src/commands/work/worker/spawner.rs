@@ -256,18 +256,32 @@ pub fn sync_status_from_workspace(
             ws_task_path.display()
         );
     }
-    let ws_task = forge_core::registry::read_task(&ws_task_path)?;
-    forge_core::registry::write_task(task_path, &ws_task)?;
+    let mut ws_task = forge_core::registry::read_task(&ws_task_path)?;
 
-    // Sync pulse state
+    // Sync pulse state and promote findings/review
     let task_id = &ws_task.id;
     let rel_pulse_path = Path::new("forge/.runtime/pulses").join(format!("{}.json", task_id));
     let ws_pulse_path = workspace_path.join(&rel_pulse_path);
 
     if ws_pulse_path.exists() {
         let ws_pulse = forge_core::registry::TaskPulse::read(workspace_path, task_id)?;
+
+        // Promote Findings: Append new findings from pulse to task if not already present
+        for finding in &ws_pulse.findings {
+            if !ws_task.findings.contains(finding) {
+                ws_task.findings.push(finding.clone());
+            }
+        }
+
+        // Promote Review Package: Update task review if pulse has one
+        if let Some(review) = &ws_pulse.review {
+            ws_task.review = Some(review.clone());
+        }
+
         ws_pulse.write(project_root, task_id)?;
     }
+
+    forge_core::registry::write_task(task_path, &ws_task)?;
 
     // Sync audit log (append)
     let rel_audit_path = Path::new("forge/.runtime/audit/audit.log");
