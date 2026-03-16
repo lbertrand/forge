@@ -41,7 +41,6 @@ impl DependencyResolver {
         promotable
     }
 
-    /// Sorts a set of tasks for execution based on their dependencies.
     pub fn sort_tasks_for_execution(
         task_ids: &[String],
         all_tasks: &HashMap<String, crate::registry::Task>,
@@ -50,11 +49,15 @@ impl DependencyResolver {
         let mut visited = HashSet::new();
         let mut processing = HashSet::new();
 
-        for id in task_ids {
+        // Sort input IDs to ensure deterministic processing order for independent nodes
+        let mut target_ids = task_ids.to_vec();
+        target_ids.sort();
+
+        for id in &target_ids {
             let _ = Self::visit(
                 id,
                 all_tasks,
-                task_ids,
+                &target_ids,
                 &mut sorted,
                 &mut visited,
                 &mut processing,
