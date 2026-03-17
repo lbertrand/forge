@@ -145,6 +145,20 @@
       "title": "LLM-Optimized Source Standards (The Scalpel)",
       "file": "forge/specifications/S0010_llm_optimized_standards.md",
       "blueprint": "B0010"
+    },
+    {
+      "id": "S0011",
+      "title": "TOON Format Integration",
+      "file": "forge/specifications/S0011_toon_integration.md",
+      "blueprint": "B0011",
+      "status": "APPROVED"
+    },
+    {
+      "id": "S0012",
+      "title": "Facility Evolution & Prioritization",
+      "file": "forge/specifications/S0012_prioritization.md",
+      "blueprint": "B0012",
+      "status": "APPROVED"
     }
   ]
 }

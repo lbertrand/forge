@@ -1,0 +1,15 @@
+{
+  "id": "B0012-T03",
+  "blueprint": "B0012",
+  "title": "Update Status command to respect production_schedule in the UI",
+  "status": "PENDING",
+  "depends_on": [
+    "B0012-T01"
+  ],
+  "blocks": [
+    "B0012-T04"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: The forge status command shall reflect the execution priority by ordering the Registry State view accordingly."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "B0012-T04",
+  "blueprint": "B0012",
+  "title": "Implement interactive forge priority command with status filtering",
+  "status": "PENDING",
+  "depends_on": [
+    "B0012-T01"
+  ],
+  "blocks": [
+    "B0012-T05"
+  ],
+  "ears_requirements": [
+    "Event-driven: When the forge priority command is issued, the system shall provide an interactive interface to reorder the production_schedule list.",
+    "Ubiquitous: The forge priority interface shall only display specifications with statuses: APPROVED or IMPLEMENTATION.",
+    "Ubiquitous: DRAFT, PROPOSED, VERIFIED, and COMPLETED specifications shall be excluded from the priority ordering interface."
+  ]
+}

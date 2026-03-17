@@ -1,0 +1,37 @@
+# B0012: PRIORITIZATION IMPLEMENTATION
+Status: APPROVED
+
+## 1. OBJECTIVE
+- INTENT: Implement the execution priority mechanism defined in S0012.
+- SCOPE: Update Manifest data structures and Governor task selection logic.
+- GOAL: Allow the Director to control the order of Specification execution via `manifest.json`.
+
+## 2. TECHNICAL DESIGN (RE-32)
+
+### 2.1 Architecture Overview
+- DATA MODEL: Update `Manifest` struct in `crates/forge-core/src/registry/manifest.rs` to include `pub production_schedule: Option<Vec<String>>`.
+- ORCHESTRATION: Modify `crates/forge-cli/src/commands/work/orchestrator.rs` to sort `READY` tasks based on the `production_schedule` list.
+- UI: Update `crates/forge-cli/src/commands/status.rs` to sort Specification display based on the `production_schedule` list.
+- INTERACTIVE CLI: Implement `crates/forge-cli/src/commands/priority.rs` to provide an interactive reordering interface for eligible specifications.
+
+### 2.2 Provable Properties (Invariants)
+- P-1 (Safety): If a task `T1` depends on `T2`, `T2` MUST still be completed before `T1`, regardless of Specification priority.
+- P-2 (Stability): If `production_schedule` is missing, the system behavior must remain unchanged.
+
+### 2.3 External Dependencies
+- None.
+
+## 3. BDD SCENARIOS (RE-31)
+- Prioritized Execution: GIVEN a manifest with `production_schedule: ["S0012"]`, WHEN `forge work` is run, THEN only tasks from `S0012` should be processed if they are READY.
+- Fallback Ordering: GIVEN an empty `production_schedule`, WHEN `forge status` is run, THEN specifications should be listed in their default (alphabetical) order.
+
+## 4. SUCCESS CRITERIA
+- Prioritization: Tasks from prioritized specifications are picked up before others.
+- Zero Regressions: Standard projects continue to function without a priority list.
+
+## 5. TASK LIST
+- B0012-T01: Update Manifest data structure to include production_schedule.
+- B0012-T02: Update Governor orchestration to respect production_schedule.
+- B0012-T03: Update Status command to respect production_schedule in the UI.
+- B0012-T04: Implement interactive `forge priority` command with status filtering.
+- B0012-T05: Verify prioritization via integration test.

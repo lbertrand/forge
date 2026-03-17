@@ -1,0 +1,13 @@
+{
+  "id": "B0012",
+  "title": "Prioritization Implementation",
+  "specification": "S0012",
+  "status": "APPROVED",
+  "tasks": [
+    "B0012-T01",
+    "B0012-T02",
+    "B0012-T03",
+    "B0012-T04",
+    "B0012-T05"
+  ]
+}

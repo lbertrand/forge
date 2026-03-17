@@ -1,0 +1,15 @@
+{
+  "id": "B0011-T02",
+  "blueprint": "B0011",
+  "title": "Update Registry data structures in forge-core for TOON compatibility",
+  "status": "PENDING",
+  "depends_on": [
+    "B0011-T01"
+  ],
+  "blocks": [
+    "B0011-T05"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: The system shall use the toon-format crate for all Registry serialization and deserialization."
+  ]
+}
