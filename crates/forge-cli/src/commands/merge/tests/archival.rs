@@ -1,0 +1,232 @@
+use super::*;
+
+#[tokio::test]
+async fn test_merge_archives_artifacts() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("repo");
+    fs::create_dir_all(&path).unwrap();
+
+    setup_git_repo(&path);
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "--allow-empty", "-m", "init"])
+        .output()
+        .unwrap();
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let t1 = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Approved,
+        ..Default::default()
+    };
+    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "-m", "add registry"])
+        .output()
+        .unwrap();
+
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["checkout", "-b", "task/T1"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["checkout", "main"])
+        .output()
+        .unwrap();
+
+    // Create artifacts in workspace
+    let ws_dir = path.join("forge/.runtime/workspaces/T1/forge");
+    fs::create_dir_all(&ws_dir).unwrap();
+    fs::write(ws_dir.join("audit.log"), "log").unwrap();
+    fs::create_dir_all(ws_dir.join(".runtime/crisis")).unwrap();
+    fs::write(ws_dir.join(".runtime/crisis/dashboard.json"), "{}").unwrap();
+    fs::write(ws_dir.join(".runtime/reflection.md"), "reflect").unwrap();
+
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprint: Some("B1".to_string()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let _ = run(path.clone());
+
+    // Verify archives
+    let arch_dir = path.join("forge/archives/B1/T1");
+    assert!(arch_dir.join("audit.log").exists());
+    assert!(arch_dir.join("crisis/dashboard.json").exists());
+    assert!(arch_dir.join("reflection.md").exists());
+}
+
+#[tokio::test]
+async fn test_merge_prunes_worktree() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("repo");
+    fs::create_dir_all(&path).unwrap();
+
+    setup_git_repo(&path);
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "--allow-empty", "-m", "init"])
+        .output()
+        .unwrap();
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let t1 = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Approved,
+        ..Default::default()
+    };
+    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+
+    let wt_path = path.join("forge/.runtime/workspaces/T1");
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args([
+            "worktree",
+            "add",
+            "-b",
+            "task/T1",
+            wt_path.to_str().unwrap(),
+            "main",
+        ])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["checkout", "main"])
+        .output()
+        .unwrap();
+
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprint: Some("B1".to_string()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let res = run(path.clone());
+    assert!(res.is_ok());
+
+    // Verify worktree is pruned
+    assert!(!wt_path.exists());
+}
+
+#[tokio::test]
+async fn test_merge_prune_failure_warning() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("repo");
+    fs::create_dir_all(&path).unwrap();
+
+    setup_git_repo(&path);
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "--allow-empty", "-m", "init"])
+        .output()
+        .unwrap();
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let t1 = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Approved,
+        ..Default::default()
+    };
+    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+
+    let wt_path = path.join("forge/.runtime/workspaces/T1");
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args([
+            "worktree",
+            "add",
+            "-b",
+            "task/T1",
+            wt_path.to_str().unwrap(),
+            "main",
+        ])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["checkout", "main"])
+        .output()
+        .unwrap();
+
+    // Add untracked file to worktree to make prune_worktree_safe fail (Warning only)
+    fs::write(wt_path.join("untracked.txt"), "noise").unwrap();
+
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprint: Some("B1".to_string()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let res = run(path.clone());
+    assert!(res.is_ok()); // Should still be Ok, just a warning
+}

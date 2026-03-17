@@ -1,0 +1,208 @@
+use super::*;
+
+#[tokio::test]
+async fn test_spawn_agent_mock() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+
+    setup_mock_gemini(path);
+    setup_agent_assets(path);
+
+    let ws = path.join("ws");
+    fs::create_dir_all(&ws).unwrap();
+
+    let res = spawn_agent(path, &ws, "T1", "smith", None, None, false).await;
+    assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_binary_not_found() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let ws = root.join("ws");
+    fs::create_dir_all(&ws).unwrap();
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", "/non/existent/path");
+    }
+
+    let res = spawn_agent(root, &ws, "T1", "test", None, None, false).await;
+    assert!(res.is_err());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_timeout() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    setup_agent_assets(root);
+
+    let bin_dir = root.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let gemini_path = bin_dir.join("gemini_timeout");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(&gemini_path, "#!/bin/sh\nsleep 10").unwrap();
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    #[cfg(windows)]
+    {
+        fs::write(&gemini_path, "@timeout /t 10").unwrap();
+    }
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        std::env::set_var("FORGE_PULSE_TIMEOUT_SECONDS", "1");
+    }
+
+    let ws = root.join("ws");
+    fs::create_dir_all(&ws).unwrap();
+
+    let res = spawn_agent(root, &ws, "T1", "smith", None, None, false).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("hard timed out"));
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_PULSE_TIMEOUT_SECONDS");
+    }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_silence_timeout() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    setup_agent_assets(root);
+
+    let bin_dir = root.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let gemini_path = bin_dir.join("gemini_silence");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(&gemini_path, "#!/bin/sh\nsleep 10").unwrap();
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    #[cfg(windows)]
+    {
+        fs::write(&gemini_path, "@timeout /t 10").unwrap();
+    }
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "1");
+    }
+
+    let ws = root.join("ws");
+    fs::create_dir_all(&ws).unwrap();
+
+    let res = spawn_agent(root, &ws, "T1", "smith", None, None, false).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("silence timeout"));
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
+    }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_timeout_env() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_agent_assets(&path);
+    let _gemini_path = setup_mock_gemini(&path);
+
+    unsafe {
+        std::env::set_var("FORGE_PULSE_TIMEOUT_SECONDS", "10");
+    }
+
+    let ws = path.join("ws");
+    fs::create_dir_all(&ws).unwrap();
+
+    let res = spawn_agent(&path, &ws, "T1", "smith", None, None, false).await;
+    assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_PULSE_TIMEOUT_SECONDS");
+    }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_exit_failure() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let ws = root.join("ws");
+    fs::create_dir_all(&ws).unwrap();
+
+    let agent_dir = root.join("forge/assets/agents");
+    fs::create_dir_all(&agent_dir).unwrap();
+    fs::write(agent_dir.join("test.md"), "# TEST").unwrap();
+
+    let bin_dir = root.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let gemini_path = bin_dir.join("gemini_fail");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(&gemini_path, "#!/bin/sh\nexit 1").unwrap();
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    #[cfg(windows)]
+    {
+        fs::write(&gemini_path, "@exit 1").unwrap();
+    }
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+    }
+
+    let res = spawn_agent(root, &ws, "T1", "test", None, None, false).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("exited with status"));
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_log_line_filters() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let log_path = temp.path().join("test.log");
+    let mut log_file = fs::File::create(&log_path).unwrap();
+
+    use crate::commands::work::worker::spawner::process_log_line;
+    process_log_line("normal line", &mut log_file, "AGENT", "T1");
+    process_log_line("executing tool", &mut log_file, "AGENT", "T1");
+
+    log_file.sync_all().unwrap(); // Flush to disk
+
+    let content = fs::read_to_string(log_path).unwrap();
+    // The log file SHOULD contain everything. Filtering is for stdout.
+    assert!(content.contains("normal line"));
+    assert!(content.contains("executing tool"));
+}
