@@ -6,8 +6,8 @@ pub mod utils;
 
 pub use self::blueprint::{Blueprint, read_blueprint, write_blueprint};
 pub use self::manifest::{
-    FacilityConfig, GateDefinition, Manifest, PurityConfig, RetentionPolicy, SpecificationEntry,
-    StackDependency, TechnologyStack, read_manifest, write_manifest,
+    FacilityConfig, GateDefinition, Manifest, ModularityConfig, PurityConfig, RetentionPolicy,
+    SpecificationEntry, StackDependency, TechnologyStack, read_manifest, write_manifest,
 };
 pub use self::pulse::{
     Checkpoint, ErrorContext, Finding, Lease, Lesson, PulseContext, ReviewPackage, TaskPulse,

@@ -2,6 +2,7 @@
   "project": "Forge",
   "version": "0.1.2",
   "production_schedule": [
+    "S0012",
     "S0011",
     "S0003",
     "S0005",
@@ -11,6 +12,7 @@
     "gates": {
       "coverage": {
         "command": "cargo tarpaulin --workspace --out Lcov --output-dir target/ --exclude-files \"forge/workspaces/**\" --exclude-files \"target/**\"",
+        "threshold": 95.0,
         "dependencies": [
           {
             "name": "cargo-tarpaulin",
@@ -48,14 +50,20 @@
         ]
       },
       "static_analysis": {
-        "command": "cargo clippy --workspace --all-targets -- -D warnings"
+        "command": "cargo clippy --workspace --all-targets -- -D warnings",
+        "dependencies": []
       },
       "style": {
-        "command": "cargo fmt --all -- --check"
+        "command": "cargo fmt --all -- --check",
+        "dependencies": []
       },
       "test": {
-        "command": "cargo test --workspace"
+        "command": "cargo test --workspace",
+        "dependencies": []
       }
+    },
+    "modularity": {
+      "max_file_lines": 500
     },
     "stack": {
       "name": "Rust Stack",

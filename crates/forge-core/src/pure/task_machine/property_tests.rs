@@ -37,6 +37,19 @@ impl Arbitrary for TaskStatus {
     }
 }
 
+impl Arbitrary for ProjectPhase {
+    type Parameters = ();
+    type Strategy = BoxedStrategy<Self>;
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        prop_oneof![
+            Just(ProjectPhase::Bootstrapping),
+            Just(ProjectPhase::Planning),
+            Just(ProjectPhase::Implementation),
+        ]
+        .boxed()
+    }
+}
+
 impl Arbitrary for BlueprintStatus {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;

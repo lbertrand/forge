@@ -112,7 +112,15 @@ pub async fn call_tool(
             if !full_path.exists() {
                 return tool_error("File not found");
             }
-            match forge_core::validator::ModularityValidator::check_file_health(&full_path) {
+
+            let manifest_path = project_root.join("forge/registry/manifest.json");
+            let limit = if let Ok(m) = forge_core::registry::read_manifest(&manifest_path) {
+                m.config.modularity.max_file_lines
+            } else {
+                500
+            };
+
+            match forge_core::validator::ModularityValidator::check_file_health(&full_path, limit) {
                 Ok(report) => tool_result(report),
                 Err(e) => tool_error(format!("Modularity analysis failure: {}", e)),
             }

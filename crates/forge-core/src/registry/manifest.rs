@@ -64,17 +64,51 @@ pub struct PurityConfig {
     pub extensions: Vec<String>,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct GateDefinition {
     pub command: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub threshold: Option<f64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dependencies: Vec<StackDependency>,
+}
+
+impl PartialEq for GateDefinition {
+    fn eq(&self, other: &Self) -> bool {
+        self.command == other.command
+            && self.dependencies == other.dependencies
+            && match (self.threshold, other.threshold) {
+                (Some(a), Some(b)) => (a - b).abs() < f64::EPSILON || (a / b - 1.0).abs() < 1e-10,
+                (None, None) => true,
+                _ => false,
+            }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
+pub struct ModularityConfig {
+    #[serde(default = "default_max_lines")]
+    pub max_file_lines: usize,
+}
+
+impl Default for ModularityConfig {
+    fn default() -> Self {
+        Self {
+            max_file_lines: default_max_lines(),
+        }
+    }
+}
+
+fn default_max_lines() -> usize {
+    500
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct FacilityConfig {
     #[serde(default)]
     pub gates: std::collections::BTreeMap<String, GateDefinition>,
+    #[serde(default)]
+    pub modularity: ModularityConfig,
     #[serde(default)]
     pub stack: Option<TechnologyStack>,
     #[serde(default)]

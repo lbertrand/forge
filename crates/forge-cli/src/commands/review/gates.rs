@@ -1,9 +1,9 @@
 use anyhow::Result;
-use console::style;
-use forge_core::registry::GateDefinition;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;
+use forge_core::registry::GateDefinition;
+use console::style;
 
 pub struct GateResult {
     pub name: String,
@@ -13,7 +13,10 @@ pub struct GateResult {
     pub summary: Option<String>,
 }
 
-pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result<Vec<GateResult>> {
+pub fn run_gates(
+    cwd: &Path, 
+    gates: &BTreeMap<String, GateDefinition>,
+) -> Result<Vec<GateResult>> {
     let mut results = Vec::new();
 
     for (name, gate) in gates {
@@ -30,20 +33,27 @@ pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result
             .current_dir(cwd)
             .output()?;
 
-        let success = output.status.success();
+        let mut success = output.status.success();
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
         let combined_output = format!("STDOUT:\n{}\nSTDERR:\n{}", stdout, stderr);
 
         let mut summary = None;
-
+        
         // Simple heuristic to extract results (e.g., coverage percentage)
         if name.contains("coverage") || gate.command.contains("tarpaulin") {
-            if let Some(line) = stdout
-                .lines()
-                .find(|l| l.contains("coverage") && l.contains('%'))
-            {
+            if let Some(line) = stdout.lines().find(|l| l.contains("coverage") && l.contains('%')) {
                 summary = Some(line.trim().to_string());
+                
+                // Parse percentage and verify against gate-specific threshold
+                if let Some(threshold) = gate.threshold {
+                    if let Some(pct) = extract_percentage(&line) {
+                        if pct < threshold {
+                            success = false;
+                            summary = Some(format!("{} - BELOW THRESHOLD {:.2}%", line.trim(), threshold));
+                        }
+                    }
+                }
             }
         } else if (name.contains("test") || gate.command.contains("cargo test"))
             && let Some(line) = stdout.lines().find(|l| l.contains("test result:"))
@@ -71,6 +81,25 @@ pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result
             summary,
         });
     }
-
+    
     Ok(results)
+}
+
+fn extract_percentage(line: &str) -> Option<f64> {
+    // Look for XX.XX% in the line, ignoring ANSI codes
+    let mut current_num = String::new();
+    let mut found_digit = false;
+
+    for c in line.chars() {
+        if c.is_ascii_digit() || c == '.' {
+            current_num.push(c);
+            found_digit = true;
+        } else if c == '%' && found_digit {
+            return current_num.parse::<f64>().ok();
+        } else {
+            current_num.clear();
+            found_digit = false;
+        }
+    }
+    None
 }

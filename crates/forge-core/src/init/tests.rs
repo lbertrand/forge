@@ -1,5 +1,5 @@
 use super::*;
-use crate::registry::{FacilityConfig, Manifest, TechnologyStack};
+use crate::registry::{FacilityConfig, Manifest, ModularityConfig, TechnologyStack};
 use std::fs;
 use tempfile::tempdir;
 
@@ -59,6 +59,7 @@ fn test_check_dependencies_from_manifest() {
         "test_gate".to_string(),
         crate::registry::GateDefinition {
             command: "echo test".to_string(),
+            threshold: None,
             dependencies: vec![crate::registry::StackDependency {
                 name: "git".to_string(),
                 cmd: "git".to_string(),
@@ -116,10 +117,12 @@ fn test_patch_manifest_evolution() {
                 "test".to_string(),
                 crate::registry::GateDefinition {
                     command: "cargo test".to_string(),
-                    ..Default::default()
+                    threshold: None,
+                    dependencies: Vec::new(),
                 },
             )]
             .into(),
+            modularity: ModularityConfig { max_file_lines: 500 },
             ..Default::default()
         },
         ..Default::default()

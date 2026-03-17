@@ -60,9 +60,20 @@ impl ProtocolValidator {
         // Verify coverage gate
         let manifest_path = self.forge_dir.join("registry/manifest.json");
         let manifest = read_manifest(&manifest_path)?;
-        if let Some(_coverage_cmd) = manifest.config.gates.get("coverage") {
-            // In a real implementation we would check the actual report file here.
-            // For now we assume success if the phases passed.
+        if let Some(coverage_gate) = manifest.config.gates.get("coverage") {
+            let lcov_path = self.forge_dir.join("../target/lcov.info");
+            if lcov_path.exists() {
+                let report = crate::validator::metrics::CoverageValidator::parse_lcov(&lcov_path)?;
+                if let Some(threshold) = coverage_gate.threshold {
+                    if report.percentage < threshold {
+                        return Err(anyhow!(
+                            "Coverage threshold not met: {:.2}% < {:.2}%",
+                            report.percentage,
+                            threshold
+                        ));
+                    }
+                }
+            }
         }
 
         Ok(())

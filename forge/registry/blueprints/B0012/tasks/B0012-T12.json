@@ -1,0 +1,14 @@
+{
+  "id": "B0012-T12",
+  "blueprint": "B0012",
+  "title": "Formalize and enforce quality gate thresholds (95% coverage, 500 lines)",
+  "status": "READY",
+  "depends_on": [
+    "B0012-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall enforce a minimum aggregate code coverage of 95% for the Effectful Shell.",
+    "Ubiquitous: The system shall enforce a maximum file length of 500 lines for all source and documentation files."
+  ]
+}

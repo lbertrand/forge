@@ -76,14 +76,20 @@ pub fn patch_manifest(path: PathBuf) -> Result<()> {
         "test",
     ];
     for gate in standard_gates {
-        updated
-            .config
-            .gates
-            .entry(gate.to_string())
-            .or_insert(registry::GateDefinition {
-                command: "NOT MANDATED".to_string(),
-                dependencies: Vec::new(),
-            });
+        let mut def = registry::GateDefinition {
+            command: "NOT MANDATED".to_string(),
+            dependencies: Vec::new(),
+            threshold: None,
+        };
+        if gate == "coverage" {
+            def.threshold = Some(95.0);
+        }
+        updated.config.gates.entry(gate.to_string()).or_insert(def);
+    }
+
+    // Initialize modularity if missing
+    if updated.config.modularity.max_file_lines == 0 {
+        updated.config.modularity.max_file_lines = 500;
     }
 
     if updated != manifest {

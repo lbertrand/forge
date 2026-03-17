@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 54d01aba8bb05e29bf63e4f6fa6efe11d7b646aafcd21b08cf5bee6313603fa4 # shrinks to blueprint = Blueprint { id: "", title: "", specification: "", status: Some(Draft), tasks: [""] }
+cc b15406e8e88ec32b834cbde3d997ce0ff342b6abb0e47f7834bac8c30f8999f2 # shrinks to manifest = Manifest { project: "", version: "", production_schedule: None, config: FacilityConfig { gates: {"": GateDefinition { command: "", threshold: Some(3.2170456835043374e112), dependencies: [] }}, modularity: ModularityConfig { max_file_lines: 0 }, stack: Some(TechnologyStack { name: "", dependencies: [] }), retention: None, purity: None }, status: Bootstrapping, specifications: [] }

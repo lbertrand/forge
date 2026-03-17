@@ -39,18 +39,19 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     if trace_report.is_empty() {
         println!("  {} Traceability verified.", style("✓").green().dim());
     } else {
-        for warning in trace_report {
+        for warning in &trace_report {
             println!("  {} {}", style("⚠").yellow(), warning);
         }
     }
 
     // 2. Modularity Compliance
-    let modularity_res = check_modularity(&cwd);
+    let modularity_res = check_modularity(&cwd, manifest.config.modularity.max_file_lines);
     match modularity_res {
         Ok(count) => println!(
-            "  {} Modularity verified across {} files (SCALPEL).",
+            "  {} Modularity verified across {} files (SCALPEL, Limit: {} lines).",
             style("✓").green().dim(),
-            count
+            count,
+            manifest.config.modularity.max_file_lines
         ),
         Err(ref e) => println!("  {} {}", style("✘").red(), e),
     }

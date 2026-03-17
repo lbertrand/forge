@@ -25,7 +25,21 @@ async fn test_review_success() {
     }"#;
     std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-    // 2. Mock git repo
+    // 2. Setup Task
+    let b_dir = reg_dir.join("blueprints/B0001/tasks");
+    std::fs::create_dir_all(&b_dir).unwrap();
+    let task = r#"{
+        "id": "B0001-T01",
+        "blueprint": "B0001",
+        "title": "Test Title",
+        "status": "READY",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Ubiquitous: test"]
+    }"#;
+    std::fs::write(b_dir.join("B0001-T01.json"), task).unwrap();
+
+    // 3. Mock git repo
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -55,7 +69,7 @@ async fn test_review_success() {
     Command::new("git")
         .arg("-C")
         .arg(&path)
-        .args(["commit", "-m", "initial"])
+        .args(["commit", "-m", "feat(B0001-T01): initial"])
         .output()
         .unwrap();
 
@@ -84,7 +98,21 @@ async fn test_review_gate_failure() {
     }"#;
     std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-    // 2. Mock git
+    // 2. Setup Task
+    let b_dir = reg_dir.join("blueprints/B0001/tasks");
+    std::fs::create_dir_all(&b_dir).unwrap();
+    let task = r#"{
+        "id": "B0001-T01",
+        "blueprint": "B0001",
+        "title": "Test Title",
+        "status": "READY",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Ubiquitous: test"]
+    }"#;
+    std::fs::write(b_dir.join("B0001-T01.json"), task).unwrap();
+
+    // 3. Mock git
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -120,11 +148,7 @@ async fn test_review_gate_failure() {
 
     let res = run(path.clone()).await;
     assert!(res.is_err());
-    assert!(
-        res.unwrap_err()
-            .to_string()
-            .contains("Quality Gates failed")
-    );
+    assert!(res.unwrap_err().to_string().contains("Quality Gates failed"));
 }
 
 #[tokio::test]
@@ -149,7 +173,7 @@ async fn test_review_with_traceability() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
-    // Setup Manifest
+    // 1. Setup Manifest
     let reg_dir = path.join("forge/registry");
     std::fs::create_dir_all(&reg_dir).unwrap();
     let manifest = r#"{
@@ -160,7 +184,21 @@ async fn test_review_with_traceability() {
     }"#;
     std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-    // Mock git with task ID
+    // 2. Setup Task
+    let b_dir = reg_dir.join("blueprints/B0001/tasks");
+    std::fs::create_dir_all(&b_dir).unwrap();
+    let task = r#"{
+        "id": "B0001-T01",
+        "blueprint": "B0001",
+        "title": "Test Title",
+        "status": "READY",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Ubiquitous: test"]
+    }"#;
+    std::fs::write(b_dir.join("B0001-T01.json"), task).unwrap();
+
+    // 3. Mock git with task ID
     Command::new("git")
         .arg("-C")
         .arg(&path)

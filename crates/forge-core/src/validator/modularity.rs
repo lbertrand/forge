@@ -13,7 +13,7 @@ pub struct ModularityReport {
 pub struct ModularityValidator;
 
 impl ModularityValidator {
-    pub fn check_file_health(path: &Path) -> Result<ModularityReport> {
+    pub fn check_file_health(path: &Path, limit: usize) -> Result<ModularityReport> {
         if !path.exists() {
             return Err(anyhow!("File not found: {:?}", path));
         }
@@ -56,7 +56,6 @@ impl ModularityValidator {
             }
         }
 
-        let limit = 500;
         if line_count > limit {
             anyhow::bail!(
                 "SCALPEL modularity violation: File {:?} has {} lines (Limit: {}). Decomposition required (RE-33).",

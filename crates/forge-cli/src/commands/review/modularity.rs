@@ -2,7 +2,7 @@ use anyhow::Result;
 use forge_core::validator::ModularityValidator;
 use std::path::Path;
 
-pub fn check_modularity(cwd: &Path) -> Result<usize> {
+pub fn check_modularity(cwd: &Path, limit: usize) -> Result<usize> {
     let mut files_checked = 0;
     // We pragmatically scan crates/ for modularity violations
     let crates_dir = cwd.join("crates");
@@ -13,7 +13,7 @@ pub fn check_modularity(cwd: &Path) -> Result<usize> {
         {
             let path = entry.path();
             if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("rs") {
-                ModularityValidator::check_file_health(path)?;
+                ModularityValidator::check_file_health(path, limit)?;
                 files_checked += 1;
             }
         }
