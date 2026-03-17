@@ -22,7 +22,21 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     println!();
 
     println!("\x1b[1mRegistry State:\x1b[0m");
-    for spec in manifest.specifications {
+    let mut specs = manifest.specifications.clone();
+    if let Some(schedule) = &manifest.production_schedule {
+        specs.sort_by(|a, b| {
+            let pos_a = schedule.iter().position(|s| s == &a.id).unwrap_or(usize::MAX);
+            let pos_b = schedule.iter().position(|s| s == &b.id).unwrap_or(usize::MAX);
+
+            if pos_a != pos_b {
+                pos_a.cmp(&pos_b)
+            } else {
+                a.id.cmp(&b.id)
+            }
+        });
+    }
+
+    for spec in specs {
         let spec_status = spec.compute_status(&cwd)?;
         println!(
             "- [S{:0>4}] \x1b[1m{}\x1b[0m: {}",

@@ -45,13 +45,45 @@ impl DependencyResolver {
         task_ids: &[String],
         all_tasks: &HashMap<String, crate::registry::Task>,
     ) -> Vec<String> {
+        Self::sort_tasks_for_execution_with_schedule(task_ids, all_tasks, &None)
+    }
+
+    pub fn sort_tasks_for_execution_with_schedule(
+        task_ids: &[String],
+        all_tasks: &HashMap<String, crate::registry::Task>,
+        schedule: &Option<Vec<String>>,
+    ) -> Vec<String> {
         let mut sorted = Vec::new();
         let mut visited = HashSet::new();
         let mut processing = HashSet::new();
 
         // Sort input IDs to ensure deterministic processing order for independent nodes
         let mut target_ids = task_ids.to_vec();
-        target_ids.sort();
+
+        // Use the production schedule to determine base sorting order
+        if let Some(schedule) = schedule {
+            target_ids.sort_by(|a, b| {
+                let spec_a = Self::extract_spec_id(a);
+                let spec_b = Self::extract_spec_id(b);
+
+                let pos_a = schedule
+                    .iter()
+                    .position(|s| s == &spec_a)
+                    .unwrap_or(usize::MAX);
+                let pos_b = schedule
+                    .iter()
+                    .position(|s| s == &spec_b)
+                    .unwrap_or(usize::MAX);
+
+                if pos_a != pos_b {
+                    pos_a.cmp(&pos_b)
+                } else {
+                    a.cmp(b)
+                }
+            });
+        } else {
+            target_ids.sort();
+        }
 
         for id in &target_ids {
             let _ = Self::visit(
@@ -65,6 +97,20 @@ impl DependencyResolver {
         }
 
         sorted
+    }
+
+    fn extract_spec_id(task_id: &str) -> String {
+        // Task IDs follow "Bxxxx-Tyy" or "Bxxxx-Tyyy" pattern.
+        // Blueprints often share IDs with Specs (e.g., S0001 <-> B0001).
+        // For the purpose of the schedule, we assume Bxxxx -> Sxxxx mapping.
+        if let Some(hyphen_pos) = task_id.find('-') {
+            let blueprint_part = &task_id[..hyphen_pos];
+            if blueprint_part.starts_with('B') {
+                return "S".to_string() + &blueprint_part[1..];
+            }
+            return blueprint_part.to_string();
+        }
+        task_id.to_string()
     }
 
     fn visit(

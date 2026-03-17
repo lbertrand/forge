@@ -74,5 +74,6 @@ pub async fn run_internal(
         Commands::Review => commands::review::run(cwd).await,
         Commands::Merge => commands::merge::run(cwd),
         Commands::Update => commands::update::run(cwd).await,
+        Commands::Priority => commands::priority::run(cwd).await,
     }
 }

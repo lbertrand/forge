@@ -1,0 +1,69 @@
+use anyhow::{Result, anyhow};
+use console::style;
+use dialoguer::{theme::ColorfulTheme, Sort};
+use forge_core::pure::task_machine::BlueprintStatus;
+use forge_core::registry;
+use std::path::PathBuf;
+
+pub async fn run(cwd: PathBuf) -> Result<()> {
+    let manifest_path = cwd.join("forge/registry/manifest.json");
+    if !manifest_path.exists() {
+        return Err(anyhow!("Manifest not found at {}. Run 'forge init' first.", manifest_path.display()));
+    }
+
+    let mut manifest = registry::read_manifest(&manifest_path)?;
+
+    // 1. Filter eligible specifications (APPROVED or IMPLEMENTATION)
+    let mut eligible_specs = Vec::new();
+    for spec in &manifest.specifications {
+        let status = spec.compute_status(&cwd)?;
+        if status == BlueprintStatus::Approved || status == BlueprintStatus::Implementation {
+            eligible_specs.push(spec.clone());
+        }
+    }
+
+    if eligible_specs.is_empty() {
+        println!("{}", style("No eligible specifications (APPROVED or IMPLEMENTATION) found to prioritize.").yellow());
+        return Ok(());
+    }
+
+    // 2. Prepare the list for the UI, respecting current schedule
+    let current_schedule = manifest.production_schedule.clone().unwrap_or_default();
+    
+    // Sort eligible specs by current schedule position
+    eligible_specs.sort_by(|a, b| {
+        let pos_a = current_schedule.iter().position(|s| s == &a.id).unwrap_or(usize::MAX);
+        let pos_b = current_schedule.iter().position(|s| s == &b.id).unwrap_or(usize::MAX);
+        pos_a.cmp(&pos_b)
+    });
+
+    let items: Vec<String> = eligible_specs
+        .iter()
+        .map(|s| format!("[{}] {}", s.id, s.title))
+        .collect();
+
+    println!("{}", style("Forge Production Scheduler").bold().cyan());
+    println!("{}", style("Reorder specifications to define the production schedule.").dim());
+    println!("{}", style("Press Space to select/unselect, and Enter to confirm the new order.").dim());
+    println!();
+
+    // 3. Interactive Reordering (Sort)
+    let sorted_indices = Sort::with_theme(&ColorfulTheme::default())
+        .with_prompt("Order specifications (top is highest priority)")
+        .items(&items)
+        .interact()?;
+
+    // 4. Update the manifest based on the new order
+    let mut new_schedule = Vec::new();
+    for idx in sorted_indices {
+        new_schedule.push(eligible_specs[idx].id.clone());
+    }
+
+    manifest.production_schedule = Some(new_schedule);
+    registry::write_manifest(&manifest_path, &manifest)?;
+
+    println!();
+    println!("{}", style("✔ Production schedule updated successfully.").green().bold());
+    
+    Ok(())
+}

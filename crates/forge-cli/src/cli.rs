@@ -42,4 +42,6 @@ pub enum Commands {
     Merge,
     /// Synchronize existing projects with the latest facility assets
     Update,
+    /// Interactively manage the specification production schedule
+    Priority,
 }

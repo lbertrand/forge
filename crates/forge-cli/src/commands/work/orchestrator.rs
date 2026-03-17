@@ -115,9 +115,17 @@ pub async fn run_with_writer<W: Write>(
             .collect();
 
         let review_tasks_sorted =
-            DependencyResolver::sort_tasks_for_execution(&review_ids, &task_map);
+            DependencyResolver::sort_tasks_for_execution_with_schedule(
+                &review_ids,
+                &task_map,
+                &manifest.production_schedule,
+            );
         let ready_tasks_sorted =
-            DependencyResolver::sort_tasks_for_execution(&ready_ids, &task_map);
+            DependencyResolver::sort_tasks_for_execution_with_schedule(
+                &ready_ids,
+                &task_map,
+                &manifest.production_schedule,
+            );
 
         if review_tasks_sorted.is_empty() && ready_tasks_sorted.is_empty() {
             writeln!(
