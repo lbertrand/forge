@@ -33,9 +33,11 @@ Status: IMPLEMENTATION
 
 | ID | Title | Status |
 |----|-------|--------|
-| B0012-T01 | Update Manifest data structure to include production_schedule | READY |
-| B0012-T02 | Update Governor orchestration to respect production_schedule | PENDING |
-| B0012-T03 | Update Status command to respect production_schedule in the UI | PENDING |
-| B0012-T04 | Implement interactive forge priority command with status filtering | PENDING |
+| B0012-T01 | Update Manifest data structure to include production_schedule | COMPLETED |
+| B0012-T02 | Update Governor orchestration to respect production_schedule | COMPLETED |
+| B0012-T03 | Update Status command to respect production_schedule in the UI | COMPLETED |
+| B0012-T04 | Implement interactive forge priority command with status filtering | COMPLETED |
 | B0012-T05 | Verify prioritization via integration test | PENDING |
-| B0012-T06 | Implement automatic production_schedule pruning in Sync Tool | PENDING |
+| B0012-T06 | Implement automatic production_schedule pruning in Sync Tool | COMPLETED |
+| B0012-T07 | Refactor forge status to provide a high-signal dashboard view | COMPLETED |
+| B0012-T08 | Implement improved sync output and automatic status commits | READY |

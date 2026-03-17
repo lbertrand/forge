@@ -1,0 +1,14 @@
+{
+  "id": "B0012-T08",
+  "blueprint": "B0012",
+  "title": "Implement improved sync output and automatic status commits",
+  "status": "COMPLETED",
+  "depends_on": [
+    "B0012-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The forge sync command shall provide a detailed summary of all status changes and Registry updates performed.",
+    "Ubiquitous: The system shall automatically commit any changes to Registry statuses or schedules performed by the sync command."
+  ]
+}

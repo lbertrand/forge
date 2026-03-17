@@ -18,7 +18,7 @@ Status: IMPLEMENTATION
 - Ubiquitous: Tasks not belonging to any specification in the `production_schedule` list shall be executed after all prioritized tasks are exhausted.
 
 ### 2.3 Status Visibility & Interactive Management
-- Ubiquitous: The `forge status` command shall reflect the execution priority by ordering the Registry State view accordingly.
+- Ubiquitous: The `forge status` command shall provide a high-signal dashboard view that prioritizes the `production_schedule`, condenses the backlog, and summarizes completed work.
 - Event-driven: When the `forge priority` command is issued, the system shall provide an interactive interface to reorder the `production_schedule` list.
 - Ubiquitous: The `forge priority` interface shall only display specifications with statuses: APPROVED or IMPLEMENTATION.
 - Ubiquitous: DRAFT, PROPOSED, VERIFIED, and COMPLETED specifications shall be excluded from the priority ordering interface.

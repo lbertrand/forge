@@ -9,7 +9,7 @@ impl SyncTool {
         file_path: &str,
         status: &str,
         report: &mut ValidationReport,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let full_path = self.project_root.join(file_path);
         if !full_path.exists() {
             return Err(anyhow!("Specification file not found: {:?}", full_path));
@@ -26,13 +26,10 @@ impl SyncTool {
         let new_content = StatusEngine::patch_markdown_status(&content, status);
 
         if new_content != content {
-            println!(
-                "[{}] Status divergence detected. Updating status to '{}'",
-                file_path, status
-            );
             std::fs::write(&full_path, new_content)?;
+            return Ok(true);
         }
 
-        Ok(())
+        Ok(false)
     }
 }

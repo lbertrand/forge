@@ -87,6 +87,10 @@ impl WorkspaceManager {
         self.with_git_lock(|| self.git.commit_file(file_path.as_ref(), message))
     }
 
+    pub fn commit_all(&self, message: &str) -> Result<()> {
+        self.with_git_lock(|| self.git.commit_all(message))
+    }
+
     pub fn find_forge_root() -> PathBuf {
         PathDiscovery::find_forge_root()
     }
@@ -101,6 +105,10 @@ impl WorkspaceManager {
     {
         let _guard = GIT_LOCK.lock().unwrap();
         f()
+    }
+
+    pub fn is_inside_work_tree(&self) -> bool {
+        self.git.is_inside_work_tree()
     }
 
     pub fn is_sanitary(&self) -> Result<bool> {

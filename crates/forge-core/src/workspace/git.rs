@@ -80,6 +80,16 @@ impl GitManager {
         Ok(output.status.success())
     }
 
+    pub fn is_inside_work_tree(&self) -> bool {
+        Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .args(["rev-parse", "--is-inside-work-tree"])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    }
+
     pub fn commit_file(&self, file_path: &Path, message: &str) -> Result<()> {
         let git_check = Command::new("git")
             .arg("-C")
@@ -129,6 +139,60 @@ impl GitManager {
                 return Ok(());
             }
             return Err(anyhow!("Failed to commit: {}", stderr));
+        }
+        Ok(())
+    }
+
+    pub fn commit_all(&self, message: &str) -> Result<()> {
+        let git_check = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .args(["rev-parse", "--is-inside-work-tree"])
+            .output();
+
+        if git_check.is_err() || !git_check.unwrap().status.success() {
+            return Ok(());
+        }
+
+        // Add all changed files in the forge/registry directory
+        let add_output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("add")
+            .arg("forge/registry")
+            .output()?;
+
+        if !add_output.status.success() {
+            return Err(anyhow!(
+                "Failed to stage registry changes: {}",
+                String::from_utf8_lossy(&add_output.stderr)
+            ));
+        }
+
+        let staged_output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .args(["diff", "--cached", "--exit-code"])
+            .output()?;
+
+        if staged_output.status.success() {
+            return Ok(());
+        }
+
+        let commit_output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("commit")
+            .arg("-m")
+            .arg(message)
+            .output()?;
+
+        if !commit_output.status.success() {
+            let stderr = String::from_utf8_lossy(&commit_output.stderr);
+            if stderr.contains("nothing to commit") {
+                return Ok(());
+            }
+            return Err(anyhow!("Failed to commit all: {}", stderr));
         }
         Ok(())
     }

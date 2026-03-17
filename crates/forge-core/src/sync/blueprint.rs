@@ -10,13 +10,13 @@ impl SyncTool {
         blueprint_id: &str,
         status: &str,
         report: &mut ValidationReport,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let blueprint_dir = self
             .project_root
             .join(format!("forge/registry/blueprints/{}", blueprint_id));
         let blueprint_path = blueprint_dir.join("blueprint.md");
         if !blueprint_path.exists() {
-            return Ok(());
+            return Ok(false);
         }
 
         let tasks_dir = blueprint_dir.join("tasks");
@@ -49,13 +49,10 @@ impl SyncTool {
             StatusEngine::patch_blueprint_markdown(blueprint_id, &content, status, &tasks);
 
         if new_content != content {
-            println!(
-                "[{}] Status/Task List divergence detected. Updating blueprint.",
-                blueprint_id
-            );
             std::fs::write(&blueprint_path, new_content)?;
+            return Ok(true);
         }
 
-        Ok(())
+        Ok(false)
     }
 }

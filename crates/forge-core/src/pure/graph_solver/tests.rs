@@ -159,6 +159,69 @@ fn test_sort_tasks_for_execution() {
 }
 
 #[test]
+fn test_sort_tasks_with_production_schedule() {
+    let mut all_tasks = HashMap::new();
+    // T1 from S1
+    all_tasks.insert(
+        "B0001-T01".to_string(),
+        Task {
+            id: "B0001-T01".to_string(),
+            ..Default::default()
+        },
+    );
+    // T2 from S2
+    all_tasks.insert(
+        "B0002-T01".to_string(),
+        Task {
+            id: "B0002-T01".to_string(),
+            ..Default::default()
+        },
+    );
+    // T3 from S3 (not in schedule)
+    all_tasks.insert(
+        "B0003-T01".to_string(),
+        Task {
+            id: "B0003-T01".to_string(),
+            ..Default::default()
+        },
+    );
+
+    let target = vec![
+        "B0001-T01".to_string(),
+        "B0002-T01".to_string(),
+        "B0003-T01".to_string(),
+    ];
+
+    // Case 1: Prioritize S2 over S1
+    let schedule = Some(vec!["S0002".to_string(), "S0001".to_string()]);
+    let sorted =
+        DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
+    // S2 comes first, then S1, then others
+    assert_eq!(
+        sorted,
+        vec![
+            "B0002-T01".to_string(),
+            "B0001-T01".to_string(),
+            "B0003-T01".to_string()
+        ]
+    );
+
+    // Case 2: Dependencies still take precedence
+    all_tasks.get_mut("B0002-T01").unwrap().depends_on = vec!["B0001-T01".to_string()];
+    let sorted_deps =
+        DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
+    // Even though S2 is higher priority, T2 depends on T1, so T1 must come first.
+    assert_eq!(
+        sorted_deps,
+        vec![
+            "B0001-T01".to_string(),
+            "B0002-T01".to_string(),
+            "B0003-T01".to_string()
+        ]
+    );
+}
+
+#[test]
 fn test_cycle_detection() {
     let mut all_tasks = HashMap::new();
     all_tasks.insert(
