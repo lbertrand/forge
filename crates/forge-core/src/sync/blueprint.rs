@@ -45,10 +45,9 @@ impl SyncTool {
         report.append(val_report);
 
         let content = std::fs::read_to_string(&blueprint_path)?;
-        
+
         // We only patch the task list table, not the Status: line.
-        let new_content =
-            StatusEngine::patch_blueprint_task_list(&content, &tasks);
+        let new_content = StatusEngine::patch_blueprint_task_list(&content, &tasks);
 
         if new_content != content {
             std::fs::write(&blueprint_path, new_content)?;

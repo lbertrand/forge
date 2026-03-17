@@ -36,7 +36,12 @@ impl SyncTool {
         let manifest_path = self.project_root.join("forge/registry/manifest.json");
         let manifest = read_manifest(&manifest_path)?;
 
-        println!("{}", style("Initiating Facility Synchronization...").bold().cyan());
+        println!(
+            "{}",
+            style("Initiating Facility Synchronization...")
+                .bold()
+                .cyan()
+        );
 
         // 1. Prune archives if retention policy is defined
         if let Some(retention) = &manifest.config.retention {
@@ -55,7 +60,7 @@ impl SyncTool {
         // 2. Synchronize Specifications and Blueprints
         let mut updated_manifest_specs = Vec::new();
 
-        for spec in manifest.specifications {
+        for spec in &manifest.specifications {
             let status = spec.compute_status(&self.project_root)?;
 
             // Only APPROVED and IMPLEMENTATION specs are eligible for the production schedule
@@ -66,18 +71,26 @@ impl SyncTool {
             }
 
             // Validates design docs, but doesn't patch status lines anymore
-            if self.sync_specification(spec.file.as_str(), &status.to_string(), &mut global_report)? {
-                println!("  {} Updated specification: {}", style("→").yellow(), spec.id);
+            if self.sync_specification(
+                spec.file.as_str(),
+                &status.to_string(),
+                &mut global_report,
+            )? {
+                println!(
+                    "  {} Updated specification: {}",
+                    style("→").yellow(),
+                    spec.id
+                );
                 sync_count += 1;
             }
 
             let mut updated_spec = spec.clone();
-            
-            // Single Truth Logic: 
+
+            // Single Truth Logic:
             // - If spec has a blueprint, status is derived (None in manifest)
             // - If no blueprint, manifest keeps the status (for PROPOSED/APPROVED vision)
             if spec.blueprint.is_some() {
-                updated_spec.status = None; 
+                updated_spec.status = None;
             } else {
                 updated_spec.status = Some(status);
             }
@@ -85,7 +98,11 @@ impl SyncTool {
 
             if let Some(blueprint_id) = &spec.blueprint {
                 if self.sync_blueprint(blueprint_id, &status.to_string(), &mut global_report)? {
-                    println!("  {} Updated blueprint task list: {}", style("→").yellow(), blueprint_id);
+                    println!(
+                        "  {} Updated blueprint task list: {}",
+                        style("→").yellow(),
+                        blueprint_id
+                    );
                     sync_count += 1;
                 }
 
@@ -97,16 +114,17 @@ impl SyncTool {
                     .join("manifest.json");
                 if blueprint_path.exists() {
                     let mut blueprint = crate::registry::read_blueprint(&blueprint_path)?;
-                    
+
                     // Only store administrative locks in blueprint manifest
-                    if status == crate::pure::task_machine::BlueprintStatus::Draft ||
-                       status == crate::pure::task_machine::BlueprintStatus::Proposed ||
-                       status == crate::pure::task_machine::BlueprintStatus::Deprecated {
+                    if status == crate::pure::task_machine::BlueprintStatus::Draft
+                        || status == crate::pure::task_machine::BlueprintStatus::Proposed
+                        || status == crate::pure::task_machine::BlueprintStatus::Deprecated
+                    {
                         blueprint.status = Some(status);
                     } else {
                         blueprint.status = None; // Derived at runtime
                     }
-                    
+
                     crate::registry::write_blueprint(&blueprint_path, &blueprint)?;
                 }
             }
@@ -133,13 +151,30 @@ impl SyncTool {
         crate::registry::write_manifest(&manifest_path, &manifest)?;
 
         if sync_count > 0 {
-            println!("{}", style(format!("✔ Successfully synchronized {} Registry artifacts.", sync_count)).green());
-            
+            println!(
+                "{}",
+                style(format!(
+                    "✔ Successfully synchronized {} Registry artifacts.",
+                    sync_count
+                ))
+                .green()
+            );
+
             // Automatic commit of Registry changes
-            if let Err(e) = self.workspace.commit_all("chore: synchronize Registry statuses and schedule") {
-                println!("  {} Failed to auto-commit sync changes: {}", style("⚠").red(), e);
+            if let Err(e) = self
+                .workspace
+                .commit_all("chore: synchronize Registry statuses and schedule")
+            {
+                println!(
+                    "  {} Failed to auto-commit sync changes: {}",
+                    style("⚠").red(),
+                    e
+                );
             } else {
-                println!("  {} Registry changes committed to history.", style("✓").green().dim());
+                println!(
+                    "  {} Registry changes committed to history.",
+                    style("✓").green().dim()
+                );
             }
         } else {
             println!("{}", style("✔ Registry is already in sync.").green().dim());
@@ -147,14 +182,20 @@ impl SyncTool {
 
         // 5. Report Compliance warnings
         if !global_report.ears_warnings.is_empty() {
-            println!("\n{}", style("EARS Syntax Compliance Report:").bold().yellow());
+            println!(
+                "\n{}",
+                style("EARS Syntax Compliance Report:").bold().yellow()
+            );
             for warning in &global_report.ears_warnings {
                 println!("  - {}", warning);
             }
         }
 
         if !global_report.bdd_warnings.is_empty() {
-            println!("\n{}", style("BDD Scenario Compliance Report:").bold().yellow());
+            println!(
+                "\n{}",
+                style("BDD Scenario Compliance Report:").bold().yellow()
+            );
             for warning in &global_report.bdd_warnings {
                 println!("  - {}", warning);
             }

@@ -134,7 +134,7 @@ impl StatusEngine {
 
     /// Patches a blueprint's content with only the dynamic task list.
     pub fn patch_blueprint_task_list(content: &str, tasks: &[crate::registry::Task]) -> String {
-        let mut lines: Vec<String> = content.lines().map(|s| s.to_string()).collect();
+        let lines: Vec<String> = content.lines().map(|s| s.to_string()).collect();
         let mut new_lines: Vec<String> = Vec::new();
         let mut in_task_list = false;
         let mut task_list_updated = false;

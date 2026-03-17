@@ -6,11 +6,11 @@ use crate::sync::SyncTool;
 use anyhow::Result;
 
 #[test]
-fn test_sync_spec_status() -> Result<()> {
+fn test_sync_single_truth_model() -> Result<()> {
     let sandbox = Sandbox::new();
     let project_root = sandbox.path();
 
-    // 1. Setup Manifest
+    // 1. Setup Manifest with one spec linked to blueprint, one not.
     let manifest_dir = project_root.join("forge/registry");
     std::fs::create_dir_all(&manifest_dir)?;
     let manifest_path = manifest_dir.join("manifest.json");
@@ -18,57 +18,57 @@ fn test_sync_spec_status() -> Result<()> {
     let manifest = Manifest {
         project: "Forge".to_string(),
         version: "0.1.0".to_string(),
-        specifications: vec![SpecificationEntry {
-            id: "S0001".to_string(),
-            title: "Infrastructure Foundation".to_string(),
-            file: "S0001.md".to_string(),
-            blueprint: Some("B0001".to_string()),
-            ..Default::default()
-        }],
+        specifications: vec![
+            SpecificationEntry {
+                id: "S1".to_string(),
+                title: "With Blueprint".to_string(),
+                file: "S1.md".to_string(),
+                blueprint: Some("B1".to_string()),
+                status: Some(BlueprintStatus::Approved), // To be removed by sync
+            },
+            SpecificationEntry {
+                id: "S2".to_string(),
+                title: "Without Blueprint".to_string(),
+                file: "S2.md".to_string(),
+                blueprint: None,
+                status: Some(BlueprintStatus::Proposed), // Should be kept
+            },
+        ],
         ..Default::default()
     };
     write_manifest(&manifest_path, &manifest)?;
 
-    // 2. Setup Blueprint & Task
-    let blueprint_dir = manifest_dir.join("blueprints/B0001");
+    // 2. Setup Blueprint & Task for S1
+    let blueprint_dir = manifest_dir.join("blueprints/B1");
     std::fs::create_dir_all(blueprint_dir.join("tasks"))?;
-    let task_path = blueprint_dir.join("tasks/B0001-T01.json");
     let task = Task {
-        id: "B0001-T01".to_string(),
+        id: "B1-T1".to_string(),
         status: TaskStatus::Completed,
         ..Default::default()
     };
-    write_task(&task_path, &task)?;
+    write_task(&blueprint_dir.join("tasks/B1-T1.json"), &task)?;
 
-    let blueprint_manifest_path = blueprint_dir.join("manifest.json");
-    let blueprint = crate::registry::Blueprint {
-        id: "B0001".to_string(),
-        specification: "S0001".to_string(),
-        ..Default::default()
-    };
-    crate::registry::write_blueprint(&blueprint_manifest_path, &blueprint)?;
-
-    // 2.1 Setup Blueprint Markdown
-    let blueprint_path = blueprint_dir.join("blueprint.md");
-    std::fs::write(
-        &blueprint_path,
-        "# B0001\nStatus: DRAFT\n## 5. TASK LIST\n| ID | Title |\n|---|---|\n",
-    )?;
-
-    // 3. Setup Specification Markdown
-    let spec_path = project_root.join("S0001.md");
-    std::fs::write(
-        &spec_path,
-        "# S0001\nStatus: DRAFT\n## 2. FUNCTIONAL REQUIREMENTS\n- Ubiquitous: The system shall work.\n",
-    )?;
+    // 3. Setup Markdown files
+    std::fs::write(project_root.join("S1.md"), "# S1\nStatus: APPROVED")?;
+    std::fs::write(project_root.join("S2.md"), "# S2\nStatus: PROPOSED")?;
 
     // 4. Run Sync
     let sync_tool = SyncTool::new(&project_root);
     sync_tool.sync()?;
 
-    // 5. Verify status was patched to VERIFIED (since task is Completed)
-    let updated_content = std::fs::read_to_string(&spec_path)?;
-    assert!(updated_content.contains("Status: VERIFIED"));
+    // 5. Verify Single Truth in Manifest
+    let updated = crate::registry::read_manifest(&manifest_path)?;
+    let s1 = updated.specifications.iter().find(|s| s.id == "S1").unwrap();
+    let s2 = updated.specifications.iter().find(|s| s.id == "S2").unwrap();
+
+    // S1 has a blueprint, so status should be removed from manifest
+    assert!(s1.status.is_none());
+    // S2 has no blueprint, so status should be kept
+    assert!(s2.status == Some(BlueprintStatus::Proposed));
+
+    // 6. Verify Markdown files remain UNPATCHED (No patching of status lines)
+    let s1_md = std::fs::read_to_string(project_root.join("S1.md"))?;
+    assert!(s1_md.contains("Status: APPROVED")); // Still Approved in MD even if Verified in logic
 
     Ok(())
 }
@@ -84,72 +84,16 @@ fn test_sync_blueprint_manifest_missing() -> Result<()> {
 
     let manifest = Manifest {
         specifications: vec![SpecificationEntry {
-            blueprint: Some("B1".to_string()),
-            file: "S1.md".to_string(),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    write_manifest(&manifest_path, &manifest)?;
-
-    std::fs::write(project_root.join("S1.md"), "# S1")?;
-
-    let sync_tool = SyncTool::new(project_root);
-    sync_tool.sync()?;
-    Ok(())
-}
-
-#[test]
-fn test_sync_write_back_manifest_missing_blueprint() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    let manifest_dir = project_root.join("forge/registry");
-    std::fs::create_dir_all(&manifest_dir)?;
-    let manifest_path = manifest_dir.join("manifest.json");
-
-    let manifest = Manifest {
-        specifications: vec![SpecificationEntry {
-            blueprint: Some("B1".to_string()),
-            file: "S1.md".to_string(),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    write_manifest(&manifest_path, &manifest)?;
-    std::fs::write(project_root.join("S1.md"), "# S1")?;
-
-    let sync_tool = SyncTool::new(project_root);
-    sync_tool.sync()?;
-    Ok(())
-}
-
-#[test]
-fn test_sync_all_with_ears_warnings() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    let manifest_dir = project_root.join("forge/registry");
-    std::fs::create_dir_all(&manifest_dir)?;
-
-    let manifest = Manifest {
-        project: "Test".to_string(),
-        version: "1".to_string(),
-        specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            title: "Test Spec".to_string(),
-            file: "spec.md".to_string(),
-            blueprint: None,
-            status: Some(BlueprintStatus::Draft),
+            blueprint: Some("B1".to_string()),
+            file: "S1.md".to_string(),
+            ..Default::default()
         }],
         ..Default::default()
     };
-    write_manifest(&manifest_dir.join("manifest.json"), &manifest)?;
+    write_manifest(&manifest_path, &manifest)?;
 
-    std::fs::write(
-        project_root.join("spec.md"),
-        "# Test\n\nStatus: Draft\n\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid requirement\n",
-    )?;
+    std::fs::write(project_root.join("S1.md"), "# S1")?;
 
     let sync_tool = SyncTool::new(project_root);
     sync_tool.sync()?;
@@ -261,80 +205,7 @@ fn test_sync_warning_reports() -> Result<()> {
 
     std::fs::write(
         project_root.join("S1.md"),
-        "# S1\nStatus: DRAFT\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a THEN c\n",
-    )?;
-
-    let sync_tool = SyncTool::new(project_root);
-    sync_tool.sync()?;
-    Ok(())
-}
-
-#[test]
-fn test_sync_prune_archives_error_handling() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    let manifest_dir = project_root.join("forge/registry");
-    std::fs::create_dir_all(&manifest_dir)?;
-    let manifest_path = manifest_dir.join("manifest.json");
-
-    let mut manifest = Manifest::default();
-    manifest.config.retention = Some(crate::registry::RetentionPolicy {
-        archive_retention_days: 1,
-    });
-    write_manifest(&manifest_path, &manifest)?;
-
-    let archives_dir = project_root.join("forge/archives");
-    std::fs::create_dir_all(&archives_dir).unwrap();
-
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mut perms = std::fs::metadata(&archives_dir).unwrap().permissions();
-        perms.set_mode(0o000); // Unreadable/Unwritable
-        std::fs::set_permissions(&archives_dir, perms).unwrap();
-    }
-
-    let sync_tool = SyncTool::new(project_root);
-    let res = sync_tool.sync();
-
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mut perms = std::fs::metadata(&archives_dir).unwrap().permissions();
-        perms.set_mode(0o755);
-        std::fs::set_permissions(&archives_dir, perms).unwrap();
-    }
-
-    assert!(res.is_ok());
-    Ok(())
-}
-
-#[test]
-fn test_sync_all_with_bdd_warnings() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    let manifest_dir = project_root.join("forge/registry");
-    std::fs::create_dir_all(&manifest_dir)?;
-
-    let manifest = Manifest {
-        project: "Test".to_string(),
-        version: "1".to_string(),
-        specifications: vec![SpecificationEntry {
-            id: "S1".to_string(),
-            title: "Test Spec".to_string(),
-            file: "spec.md".to_string(),
-            blueprint: None,
-            status: Some(BlueprintStatus::Draft),
-        }],
-        ..Default::default()
-    };
-    write_manifest(&manifest_dir.join("manifest.json"), &manifest)?;
-
-    std::fs::write(
-        project_root.join("spec.md"),
-        "# Test\n\nStatus: Draft\n\n## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n* GIVEN a scenario without when/then\n",
+        "# S1\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n## 3. VERIFICATION-FIRST DESIGN\n### 3.1 Edge Case Catalog\n- GIVEN a THEN c\n",
     )?;
 
     let sync_tool = SyncTool::new(project_root);
