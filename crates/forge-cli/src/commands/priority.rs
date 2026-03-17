@@ -1,10 +1,10 @@
 use anyhow::{Result, anyhow};
 use console::style;
-use dialoguer::{Sort, theme::ColorfulTheme};
+use dialoguer::{theme::ColorfulTheme, Sort};
 use forge_core::pure::task_machine::BlueprintStatus;
 use forge_core::registry;
 use forge_core::workspace::WorkspaceManager;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub async fn run(cwd: PathBuf) -> Result<()> {
     let workspace = WorkspaceManager::new(&cwd);
@@ -19,50 +19,18 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
     let manifest_path = cwd.join("forge/registry/manifest.json");
     if !manifest_path.exists() {
-        return Err(anyhow!(
-            "Manifest not found at {}. Run 'forge init' first.",
-            manifest_path.display()
-        ));
+        return Err(anyhow!("Manifest not found at {}. Run 'forge init' first.", manifest_path.display()));
     }
 
     let mut manifest = registry::read_manifest(&manifest_path)?;
 
-    // 1. Filter eligible specifications (APPROVED or IMPLEMENTATION with a blueprint)
-    let mut eligible_specs = Vec::new();
-    for spec in &manifest.specifications {
-        if spec.id == "S0000" || spec.blueprint.is_none() {
-            continue;
-        }
-        let status = spec.compute_status(&cwd)?;
-        if status == BlueprintStatus::Approved || status == BlueprintStatus::Implementation {
-            eligible_specs.push(spec.clone());
-        }
-    }
+    // 1. Get eligible specifications
+    let eligible_specs = get_eligible_specs(&cwd, &manifest)?;
 
     if eligible_specs.is_empty() {
-        println!(
-            "{}",
-            style("No eligible specifications (APPROVED or IMPLEMENTATION) found to prioritize.")
-                .yellow()
-        );
+        println!("{}", style("No eligible specifications (APPROVED or IMPLEMENTATION with a blueprint) found to prioritize.").yellow());
         return Ok(());
     }
-
-    // 2. Prepare the list for the UI, respecting current schedule
-    let current_schedule = manifest.production_schedule.clone().unwrap_or_default();
-
-    // Sort eligible specs by current schedule position
-    eligible_specs.sort_by(|a, b| {
-        let pos_a = current_schedule
-            .iter()
-            .position(|s| s == &a.id)
-            .unwrap_or(usize::MAX);
-        let pos_b = current_schedule
-            .iter()
-            .position(|s| s == &b.id)
-            .unwrap_or(usize::MAX);
-        pos_a.cmp(&pos_b)
-    });
 
     let items: Vec<String> = eligible_specs
         .iter()
@@ -70,17 +38,11 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
         .collect();
 
     println!("{}", style("Forge Production Scheduler").bold().cyan());
-    println!(
-        "{}",
-        style("Reorder specifications to define the production schedule.").dim()
-    );
-    println!(
-        "{}",
-        style("Use Up/Down to navigate, Space to pick up/drop, and Enter to confirm.").dim()
-    );
+    println!("{}", style("Reorder specifications to define the production schedule.").dim());
+    println!("{}", style("Use Up/Down to navigate, Space to pick up/drop, and Enter to confirm.").dim());
     println!();
 
-    // 3. Interactive Reordering (Sort)
+    // 2. Interactive Reordering (Sort)
     let sorted_indices = Sort::with_theme(&ColorfulTheme::default())
         .with_prompt("Order specifications (top is highest priority)")
         .items(&items)
@@ -90,56 +52,165 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     let sorted_indices = match sorted_indices {
         Some(indices) => indices,
         None => {
-            println!(
-                "{}",
-                style("Prioritization cancelled. No changes made.").yellow()
-            );
+            println!("{}", style("Prioritization cancelled. No changes made.").yellow());
             return Ok(());
         }
     };
 
-    // 4. Update the manifest based on the new order
+    // 3. Update the manifest based on the new order
     let mut new_schedule = Vec::new();
     println!();
     println!("{}", style("Updated Production Schedule:").bold().yellow());
     for (i, &idx) in sorted_indices.iter().enumerate() {
         let spec_id = &eligible_specs[idx].id;
         new_schedule.push(spec_id.clone());
-        println!(
-            "  {}. [{}] {}",
-            i + 1,
-            style(spec_id).bold(),
-            style(&eligible_specs[idx].title).dim()
-        );
+        println!("  {}. [{}] {}", i + 1, style(spec_id).bold(), style(&eligible_specs[idx].title).dim());
     }
 
     manifest.production_schedule = Some(new_schedule);
     registry::write_manifest(&manifest_path, &manifest)?;
 
     println!();
-    println!(
-        "{}",
-        style("✔ Production schedule saved successfully.")
-            .green()
-            .bold()
-    );
+    println!("{}", style("✔ Production schedule saved successfully.").green().bold());
 
-    // 5. Automatic commit
-    if let Err(e) = workspace.commit_file(
-        "forge/registry/manifest.json",
-        "chore: update production schedule",
-    ) {
-        println!(
-            "  {} Failed to auto-commit manifest changes: {}",
-            style("⚠").red(),
-            e
-        );
+    // 4. Automatic commit
+    if let Err(e) = workspace.commit_file("forge/registry/manifest.json", "chore: update production schedule") {
+        println!("  {} Failed to auto-commit manifest changes: {}", style("⚠").red(), e);
     } else {
-        println!(
-            "  {} Priority changes committed to history.",
-            style("✓").green().dim()
-        );
+        println!("  {} Priority changes committed to history.", style("✓").green().dim());
     }
 
     Ok(())
+}
+
+fn get_eligible_specs(cwd: &Path, manifest: &registry::Manifest) -> Result<Vec<registry::SpecificationEntry>> {
+    let mut eligible_specs = Vec::new();
+    for spec in &manifest.specifications {
+        if spec.id == "S0000" || spec.blueprint.is_none() {
+            continue;
+        }
+        let status = spec.compute_status(cwd)?;
+        if status == BlueprintStatus::Approved || status == BlueprintStatus::Implementation {
+            eligible_specs.push(spec.clone());
+        }
+    }
+
+    // Sort focus by current schedule position
+    let current_schedule = manifest.production_schedule.clone().unwrap_or_default();
+    eligible_specs.sort_by(|a, b| {
+        let pos_a = current_schedule.iter().position(|s| s == &a.id).unwrap_or(usize::MAX);
+        let pos_b = current_schedule.iter().position(|s| s == &b.id).unwrap_or(usize::MAX);
+        pos_a.cmp(&pos_b)
+    });
+
+    Ok(eligible_specs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use forge_core::registry::{Manifest, SpecificationEntry};
+    use tempfile::tempdir;
+    use std::fs;
+
+    #[test]
+    fn test_get_eligible_specs() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        let manifest = Manifest {
+            production_schedule: Some(vec!["S2".to_string(), "S1".to_string()]),
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S1".to_string(),
+                    file: "S1.md".to_string(),
+                    blueprint: Some("B1".to_string()),
+                    status: Some(BlueprintStatus::Approved),
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S2".to_string(),
+                    file: "S2.md".to_string(),
+                    blueprint: Some("B2".to_string()),
+                    status: Some(BlueprintStatus::Approved),
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S0000".to_string(),
+                    file: "S0.md".to_string(),
+                    blueprint: None,
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S4".to_string(),
+                    file: "S4.md".to_string(),
+                    blueprint: None,
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+
+        fs::write(path.join("S1.md"), "# S1\nStatus: APPROVED").unwrap();
+        fs::write(path.join("S2.md"), "# S2\nStatus: APPROVED").unwrap();
+
+        let eligible = get_eligible_specs(path, &manifest).unwrap();
+
+        // Should only have S1 and S2, ordered by schedule (S2 then S1)
+        assert_eq!(eligible.len(), 2);
+        assert_eq!(eligible[0].id, "S2");
+        assert_eq!(eligible[1].id, "S1");
+    }
+
+    #[test]
+    fn test_get_eligible_specs_status_fail() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let manifest = Manifest {
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S1".to_string(),
+                    file: "missing.md".to_string(),
+                    blueprint: Some("B1".to_string()),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        let res = get_eligible_specs(path, &manifest);
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn test_get_eligible_specs_filtering() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        let manifest = Manifest {
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S1".to_string(),
+                    file: "S1.md".to_string(),
+                    blueprint: Some("B1".to_string()),
+                    status: Some(BlueprintStatus::Verified),
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S2".to_string(),
+                    file: "S2.md".to_string(),
+                    blueprint: Some("B2".to_string()),
+                    status: Some(BlueprintStatus::Proposed),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+
+        fs::write(path.join("S1.md"), "# S1\nStatus: VERIFIED").unwrap();
+        fs::write(path.join("S2.md"), "# S2\nStatus: PROPOSED").unwrap();
+
+        let eligible = get_eligible_specs(path, &manifest).unwrap();
+        // VERIFIED and PROPOSED should be filtered out
+        assert!(eligible.is_empty());
+    }
 }

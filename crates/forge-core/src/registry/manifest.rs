@@ -19,6 +19,12 @@ pub struct SpecificationEntry {
 
 impl SpecificationEntry {
     pub fn compute_status(&self, project_root: &Path) -> Result<BlueprintStatus> {
+        // Validate file exists
+        let spec_file = project_root.join(&self.file);
+        if !spec_file.exists() {
+            anyhow::bail!("Specification file not found: {:?}", spec_file);
+        }
+
         if let Some(blueprint_id) = &self.blueprint {
             let blueprint_path = project_root
                 .join("forge/registry/blueprints")

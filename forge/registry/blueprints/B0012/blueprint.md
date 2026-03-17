@@ -42,3 +42,4 @@ Status: VERIFIED
 | B0012-T07 | Refactor forge status to provide a high-signal dashboard view | COMPLETED |
 | B0012-T08 | Implement improved sync output and automatic status commits | COMPLETED |
 | B0012-T09 | Make environment verification respect 'NOT MANDATED' gates | COMPLETED |
+| B0012-T10 | Improve code coverage for prioritization and status to meet 95% target | READY |
