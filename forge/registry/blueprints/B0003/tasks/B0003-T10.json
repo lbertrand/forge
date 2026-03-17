@@ -2,7 +2,7 @@
   "id": "B0003-T10",
   "blueprint": "B0003",
   "title": "Implement facility_run_gates Furnace Tool",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "B0005-T08"
   ],
