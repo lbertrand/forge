@@ -18,7 +18,7 @@ async fn test_review_success() {
         "version": "0.1.0",
         "config": {
             "gates": {
-                "test": "echo PASS"
+                "test": { "command": "echo PASS", "dependencies": [] }
             }
         },
         "specifications": []
@@ -88,7 +88,7 @@ async fn test_review_gate_failure() {
         "version": "0.1.0",
         "config": {
             "gates": {
-                "fail": "exit 1"
+                "fail": { "command": "exit 1", "dependencies": [] }
             }
         },
         "specifications": []

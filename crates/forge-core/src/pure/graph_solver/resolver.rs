@@ -105,8 +105,8 @@ impl DependencyResolver {
         // For the purpose of the schedule, we assume Bxxxx -> Sxxxx mapping.
         if let Some(hyphen_pos) = task_id.find('-') {
             let blueprint_part = &task_id[..hyphen_pos];
-            if blueprint_part.starts_with('B') {
-                return "S".to_string() + &blueprint_part[1..];
+            if let Some(stripped) = blueprint_part.strip_prefix('B') {
+                return "S".to_string() + stripped;
             }
             return blueprint_part.to_string();
         }

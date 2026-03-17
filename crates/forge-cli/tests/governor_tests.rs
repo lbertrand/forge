@@ -10,13 +10,34 @@ async fn test_governor_prioritization() {
     let path = temp.path();
 
     // 0. Initialize git repo (required for worktrees)
-    Command::new("git").arg("init").current_dir(path).output().unwrap();
-    Command::new("git").args(["config", "user.email", "test@example.com"]).current_dir(path).output().unwrap();
-    Command::new("git").args(["config", "user.name", "Test User"]).current_dir(path).output().unwrap();
+    Command::new("git")
+        .arg("init")
+        .current_dir(path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "test@example.com"])
+        .current_dir(path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "Test User"])
+        .current_dir(path)
+        .output()
+        .unwrap();
     // Create initial commit
     fs::write(path.join("README.md"), "test").unwrap();
-    Command::new("git").arg("add").arg(".").current_dir(path).output().unwrap();
-    Command::new("git").args(["commit", "-m", "initial"]).current_dir(path).output().unwrap();
+    Command::new("git")
+        .arg("add")
+        .arg(".")
+        .current_dir(path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "initial"])
+        .current_dir(path)
+        .output()
+        .unwrap();
 
     // 1. Setup Manifest with schedule prioritizing S2 over S1
     let reg_dir = path.join("forge/registry");
@@ -67,13 +88,17 @@ async fn test_governor_prioritization() {
     // 3. Mock furnace and agent
     fs::create_dir_all(path.join("forge/.runtime")).unwrap();
     fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
-    
+
     // Create a mock gemini binary (shell script)
     let mock_gemini = path.join("mock_gemini.sh");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::write(&mock_gemini, "#!/bin/sh\necho \"Pulse starting...\"\necho \"pulse COMPLETED\"\nexit 0").unwrap();
+        fs::write(
+            &mock_gemini,
+            "#!/bin/sh\necho \"Pulse starting...\"\necho \"pulse COMPLETED\"\nexit 0",
+        )
+        .unwrap();
         let mut perms = fs::metadata(&mock_gemini).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&mock_gemini, perms).unwrap();
@@ -87,15 +112,23 @@ async fn test_governor_prioritization() {
     let mut buffer = Vec::new();
     // We set max_agents_per_pulse to 1 to force sequential processing logs in output
     let _result = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 1, false).await;
-    
+
     let output = String::from_utf8(buffer).unwrap();
-    
+
     // S2 is prioritized, so B2-T1 should be mentioned before B1-T1 in the "DELEGATING to SMITH" logs
-    let pos_t2 = output.find("B2-T1").expect(&format!("B2-T1 not found in output: {}", output));
-    let pos_t1 = output.find("B1-T1").expect(&format!("B1-T1 not found in output: {}", output));
-    
-    assert!(pos_t2 < pos_t1, "B2-T1 should be mentioned before B1-T1. Output: {}", output);
-    
+    let pos_t2 = output
+        .find("B2-T1")
+        .unwrap_or_else(|| panic!("B2-T1 not found in output: {}", output));
+    let pos_t1 = output
+        .find("B1-T1")
+        .unwrap_or_else(|| panic!("B1-T1 not found in output: {}", output));
+
+    assert!(
+        pos_t2 < pos_t1,
+        "B2-T1 should be mentioned before B1-T1. Output: {}",
+        output
+    );
+
     // Clean up
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");

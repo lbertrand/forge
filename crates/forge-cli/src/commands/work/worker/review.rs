@@ -83,7 +83,6 @@ pub async fn process_review_task(
     Ok(())
 }
 
-
 async fn try_process_review_task(
     paths: TaskPulsePaths<'_>,
     _task: &registry::Task,

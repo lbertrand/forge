@@ -263,29 +263,36 @@ fn test_patch_markdown_status() {
 fn test_patch_blueprint_markdown() {
     let content = "# Blueprint\n\n## 5. TASK LIST\n| ID | Title | Status |\n|----|-------|--------|\n| Existing | Table | Content |\n";
     let task = Task {
-        id: "T1".to_string(),
+        id: "B1-T1".to_string(),
         title: "T1".to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    let patched = StatusEngine::patch_blueprint_markdown("B1", content, "READY", &[task.clone()]);
+    let patched =
+        StatusEngine::patch_blueprint_markdown("B1", content, "READY", std::slice::from_ref(&task));
     assert!(patched.contains("Status: READY"));
-    assert!(patched.contains("| T1 | T1 | READY |"));
+    assert!(patched.contains("| B1-T1 | T1 | READY |"));
     assert!(!patched.contains("| Existing | Table |"));
 
     let no_list = "# Blueprint\n\nSome text.";
     let task2 = Task {
-        id: "T2".to_string(),
+        id: "B1-T2".to_string(),
         title: "T2".to_string(),
         status: TaskStatus::Completed,
         ..Default::default()
     };
-    let patched2 = StatusEngine::patch_blueprint_markdown("B1", no_list, "COMPLETED", &[task2]);
-    assert!(patched2.contains("## 5. TASK LIST"));
-    assert!(patched2.contains("| T2 | T2 | COMPLETED |"));
-
-    let with_footer = "# Blueprint\n\n## 5. TASK LIST\n| ID | Status |\n\n## 6. FOOTER\nFooter content.";
-    let patched_footer = StatusEngine::patch_blueprint_markdown("B1", with_footer, "READY", &[task]);
+    let patched_no_list = StatusEngine::patch_blueprint_markdown(
+        "B1",
+        no_list,
+        "VERIFIED",
+        std::slice::from_ref(&task2),
+    );
+    assert!(patched_no_list.contains("Status: VERIFIED"));
+    assert!(patched_no_list.contains("| B1-T2 | T2 | COMPLETED |"));
+    let with_footer =
+        "# Blueprint\n\n## 5. TASK LIST\n| ID | Status |\n\n## 6. FOOTER\nFooter content.";
+    let patched_footer =
+        StatusEngine::patch_blueprint_markdown("B1", with_footer, "READY", &[task]);
     assert!(patched_footer.contains("## 6. FOOTER"));
     assert!(patched_footer.contains("Footer content."));
 }

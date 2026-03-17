@@ -114,18 +114,16 @@ pub async fn run_with_writer<W: Write>(
             .map(|(t, _)| t.id.clone())
             .collect();
 
-        let review_tasks_sorted =
-            DependencyResolver::sort_tasks_for_execution_with_schedule(
-                &review_ids,
-                &task_map,
-                &manifest.production_schedule,
-            );
-        let ready_tasks_sorted =
-            DependencyResolver::sort_tasks_for_execution_with_schedule(
-                &ready_ids,
-                &task_map,
-                &manifest.production_schedule,
-            );
+        let review_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
+            &review_ids,
+            &task_map,
+            &manifest.production_schedule,
+        );
+        let ready_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
+            &ready_ids,
+            &task_map,
+            &manifest.production_schedule,
+        );
 
         if review_tasks_sorted.is_empty() && ready_tasks_sorted.is_empty() {
             writeln!(
@@ -170,7 +168,8 @@ pub async fn run_with_writer<W: Write>(
                 let cwd = cwd.clone();
                 let tx = tx.clone();
                 set.spawn(async move {
-                    process_review_task(cwd, task, path, tx, max_agents_per_pulse, interactive).await
+                    process_review_task(cwd, task, path, tx, max_agents_per_pulse, interactive)
+                        .await
                 });
                 if interactive {
                     break;

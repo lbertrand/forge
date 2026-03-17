@@ -284,7 +284,7 @@ impl Arbitrary for GateDefinition {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",                                     // command
+            ".*",                                                  // command
             prop::collection::vec(any::<StackDependency>(), 0..3), // dependencies
         )
             .prop_map(|(command, dependencies)| GateDefinition {

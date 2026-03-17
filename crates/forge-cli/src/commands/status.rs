@@ -1,20 +1,29 @@
 use anyhow::Result;
-use forge_core::registry::{self, TaskStatus};
-use forge_core::pure::task_machine::BlueprintStatus;
-use std::path::{Path, PathBuf};
 use console::style;
+use forge_core::pure::task_machine::BlueprintStatus;
+use forge_core::registry::{self, TaskStatus};
+use std::path::{Path, PathBuf};
 
 pub fn run(cwd: PathBuf) -> Result<()> {
     let manifest_path = cwd.join("forge/registry/manifest.json");
     let manifest = registry::read_manifest(&manifest_path)?;
 
-    println!("{}", style("Forge Production Dashboard").bold().underlined().cyan());
+    println!(
+        "{}",
+        style("Forge Production Dashboard")
+            .bold()
+            .underlined()
+            .cyan()
+    );
     println!("Project: {}", style(&manifest.project).bold());
-    println!("Phase:   {}", style(manifest.compute_status(&cwd)?).magenta());
+    println!(
+        "Phase:   {}",
+        style(manifest.compute_status(&cwd)?).magenta()
+    );
     println!();
 
     let schedule = manifest.production_schedule.clone().unwrap_or_default();
-    
+
     let mut active_with_blueprint = Vec::new();
     let mut strategic = Vec::new();
     let mut completed = Vec::new();
@@ -23,9 +32,9 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         if spec.id == "S0000" {
             continue;
         }
-        
+
         let status = spec.compute_status(&cwd)?;
-        
+
         if status == BlueprintStatus::Verified || status == BlueprintStatus::Deprecated {
             completed.push(spec.clone());
         } else if spec.blueprint.is_none() {
@@ -37,8 +46,14 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 
     // Sort active specs by schedule position
     active_with_blueprint.sort_by(|a, b| {
-        let pos_a = schedule.iter().position(|s| s == &a.id).unwrap_or(usize::MAX);
-        let pos_b = schedule.iter().position(|s| s == &b.id).unwrap_or(usize::MAX);
+        let pos_a = schedule
+            .iter()
+            .position(|s| s == &a.id)
+            .unwrap_or(usize::MAX);
+        let pos_b = schedule
+            .iter()
+            .position(|s| s == &b.id)
+            .unwrap_or(usize::MAX);
         if pos_a != pos_b {
             pos_a.cmp(&pos_b)
         } else {
@@ -65,7 +80,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         println!("{}", style("ACTIVE BACKLOG").bold().dim());
         for spec in backlog {
             let status = spec.compute_status(&cwd)?;
-            println!("  - [{}] {}: {}", spec.id, spec.title, format_status(&status.to_string()));
+            println!(
+                "  - [{}] {}: {}",
+                spec.id,
+                spec.title,
+                format_status(&status.to_string())
+            );
         }
         println!();
     }
@@ -75,7 +95,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         println!("{}", style("STRATEGIC & GUIDING").bold().blue().dim());
         for spec in strategic {
             let status = spec.compute_status(&cwd)?;
-            println!("  - [{}] {}: {}", spec.id, spec.title, format_status(&status.to_string()));
+            println!(
+                "  - [{}] {}: {}",
+                spec.id,
+                spec.title,
+                format_status(&status.to_string())
+            );
         }
         println!();
     }
@@ -84,7 +109,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     if !completed.is_empty() {
         println!("{}", style("VERIFIED & COMPLETED").bold().green().dim());
         for spec in completed {
-            println!("  {} [{}] {}", style("✓").green().dim(), spec.id, style(spec.title).dim());
+            println!(
+                "  {} [{}] {}",
+                style("✓").green().dim(),
+                spec.id,
+                style(spec.title).dim()
+            );
         }
         println!();
     }

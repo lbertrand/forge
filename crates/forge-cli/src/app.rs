@@ -17,11 +17,11 @@ impl Drop for FurnaceGuard {
 
         // Try to upgrade to exclusive lock.
         // If it succeeds, we are the last ones!
-        if let Ok(file) = File::open(&usage_lock_path) {
-            if file.try_lock_exclusive().is_ok() {
-                // No one else is using it. Stop the furnace.
-                let _ = commands::furnace::stop(self.cwd.clone());
-            }
+        if let Ok(file) = File::open(&usage_lock_path)
+            && file.try_lock_exclusive().is_ok()
+        {
+            // No one else is using it. Stop the furnace.
+            let _ = commands::furnace::stop(self.cwd.clone());
         }
     }
 }

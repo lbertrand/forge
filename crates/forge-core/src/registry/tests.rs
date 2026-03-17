@@ -106,7 +106,9 @@ fn test_manifest_production_schedule() {
         "specifications": []
     }"#;
     let mut file_no_schedule = NamedTempFile::new().unwrap();
-    file_no_schedule.write_all(content_no_schedule.as_bytes()).unwrap();
+    file_no_schedule
+        .write_all(content_no_schedule.as_bytes())
+        .unwrap();
     let manifest_no_schedule = read_manifest(file_no_schedule.path()).unwrap();
     assert_eq!(manifest_no_schedule.production_schedule, None);
 }
