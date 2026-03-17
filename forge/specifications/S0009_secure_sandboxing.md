@@ -1,5 +1,5 @@
 # S0009: SECURE SANDBOXING & MACOS ISOLATION
-Status: DRAFT
+Status: IMPLEMENTATION
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Define security requirements for macOS kernel-level sandboxing and process isolation.
