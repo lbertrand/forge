@@ -1,5 +1,4 @@
 # S0005: AGENT AUTONOMY (THE ANVIL)
-Status: IMPLEMENTATION
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Define evolution from external-agent dependency to self-contained manufacturing.

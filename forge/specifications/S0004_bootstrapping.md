@@ -1,5 +1,4 @@
 # S0004: SELF-BOOTSTRAPPING
-Status: APPROVED
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Outline the Primordial Pulse sequence for building Forge from a manual foundation.

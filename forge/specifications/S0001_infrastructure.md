@@ -1,5 +1,4 @@
 # S0001: INFRASTRUCTURE FOUNDATION
-Status: VERIFIED
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Define foundational infrastructure for the Forge software manufacturing facility.

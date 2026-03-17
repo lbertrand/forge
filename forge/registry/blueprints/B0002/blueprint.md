@@ -1,5 +1,4 @@
 # B0002: FORGE OPERATIONAL AGENTS
-Status: VERIFIED
 
 ## 1. OBJECTIVE
 - INTENT: Define Operational Swarm of Forge.

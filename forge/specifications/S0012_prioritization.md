@@ -1,5 +1,4 @@
 # S0012: FACILITY EVOLUTION & PRIORITIZATION
-Status: VERIFIED
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Provide a mechanism to prioritize high-level architectural changes (Specifications/Blueprints) over existing work.

@@ -1,5 +1,4 @@
 # S0008: APPEND-ONLY SPECIFICATION & RUNTIME HYGIENE PROTOCOL
-Status: VERIFIED
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Mandate an Append-Only ledger for all Specifications to preserve historical traceability.

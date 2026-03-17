@@ -1,4 +1,3 @@
-use crate::pure::graph_solver::StatusEngine;
 use crate::sync::SyncTool;
 use crate::validator::{SpecificationValidator, ValidationReport};
 use anyhow::{Result, anyhow};
@@ -7,7 +6,7 @@ impl SyncTool {
     pub fn sync_specification(
         &self,
         file_path: &str,
-        status: &str,
+        _status: &str,
         report: &mut ValidationReport,
     ) -> Result<bool> {
         let full_path = self.project_root.join(file_path);
@@ -22,14 +21,7 @@ impl SyncTool {
             report.append(val_report);
         }
 
-        let content = std::fs::read_to_string(&full_path)?;
-        let new_content = StatusEngine::patch_markdown_status(&content, status);
-
-        if new_content != content {
-            std::fs::write(&full_path, new_content)?;
-            return Ok(true);
-        }
-
+        // We no longer patch the status line in Markdown as it's now a derived view.
         Ok(false)
     }
 }

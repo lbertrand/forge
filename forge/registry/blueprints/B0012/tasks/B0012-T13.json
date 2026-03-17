@@ -1,0 +1,15 @@
+{
+  "id": "B0012-T13",
+  "blueprint": "B0012",
+  "title": "Implement 'Single Truth' status model (remove Markdown status, move locks to manifests)",
+  "status": "READY",
+  "depends_on": [
+    "B0012-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall not store derived status (IMPLEMENTATION, VERIFIED) in Markdown or Manifest files.",
+    "Ubiquitous: The system shall store administrative locks (DRAFT, PROPOSED, DEPRECATED) in the Registry or Blueprint manifests.",
+    "Ubiquitous: The sync tool shall not modify Status lines in Markdown files."
+  ]
+}

@@ -1,5 +1,4 @@
 # S0007: VERIFIED MANUFACTURING STRATEGY
-Status: VERIFIED
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Formalize transformation of Forge into a Verified Manufacturing facility.

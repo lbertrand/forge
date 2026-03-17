@@ -1,5 +1,4 @@
 # B0010: LLM-OPTIMIZED SOURCE STANDARDS (THE SCALPEL)
-Status: VERIFIED
 
 ## 1. OBJECTIVE
 - INTENT: Implement and enforce SCALPEL standards defined in S0010.

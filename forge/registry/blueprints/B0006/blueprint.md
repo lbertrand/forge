@@ -1,5 +1,4 @@
 # B0006: DECENTRALIZED GOVERNANCE (CHOREOGRAPHY)
-Status: IMPLEMENTATION
 
 ## 1. OBJECTIVE
 - INTENT: Transition from centralized orchestration to state-driven choreography.

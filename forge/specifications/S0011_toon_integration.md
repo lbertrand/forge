@@ -1,5 +1,4 @@
 # S0011: TOON FORMAT INTEGRATION
-Status: IMPLEMENTATION
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Transition the Forge Registry from JSON to TOON (Token-Oriented Object Notation) as the exclusive Primary Source of Truth for structured state.

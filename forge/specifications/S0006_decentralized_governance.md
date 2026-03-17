@@ -1,5 +1,4 @@
 # S0006: DECENTRALIZED GOVERNANCE (CHOREOGRAPHY)
-Status: IMPLEMENTATION
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Transition from centralized process-spawning (Orchestration) to state-driven model (Choreography).

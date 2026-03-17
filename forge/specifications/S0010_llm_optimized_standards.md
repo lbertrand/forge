@@ -1,5 +1,4 @@
 # S0010: LLM-OPTIMIZED SOURCE STANDARDS (THE SCALPEL)
-Status: VERIFIED
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Enforce Scalpel approach to software manufacturing.

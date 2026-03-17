@@ -1,5 +1,4 @@
 # S0000: PRODUCT VISION
-Status: APPROVED
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Transform Large Language Models into a disciplined, industrial-grade software manufacturing facility (The Forge).

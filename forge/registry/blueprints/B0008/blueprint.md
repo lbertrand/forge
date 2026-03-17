@@ -1,5 +1,4 @@
 # B0008: APPEND-ONLY SPECIFICATION & RUNTIME HYGIENE PROTOCOL
-Status: VERIFIED
 
 ## 1. OBJECTIVE
 - INTENT: Execute transition to append-only specification model S0008.

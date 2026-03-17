@@ -8,7 +8,7 @@ impl SyncTool {
     pub fn sync_blueprint(
         &self,
         blueprint_id: &str,
-        status: &str,
+        _status: &str,
         report: &mut ValidationReport,
     ) -> Result<bool> {
         let blueprint_dir = self
@@ -45,8 +45,10 @@ impl SyncTool {
         report.append(val_report);
 
         let content = std::fs::read_to_string(&blueprint_path)?;
+        
+        // We only patch the task list table, not the Status: line.
         let new_content =
-            StatusEngine::patch_blueprint_markdown(blueprint_id, &content, status, &tasks);
+            StatusEngine::patch_blueprint_task_list(&content, &tasks);
 
         if new_content != content {
             std::fs::write(&blueprint_path, new_content)?;

@@ -1,5 +1,4 @@
 # B0007: VERIFIED MANUFACTURING ENFORCEMENT
-Status: VERIFIED
 
 ## 1. OBJECTIVE
 - INTENT: Technical enforcement of Verified Manufacturing protocols.
