@@ -120,7 +120,11 @@ async fn test_review_gate_failure() {
 
     let res = run(path.clone()).await;
     assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("Quality Gates failed"));
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("Quality Gates failed")
+    );
 }
 
 #[tokio::test]
@@ -131,7 +135,12 @@ async fn test_review_missing_manifest() {
 
     let result = run(path).await;
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("Manifest not found"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Manifest not found")
+    );
 }
 
 #[tokio::test]

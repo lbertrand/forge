@@ -29,7 +29,9 @@ pub fn check_traceability(cwd: &Path) -> Result<Vec<String>> {
                 ));
 
                 if blueprint_path.exists() {
-                    if let Err(e) = SpecificationValidator::check_bdd_scenarios(&blueprint_path, cwd) {
+                    if let Err(e) =
+                        SpecificationValidator::check_bdd_scenarios(&blueprint_path, cwd)
+                    {
                         return Err(anyhow!("BDD Scenario check failed: {}", e));
                     }
 

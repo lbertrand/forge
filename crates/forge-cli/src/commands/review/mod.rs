@@ -16,7 +16,10 @@ use std::path::PathBuf;
 pub async fn run(cwd: PathBuf) -> Result<()> {
     let manifest_path = cwd.join("forge/registry/manifest.json");
     if !manifest_path.exists() {
-        return Err(anyhow!("Manifest not found at {}. Run 'forge init' first.", manifest_path.display()));
+        return Err(anyhow!(
+            "Manifest not found at {}. Run 'forge init' first.",
+            manifest_path.display()
+        ));
     }
     let manifest = read_manifest(&manifest_path)?;
 
@@ -44,7 +47,11 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     // 2. Modularity Compliance
     let modularity_res = check_modularity(&cwd);
     match modularity_res {
-        Ok(_) => println!("  {} Modularity verified (SCALPEL).", style("✓").green().dim()),
+        Ok(count) => println!(
+            "  {} Modularity verified across {} files (SCALPEL).",
+            style("✓").green().dim(),
+            count
+        ),
         Err(ref e) => println!("  {} {}", style("✘").red(), e),
     }
     println!();
@@ -56,7 +63,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
     // 4. Final Summary Dashboard
     println!("{}", style("3. REVIEW SUMMARY").bold().dim());
-    let mut all_passed = modularity_res.is_ok();
+    let mut all_passed = modularity_res.is_ok() && trace_report.is_empty();
     let mut failure_count = 0;
 
     for res in &gate_results {
@@ -78,14 +85,23 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
             "{}",
             style(format!(
                 "✘ REVIEW FAILED. {} gates or checks failed.",
-                failure_count + if modularity_res.is_err() { 1 } else { 0 }
+                failure_count
+                    + if modularity_res.is_err() { 1 } else { 0 }
+                    + if !trace_report.is_empty() { 1 } else { 0 }
             ))
             .red()
             .bold()
-    );
+        );
         println!();
         println!("{}", style("FAILURE DETAILS:").bold().red());
-        
+
+        if !trace_report.is_empty() {
+            println!("\n[{}]", style("TRACEABILITY").bold().red());
+            for warning in trace_report {
+                println!("  {} {}", style("⚠").yellow(), warning);
+            }
+        }
+
         if let Err(e) = modularity_res {
             println!("\n[{}]", style("MODULARITY").bold().red());
             println!("{}", e);
@@ -98,7 +114,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
                 println!("{}", res.output);
             }
         }
-        
+
         return Err(anyhow!("Quality Gates failed"));
     }
 

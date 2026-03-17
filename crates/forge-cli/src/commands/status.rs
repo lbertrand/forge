@@ -1,16 +1,25 @@
 use anyhow::Result;
-use forge_core::registry::{self, TaskStatus};
-use forge_core::pure::task_machine::BlueprintStatus;
-use std::path::{Path, PathBuf};
 use console::style;
+use forge_core::pure::task_machine::BlueprintStatus;
+use forge_core::registry::{self, TaskStatus};
+use std::path::{Path, PathBuf};
 
 pub fn run(cwd: PathBuf) -> Result<()> {
     let manifest_path = cwd.join("forge/registry/manifest.json");
     let manifest = registry::read_manifest(&manifest_path)?;
 
-    println!("{}", style("Forge Production Dashboard").bold().underlined().cyan());
+    println!(
+        "{}",
+        style("Forge Production Dashboard")
+            .bold()
+            .underlined()
+            .cyan()
+    );
     println!("Project: {}", style(&manifest.project).bold());
-    println!("Phase:   {}", style(manifest.compute_status(&cwd)?).magenta());
+    println!(
+        "Phase:   {}",
+        style(manifest.compute_status(&cwd)?).magenta()
+    );
     println!();
 
     let data = get_dashboard_data(&cwd, &manifest)?;
@@ -27,7 +36,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         println!("{}", style("ACTIVE BACKLOG").bold().dim());
         for spec in data.backlog {
             let status = spec.compute_status(&cwd)?;
-            println!("  - [{}] {}: {}", spec.id, spec.title, format_status(&status.to_string()));
+            println!(
+                "  - [{}] {}: {}",
+                spec.id,
+                spec.title,
+                format_status(&status.to_string())
+            );
         }
         println!();
     }
@@ -37,7 +51,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         println!("{}", style("STRATEGIC & GUIDING").bold().blue().dim());
         for spec in data.strategic {
             let status = spec.compute_status(&cwd)?;
-            println!("  - [{}] {}: {}", spec.id, spec.title, format_status(&status.to_string()));
+            println!(
+                "  - [{}] {}: {}",
+                spec.id,
+                spec.title,
+                format_status(&status.to_string())
+            );
         }
         println!();
     }
@@ -46,7 +65,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     if !data.completed.is_empty() {
         println!("{}", style("VERIFIED & COMPLETED").bold().green().dim());
         for spec in data.completed {
-            println!("  {} [{}] {}", style("✓").green().dim(), spec.id, style(spec.title).dim());
+            println!(
+                "  {} [{}] {}",
+                style("✓").green().dim(),
+                spec.id,
+                style(spec.title).dim()
+            );
         }
         println!();
     }
@@ -63,7 +87,7 @@ struct DashboardData {
 
 fn get_dashboard_data(cwd: &Path, manifest: &registry::Manifest) -> Result<DashboardData> {
     let schedule = manifest.production_schedule.clone().unwrap_or_default();
-    
+
     let mut active_with_blueprint = Vec::new();
     let mut strategic = Vec::new();
     let mut completed = Vec::new();
@@ -72,9 +96,9 @@ fn get_dashboard_data(cwd: &Path, manifest: &registry::Manifest) -> Result<Dashb
         if spec.id == "S0000" {
             continue;
         }
-        
+
         let status = spec.compute_status(cwd)?;
-        
+
         if status == BlueprintStatus::Verified || status == BlueprintStatus::Deprecated {
             completed.push(spec.clone());
         } else if spec.blueprint.is_none() {
@@ -86,8 +110,14 @@ fn get_dashboard_data(cwd: &Path, manifest: &registry::Manifest) -> Result<Dashb
 
     // Sort active specs by schedule position
     active_with_blueprint.sort_by(|a, b| {
-        let pos_a = schedule.iter().position(|s| s == &a.id).unwrap_or(usize::MAX);
-        let pos_b = schedule.iter().position(|s| s == &b.id).unwrap_or(usize::MAX);
+        let pos_a = schedule
+            .iter()
+            .position(|s| s == &a.id)
+            .unwrap_or(usize::MAX);
+        let pos_b = schedule
+            .iter()
+            .position(|s| s == &b.id)
+            .unwrap_or(usize::MAX);
         if pos_a != pos_b {
             pos_a.cmp(&pos_b)
         } else {
@@ -180,8 +210,8 @@ fn format_status(status: &str) -> String {
 mod tests {
     use super::*;
     use forge_core::registry::{Manifest, SpecificationEntry};
-    use tempfile::tempdir;
     use std::fs;
+    use tempfile::tempdir;
 
     #[test]
     fn test_get_dashboard_data_basic() {
@@ -344,13 +374,11 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path();
         let manifest = Manifest {
-            specifications: vec![
-                SpecificationEntry {
-                    id: "S1".to_string(),
-                    file: "nonexistent.md".to_string(),
-                    ..Default::default()
-                },
-            ],
+            specifications: vec![SpecificationEntry {
+                id: "S1".to_string(),
+                file: "nonexistent.md".to_string(),
+                ..Default::default()
+            }],
             ..Default::default()
         };
         // Should return Err because file is missing
@@ -372,24 +400,32 @@ mod tests {
         };
 
         fs::write(path.join("S1.md"), "# S1\nStatus: READY").unwrap();
-        
+
         let b_dir = path.join("forge/registry/blueprints/B1");
         fs::create_dir_all(b_dir.join("tasks")).unwrap();
-        
+
         let blueprint = forge_core::registry::Blueprint {
             id: "B1".to_string(),
             title: "B1 Title".to_string(),
             tasks: vec!["T1-1".to_string()],
             ..Default::default()
         };
-        fs::write(b_dir.join("manifest.json"), serde_json::to_string(&blueprint).unwrap()).unwrap();
-        
+        fs::write(
+            b_dir.join("manifest.json"),
+            serde_json::to_string(&blueprint).unwrap(),
+        )
+        .unwrap();
+
         let task = forge_core::registry::Task {
             id: "T1-1".to_string(),
             status: TaskStatus::Ready,
             ..Default::default()
         };
-        fs::write(b_dir.join("tasks/T1-1.json"), serde_json::to_string(&task).unwrap()).unwrap();
+        fs::write(
+            b_dir.join("tasks/T1-1.json"),
+            serde_json::to_string(&task).unwrap(),
+        )
+        .unwrap();
 
         let res = display_spec_detail(path, &spec);
         assert!(res.is_ok());
@@ -408,7 +444,7 @@ mod tests {
         fs::write(path.join("S1.md"), "# S1\nStatus: READY").unwrap();
         // Dir exists but no manifest.json
         fs::create_dir_all(path.join("forge/registry/blueprints/B1/tasks")).unwrap();
-        
+
         let res = display_spec_detail(path, &spec);
         assert!(res.is_ok()); // Should gracefully skip blueprint details
     }
@@ -424,18 +460,22 @@ mod tests {
             ..Default::default()
         };
         fs::write(path.join("S1.md"), "# S1\nStatus: READY").unwrap();
-        
+
         let b_dir = path.join("forge/registry/blueprints/B1");
         fs::create_dir_all(b_dir.join("tasks")).unwrap();
-        
+
         let blueprint = forge_core::registry::Blueprint {
             id: "B1".to_string(),
             tasks: vec!["T1-1".to_string()],
             ..Default::default()
         };
-        fs::write(b_dir.join("manifest.json"), serde_json::to_string(&blueprint).unwrap()).unwrap();
+        fs::write(
+            b_dir.join("manifest.json"),
+            serde_json::to_string(&blueprint).unwrap(),
+        )
+        .unwrap();
         // Dir exists, manifest exists, but T1-1.json is missing
-        
+
         let res = display_spec_detail(path, &spec);
         assert!(res.is_ok());
     }
@@ -485,8 +525,17 @@ mod tests {
     #[test]
     fn test_format_status_all_variants() {
         let variants = vec![
-            "COMPLETED", "VERIFIED", "IN_PROGRESS", "IMPLEMENTATION",
-            "REVIEW", "READY", "APPROVED", "DEPRECATED", "STUCK", "DEAD-LETTER", "MISSING"
+            "COMPLETED",
+            "VERIFIED",
+            "IN_PROGRESS",
+            "IMPLEMENTATION",
+            "REVIEW",
+            "READY",
+            "APPROVED",
+            "DEPRECATED",
+            "STUCK",
+            "DEAD-LETTER",
+            "MISSING",
         ];
         for v in variants {
             let formatted = format_status(v);

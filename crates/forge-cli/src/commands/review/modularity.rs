@@ -2,8 +2,7 @@ use anyhow::Result;
 use forge_core::validator::ModularityValidator;
 use std::path::Path;
 
-pub fn check_modularity(cwd: &Path) -> Result<()> {
-    println!("Running Modularity Compliance Check (SCALPEL)...");
+pub fn check_modularity(cwd: &Path) -> Result<usize> {
     let mut files_checked = 0;
     // We pragmatically scan crates/ for modularity violations
     let crates_dir = cwd.join("crates");
@@ -19,6 +18,5 @@ pub fn check_modularity(cwd: &Path) -> Result<()> {
             }
         }
     }
-    println!("Modularity verified across {} files.", files_checked);
-    Ok(())
+    Ok(files_checked)
 }
