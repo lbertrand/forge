@@ -13,9 +13,12 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
     let mut manifest = registry::read_manifest(&manifest_path)?;
 
-    // 1. Filter eligible specifications (APPROVED or IMPLEMENTATION)
+    // 1. Filter eligible specifications (APPROVED or IMPLEMENTATION with a blueprint)
     let mut eligible_specs = Vec::new();
     for spec in &manifest.specifications {
+        if spec.id == "S0000" || spec.blueprint.is_none() {
+            continue;
+        }
         let status = spec.compute_status(&cwd)?;
         if status == BlueprintStatus::Approved || status == BlueprintStatus::Implementation {
             eligible_specs.push(spec.clone());
