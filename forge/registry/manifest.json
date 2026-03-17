@@ -1,6 +1,10 @@
 {
   "project": "Forge",
   "version": "0.1.2",
+  "production_schedule": [
+    "S0012",
+    "S0011"
+  ],
   "config": {
     "gates": {
       "coverage": "cargo tarpaulin --workspace --out Lcov --output-dir target/ --exclude-files \"forge/workspaces/**\" --exclude-files \"target/**\"",
