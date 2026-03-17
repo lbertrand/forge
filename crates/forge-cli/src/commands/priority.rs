@@ -3,9 +3,20 @@ use console::style;
 use dialoguer::{theme::ColorfulTheme, Sort};
 use forge_core::pure::task_machine::BlueprintStatus;
 use forge_core::registry;
+use forge_core::workspace::WorkspaceManager;
 use std::path::PathBuf;
 
 pub async fn run(cwd: PathBuf) -> Result<()> {
+    let workspace = WorkspaceManager::new(&cwd);
+
+    // 0. Ensure the workspace is clean before starting
+    if workspace.is_inside_work_tree() && !workspace.is_sanitary()? {
+        anyhow::bail!(
+            "{} Workspace is not clean. Please commit or stash changes before managing priority.",
+            style("⚠").red()
+        );
+    }
+
     let manifest_path = cwd.join("forge/registry/manifest.json");
     if !manifest_path.exists() {
         return Err(anyhow!("Manifest not found at {}. Run 'forge init' first.", manifest_path.display()));
@@ -80,6 +91,13 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
     println!();
     println!("{}", style("✔ Production schedule saved successfully.").green().bold());
-    
+
+    // 5. Automatic commit
+    if let Err(e) = workspace.commit_file("forge/registry/manifest.json", "chore: update production schedule") {
+        println!("  {} Failed to auto-commit manifest changes: {}", style("⚠").red(), e);
+    } else {
+        println!("  {} Priority changes committed to history.", style("✓").green().dim());
+    }
+
     Ok(())
 }
