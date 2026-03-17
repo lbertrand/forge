@@ -59,9 +59,16 @@ pub struct PurityConfig {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct GateDefinition {
+    pub command: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dependencies: Vec<StackDependency>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct FacilityConfig {
     #[serde(default)]
-    pub gates: std::collections::BTreeMap<String, String>,
+    pub gates: std::collections::BTreeMap<String, GateDefinition>,
     #[serde(default)]
     pub stack: Option<TechnologyStack>,
     #[serde(default)]

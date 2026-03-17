@@ -53,6 +53,33 @@ fn test_check_dependencies_from_manifest() {
     assert_eq!(checks.len(), 1);
     assert_eq!(checks[0].name, "rustc");
     assert!(checks[0].status);
+
+    // Test gate-specific dependency
+    manifest.config.gates.insert(
+        "test_gate".to_string(),
+        crate::registry::GateDefinition {
+            command: "echo test".to_string(),
+            dependencies: vec![crate::registry::StackDependency {
+                name: "git".to_string(),
+                cmd: "git".to_string(),
+                args: vec!["--version".to_string()],
+            }],
+        },
+    );
+    let content = serde_json::to_string(&manifest).unwrap();
+    fs::write(forge_reg.join("manifest.json"), content).unwrap();
+
+    let checks_with_gate = check_dependencies(path);
+    assert_eq!(checks_with_gate.len(), 2);
+    assert!(checks_with_gate.iter().any(|c| c.name == "git"));
+
+    // Test NOT MANDATED skip
+    manifest.config.gates.get_mut("test_gate").unwrap().command = "NOT MANDATED".to_string();
+    let content = serde_json::to_string(&manifest).unwrap();
+    fs::write(forge_reg.join("manifest.json"), content).unwrap();
+
+    let checks_skipped = check_dependencies(path);
+    assert_eq!(checks_skipped.len(), 1); // Only rustc
 }
 
 #[test]
@@ -85,7 +112,14 @@ fn test_patch_manifest_evolution() {
         project: "Test".to_string(),
         version: "0.1.0".to_string(),
         config: FacilityConfig {
-            gates: [("test".to_string(), "cargo test".to_string())].into(),
+            gates: [(
+                "test".to_string(),
+                crate::registry::GateDefinition {
+                    command: "cargo test".to_string(),
+                    ..Default::default()
+                },
+            )]
+            .into(),
             ..Default::default()
         },
         ..Default::default()
@@ -98,7 +132,7 @@ fn test_patch_manifest_evolution() {
         serde_json::from_str(&fs::read_to_string(manifest_path).unwrap()).unwrap();
     assert!(updated.config.gates.contains_key("coverage"));
     assert_eq!(
-        updated.config.gates.get("coverage").unwrap(),
+        updated.config.gates.get("coverage").unwrap().command,
         "NOT MANDATED"
     );
 }

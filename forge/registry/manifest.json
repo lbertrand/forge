@@ -10,10 +10,56 @@
   ],
   "config": {
     "gates": {
-      "coverage": "cargo tarpaulin --workspace --out Lcov --output-dir target/ --exclude-files \"forge/workspaces/**\" --exclude-files \"target/**\"",
-      "static_analysis": "cargo clippy --workspace --all-targets -- -D warnings",
-      "style": "cargo fmt --all -- --check",
-      "test": "cargo test --workspace"
+      "coverage": {
+        "command": "cargo tarpaulin --workspace --out Lcov --output-dir target/ --exclude-files \"forge/workspaces/**\" --exclude-files \"target/**\"",
+        "dependencies": [
+          {
+            "name": "cargo-tarpaulin",
+            "cmd": "cargo",
+            "args": [
+              "tarpaulin",
+              "--version"
+            ]
+          }
+        ]
+      },
+      "formal_verification": {
+        "command": "NOT MANDATED",
+        "dependencies": [
+          {
+            "name": "cargo-kani",
+            "cmd": "cargo-kani",
+            "args": [
+              "--version"
+            ]
+          }
+        ]
+      },
+      "mutation_testing": {
+        "command": "NOT MANDATED",
+        "dependencies": [
+          {
+            "name": "cargo-mutants",
+            "cmd": "cargo",
+            "args": [
+              "mutants",
+              "--version"
+            ]
+          }
+        ]
+      },
+      "static_analysis": {
+        "command": "cargo clippy --workspace --all-targets -- -D warnings",
+        "dependencies": []
+      },
+      "style": {
+        "command": "cargo fmt --all -- --check",
+        "dependencies": []
+      },
+      "test": {
+        "command": "cargo test --workspace",
+        "dependencies": []
+      }
     },
     "stack": {
       "name": "Rust Stack",
@@ -35,28 +81,6 @@
         {
           "name": "git",
           "cmd": "git",
-          "args": [
-            "--version"
-          ]
-        },
-        {
-          "name": "cargo-tarpaulin",
-          "cmd": "cargo",
-          "args": [
-            "tarpaulin",
-            "--version"
-          ]
-        },
-        {
-          "name": "cargo-kani",
-          "cmd": "cargo-kani",
-          "args": [
-            "--version"
-          ]
-        },
-        {
-          "name": "cargo-mutants",
-          "cmd": "cargo-mutants",
           "args": [
             "--version"
           ]

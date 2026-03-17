@@ -3,13 +3,20 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;
 
-pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, String>) -> Result<()> {
-    for (name, command) in gates {
-        println!("Running Gate [{}]: {}", name, command);
+use forge_core::registry::GateDefinition;
+
+pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result<()> {
+    for (name, gate) in gates {
+        if gate.command == "NOT MANDATED" {
+            println!("Skipping Gate [{}]: NOT MANDATED", name);
+            continue;
+        }
+
+        println!("Running Gate [{}]: {}", name, gate.command);
 
         let status = Command::new("sh")
             .arg("-c")
-            .arg(command)
+            .arg(&gate.command)
             .current_dir(cwd)
             .status()?;
 

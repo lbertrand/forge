@@ -279,12 +279,28 @@ impl Arbitrary for Manifest {
     }
 }
 
+impl Arbitrary for GateDefinition {
+    type Parameters = ();
+    type Strategy = BoxedStrategy<Self>;
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        (
+            ".*",                                     // command
+            prop::collection::vec(any::<StackDependency>(), 0..3), // dependencies
+        )
+            .prop_map(|(command, dependencies)| GateDefinition {
+                command,
+                dependencies,
+            })
+            .boxed()
+    }
+}
+
 impl Arbitrary for FacilityConfig {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            prop::collection::btree_map(".*", ".*", 0..5), // gates
+            prop::collection::btree_map(".*", any::<GateDefinition>(), 0..5), // gates
             any::<TechnologyStack>(),
             prop::option::of(any::<RetentionPolicy>()),
             prop::option::of(any::<PurityConfig>()),

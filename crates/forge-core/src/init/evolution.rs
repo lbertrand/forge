@@ -80,7 +80,10 @@ pub fn patch_manifest(path: PathBuf) -> Result<()> {
             .config
             .gates
             .entry(gate.to_string())
-            .or_insert("NOT MANDATED".to_string());
+            .or_insert(registry::GateDefinition {
+                command: "NOT MANDATED".to_string(),
+                dependencies: Vec::new(),
+            });
     }
 
     if updated != manifest {

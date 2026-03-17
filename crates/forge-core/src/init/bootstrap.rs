@@ -41,12 +41,12 @@ pub fn bootstrap(path: &Path) -> Result<()> {
   "version": "0.1.0",
   "config": {
     "gates": {
-      "coverage": "NOT MANDATED",
-      "formal_verification": "NOT MANDATED",
-      "mutation_testing": "NOT MANDATED",
-      "static_analysis": "NOT MANDATED",
-      "style": "NOT MANDATED",
-      "test": "NOT MANDATED"
+      "coverage": { "command": "NOT MANDATED", "dependencies": [] },
+      "formal_verification": { "command": "NOT MANDATED", "dependencies": [] },
+      "mutation_testing": { "command": "NOT MANDATED", "dependencies": [] },
+      "static_analysis": { "command": "NOT MANDATED", "dependencies": [] },
+      "style": { "command": "NOT MANDATED", "dependencies": [] },
+      "test": { "command": "NOT MANDATED", "dependencies": [] }
     },
     "purity": {
       "pure_directories": [],

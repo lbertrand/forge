@@ -22,30 +22,42 @@ pub fn check_dependencies(path: &Path) -> Vec<DependencyCheck> {
         None
     };
 
-    if let Some(m) = manifest
-        && let Some(stack) = m.config.stack
-    {
-        return stack
-            .dependencies
-            .into_iter()
-            .map(|dep| {
-                let status = Command::new(dep.cmd)
-                    .args(dep.args)
-                    .stdout(std::process::Stdio::null())
-                    .stderr(std::process::Stdio::null())
-                    .status()
-                    .map(|s| s.success())
-                    .unwrap_or(false);
+    let mut checks = Vec::new();
 
-                DependencyCheck {
-                    name: dep.name,
-                    status,
+    if let Some(m) = manifest {
+        // 1. Check foundational dependencies from stack
+        if let Some(stack) = m.config.stack {
+            for dep in stack.dependencies {
+                checks.push(perform_check(dep));
+            }
+        }
+
+        // 2. Check gate dependencies only if gate is mandated
+        for (_, gate) in m.config.gates {
+            if gate.command != "NOT MANDATED" {
+                for dep in gate.dependencies {
+                    checks.push(perform_check(dep));
                 }
-            })
-            .collect();
+            }
+        }
     }
 
-    Vec::new() // No stack defined yet, nothing to check
+    checks
+}
+
+fn perform_check(dep: registry::StackDependency) -> DependencyCheck {
+    let status = Command::new(dep.cmd)
+        .args(dep.args)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+
+    DependencyCheck {
+        name: dep.name,
+        status,
+    }
 }
 
 pub use bootstrap::bootstrap;
