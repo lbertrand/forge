@@ -46,13 +46,12 @@ pub fn run_gates(
                 summary = Some(line.trim().to_string());
                 
                 // Parse percentage and verify against gate-specific threshold
-                if let Some(threshold) = gate.threshold {
-                    if let Some(pct) = extract_percentage(&line) {
-                        if pct < threshold {
-                            success = false;
-                            summary = Some(format!("{} - BELOW THRESHOLD {:.2}%", line.trim(), threshold));
-                        }
-                    }
+                if let Some(threshold) = gate.threshold
+                    && let Some(pct) = extract_percentage(line)
+                    && pct < threshold
+                {
+                    success = false;
+                    summary = Some(format!("{} - BELOW THRESHOLD {:.2}%", line.trim(), threshold));
                 }
             }
         } else if (name.contains("test") || gate.command.contains("cargo test"))

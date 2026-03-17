@@ -1,0 +1,64 @@
+use anyhow::Result;
+use forge_core::registry;
+use std::path::PathBuf;
+use console::style;
+
+pub mod dashboard;
+pub mod detail;
+pub mod ui;
+
+#[cfg(test)]
+mod tests;
+
+pub fn run(cwd: PathBuf) -> Result<()> {
+    let manifest_path = cwd.join("forge/registry/manifest.json");
+    if !manifest_path.exists() {
+        anyhow::bail!("Manifest not found at {}. Run 'forge init' first.", manifest_path.display());
+    }
+    let manifest = registry::read_manifest(&manifest_path)?;
+
+    println!("{}", style("Forge Production Dashboard").bold().underlined().cyan());
+    println!("Project: {}", style(&manifest.project).bold());
+    println!("Phase:   {}", style(manifest.compute_status(&cwd)?).magenta());
+    println!();
+
+    let data = dashboard::get_dashboard_data(&cwd, &manifest)?;
+
+    // 1. Production Focus
+    if let Some(spec) = data.production_focus {
+        println!("{}", style("PRODUCTION FOCUS").bold().yellow());
+        detail::display_spec_detail(&cwd, &spec)?;
+        println!();
+    }
+
+    // 2. Active Backlog
+    if !data.backlog.is_empty() {
+        println!("{}", style("ACTIVE BACKLOG").bold().dim());
+        for spec in data.backlog {
+            let status = spec.compute_status(&cwd)?;
+            println!("  - [{}] {}: {}", spec.id, spec.title, ui::format_status(&status.to_string()));
+        }
+        println!();
+    }
+
+    // 3. Strategic & Guiding
+    if !data.strategic.is_empty() {
+        println!("{}", style("STRATEGIC & GUIDING").bold().blue().dim());
+        for spec in data.strategic {
+            let status = spec.compute_status(&cwd)?;
+            println!("  - [{}] {}: {}", spec.id, spec.title, ui::format_status(&status.to_string()));
+        }
+        println!();
+    }
+
+    // 4. Verified / Completed
+    if !data.completed.is_empty() {
+        println!("{}", style("VERIFIED & COMPLETED").bold().green().dim());
+        for spec in data.completed {
+            println!("  {} [{}] {}", style("✓").green().dim(), spec.id, style(spec.title).dim());
+        }
+        println!();
+    }
+
+    Ok(())
+}

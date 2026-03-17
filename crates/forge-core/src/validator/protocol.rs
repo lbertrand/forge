@@ -64,14 +64,14 @@ impl ProtocolValidator {
             let lcov_path = self.forge_dir.join("../target/lcov.info");
             if lcov_path.exists() {
                 let report = crate::validator::metrics::CoverageValidator::parse_lcov(&lcov_path)?;
-                if let Some(threshold) = coverage_gate.threshold {
-                    if report.percentage < threshold {
-                        return Err(anyhow!(
-                            "Coverage threshold not met: {:.2}% < {:.2}%",
-                            report.percentage,
-                            threshold
-                        ));
-                    }
+                if let Some(threshold) = coverage_gate.threshold
+                    && report.percentage < threshold
+                {
+                    return Err(anyhow!(
+                        "Coverage threshold not met: {:.2}% < {:.2}%",
+                        report.percentage,
+                        threshold
+                    ));
                 }
             }
         }
