@@ -34,9 +34,18 @@ impl SyncTool {
         }
 
         let mut global_report = crate::validator::ValidationReport::default();
+        let mut active_spec_ids = Vec::new();
 
         for spec in &manifest.specifications {
             let status = spec.compute_status(&self.project_root)?;
+
+            // Only APPROVED and IMPLEMENTATION specs are eligible for the production schedule
+            if status == crate::pure::task_machine::BlueprintStatus::Approved
+                || status == crate::pure::task_machine::BlueprintStatus::Implementation
+            {
+                active_spec_ids.push(spec.id.clone());
+            }
+
             self.sync_specification(spec.file.as_str(), &status.to_string(), &mut global_report)?;
             if let Some(blueprint_id) = &spec.blueprint {
                 self.sync_blueprint(blueprint_id, &status.to_string(), &mut global_report)?;
@@ -51,6 +60,19 @@ impl SyncTool {
                     let blueprint = crate::registry::read_blueprint(&blueprint_path)?;
                     crate::registry::write_blueprint(&blueprint_path, &blueprint)?;
                 }
+            }
+        }
+
+        // Prune production_schedule if it exists
+        let mut manifest = manifest;
+        if let Some(schedule) = &mut manifest.production_schedule {
+            let original_count = schedule.len();
+            schedule.retain(|spec_id| active_spec_ids.contains(spec_id));
+            if schedule.len() != original_count {
+                println!(
+                    "Note: Pruned {} inactive specifications from production schedule.",
+                    original_count - schedule.len()
+                );
             }
         }
 

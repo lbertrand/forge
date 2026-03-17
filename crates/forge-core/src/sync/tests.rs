@@ -457,6 +457,54 @@ fn test_sync_prunes_archives() -> Result<()> {
 }
 
 #[test]
+fn test_sync_prunes_production_schedule() -> Result<()> {
+    let sandbox = Sandbox::new();
+    let project_root = sandbox.path();
+
+    let manifest_dir = project_root.join("forge/registry");
+    std::fs::create_dir_all(&manifest_dir)?;
+    let manifest_path = manifest_dir.join("manifest.json");
+
+    let manifest = Manifest {
+        project: "Forge".to_string(),
+        version: "0.1.0".to_string(),
+        production_schedule: Some(vec!["S1".to_string(), "S2".to_string()]),
+        specifications: vec![
+            SpecificationEntry {
+                id: "S1".to_string(),
+                title: "Active".to_string(),
+                file: "S1.md".to_string(),
+                blueprint: None,
+                status: Some(BlueprintStatus::Implementation),
+            },
+            SpecificationEntry {
+                id: "S2".to_string(),
+                title: "Inactive".to_string(),
+                file: "S2.md".to_string(),
+                blueprint: None,
+                status: Some(BlueprintStatus::Verified),
+            },
+        ],
+        ..Default::default()
+    };
+    write_manifest(&manifest_path, &manifest)?;
+
+    std::fs::write(project_root.join("S1.md"), "# S1")?;
+    std::fs::write(project_root.join("S2.md"), "# S2")?;
+
+    let sync_tool = SyncTool::new(&project_root);
+    sync_tool.sync()?;
+
+    let updated = crate::registry::read_manifest(&manifest_path)?;
+    let schedule = updated.production_schedule.unwrap();
+    assert!(schedule.contains(&"S1".to_string()));
+    assert!(!schedule.contains(&"S2".to_string()));
+    assert_eq!(schedule.len(), 1);
+
+    Ok(())
+}
+
+#[test]
 fn test_sync_warning_reports() -> Result<()> {
     let sandbox = Sandbox::new();
     let project_root = sandbox.path();

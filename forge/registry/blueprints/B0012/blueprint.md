@@ -38,3 +38,4 @@ Status: IMPLEMENTATION
 | B0012-T03 | Update Status command to respect production_schedule in the UI | PENDING |
 | B0012-T04 | Implement interactive forge priority command with status filtering | PENDING |
 | B0012-T05 | Verify prioritization via integration test | PENDING |
+| B0012-T06 | Implement automatic production_schedule pruning in Sync Tool | PENDING |
