@@ -1,11 +1,13 @@
 use forge_cli::commands::governor::run_with_writer;
 use forge_core::pure::task_machine::TaskStatus;
 use forge_core::registry;
+use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::process::Command;
 
 #[tokio::test]
 async fn test_governor_prioritization() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path();
 

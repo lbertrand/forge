@@ -47,9 +47,7 @@ pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
 
 #[tokio::test]
 async fn test_governor_pulse_integration() {
-    {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-    }
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
     setup_test_agents(&path);
