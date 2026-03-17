@@ -1,0 +1,13 @@
+{
+  "id": "B0012-T07",
+  "blueprint": "B0012",
+  "title": "Refactor forge status to provide a high-signal dashboard view",
+  "status": "READY",
+  "depends_on": [
+    "B0012-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The forge status command shall provide a high-signal dashboard view that prioritizes the production_schedule, condenses the backlog, and summarizes completed work."
+  ]
+}
