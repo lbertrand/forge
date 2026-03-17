@@ -167,9 +167,10 @@
     },
     {
       "id": "S0009",
-      "title": "Secure Sandboxing Protocol",
+      "title": "Secure Sandboxing & macOS Isolation",
       "file": "forge/specifications/S0009_secure_sandboxing.md",
-      "blueprint": "B0009"
+      "blueprint": "B0009",
+      "status": "APPROVED"
     },
     {
       "id": "S0010",

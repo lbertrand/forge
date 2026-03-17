@@ -1,20 +1,15 @@
 {
   "id": "B0009-T02",
   "blueprint": "B0009",
-  "title": "Implement MacOsProvider with Seatbelt Isolation",
+  "title": "Integrate sandbox-exec into Agent Spawner",
   "status": "PENDING",
   "depends_on": [
     "B0009-T01"
   ],
   "blocks": [
-    "B0009-T03"
+    "B0009-T04"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall implement the `MacOsProvider` struct which implements the `PlatformProvider` trait.",
-    "Ubiquitous: The system shall ensure `MacOsProvider` uses the `sandbox-exec` utility to enforce Seatbelt profiles on spawned subagents.",
-    "Ubiquitous: The system shall provide a default Seatbelt profile that allows only necessary filesystem access within the workspace."
-  ],
-  "bdd_scenarios": [
-    "GIVEN a MacOsProvider WHEN wrap_command is called THEN it prefixes the command with sandbox-exec and the profile path."
+    "Ubiquitous: The system shall execute agent pulses under sandbox-exec using the generated security profiles."
   ]
 }

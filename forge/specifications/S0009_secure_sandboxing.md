@@ -1,40 +1,39 @@
-# S0009: SECURE SANDBOXING & PLATFORM ABSTRACTION
-Status: DRAFT
+# S0009: SECURE SANDBOXING & MACOS ISOLATION
+Status: APPROVED
 
 ## 1. STATEMENT OF INTENT
-- INTENT: Define requirements for OS-level sandboxing and cross-platform abstraction.
-- SCOPE: Transition from scattered platform-specific code to unified Platform Provider API.
-- GOAL: Ensure portable core logic and OS-enforced security boundaries.
+- INTENT: Define security requirements for macOS kernel-level sandboxing and process isolation.
+- SCOPE: Implementation of macOS Seatbelt (sandbox-exec) isolation for all agent pulses.
+- GOAL: Protect the host system from unauthorized agent actions and ensure clean process termination.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
-### 2.1 Platform Provider API
-- Ubiquitous: The system shall provide a unified PlatformProvider interface.
-- Ubiquitous: The system shall implement specialized providers for each supported operating system.
+### 2.1 macOS Sandbox Provider
+- Ubiquitous: The system shall provide a specialized Sandbox Provider for macOS using the Seatbelt (sandbox-exec) facility.
+- Ubiquitous: The system shall generate dynamic, least-privilege sandbox profiles (`.sb` files) for every agent pulse.
 
-### 2.2 Secure Sandboxing & Isolation
-- Ubiquitous: The PlatformProvider shall enforce workspace isolation using kernel-level sandboxing.
-- Ubiquitous: The system shall generate dynamic least-privilege sandbox profiles for every agent pulse.
-- Ubiquitous: The system shall whitelist only necessary workspace, registry paths, and system runtimes.
+### 2.2 Security Isolation
+- Ubiquitous: The system shall enforce mandatory file system whitelisting, permitting access only to the Registry, Task Workspace, and essential system runtimes.
+- Ubiquitous: The system shall enforce network isolation by blocking all outbound traffic except for permitted API endpoints (e.g., Gemini API).
+- Ubiquitous: The system shall block all unauthorized system calls, including inter-process communication (IPC) outside the sandbox.
 
-### 2.3 Process Management
-- Ubiquitous: The PlatformProvider shall manage the full lifecycle of agent subprocesses.
-- Ubiquitous: The system shall ensure termination of all child processes.
+### 2.3 Process & Resource Management
+- Ubiquitous: The system shall use Unix process groups to ensure recursive termination of all child processes spawned during a pulse.
+- Optional: The system shall support basic CPU and memory limits to prevent agent-driven resource exhaustion.
 
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- Unauthorized Access: GIVEN a task running in a sandbox, WHEN it attempts unauthorized access, THEN the operation SHALL be blocked at the kernel level.
-- Zombie Prevention: GIVEN a macOS or Linux host, WHEN an agent is spawned, THEN the system SHALL use process group IDs for recursive termination.
-- Job Objects: GIVEN a Windows host, WHEN an agent is spawned, THEN the system SHALL utilize Job Objects for process tree termination.
+- Unauthorized Write: GIVEN an agent pulse, WHEN the agent attempts to write to a path outside its workspace, THEN the macOS kernel SHALL block the operation.
+- Network Leak: GIVEN a sandboxed agent, WHEN it attempts to reach an unwhitelisted domain, THEN the connection SHALL be refused.
+- Recursive Kill: GIVEN an agent that spawns background processes, WHEN the pulse is terminated, THEN the system SHALL ensure all child processes are killed via the process group.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Containment): No agent process shall be capable of unauthorized file system access.
-- P-2 (Termination Finality): No agent process shall leave orphaned child processes.
-- P-3 (Platform Agnosticism): High-level orchestration code shall contain zero platform-specific conditional compilation blocks.
+- P-1 (Strict Containment): No agent process shall be capable of writing to any path not explicitly whitelisted in its sandbox profile.
+- P-2 (Network Purity): No unauthorized network packets shall leave the agent process boundary.
+- P-3 (Clean Exit): Every agent pulse must result in zero surviving subprocesses.
 
 ## 4. SUCCESS CRITERIA
-- API Implementation: Implementation of the PlatformProvider trait and providers for macOS and Linux.
-- Orchestration Refactor: Core orchestration code uses PlatformProvider API exclusively.
-- Blocking Verification: Empirical verification of kernel-level blocking for unauthorized access.
-- Process Hygiene: Zero zombie processes detected across all supported platforms.
+- macOS Enforcement: Successful integration of `sandbox-exec` into the agent spawning logic.
+- Isolation Verification: Empirical tests confirm that unauthorized file and network access attempts are blocked.
+- Process Hygiene: Automated verification that zero zombie or orphaned processes remain after pulse completion.

@@ -1,17 +1,14 @@
 {
   "id": "B0009-T04",
   "blueprint": "B0009",
-  "title": "Add Registry Configuration for Sandboxing",
+  "title": "Verify Isolation via Security Integration Tests",
   "status": "PENDING",
   "depends_on": [
-    "B0009-T01"
+    "B0009-T02",
+    "B0009-T03"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall extend the `FacilityConfig` in the registry manifest to include a `sandbox_policy` field.",
-    "Ubiquitous: The system shall ensure the Governor reads the `sandbox_policy` from the manifest and passes it to the `PlatformProvider` during subagent spawning."
-  ],
-  "bdd_scenarios": [
-    "GIVEN a custom sandbox policy in manifest.json WHEN a task is executed THEN the subagent shall be spawned under the configured isolation level."
+    "Ubiquitous: The system shall provide tests that empirically verify kernel-level blocking of unauthorized file and network access."
   ]
 }

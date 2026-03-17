@@ -1,21 +1,13 @@
 {
   "id": "B0009-T01",
   "blueprint": "B0009",
-  "title": "Define Platform Provider API",
+  "title": "Implement macOS Sandbox Profile Generator",
   "status": "READY",
   "depends_on": [],
   "blocks": [
-    "B0009-T02",
-    "B0009-T03"
+    "B0009-T02"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall define a `PlatformProvider` trait in `forge-core::system` to abstract OS-specific operations.",
-    "Ubiquitous: The system shall ensure the `PlatformProvider` provides a `wrap_command` method for sandboxing.",
-    "Ubiquitous: The system shall ensure the `PlatformProvider` provides a `kill_process_tree` method for safe termination.",
-    "Ubiquitous: The system shall ensure the `PlatformProvider` provides a `set_process_group` method for process management."
-  ],
-  "bdd_scenarios": [
-    "GIVEN a generic sandbox policy WHEN the provider is invoked THEN it returns a command configured for isolation.",
-    "GIVEN a process ID WHEN kill_process_tree is called THEN it terminates the whole process tree."
+    "Ubiquitous: The system shall generate dynamic, least-privilege sandbox profiles for every agent pulse using the Seatbelt facility."
   ]
 }
