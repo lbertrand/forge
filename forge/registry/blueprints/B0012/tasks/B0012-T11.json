@@ -1,0 +1,13 @@
+{
+  "id": "B0012-T11",
+  "blueprint": "B0012",
+  "title": "Refactor forge review to provide a high-signal dashboard output",
+  "status": "READY",
+  "depends_on": [
+    "B0012-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The forge review command shall provide a high-signal dashboard output that summarizes the status of all quality gates and compliance checks, suppressing detailed logs unless a failure occurs."
+  ]
+}

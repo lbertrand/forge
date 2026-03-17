@@ -4,7 +4,6 @@ mod review;
 mod spawner;
 mod sync;
 
-use super::*;
 use crate::commands::work::worker::{
     TaskPulsePaths, handle_task_error, process_ready_task, process_review_task, spawn_agent,
     sync_status_from_workspace,

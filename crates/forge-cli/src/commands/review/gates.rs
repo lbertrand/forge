@@ -1,33 +1,54 @@
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;
-
 use forge_core::registry::GateDefinition;
+use console::style;
 
-pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result<()> {
+pub struct GateResult {
+    pub name: String,
+    pub success: bool,
+    pub output: String,
+    pub command: String,
+}
+
+pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result<Vec<GateResult>> {
+    let mut results = Vec::new();
+
     for (name, gate) in gates {
         if gate.command == "NOT MANDATED" {
-            println!("Skipping Gate [{}]: NOT MANDATED", name);
             continue;
         }
 
-        println!("Running Gate [{}]: {}", name, gate.command);
+        print!("  {} Running Gate [{}]... ", style("→").yellow(), name);
+        std::io::Write::flush(&mut std::io::stdout())?;
 
-        let status = Command::new("sh")
+        let output = Command::new("sh")
             .arg("-c")
             .arg(&gate.command)
             .current_dir(cwd)
-            .status()?;
+            .output()?;
 
-        if !status.success() {
-            return Err(anyhow!(
-                "Quality Gate [{}] failed with status: {}",
-                name,
-                status
-            ));
+        let success = output.status.success();
+        let combined_output = format!(
+            "STDOUT:\n{}\nSTDERR:\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+
+        if success {
+            println!("{}", style("PASSED").green());
+        } else {
+            println!("{}", style("FAILED").red().bold());
         }
-        println!("Gate [{}] PASSED", name);
+
+        results.push(GateResult {
+            name: name.clone(),
+            success,
+            output: combined_output,
+            command: gate.command.clone(),
+        });
     }
-    Ok(())
+    
+    Ok(results)
 }

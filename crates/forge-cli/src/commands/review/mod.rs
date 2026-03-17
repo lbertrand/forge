@@ -2,39 +2,105 @@ pub mod gates;
 pub mod modularity;
 pub mod traceability;
 
+#[cfg(test)]
+mod tests;
+
 use self::gates::run_gates;
 use self::modularity::check_modularity;
 use self::traceability::check_traceability;
 use anyhow::{Result, anyhow};
+use console::style;
 use forge_core::registry::read_manifest;
 use std::path::PathBuf;
 
-use forge_core::launcher::ensure_furnace_running_in_dir;
-
 pub async fn run(cwd: PathBuf) -> Result<()> {
-    println!("Quality Gate Initiated (Chief active)");
-    ensure_furnace_running_in_dir(&cwd).await?;
-
     let manifest_path = cwd.join("forge/registry/manifest.json");
     if !manifest_path.exists() {
-        return Err(anyhow!("Manifest not found at {:?}", manifest_path));
+        return Err(anyhow!("Manifest not found at {}. Run 'forge init' first.", manifest_path.display()));
+    }
+    let manifest = read_manifest(&manifest_path)?;
+
+    println!(
+        "{}",
+        style("Quality Gate Review (Chief Active)")
+            .bold()
+            .underlined()
+            .cyan()
+    );
+    println!("Project: {}", style(&manifest.project).bold());
+    println!();
+
+    // 1. Traceability & Spec Compliance
+    println!("{}", style("1. COMPLIANCE & TRACEABILITY").bold().dim());
+    let trace_report = check_traceability(&cwd)?;
+    if trace_report.is_empty() {
+        println!("  {} Traceability verified.", style("✓").green().dim());
+    } else {
+        for warning in trace_report {
+            println!("  {} {}", style("⚠").yellow(), warning);
+        }
     }
 
-    let manifest = read_manifest(&manifest_path)?;
-    println!("Executing Quality Gates for project: {}", manifest.project);
+    // 2. Modularity Compliance
+    let modularity_res = check_modularity(&cwd);
+    match modularity_res {
+        Ok(_) => println!("  {} Modularity verified (SCALPEL).", style("✓").green().dim()),
+        Err(ref e) => println!("  {} {}", style("✘").red(), e),
+    }
+    println!();
 
-    // 1. Traceability Check
-    check_traceability(&cwd)?;
+    // 3. Mandated Quality Gates
+    println!("{}", style("2. MANDATED QUALITY GATES").bold().dim());
+    let gate_results = run_gates(&cwd, &manifest.config.gates)?;
+    println!();
 
-    // 2. Execute Quality Gates
-    run_gates(&cwd, &manifest.config.gates)?;
+    // 4. Final Summary Dashboard
+    println!("{}", style("3. REVIEW SUMMARY").bold().dim());
+    let mut all_passed = modularity_res.is_ok();
+    let mut failure_count = 0;
 
-    // 3. Modularity Compliance Check (RE-33, RE-36)
-    check_modularity(&cwd)?;
+    for res in &gate_results {
+        if !res.success {
+            all_passed = false;
+            failure_count += 1;
+        }
+    }
 
-    println!("All Quality Gates PASSED. Task is ready for Director review.");
+    if all_passed {
+        println!(
+            "{}",
+            style("✔ ALL QUALITY GATES PASSED. Task is ready for Director review.")
+                .green()
+                .bold()
+        );
+    } else {
+        println!(
+            "{}",
+            style(format!(
+                "✘ REVIEW FAILED. {} gates or checks failed.",
+                failure_count + if modularity_res.is_err() { 1 } else { 0 }
+            ))
+            .red()
+            .bold()
+    );
+        println!();
+        println!("{}", style("FAILURE DETAILS:").bold().red());
+        
+        if let Err(e) = modularity_res {
+            println!("\n[{}]", style("MODULARITY").bold().red());
+            println!("{}", e);
+        }
+
+        for res in gate_results {
+            if !res.success {
+                println!("\n[{}]", style(&res.name).bold().red());
+                println!("Command: {}", style(&res.command).dim());
+                println!("{}", res.output);
+            }
+        }
+        
+        return Err(anyhow!("Quality Gates failed"));
+    }
+
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;
