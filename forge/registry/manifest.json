@@ -3,7 +3,10 @@
   "version": "0.1.2",
   "production_schedule": [
     "S0012",
-    "S0011"
+    "S0011",
+    "S0005",
+    "S0003",
+    "S0006"
   ],
   "config": {
     "gates": {
