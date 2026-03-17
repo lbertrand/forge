@@ -1,0 +1,103 @@
+use forge_cli::commands::governor::run_with_writer;
+use forge_core::pure::task_machine::TaskStatus;
+use forge_core::registry;
+use std::fs;
+use std::process::Command;
+
+#[tokio::test]
+async fn test_governor_prioritization() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path();
+
+    // 0. Initialize git repo (required for worktrees)
+    Command::new("git").arg("init").current_dir(path).output().unwrap();
+    Command::new("git").args(["config", "user.email", "test@example.com"]).current_dir(path).output().unwrap();
+    Command::new("git").args(["config", "user.name", "Test User"]).current_dir(path).output().unwrap();
+    // Create initial commit
+    fs::write(path.join("README.md"), "test").unwrap();
+    Command::new("git").arg("add").arg(".").current_dir(path).output().unwrap();
+    Command::new("git").args(["commit", "-m", "initial"]).current_dir(path).output().unwrap();
+
+    // 1. Setup Manifest with schedule prioritizing S2 over S1
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = registry::Manifest {
+        project: "Test".to_string(),
+        version: "1".to_string(),
+        production_schedule: Some(vec!["S2".to_string(), "S1".to_string()]),
+        specifications: vec![
+            registry::SpecificationEntry {
+                id: "S1".to_string(),
+                blueprint: Some("B1".to_string()),
+                file: "S1.md".to_string(),
+                ..Default::default()
+            },
+            registry::SpecificationEntry {
+                id: "S2".to_string(),
+                blueprint: Some("B2".to_string()),
+                file: "S2.md".to_string(),
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    };
+    registry::write_manifest(&reg_dir.join("manifest.json"), &manifest).unwrap();
+
+    // 2. Setup Tasks
+    let b1_tasks = reg_dir.join("blueprints/B1/tasks");
+    let b2_tasks = reg_dir.join("blueprints/B2/tasks");
+    fs::create_dir_all(&b1_tasks).unwrap();
+    fs::create_dir_all(&b2_tasks).unwrap();
+
+    let t1 = registry::Task {
+        id: "B1-T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    let t2 = registry::Task {
+        id: "B2-T1".to_string(),
+        blueprint: "B2".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    registry::write_task(&b1_tasks.join("B1-T1.json"), &t1).unwrap();
+    registry::write_task(&b2_tasks.join("B2-T1.json"), &t2).unwrap();
+
+    // 3. Mock furnace and agent
+    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+    
+    // Create a mock gemini binary (shell script)
+    let mock_gemini = path.join("mock_gemini.sh");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(&mock_gemini, "#!/bin/sh\necho \"Pulse starting...\"\necho \"pulse COMPLETED\"\nexit 0").unwrap();
+        let mut perms = fs::metadata(&mock_gemini).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&mock_gemini, perms).unwrap();
+    }
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &mock_gemini);
+    }
+
+    // 4. Run Governor for 1 pulse and check output
+    let mut buffer = Vec::new();
+    // We set max_agents_per_pulse to 1 to force sequential processing logs in output
+    let _result = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 1, false).await;
+    
+    let output = String::from_utf8(buffer).unwrap();
+    
+    // S2 is prioritized, so B2-T1 should be mentioned before B1-T1 in the "DELEGATING to SMITH" logs
+    let pos_t2 = output.find("B2-T1").expect(&format!("B2-T1 not found in output: {}", output));
+    let pos_t1 = output.find("B1-T1").expect(&format!("B1-T1 not found in output: {}", output));
+    
+    assert!(pos_t2 < pos_t1, "B2-T1 should be mentioned before B1-T1. Output: {}", output);
+    
+    // Clean up
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}

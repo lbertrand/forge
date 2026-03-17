@@ -2,7 +2,7 @@
   "id": "B0012-T05",
   "blueprint": "B0012",
   "title": "Verify prioritization via integration test",
-  "status": "READY",
+  "status": "COMPLETED",
   "depends_on": [
     "B0012-T02",
     "B0012-T03",
