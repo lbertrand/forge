@@ -1,5 +1,5 @@
 # B0009: MACOS SECURE SANDBOXING IMPLEMENTATION
-Status: APPROVED
+Status: DRAFT
 
 ## 1. OBJECTIVE
 - INTENT: Implement the security requirements defined in S0009 using macOS-native isolation.
