@@ -47,14 +47,22 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
     println!("{}", style("Forge Production Scheduler").bold().cyan());
     println!("{}", style("Reorder specifications to define the production schedule.").dim());
-    println!("{}", style("Press Space to select/unselect, and Enter to confirm the new order.").dim());
+    println!("{}", style("Press Enter to confirm order, or Esc/Ctrl+C to cancel.").dim());
     println!();
 
     // 3. Interactive Reordering (Sort)
     let sorted_indices = Sort::with_theme(&ColorfulTheme::default())
         .with_prompt("Order specifications (top is highest priority)")
         .items(&items)
-        .interact()?;
+        .interact_opt()?;
+
+    let sorted_indices = match sorted_indices {
+        Some(indices) => indices,
+        None => {
+            println!("{}", style("Prioritization cancelled. No changes made.").yellow());
+            return Ok(());
+        }
+    };
 
     // 4. Update the manifest based on the new order
     let mut new_schedule = Vec::new();
