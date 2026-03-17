@@ -1,5 +1,5 @@
 # B0012: PRIORITIZATION IMPLEMENTATION
-Status: APPROVED
+Status: IMPLEMENTATION
 
 ## 1. OBJECTIVE
 - INTENT: Implement the execution priority mechanism defined in S0012.
@@ -30,8 +30,11 @@ Status: APPROVED
 - Zero Regressions: Standard projects continue to function without a priority list.
 
 ## 5. TASK LIST
-- B0012-T01: Update Manifest data structure to include production_schedule.
-- B0012-T02: Update Governor orchestration to respect production_schedule.
-- B0012-T03: Update Status command to respect production_schedule in the UI.
-- B0012-T04: Implement interactive `forge priority` command with status filtering.
-- B0012-T05: Verify prioritization via integration test.
+
+| ID | Title | Status |
+|----|-------|--------|
+| B0012-T01 | Update Manifest data structure to include production_schedule | READY |
+| B0012-T02 | Update Governor orchestration to respect production_schedule | PENDING |
+| B0012-T03 | Update Status command to respect production_schedule in the UI | PENDING |
+| B0012-T04 | Implement interactive forge priority command with status filtering | PENDING |
+| B0012-T05 | Verify prioritization via integration test | PENDING |

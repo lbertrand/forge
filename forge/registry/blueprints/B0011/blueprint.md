@@ -1,5 +1,5 @@
 # B0011: TOON TRANSITION
-Status: APPROVED
+Status: IMPLEMENTATION
 
 ## 1. OBJECTIVE
 - INTENT: Execute the transition of the Forge Registry from JSON to TOON as defined in S0011.
@@ -32,9 +32,12 @@ Status: APPROVED
 - Clean Codebase: No JSON-related parsing or migration logic remains in the core crates.
 
 ## 5. TASK LIST
-- B0011-T01: Add `toon-format` dependency to the workspace.
-- B0011-T02: Update Registry data structures in `forge-core` for TOON compatibility.
-- B0011-T03: Implement the temporary transition utility for one-off conversion.
-- B0011-T04: Execute the Registry migration (one-off conversion and deletion).
-- B0011-T05: Refactor `forge-cli` commands to exclusively use TOON.
-- B0011-T06: Verify global facility stability and token savings.
+
+| ID | Title | Status |
+|----|-------|--------|
+| B0011-T01 | Add toon-format dependency to the workspace | READY |
+| B0011-T02 | Update Registry data structures in forge-core for TOON compatibility | PENDING |
+| B0011-T03 | Implement the temporary transition utility for one-off conversion | PENDING |
+| B0011-T04 | Execute the Registry migration (one-off conversion and deletion) | PENDING |
+| B0011-T05 | Refactor forge-cli commands to exclusively use TOON | PENDING |
+| B0011-T06 | Verify global facility stability and token savings | PENDING |

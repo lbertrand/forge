@@ -1,5 +1,5 @@
 # S0011: TOON FORMAT INTEGRATION
-Status: APPROVED
+Status: IMPLEMENTATION
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Transition the Forge Registry from JSON to TOON (Token-Oriented Object Notation) as the exclusive Primary Source of Truth for structured state.
@@ -19,7 +19,7 @@ Status: APPROVED
 
 ### 2.3 Exclusive TOON Operation
 - Ubiquitous: All core facility commands (status, work, sync, etc.) shall be updated to read from and write to `.toon` files exclusively.
-- Unwanted-behavior: The core Forge source code shall not contain permanent logic for JSON-to-TOON migration.
+- Ubiquitous: The core Forge source code shall not contain permanent logic for JSON-to-TOON migration.
 
 ### 2.4 Agent Communication
 - Ubiquitous: All task context and pulse states shall be transmitted in TOON format.

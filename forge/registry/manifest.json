@@ -151,14 +151,14 @@
       "title": "TOON Format Integration",
       "file": "forge/specifications/S0011_toon_integration.md",
       "blueprint": "B0011",
-      "status": "APPROVED"
+      "status": "IMPLEMENTATION"
     },
     {
       "id": "S0012",
       "title": "Facility Evolution & Prioritization",
       "file": "forge/specifications/S0012_prioritization.md",
       "blueprint": "B0012",
-      "status": "APPROVED"
+      "status": "IMPLEMENTATION"
     }
   ]
 }
