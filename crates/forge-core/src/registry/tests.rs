@@ -83,6 +83,35 @@ fn test_read_manifest_success() {
 }
 
 #[test]
+fn test_manifest_production_schedule() {
+    let mut file = NamedTempFile::new().unwrap();
+    let content = r#"{
+        "project": "Forge",
+        "version": "0.1.0",
+        "production_schedule": ["S0011", "S0012"],
+        "specifications": []
+    }"#;
+    file.write_all(content.as_bytes()).unwrap();
+
+    let manifest = read_manifest(file.path()).unwrap();
+    assert_eq!(
+        manifest.production_schedule,
+        Some(vec!["S0011".to_string(), "S0012".to_string()])
+    );
+
+    // Test default/missing
+    let content_no_schedule = r#"{
+        "project": "Forge",
+        "version": "0.1.0",
+        "specifications": []
+    }"#;
+    let mut file_no_schedule = NamedTempFile::new().unwrap();
+    file_no_schedule.write_all(content_no_schedule.as_bytes()).unwrap();
+    let manifest_no_schedule = read_manifest(file_no_schedule.path()).unwrap();
+    assert_eq!(manifest_no_schedule.production_schedule, None);
+}
+
+#[test]
 fn test_read_task_success() {
     let mut file = NamedTempFile::new().unwrap();
     let content = r#"{

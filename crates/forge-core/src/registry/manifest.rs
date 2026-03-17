@@ -74,6 +74,8 @@ pub struct FacilityConfig {
 pub struct Manifest {
     pub project: String,
     pub version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub production_schedule: Option<Vec<String>>,
     #[serde(default)]
     pub config: FacilityConfig,
     #[serde(default)]

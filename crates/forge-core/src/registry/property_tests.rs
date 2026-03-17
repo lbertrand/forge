@@ -270,6 +270,7 @@ impl Arbitrary for Manifest {
             .prop_map(|(project, version, config, specifications)| Manifest {
                 project,
                 version,
+                production_schedule: None,
                 config,
                 specifications,
                 status: ProjectPhase::default(),
@@ -372,6 +373,8 @@ impl Arbitrary for TaskPulse {
                 context,
                 checkpoints,
                 memory,
+                findings: Vec::new(),
+                review: None,
             })
             .boxed()
     }
