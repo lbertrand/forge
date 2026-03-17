@@ -1,7 +1,7 @@
 use anyhow::Result;
+use console::style;
 use forge_core::registry;
 use std::path::PathBuf;
-use console::style;
 
 pub mod dashboard;
 pub mod detail;
@@ -13,13 +13,25 @@ mod tests;
 pub fn run(cwd: PathBuf) -> Result<()> {
     let manifest_path = cwd.join("forge/registry/manifest.json");
     if !manifest_path.exists() {
-        anyhow::bail!("Manifest not found at {}. Run 'forge init' first.", manifest_path.display());
+        anyhow::bail!(
+            "Manifest not found at {}. Run 'forge init' first.",
+            manifest_path.display()
+        );
     }
     let manifest = registry::read_manifest(&manifest_path)?;
 
-    println!("{}", style("Forge Production Dashboard").bold().underlined().cyan());
+    println!(
+        "{}",
+        style("Forge Production Dashboard")
+            .bold()
+            .underlined()
+            .cyan()
+    );
     println!("Project: {}", style(&manifest.project).bold());
-    println!("Phase:   {}", style(manifest.compute_status(&cwd)?).magenta());
+    println!(
+        "Phase:   {}",
+        style(manifest.compute_status(&cwd)?).magenta()
+    );
     println!();
 
     let data = dashboard::get_dashboard_data(&cwd, &manifest)?;
@@ -36,7 +48,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         println!("{}", style("ACTIVE BACKLOG").bold().dim());
         for spec in data.backlog {
             let status = spec.compute_status(&cwd)?;
-            println!("  - [{}] {}: {}", spec.id, spec.title, ui::format_status(&status.to_string()));
+            println!(
+                "  - [{}] {}: {}",
+                spec.id,
+                spec.title,
+                ui::format_status(&status.to_string())
+            );
         }
         println!();
     }
@@ -46,7 +63,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         println!("{}", style("STRATEGIC & GUIDING").bold().blue().dim());
         for spec in data.strategic {
             let status = spec.compute_status(&cwd)?;
-            println!("  - [{}] {}: {}", spec.id, spec.title, ui::format_status(&status.to_string()));
+            println!(
+                "  - [{}] {}: {}",
+                spec.id,
+                spec.title,
+                ui::format_status(&status.to_string())
+            );
         }
         println!();
     }
@@ -55,7 +77,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     if !data.completed.is_empty() {
         println!("{}", style("VERIFIED & COMPLETED").bold().green().dim());
         for spec in data.completed {
-            println!("  {} [{}] {}", style("✓").green().dim(), spec.id, style(spec.title).dim());
+            println!(
+                "  {} [{}] {}",
+                style("✓").green().dim(),
+                spec.id,
+                style(spec.title).dim()
+            );
         }
         println!();
     }

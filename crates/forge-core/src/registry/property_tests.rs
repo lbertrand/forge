@@ -10,15 +10,11 @@ impl Arbitrary for StackDependency {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",                         // name
-            ".*",                         // cmd
+            ".*",                              // name
+            ".*",                              // cmd
             prop::collection::vec(".*", 0..3), // args
         )
-            .prop_map(|(name, cmd, args)| StackDependency {
-                name,
-                cmd,
-                args,
-            })
+            .prop_map(|(name, cmd, args)| StackDependency { name, cmd, args })
             .boxed()
     }
 }
@@ -28,13 +24,10 @@ impl Arbitrary for TechnologyStack {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",                                     // name
+            ".*",                                                  // name
             prop::collection::vec(any::<StackDependency>(), 0..5), // dependencies
         )
-            .prop_map(|(name, dependencies)| TechnologyStack {
-                name,
-                dependencies,
-            })
+            .prop_map(|(name, dependencies)| TechnologyStack { name, dependencies })
             .boxed()
     }
 }
@@ -44,8 +37,8 @@ impl Arbitrary for GateDefinition {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",                                     // command
-            prop::option::of(any::<f64>()),           // threshold
+            ".*",                                                  // command
+            prop::option::of(any::<f64>()),                        // threshold
             prop::collection::vec(any::<StackDependency>(), 0..3), // dependencies
         )
             .prop_map(|(command, threshold, dependencies)| GateDefinition {
@@ -88,13 +81,13 @@ impl Arbitrary for PurityConfig {
             prop::collection::vec(".*", 0..5), // forbidden_patterns
             prop::collection::vec(".*", 0..3), // extensions
         )
-            .prop_map(|(pure_directories, forbidden_patterns, extensions)| {
-                PurityConfig {
+            .prop_map(
+                |(pure_directories, forbidden_patterns, extensions)| PurityConfig {
                     pure_directories,
                     forbidden_patterns,
                     extensions,
-                }
-            })
+                },
+            )
             .boxed()
     }
 }
@@ -110,13 +103,15 @@ impl Arbitrary for FacilityConfig {
             prop::option::of(any::<RetentionPolicy>()),
             prop::option::of(any::<PurityConfig>()),
         )
-            .prop_map(|(gates, modularity, stack, retention, purity)| FacilityConfig {
-                gates,
-                modularity,
-                stack: Some(stack),
-                retention,
-                purity,
-            })
+            .prop_map(
+                |(gates, modularity, stack, retention, purity)| FacilityConfig {
+                    gates,
+                    modularity,
+                    stack: Some(stack),
+                    retention,
+                    purity,
+                },
+            )
             .boxed()
     }
 }
@@ -126,10 +121,10 @@ impl Arbitrary for SpecificationEntry {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",                         // id
-            ".*",                         // title
-            ".*",                         // file
-            prop::option::of(".*"),       // blueprint
+            ".*",                                       // id
+            ".*",                                       // title
+            ".*",                                       // file
+            prop::option::of(".*"),                     // blueprint
             prop::option::of(any::<BlueprintStatus>()), // status
         )
             .prop_map(|(id, title, file, blueprint, status)| SpecificationEntry {
@@ -148,20 +143,22 @@ impl Arbitrary for Manifest {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*", // project
-            ".*", // version
+            ".*",                                                // project
+            ".*",                                                // version
             prop::option::of(prop::collection::vec(".*", 0..5)), // production_schedule
             any::<FacilityConfig>(),
             prop::collection::vec(any::<SpecificationEntry>(), 0..5),
         )
-            .prop_map(|(project, version, production_schedule, config, specifications)| Manifest {
-                project,
-                version,
-                production_schedule,
-                config,
-                specifications,
-                status: ProjectPhase::default(),
-            })
+            .prop_map(
+                |(project, version, production_schedule, config, specifications)| Manifest {
+                    project,
+                    version,
+                    production_schedule,
+                    config,
+                    specifications,
+                    status: ProjectPhase::default(),
+                },
+            )
             .boxed()
     }
 }
@@ -181,7 +178,16 @@ impl Arbitrary for Task {
             prop::collection::vec(any::<Finding>(), 0..3), // findings
         )
             .prop_map(
-                |(id, blueprint, title, status, depends_on, blocks, ears_requirements, findings)| {
+                |(
+                    id,
+                    blueprint,
+                    title,
+                    status,
+                    depends_on,
+                    blocks,
+                    ears_requirements,
+                    findings,
+                )| {
                     Task {
                         id,
                         blueprint,
@@ -206,7 +212,7 @@ impl Arbitrary for Lease {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",       // agent
+            ".*",         // agent
             any::<u64>(), // expires_at_secs
         )
             .prop_map(|(agent, expires_at_secs)| Lease {
@@ -242,7 +248,7 @@ impl Arbitrary for ErrorContext {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",       // message
+            ".*",         // message
             any::<u32>(), // retry_count
         )
             .prop_map(|(message, retry_count)| ErrorContext {
@@ -304,14 +310,18 @@ impl Arbitrary for PulseContext {
             prop::collection::vec(".*", 0..5), // planned_steps
             any::<u32>(),                      // failure_count
         )
-            .prop_map(|(current_phase, assigned_role, completed_steps, planned_steps, failure_count)| PulseContext {
-                current_phase: current_phase.to_string(),
-                assigned_role: Some(assigned_role),
-                completed_steps,
-                planned_steps,
-                failure_count,
-                last_error: None,
-            })
+            .prop_map(
+                |(current_phase, assigned_role, completed_steps, planned_steps, failure_count)| {
+                    PulseContext {
+                        current_phase: current_phase.to_string(),
+                        assigned_role: Some(assigned_role),
+                        completed_steps,
+                        planned_steps,
+                        failure_count,
+                        last_error: None,
+                    }
+                },
+            )
             .boxed()
     }
 }
@@ -321,11 +331,11 @@ impl Arbitrary for ReviewPackage {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",                         // summary
-            ".*",                         // verdict
+            ".*", // summary
+            ".*", // verdict
         )
-            .prop_map(|(summary, verdict)| ReviewPackage { 
-                summary, 
+            .prop_map(|(summary, verdict)| ReviewPackage {
+                summary,
                 traceability: std::collections::BTreeMap::new(),
                 quality_gates: std::collections::BTreeMap::new(),
                 verdict,
@@ -360,19 +370,21 @@ impl Arbitrary for crate::registry::Blueprint {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",                         // id
-            ".*",                         // title
-            ".*",                         // specification
-            any::<BlueprintStatus>(),     // status
+            ".*",                              // id
+            ".*",                              // title
+            ".*",                              // specification
+            any::<BlueprintStatus>(),          // status
             prop::collection::vec(".*", 0..5), // tasks
         )
-            .prop_map(|(id, title, specification, status, tasks)| crate::registry::Blueprint {
-                id,
-                title,
-                specification,
-                status: Some(status),
-                tasks,
-            })
+            .prop_map(
+                |(id, title, specification, status, tasks)| crate::registry::Blueprint {
+                    id,
+                    title,
+                    specification,
+                    status: Some(status),
+                    tasks,
+                },
+            )
             .boxed()
     }
 }

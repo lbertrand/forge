@@ -148,7 +148,11 @@ async fn test_review_gate_failure() {
 
     let res = run(path.clone()).await;
     assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("Quality Gates failed"));
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("Quality Gates failed")
+    );
 }
 
 #[tokio::test]

@@ -122,7 +122,9 @@ fn test_patch_manifest_evolution() {
                 },
             )]
             .into(),
-            modularity: ModularityConfig { max_file_lines: 500 },
+            modularity: ModularityConfig {
+                max_file_lines: 500,
+            },
             ..Default::default()
         },
         ..Default::default()

@@ -1,9 +1,9 @@
 use anyhow::Result;
+use console::style;
+use forge_core::registry::GateDefinition;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;
-use forge_core::registry::GateDefinition;
-use console::style;
 
 pub struct GateResult {
     pub name: String,
@@ -13,10 +13,7 @@ pub struct GateResult {
     pub summary: Option<String>,
 }
 
-pub fn run_gates(
-    cwd: &Path, 
-    gates: &BTreeMap<String, GateDefinition>,
-) -> Result<Vec<GateResult>> {
+pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result<Vec<GateResult>> {
     let mut results = Vec::new();
 
     for (name, gate) in gates {
@@ -39,19 +36,26 @@ pub fn run_gates(
         let combined_output = format!("STDOUT:\n{}\nSTDERR:\n{}", stdout, stderr);
 
         let mut summary = None;
-        
+
         // Simple heuristic to extract results (e.g., coverage percentage)
         if name.contains("coverage") || gate.command.contains("tarpaulin") {
-            if let Some(line) = stdout.lines().find(|l| l.contains("coverage") && l.contains('%')) {
+            if let Some(line) = stdout
+                .lines()
+                .find(|l| l.contains("coverage") && l.contains('%'))
+            {
                 summary = Some(line.trim().to_string());
-                
+
                 // Parse percentage and verify against gate-specific threshold
                 if let Some(threshold) = gate.threshold
                     && let Some(pct) = extract_percentage(line)
                     && pct < threshold
                 {
                     success = false;
-                    summary = Some(format!("{} - BELOW THRESHOLD {:.2}%", line.trim(), threshold));
+                    summary = Some(format!(
+                        "{} - BELOW THRESHOLD {:.2}%",
+                        line.trim(),
+                        threshold
+                    ));
                 }
             }
         } else if (name.contains("test") || gate.command.contains("cargo test"))
@@ -80,7 +84,7 @@ pub fn run_gates(
             summary,
         });
     }
-    
+
     Ok(results)
 }
 

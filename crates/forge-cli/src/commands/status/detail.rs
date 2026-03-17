@@ -1,8 +1,8 @@
+use super::ui::format_status;
 use anyhow::Result;
+use console::style;
 use forge_core::registry::{self, TaskStatus};
 use std::path::Path;
-use console::style;
-use super::ui::format_status;
 
 pub fn display_spec_detail(cwd: &Path, spec: &registry::SpecificationEntry) -> Result<()> {
     let status = spec.compute_status(cwd)?;

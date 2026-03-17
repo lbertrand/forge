@@ -42,6 +42,6 @@ Status: IMPLEMENTATION
 | B0012-T07 | Refactor forge status to provide a high-signal dashboard view | COMPLETED |
 | B0012-T08 | Implement improved sync output and automatic status commits | COMPLETED |
 | B0012-T09 | Make environment verification respect 'NOT MANDATED' gates | COMPLETED |
-| B0012-T10 | Improve code coverage for prioritization and status to meet 95% target | READY |
-| B0012-T11 | Refactor forge review to provide a high-signal dashboard output | READY |
-| B0012-T12 | Formalize and enforce quality gate thresholds (95% coverage, 500 lines) | READY |
+| B0012-T10 | Improve code coverage for prioritization and status to meet 95% target | COMPLETED |
+| B0012-T11 | Refactor forge review to provide a high-signal dashboard output | COMPLETED |
+| B0012-T12 | Formalize and enforce quality gate thresholds (95% coverage, 500 lines) | COMPLETED |

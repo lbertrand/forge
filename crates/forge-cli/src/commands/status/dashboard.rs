@@ -1,6 +1,6 @@
 use anyhow::Result;
-use forge_core::registry;
 use forge_core::pure::task_machine::BlueprintStatus;
+use forge_core::registry;
 use std::path::Path;
 
 pub struct DashboardData {
@@ -12,7 +12,7 @@ pub struct DashboardData {
 
 pub fn get_dashboard_data(cwd: &Path, manifest: &registry::Manifest) -> Result<DashboardData> {
     let schedule = manifest.production_schedule.clone().unwrap_or_default();
-    
+
     let mut active_with_blueprint = Vec::new();
     let mut strategic = Vec::new();
     let mut completed = Vec::new();
@@ -21,9 +21,9 @@ pub fn get_dashboard_data(cwd: &Path, manifest: &registry::Manifest) -> Result<D
         if spec.id == "S0000" {
             continue;
         }
-        
+
         let status = spec.compute_status(cwd)?;
-        
+
         if status == BlueprintStatus::Verified || status == BlueprintStatus::Deprecated {
             completed.push(spec.clone());
         } else if spec.blueprint.is_none() {
@@ -35,8 +35,14 @@ pub fn get_dashboard_data(cwd: &Path, manifest: &registry::Manifest) -> Result<D
 
     // Sort active specs by schedule position
     active_with_blueprint.sort_by(|a, b| {
-        let pos_a = schedule.iter().position(|s| s == &a.id).unwrap_or(usize::MAX);
-        let pos_b = schedule.iter().position(|s| s == &b.id).unwrap_or(usize::MAX);
+        let pos_a = schedule
+            .iter()
+            .position(|s| s == &a.id)
+            .unwrap_or(usize::MAX);
+        let pos_b = schedule
+            .iter()
+            .position(|s| s == &b.id)
+            .unwrap_or(usize::MAX);
         if pos_a != pos_b {
             pos_a.cmp(&pos_b)
         } else {
