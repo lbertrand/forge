@@ -47,7 +47,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
     println!("{}", style("Forge Production Scheduler").bold().cyan());
     println!("{}", style("Reorder specifications to define the production schedule.").dim());
-    println!("{}", style("Press Enter to confirm order, or Esc/Ctrl+C to cancel.").dim());
+    println!("{}", style("Use Up/Down to navigate, Space to pick up/drop, and Enter to confirm.").dim());
     println!();
 
     // 3. Interactive Reordering (Sort)
@@ -66,15 +66,19 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
     // 4. Update the manifest based on the new order
     let mut new_schedule = Vec::new();
-    for idx in sorted_indices {
-        new_schedule.push(eligible_specs[idx].id.clone());
+    println!();
+    println!("{}", style("Updated Production Schedule:").bold().yellow());
+    for (i, &idx) in sorted_indices.iter().enumerate() {
+        let spec_id = &eligible_specs[idx].id;
+        new_schedule.push(spec_id.clone());
+        println!("  {}. [{}] {}", i + 1, style(spec_id).bold(), style(&eligible_specs[idx].title).dim());
     }
 
     manifest.production_schedule = Some(new_schedule);
     registry::write_manifest(&manifest_path, &manifest)?;
 
     println!();
-    println!("{}", style("✔ Production schedule updated successfully.").green().bold());
+    println!("{}", style("✔ Production schedule saved successfully.").green().bold());
     
     Ok(())
 }
