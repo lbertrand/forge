@@ -41,3 +41,4 @@ Status: IMPLEMENTATION
 | B0012-T06 | Implement automatic production_schedule pruning in Sync Tool | COMPLETED |
 | B0012-T07 | Refactor forge status to provide a high-signal dashboard view | COMPLETED |
 | B0012-T08 | Implement improved sync output and automatic status commits | COMPLETED |
+| B0012-T09 | Make environment verification respect 'NOT MANDATED' gates | COMPLETED |
