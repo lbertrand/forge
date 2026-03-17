@@ -50,16 +50,13 @@
         ]
       },
       "static_analysis": {
-        "command": "cargo clippy --workspace --all-targets -- -D warnings",
-        "dependencies": []
+        "command": "cargo clippy --workspace --all-targets -- -D warnings"
       },
       "style": {
-        "command": "cargo fmt --all -- --check",
-        "dependencies": []
+        "command": "cargo fmt --all -- --check"
       },
       "test": {
-        "command": "cargo test --workspace",
-        "dependencies": []
+        "command": "cargo test --workspace"
       }
     },
     "modularity": {
