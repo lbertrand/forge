@@ -54,6 +54,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     let sorted_indices = Sort::with_theme(&ColorfulTheme::default())
         .with_prompt("Order specifications (top is highest priority)")
         .items(&items)
+        .report(false)
         .interact_opt()?;
 
     let sorted_indices = match sorted_indices {
