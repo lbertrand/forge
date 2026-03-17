@@ -170,8 +170,7 @@
       "id": "S0009",
       "title": "Secure Sandboxing & macOS Isolation",
       "file": "forge/specifications/S0009_secure_sandboxing.md",
-      "blueprint": "B0009",
-      "status": "APPROVED"
+      "blueprint": "B0009"
     },
     {
       "id": "S0010",
@@ -183,15 +182,13 @@
       "id": "S0011",
       "title": "TOON Format Integration",
       "file": "forge/specifications/S0011_toon_integration.md",
-      "blueprint": "B0011",
-      "status": "IMPLEMENTATION"
+      "blueprint": "B0011"
     },
     {
       "id": "S0012",
       "title": "Facility Evolution & Prioritization",
       "file": "forge/specifications/S0012_prioritization.md",
-      "blueprint": "B0012",
-      "status": "IMPLEMENTATION"
+      "blueprint": "B0012"
     }
   ]
 }

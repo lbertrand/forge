@@ -1,6 +1,5 @@
 {
   "id": "B0008",
   "title": "Append-Only Protocol Enforcement",
-  "specification": "S0008",
-  "status": "VERIFIED"
+  "specification": "S0008"
 }

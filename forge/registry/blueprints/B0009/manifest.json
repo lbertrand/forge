@@ -1,6 +1,5 @@
 {
   "id": "B0009",
   "title": "OS-Level Sandboxing Implementation",
-  "specification": "S0009",
-  "status": "APPROVED"
+  "specification": "S0009"
 }
