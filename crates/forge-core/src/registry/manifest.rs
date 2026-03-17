@@ -125,8 +125,6 @@ pub struct Manifest {
     pub production_schedule: Option<Vec<String>>,
     #[serde(default)]
     pub config: FacilityConfig,
-    #[serde(default)]
-    pub status: ProjectPhase,
     pub specifications: Vec<SpecificationEntry>,
 }
 

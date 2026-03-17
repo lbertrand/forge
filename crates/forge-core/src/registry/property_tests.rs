@@ -149,14 +149,13 @@ impl Arbitrary for Manifest {
             any::<FacilityConfig>(),
             prop::collection::vec(any::<SpecificationEntry>(), 0..5),
         )
-            .prop_map(
-                |(project, version, production_schedule, config, specifications)| Manifest {
-                    project,
-                    version,
-                    production_schedule,
-                    config,
-                    specifications,
-                    status: ProjectPhase::default(),
+            .prop_map(|(project, version, production_schedule, config, specifications)| Manifest {
+                project,
+                version,
+                production_schedule,
+                config,
+                specifications,
+            })
                 },
             )
             .boxed()
