@@ -44,4 +44,4 @@
 | B0012-T10 | Improve code coverage for prioritization and status to meet 95% target | COMPLETED |
 | B0012-T11 | Refactor forge review to provide a high-signal dashboard output | COMPLETED |
 | B0012-T12 | Formalize and enforce quality gate thresholds (95% coverage, 500 lines) | COMPLETED |
-| B0012-T13 | Implement 'Single Truth' status model (remove Markdown status, move locks to manifests) | READY |
+| B0012-T13 | Implement "Single Truth" status model (remove Markdown status, move locks to manifests) | COMPLETED |
