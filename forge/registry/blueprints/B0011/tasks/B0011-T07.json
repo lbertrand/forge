@@ -11,6 +11,7 @@
     "Ubiquitous: The system shall maintain a directory of TOON-Logic structural definitions in `forge/assets/definitions/`.",
     "Ubiquitous: The system shall embed these definitions in the binary and deploy/update them via the `init` and `update` commands.",
     "Ubiquitous: The Furnace shall use these definitions to populate inputSchema for MCP tools.",
+    "Ubiquitous: The Furnace shall update tool descriptions to point to relevant definition files (e.g., 'See forge/assets/definitions/task_pulse.toon').",
     "Ubiquitous: The system shall provide a mechanism to verify TOON files against these logical definitions."
   ]
 }
