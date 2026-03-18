@@ -1,17 +1,22 @@
 {
   "id": "B0003-T07",
   "blueprint": "B0003",
-  "title": "Implement explicit phase transition command (forge phase)",
+  "title": "Implement Project Phase transition tool",
   "status": "READY",
   "depends_on": [
-    "B0003-T01"
+    "B0005-T08",
+    "B0001-T17",
+    "B0003-T16"
   ],
   "blocks": [
-    "B0003-T02"
+    "B0006-T06"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide an interactive CLI command to transition the project phase."
+    "Ubiquitous: The system shall provide a `facility_set_phase(PHASE)` tool to allow authorized agents to update the global Project Phase in the manifest."
   ],
-  "bdd_scenarios": [],
+  "bdd_scenarios": [
+    "GIVEN the project is in the PLANNING phase WHEN the `facility_set_phase(IMPLEMENTATION)` tool is executed with valid authorization THEN the `status` field in the Registry manifest shall be updated to `IMPLEMENTATION`.",
+    "GIVEN any valid project state WHEN the `facility_set_phase(INVALID_PHASE)` tool is executed THEN the system shall reject the update and return an error."
+  ],
   "findings": []
 }
