@@ -41,5 +41,5 @@
 |----|-------|--------|
 | B0009-T01 | Implement macOS Sandbox Profile Generator | READY |
 | B0009-T02 | Integrate sandbox-exec into Agent Spawner | PENDING |
-| B0009-T03 | Implement Recursive Process Group Termination | PENDING |
+| B0009-T03 | Implement Recursive Process Group Termination | READY |
 | B0009-T04 | Verify Isolation via Security Integration Tests | PENDING |
