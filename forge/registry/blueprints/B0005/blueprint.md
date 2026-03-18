@@ -49,4 +49,4 @@
 | B0005-T09 | Implement Asynchronous Subagent Management | DEPRECATED |
 | B0005-T10 | Implement Agent-led HITL Approval Gate | READY |
 | B0005-T11 | Implement Autonomous Conflict Resolution (RE-32) | READY |
-| B0005-T12 | Implement facility_manage_priority Furnace Tool | PENDING |
+| B0005-T12 | Implement facility_manage_priority Furnace Tool | READY |
