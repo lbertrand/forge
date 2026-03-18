@@ -13,15 +13,15 @@
       "coverage": {
         "command": "cargo llvm-cov --workspace --lcov --output-path target/lcov.info",
         "threshold": 95.0,
-        "dependencies": []
-      {
-        "name": "cargo-llvm-cov",
-        "cmd": "cargo",
-        "args": [
-          "llvm-cov",
-          "--version"
-        ]
-      },
+        "dependencies": [
+          {
+            "name": "cargo-llvm-cov",
+            "cmd": "cargo",
+            "args": [
+              "llvm-cov",
+              "--version"
+            ]
+          }
         ]
       },
       "formal_verification": {
