@@ -45,13 +45,12 @@ pub async fn spawn_agent(
     let rel_agent_md = format!("forge/assets/agents/{}.md", persona_name);
 
     println!(
-        "[{}] [GOVERNOR] [{}] COMMAND: FORGE_TASK_ID={} FORGE_WORKSPACE={} {} -p \"@{}\" -y",
+        "[{}] [GOVERNOR] [{}] COMMAND: FORGE_TASK_ID={} FORGE_WORKSPACE={} {} -p <ENHANCED_PROMPT> -y",
         timestamp(),
         task_id,
         task_id,
         workspace_path.display(),
-        gemini_bin,
-        rel_agent_md
+        gemini_bin
     );
 
     let mut cmd = tokio::process::Command::new(&gemini_bin);
@@ -62,6 +61,15 @@ pub async fn spawn_agent(
     }
     if let Some(bp) = blueprint_path {
         paths_context.push_str(&format!("\nBLUEPRINT_FILE: {}", bp.display()));
+    }
+
+    if !paths_context.is_empty() {
+        println!(
+            "[{}] [GOVERNOR] [{}] INJECTING PRIMARY CONTEXT:{}",
+            timestamp(),
+            task_id,
+            paths_context
+        );
     }
 
     let prompt = if let Some(extra) = _extra_instruction {
