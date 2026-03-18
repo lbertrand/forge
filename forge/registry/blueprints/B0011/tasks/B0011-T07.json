@@ -1,0 +1,15 @@
+{
+  "id": "B0011-T07",
+  "blueprint": "B0011",
+  "title": "Implement TOON-Logic Schema Registry and Furnace (MCP) integration",
+  "status": "READY",
+  "depends_on": [
+    "B0011-T02"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall maintain a directory of TOON-Logic structural definitions.",
+    "Ubiquitous: The Furnace shall use these definitions to populate inputSchema for MCP tools.",
+    "Ubiquitous: The system shall provide a mechanism to verify TOON files against these logical definitions."
+  ]
+}

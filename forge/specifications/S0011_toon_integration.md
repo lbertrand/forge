@@ -20,7 +20,12 @@
 - Ubiquitous: All core facility commands (status, work, sync, etc.) shall be updated to read from and write to `.toon` files exclusively.
 - Ubiquitous: The core Forge source code shall not contain permanent logic for JSON-to-TOON migration.
 
-### 2.4 Agent Communication
+### 2.4 TOON-Logic Schema Registry
+- Ubiquitous: The system shall maintain a `forge/assets/definitions/` directory containing the logical structural definitions of all Registry objects.
+- Ubiquitous: The Furnace (MCP) shall use these definitions to enforce structural integrity during tool calls, providing immediate feedback to agents.
+- Ubiquitous: These definitions shall serve as the "Source of Truth" for agent reasoning about TOON object structures.
+
+### 2.5 Agent Communication
 - Ubiquitous: All task context and pulse states shall be transmitted in TOON format.
 
 ## 3. VERIFICATION-FIRST DESIGN
