@@ -1,3 +1,6 @@
+#[cfg(test)]
+pub mod tests;
+
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{process_ready_task, process_review_task, spawn_agent};
 use anyhow::{Result, anyhow};
@@ -77,6 +80,8 @@ pub async fn run_with_writer<W: Write>(
                 let (mut task, path) = all_tasks.get(id).unwrap().clone();
                 task.status = TaskStatus::Ready;
                 let _ = registry::write_task(&path, &task);
+                // Update local map so it's picked up in the same pulse
+                all_tasks.insert(id.clone(), (task, path));
                 1
             })
             .sum::<u32>();
@@ -284,25 +289,4 @@ async fn escalate_dead_letter<W: Write>(cwd: &Path, task: &Task, writer: &mut W)
     .await?;
 
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_handle_interactive_pulse_yes() {
-        let mut buffer = Vec::new();
-        let mut input = std::io::Cursor::new(b"y\n");
-        let res = handle_interactive_pulse(
-            &mut buffer,
-            true,
-            &["T1".to_string()],
-            &[],
-            &mut input,
-            false,
-        )
-        .unwrap();
-        assert!(res);
-    }
 }

@@ -88,23 +88,11 @@ pub async fn call_tool(
             }
         }
         "facility_set_phase" => {
-            let phase_str = arguments["phase"].as_str().unwrap_or_default();
-            let phase = match serde_json::from_value(serde_json::json!(phase_str)) {
-                Ok(p) => p,
-                Err(_) => return tool_error(format!("Invalid phase: {}", phase_str)),
-            };
-
-            let manifest_path = project_root.join("forge/registry/manifest.json");
-            match registry::read_manifest(&manifest_path) {
-                Ok(mut manifest) => {
-                    manifest.status = phase;
-                    match registry::write_manifest(&manifest_path, &manifest) {
-                        Ok(_) => tool_result(format!("Project phase updated to {:?}", phase)),
-                        Err(e) => tool_error(format!("Failed to write manifest: {}", e)),
-                    }
-                }
-                Err(e) => tool_error(format!("Failed to read manifest: {}", e)),
-            }
+            // Project phase is now derived from Registry State (Single Truth model).
+            // This tool remains for backward compatibility but performs no manual updates.
+            tool_result(
+                "Project phase is derived automatically from Registry state. Manual override disabled.",
+            )
         }
         "check_module_health" => {
             let path_str = arguments["path"].as_str().unwrap_or_default();

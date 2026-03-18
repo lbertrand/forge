@@ -22,10 +22,12 @@ async fn test_facility_set_phase() {
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
-
-    let updated: Manifest =
-        serde_json::from_str(&std::fs::read_to_string(manifest_path).unwrap()).unwrap();
-    assert_eq!(format!("{:?}", updated.status).to_uppercase(), "PLANNING");
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("automatically")
+    );
 }
 
 #[tokio::test]
@@ -81,31 +83,21 @@ async fn test_system_unknown_tool() {
 }
 
 #[tokio::test]
-async fn test_facility_set_phase_errors() {
+async fn test_facility_set_phase_no_op() {
     let temp = tempdir().unwrap();
 
-    // Invalid phase
-    let res = call_tool(
-        "facility_set_phase",
-        &json!({"phase": "INVALID"}),
-        temp.path(),
-    )
-    .await;
-    assert!(res["isError"].as_bool().unwrap());
-
-    // Manifest missing
     let res = call_tool(
         "facility_set_phase",
         &json!({"phase": "PLANNING"}),
         temp.path(),
     )
     .await;
-    assert!(res["isError"].as_bool().unwrap());
+    assert!(!res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("Failed to read manifest")
+            .contains("automatically")
     );
 }
 

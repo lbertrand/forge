@@ -12,7 +12,7 @@
 - REASONING LOOP: Multi-turn reasoning and tool-calling loop compliant with MCP.
 - PERSONA RUNNER: Abstraction layer for LLM providers (Gemini, OpenAI, Anthropic).
 - AGENT LAUNCHERS: Orchestration subcommands refactored into cognitive agent launchers.
-- REGISTRY DISPATCH: State transitions managed by agents reasoning about Registry Floor.
+- REGISTRY DISPATCH: State transitions managed by agents reasoning about Registry Floor and the `production_schedule`.
 
 ### 2.2 Provable Properties (Invariants)
 - P-1 (Spec Compliance): Anvil Engine shall strictly enforce tool restrictions and persona constraints.
@@ -49,3 +49,4 @@
 | B0005-T09 | Implement Asynchronous Subagent Management | DEPRECATED |
 | B0005-T10 | Implement Agent-led HITL Approval Gate | READY |
 | B0005-T11 | Implement Autonomous Conflict Resolution (RE-32) | READY |
+| B0005-T12 | Implement facility_manage_priority Furnace Tool | PENDING |

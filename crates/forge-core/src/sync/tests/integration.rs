@@ -58,8 +58,16 @@ fn test_sync_single_truth_model() -> Result<()> {
 
     // 5. Verify Single Truth in Manifest
     let updated = crate::registry::read_manifest(&manifest_path)?;
-    let s1 = updated.specifications.iter().find(|s| s.id == "S1").unwrap();
-    let s2 = updated.specifications.iter().find(|s| s.id == "S2").unwrap();
+    let s1 = updated
+        .specifications
+        .iter()
+        .find(|s| s.id == "S1")
+        .unwrap();
+    let s2 = updated
+        .specifications
+        .iter()
+        .find(|s| s.id == "S2")
+        .unwrap();
 
     // S1 has a blueprint, so status should be removed from manifest
     assert!(s1.status.is_none());

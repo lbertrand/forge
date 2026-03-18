@@ -1,4 +1,4 @@
-use crate::registry::{write_task, Task};
+use crate::registry::{Task, write_task};
 use crate::sandbox::Sandbox;
 use crate::sync::SyncTool;
 use anyhow::Result;
