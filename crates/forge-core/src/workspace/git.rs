@@ -72,6 +72,9 @@ impl GitManager {
     }
 
     pub fn is_branch_merged(&self, branch: &str, target: &str) -> Result<bool> {
+        if !self.is_inside_work_tree() {
+            return Err(anyhow!("Not a git repository"));
+        }
         let output = Command::new("git")
             .arg("-C")
             .arg(&self.repo_path)
@@ -98,7 +101,7 @@ impl GitManager {
             .output();
 
         if git_check.is_err() || !git_check.unwrap().status.success() {
-            return Ok(());
+            return Err(anyhow!("Not a git repository"));
         }
 
         let add_output = Command::new("git")
@@ -151,7 +154,7 @@ impl GitManager {
             .output();
 
         if git_check.is_err() || !git_check.unwrap().status.success() {
-            return Ok(());
+            return Err(anyhow!("Not a git repository"));
         }
 
         // Add all changed files in the forge/registry directory

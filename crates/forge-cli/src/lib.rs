@@ -23,6 +23,17 @@ where
     app::run_internal(cli, forge_core::init::check_dependencies, cwd).await
 }
 
+pub async fn run_with_writer<I, T, W>(cwd: PathBuf, args: I, writer: &mut W) -> Result<()>
+where
+    I: IntoIterator<Item = T>,
+    T: Into<std::ffi::OsString> + Clone,
+    W: std::io::Write + Send,
+{
+    let cli = <crate::cli::Cli as clap::Parser>::try_parse_from(args)?;
+    // Note: This still uses the real check_dependencies for simplicity
+    app::run_internal(cli, forge_core::init::check_dependencies, cwd).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,7 +126,6 @@ mod tests {
         let manifest_content = r#"{
             "project": "Forge",
             "version": "0.1.0",
-            "status": "IMPLEMENTATION",
             "specifications": []
         }"#;
         std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
@@ -143,7 +153,6 @@ mod tests {
         let manifest_content = r#"{
             "project": "Forge",
             "version": "0.1.0",
-            "status": "IMPLEMENTATION",
             "specifications": []
         }"#;
         std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();

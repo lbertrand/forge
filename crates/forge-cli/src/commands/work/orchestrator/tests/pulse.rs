@@ -21,6 +21,44 @@ async fn test_orchestrator_max_pulses() {
 }
 
 #[tokio::test]
+async fn test_orchestrator_dead_letter_logging() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_manifest(
+        &path,
+        vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprint: Some("B1".to_string()),
+            file: "S1.md".to_string(),
+            ..Default::default()
+        }],
+    );
+    setup_mock_gemini(&path);
+
+    let b1_tasks = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b1_tasks).unwrap();
+    let t1 = Task {
+        id: "B1-T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::DeadLetter,
+        ..Default::default()
+    };
+    registry::write_task(&b1_tasks.join("B1-T1.json"), &t1).unwrap();
+
+    let mut buffer = Vec::new();
+    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false).await;
+    let output = String::from_utf8(buffer).unwrap();
+    assert!(output.contains("Logical impossibility detected"));
+    assert!(output.contains("Spawning Planner"));
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
 async fn test_orchestrator_max_pulses_limit() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();

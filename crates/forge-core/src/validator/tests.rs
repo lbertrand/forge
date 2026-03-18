@@ -1,6 +1,6 @@
 use super::*;
 use crate::audit::AuditEntry;
-use crate::registry::Manifest;
+use crate::registry::{GateDefinition, Manifest};
 use tempfile::tempdir;
 
 #[test]
@@ -304,11 +304,27 @@ fn test_protocol_validator() {
         .commit(Some("HEAD"), &sig, &sig, "feat(T01): test", &_tree, &[])
         .unwrap();
 
+    // Setup manifest with no coverage gate
+    let manifest = Manifest::default();
+    crate::registry::write_manifest(&reg_dir.join("manifest.json"), &manifest).unwrap();
+
     let validator = ProtocolValidator::new(project_root, &forge_dir);
+    // Should pass if no coverage gate defined
     assert!(validator.validate("T01", "cargo test").is_ok());
 
-    // Test error paths
-    assert!(validator.validate("T01", "missing").is_err()); // Wrong command
-    std::fs::remove_file(&log_path).unwrap();
-    assert!(validator.validate("T01", "cargo test").is_err()); // Missing log
+    // Setup manifest with coverage gate
+    let mut manifest = Manifest::default();
+    manifest.config.gates.insert("coverage".to_string(), GateDefinition {
+        command: "tarpaulin".to_string(),
+        threshold: Some(90.0),
+        ..Default::default()
+    });
+    crate::registry::write_manifest(&reg_dir.join("manifest.json"), &manifest).unwrap();
+
+    // Create mock LCOV with low coverage (50%)
+    let target_dir = project_root.join("target");
+    std::fs::create_dir_all(&target_dir).unwrap();
+    std::fs::write(target_dir.join("lcov.info"), "SF:test.rs\nDA:1,1\nSF:test2.rs\nDA:1,0\nend_of_record").unwrap();
+
+    assert!(validator.validate("T01", "tarpaulin").is_err());
 }

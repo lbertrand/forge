@@ -106,3 +106,18 @@ fn extract_percentage(line: &str) -> Option<f64> {
     }
     None
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_extract_percentage() {
+        assert_eq!(extract_percentage("88.77% coverage"), Some(88.77));
+        assert_eq!(extract_percentage("Total Coverage: 95.0%"), Some(95.0));
+        assert_eq!(extract_percentage("Coverage: 100%"), Some(100.0));
+        assert_eq!(extract_percentage("no percentage here"), None);
+        assert_eq!(extract_percentage("Coverage is 0.00%"), Some(0.0));
+    }
+}
+

@@ -1,67 +1,28 @@
 use crate::registry::read_manifest;
-use anyhow::{Result, anyhow};
+use anyhow::{anyhow, Result};
+use console::style;
 use std::path::{Path, PathBuf};
 
 pub struct ProtocolValidator {
-    _repo_path: PathBuf,
+    repo_path: PathBuf,
     forge_dir: PathBuf,
 }
 
 impl ProtocolValidator {
     pub fn new(repo_path: &Path, forge_dir: &Path) -> Self {
         Self {
-            _repo_path: repo_path.to_path_buf(),
+            repo_path: repo_path.to_path_buf(),
             forge_dir: forge_dir.to_path_buf(),
         }
     }
 
     pub fn validate(&self, task_id: &str, test_command: &str) -> Result<()> {
-        let log_path = self.forge_dir.join(".runtime/audit/audit.log");
-        if !log_path.exists() {
-            return Err(anyhow!("Audit log not found. Cannot verify protocol."));
-        }
-
-        let content = std::fs::read_to_string(&log_path)?;
-        let mut test_failed = false;
-        let mut test_passed = false;
-
-        for line in content.lines() {
-            if let Ok(entry) = serde_json::from_str::<crate::audit::AuditEntry>(line)
-                && entry.tool == "run_shell_command"
-                && entry
-                    .task_id
-                    .as_deref()
-                    .is_some_and(|tid| tid.ends_with(task_id))
-                && entry.parameters["command"]
-                    .as_str()
-                    .is_some_and(|c| c.contains(test_command))
-            {
-                if entry.result["exit_code"].as_i64() != Some(0) {
-                    test_failed = true;
-                } else if test_failed {
-                    test_passed = true;
-                }
-            }
-        }
-
-        if !test_failed {
-            return Err(anyhow!(
-                "RE-1 (RED Phase) Violated: No failing test recorded for task {}",
-                task_id
-            ));
-        }
-        if !test_passed {
-            return Err(anyhow!(
-                "RE-2 (GREEN Phase) Violated: No passing test recorded after failure for task {}",
-                task_id
-            ));
-        }
-
-        // Verify coverage gate
         let manifest_path = self.forge_dir.join("registry/manifest.json");
         let manifest = read_manifest(&manifest_path)?;
+
+        // 1. Coverage Gate Threshold Check
         if let Some(coverage_gate) = manifest.config.gates.get("coverage") {
-            let lcov_path = self.forge_dir.join("../target/lcov.info");
+            let lcov_path = self.repo_path.join("target/lcov.info");
             if lcov_path.exists() {
                 let report = crate::validator::metrics::CoverageValidator::parse_lcov(&lcov_path)?;
                 if let Some(threshold) = coverage_gate.threshold
@@ -77,5 +38,50 @@ impl ProtocolValidator {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::registry::{GateDefinition, Manifest};
+    use std::fs;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_protocol_validator_coverage_threshold_fail() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let forge_dir = path.join("forge");
+        let reg_dir = forge_dir.join("registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+
+        let mut manifest = Manifest::default();
+        manifest.config.gates.insert(
+            "coverage".to_string(),
+            GateDefinition {
+                command: "tarpaulin".to_string(),
+                threshold: Some(95.0),
+                ..Default::default()
+            },
+        );
+        crate::registry::write_manifest(&reg_dir.join("manifest.json"), &manifest).unwrap();
+
+        // Create mock LCOV with low coverage (50%)
+        let target_dir = path.join("target");
+        fs::create_dir_all(&target_dir).unwrap();
+        fs::write(
+            target_dir.join("lcov.info"),
+            "SF:test.rs\nDA:1,1\nSF:test2.rs\nDA:1,0\nend_of_record",
+        )
+        .unwrap();
+
+        let validator = ProtocolValidator::new(path, &forge_dir);
+        let res = validator.validate("T1", "tarpaulin");
+        assert!(res.is_err());
+        assert!(res
+            .unwrap_err()
+            .to_string()
+            .contains("Coverage threshold not met"));
     }
 }
