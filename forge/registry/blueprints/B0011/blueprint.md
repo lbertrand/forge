@@ -40,4 +40,4 @@
 | B0011-T04 | Execute the Registry migration (one-off conversion and deletion) | PENDING |
 | B0011-T05 | Refactor forge-cli commands to exclusively use TOON | PENDING |
 | B0011-T06 | Verify global facility stability and token savings | PENDING |
-| B0011-T07 | Implement TOON-Logic Schema Registry and Furnace (MCP) integration | PENDING |
+| B0011-T07 | Implement TOON-Logic Schema Registry and Furnace (MCP) integration | READY |
