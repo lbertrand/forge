@@ -12,7 +12,7 @@ async fn test_spawn_agent_mock() {
     let ws = path.join("ws");
     fs::create_dir_all(&ws).unwrap();
 
-    let res = spawn_agent(path, &ws, "T1", "smith", None, None, false).await;
+    let res = spawn_agent(path, &ws, "T1", "smith", None, None, false, None, None).await;
     assert!(res.is_ok());
 
     unsafe {
@@ -32,7 +32,7 @@ async fn test_spawn_agent_binary_not_found() {
         std::env::set_var("FORGE_GEMINI_BINARY", "/non/existent/path");
     }
 
-    let res = spawn_agent(root, &ws, "T1", "test", None, None, false).await;
+    let res = spawn_agent(root, &ws, "T1", "test", None, None, false, None, None).await;
     assert!(res.is_err());
 
     unsafe {
@@ -71,7 +71,7 @@ async fn test_spawn_agent_timeout() {
     let ws = root.join("ws");
     fs::create_dir_all(&ws).unwrap();
 
-    let res = spawn_agent(root, &ws, "T1", "smith", None, None, false).await;
+    let res = spawn_agent(root, &ws, "T1", "smith", None, None, false, None, None).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("hard timed out"));
 
@@ -112,7 +112,7 @@ async fn test_spawn_agent_silence_timeout() {
     let ws = root.join("ws");
     fs::create_dir_all(&ws).unwrap();
 
-    let res = spawn_agent(root, &ws, "T1", "smith", None, None, false).await;
+    let res = spawn_agent(root, &ws, "T1", "smith", None, None, false, None, None).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("silence timeout"));
 
@@ -138,7 +138,7 @@ async fn test_spawn_agent_timeout_env() {
     let ws = path.join("ws");
     fs::create_dir_all(&ws).unwrap();
 
-    let res = spawn_agent(&path, &ws, "T1", "smith", None, None, false).await;
+    let res = spawn_agent(&path, &ws, "T1", "smith", None, None, false, None, None).await;
     assert!(res.is_ok());
 
     unsafe {
@@ -179,7 +179,7 @@ async fn test_spawn_agent_exit_failure() {
         std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
     }
 
-    let res = spawn_agent(root, &ws, "T1", "test", None, None, false).await;
+    let res = spawn_agent(root, &ws, "T1", "test", None, None, false, None, None).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("exited with status"));
 

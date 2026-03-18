@@ -15,6 +15,8 @@ pub async fn spawn_agent(
     _extra_instruction: Option<&str>,
     timeout_minutes: Option<u64>,
     _fresh_context: bool,
+    task_path: Option<&Path>,
+    blueprint_path: Option<&Path>,
 ) -> Result<()> {
     let agent_tag = persona_name.to_uppercase();
 
@@ -54,15 +56,23 @@ pub async fn spawn_agent(
 
     let mut cmd = tokio::process::Command::new(&gemini_bin);
 
+    let mut paths_context = String::new();
+    if let Some(tp) = task_path {
+        paths_context.push_str(&format!("\nTASK_FILE: {}", tp.display()));
+    }
+    if let Some(bp) = blueprint_path {
+        paths_context.push_str(&format!("\nBLUEPRINT_FILE: {}", bp.display()));
+    }
+
     let prompt = if let Some(extra) = _extra_instruction {
         format!(
-            "@{}\n\nADDITIONAL INSTRUCTION: {}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.",
-            rel_agent_md, extra
+            "@{}\n\nPRIMARY CONTEXT:{}\n\nADDITIONAL INSTRUCTION: {}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.",
+            rel_agent_md, paths_context, extra
         )
     } else {
         format!(
-            "@{}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.",
-            rel_agent_md
+            "@{}\n\nPRIMARY CONTEXT:{}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.",
+            rel_agent_md, paths_context
         )
     };
 

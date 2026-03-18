@@ -65,6 +65,8 @@ pub async fn handle_task_error(
                 Some(&instruction),
                 None,
                 false,
+                Some(paths.task_path),
+                Some(paths.blueprint_path),
             )
             .await;
         }

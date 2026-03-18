@@ -10,6 +10,7 @@ pub struct TaskPulsePaths<'a> {
     pub cwd: &'a Path,
     pub task_id: &'a str,
     pub task_path: &'a Path,
+    pub blueprint_path: &'a Path,
     pub workspace_path: &'a Path,
 }
 

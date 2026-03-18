@@ -34,7 +34,16 @@ async fn test_process_review_task_basic() {
     .unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res = process_review_task(path.clone(), task, task_path, tx, 50, false).await;
+    let res = process_review_task(
+        path.clone(),
+        task,
+        task_path,
+        path.join("forge/registry/blueprints/B1/manifest.json"),
+        tx,
+        50,
+        false,
+    )
+    .await;
     assert!(res.is_ok());
 
     unsafe {
@@ -79,7 +88,16 @@ async fn test_process_review_task_logical_impossibility() {
     .unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res = process_review_task(path.clone(), task, task_path.clone(), tx, 50, false).await;
+    let res = process_review_task(
+        path.clone(),
+        task,
+        task_path.clone(),
+        path.join("forge/registry/blueprints/B1/manifest.json"),
+        tx,
+        50,
+        false,
+    )
+    .await;
     assert!(res.is_ok());
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
@@ -127,7 +145,16 @@ async fn test_logical_impossibility_dead_letter_review() {
     .unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res = process_review_task(path.clone(), task, task_path.clone(), tx, 50, false).await;
+    let res = process_review_task(
+        path.clone(),
+        task,
+        task_path.clone(),
+        path.join("forge/registry/blueprints/B1/manifest.json"),
+        tx,
+        50,
+        false,
+    )
+    .await;
     assert!(res.is_ok());
 
     let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
@@ -163,7 +190,16 @@ async fn test_process_review_task_error() {
     }
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res = process_review_task(path.clone(), task, task_path.clone(), tx, 50, false).await;
+    let res = process_review_task(
+        path.clone(),
+        task,
+        task_path.clone(),
+        path.join("forge/registry/blueprints/B1/manifest.json"),
+        tx,
+        50,
+        false,
+    )
+    .await;
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");

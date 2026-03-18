@@ -52,6 +52,7 @@ pub async fn run_with_writer<W: Write>(
         for spec in &manifest.specifications {
             if let Some(blueprint_id) = &spec.blueprint {
                 let blueprint_dir = cwd.join("forge/registry/blueprints").join(blueprint_id);
+                let blueprint_path = blueprint_dir.join("manifest.json");
                 let tasks_dir = blueprint_dir.join("tasks");
 
                 if !tasks_dir.is_dir() {
@@ -63,7 +64,7 @@ pub async fn run_with_writer<W: Write>(
                     let path = entry.path();
                     if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
                         let task = registry::read_task(&path)?;
-                        all_tasks.insert(task.id.clone(), (task, path));
+                        all_tasks.insert(task.id.clone(), (task, path, blueprint_path.clone()));
                     }
                 }
             }
@@ -71,17 +72,17 @@ pub async fn run_with_writer<W: Write>(
 
         let task_map: HashMap<String, registry::Task> = all_tasks
             .values()
-            .map(|(t, _)| (t.id.clone(), t.clone()))
+            .map(|(t, _, _)| (t.id.clone(), t.clone()))
             .collect();
 
         let promoted_count = DependencyResolver::identify_promotable_tasks(&task_map)
             .iter()
             .map(|id| {
-                let (mut task, path) = all_tasks.get(id).unwrap().clone();
+                let (mut task, path, bp_path) = all_tasks.get(id).unwrap().clone();
                 task.status = TaskStatus::Ready;
                 let _ = registry::write_task(&path, &task);
                 // Update local map so it's picked up in the same pulse
-                all_tasks.insert(id.clone(), (task, path));
+                all_tasks.insert(id.clone(), (task, path, bp_path));
                 1
             })
             .sum::<u32>();
@@ -95,7 +96,7 @@ pub async fn run_with_writer<W: Write>(
             )?;
         }
 
-        for (task, _) in all_tasks.values() {
+        for (task, task_path, blueprint_path) in all_tasks.values() {
             if task.status == TaskStatus::DeadLetter {
                 writeln!(
                     writer,
@@ -103,20 +104,20 @@ pub async fn run_with_writer<W: Write>(
                     timestamp(),
                     task.id
                 )?;
-                escalate_dead_letter(&cwd, task, writer).await?;
+                escalate_dead_letter(&cwd, task, task_path, blueprint_path, writer).await?;
                 return Ok(());
             }
         }
 
         let review_ids: Vec<String> = all_tasks
             .values()
-            .filter(|(t, _)| t.status == TaskStatus::Review)
-            .map(|(t, _)| t.id.clone())
+            .filter(|(t, _, _)| t.status == TaskStatus::Review)
+            .map(|(t, _, _)| t.id.clone())
             .collect();
         let ready_ids: Vec<String> = all_tasks
             .values()
-            .filter(|(t, _)| t.status == TaskStatus::Ready || t.status == TaskStatus::InProgress)
-            .map(|(t, _)| t.id.clone())
+            .filter(|(t, _, _)| t.status == TaskStatus::Ready || t.status == TaskStatus::InProgress)
+            .map(|(t, _, _)| t.id.clone())
             .collect();
 
         let review_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
@@ -167,14 +168,23 @@ pub async fn run_with_writer<W: Write>(
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
 
         for task_id in review_tasks_sorted {
-            if let Some((task, path)) = all_tasks.get(&task_id) {
+            if let Some((task, path, blueprint_path)) = all_tasks.get(&task_id) {
                 let task = task.clone();
                 let path = path.clone();
+                let blueprint_path = blueprint_path.clone();
                 let cwd = cwd.clone();
                 let tx = tx.clone();
                 set.spawn(async move {
-                    process_review_task(cwd, task, path, tx, max_agents_per_pulse, interactive)
-                        .await
+                    process_review_task(
+                        cwd,
+                        task,
+                        path,
+                        blueprint_path,
+                        tx,
+                        max_agents_per_pulse,
+                        interactive,
+                    )
+                    .await
                 });
                 if interactive {
                     break;
@@ -184,14 +194,23 @@ pub async fn run_with_writer<W: Write>(
 
         if set.is_empty() || interactive {
             for task_id in ready_tasks_sorted {
-                if let Some((task, path)) = all_tasks.get(&task_id) {
+                if let Some((task, path, blueprint_path)) = all_tasks.get(&task_id) {
                     let task = task.clone();
                     let path = path.clone();
+                    let blueprint_path = blueprint_path.clone();
                     let cwd = cwd.clone();
                     let tx = tx.clone();
                     set.spawn(async move {
-                        process_ready_task(cwd, task, path, tx, max_agents_per_pulse, interactive)
-                            .await
+                        process_ready_task(
+                            cwd,
+                            task,
+                            path,
+                            blueprint_path,
+                            tx,
+                            max_agents_per_pulse,
+                            interactive,
+                        )
+                        .await
                     });
                     if interactive {
                         break;
@@ -261,7 +280,13 @@ pub(crate) fn handle_interactive_pulse<W: Write, R: BufRead>(
     Ok(response.is_empty() || response == "y" || response == "yes")
 }
 
-async fn escalate_dead_letter<W: Write>(cwd: &Path, task: &Task, writer: &mut W) -> Result<()> {
+async fn escalate_dead_letter<W: Write>(
+    cwd: &Path,
+    task: &Task,
+    task_path: &Path,
+    blueprint_path: &Path,
+    writer: &mut W,
+) -> Result<()> {
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
     std::fs::create_dir_all(&workspace_path)?;
 
@@ -285,6 +310,8 @@ async fn escalate_dead_letter<W: Write>(cwd: &Path, task: &Task, writer: &mut W)
         Some(&instruction),
         None,
         false,
+        Some(task_path),
+        Some(blueprint_path),
     )
     .await?;
 

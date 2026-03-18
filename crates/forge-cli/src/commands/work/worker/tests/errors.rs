@@ -22,6 +22,7 @@ async fn test_handle_task_error_retry() {
         cwd: root,
         task_id: "T1",
         task_path: &task_path,
+        blueprint_path: &root.join("forge/registry/blueprints/B1/manifest.json"),
         workspace_path: &ws,
     };
 
@@ -77,6 +78,7 @@ async fn test_handle_task_error_stuck() {
         cwd: root,
         task_id: "T1",
         task_path: &task_path,
+        blueprint_path: &root.join("forge/registry/blueprints/B1/manifest.json"),
         workspace_path: &ws,
     };
 
@@ -112,6 +114,7 @@ async fn test_handle_task_error_read_task_fail() {
         cwd: root,
         task_id: "T1",
         task_path: &task_path,
+        blueprint_path: &root.join("forge/registry/blueprints/B1/manifest.json"),
         workspace_path: &ws,
     };
 

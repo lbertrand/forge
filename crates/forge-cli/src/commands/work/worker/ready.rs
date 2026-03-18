@@ -12,6 +12,7 @@ pub async fn process_ready_task(
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
+    blueprint_path: PathBuf,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     max_agents_per_pulse: u32,
     interactive: bool,
@@ -23,6 +24,7 @@ pub async fn process_ready_task(
         cwd: &cwd,
         task_id: &task.id,
         task_path: &task_path,
+        blueprint_path: &blueprint_path,
         workspace_path: &workspace_path,
     };
 
@@ -147,6 +149,8 @@ async fn try_process_ready_task(
         None,
         pulse_timeout,
         false,
+        Some(paths.task_path),
+        Some(paths.blueprint_path),
     )
     .await?;
 
