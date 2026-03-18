@@ -1,6 +1,5 @@
 use crate::registry::read_manifest;
-use anyhow::{anyhow, Result};
-use console::style;
+use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
 
 pub struct ProtocolValidator {
@@ -16,7 +15,7 @@ impl ProtocolValidator {
         }
     }
 
-    pub fn validate(&self, task_id: &str, test_command: &str) -> Result<()> {
+    pub fn validate(&self, _task_id: &str, _test_command: &str) -> Result<()> {
         let manifest_path = self.forge_dir.join("registry/manifest.json");
         let manifest = read_manifest(&manifest_path)?;
 
@@ -79,9 +78,10 @@ mod tests {
         let validator = ProtocolValidator::new(path, &forge_dir);
         let res = validator.validate("T1", "tarpaulin");
         assert!(res.is_err());
-        assert!(res
-            .unwrap_err()
-            .to_string()
-            .contains("Coverage threshold not met"));
+        assert!(
+            res.unwrap_err()
+                .to_string()
+                .contains("Coverage threshold not met")
+        );
     }
 }

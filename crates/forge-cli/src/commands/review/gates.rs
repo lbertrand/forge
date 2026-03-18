@@ -120,4 +120,3 @@ mod tests {
         assert_eq!(extract_percentage("Coverage is 0.00%"), Some(0.0));
     }
 }
-

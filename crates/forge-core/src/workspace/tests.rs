@@ -1,5 +1,4 @@
 use super::*;
-use crate::sandbox::Sandbox;
 use crate::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
@@ -41,9 +40,11 @@ async fn test_git_manager_commit_file() {
 
     // 3. Staging failure
     let manager3 = GitManager::new(repo_dir.clone());
-    assert!(manager3
-        .commit_file(&repo_dir.join("NON_EXISTENT"), "msg")
-        .is_err());
+    assert!(
+        manager3
+            .commit_file(&repo_dir.join("NON_EXISTENT"), "msg")
+            .is_err()
+    );
 
     // 4. get_worktree_branch failure
     let wt_missing = temp.path().join("missing_wt");
@@ -119,7 +120,10 @@ async fn test_path_discovery() {
 
     // PathDiscovery uses static methods
     let git_root = PathDiscovery::find_git_root_from(&repo_dir).unwrap();
-    assert_eq!(git_root.canonicalize().unwrap(), repo_dir.canonicalize().unwrap());
+    assert_eq!(
+        git_root.canonicalize().unwrap(),
+        repo_dir.canonicalize().unwrap()
+    );
 }
 
 #[tokio::test]

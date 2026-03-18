@@ -1,9 +1,9 @@
 use forge_cli::app;
 use forge_cli::cli::{Cli, Commands};
 use forge_core::test_utils::SERIAL_TEST;
+use std::fs;
 use std::path::Path;
 use tempfile::tempdir;
-use std::fs;
 
 fn mock_check_success(_: &Path) -> Vec<forge_core::init::DependencyCheck> {
     vec![
@@ -28,9 +28,11 @@ async fn test_cli_status_no_manifest() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
-    let cli = Cli { command: Commands::Status };
+    let cli = Cli {
+        command: Commands::Status,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
-    
+
     assert!(res.is_err());
 }
 
@@ -63,7 +65,9 @@ async fn test_cli_init_manual_and_status() {
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
-    let cli = Cli { command: Commands::Status };
+    let cli = Cli {
+        command: Commands::Status,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
     assert!(res.is_ok());
 }
@@ -85,7 +89,9 @@ async fn test_cli_sync_success() {
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
-    let cli = Cli { command: Commands::Sync };
+    let cli = Cli {
+        command: Commands::Sync,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
     assert!(res.is_ok());
 }
@@ -98,7 +104,7 @@ async fn test_cli_status_comprehensive() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    
+
     // Setup a manifest with all 4 categories
     let manifest = r#"{
         "project": "Full Test",
@@ -132,7 +138,9 @@ async fn test_cli_status_comprehensive() {
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
-    let cli = Cli { command: Commands::Status };
+    let cli = Cli {
+        command: Commands::Status,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
     assert!(res.is_ok());
 }
@@ -148,10 +156,16 @@ async fn test_cli_vision_success() {
     let spec_dir = path.join("forge/specifications");
     fs::create_dir_all(&reg_dir).unwrap();
     fs::create_dir_all(&spec_dir).unwrap();
-    fs::write(reg_dir.join("manifest.json"), r#"{"project":"Test","version":"1","specifications":[]}"#).unwrap();
+    fs::write(
+        reg_dir.join("manifest.json"),
+        r#"{"project":"Test","version":"1","specifications":[]}"#,
+    )
+    .unwrap();
     fs::write(spec_dir.join("S0000_vision.md"), "# Vision").unwrap();
 
-    let cli = Cli { command: Commands::Vision };
+    let cli = Cli {
+        command: Commands::Vision,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
     let _ = res;
 }
@@ -165,9 +179,15 @@ async fn test_cli_plan_success() {
     // 1. Setup minimal registry
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    fs::write(reg_dir.join("manifest.json"), r#"{"project":"Test","version":"1","specifications":[]}"#).unwrap();
+    fs::write(
+        reg_dir.join("manifest.json"),
+        r#"{"project":"Test","version":"1","specifications":[]}"#,
+    )
+    .unwrap();
 
-    let cli = Cli { command: Commands::Plan };
+    let cli = Cli {
+        command: Commands::Plan,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
     let _ = res;
 }
@@ -181,14 +201,20 @@ async fn test_cli_review_success() {
     // 1. Setup minimal registry
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    fs::write(reg_dir.join("manifest.json"), r#"{"project":"Test","version":"1","specifications":[]}"#).unwrap();
+    fs::write(
+        reg_dir.join("manifest.json"),
+        r#"{"project":"Test","version":"1","specifications":[]}"#,
+    )
+    .unwrap();
 
     // Mock furnace lock
     let runtime_dir = path.join("forge/.runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
-    let cli = Cli { command: Commands::Review };
+    let cli = Cli {
+        command: Commands::Review,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
     let _ = res;
 }
@@ -202,9 +228,15 @@ async fn test_cli_merge_success() {
     // 1. Setup minimal registry
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    fs::write(reg_dir.join("manifest.json"), r#"{"project":"Test","version":"1","specifications":[]}"#).unwrap();
+    fs::write(
+        reg_dir.join("manifest.json"),
+        r#"{"project":"Test","version":"1","specifications":[]}"#,
+    )
+    .unwrap();
 
-    let cli = Cli { command: Commands::Merge };
+    let cli = Cli {
+        command: Commands::Merge,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
     assert!(res.is_ok());
 }
@@ -218,14 +250,20 @@ async fn test_cli_test_tools_success() {
     // 1. Setup minimal registry
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    fs::write(reg_dir.join("manifest.json"), r#"{"project":"Test","version":"1","specifications":[]}"#).unwrap();
+    fs::write(
+        reg_dir.join("manifest.json"),
+        r#"{"project":"Test","version":"1","specifications":[]}"#,
+    )
+    .unwrap();
 
     // Mock furnace lock
     let runtime_dir = path.join("forge/.runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
-    let cli = Cli { command: Commands::TestTools };
+    let cli = Cli {
+        command: Commands::TestTools,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
     assert!(res.is_ok());
 }
@@ -238,7 +276,7 @@ async fn test_cli_review_modularity_violation() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    
+
     // Setup manifest with 10-line limit
     let manifest = r#"{
         "project": "Mod Test",
@@ -260,7 +298,9 @@ async fn test_cli_review_modularity_violation() {
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
-    let cli = Cli { command: Commands::Review };
+    let cli = Cli {
+        command: Commands::Review,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
     // Should hit violation reporting branch
     let _ = res;
@@ -274,26 +314,34 @@ async fn test_cli_review_traceability_warning() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    fs::write(reg_dir.join("manifest.json"), r#"{"project":"Trace Test","version":"1","specifications":[]}"#).unwrap();
+    fs::write(
+        reg_dir.join("manifest.json"),
+        r#"{"project":"Trace Test","version":"1","specifications":[]}"#,
+    )
+    .unwrap();
 
     // Initialize git and commit with NO task ID
     let repo = git2::Repository::init(&path).unwrap();
     let mut index = repo.index().unwrap();
-    index.add_all(["*"].iter(), git2::IndexAddOption::DEFAULT, None).unwrap();
+    index
+        .add_all(["*"].iter(), git2::IndexAddOption::DEFAULT, None)
+        .unwrap();
     index.write().unwrap();
     let tree_id = index.write_tree().unwrap();
     let tree = repo.find_tree(tree_id).unwrap();
     let sig = repo.signature().unwrap();
-    repo.commit(Some("HEAD"), &sig, &sig, "no task id here", &tree, &[]).unwrap();
+    repo.commit(Some("HEAD"), &sig, &sig, "no task id here", &tree, &[])
+        .unwrap();
 
     // Mock furnace lock
     let runtime_dir = path.join("forge/.runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
-    let cli = Cli { command: Commands::Review };
+    let cli = Cli {
+        command: Commands::Review,
+    };
     let res = app::run_internal(cli, mock_check_success, path).await;
     // Should hit traceability warning branch
     let _ = res;
 }
-

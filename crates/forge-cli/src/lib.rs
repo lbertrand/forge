@@ -23,7 +23,7 @@ where
     app::run_internal(cli, forge_core::init::check_dependencies, cwd).await
 }
 
-pub async fn run_with_writer<I, T, W>(cwd: PathBuf, args: I, writer: &mut W) -> Result<()>
+pub async fn run_with_writer<I, T, W>(cwd: PathBuf, args: I, _writer: &mut W) -> Result<()>
 where
     I: IntoIterator<Item = T>,
     T: Into<std::ffi::OsString> + Clone,

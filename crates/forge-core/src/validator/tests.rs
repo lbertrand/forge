@@ -314,17 +314,24 @@ fn test_protocol_validator() {
 
     // Setup manifest with coverage gate
     let mut manifest = Manifest::default();
-    manifest.config.gates.insert("coverage".to_string(), GateDefinition {
-        command: "tarpaulin".to_string(),
-        threshold: Some(90.0),
-        ..Default::default()
-    });
+    manifest.config.gates.insert(
+        "coverage".to_string(),
+        GateDefinition {
+            command: "tarpaulin".to_string(),
+            threshold: Some(90.0),
+            ..Default::default()
+        },
+    );
     crate::registry::write_manifest(&reg_dir.join("manifest.json"), &manifest).unwrap();
 
     // Create mock LCOV with low coverage (50%)
     let target_dir = project_root.join("target");
     std::fs::create_dir_all(&target_dir).unwrap();
-    std::fs::write(target_dir.join("lcov.info"), "SF:test.rs\nDA:1,1\nSF:test2.rs\nDA:1,0\nend_of_record").unwrap();
+    std::fs::write(
+        target_dir.join("lcov.info"),
+        "SF:test.rs\nDA:1,1\nSF:test2.rs\nDA:1,0\nend_of_record",
+    )
+    .unwrap();
 
     assert!(validator.validate("T01", "tarpaulin").is_err());
 }
