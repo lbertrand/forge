@@ -1,27 +1,19 @@
 {
   "id": "B0003-T10",
   "blueprint": "B0003",
-  "title": "Implement facility_run_gates Furnace Tool",
+  "title": "Expose Registry core logic via MCP (Furnace)",
   "status": "READY",
   "depends_on": [
-    "B0005-T08"
+    "B0003-T01"
   ],
   "blocks": [
-    "B0005-T05"
+    "B0003-T11",
+    "B0003-T12",
+    "B0003-T13"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide a 'facility_run_gates' tool in the Furnace that executes the project's mandated quality gates (Tests, Style, Coverage, Static Analysis).",
-    "Ubiquitous: The system shall ensure tool return a structured JSON report containing the exit status and output of each gate for agent interpretation."
+    "Ubiquitous: The Furnace shall expose core Registry operations (read/write/discover) as MCP tools."
   ],
-  "bdd_scenarios": [
-    "GIVEN a task in REVIEW phase, WHEN 'facility_run_gates' is called by the Chief agent, THEN it SHALL execute all mandated gates (Test, Style, Coverage, Static Analysis) and return a consolidated JSON report."
-  ],
-  "findings": [
-    {
-      "agent": "INSPECTOR",
-      "timestamp_secs": 1773699000,
-      "verdict": "PASS",
-      "details": "Implementation satisfies both EARS requirements and BDD scenarios. Rework successfully addressed previous issues (agnosticism, robust parsing, timeouts, and output limiting). Verification tests pass with 100% reliability."
-    }
-  ]
+  "bdd_scenarios": [],
+  "findings": []
 }
