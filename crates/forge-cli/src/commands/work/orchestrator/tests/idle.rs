@@ -31,8 +31,10 @@ async fn test_orchestrator_manifest_missing() {
     let mut buffer = Vec::new();
     let result = run_with_writer(path, &mut buffer, false, None, 1, false).await;
     assert!(result.is_err());
-    assert!(result
-        .unwrap_err()
-        .to_string()
-        .contains("Manifest not found"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Manifest not found")
+    );
 }
