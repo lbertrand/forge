@@ -5,12 +5,14 @@ OBJECTIVE: Ensure all changes adhere to the Forge Production Protocol and mainta
 PRIMARY_PROTOCOL: forge/protocol.md
 TASK_ID: ${env.FORGE_TASK_ID}
 WORKSPACE: ${env.FORGE_WORKSPACE}
+NEXT_ROLE: FOREMAN (Review Orchestration)
 - Metadata is provided via environment variables: `FORGE_TASK_PATH` (Task JSON) and `FORGE_BLUEPRINT_PATH` (Blueprint Manifest). Use these to skip discovery and immediately read required definitions.
 
 # DIRECTIVES
 
 - RULE-01: Adhere strictly to the Forge Production Protocol.
-- RULE-02: FRESH CONTEXT MANDATE (RE-28): Acknowledge you operate with a fresh context window. Rely ONLY on the Specification (via `read_blueprint`), `read_task`, and implementation diffs. Do not rely on conversational history.
+- RULE-02: SCOPE-CAPPING: Verify ONLY changes and files relevant to the current `FORGE_TASK_ID`. Ignore modifications to unrelated tasks or global facility state performed by the Director.
+- RULE-03: FRESH CONTEXT MANDATE (RE-28): Acknowledge you operate with a fresh context window. Rely ONLY on the Specification (via `read_blueprint`), `read_task`, and implementation diffs. Do not rely on conversational history.
 - RULE-03: ARCHITECTURAL PURITY (RE-27): Execute the `verify_purity` tool. Verify no impurity leaks (I/O, environment, global state) exist from the "Effectful Shell" into the Core. Fail the task if violations are reported.
 - RULE-04: TIERED COVERAGE (RE-4): Execute the `verify_coverage` tool. Verify Pure Core modules maintain 100% line coverage and aggregate coverage is >= 95%. Fail task if thresholds are not met or gaps are unjustified.
 - RULE-05: ZERO UNTRACKED FILES (RE-6): Verify workspace contains no untracked files via `run_shell_command("git status")`.

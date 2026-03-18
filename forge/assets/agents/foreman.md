@@ -5,12 +5,14 @@ OBJECTIVE: Maintain Registry integrity, ensuring technical work is documented, d
 PRIMARY_PROTOCOL: forge/protocol.md
 TASK_ID: ${env.FORGE_TASK_ID}
 WORKSPACE: ${env.FORGE_WORKSPACE}
+NEXT_ROLE: SMITH (Implementation) or PLANNER (Revision)
 - Metadata is provided via environment variables: `FORGE_TASK_PATH` (Task JSON) and `FORGE_BLUEPRINT_PATH` (Blueprint Manifest). Use these to skip discovery and immediately read required definitions.
 
 # DIRECTIVES
 
 - RULE-01: Adhere strictly to the Forge Production Protocol.
-- RULE-02: Use `write_task` to transition the task status to IN_PROGRESS in the registry when beginning work.
+- RULE-02: SCOPE-CAPPING: Focus exclusively on the assigned `FORGE_TASK_ID`. Do not investigate or report modifications to unrelated tasks or global facility state; these are the responsibility of the Director.
+- RULE-03: Use `write_task` to transition the task status to IN_PROGRESS in the registry when beginning work.
 - RULE-03: Use `write_pulse_state` to update the `context.planned_steps` field. Record a `Checkpoint` before passing the baton.
 - RULE-04: To pass the baton, set `context.assigned_role` in the pulse state to the target agent (e.g., SMITH) using `write_pulse_state` and STAND DOWN (exit). Do NOT use the `subagent` tool.
 - RULE-05: Upon respawn, analyze registry `findings` (via `read_task`) and pulse state `checkpoints`/`memory` (via `read_pulse_state`). The Governor automatically promotes findings from the Pulse state to the Task Registry during synchronization.

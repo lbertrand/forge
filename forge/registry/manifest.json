@@ -11,14 +11,14 @@
   "config": {
     "gates": {
       "coverage": {
-        "command": "cargo tarpaulin --workspace --out Lcov --output-dir target/ --exclude-files \"forge/workspaces/**\" --exclude-files \"target/**\"",
+        "command": "cargo llvm-cov --workspace --lcov --output-path target/lcov.info",
         "threshold": 95.0,
         "dependencies": [
           {
-            "name": "cargo-tarpaulin",
+            "name": "cargo-llvm-cov",
             "cmd": "cargo",
             "args": [
-              "tarpaulin",
+              "llvm-cov",
               "--version"
             ]
           }
