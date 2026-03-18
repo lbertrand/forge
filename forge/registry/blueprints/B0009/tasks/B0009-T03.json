@@ -2,12 +2,13 @@
   "id": "B0009-T03",
   "blueprint": "B0009",
   "title": "Implement Recursive Process Group Termination",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [],
   "blocks": [
     "B0009-T04"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall use Unix process groups to ensure recursive termination of all pulse-related processes."
-  ]
+  ],
+  "bdd_scenarios": []
 }
