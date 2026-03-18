@@ -57,19 +57,22 @@ pub async fn spawn_agent(
 
     let mut paths_context = String::new();
     if let Some(tp) = task_path {
+        println!(
+            "[{}] [GOVERNOR] [{}] PRIMARY CONTEXT | TASK_FILE: {}",
+            timestamp(),
+            task_id,
+            tp.display()
+        );
         paths_context.push_str(&format!("\nTASK_FILE: {}", tp.display()));
     }
     if let Some(bp) = blueprint_path {
-        paths_context.push_str(&format!("\nBLUEPRINT_FILE: {}", bp.display()));
-    }
-
-    if !paths_context.is_empty() {
         println!(
-            "[{}] [GOVERNOR] [{}] INJECTING PRIMARY CONTEXT:{}",
+            "[{}] [GOVERNOR] [{}] PRIMARY CONTEXT | BLUEPRINT_FILE: {}",
             timestamp(),
             task_id,
-            paths_context
+            bp.display()
         );
+        paths_context.push_str(&format!("\nBLUEPRINT_FILE: {}", bp.display()));
     }
 
     let prompt = if let Some(extra) = _extra_instruction {
