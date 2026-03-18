@@ -2,7 +2,9 @@
 pub mod tests;
 
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{process_ready_task, process_review_task, spawn_agent};
+use crate::commands::work::worker::{
+    SpawnConfig, process_ready_task, process_review_task, spawn_agent,
+};
 use anyhow::{Result, anyhow};
 use forge_core::pure::graph_solver::DependencyResolver;
 use forge_core::pure::task_machine::TaskStatus;
@@ -304,14 +306,15 @@ async fn escalate_dead_letter<W: Write>(
 
     spawn_agent(
         cwd,
-        &workspace_path,
-        &task.id,
-        "planner",
-        Some(&instruction),
-        None,
-        false,
-        Some(task_path),
-        Some(blueprint_path),
+        SpawnConfig {
+            workspace_path: &workspace_path,
+            task_id: &task.id,
+            persona_name: "planner",
+            extra_instruction: Some(&instruction),
+            timeout_minutes: None,
+            task_path: Some(task_path),
+            blueprint_path: Some(blueprint_path),
+        },
     )
     .await?;
 

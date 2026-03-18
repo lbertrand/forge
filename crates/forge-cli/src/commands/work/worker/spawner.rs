@@ -7,22 +7,22 @@ use std::time::Duration;
 use tokio::io::AsyncBufReadExt;
 use tokio::time::Instant;
 
-pub async fn spawn_agent(
-    _project_root: &Path,
-    workspace_path: &Path,
-    task_id: &str,
-    persona_name: &str,
-    _extra_instruction: Option<&str>,
-    timeout_minutes: Option<u64>,
-    _fresh_context: bool,
-    task_path: Option<&Path>,
-    blueprint_path: Option<&Path>,
-) -> Result<()> {
-    let agent_tag = persona_name.to_uppercase();
+pub struct SpawnConfig<'a> {
+    pub workspace_path: &'a Path,
+    pub task_id: &'a str,
+    pub persona_name: &'a str,
+    pub extra_instruction: Option<&'a str>,
+    pub timeout_minutes: Option<u64>,
+    pub task_path: Option<&'a Path>,
+    pub blueprint_path: Option<&'a Path>,
+}
 
-    let log_path = workspace_path.join(format!(
+pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Result<()> {
+    let agent_tag = config.persona_name.to_uppercase();
+
+    let log_path = config.workspace_path.join(format!(
         "agent_{}_{}.log",
-        persona_name,
+        config.persona_name,
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
@@ -34,64 +34,54 @@ pub async fn spawn_agent(
 
     let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
 
-    println!(
-        "[{}] [GOVERNOR] [{}] DELEGATING to {}...",
-        timestamp(),
-        task_id,
-        agent_tag
-    );
-
     // Use relative path for @ referencing as gemini CLI handles it better
-    let rel_agent_md = format!("forge/assets/agents/{}.md", persona_name);
+    let rel_agent_md = format!("forge/assets/agents/{}.md", config.persona_name);
 
-    println!(
-        "[{}] [GOVERNOR] [{}] COMMAND: FORGE_TASK_ID={} FORGE_WORKSPACE={} {} -p <ENHANCED_PROMPT> -y",
-        timestamp(),
-        task_id,
-        task_id,
-        workspace_path.display(),
-        gemini_bin
-    );
-
-    let mut cmd = tokio::process::Command::new(&gemini_bin);
-
-    let mut paths_context = String::new();
-    if let Some(tp) = task_path {
-        println!(
-            "[{}] [GOVERNOR] [{}] PRIMARY CONTEXT | TASK_FILE: {}",
-            timestamp(),
-            task_id,
-            tp.display()
-        );
-        paths_context.push_str(&format!("\nTASK_FILE: {}", tp.display()));
-    }
-    if let Some(bp) = blueprint_path {
-        println!(
-            "[{}] [GOVERNOR] [{}] PRIMARY CONTEXT | BLUEPRINT_FILE: {}",
-            timestamp(),
-            task_id,
-            bp.display()
-        );
-        paths_context.push_str(&format!("\nBLUEPRINT_FILE: {}", bp.display()));
-    }
-
-    let prompt = if let Some(extra) = _extra_instruction {
+    let prompt = if let Some(extra) = config.extra_instruction {
         format!(
-            "@{}\n\nPRIMARY CONTEXT:{}\n\nADDITIONAL INSTRUCTION: {}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.",
-            rel_agent_md, paths_context, extra
+            "@{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP. Metadata is in environment variables (FORGE_TASK_PATH, etc).",
+            rel_agent_md, extra
         )
     } else {
         format!(
-            "@{}\n\nPRIMARY CONTEXT:{}\n\nNOTE: You have access to specialized Forge Industrial Tools via MCP. Use them immediately according to your directives.",
-            rel_agent_md, paths_context
+            "@{} | NOTE: Use Forge Industrial Tools via MCP. Metadata is in environment variables (FORGE_TASK_PATH, etc).",
+            rel_agent_md
         )
     };
 
-    cmd.current_dir(workspace_path)
-        .env("FORGE_TASK_ID", task_id)
-        .env("FORGE_WORKSPACE", workspace_path)
-        .arg("-p")
-        .arg(prompt)
+    let mut cmd = tokio::process::Command::new(&gemini_bin);
+    cmd.current_dir(config.workspace_path)
+        .env("FORGE_TASK_ID", config.task_id)
+        .env("FORGE_WORKSPACE", config.workspace_path)
+        .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase());
+
+    if let Some(tp) = config.task_path {
+        cmd.env("FORGE_TASK_PATH", tp);
+    }
+    if let Some(bp) = config.blueprint_path {
+        cmd.env("FORGE_BLUEPRINT_PATH", bp);
+    }
+
+    println!(
+        "[{}] [GOVERNOR] [{}] COMMAND: FORGE_TASK_ID={} FORGE_WORKSPACE={} FORGE_TASK_PATH={} FORGE_BLUEPRINT_PATH={} {} -p \"{}\" -y",
+        timestamp(),
+        config.task_id,
+        config.task_id,
+        config.workspace_path.display(),
+        config
+            .task_path
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_default(),
+        config
+            .blueprint_path
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_default(),
+        gemini_bin,
+        prompt
+    );
+
+    cmd.arg("-p")
+        .arg(&prompt)
         .arg("-y")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -119,7 +109,7 @@ pub async fn spawn_agent(
     let timeout_seconds = std::env::var("FORGE_PULSE_TIMEOUT_SECONDS")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(timeout_minutes.unwrap_or(60) * 60);
+        .unwrap_or(config.timeout_minutes.unwrap_or(60) * 60);
     let timeout_duration = Duration::from_secs(timeout_seconds);
 
     let silence_seconds = std::env::var("FORGE_SILENCE_TIMEOUT_SECONDS")
@@ -138,7 +128,7 @@ pub async fn spawn_agent(
                 match line {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file_ref, &agent_tag, task_id);
+                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.task_id);
                     }
                     Ok(None) => break,
                     Err(_) => break,
@@ -148,7 +138,7 @@ pub async fn spawn_agent(
                 match line {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file_ref, &agent_tag, task_id);
+                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.task_id);
                     }
                     Ok(None) => {},
                     Err(_) => break,
@@ -156,7 +146,7 @@ pub async fn spawn_agent(
             }
             _ = tokio::time::sleep(Duration::from_secs(5)) => {
                 // Check if any log files in the workspace have changed
-                if let Ok(entries) = std::fs::read_dir(workspace_path) {
+                if let Ok(entries) = std::fs::read_dir(config.workspace_path) {
                     for entry in entries.flatten() {
                         let path = entry.path();
                         if path.is_file()
@@ -193,7 +183,7 @@ pub async fn spawn_agent(
                 let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
                 match status {
                     Ok(s) if s.success() => {
-                        println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, task_id, duration_str);
+                        println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, config.task_id, duration_str);
                         return Ok(());
                     }
                     Ok(s) => {
@@ -215,7 +205,7 @@ pub async fn spawn_agent(
             "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
             timestamp(),
             agent_tag,
-            task_id,
+            config.task_id,
             duration_str
         );
         Ok(())

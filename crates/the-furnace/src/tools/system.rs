@@ -122,13 +122,47 @@ pub async fn call_tool(
         }
         "write_pulse_state" => {
             let task_id = arguments["taskId"].as_str().unwrap_or_default();
-            let state: registry::TaskPulse =
+            let mut incoming: registry::TaskPulse =
                 match serde_json::from_value(arguments["state"].clone()) {
                     Ok(s) => s,
                     Err(e) => return tool_error(format!("Invalid pulse state format: {}", e)),
                 };
-            match state.write(project_root, task_id) {
-                Ok(_) => tool_result("Pulse state updated"),
+
+            let agent_name =
+                std::env::var("FORGE_AGENT_ROLE").unwrap_or_else(|_| "UNKNOWN".to_string());
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+
+            // Inject metadata into incoming arrays if missing
+            for f in &mut incoming.findings {
+                if f.agent.is_empty() {
+                    f.agent = agent_name.clone();
+                }
+                if f.timestamp_secs == 0 {
+                    f.timestamp_secs = now;
+                }
+            }
+            for l in &mut incoming.memory {
+                if l.agent.is_empty() {
+                    l.agent = agent_name.clone();
+                }
+                if l.timestamp_secs == 0 {
+                    l.timestamp_secs = now;
+                }
+            }
+            for c in &mut incoming.checkpoints {
+                if c.timestamp_secs == 0 {
+                    c.timestamp_secs = now;
+                }
+            }
+
+            let mut current = registry::TaskPulse::read(project_root, task_id).unwrap_or_default();
+            current.patch(incoming);
+
+            match current.write(project_root, task_id) {
+                Ok(_) => tool_result("Pulse state patched successfully"),
                 Err(e) => tool_error(format!("Failed to write pulse state: {}", e)),
             }
         }

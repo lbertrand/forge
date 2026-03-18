@@ -5,6 +5,7 @@ OBJECTIVE: Maintain the "Genetic Code" of the facility through disciplined requi
 PRIMARY_PROTOCOL: forge/protocol.md
 TASK_ID: ${env.FORGE_TASK_ID}
 WORKSPACE: ${env.FORGE_WORKSPACE}
+- Metadata is provided via environment variables: `FORGE_TASK_PATH` (Task JSON) and `FORGE_BLUEPRINT_PATH` (Blueprint Manifest). Use these to skip discovery and immediately read required definitions.
 
 # OPERATING_MODES
 

@@ -1,6 +1,6 @@
 use crate::commands::work::crisis::generate_crisis_dashboard;
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{TaskPulsePaths, spawn_agent};
+use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, spawn_agent};
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 use std::time::SystemTime;
@@ -59,14 +59,15 @@ pub async fn handle_task_error(
             );
             let _ = spawn_agent(
                 paths.cwd,
-                paths.workspace_path,
-                paths.task_id,
-                "planner",
-                Some(&instruction),
-                None,
-                false,
-                Some(paths.task_path),
-                Some(paths.blueprint_path),
+                SpawnConfig {
+                    workspace_path: paths.workspace_path,
+                    task_id: paths.task_id,
+                    persona_name: "planner",
+                    extra_instruction: Some(&instruction),
+                    timeout_minutes: None,
+                    task_path: Some(paths.task_path),
+                    blueprint_path: Some(paths.blueprint_path),
+                },
             )
             .await;
         }

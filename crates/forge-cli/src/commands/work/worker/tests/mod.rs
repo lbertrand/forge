@@ -5,7 +5,7 @@ mod spawner;
 mod sync;
 
 use crate::commands::work::worker::{
-    TaskPulsePaths, handle_task_error, process_ready_task, process_review_task, spawn_agent,
+    TaskPulsePaths, handle_task_error, process_ready_task, process_review_task,
     sync_status_from_workspace,
 };
 use forge_core::registry::{ErrorContext, Finding, PulseContext, Task, TaskPulse, TaskStatus};

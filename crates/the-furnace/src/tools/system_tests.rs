@@ -126,11 +126,9 @@ async fn test_pulse_state_tools() {
     let temp = tempdir().unwrap();
     let task_id = "T1";
 
-    // 1. Write pulse state
     let state = json!({
         "taskId": task_id,
         "state": {
-            "taskId": task_id,
             "context": {
                 "failure_count": 0
             }
@@ -138,12 +136,31 @@ async fn test_pulse_state_tools() {
     });
     let res = call_tool("write_pulse_state", &state, temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("patched")
+    );
 
-    // 2. Read pulse state
+    // Patching: add a step
+    let patch = json!({
+        "taskId": task_id,
+        "state": {
+            "context": {
+                "completed_steps": ["step1"]
+            }
+        }
+    });
+    let res = call_tool("write_pulse_state", &patch, temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+
+    // 2. Read pulse state and verify merge
     let res = call_tool("read_pulse_state", &json!({"taskId": task_id}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("failure_count"));
+    assert!(output.contains("step1"));
 
     // 3. Read missing pulse state
     let res = call_tool(

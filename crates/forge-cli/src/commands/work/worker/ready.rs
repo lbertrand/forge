@@ -1,6 +1,6 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    TaskPulsePaths, handle_task_error, spawn_agent, sync_status_from_workspace,
+    SpawnConfig, TaskPulsePaths, handle_task_error, spawn_agent, sync_status_from_workspace,
 };
 use anyhow::Result;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
@@ -143,14 +143,15 @@ async fn try_process_ready_task(
 
     spawn_agent(
         paths.cwd,
-        paths.workspace_path,
-        paths.task_id,
-        persona,
-        None,
-        pulse_timeout,
-        false,
-        Some(paths.task_path),
-        Some(paths.blueprint_path),
+        SpawnConfig {
+            workspace_path: paths.workspace_path,
+            task_id: paths.task_id,
+            persona_name: persona,
+            extra_instruction: None,
+            timeout_minutes: pulse_timeout,
+            task_path: Some(paths.task_path),
+            blueprint_path: Some(paths.blueprint_path),
+        },
     )
     .await?;
 

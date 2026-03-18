@@ -11,7 +11,7 @@ use std::fs;
 use std::path::Path;
 use tempfile::tempdir;
 
-fn setup_mock_gemini(path: &Path) {
+pub(crate) fn setup_mock_gemini(path: &Path) {
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
     let gemini_path = bin_dir.join("gemini");
@@ -28,7 +28,7 @@ fn setup_mock_gemini(path: &Path) {
     }
 }
 
-fn setup_manifest(path: &Path, specifications: Vec<SpecificationEntry>) {
+pub(crate) fn setup_manifest(path: &Path, specifications: Vec<SpecificationEntry>) {
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
     let manifest = registry::Manifest {

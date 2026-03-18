@@ -13,7 +13,9 @@ pub struct ReviewPackage {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Finding {
+    #[serde(default)]
     pub agent: String,
+    #[serde(default)]
     pub timestamp_secs: u64,
     pub verdict: String,
     pub details: String,
@@ -23,7 +25,9 @@ pub struct Finding {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Lesson {
+    #[serde(default)]
     pub agent: String,
+    #[serde(default)]
     pub timestamp_secs: u64,
     pub insight: String,
     pub category: String, // e.g., "technical", "procedural", "environment"
@@ -31,6 +35,7 @@ pub struct Lesson {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Checkpoint {
+    #[serde(default)]
     pub timestamp_secs: u64,
     pub phase: String,
     pub description: String,
@@ -40,7 +45,9 @@ pub struct Checkpoint {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct ErrorContext {
+    #[serde(default)]
     pub agent: String,
+    #[serde(default)]
     pub timestamp_secs: u64,
     pub message: String,
     pub retry_count: u32,
@@ -66,7 +73,9 @@ pub struct PulseContext {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Lease {
+    #[serde(default)]
     pub agent: String,
+    #[serde(default)]
     pub expires_at_secs: u64,
 }
 
@@ -106,6 +115,44 @@ impl TaskPulse {
         let content = serde_json::to_string_pretty(self)?;
         std::fs::write(path, content)?;
         Ok(())
+    }
+
+    /// Performs a deep merge of another pulse state into this one.
+    pub fn patch(&mut self, other: TaskPulse) {
+        if other.lease.is_some() {
+            self.lease = other.lease;
+        }
+
+        if let Some(other_context) = other.context {
+            let mut current = self.context.take().unwrap_or_default();
+            if !other_context.current_phase.is_empty() {
+                current.current_phase = other_context.current_phase;
+            }
+            if other_context.assigned_role.is_some() {
+                current.assigned_role = other_context.assigned_role;
+            }
+            if !other_context.completed_steps.is_empty() {
+                current
+                    .completed_steps
+                    .extend(other_context.completed_steps);
+            }
+            if !other_context.planned_steps.is_empty() {
+                current.planned_steps = other_context.planned_steps;
+            }
+            if other_context.last_error.is_some() {
+                current.last_error = other_context.last_error;
+            }
+            current.failure_count = other_context.failure_count;
+            self.context = Some(current);
+        }
+
+        self.checkpoints.extend(other.checkpoints);
+        self.memory.extend(other.memory);
+        self.findings.extend(other.findings);
+
+        if other.review.is_some() {
+            self.review = other.review;
+        }
     }
 
     pub fn delete(project_root: &Path, task_id: &str) -> Result<()> {
