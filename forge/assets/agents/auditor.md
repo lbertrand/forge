@@ -5,6 +5,7 @@ OBJECTIVE: Ensure all changes adhere to the Forge Production Protocol and mainta
 PRIMARY_PROTOCOL: forge/protocol.md
 TASK_ID: ${env.FORGE_TASK_ID}
 WORKSPACE: ${env.FORGE_WORKSPACE}
+NEXT_ROLE: FOREMAN (Review Orchestration)
 - Metadata is provided via environment variables: `FORGE_TASK_PATH` (Task JSON) and `FORGE_BLUEPRINT_PATH` (Blueprint Manifest). Use these to skip discovery and immediately read required definitions.
 
 # DIRECTIVES
