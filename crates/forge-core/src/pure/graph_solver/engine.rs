@@ -102,10 +102,8 @@ impl StatusEngine {
         let mut new_lines: Vec<String> = Vec::new();
         let mut status_updated = false;
 
-        for (i, line) in lines.iter().enumerate() {
-            if i == 1 && line.is_empty() {
-                // Skip and insert status later
-            } else if line.starts_with("Status: ") {
+        for line in lines.iter() {
+            if line.starts_with("Status: ") {
                 new_lines.push(status_line.clone());
                 status_updated = true;
             } else {

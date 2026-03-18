@@ -135,6 +135,46 @@ fn test_read_task_success() {
 }
 
 #[test]
+fn test_write_task_with_promotion() {
+    let temp_dir = tempdir().unwrap();
+    let repo_path = temp_dir.path();
+
+    // Init git repo
+    let _ = std::process::Command::new("git")
+        .arg("init")
+        .current_dir(repo_path)
+        .output()
+        .unwrap();
+
+    let task_path = repo_path.join("task.json");
+    let mut task = Task {
+        id: "T1".to_string(),
+        status: TaskStatus::Pending,
+        ..Default::default()
+    };
+
+    // Initial write
+    write_task(&task_path, &task).unwrap();
+
+    // Promote status
+    task.status = TaskStatus::Ready;
+    write_task(&task_path, &task).unwrap();
+
+    let read_back = read_task(&task_path).unwrap();
+    assert_eq!(read_back.status, TaskStatus::Ready);
+
+    // Verify commit happened (should have at least one commit)
+    let log = std::process::Command::new("git")
+        .arg("log")
+        .arg("--oneline")
+        .current_dir(repo_path)
+        .output()
+        .unwrap();
+    let log_str = String::from_utf8_lossy(&log.stdout);
+    assert!(log_str.contains("docs(T1): promote to READY"));
+}
+
+#[test]
 fn test_status_display() {
     // TaskStatus
     assert_eq!(TaskStatus::Pending.to_string(), "PENDING");
@@ -194,6 +234,64 @@ fn test_task_pulse_io() {
     TaskPulse::delete(project_root, task_id).unwrap();
     let after_delete = TaskPulse::read(project_root, task_id).unwrap();
     assert_eq!(after_delete, TaskPulse::default());
+
+    // 4. Delete non-existent
+    TaskPulse::delete(project_root, task_id).unwrap();
+}
+
+#[test]
+fn test_task_pulse_patch_comprehensive() {
+    let mut p1 = TaskPulse {
+        context: Some(PulseContext {
+            current_phase: "P1".to_string(),
+            completed_steps: vec!["S1".to_string()],
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+
+    let p2 = TaskPulse {
+        lease: Some(Lease {
+            agent: "A1".to_string(),
+            ..Default::default()
+        }),
+        context: Some(PulseContext {
+            current_phase: "P2".to_string(),
+            completed_steps: vec!["S2".to_string()],
+            planned_steps: vec!["S3".to_string()],
+            failure_count: 5,
+            ..Default::default()
+        }),
+        checkpoints: vec![Checkpoint {
+            description: "C1".to_string(),
+            ..Default::default()
+        }],
+        memory: vec![Lesson {
+            insight: "L1".to_string(),
+            ..Default::default()
+        }],
+        findings: vec![Finding {
+            details: "F1".to_string(),
+            ..Default::default()
+        }],
+        review: Some(ReviewPackage {
+            summary: "R1".to_string(),
+            ..Default::default()
+        }),
+    };
+
+    p1.patch(p2);
+
+    assert_eq!(p1.lease.unwrap().agent, "A1");
+    let ctx = p1.context.unwrap();
+    assert_eq!(ctx.current_phase, "P2");
+    assert_eq!(ctx.completed_steps, vec!["S1", "S2"]);
+    assert_eq!(ctx.planned_steps, vec!["S3"]);
+    assert_eq!(ctx.failure_count, 5);
+    assert_eq!(p1.checkpoints.len(), 1);
+    assert_eq!(p1.memory.len(), 1);
+    assert_eq!(p1.findings.len(), 1);
+    assert_eq!(p1.review.unwrap().summary, "R1");
 }
 
 #[test]

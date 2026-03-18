@@ -177,3 +177,37 @@ async fn test_remove_worktree() {
     manager.remove_worktree(&wt_path).unwrap();
     assert!(!wt_path.exists());
 }
+
+#[tokio::test]
+async fn test_git_manager_commit_all_success() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let repo_dir = temp.path().join("repo");
+    fs::create_dir_all(&repo_dir).unwrap();
+    setup_basic_repo(&repo_dir);
+
+    let manager = GitManager::new(repo_dir.clone());
+    
+    // Create registry dir and a file
+    let registry_dir = repo_dir.join("forge/registry");
+    fs::create_dir_all(&registry_dir).unwrap();
+    fs::write(registry_dir.join("test.json"), "{}").unwrap();
+
+    // 1. Success commit all
+    manager.commit_all("chore: test commit all").unwrap();
+
+    // 2. No changes commit all
+    manager.commit_all("chore: test again").unwrap();
+}
+
+#[tokio::test]
+async fn test_git_manager_is_inside_work_tree_real() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let repo_dir = temp.path().join("repo");
+    fs::create_dir_all(&repo_dir).unwrap();
+    setup_basic_repo(&repo_dir);
+
+    let manager = GitManager::new(repo_dir);
+    assert!(manager.is_inside_work_tree());
+}

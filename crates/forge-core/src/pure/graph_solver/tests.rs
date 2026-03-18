@@ -81,6 +81,13 @@ fn test_compute_blueprint_status() {
         StatusEngine::compute_blueprint_status(&tasks, Some(BlueprintStatus::Deprecated)),
         BlueprintStatus::Deprecated
     );
+
+    // Test all deprecated tasks returns Deprecated blueprint status
+    let deprecated_tasks = vec![TaskStatus::Deprecated, TaskStatus::Deprecated];
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&deprecated_tasks, None),
+        BlueprintStatus::Deprecated
+    );
 }
 
 #[test]
@@ -129,9 +136,87 @@ fn test_identify_promotable_tasks() {
             ..Default::default()
         },
     );
+    all_tasks.insert(
+        "T7".to_string(),
+        Task {
+            id: "T7".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T8".to_string()],
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T8".to_string(),
+        Task {
+            id: "T8".to_string(),
+            status: TaskStatus::Deprecated, // Satisfied
+            ..Default::default()
+        },
+    );
 
     let promotable = DependencyResolver::identify_promotable_tasks(&all_tasks);
-    assert_eq!(promotable, vec!["T2".to_string()]);
+    let mut expected = vec!["T2".to_string(), "T7".to_string()];
+    expected.sort();
+    assert_eq!(promotable, expected);
+}
+
+#[test]
+fn test_patch_markdown_status_edge_cases() {
+    // Empty content
+    let empty = "";
+    let patched_empty = StatusEngine::patch_markdown_status(empty, "READY");
+    assert_eq!(patched_empty, "Status: READY\n");
+
+    // Content with no header and no status
+    let no_header = "Just some text.";
+    let patched_no_header = StatusEngine::patch_markdown_status(no_header, "READY");
+    assert_eq!(patched_no_header, "Status: READY\n\nJust some text.\n");
+
+    // Content with empty second line
+    let empty_second = "# Header\n\nSome content.";
+    let patched_empty_second = StatusEngine::patch_markdown_status(empty_second, "READY");
+    assert!(patched_empty_second.contains("Status: READY"));
+    assert!(patched_empty_second.contains("# Header"));
+
+    // Content with status at the end
+    let status_at_end = "# Header\nContent\nStatus: DRAFT";
+    let patched_at_end = StatusEngine::patch_markdown_status(status_at_end, "READY");
+    assert!(patched_at_end.contains("Status: READY"));
+    assert!(!patched_at_end.contains("Status: DRAFT"));
+
+    // Potential data loss case: empty line at index 1 followed by status later
+    let lossy = "# Header\n\nStatus: DRAFT\nBody";
+    let patched_lossy = StatusEngine::patch_markdown_status(lossy, "READY");
+    // If the bug exists, the empty line between Header and Status will be gone
+    assert!(patched_lossy.contains("# Header\n\nStatus: READY\nBody"), "Expected empty line to be preserved");
+}
+
+#[test]
+fn test_extract_spec_id() {
+    assert_eq!(DependencyResolver::extract_spec_id("B0001-T01"), "S0001");
+    assert_eq!(DependencyResolver::extract_spec_id("B1234-T567"), "S1234");
+    assert_eq!(DependencyResolver::extract_spec_id("OTHER-TASK"), "OTHER");
+    assert_eq!(DependencyResolver::extract_spec_id("NO_HYPHEN"), "NO_HYPHEN");
+}
+
+#[test]
+fn test_render_task_table_empty() {
+    let table = StatusEngine::render_task_table(&[]);
+    assert_eq!(table, "| ID | Title | Status |\n|----|-------|--------|\n");
+}
+
+#[test]
+fn test_patch_blueprint_task_list_no_header() {
+    let content = "# Blueprint\n\nSome content.";
+    let tasks = vec![Task {
+        id: "T1".to_string(),
+        title: "Title".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    }];
+    let patched = StatusEngine::patch_blueprint_task_list(content, &tasks);
+    assert!(patched.contains("## 5. TASK LIST"));
+    assert!(patched.contains("| T1 | Title | READY |"));
 }
 
 #[test]
@@ -295,4 +380,56 @@ fn test_patch_blueprint_markdown() {
         StatusEngine::patch_blueprint_markdown("B1", with_footer, "READY", &[task]);
     assert!(patched_footer.contains("## 6. FOOTER"));
     assert!(patched_footer.contains("Footer content."));
+
+    // No header, no empty line before content
+    let raw_content = "Just some content.\nMore content.";
+    let patched_raw = StatusEngine::patch_blueprint_markdown("B1", raw_content, "READY", &[]);
+    assert!(patched_raw.contains("# B1\n\nStatus: READY\n\nJust some content."));
+}
+
+#[test]
+fn test_sort_tasks_with_schedule_tie_break() {
+    let mut all_tasks = HashMap::new();
+    // Two tasks from S3 (not in schedule)
+    all_tasks.insert(
+        "B0003-T02".to_string(),
+        Task {
+            id: "B0003-T02".to_string(),
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "B0003-T01".to_string(),
+        Task {
+            id: "B0003-T01".to_string(),
+            ..Default::default()
+        },
+    );
+
+    let target = vec!["B0003-T02".to_string(), "B0003-T01".to_string()];
+    let schedule = Some(vec!["S0001".to_string()]);
+    let sorted =
+        DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
+    
+    // Both are not in schedule, so they should be sorted by ID: T01 before T02
+    assert_eq!(
+        sorted,
+        vec!["B0003-T01".to_string(), "B0003-T02".to_string()]
+    );
+}
+
+#[test]
+fn test_patch_blueprint_task_list_with_footer() {
+    let content = "# Blueprint\n\n## 5. TASK LIST\n| Old | Table |\n\n## 6. FOOTER\nFooter content.";
+    let tasks = vec![Task {
+        id: "T1".to_string(),
+        title: "Title".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    }];
+    let patched = StatusEngine::patch_blueprint_task_list(content, &tasks);
+    assert!(patched.contains("## 5. TASK LIST"));
+    assert!(patched.contains("| T1 | Title | READY |"));
+    assert!(patched.contains("## 6. FOOTER"));
+    assert!(patched.contains("Footer content."));
 }

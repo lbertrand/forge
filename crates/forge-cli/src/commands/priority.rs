@@ -115,6 +115,19 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     Ok(())
 }
 
+pub fn update_schedule_from_indices(
+    eligible_specs: &[registry::SpecificationEntry],
+    indices: &[usize],
+) -> Vec<String> {
+    let mut new_schedule = Vec::new();
+    for &idx in indices {
+        if idx < eligible_specs.len() {
+            new_schedule.push(eligible_specs[idx].id.clone());
+        }
+    }
+    new_schedule
+}
+
 fn get_eligible_specs(
     cwd: &Path,
     manifest: &registry::Manifest,
@@ -251,5 +264,26 @@ mod tests {
         let eligible = get_eligible_specs(path, &manifest).unwrap();
         // VERIFIED and PROPOSED should be filtered out
         assert!(eligible.is_empty());
+    }
+
+    #[test]
+    fn test_update_schedule_from_indices() {
+        let specs = vec![
+            registry::SpecificationEntry {
+                id: "S1".to_string(),
+                ..Default::default()
+            },
+            registry::SpecificationEntry {
+                id: "S2".to_string(),
+                ..Default::default()
+            },
+        ];
+        let indices = vec![1, 0];
+        let schedule = update_schedule_from_indices(&specs, &indices);
+        assert_eq!(schedule, vec!["S2".to_string(), "S1".to_string()]);
+
+        // Out of bounds
+        let schedule = update_schedule_from_indices(&specs, &[2, 0]);
+        assert_eq!(schedule, vec!["S1".to_string()]);
     }
 }
