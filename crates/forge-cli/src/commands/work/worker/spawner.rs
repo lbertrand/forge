@@ -336,6 +336,29 @@ pub fn sync_status_from_workspace(
             ws_task.review = Some(review.clone());
         }
 
+        // Promote Task Status: Transition based on current_phase in pulse state
+        if let Some(context) = &ws_pulse.context {
+            match context.current_phase.to_uppercase().as_str() {
+                "REVIEW" => {
+                    if ws_task.status != forge_core::registry::TaskStatus::Review {
+                        ws_task.status = forge_core::registry::TaskStatus::Review;
+                    }
+                }
+                "VERIFICATION" => {
+                    // Stay in InProgress during verification
+                    if ws_task.status == forge_core::registry::TaskStatus::Ready {
+                        ws_task.status = forge_core::registry::TaskStatus::InProgress;
+                    }
+                }
+                "IMPLEMENTATION" => {
+                    if ws_task.status == forge_core::registry::TaskStatus::Ready {
+                        ws_task.status = forge_core::registry::TaskStatus::InProgress;
+                    }
+                }
+                _ => {}
+            }
+        }
+
         ws_pulse.write(project_root, task_id)?;
     }
 

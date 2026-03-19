@@ -132,9 +132,11 @@ impl TaskPulse {
                 current.assigned_role = other_context.assigned_role;
             }
             if !other_context.completed_steps.is_empty() {
-                current
-                    .completed_steps
-                    .extend(other_context.completed_steps);
+                for step in other_context.completed_steps {
+                    if !current.completed_steps.contains(&step) {
+                        current.completed_steps.push(step);
+                    }
+                }
             }
             if !other_context.planned_steps.is_empty() {
                 current.planned_steps = other_context.planned_steps;
@@ -146,9 +148,21 @@ impl TaskPulse {
             self.context = Some(current);
         }
 
-        self.checkpoints.extend(other.checkpoints);
-        self.memory.extend(other.memory);
-        self.findings.extend(other.findings);
+        for checkpoint in other.checkpoints {
+            if !self.checkpoints.contains(&checkpoint) {
+                self.checkpoints.push(checkpoint);
+            }
+        }
+        for lesson in other.memory {
+            if !self.memory.contains(&lesson) {
+                self.memory.push(lesson);
+            }
+        }
+        for finding in other.findings {
+            if !self.findings.contains(&finding) {
+                self.findings.push(finding);
+            }
+        }
 
         if other.review.is_some() {
             self.review = other.review;
