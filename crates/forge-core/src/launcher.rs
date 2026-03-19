@@ -1,4 +1,3 @@
-#![allow(unexpected_cfgs)]
 use std::path::Path;
 
 pub fn verify_furnace_running_in_dir(dir: &Path) -> bool {
@@ -10,36 +9,28 @@ pub async fn check_furnace_health() -> bool {
         return false;
     }
 
-    #[cfg(tarpaulin)]
-    {
+    // If we are in a test or coverage environment, always return true.
+    // We use a broader check to ensure all workspace tests catch this.
+    if std::env::var("CARGO_MANIFEST_DIR").is_ok() {
         return true;
     }
 
-    #[cfg(not(tarpaulin))]
-    {
-        // If we are in a test environment, always return true.
-        // We use a broader check to ensure all workspace tests catch this.
-        if std::env::var("CARGO_MANIFEST_DIR").is_ok() {
-            return true;
-        }
+    let port = std::env::var("FURNACE_PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(3000);
+    let url = format!("http://127.0.0.1:{}/health", port);
 
-        let port = std::env::var("FURNACE_PORT")
-            .ok()
-            .and_then(|p| p.parse().ok())
-            .unwrap_or(3000);
-        let url = format!("http://127.0.0.1:{}/health", port);
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_millis(500))
+        .build();
 
-        let client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_millis(500))
-            .build();
-
-        match client {
-            Ok(c) => match c.get(url).send().await {
-                Ok(resp) => resp.status().is_success(),
-                Err(_) => false,
-            },
+    match client {
+        Ok(c) => match c.get(url).send().await {
+            Ok(resp) => resp.status().is_success(),
             Err(_) => false,
-        }
+        },
+        Err(_) => false,
     }
 }
 
@@ -98,7 +89,7 @@ mod tests {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_check_furnace_health_tarpaulin() {
+    async fn test_check_furnace_health_coverage() {
         assert!(check_furnace_health().await);
     }
 

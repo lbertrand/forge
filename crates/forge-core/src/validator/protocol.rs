@@ -59,7 +59,7 @@ mod tests {
         manifest.config.gates.insert(
             "coverage".to_string(),
             GateDefinition {
-                command: "tarpaulin".to_string(),
+                command: "llvm-cov".to_string(),
                 threshold: Some(95.0),
                 ..Default::default()
             },
@@ -76,7 +76,7 @@ mod tests {
         .unwrap();
 
         let validator = ProtocolValidator::new(path, &forge_dir);
-        let res = validator.validate("T1", "tarpaulin");
+        let res = validator.validate("T1", "llvm-cov");
         assert!(res.is_err());
         assert!(
             res.unwrap_err()

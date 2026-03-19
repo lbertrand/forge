@@ -317,7 +317,7 @@ fn test_protocol_validator() {
     manifest.config.gates.insert(
         "coverage".to_string(),
         GateDefinition {
-            command: "tarpaulin".to_string(),
+            command: "llvm-cov".to_string(),
             threshold: Some(90.0),
             ..Default::default()
         },
@@ -333,5 +333,5 @@ fn test_protocol_validator() {
     )
     .unwrap();
 
-    assert!(validator.validate("T01", "tarpaulin").is_err());
+    assert!(validator.validate("T01", "llvm-cov").is_err());
 }

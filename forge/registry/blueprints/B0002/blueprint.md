@@ -23,7 +23,7 @@
 ### 2.3 External Dependencies
 - gemini: Agent execution runtime.
 - cargo test: Primary test runner.
-- tarpaulin: Coverage enforcement tool.
+- llvm-cov: Coverage enforcement tool.
 - cargo mutants: Mutation testing tool.
 
 ## 3. BDD SCENARIOS (RE-31)

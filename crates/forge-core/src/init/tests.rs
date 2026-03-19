@@ -59,12 +59,12 @@ fn test_check_dependencies_from_manifest() {
         "test_gate".to_string(),
         crate::registry::GateDefinition {
             command: "echo test".to_string(),
-            threshold: None,
             dependencies: vec![crate::registry::StackDependency {
                 name: "git".to_string(),
                 cmd: "git".to_string(),
                 args: vec!["--version".to_string()],
             }],
+            ..Default::default()
         },
     );
     let content = serde_json::to_string(&manifest).unwrap();
@@ -116,9 +116,8 @@ fn test_patch_manifest_evolution() {
             gates: [(
                 "test".to_string(),
                 crate::registry::GateDefinition {
-                    command: "cargo test".to_string(),
-                    threshold: None,
-                    dependencies: Vec::new(),
+                    command: "cmd1".to_string(),
+                    ..Default::default()
                 },
             )]
             .into(),

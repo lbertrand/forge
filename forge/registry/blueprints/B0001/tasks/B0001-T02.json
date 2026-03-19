@@ -10,7 +10,7 @@
     "B0001-T03"
   ],
   "ears_requirements": [
-    "Event-driven: When the Director issues the 'init' command, the system shall verify the environment for required dependencies (rustc, cargo, git, cargo-tarpaulin).",
+    "Event-driven: When the Director issues the 'init' command, the system shall verify the environment for required dependencies (rustc, cargo, git, cargo-llvm-cov).",
     "Event-driven: When the Director issues the 'init' command, the system shall bootstrap the directory structure, deploy specs, and initialize the project manifest."
   ],
   "bdd_scenarios": []

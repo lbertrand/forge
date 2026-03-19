@@ -78,8 +78,7 @@ pub fn patch_manifest(path: PathBuf) -> Result<()> {
     for gate in standard_gates {
         let mut def = registry::GateDefinition {
             command: "NOT MANDATED".to_string(),
-            dependencies: Vec::new(),
-            threshold: None,
+            ..Default::default()
         };
         if gate == "coverage" {
             def.threshold = Some(95.0);

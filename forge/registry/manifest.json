@@ -13,6 +13,7 @@
       "coverage": {
         "command": "cargo llvm-cov --workspace --lcov --output-path target/lcov.info",
         "threshold": 95.0,
+        "summary_line_pattern": "%",
         "dependencies": [
           {
             "name": "cargo-llvm-cov",
@@ -56,7 +57,8 @@
         "command": "cargo fmt --all -- --check"
       },
       "test": {
-        "command": "cargo test --workspace"
+        "command": "cargo test --workspace",
+        "summary_line_pattern": "test result:"
       }
     },
     "modularity": {

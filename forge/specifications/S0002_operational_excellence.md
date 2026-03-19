@@ -4,7 +4,7 @@
 - INTENT: Define behaviors, responsibilities, and technical contracts for the decentralized team of agents within Forge.
 - ROLES: Formalize Foreman, Smith, Inspector, Auditor, and Chief personas.
 - PROTOCOL: Ensure strict adherence to the Forge Production Protocol.
-- VERIFICATION: Utilize pytest, cargo test, and tarpaulin for verification and coverage enforcement.
+- VERIFICATION: Utilize pytest, cargo test, and llvm-cov for verification and coverage enforcement.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 

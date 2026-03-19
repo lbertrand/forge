@@ -37,15 +37,12 @@ pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result
 
         let mut summary = None;
 
-        // Simple heuristic to extract results (e.g., coverage percentage)
-        if name.contains("coverage") || gate.command.contains("tarpaulin") {
-            if let Some(line) = stdout
-                .lines()
-                .find(|l| l.contains("coverage") && l.contains('%'))
-            {
+        // Use manifest-driven pattern to extract results
+        if let Some(pattern) = &gate.summary_line_pattern {
+            if let Some(line) = stdout.lines().find(|l| l.contains(pattern)) {
                 summary = Some(line.trim().to_string());
 
-                // Parse percentage and verify against gate-specific threshold
+                // Parse percentage and verify against gate-specific threshold if configured
                 if let Some(threshold) = gate.threshold
                     && let Some(pct) = extract_percentage(line)
                     && pct < threshold
@@ -58,10 +55,21 @@ pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result
                     ));
                 }
             }
-        } else if (name.contains("test") || gate.command.contains("cargo test"))
-            && let Some(line) = stdout.lines().find(|l| l.contains("test result:"))
-        {
-            summary = Some(line.trim().to_string());
+        } else if let Some(threshold) = gate.threshold {
+            // Fallback for threshold without pattern (e.g. legacy config)
+            if let Some(line) = stdout.lines().find(|l| l.contains('%')) {
+                summary = Some(line.trim().to_string());
+                if let Some(pct) = extract_percentage(line)
+                    && pct < threshold
+                {
+                    success = false;
+                    summary = Some(format!(
+                        "{} - BELOW THRESHOLD {:.2}%",
+                        line.trim(),
+                        threshold
+                    ));
+                }
+            }
         }
 
         let status_text = if success {

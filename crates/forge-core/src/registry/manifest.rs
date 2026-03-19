@@ -69,6 +69,8 @@ pub struct GateDefinition {
     pub command: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub threshold: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary_line_pattern: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dependencies: Vec<StackDependency>,
 }
@@ -77,6 +79,7 @@ impl PartialEq for GateDefinition {
     fn eq(&self, other: &Self) -> bool {
         self.command == other.command
             && self.dependencies == other.dependencies
+            && self.summary_line_pattern == other.summary_line_pattern
             && match (self.threshold, other.threshold) {
                 (Some(a), Some(b)) => (a - b).abs() < f64::EPSILON || (a / b - 1.0).abs() < 1e-10,
                 (None, None) => true,

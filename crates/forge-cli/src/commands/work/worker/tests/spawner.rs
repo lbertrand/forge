@@ -274,8 +274,20 @@ async fn test_process_log_line_filters() {
     let mut suppressing_error = false;
 
     use crate::commands::work::worker::spawner::process_log_line;
-    process_log_line("normal line", &mut log_file, "AGENT", "T1", &mut suppressing_error);
-    process_log_line("executing tool", &mut log_file, "AGENT", "T1", &mut suppressing_error);
+    process_log_line(
+        "normal line",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    process_log_line(
+        "executing tool",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
 
     log_file.sync_all().unwrap(); // Flush to disk
 

@@ -57,7 +57,7 @@ mod tests {
                 status: true,
             },
             forge_core::init::DependencyCheck {
-                name: "cargo-tarpaulin".to_string(),
+                name: "cargo-llvm-cov".to_string(),
                 status: true,
             },
         ]

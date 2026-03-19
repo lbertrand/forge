@@ -24,7 +24,7 @@
 
 ### 2.4 Quality Gate Thresholds
 - Ubiquitous: The system shall support manifest-driven thresholds for quality gates (e.g., minimum coverage percentage, maximum file line count).
-- Ubiquitous: The `forge review` command shall enforce these thresholds and report failures if they are not met, even if the underlying tools (e.g., Tarpaulin) succeed.
+- Ubiquitous: The `forge review` command shall enforce these thresholds and report failures if they are not met, even if the underlying tools (e.g., llvm-cov) succeed.
 - Ubiquitous: The `forge review` command shall provide a high-signal dashboard output summarizing all compliance checks and mandated quality gates.
 
 ## 3. VERIFICATION-FIRST DESIGN

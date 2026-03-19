@@ -27,21 +27,25 @@ impl Arbitrary for TechnologyStack {
             .boxed()
     }
 }
-
 impl Arbitrary for GateDefinition {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+
+    fn arbitrary_with(_args: Self::Parameters) -> Self::Strategy {
         (
-            ".*",                                                  // command
-            prop::option::of(any::<f64>()),                        // threshold
-            prop::collection::vec(any::<StackDependency>(), 0..3), // dependencies
+            ".*",
+            prop::option::of(any::<f64>()),
+            prop::option::of(".*"),
+            prop::collection::vec(any::<StackDependency>(), 0..3),
         )
-            .prop_map(|(command, threshold, dependencies)| GateDefinition {
-                command,
-                threshold,
-                dependencies,
-            })
+            .prop_map(
+                |(command, threshold, summary_line_pattern, dependencies)| GateDefinition {
+                    command,
+                    threshold,
+                    summary_line_pattern,
+                    dependencies,
+                },
+            )
             .boxed()
     }
 }

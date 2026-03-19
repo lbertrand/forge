@@ -265,7 +265,7 @@ pub fn process_log_line(
             || trimmed.starts_with("data:")
             || trimmed.starts_with("Symbol(")
             || trimmed.starts_with("retry:");
-            
+
         if is_error_dump {
             return;
         } else {
