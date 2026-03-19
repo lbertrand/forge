@@ -135,3 +135,46 @@ async fn test_orchestrator_dead_letter_escalation() {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
 }
+
+#[tokio::test]
+async fn test_orchestrator_escalate_dead_letter_direct() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_manifest(
+        &path,
+        vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprint: Some("B1".to_string()),
+            file: "S1.md".to_string(),
+            ..Default::default()
+        }],
+    );
+    setup_mock_gemini(&path);
+
+    let b1_tasks = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b1_tasks).unwrap();
+    let t1 = Task {
+        id: "B1-T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::DeadLetter,
+        ..Default::default()
+    };
+    let task_path = b1_tasks.join("B1-T1.json");
+    registry::write_task(&task_path, &t1).unwrap();
+    let blueprint_path = path.join("forge/registry/blueprints/B1/manifest.json");
+    fs::create_dir_all(blueprint_path.parent().unwrap()).unwrap();
+    fs::write(blueprint_path, "{}").unwrap();
+
+    let mut buffer = Vec::new();
+    // This should trigger escalate_dead_letter
+    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false).await;
+    
+    let output = String::from_utf8(buffer).unwrap();
+    assert!(output.contains("Spawning PLANNER for DEAD-LETTER resolution"));
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}

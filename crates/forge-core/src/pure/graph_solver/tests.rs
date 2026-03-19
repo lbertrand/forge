@@ -432,4 +432,65 @@ fn test_patch_blueprint_task_list_with_footer() {
     assert!(patched.contains("| T1 | Title | READY |"));
     assert!(patched.contains("## 6. FOOTER"));
     assert!(patched.contains("Footer content."));
+    
+    // Additional case for coverage: header immediately after task list
+    let content2 = "## TASK LIST\n| Old |\n## NEXT";
+    let patched2 = StatusEngine::patch_blueprint_task_list(content2, &tasks);
+    assert!(patched2.contains("## NEXT"));
+}
+
+#[test]
+fn test_sort_tasks_with_schedule_tie_break_exhaustive() {
+    let mut all_tasks = HashMap::new();
+    // Several tasks from same non-scheduled blueprint
+    for i in 1..=5 {
+        let id = format!("B0003-T{:02}", i);
+        all_tasks.insert(
+            id.clone(),
+            Task {
+                id,
+                ..Default::default()
+            },
+        );
+    }
+
+    let target = vec![
+        "B0003-T05".to_string(),
+        "B0003-T01".to_string(),
+        "B0003-T03".to_string(),
+        "B0003-T02".to_string(),
+        "B0003-T04".to_string(),
+    ];
+    let schedule = Some(vec!["S0001".to_string()]);
+    let sorted =
+        DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
+    
+    let expected = vec![
+        "B0003-T01".to_string(),
+        "B0003-T02".to_string(),
+        "B0003-T03".to_string(),
+        "B0003-T04".to_string(),
+        "B0003-T05".to_string(),
+    ];
+    assert_eq!(sorted, expected);
+}
+
+#[test]
+fn test_sort_tasks_with_missing_dependency() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert(
+        "T1".to_string(),
+        Task {
+            id: "T1".to_string(),
+            depends_on: vec!["MISSING".to_string()],
+            ..Default::default()
+        },
+    );
+
+    let target = vec!["T1".to_string()];
+    let sorted = DependencyResolver::sort_tasks_for_execution(&target, &all_tasks);
+    
+    // T1 should still be in sorted even if its dependency is missing from the map
+    // (the resolver gracefully handles missing tasks in the map by doing nothing for them)
+    assert_eq!(sorted, vec!["T1".to_string()]);
 }

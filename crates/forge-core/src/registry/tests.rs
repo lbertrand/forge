@@ -312,6 +312,29 @@ fn test_task_lease_renew() {
 }
 
 #[test]
+fn test_task_lease_comprehensive() {
+    let mut task = Task::default();
+    let mut pulse = TaskPulse::default();
+
+    // 1. Acquire
+    assert!(task.lease_task(&mut pulse, "agent1", 100));
+    assert!(task.is_leased(&pulse));
+
+    // 2. Another agent attempts to lease (fails)
+    assert!(!task.lease_task(&mut pulse, "agent2", 100));
+    assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent1");
+
+    // 3. Release
+    task.release_lease(&mut pulse);
+    assert!(!task.is_leased(&pulse));
+    assert!(pulse.lease.is_none());
+
+    // 4. Acquire by another
+    assert!(task.lease_task(&mut pulse, "agent2", 100));
+    assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent2");
+}
+
+#[test]
 fn test_toon_serialization_roundtrip() {
     let task = Task {
         id: "B0011-T01".to_string(),
