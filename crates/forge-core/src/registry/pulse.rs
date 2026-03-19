@@ -132,9 +132,11 @@ impl TaskPulse {
                 current.assigned_role = other_context.assigned_role;
             }
             if !other_context.completed_steps.is_empty() {
-                current
-                    .completed_steps
-                    .extend(other_context.completed_steps);
+                for step in other_context.completed_steps {
+                    if !current.completed_steps.contains(&step) {
+                        current.completed_steps.push(step);
+                    }
+                }
             }
             if !other_context.planned_steps.is_empty() {
                 current.planned_steps = other_context.planned_steps;
@@ -146,9 +148,34 @@ impl TaskPulse {
             self.context = Some(current);
         }
 
-        self.checkpoints.extend(other.checkpoints);
-        self.memory.extend(other.memory);
-        self.findings.extend(other.findings);
+        for cp in other.checkpoints {
+            if !self.checkpoints.iter().any(|existing| {
+                existing.phase == cp.phase
+                    && existing.description == cp.description
+                    && existing.data == cp.data
+            }) {
+                self.checkpoints.push(cp);
+            }
+        }
+        for l in other.memory {
+            if !self.memory.iter().any(|existing| {
+                existing.agent == l.agent
+                    && existing.insight == l.insight
+                    && existing.category == l.category
+            }) {
+                self.memory.push(l);
+            }
+        }
+        for f in other.findings {
+            if !self.findings.iter().any(|existing| {
+                existing.agent == f.agent
+                    && existing.verdict == f.verdict
+                    && existing.details == f.details
+                    && existing.data == f.data
+            }) {
+                self.findings.push(f);
+            }
+        }
 
         if other.review.is_some() {
             self.review = other.review;

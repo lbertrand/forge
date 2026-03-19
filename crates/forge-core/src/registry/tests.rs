@@ -1,5 +1,6 @@
 use super::*;
 use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
+use std::fs;
 use std::io::Write;
 use tempfile::{NamedTempFile, tempdir};
 
@@ -295,6 +296,139 @@ fn test_task_pulse_patch_comprehensive() {
 }
 
 #[test]
+fn test_task_pulse_patch_deduplication() {
+    let mut p1 = TaskPulse {
+        context: Some(PulseContext {
+            completed_steps: vec!["S1".to_string()],
+            ..Default::default()
+        }),
+        checkpoints: vec![Checkpoint {
+            description: "C1".to_string(),
+            phase: "IMPLEMENTATION".to_string(),
+            ..Default::default()
+        }],
+        memory: vec![Lesson {
+            insight: "L1".to_string(),
+            category: "technical".to_string(),
+            ..Default::default()
+        }],
+        findings: vec![Finding {
+            details: "F1".to_string(),
+            verdict: "SUCCESS".to_string(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+
+    let p2 = TaskPulse {
+        context: Some(PulseContext {
+            completed_steps: vec!["S1".to_string(), "S2".to_string()],
+            planned_steps: vec!["S3".to_string()],
+            ..Default::default()
+        }),
+        checkpoints: vec![Checkpoint {
+            description: "C1".to_string(),
+            phase: "IMPLEMENTATION".to_string(),
+            ..Default::default()
+        }, Checkpoint {
+            description: "C2".to_string(),
+            phase: "IMPLEMENTATION".to_string(),
+            ..Default::default()
+        }],
+        memory: vec![Lesson {
+            insight: "L1".to_string(),
+            category: "technical".to_string(),
+            ..Default::default()
+        }, Lesson {
+            insight: "L2".to_string(),
+            category: "technical".to_string(),
+            ..Default::default()
+        }],
+        findings: vec![Finding {
+            details: "F1".to_string(),
+            verdict: "SUCCESS".to_string(),
+            ..Default::default()
+        }, Finding {
+            details: "F2".to_string(),
+            verdict: "SUCCESS".to_string(),
+            ..Default::default()
+        }],
+        review: Some(ReviewPackage {
+            summary: "R1".to_string(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+
+    p1.patch(p2);
+
+    let ctx = p1.context.unwrap();
+    assert_eq!(ctx.completed_steps, vec!["S1", "S2"]);
+    assert_eq!(ctx.planned_steps, vec!["S3"]);
+    assert_eq!(p1.checkpoints.len(), 2);
+    assert_eq!(p1.memory.len(), 2);
+    assert_eq!(p1.findings.len(), 2);
+    assert_eq!(p1.review.unwrap().summary, "R1");
+}
+
+#[test]
+fn test_task_pulse_patch_deduplication_different_timestamps() {
+    let mut p1 = TaskPulse {
+        findings: vec![Finding {
+            agent: "agent1".to_string(),
+            timestamp_secs: 100,
+            verdict: "PASS".to_string(),
+            details: "Finding 1".to_string(),
+            ..Default::default()
+        }],
+        memory: vec![Lesson {
+            agent: "agent1".to_string(),
+            timestamp_secs: 100,
+            insight: "Insight 1".to_string(),
+            category: "technical".to_string(),
+        }],
+        checkpoints: vec![Checkpoint {
+            timestamp_secs: 100,
+            phase: "IMPLEMENTATION".to_string(),
+            description: "Checkpoint 1".to_string(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+
+    let p2 = TaskPulse {
+        findings: vec![Finding {
+            agent: "agent1".to_string(),
+            timestamp_secs: 200, // Different timestamp
+            verdict: "PASS".to_string(),
+            details: "Finding 1".to_string(),
+            ..Default::default()
+        }],
+        memory: vec![Lesson {
+            agent: "agent1".to_string(),
+            timestamp_secs: 200, // Different timestamp
+            insight: "Insight 1".to_string(),
+            category: "technical".to_string(),
+        }],
+        checkpoints: vec![Checkpoint {
+            timestamp_secs: 200, // Different timestamp
+            phase: "IMPLEMENTATION".to_string(),
+            description: "Checkpoint 1".to_string(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+
+    p1.patch(p2);
+
+    // If deduplication is working based on content ignoring timestamp, len should be 1.
+    // Currently, it's expected to be 2 because they are not "equal" according to PartialEq.
+    assert_eq!(p1.findings.len(), 1, "Findings should be deduplicated even with different timestamps");
+    assert_eq!(p1.memory.len(), 1, "Lessons should be deduplicated even with different timestamps");
+    assert_eq!(p1.checkpoints.len(), 1, "Checkpoints should be deduplicated even with different timestamps");
+}
+
+#[test]
 fn test_task_lease_renew() {
     let mut task = Task::default();
     let mut pulse = TaskPulse::default();
@@ -352,4 +486,71 @@ fn test_toon_serialization_roundtrip() {
     let decoded: Task = toon_format::decode_default(&encoded).unwrap();
 
     assert_eq!(task, decoded);
+}
+
+#[test]
+fn test_write_task_outside_git() {
+    let temp = tempdir().unwrap();
+    let task_path = temp.path().join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    // First write to create it
+    write_task(&task_path, &task).unwrap();
+    
+    // Update status to trigger promotion logic
+    let mut updated = task.clone();
+    updated.status = TaskStatus::InProgress;
+    
+    // Should NOT panic even if not in git repo
+    assert!(write_task(&task_path, &updated).is_ok());
+}
+
+#[test]
+fn test_task_pulse_read_corrupt() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let pulse_dir = path.join("forge/.runtime/pulses");
+    fs::create_dir_all(&pulse_dir).unwrap();
+    fs::write(pulse_dir.join("T1.json"), "CORRUPT").unwrap();
+    
+    let res = TaskPulse::read(path, "T1");
+    assert!(res.is_err());
+}
+
+#[test]
+fn test_task_pulse_write_fail() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    // Make it a file instead of dir to trigger error
+    let pulse_dir = path.join("forge/.runtime/pulses");
+    fs::create_dir_all(pulse_dir.parent().unwrap()).unwrap();
+    fs::write(&pulse_dir, "NOT A DIR").unwrap();
+    
+    let pulse = TaskPulse::default();
+    let res = pulse.write(path, "T1");
+    assert!(res.is_err());
+}
+
+#[test]
+fn test_blueprint_compute_status_task_read_fail() {
+    let temp = tempdir().unwrap();
+    let b_dir = temp.path().join("forge/registry/blueprints/B1");
+    let tasks_dir = b_dir.join("tasks");
+    fs::create_dir_all(&tasks_dir).unwrap();
+    
+    // Invalid JSON task
+    fs::write(tasks_dir.join("T1.json"), "INVALID").unwrap();
+    
+    let blueprint = Blueprint {
+        id: "B1".to_string(),
+        ..Default::default()
+    };
+    
+    let status = blueprint.compute_status(&b_dir.join("manifest.json")).unwrap();
+    // One task failed to read, should be treated as STUCK
+    // StatusEngine::compute_blueprint_status with [Stuck] should return Implementation
+    assert_eq!(status, BlueprintStatus::Implementation);
 }
