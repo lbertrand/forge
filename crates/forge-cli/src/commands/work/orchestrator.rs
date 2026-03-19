@@ -21,7 +21,7 @@ pub async fn run_with_writer<W: Write>(
     max_pulses: Option<u32>,
     max_agents_per_pulse: u32,
     interactive: bool,
-    max_concurrent_tasks: Option<usize>,
+    max_concurrent_tasks: usize,
 ) -> Result<()> {
     // Ensure the Furnace is running before we start the work cycle
     forge_core::launcher::ensure_furnace_running_in_dir(&cwd).await?;
@@ -170,8 +170,7 @@ pub async fn run_with_writer<W: Write>(
         let mut set = JoinSet::new();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let mut tasks_spawned = 0;
-        let actual_max_concurrent =
-            max_concurrent_tasks.unwrap_or(if interactive { 1 } else { usize::MAX });
+        let actual_max_concurrent = if interactive { 1 } else { max_concurrent_tasks };
 
         for task_id in review_tasks_sorted {
             if tasks_spawned >= actual_max_concurrent {

@@ -28,7 +28,7 @@ async fn test_governor_promotes_tasks() {
     registry::write_task(&b1_tasks.join("B1-T1.json"), &t1).unwrap();
 
     let mut buffer = Vec::new();
-    let result = run_with_writer(path, &mut buffer, false, Some(1), 1, false, None).await;
+    let result = run_with_writer(path, &mut buffer, false, Some(1), 1, false, 100).await;
     assert!(result.is_ok());
 
     let updated: Task =
@@ -78,7 +78,7 @@ async fn test_orchestrator_promotion_complex() {
     registry::write_task(&b1_tasks.join("T2.json"), &t2).unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false, None).await;
+    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false, 100).await;
 
     let t2_up: Task =
         serde_json::from_str(&fs::read_to_string(b1_tasks.join("T2.json")).unwrap()).unwrap();
@@ -109,6 +109,6 @@ async fn test_orchestrator_skips_blueprint_without_tasks_dir() {
     fs::create_dir_all(path.join("forge/registry/blueprints/B1")).unwrap();
 
     let mut buffer = Vec::new();
-    let result = run_with_writer(path, &mut buffer, false, Some(1), 1, false, None).await;
+    let result = run_with_writer(path, &mut buffer, false, Some(1), 1, false, 100).await;
     assert!(result.is_ok());
 }

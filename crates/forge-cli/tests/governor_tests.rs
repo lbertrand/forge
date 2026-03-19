@@ -113,7 +113,7 @@ async fn test_governor_prioritization() {
     // 4. Run Governor for 1 pulse and check output
     let mut buffer = Vec::new();
     // We set max_agents_per_pulse to 1 to force sequential processing logs in output
-    let _result = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 1, false, None).await;
+    let _result = run_with_writer(path.to_path_buf(), &mut buffer, false, Some(1), 1, false, 10).await;
 
     let output = String::from_utf8(buffer).unwrap();
 

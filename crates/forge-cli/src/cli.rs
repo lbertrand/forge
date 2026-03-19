@@ -36,8 +36,8 @@ pub enum Commands {
         #[arg(long, default_value = "50")]
         max_agents_per_pulse: u32,
         /// Maximum number of tasks to execute concurrently
-        #[arg(long)]
-        max_concurrent_tasks: Option<usize>,
+        #[arg(long, default_value = "1")]
+        max_concurrent_tasks: usize,
     },
     /// Initiate the Quality Gate phase (spawning the Chief)
     Review,
