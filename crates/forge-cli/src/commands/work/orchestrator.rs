@@ -194,7 +194,7 @@ pub async fn run_with_writer<W: Write>(
             }
         }
 
-        if set.is_empty() || interactive {
+        if set.is_empty() || !interactive {
             for task_id in ready_tasks_sorted {
                 if let Some((task, path, blueprint_path)) = all_tasks.get(&task_id) {
                     let task = task.clone();
