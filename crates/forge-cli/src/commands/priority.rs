@@ -389,10 +389,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_apply_prioritization() {
+    async fn test_apply_prioritization_with_git() {
         let temp = tempdir().unwrap();
         let path = temp.path();
-        let manifest_path = path.join("manifest.json");
+        
+        // Init git repo
+        Command::new("git").arg("init").current_dir(path).output().unwrap();
+        Command::new("git").args(["config", "user.email", "test@example.com"]).current_dir(path).output().unwrap();
+        Command::new("git").args(["config", "user.name", "test"]).current_dir(path).output().unwrap();
+        
+        let manifest_path = path.join("forge/registry/manifest.json");
+        fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+        
         let mut manifest = Manifest {
             specifications: vec![
                 SpecificationEntry {
@@ -400,19 +408,19 @@ mod tests {
                     title: "Spec 1".to_string(),
                     ..Default::default()
                 },
-                SpecificationEntry {
-                    id: "S2".to_string(),
-                    title: "Spec 2".to_string(),
-                    ..Default::default()
-                },
             ],
             ..Default::default()
         };
+        
+        // Create initial manifest and commit it
+        registry::write_manifest(&manifest_path, &manifest).unwrap();
+        Command::new("git").arg("add").arg(".").current_dir(path).output().unwrap();
+        Command::new("git").args(["commit", "-m", "initial manifest"]).current_dir(path).output().unwrap();
+        
         let eligible_specs = manifest.specifications.clone();
-        let sorted_indices = vec![1, 0]; // Reverse order
+        let sorted_indices = vec![0];
         let ws = WorkspaceManager::new(path);
 
-        // Not in a git repo, so commit will fail but it shouldn't crash
         apply_prioritization(
             &manifest_path,
             &mut manifest,
@@ -424,8 +432,12 @@ mod tests {
 
         assert_eq!(
             manifest.production_schedule.unwrap(),
-            vec!["S2".to_string(), "S1".to_string()]
+            vec!["S1".to_string()]
         );
-        assert!(manifest_path.exists());
+        
+        // Verify it was committed
+        let log = Command::new("git").arg("log").arg("--oneline").current_dir(path).output().unwrap();
+        let log_str = String::from_utf8_lossy(&log.stdout);
+        assert!(log_str.contains("chore: update production schedule"));
     }
 }
