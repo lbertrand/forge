@@ -10,7 +10,7 @@ async fn test_orchestrator_max_pulses() {
     setup_mock_gemini(&path);
 
     let mut buffer = Vec::new();
-    let result = run_with_writer(path, &mut buffer, false, Some(0), 1, false).await;
+    let result = run_with_writer(path, &mut buffer, false, Some(0), 1, false, None).await;
     assert!(result.is_ok());
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Pulse limit reached (0)."));
@@ -48,7 +48,7 @@ async fn test_orchestrator_dead_letter_logging() {
     registry::write_task(&b1_tasks.join("B1-T1.json"), &t1).unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false).await;
+    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false, None).await;
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Logical impossibility detected"));
     assert!(output.contains("Spawning Planner"));
@@ -87,7 +87,7 @@ async fn test_orchestrator_max_pulses_limit() {
 
     let mut buffer = Vec::new();
     // Only 1 pulse allowed, must be continuous to reach the limit check at top of loop
-    let result = run_with_writer(path, &mut buffer, true, Some(1), 1, false).await;
+    let result = run_with_writer(path, &mut buffer, true, Some(1), 1, false, None).await;
     assert!(result.is_ok());
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Pulse limit reached (1)."));

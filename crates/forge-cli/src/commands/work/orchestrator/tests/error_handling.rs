@@ -32,7 +32,7 @@ async fn test_orchestrator_worker_error() {
     registry::write_task(&b1_tasks.join("B1-T1.json"), &t1).unwrap();
 
     let mut buffer = Vec::new();
-    let result = run_with_writer(path, &mut buffer, false, Some(1), 1, false).await;
+    let result = run_with_writer(path, &mut buffer, false, Some(1), 1, false, None).await;
     assert!(result.is_ok()); // Error handled per-task
 
     unsafe {
@@ -75,7 +75,7 @@ async fn test_orchestrator_worker_panic() {
     // No furnace lock -> fails in ensure_furnace_running_in_dir
 
     let mut buffer = Vec::new();
-    let result = run_with_writer(path, &mut buffer, false, Some(1), 1, false).await;
+    let result = run_with_writer(path, &mut buffer, false, Some(1), 1, false, None).await;
     assert!(result.is_err());
 }
 
@@ -124,7 +124,7 @@ async fn test_orchestrator_dead_letter_escalation() {
     .unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false).await;
+    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false, None).await;
 
     // Original task should be DEAD-LETTER
     let updated: Task =

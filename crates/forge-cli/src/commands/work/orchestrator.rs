@@ -21,6 +21,7 @@ pub async fn run_with_writer<W: Write>(
     max_pulses: Option<u32>,
     max_agents_per_pulse: u32,
     interactive: bool,
+    max_concurrent_tasks: Option<usize>,
 ) -> Result<()> {
     // Ensure the Furnace is running before we start the work cycle
     forge_core::launcher::ensure_furnace_running_in_dir(&cwd).await?;
@@ -168,8 +169,14 @@ pub async fn run_with_writer<W: Write>(
 
         let mut set = JoinSet::new();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut tasks_spawned = 0;
+        let actual_max_concurrent =
+            max_concurrent_tasks.unwrap_or(if interactive { 1 } else { usize::MAX });
 
         for task_id in review_tasks_sorted {
+            if tasks_spawned >= actual_max_concurrent {
+                break;
+            }
             if let Some((task, path, blueprint_path)) = all_tasks.get(&task_id) {
                 let task = task.clone();
                 let path = path.clone();
@@ -188,36 +195,33 @@ pub async fn run_with_writer<W: Write>(
                     )
                     .await
                 });
-                if interactive {
-                    break;
-                }
+                tasks_spawned += 1;
             }
         }
 
-        if set.is_empty() || !interactive {
-            for task_id in ready_tasks_sorted {
-                if let Some((task, path, blueprint_path)) = all_tasks.get(&task_id) {
-                    let task = task.clone();
-                    let path = path.clone();
-                    let blueprint_path = blueprint_path.clone();
-                    let cwd = cwd.clone();
-                    let tx = tx.clone();
-                    set.spawn(async move {
-                        process_ready_task(
-                            cwd,
-                            task,
-                            path,
-                            blueprint_path,
-                            tx,
-                            max_agents_per_pulse,
-                            interactive,
-                        )
-                        .await
-                    });
-                    if interactive {
-                        break;
-                    }
-                }
+        for task_id in ready_tasks_sorted {
+            if tasks_spawned >= actual_max_concurrent {
+                break;
+            }
+            if let Some((task, path, blueprint_path)) = all_tasks.get(&task_id) {
+                let task = task.clone();
+                let path = path.clone();
+                let blueprint_path = blueprint_path.clone();
+                let cwd = cwd.clone();
+                let tx = tx.clone();
+                set.spawn(async move {
+                    process_ready_task(
+                        cwd,
+                        task,
+                        path,
+                        blueprint_path,
+                        tx,
+                        max_agents_per_pulse,
+                        interactive,
+                    )
+                    .await
+                });
+                tasks_spawned += 1;
             }
         }
 

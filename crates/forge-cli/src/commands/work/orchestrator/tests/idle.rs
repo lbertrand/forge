@@ -11,7 +11,7 @@ async fn test_orchestrator_idle_break() {
 
     let mut buffer = Vec::new();
     // Test that max_pulses = 0 correctly exits the loop early.
-    let result = run_with_writer(path, &mut buffer, false, Some(0), 1, false).await;
+    let result = run_with_writer(path, &mut buffer, false, Some(0), 1, false, None).await;
     assert!(result.is_ok());
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Pulse limit reached (0)."));
@@ -29,7 +29,7 @@ async fn test_orchestrator_manifest_missing() {
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
     let mut buffer = Vec::new();
-    let result = run_with_writer(path, &mut buffer, false, None, 1, false).await;
+    let result = run_with_writer(path, &mut buffer, false, None, 1, false, None).await;
     assert!(result.is_err());
     assert!(
         result

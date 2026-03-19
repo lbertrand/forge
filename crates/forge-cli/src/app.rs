@@ -60,14 +60,16 @@ pub async fn run_internal(
             continuous,
             max_pulses,
             max_agents_per_pulse,
+            max_concurrent_tasks,
         } => {
-            commands::governor::run_with_writer(
+            crate::commands::work::orchestrator::run_with_writer(
                 cwd,
                 &mut std::io::stdout(),
                 *continuous,
                 *max_pulses,
                 *max_agents_per_pulse,
-                !*continuous,
+                !*continuous, // interactive
+                *max_concurrent_tasks,
             )
             .await
         }
