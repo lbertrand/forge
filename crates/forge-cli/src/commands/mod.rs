@@ -1,5 +1,4 @@
 pub mod furnace;
-pub mod governor;
 pub mod init;
 pub mod merge;
 pub mod plan;
@@ -7,7 +6,6 @@ pub mod priority;
 pub mod review;
 pub mod status;
 pub mod sync;
-pub mod test_tools;
 pub mod update;
 pub mod vision;
 pub mod work;

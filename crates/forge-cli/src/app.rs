@@ -49,11 +49,12 @@ pub async fn run_internal(
 
     match &cli.command {
         Commands::Init => commands::init::run(check_deps, cwd).await,
-        Commands::Furnace => commands::furnace::run(cwd).await,
-        Commands::TestTools => commands::test_tools::run(cwd).await,
+        Commands::Furnace { command } => match command {
+            crate::cli::FurnaceCommands::Start => commands::furnace::run(cwd).await,
+            crate::cli::FurnaceCommands::Stop => commands::furnace::stop(cwd),
+        },
         Commands::Sync => commands::sync::run(cwd).await,
         Commands::Status => commands::status::run(cwd),
-        Commands::Stop => commands::furnace::stop(cwd),
         Commands::Vision => commands::vision::run(cwd).await,
         Commands::Plan => commands::plan::run(cwd).await,
         Commands::Work {

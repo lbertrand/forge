@@ -76,29 +76,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_run_internal_test_tools_already_running() {
-        let temp_dir = tempdir().unwrap();
-        let path = temp_dir.path().to_path_buf();
-        let forge_dir = path.join("forge");
-        std::fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
-        std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
-
-        let cli = crate::cli::Cli {
-            command: Commands::TestTools,
-        };
-
-        let result =
-            app::run_internal(cli, forge_core::init::check_dependencies, path.clone()).await;
-        assert!(result.is_ok());
-    }
-
-    #[tokio::test]
     async fn test_run_internal_furnace() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
 
         let cli = crate::cli::Cli {
-            command: Commands::Furnace,
+            command: Commands::Furnace {
+                command: crate::cli::FurnaceCommands::Start,
+            },
         };
 
         // Run it in the background

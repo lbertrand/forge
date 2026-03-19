@@ -242,33 +242,6 @@ async fn test_cli_merge_success() {
 }
 
 #[tokio::test]
-async fn test_cli_test_tools_success() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-
-    // 1. Setup minimal registry
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-    fs::write(
-        reg_dir.join("manifest.json"),
-        r#"{"project":"Test","version":"1","specifications":[]}"#,
-    )
-    .unwrap();
-
-    // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
-    fs::create_dir_all(&runtime_dir).unwrap();
-    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
-
-    let cli = Cli {
-        command: Commands::TestTools,
-    };
-    let res = app::run_internal(cli, mock_check_success, path).await;
-    assert!(res.is_ok());
-}
-
-#[tokio::test]
 async fn test_cli_review_modularity_violation() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();

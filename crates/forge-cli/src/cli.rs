@@ -8,19 +8,26 @@ pub struct Cli {
 }
 
 #[derive(Subcommand, Debug, Clone)]
+pub enum FurnaceCommands {
+    /// Start the MCP Server (The Furnace)
+    Start,
+    /// Stop any existing background Furnace process
+    Stop,
+}
+
+#[derive(Subcommand, Debug, Clone)]
 pub enum Commands {
     /// Initialize a new Forge project
     Init,
-    /// Start the MCP Server (The Furnace)
-    Furnace,
-    /// A test command that requires the Furnace to be running
-    TestTools,
+    /// Manage the MCP Server (The Furnace)
+    Furnace {
+        #[command(subcommand)]
+        command: FurnaceCommands,
+    },
     /// Synchronize Specifications and Blueprints with the Registry
     Sync,
     /// Report the current status of the Forge
     Status,
-    /// Stop any existing background Furnace process
-    Stop,
     /// Initiate the Vision Phase (spawning the Analyst)
     Vision,
     /// Transition to the Planning Phase (spawning the Planner)
@@ -33,6 +40,7 @@ pub enum Commands {
         /// Maximum number of pulses to execute (useful for automation/testing)
         #[arg(long)]
         max_pulses: Option<u32>,
+        /// Maximum number of agent delegations per task pulse
         #[arg(long, default_value = "50")]
         max_agents_per_pulse: u32,
         /// Maximum number of tasks to execute concurrently
