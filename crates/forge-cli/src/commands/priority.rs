@@ -10,10 +10,11 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     let workspace = WorkspaceManager::new(&cwd);
 
     // 0. Ensure the workspace is clean before starting
-    if workspace.is_inside_work_tree() && !workspace.is_sanitary()? {
+    if let Err(e) = check_workspace_sanitary(&workspace) {
         anyhow::bail!(
-            "{} Workspace is not clean. Please commit or stash changes before managing priority.",
-            style("⚠").red()
+            "{} {}",
+            style("⚠").red(),
+            e
         );
     }
 
@@ -70,17 +71,17 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     };
 
     // 3. Update the manifest based on the new order
-    let mut new_schedule = Vec::new();
+    let new_schedule = update_schedule_from_indices(&eligible_specs, &sorted_indices);
     println!();
     println!("{}", style("Updated Production Schedule:").bold().yellow());
-    for (i, &idx) in sorted_indices.iter().enumerate() {
-        let spec_id = &eligible_specs[idx].id;
-        new_schedule.push(spec_id.clone());
+    for (i, spec_id) in new_schedule.iter().enumerate() {
+        let empty = "".to_string();
+        let spec_title = eligible_specs.iter().find(|s| &s.id == spec_id).map(|s| &s.title).unwrap_or(&empty);
         println!(
             "  {}. [{}] {}",
             i + 1,
             style(spec_id).bold(),
-            style(&eligible_specs[idx].title).dim()
+            style(spec_title).dim()
         );
     }
 
@@ -112,6 +113,13 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
         );
     }
 
+    Ok(())
+}
+
+fn check_workspace_sanitary(workspace: &WorkspaceManager) -> Result<()> {
+    if workspace.is_inside_work_tree() && !workspace.is_sanitary()? {
+        return Err(anyhow!("Workspace is not clean. Please commit or stash changes before managing priority."));
+    }
     Ok(())
 }
 
@@ -166,6 +174,7 @@ mod tests {
     use forge_core::registry::{Manifest, SpecificationEntry};
     use std::fs;
     use tempfile::tempdir;
+    use std::process::Command;
 
     #[test]
     fn test_get_eligible_specs() {
@@ -285,5 +294,29 @@ mod tests {
         // Out of bounds
         let schedule = update_schedule_from_indices(&specs, &[2, 0]);
         assert_eq!(schedule, vec!["S1".to_string()]);
+    }
+
+    #[test]
+    fn test_check_workspace_sanitary() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let ws = WorkspaceManager::new(path);
+
+        // Not inside a work tree
+        assert!(check_workspace_sanitary(&ws).is_ok());
+
+        // Inside a clean work tree
+        Command::new("git").arg("init").current_dir(path).output().unwrap();
+        Command::new("git").args(["config", "user.email", "test@example.com"]).current_dir(path).output().unwrap();
+        Command::new("git").args(["config", "user.name", "test"]).current_dir(path).output().unwrap();
+        fs::write(path.join("README.md"), "test").unwrap();
+        Command::new("git").arg("add").arg(".").current_dir(path).output().unwrap();
+        Command::new("git").args(["commit", "-m", "init"]).current_dir(path).output().unwrap();
+
+        assert!(check_workspace_sanitary(&ws).is_ok());
+
+        // Dirty work tree
+        fs::write(path.join("dirty.txt"), "dirty").unwrap();
+        assert!(check_workspace_sanitary(&ws).is_err());
     }
 }

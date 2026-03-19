@@ -239,3 +239,41 @@ async fn test_review_with_traceability() {
     let result = run(path).await;
     assert!(result.is_ok());
 }
+
+#[tokio::test]
+async fn test_process_traceability() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    
+    // 1. Setup git and dummy commit
+    Command::new("git").arg("init").current_dir(&path).output().unwrap();
+    fs::write(path.join("README.md"), "test").unwrap();
+    Command::new("git").arg("add").arg(".").current_dir(&path).output().unwrap();
+    Command::new("git").args(["config", "user.email", "test@example.com"]).current_dir(&path).output().unwrap();
+    Command::new("git").args(["config", "user.name", "test"]).current_dir(&path).output().unwrap();
+    Command::new("git").args(["commit", "-m", "feat(B0001-T01): test"]).current_dir(&path).output().unwrap();
+
+    // 2. Setup registry
+    let task_dir = path.join("forge/registry/blueprints/B0001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task = forge_core::registry::Task {
+        id: "B0001-T01".to_string(),
+        blueprint: "B0001".to_string(),
+        ..Default::default()
+    };
+    fs::write(task_dir.join("B0001-T01.json"), serde_json::to_string(&task).unwrap()).unwrap();
+
+    let blueprint_path = path.join("forge/registry/blueprints/B0001/blueprint.md");
+    fs::write(&blueprint_path, "# B0001\n## TECHNICAL DESIGN\n").unwrap();
+
+    let provider = forge_core::traceability::TraceabilityProvider::new(&path);
+    let result = super::traceability::process_traceability(&provider, "feat(B0001-T01): test", &path);
+    assert!(result.is_ok());
+
+    // 3. Test missing design
+    fs::write(&blueprint_path, "# B0001\n").unwrap();
+    let result = super::traceability::process_traceability(&provider, "feat(B0001-T01): test", &path);
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("TECHNICAL DESIGN section missing"));
+}

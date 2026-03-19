@@ -324,3 +324,109 @@ async fn test_process_ready_task_incomplete_in_progress() {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
 }
+
+#[tokio::test]
+async fn test_process_ready_task_baton_pass() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let b_dir = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    // Pulse with baton passed to FOREMAN
+    let mut ws_pulse_dir = path.join("forge/.runtime/workspaces/T1/forge/.runtime/pulses");
+    fs::create_dir_all(&ws_pulse_dir).unwrap();
+    let mut ws_pulse = TaskPulse::default();
+    ws_pulse.context = Some(PulseContext {
+        assigned_role: Some(AgentRole::Foreman),
+        ..Default::default()
+    });
+    ws_pulse.write(&path.join("forge/.runtime/workspaces/T1"), "T1").unwrap();
+
+    let ws_task_dir = path.join("forge/.runtime/workspaces/T1/forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&ws_task_dir).unwrap();
+    let mut ws_task = task.clone();
+    ws_task.status = TaskStatus::InProgress;
+    fs::write(
+        ws_task_dir.join("T1.json"),
+        serde_json::to_string(&ws_task).unwrap(),
+    )
+    .unwrap();
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let res = process_ready_task(
+        path.clone(),
+        task,
+        task_path,
+        path.join("forge/registry/blueprints/B1/manifest.json"),
+        tx,
+        50,
+        false,
+    ).await;
+    assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_ready_task_roles() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let b_dir = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    for role in [AgentRole::Auditor, AgentRole::Foreman] {
+        let mut pulse = TaskPulse::default();
+        pulse.context = Some(PulseContext {
+            assigned_role: Some(role),
+            ..Default::default()
+        });
+        pulse.write(&path, "T1").unwrap();
+
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let _ = process_ready_task(
+            path.clone(),
+            task.clone(),
+            task_path.clone(),
+            path.join("forge/registry/blueprints/B1/manifest.json"),
+            tx,
+            1,
+            false,
+        ).await;
+    }
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}

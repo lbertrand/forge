@@ -30,62 +30,74 @@ pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result
             .current_dir(cwd)
             .output()?;
 
-        let mut success = output.status.success();
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let combined_output = format!("STDOUT:\n{}\nSTDERR:\n{}", stdout, stderr);
+        let gate_result = process_gate_output(name, gate, output.status.success(), &output.stdout, &output.stderr);
 
-        let mut summary = None;
-
-        // Simple heuristic to extract results (e.g., coverage percentage)
-        if name.contains("coverage") || gate.command.contains("tarpaulin") {
-            if let Some(line) = stdout
-                .lines()
-                .find(|l| l.contains("coverage") && l.contains('%'))
-            {
-                summary = Some(line.trim().to_string());
-
-                // Parse percentage and verify against gate-specific threshold
-                if let Some(threshold) = gate.threshold
-                    && let Some(pct) = extract_percentage(line)
-                    && pct < threshold
-                {
-                    success = false;
-                    summary = Some(format!(
-                        "{} - BELOW THRESHOLD {:.2}%",
-                        line.trim(),
-                        threshold
-                    ));
-                }
-            }
-        } else if (name.contains("test") || gate.command.contains("cargo test"))
-            && let Some(line) = stdout.lines().find(|l| l.contains("test result:"))
-        {
-            summary = Some(line.trim().to_string());
-        }
-
-        let status_text = if success {
+        let status_text = if gate_result.success {
             style("PASSED").green()
         } else {
             style("FAILED").red().bold()
         };
 
-        if let Some(ref s) = summary {
+        if let Some(ref s) = gate_result.summary {
             println!("{} ({})", status_text, style(s).dim());
         } else {
             println!("{}", status_text);
         }
 
-        results.push(GateResult {
-            name: name.clone(),
-            success,
-            output: combined_output,
-            command: gate.command.clone(),
-            summary,
-        });
+        results.push(gate_result);
     }
 
     Ok(results)
+}
+
+pub fn process_gate_output(
+    name: &str,
+    gate: &GateDefinition,
+    initial_success: bool,
+    stdout_raw: &[u8],
+    stderr_raw: &[u8],
+) -> GateResult {
+    let mut success = initial_success;
+    let stdout = String::from_utf8_lossy(stdout_raw);
+    let stderr = String::from_utf8_lossy(stderr_raw);
+    let combined_output = format!("STDOUT:\n{}\nSTDERR:\n{}", stdout, stderr);
+
+    let mut summary = None;
+
+    // Simple heuristic to extract results (e.g., coverage percentage)
+    if name.contains("coverage") || gate.command.contains("tarpaulin") {
+        if let Some(line) = stdout
+            .lines()
+            .find(|l| l.contains("coverage") && l.contains('%'))
+        {
+            summary = Some(line.trim().to_string());
+
+            // Parse percentage and verify against gate-specific threshold
+            if let Some(threshold) = gate.threshold
+                && let Some(pct) = extract_percentage(line)
+                && pct < threshold
+            {
+                success = false;
+                summary = Some(format!(
+                    "{} - BELOW THRESHOLD {:.2}%",
+                    line.trim(),
+                    threshold
+                ));
+            }
+        }
+    } else if (name.contains("test") || gate.command.contains("cargo test"))
+        && let Some(line) = stdout.lines().find(|l| l.contains("test result:"))
+    {
+        summary = Some(line.trim().to_string());
+    }
+
+    GateResult {
+        name: name.to_string(),
+        success,
+        output: combined_output,
+        command: gate.command.clone(),
+        summary,
+    }
 }
 
 fn extract_percentage(line: &str) -> Option<f64> {
@@ -118,5 +130,57 @@ mod tests {
         assert_eq!(extract_percentage("Coverage: 100%"), Some(100.0));
         assert_eq!(extract_percentage("no percentage here"), None);
         assert_eq!(extract_percentage("Coverage is 0.00%"), Some(0.0));
+    }
+
+    #[test]
+    fn test_process_gate_output() {
+        let gate = GateDefinition {
+            command: "cargo test".to_string(),
+            threshold: Some(95.0),
+            ..Default::default()
+        };
+
+        // Success case
+        let res = process_gate_output(
+            "test",
+            &gate,
+            true,
+            b"test result: ok. 10 passed;",
+            b"",
+        );
+        assert!(res.success);
+        assert_eq!(res.summary, Some("test result: ok. 10 passed;".to_string()));
+
+        // Coverage success
+        let cov_gate = GateDefinition {
+            command: "tarpaulin".to_string(),
+            threshold: Some(80.0),
+            ..Default::default()
+        };
+        let res = process_gate_output(
+            "coverage",
+            &cov_gate,
+            true,
+            b"88.29% coverage, 100/113 lines",
+            b"",
+        );
+        assert!(res.success);
+        assert_eq!(res.summary, Some("88.29% coverage, 100/113 lines".to_string()));
+
+        // Coverage failure (below threshold)
+        let fail_gate = GateDefinition {
+            command: "tarpaulin".to_string(),
+            threshold: Some(95.0),
+            ..Default::default()
+        };
+        let res = process_gate_output(
+            "coverage",
+            &fail_gate,
+            true,
+            b"88.29% coverage, 100/113 lines",
+            b"",
+        );
+        assert!(!res.success);
+        assert!(res.summary.unwrap().contains("BELOW THRESHOLD 95.00%"));
     }
 }

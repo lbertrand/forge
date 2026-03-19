@@ -112,8 +112,31 @@ async fn test_generate_crisis_dashboard_minimal() {
         ..Default::default()
     };
 
-    let pulse = registry::TaskPulse::default();
+    let pulse = registry::TaskPulse {
+        context: Some(registry::PulseContext {
+            failure_count: 5,
+            last_error: Some(registry::ErrorContext {
+                agent: "smith".to_string(),
+                message: "compilation error".to_string(),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+
+    // Setup git in workspace to test git status branch
+    Command::new("git").arg("init").current_dir(&ws_path).output().unwrap();
+    fs::write(ws_path.join("dirty.txt"), "dirty").unwrap();
 
     let result = generate_crisis_dashboard(&path, &ws_path, &task, &pulse);
     assert!(result.is_ok());
+    let dashboard_path = result.unwrap();
+    assert!(dashboard_path.exists());
+    let content = fs::read_to_string(dashboard_path).unwrap();
+    assert!(content.contains("TASK T1"));
+    assert!(content.contains("5 failures"));
+    assert!(content.contains("Test Task"));
+    assert!(content.contains("dirty.txt"));
+    assert!(content.contains("compilation error"));
 }
