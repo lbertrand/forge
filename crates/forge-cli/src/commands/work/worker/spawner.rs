@@ -121,6 +121,7 @@ pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Resul
 
     let mut watched_logs: HashMap<PathBuf, u64> = HashMap::new();
     let mut log_file_ref = log_file;
+    let mut suppressing_error = false;
 
     loop {
         tokio::select! {
@@ -128,7 +129,7 @@ pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Resul
                 match line {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.task_id);
+                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.task_id, &mut suppressing_error);
                     }
                     Ok(None) => break,
                     Err(_) => break,
@@ -138,7 +139,7 @@ pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Resul
                 match line {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.task_id);
+                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.task_id, &mut suppressing_error);
                     }
                     Ok(None) => {},
                     Err(_) => break,
@@ -218,7 +219,13 @@ pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Resul
     }
 }
 
-pub fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &str, task_id: &str) {
+pub fn process_log_line(
+    line: &str,
+    log_file: &mut std::fs::File,
+    agent_tag: &str,
+    task_id: &str,
+    suppressing_error: &mut bool,
+) {
     use std::io::Write;
     let _ = writeln!(log_file, "{}", line);
     let _ = log_file.flush();
@@ -226,6 +233,46 @@ pub fn process_log_line(line: &str, log_file: &mut std::fs::File, agent_tag: &st
     if trimmed.is_empty() {
         return;
     }
+
+    if trimmed.contains("Retrying with backoff...") && trimmed.contains("GaxiosError:") {
+        *suppressing_error = true;
+        let summary = line.split("GaxiosError:").next().unwrap_or(line).trim();
+        println!(
+            "[{}] [{}] [{}] {}",
+            timestamp(),
+            agent_tag,
+            task_id,
+            summary
+        );
+        return;
+    }
+
+    if *suppressing_error {
+        let is_error_dump = line.starts_with(' ')
+            || trimmed.starts_with('}')
+            || trimmed.starts_with(']')
+            || trimmed.starts_with('{')
+            || trimmed.starts_with('[')
+            || trimmed.starts_with('"')
+            || trimmed.starts_with('\'')
+            || trimmed.starts_with("config:")
+            || trimmed.starts_with("response:")
+            || trimmed.starts_with("error:")
+            || trimmed.starts_with("status:")
+            || trimmed.starts_with("statusText:")
+            || trimmed.starts_with("request:")
+            || trimmed.starts_with("headers:")
+            || trimmed.starts_with("data:")
+            || trimmed.starts_with("Symbol(")
+            || trimmed.starts_with("retry:");
+            
+        if is_error_dump {
+            return;
+        } else {
+            *suppressing_error = false;
+        }
+    }
+
     let lower = trimmed.to_lowercase();
     if lower.contains("yolo mode")
         || lower.contains("cached credentials")
