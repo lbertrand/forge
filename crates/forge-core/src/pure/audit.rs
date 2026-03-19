@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
 pub struct AuditEntry {
     pub timestamp_secs: u64,
     pub tool: String,
@@ -43,6 +43,15 @@ impl AuditFilter {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn test_audit_entry_default() {
+        let entry = AuditEntry::default();
+        assert_eq!(entry.timestamp_secs, 0);
+        assert_eq!(entry.tool, "");
+        assert!(entry.task_id.is_none());
+        assert!(entry.requirement_id.is_none());
+    }
 
     #[test]
     fn test_filter_matching() {

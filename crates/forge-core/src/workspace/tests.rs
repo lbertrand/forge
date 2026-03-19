@@ -126,6 +126,35 @@ async fn test_path_discovery() {
     );
 }
 
+#[test]
+fn test_find_forge_root_sub_dir() {
+    let temp = tempdir().unwrap();
+    let root = temp.path().to_path_buf();
+    fs::create_dir_all(root.join("forge")).unwrap();
+    let sub = root.join("a/b/c");
+    fs::create_dir_all(&sub).unwrap();
+
+    let old_cwd = std::env::current_dir().unwrap();
+    std::env::set_current_dir(&sub).unwrap();
+
+    let found = PathDiscovery::find_forge_root();
+    assert!(found.join("forge").is_dir());
+
+    std::env::set_current_dir(old_cwd).unwrap();
+}
+
+#[test]
+fn test_find_git_root_manual_fallback() {
+    let temp = tempdir().unwrap();
+    let root = temp.path().to_path_buf();
+    fs::create_dir_all(root.join(".git")).unwrap();
+    let sub = root.join("a/b/c");
+    fs::create_dir_all(&sub).unwrap();
+
+    let found = PathDiscovery::find_git_root_from(&sub).unwrap();
+    assert!(found.join(".git").exists());
+}
+
 #[tokio::test]
 async fn test_workspace_manager_errors() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
@@ -187,7 +216,7 @@ async fn test_git_manager_commit_all_success() {
     setup_basic_repo(&repo_dir);
 
     let manager = GitManager::new(repo_dir.clone());
-    
+
     // Create registry dir and a file
     let registry_dir = repo_dir.join("forge/registry");
     fs::create_dir_all(&registry_dir).unwrap();
@@ -223,7 +252,11 @@ async fn test_git_manager_errors_extra() {
     let manager = GitManager::new(repo_dir.clone());
 
     // 1. Add worktree failure (invalid path)
-    assert!(manager.add_worktree("B1-T1", Path::new("/invalid/path")).is_err());
+    assert!(
+        manager
+            .add_worktree("B1-T1", Path::new("/invalid/path"))
+            .is_err()
+    );
 
     // 2. Remove worktree failure (invalid path)
     assert!(manager.remove_worktree(Path::new("/invalid/path")).is_err());
@@ -232,7 +265,11 @@ async fn test_git_manager_errors_extra() {
     let non_git = temp.path().join("non_git");
     fs::create_dir_all(&non_git).unwrap();
     let manager_fail = GitManager::new(non_git.clone());
-    assert!(manager_fail.commit_file(Path::new("test.txt"), "msg").is_err());
+    assert!(
+        manager_fail
+            .commit_file(Path::new("test.txt"), "msg")
+            .is_err()
+    );
 
     // 4. Staging failure in commit_all
     let registry_dir = repo_dir.join("forge/registry");
@@ -240,5 +277,35 @@ async fn test_git_manager_errors_extra() {
     // commit_all will fail if we pass a non-existent file path inside add
     // but here it's hardcoded to forge/registry.
     // Let's try to commit a non-existent file in commit_file
-    assert!(manager.commit_file(&repo_dir.join("MISSING"), "msg").is_err());
+    assert!(
+        manager
+            .commit_file(&repo_dir.join("MISSING"), "msg")
+            .is_err()
+    );
+}
+
+#[test]
+fn test_git_manager_commit_file_add_fail() {
+    let temp = tempdir().unwrap();
+    let repo_dir = temp.path().join("repo");
+    fs::create_dir_all(&repo_dir).unwrap();
+    let _repo = git2::Repository::init(&repo_dir).unwrap();
+
+    let manager = GitManager::new(repo_dir.clone());
+    // Try to commit a non-existent file
+    let res = manager.commit_file(&repo_dir.join("MISSING"), "msg");
+    assert!(res.is_err());
+}
+
+#[test]
+fn test_git_manager_commit_all_add_fail() {
+    let temp = tempdir().unwrap();
+    let repo_dir = temp.path().join("repo");
+    fs::create_dir_all(&repo_dir).unwrap();
+    let _repo = git2::Repository::init(&repo_dir).unwrap();
+
+    let manager = GitManager::new(repo_dir.clone());
+    // Forge registry doesn't exist, so git add forge/registry should fail
+    let res = manager.commit_all("msg");
+    assert!(res.is_err());
 }

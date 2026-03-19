@@ -342,3 +342,62 @@ fn test_format_status_all_variants() {
     }
     assert_eq!(format_status("UNKNOWN"), "UNKNOWN");
 }
+
+#[test]
+fn test_status_run_success() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    let res = super::run(path);
+    assert!(res.is_ok());
+}
+
+#[test]
+fn test_status_run_no_manifest() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    let res = super::run(path);
+    assert!(res.is_err());
+}
+
+#[test]
+fn test_status_run_comprehensive_ui() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+
+    // Manifest with Focus, Backlog, Strategic, and Completed
+    let manifest = r#"{
+        "project": "Full Test",
+        "version": "1",
+        "production_schedule": ["S1"],
+        "specifications": [
+            { "id": "S1", "title": "Focus", "file": "S1.md", "blueprint": "B1" },
+            { "id": "S2", "title": "Backlog", "file": "S2.md", "blueprint": "B2" },
+            { "id": "S3", "title": "Strategic", "file": "S3.md", "blueprint": null },
+            { "id": "S4", "title": "Done", "file": "S4.md", "blueprint": "B4", "status": "VERIFIED" }
+        ]
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    fs::write(path.join("S1.md"), "# S1\nStatus: APPROVED").unwrap();
+    fs::write(path.join("S2.md"), "# S2\nStatus: APPROVED").unwrap();
+    fs::write(path.join("S3.md"), "# S3\nStatus: APPROVED").unwrap();
+    fs::write(path.join("S4.md"), "# S4\nStatus: VERIFIED").unwrap();
+
+    // Mock blueprint/tasks for S1 to show detail
+    let b1_dir = reg_dir.join("blueprints/B1/tasks");
+    fs::create_dir_all(&b1_dir).unwrap();
+    let blueprint = r#"{ "id": "B1", "title": "B1", "specification": "S1", "tasks": ["T1"] }"#;
+    fs::write(reg_dir.join("blueprints/B1/manifest.json"), blueprint).unwrap();
+    let task = r#"{ "id": "T1", "blueprint": "B1", "status": "READY", "ears_requirements": [] }"#;
+    fs::write(b1_dir.join("T1.json"), task).unwrap();
+
+    let res = super::run(path);
+    assert!(res.is_ok());
+}

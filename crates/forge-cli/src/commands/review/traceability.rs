@@ -31,7 +31,7 @@ pub fn process_traceability(
     cwd: &Path,
 ) -> Result<Vec<String>> {
     let warnings = Vec::new();
-    
+
     provider.trace_commit(commit_msg)?;
 
     // Identify Blueprint and Check BDD/Design Compliance
@@ -45,9 +45,7 @@ pub fn process_traceability(
         ));
 
         if blueprint_path.exists() {
-            if let Err(e) =
-                SpecificationValidator::check_bdd_scenarios(&blueprint_path, cwd)
-            {
+            if let Err(e) = SpecificationValidator::check_bdd_scenarios(&blueprint_path, cwd) {
                 return Err(anyhow!("BDD Scenario check failed: {}", e));
             }
 

@@ -293,3 +293,26 @@ async fn test_process_log_line_filters() {
     assert!(content.contains("normal line"));
     assert!(content.contains("executing tool"));
 }
+
+#[tokio::test]
+async fn test_spawn_agent_config_write_fail() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    // Create .runtime as a file to trigger error in mkdir
+    fs::write(root.join(".runtime"), "NOT A DIR").unwrap();
+
+    let config = SpawnConfig {
+        workspace_path: &root.join("ws"),
+        task_id: "T1",
+        persona_name: "smith",
+        extra_instruction: None,
+        timeout_minutes: None,
+        task_path: None,
+        blueprint_path: None,
+    };
+
+    let res = spawn_agent(root, config).await;
+    assert!(res.is_err());
+}

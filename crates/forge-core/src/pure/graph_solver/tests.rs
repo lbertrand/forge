@@ -188,7 +188,10 @@ fn test_patch_markdown_status_edge_cases() {
     let lossy = "# Header\n\nStatus: DRAFT\nBody";
     let patched_lossy = StatusEngine::patch_markdown_status(lossy, "READY");
     // If the bug exists, the empty line between Header and Status will be gone
-    assert!(patched_lossy.contains("# Header\n\nStatus: READY\nBody"), "Expected empty line to be preserved");
+    assert!(
+        patched_lossy.contains("# Header\n\nStatus: READY\nBody"),
+        "Expected empty line to be preserved"
+    );
 }
 
 #[test]
@@ -196,7 +199,10 @@ fn test_extract_spec_id() {
     assert_eq!(DependencyResolver::extract_spec_id("B0001-T01"), "S0001");
     assert_eq!(DependencyResolver::extract_spec_id("B1234-T567"), "S1234");
     assert_eq!(DependencyResolver::extract_spec_id("OTHER-TASK"), "OTHER");
-    assert_eq!(DependencyResolver::extract_spec_id("NO_HYPHEN"), "NO_HYPHEN");
+    assert_eq!(
+        DependencyResolver::extract_spec_id("NO_HYPHEN"),
+        "NO_HYPHEN"
+    );
 }
 
 #[test]
@@ -410,7 +416,7 @@ fn test_sort_tasks_with_schedule_tie_break() {
     let schedule = Some(vec!["S0001".to_string()]);
     let sorted =
         DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
-    
+
     // Both are not in schedule, so they should be sorted by ID: T01 before T02
     assert_eq!(
         sorted,
@@ -420,7 +426,8 @@ fn test_sort_tasks_with_schedule_tie_break() {
 
 #[test]
 fn test_patch_blueprint_task_list_with_footer() {
-    let content = "# Blueprint\n\n## 5. TASK LIST\n| Old | Table |\n\n## 6. FOOTER\nFooter content.";
+    let content =
+        "# Blueprint\n\n## 5. TASK LIST\n| Old | Table |\n\n## 6. FOOTER\nFooter content.";
     let tasks = vec![Task {
         id: "T1".to_string(),
         title: "Title".to_string(),
@@ -432,7 +439,7 @@ fn test_patch_blueprint_task_list_with_footer() {
     assert!(patched.contains("| T1 | Title | READY |"));
     assert!(patched.contains("## 6. FOOTER"));
     assert!(patched.contains("Footer content."));
-    
+
     // Additional case for coverage: header immediately after task list
     let content2 = "## TASK LIST\n| Old |\n## NEXT";
     let patched2 = StatusEngine::patch_blueprint_task_list(content2, &tasks);
@@ -464,7 +471,7 @@ fn test_sort_tasks_with_schedule_tie_break_exhaustive() {
     let schedule = Some(vec!["S0001".to_string()]);
     let sorted =
         DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
-    
+
     let expected = vec![
         "B0003-T01".to_string(),
         "B0003-T02".to_string(),
@@ -489,7 +496,7 @@ fn test_sort_tasks_with_missing_dependency() {
 
     let target = vec!["T1".to_string()];
     let sorted = DependencyResolver::sort_tasks_for_execution(&target, &all_tasks);
-    
+
     // T1 should still be in sorted even if its dependency is missing from the map
     // (the resolver gracefully handles missing tasks in the map by doing nothing for them)
     assert_eq!(sorted, vec!["T1".to_string()]);

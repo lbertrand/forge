@@ -73,7 +73,7 @@ async fn test_sync_status_comprehensive() {
     let temp = tempdir().unwrap();
     let root = temp.path();
     let ws = root.join("ws");
-    
+
     // 1. Setup Task in Registry
     let reg_dir = root.join("forge/registry/blueprints/B1/tasks");
     fs::create_dir_all(&reg_dir).unwrap();
@@ -136,7 +136,10 @@ async fn test_sync_status_comprehensive() {
     // 8. Verify Audit Log
     let project_audit_path = root.join("forge/.runtime/audit/audit.log");
     assert!(project_audit_path.exists());
-    assert_eq!(fs::read_to_string(project_audit_path).unwrap(), "audit entry\n");
+    assert_eq!(
+        fs::read_to_string(project_audit_path).unwrap(),
+        "audit entry\n"
+    );
 
     // 9. Verify Crisis Dashboard
     let project_crisis_path = root.join("forge/.runtime/crisis/T1.md");

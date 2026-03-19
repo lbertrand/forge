@@ -15,10 +15,12 @@ impl Drop for FurnaceGuard {
     fn drop(&mut self) {
         let usage_lock_path = self.cwd.join("forge/.runtime/furnace.usage");
 
-        // Try to upgrade to exclusive lock.
-        // If it succeeds, we are the last ones!
-        if let Ok(file) = File::open(&usage_lock_path)
-            && file.try_lock_exclusive().is_ok()
+        // Release our shared lock first to allow exclusive lock attempt
+        let _ = self._usage_lock.unlock();
+
+        if File::open(&usage_lock_path)
+            .map(|f| f.try_lock_exclusive().is_ok())
+            .unwrap_or(false)
         {
             // No one else is using it. Stop the furnace.
             let _ = commands::furnace::stop(self.cwd.clone());

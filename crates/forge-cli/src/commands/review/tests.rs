@@ -245,14 +245,35 @@ async fn test_process_traceability() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
-    
+
     // 1. Setup git and dummy commit
-    Command::new("git").arg("init").current_dir(&path).output().unwrap();
+    Command::new("git")
+        .arg("init")
+        .current_dir(&path)
+        .output()
+        .unwrap();
     fs::write(path.join("README.md"), "test").unwrap();
-    Command::new("git").arg("add").arg(".").current_dir(&path).output().unwrap();
-    Command::new("git").args(["config", "user.email", "test@example.com"]).current_dir(&path).output().unwrap();
-    Command::new("git").args(["config", "user.name", "test"]).current_dir(&path).output().unwrap();
-    Command::new("git").args(["commit", "-m", "feat(B0001-T01): test"]).current_dir(&path).output().unwrap();
+    Command::new("git")
+        .arg("add")
+        .arg(".")
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "test@example.com"])
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "test"])
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "feat(B0001-T01): test"])
+        .current_dir(&path)
+        .output()
+        .unwrap();
 
     // 2. Setup registry
     let task_dir = path.join("forge/registry/blueprints/B0001/tasks");
@@ -262,18 +283,84 @@ async fn test_process_traceability() {
         blueprint: "B0001".to_string(),
         ..Default::default()
     };
-    fs::write(task_dir.join("B0001-T01.json"), serde_json::to_string(&task).unwrap()).unwrap();
+    fs::write(
+        task_dir.join("B0001-T01.json"),
+        serde_json::to_string(&task).unwrap(),
+    )
+    .unwrap();
 
     let blueprint_path = path.join("forge/registry/blueprints/B0001/blueprint.md");
     fs::write(&blueprint_path, "# B0001\n## TECHNICAL DESIGN\n").unwrap();
 
     let provider = forge_core::traceability::TraceabilityProvider::new(&path);
-    let result = super::traceability::process_traceability(&provider, "feat(B0001-T01): test", &path);
+    let result =
+        super::traceability::process_traceability(&provider, "feat(B0001-T01): test", &path);
     assert!(result.is_ok());
 
     // 3. Test missing design
     fs::write(&blueprint_path, "# B0001\n").unwrap();
-    let result = super::traceability::process_traceability(&provider, "feat(B0001-T01): test", &path);
+    let result =
+        super::traceability::process_traceability(&provider, "feat(B0001-T01): test", &path);
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("TECHNICAL DESIGN section missing"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("TECHNICAL DESIGN section missing")
+    );
+}
+
+#[tokio::test]
+async fn test_check_modularity_success() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+
+    let crates_dir = path.join("crates/my-crate/src");
+    fs::create_dir_all(&crates_dir).unwrap();
+    fs::write(crates_dir.join("main.rs"), "fn main() {}\n").unwrap();
+
+    let res = check_modularity(path, 10);
+    assert!(res.is_ok());
+    assert_eq!(res.unwrap(), 1);
+}
+
+#[tokio::test]
+async fn test_check_modularity_fail() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+
+    let crates_dir = path.join("crates/my-crate/src");
+    fs::create_dir_all(&crates_dir).unwrap();
+    // 15 lines > 10 limit
+    let content = (0..15)
+        .map(|i| format!("// line {}\n", i))
+        .collect::<String>();
+    fs::write(crates_dir.join("too_big.rs"), content).unwrap();
+
+    let res = check_modularity(path, 10);
+    assert!(res.is_err());
+}
+
+#[tokio::test]
+async fn test_check_modularity_no_crates() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let res = check_modularity(path, 10);
+    assert!(res.is_ok());
+    assert_eq!(res.unwrap(), 0);
+}
+
+#[tokio::test]
+async fn test_process_traceability_no_id() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let provider = forge_core::traceability::TraceabilityProvider::new(path);
+    let result = super::traceability::process_traceability(&provider, "no id", path);
+    assert!(result.is_err());
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("No valid Task ID found")
+    );
 }

@@ -1,5 +1,5 @@
 use super::*;
-use forge_core::registry::{AgentRole, Checkpoint, Finding, Lease, Lesson, PulseContext, ReviewPackage, TaskPulse};
+use forge_core::registry::{AgentRole, Finding, PulseContext, TaskPulse};
 
 #[tokio::test]
 async fn test_process_review_task_basic() {
@@ -235,11 +235,13 @@ async fn test_process_review_task_max_agents() {
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     // Pulse with baton back to AUDITOR to allow loop
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        assigned_role: Some(AgentRole::Auditor),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            assigned_role: Some(AgentRole::Auditor),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&path, "T1").unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
@@ -251,8 +253,9 @@ async fn test_process_review_task_max_agents() {
         tx,
         1, // max 1 agent
         false,
-    ).await;
-    
+    )
+    .await;
+
     assert!(res.is_ok());
 
     unsafe {
@@ -300,7 +303,8 @@ async fn test_process_review_task_incomplete_review() {
         tx,
         50,
         false,
-    ).await;
+    )
+    .await;
 
     let mut found_bail = false;
     while let Ok(msg) = rx.try_recv() {

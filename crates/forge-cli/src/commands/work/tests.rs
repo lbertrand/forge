@@ -126,7 +126,11 @@ async fn test_generate_crisis_dashboard_minimal() {
     };
 
     // Setup git in workspace to test git status branch
-    Command::new("git").arg("init").current_dir(&ws_path).output().unwrap();
+    Command::new("git")
+        .arg("init")
+        .current_dir(&ws_path)
+        .output()
+        .unwrap();
     fs::write(ws_path.join("dirty.txt"), "dirty").unwrap();
 
     let result = generate_crisis_dashboard(&path, &ws_path, &task, &pulse);

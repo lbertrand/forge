@@ -11,11 +11,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
     // 0. Ensure the workspace is clean before starting
     if let Err(e) = check_workspace_sanitary(&workspace) {
-        anyhow::bail!(
-            "{} {}",
-            style("⚠").red(),
-            e
-        );
+        anyhow::bail!("{} {}", style("⚠").red(), e);
     }
 
     let manifest_path = cwd.join("forge/registry/manifest.json");
@@ -70,13 +66,36 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
         }
     };
 
+    // 3. Apply the new order
+    apply_prioritization(
+        &manifest_path,
+        &mut manifest,
+        &eligible_specs,
+        &sorted_indices,
+        &workspace,
+    )?;
+
+    Ok(())
+}
+
+pub fn apply_prioritization(
+    manifest_path: &Path,
+    manifest: &mut registry::Manifest,
+    eligible_specs: &[registry::SpecificationEntry],
+    sorted_indices: &[usize],
+    workspace: &WorkspaceManager,
+) -> Result<()> {
     // 3. Update the manifest based on the new order
-    let new_schedule = update_schedule_from_indices(&eligible_specs, &sorted_indices);
+    let new_schedule = update_schedule_from_indices(eligible_specs, sorted_indices);
     println!();
     println!("{}", style("Updated Production Schedule:").bold().yellow());
     for (i, spec_id) in new_schedule.iter().enumerate() {
         let empty = "".to_string();
-        let spec_title = eligible_specs.iter().find(|s| &s.id == spec_id).map(|s| &s.title).unwrap_or(&empty);
+        let spec_title = eligible_specs
+            .iter()
+            .find(|s| &s.id == spec_id)
+            .map(|s| &s.title)
+            .unwrap_or(&empty);
         println!(
             "  {}. [{}] {}",
             i + 1,
@@ -86,7 +105,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     }
 
     manifest.production_schedule = Some(new_schedule);
-    registry::write_manifest(&manifest_path, &manifest)?;
+    registry::write_manifest(manifest_path, manifest)?;
 
     println!();
     println!(
@@ -118,7 +137,9 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
 fn check_workspace_sanitary(workspace: &WorkspaceManager) -> Result<()> {
     if workspace.is_inside_work_tree() && !workspace.is_sanitary()? {
-        return Err(anyhow!("Workspace is not clean. Please commit or stash changes before managing priority."));
+        return Err(anyhow!(
+            "Workspace is not clean. Please commit or stash changes before managing priority."
+        ));
     }
     Ok(())
 }
@@ -173,8 +194,8 @@ mod tests {
     use super::*;
     use forge_core::registry::{Manifest, SpecificationEntry};
     use std::fs;
-    use tempfile::tempdir;
     use std::process::Command;
+    use tempfile::tempdir;
 
     #[test]
     fn test_get_eligible_specs() {
@@ -306,17 +327,105 @@ mod tests {
         assert!(check_workspace_sanitary(&ws).is_ok());
 
         // Inside a clean work tree
-        Command::new("git").arg("init").current_dir(path).output().unwrap();
-        Command::new("git").args(["config", "user.email", "test@example.com"]).current_dir(path).output().unwrap();
-        Command::new("git").args(["config", "user.name", "test"]).current_dir(path).output().unwrap();
+        Command::new("git")
+            .arg("init")
+            .current_dir(path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .args(["config", "user.email", "test@example.com"])
+            .current_dir(path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .args(["config", "user.name", "test"])
+            .current_dir(path)
+            .output()
+            .unwrap();
         fs::write(path.join("README.md"), "test").unwrap();
-        Command::new("git").arg("add").arg(".").current_dir(path).output().unwrap();
-        Command::new("git").args(["commit", "-m", "init"]).current_dir(path).output().unwrap();
+        Command::new("git")
+            .arg("add")
+            .arg(".")
+            .current_dir(path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .args(["commit", "-m", "init"])
+            .current_dir(path)
+            .output()
+            .unwrap();
 
         assert!(check_workspace_sanitary(&ws).is_ok());
 
         // Dirty work tree
         fs::write(path.join("dirty.txt"), "dirty").unwrap();
         assert!(check_workspace_sanitary(&ws).is_err());
+    }
+
+    #[tokio::test]
+    async fn test_priority_run_no_manifest() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let res = run(path).await;
+        assert!(res.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_priority_run_no_eligible() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = registry::Manifest {
+            project: "Test".to_string(),
+            version: "1".to_string(),
+            specifications: vec![],
+            ..Default::default()
+        };
+        registry::write_manifest(&reg_dir.join("manifest.json"), &manifest).unwrap();
+
+        let res = run(path).await;
+        assert!(res.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_apply_prioritization() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let manifest_path = path.join("manifest.json");
+        let mut manifest = Manifest {
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S1".to_string(),
+                    title: "Spec 1".to_string(),
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S2".to_string(),
+                    title: "Spec 2".to_string(),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        let eligible_specs = manifest.specifications.clone();
+        let sorted_indices = vec![1, 0]; // Reverse order
+        let ws = WorkspaceManager::new(path);
+
+        // Not in a git repo, so commit will fail but it shouldn't crash
+        apply_prioritization(
+            &manifest_path,
+            &mut manifest,
+            &eligible_specs,
+            &sorted_indices,
+            &ws,
+        )
+        .unwrap();
+
+        assert_eq!(
+            manifest.production_schedule.unwrap(),
+            vec!["S2".to_string(), "S1".to_string()]
+        );
+        assert!(manifest_path.exists());
     }
 }

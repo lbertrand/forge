@@ -30,7 +30,13 @@ pub fn run_gates(cwd: &Path, gates: &BTreeMap<String, GateDefinition>) -> Result
             .current_dir(cwd)
             .output()?;
 
-        let gate_result = process_gate_output(name, gate, output.status.success(), &output.stdout, &output.stderr);
+        let gate_result = process_gate_output(
+            name,
+            gate,
+            output.status.success(),
+            &output.stdout,
+            &output.stderr,
+        );
 
         let status_text = if gate_result.success {
             style("PASSED").green()
@@ -141,13 +147,7 @@ mod tests {
         };
 
         // Success case
-        let res = process_gate_output(
-            "test",
-            &gate,
-            true,
-            b"test result: ok. 10 passed;",
-            b"",
-        );
+        let res = process_gate_output("test", &gate, true, b"test result: ok. 10 passed;", b"");
         assert!(res.success);
         assert_eq!(res.summary, Some("test result: ok. 10 passed;".to_string()));
 
@@ -165,7 +165,10 @@ mod tests {
             b"",
         );
         assert!(res.success);
-        assert_eq!(res.summary, Some("88.29% coverage, 100/113 lines".to_string()));
+        assert_eq!(
+            res.summary,
+            Some("88.29% coverage, 100/113 lines".to_string())
+        );
 
         // Coverage failure (below threshold)
         let fail_gate = GateDefinition {

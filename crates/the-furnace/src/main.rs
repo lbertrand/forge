@@ -91,10 +91,38 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_start_with_args_server_mode() {
+        {
+            let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        }
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let args = vec!["the-furnace".to_string()];
+
+        unsafe {
+            std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
+        }
+
+        tokio::select! {
+            _ = start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>) => {},
+            _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+        }
+
+        unsafe {
+            std::env::remove_var("FORGE_ADDR");
+        }
+    }
+
+    #[tokio::test]
     async fn test_start_fn() {
         {
             let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         }
         // start() calls start_with_args which defaults to server mode if no args.
+        // We use select! to avoid blocking on the server.
+        tokio::select! {
+            _ = crate::start() => {},
+            _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+        }
     }
 }

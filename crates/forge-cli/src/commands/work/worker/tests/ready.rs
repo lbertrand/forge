@@ -1,5 +1,5 @@
 use super::*;
-use forge_core::registry::{AgentRole, Checkpoint, Finding, Lease, Lesson, PulseContext, ReviewPackage, TaskPulse};
+use forge_core::registry::{AgentRole, Finding, PulseContext, TaskPulse};
 
 #[tokio::test]
 async fn test_process_ready_task_basic() {
@@ -197,11 +197,13 @@ async fn test_process_ready_task_max_agents() {
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     // Pulse with baton back to SMITH to allow loop
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        assigned_role: Some(AgentRole::Smith),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            assigned_role: Some(AgentRole::Smith),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&path, "T1").unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
@@ -213,8 +215,9 @@ async fn test_process_ready_task_max_agents() {
         tx,
         1, // max 1 agent
         false,
-    ).await;
-    
+    )
+    .await;
+
     assert!(res.is_ok());
 
     unsafe {
@@ -245,11 +248,13 @@ async fn test_process_ready_task_escalation() {
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     // Pulse with high failure count
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        failure_count: 3,
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            failure_count: 3,
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&path, "T1").unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
@@ -261,7 +266,8 @@ async fn test_process_ready_task_escalation() {
         tx,
         1,
         false,
-    ).await;
+    )
+    .await;
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -310,7 +316,8 @@ async fn test_process_ready_task_incomplete_in_progress() {
         tx,
         1,
         false,
-    ).await;
+    )
+    .await;
 
     let mut found_bail = false;
     while let Ok(msg) = rx.try_recv() {
@@ -348,14 +355,18 @@ async fn test_process_ready_task_baton_pass() {
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     // Pulse with baton passed to FOREMAN
-    let mut ws_pulse_dir = path.join("forge/.runtime/workspaces/T1/forge/.runtime/pulses");
+    let ws_pulse_dir = path.join("forge/.runtime/workspaces/T1/forge/.runtime/pulses");
     fs::create_dir_all(&ws_pulse_dir).unwrap();
-    let mut ws_pulse = TaskPulse::default();
-    ws_pulse.context = Some(PulseContext {
-        assigned_role: Some(AgentRole::Foreman),
+    let ws_pulse = TaskPulse {
+        context: Some(PulseContext {
+            assigned_role: Some(AgentRole::Foreman),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
-    ws_pulse.write(&path.join("forge/.runtime/workspaces/T1"), "T1").unwrap();
+    };
+    ws_pulse
+        .write(&path.join("forge/.runtime/workspaces/T1"), "T1")
+        .unwrap();
 
     let ws_task_dir = path.join("forge/.runtime/workspaces/T1/forge/registry/blueprints/B1/tasks");
     fs::create_dir_all(&ws_task_dir).unwrap();
@@ -376,7 +387,8 @@ async fn test_process_ready_task_baton_pass() {
         tx,
         50,
         false,
-    ).await;
+    )
+    .await;
     assert!(res.is_ok());
 
     unsafe {
@@ -407,11 +419,13 @@ async fn test_process_ready_task_roles() {
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     for role in [AgentRole::Auditor, AgentRole::Foreman] {
-        let mut pulse = TaskPulse::default();
-        pulse.context = Some(PulseContext {
-            assigned_role: Some(role),
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                assigned_role: Some(role),
+                ..Default::default()
+            }),
             ..Default::default()
-        });
+        };
         pulse.write(&path, "T1").unwrap();
 
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
@@ -423,7 +437,8 @@ async fn test_process_ready_task_roles() {
             tx,
             1,
             false,
-        ).await;
+        )
+        .await;
     }
 
     unsafe {

@@ -112,7 +112,7 @@ fn test_sync_blueprint_manifest_missing() -> Result<()> {
 fn test_sync_unsanitary_workspace() -> Result<()> {
     let sandbox = Sandbox::new();
     let project_root = sandbox.path();
-    
+
     // Initialize git repo
     let _ = std::process::Command::new("git")
         .arg("-C")
@@ -151,13 +151,17 @@ fn test_sync_unsanitary_workspace() -> Result<()> {
         .arg(&project_root)
         .args(["commit", "-m", "initial"])
         .status()?;
-    
+
     std::fs::write(project_root.join("dirty.txt"), "modified")?;
 
     let sync_tool = SyncTool::new(&project_root);
     let res = sync_tool.sync();
     assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("Workspace is not clean"));
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("Workspace is not clean")
+    );
 
     Ok(())
 }
@@ -172,14 +176,12 @@ fn test_sync_administrative_locks() -> Result<()> {
     let manifest_path = manifest_dir.join("manifest.json");
 
     let manifest = Manifest {
-        specifications: vec![
-            SpecificationEntry {
-                id: "S1".to_string(),
-                file: "S1.md".to_string(),
-                blueprint: Some("B1".to_string()),
-                ..Default::default()
-            },
-        ],
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            file: "S1.md".to_string(),
+            blueprint: Some("B1".to_string()),
+            ..Default::default()
+        }],
         ..Default::default()
     };
     write_manifest(&manifest_path, &manifest)?;
@@ -187,7 +189,7 @@ fn test_sync_administrative_locks() -> Result<()> {
     let blueprint_dir = manifest_dir.join("blueprints/B1");
     std::fs::create_dir_all(&blueprint_dir)?;
     let blueprint_manifest_path = blueprint_dir.join("manifest.json");
-    
+
     // Set manual status to DRAFT
     let blueprint = crate::registry::Blueprint {
         id: "B1".to_string(),
@@ -211,7 +213,7 @@ fn test_sync_administrative_locks() -> Result<()> {
 fn test_sync_with_commit_and_derived_status() -> Result<()> {
     let sandbox = Sandbox::new();
     let project_root = sandbox.path();
-    
+
     // Initialize git repo
     let _ = std::process::Command::new("git")
         .arg("-C")
@@ -260,16 +262,19 @@ fn test_sync_with_commit_and_derived_status() -> Result<()> {
     // Setup Blueprint B1 (it needs a manifest and a blueprint.md)
     let blueprint_dir = manifest_dir.join("blueprints/B1");
     std::fs::create_dir_all(blueprint_dir.join("tasks"))?;
-    
+
     let blueprint = crate::registry::Blueprint {
         id: "B1".to_string(),
         status: Some(BlueprintStatus::Approved), // Will be changed to None (derived)
         ..Default::default()
     };
     crate::registry::write_blueprint(&blueprint_dir.join("manifest.json"), &blueprint)?;
-    
+
     // blueprint.md with old task list to trigger update
-    std::fs::write(blueprint_dir.join("blueprint.md"), "# B1\n\n## 5. TASK LIST\n| Old |\n")?;
+    std::fs::write(
+        blueprint_dir.join("blueprint.md"),
+        "# B1\n\n## 5. TASK LIST\n| Old |\n",
+    )?;
 
     // Create a task to make it Implementation/Approved
     let task = Task {

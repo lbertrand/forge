@@ -345,3 +345,95 @@ async fn test_cli_review_traceability_warning() {
     // Should hit traceability warning branch
     let _ = res;
 }
+
+#[tokio::test]
+async fn test_cli_furnace_already_running() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    let runtime_dir = path.join("forge/.runtime");
+    fs::create_dir_all(&runtime_dir).unwrap();
+    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
+
+    let cli = Cli {
+        command: Commands::Furnace,
+    };
+    let res = app::run_internal(cli, mock_check_success, path).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("already running"));
+}
+
+#[tokio::test]
+async fn test_cli_stop_fail() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    let cli = Cli {
+        command: Commands::Stop,
+    };
+    let res = app::run_internal(cli, mock_check_success, path).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("not running"));
+}
+
+#[tokio::test]
+async fn test_cli_work_idle() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    // Setup minimal registry
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    // Mock furnace lock
+    let runtime_dir = path.join("forge/.runtime");
+    fs::create_dir_all(&runtime_dir).unwrap();
+    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
+
+    let cli = Cli {
+        command: Commands::Work {
+            continuous: false,
+            max_pulses: Some(1),
+            max_agents_per_pulse: 1,
+        },
+    };
+    let res = app::run_internal(cli, mock_check_success, path).await;
+    assert!(res.is_ok());
+}
+
+#[tokio::test]
+async fn test_cli_update_dirty_fail() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    // Initialize git and make it dirty
+    let _repo = git2::Repository::init(&path).unwrap();
+    fs::write(path.join("dirty.txt"), "dirty").unwrap();
+
+    let cli = Cli {
+        command: Commands::Update,
+    };
+    let res = app::run_internal(cli, mock_check_success, path).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("uncommitted changes"));
+}
+
+#[tokio::test]
+async fn test_cli_priority_no_manifest_fail() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    let cli = Cli {
+        command: Commands::Priority,
+    };
+    let res = app::run_internal(cli, mock_check_success, path).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("Manifest not found"));
+}

@@ -88,9 +88,9 @@ fn test_modularity_validator() {
     assert!(ModularityValidator::check_file_health(&path, 500).is_err());
 
     // 2. Valid file
-    std::fs::write(&path, "struct A; enum B { C } fn d() {} impl A {}").unwrap();
+    std::fs::write(&path, "struct A;\n\nenum B { C }\nfn d() {}\nimpl A {}").unwrap();
     let report = ModularityValidator::check_file_health(&path, 500).unwrap();
-    assert_eq!(report.line_count, 1);
+    assert_eq!(report.line_count, 5);
     assert_eq!(report.structs, 1);
     assert_eq!(report.enums, 1);
     assert_eq!(report.functions, 1);
@@ -120,6 +120,16 @@ fn test_coverage_validator() {
     std::fs::write(&path, "TN:\nSF:src/lib.rs\nend_of_record\n").unwrap();
     let report = CoverageValidator::parse_lcov(&path).unwrap();
     assert_eq!(report.total_lines, 0);
+}
+
+#[test]
+fn test_coverage_validator_invalid_parse() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("invalid.lcov");
+    std::fs::write(&path, "LF:NaN\nLH:NaN").unwrap();
+    let report = CoverageValidator::parse_lcov(&path).unwrap();
+    assert_eq!(report.total_lines, 0);
+    assert_eq!(report.percentage, 0.0);
 }
 
 #[test]
@@ -156,6 +166,24 @@ fn test_mutation_validator() {
     // 3. Malformed JSON
     std::fs::write(&path, "{ invalid").unwrap();
     assert!(MutationValidator::parse_summary(&path).is_err());
+}
+
+#[test]
+fn test_mutation_validator_invalid_json() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("invalid.json");
+    std::fs::write(&path, r#"{"total_mutants": "invalid"}"#).unwrap();
+    assert!(MutationValidator::parse_summary(&path).is_err());
+}
+
+#[test]
+fn test_mutation_validator_zero_total() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("zero.json");
+    std::fs::write(&path, r#"{"total_mutants": 0, "caught": 0}"#).unwrap();
+    let report = MutationValidator::parse_summary(&path).unwrap();
+    assert_eq!(report.total_mutants, 0);
+    assert_eq!(report.percentage, 0.0);
 }
 
 #[test]
@@ -213,6 +241,43 @@ fn test_purity_validator_missing_dir() {
     .unwrap();
 
     assert!(PurityValidator::check(project_root).is_ok());
+}
+
+#[test]
+fn test_purity_validator_unreadable() {
+    #[cfg(unix)]
+    {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path();
+
+        let forge_dir = project_root.join("forge/registry");
+        std::fs::create_dir_all(&forge_dir).unwrap();
+
+        let mut manifest = Manifest::default();
+        manifest.config.purity = Some(crate::registry::PurityConfig {
+            pure_directories: vec!["src/pure".to_string()],
+            forbidden_patterns: vec!["forbidden".to_string()],
+            extensions: vec![".rs".to_string()],
+        });
+        std::fs::write(
+            forge_dir.join("manifest.json"),
+            serde_json::to_string(&manifest).unwrap(),
+        )
+        .unwrap();
+
+        let pure_dir = project_root.join("src/pure");
+        std::fs::create_dir_all(&pure_dir).unwrap();
+
+        let path = pure_dir.join("unreadable.rs");
+        std::fs::write(&path, "test").unwrap();
+
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = std::fs::metadata(&path).unwrap().permissions();
+        perms.set_mode(0o000);
+        std::fs::set_permissions(&path, perms).unwrap();
+
+        assert!(PurityValidator::check(project_root).is_err());
+    }
 }
 
 #[test]
