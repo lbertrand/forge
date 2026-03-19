@@ -62,8 +62,11 @@ pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Resul
         cmd.env("FORGE_BLUEPRINT_PATH", bp);
     }
 
+    // Parse FORGE_MODEL if set
+    let forge_model = std::env::var("FORGE_MODEL").ok();
+
     println!(
-        "[{}] [GOVERNOR] [{}] COMMAND: FORGE_TASK_ID={} FORGE_WORKSPACE={} FORGE_TASK_PATH={} FORGE_BLUEPRINT_PATH={} {} -p \"{}\" -y",
+        "[{}] [GOVERNOR] [{}] COMMAND: FORGE_TASK_ID={} FORGE_WORKSPACE={} FORGE_TASK_PATH={} FORGE_BLUEPRINT_PATH={} {}{} -p \"{}\" -y",
         timestamp(),
         config.task_id,
         config.task_id,
@@ -77,8 +80,13 @@ pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Resul
             .map(|p| p.to_string_lossy().to_string())
             .unwrap_or_default(),
         gemini_bin,
+        if let Some(ref model) = forge_model { format!(" -m {}", model) } else { "".to_string() },
         prompt
     );
+
+    if let Some(model) = forge_model {
+        cmd.arg("-m").arg(model);
+    }
 
     cmd.arg("-p")
         .arg(&prompt)
