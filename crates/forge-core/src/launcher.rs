@@ -37,7 +37,7 @@ pub async fn check_furnace_health() -> bool {
 pub async fn ensure_furnace_running_in_dir(dir: &Path) -> anyhow::Result<()> {
     let exe = std::env::current_exe()?;
     let mut cmd = std::process::Command::new(exe);
-    cmd.arg("furnace");
+    cmd.arg("furnace").arg("start");
     ensure_furnace_running_ext(dir, cmd, 50).await
 }
 
