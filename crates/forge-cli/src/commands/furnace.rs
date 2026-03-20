@@ -75,22 +75,17 @@ pub fn stop(cwd: PathBuf) -> Result<()> {
     println!("Stopping The Furnace (PID: {})...", pid);
 
     {
-        use std::process::Command;
-        // Try to kill the process
-        let status = Command::new("kill")
+        use std::process::{Command, Stdio};
+        // Try to kill the process quietly
+        let _ = Command::new("kill")
             .arg("-15") // SIGTERM
             .arg(pid.to_string())
-            .status()?;
-
-        if status.success() {
-            println!("Sent termination signal to process {}.", pid);
-        } else {
-            // If process doesn't exist, we should still clean up the lock file
-            println!("Process {} not found or could not be terminated.", pid);
-        }
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
     }
 
-    fs::remove_file(lock_file)?;
+    let _ = fs::remove_file(lock_file);
     println!("The Furnace has been stopped.");
 
     Ok(())
