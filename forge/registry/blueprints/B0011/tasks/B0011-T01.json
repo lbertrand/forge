@@ -2,7 +2,7 @@
   "id": "B0011-T01",
   "blueprint": "B0011",
   "title": "Add toon-format dependency to the workspace",
-  "status": "APPROVED",
+  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
     "B0011-T02",
