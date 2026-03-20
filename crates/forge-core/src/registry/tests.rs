@@ -1,5 +1,6 @@
 use super::*;
 use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
+use std::fs;
 use std::io::Write;
 use tempfile::{NamedTempFile, tempdir};
 
@@ -135,6 +136,46 @@ fn test_read_task_success() {
 }
 
 #[test]
+fn test_write_task_with_promotion() {
+    let temp_dir = tempdir().unwrap();
+    let repo_path = temp_dir.path();
+
+    // Init git repo
+    let _ = std::process::Command::new("git")
+        .arg("init")
+        .current_dir(repo_path)
+        .output()
+        .unwrap();
+
+    let task_path = repo_path.join("task.json");
+    let mut task = Task {
+        id: "T1".to_string(),
+        status: TaskStatus::Pending,
+        ..Default::default()
+    };
+
+    // Initial write
+    write_task(&task_path, &task).unwrap();
+
+    // Promote status
+    task.status = TaskStatus::Ready;
+    write_task(&task_path, &task).unwrap();
+
+    let read_back = read_task(&task_path).unwrap();
+    assert_eq!(read_back.status, TaskStatus::Ready);
+
+    // Verify commit happened (should have at least one commit)
+    let log = std::process::Command::new("git")
+        .arg("log")
+        .arg("--oneline")
+        .current_dir(repo_path)
+        .output()
+        .unwrap();
+    let log_str = String::from_utf8_lossy(&log.stdout);
+    assert!(log_str.contains("docs(T1): promote to READY"));
+}
+
+#[test]
 fn test_status_display() {
     // TaskStatus
     assert_eq!(TaskStatus::Pending.to_string(), "PENDING");
@@ -194,6 +235,218 @@ fn test_task_pulse_io() {
     TaskPulse::delete(project_root, task_id).unwrap();
     let after_delete = TaskPulse::read(project_root, task_id).unwrap();
     assert_eq!(after_delete, TaskPulse::default());
+
+    // 4. Delete non-existent
+    TaskPulse::delete(project_root, task_id).unwrap();
+}
+
+#[test]
+fn test_task_pulse_patch_comprehensive() {
+    let mut p1 = TaskPulse {
+        context: Some(PulseContext {
+            current_phase: "P1".to_string(),
+            completed_steps: vec!["S1".to_string()],
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+
+    let p2 = TaskPulse {
+        lease: Some(Lease {
+            agent: "A1".to_string(),
+            ..Default::default()
+        }),
+        context: Some(PulseContext {
+            current_phase: "P2".to_string(),
+            completed_steps: vec!["S2".to_string()],
+            planned_steps: vec!["S3".to_string()],
+            failure_count: 5,
+            ..Default::default()
+        }),
+        checkpoints: vec![Checkpoint {
+            description: "C1".to_string(),
+            ..Default::default()
+        }],
+        memory: vec![Lesson {
+            insight: "L1".to_string(),
+            ..Default::default()
+        }],
+        findings: vec![Finding {
+            details: "F1".to_string(),
+            ..Default::default()
+        }],
+        review: Some(ReviewPackage {
+            summary: "R1".to_string(),
+            ..Default::default()
+        }),
+    };
+
+    p1.patch(p2);
+
+    assert_eq!(p1.lease.unwrap().agent, "A1");
+    let ctx = p1.context.unwrap();
+    assert_eq!(ctx.current_phase, "P2");
+    assert_eq!(ctx.completed_steps, vec!["S1", "S2"]);
+    assert_eq!(ctx.planned_steps, vec!["S3"]);
+    assert_eq!(ctx.failure_count, 5);
+    assert_eq!(p1.checkpoints.len(), 1);
+    assert_eq!(p1.memory.len(), 1);
+    assert_eq!(p1.findings.len(), 1);
+    assert_eq!(p1.review.unwrap().summary, "R1");
+}
+
+#[test]
+fn test_task_pulse_patch_deduplication() {
+    let mut p1 = TaskPulse {
+        context: Some(PulseContext {
+            completed_steps: vec!["S1".to_string()],
+            ..Default::default()
+        }),
+        checkpoints: vec![Checkpoint {
+            description: "C1".to_string(),
+            phase: "IMPLEMENTATION".to_string(),
+            ..Default::default()
+        }],
+        memory: vec![Lesson {
+            insight: "L1".to_string(),
+            category: "technical".to_string(),
+            ..Default::default()
+        }],
+        findings: vec![Finding {
+            details: "F1".to_string(),
+            verdict: "SUCCESS".to_string(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+
+    let p2 = TaskPulse {
+        context: Some(PulseContext {
+            completed_steps: vec!["S1".to_string(), "S2".to_string()],
+            planned_steps: vec!["S3".to_string()],
+            ..Default::default()
+        }),
+        checkpoints: vec![
+            Checkpoint {
+                description: "C1".to_string(),
+                phase: "IMPLEMENTATION".to_string(),
+                ..Default::default()
+            },
+            Checkpoint {
+                description: "C2".to_string(),
+                phase: "IMPLEMENTATION".to_string(),
+                ..Default::default()
+            },
+        ],
+        memory: vec![
+            Lesson {
+                insight: "L1".to_string(),
+                category: "technical".to_string(),
+                ..Default::default()
+            },
+            Lesson {
+                insight: "L2".to_string(),
+                category: "technical".to_string(),
+                ..Default::default()
+            },
+        ],
+        findings: vec![
+            Finding {
+                details: "F1".to_string(),
+                verdict: "SUCCESS".to_string(),
+                ..Default::default()
+            },
+            Finding {
+                details: "F2".to_string(),
+                verdict: "SUCCESS".to_string(),
+                ..Default::default()
+            },
+        ],
+        review: Some(ReviewPackage {
+            summary: "R1".to_string(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+
+    p1.patch(p2);
+
+    let ctx = p1.context.unwrap();
+    assert_eq!(ctx.completed_steps, vec!["S1", "S2"]);
+    assert_eq!(ctx.planned_steps, vec!["S3"]);
+    assert_eq!(p1.checkpoints.len(), 2);
+    assert_eq!(p1.memory.len(), 2);
+    assert_eq!(p1.findings.len(), 2);
+    assert_eq!(p1.review.unwrap().summary, "R1");
+}
+
+#[test]
+fn test_task_pulse_patch_deduplication_different_timestamps() {
+    let mut p1 = TaskPulse {
+        findings: vec![Finding {
+            agent: "agent1".to_string(),
+            timestamp_secs: 100,
+            verdict: "PASS".to_string(),
+            details: "Finding 1".to_string(),
+            ..Default::default()
+        }],
+        memory: vec![Lesson {
+            agent: "agent1".to_string(),
+            timestamp_secs: 100,
+            insight: "Insight 1".to_string(),
+            category: "technical".to_string(),
+        }],
+        checkpoints: vec![Checkpoint {
+            timestamp_secs: 100,
+            phase: "IMPLEMENTATION".to_string(),
+            description: "Checkpoint 1".to_string(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+
+    let p2 = TaskPulse {
+        findings: vec![Finding {
+            agent: "agent1".to_string(),
+            timestamp_secs: 200, // Different timestamp
+            verdict: "PASS".to_string(),
+            details: "Finding 1".to_string(),
+            ..Default::default()
+        }],
+        memory: vec![Lesson {
+            agent: "agent1".to_string(),
+            timestamp_secs: 200, // Different timestamp
+            insight: "Insight 1".to_string(),
+            category: "technical".to_string(),
+        }],
+        checkpoints: vec![Checkpoint {
+            timestamp_secs: 200, // Different timestamp
+            phase: "IMPLEMENTATION".to_string(),
+            description: "Checkpoint 1".to_string(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+
+    p1.patch(p2);
+
+    // If deduplication is working based on content ignoring timestamp, len should be 1.
+    // Currently, it's expected to be 2 because they are not "equal" according to PartialEq.
+    assert_eq!(
+        p1.findings.len(),
+        1,
+        "Findings should be deduplicated even with different timestamps"
+    );
+    assert_eq!(
+        p1.memory.len(),
+        1,
+        "Lessons should be deduplicated even with different timestamps"
+    );
+    assert_eq!(
+        p1.checkpoints.len(),
+        1,
+        "Checkpoints should be deduplicated even with different timestamps"
+    );
 }
 
 #[test]
@@ -211,4 +464,116 @@ fn test_task_lease_renew() {
     pulse.lease.as_mut().unwrap().expires_at_secs = 0;
     assert!(task.lease_task(&mut pulse, "agent2", 100));
     assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent2");
+}
+
+#[test]
+fn test_task_lease_comprehensive() {
+    let mut task = Task::default();
+    let mut pulse = TaskPulse::default();
+
+    // 1. Acquire
+    assert!(task.lease_task(&mut pulse, "agent1", 100));
+    assert!(task.is_leased(&pulse));
+
+    // 2. Another agent attempts to lease (fails)
+    assert!(!task.lease_task(&mut pulse, "agent2", 100));
+    assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent1");
+
+    // 3. Release
+    task.release_lease(&mut pulse);
+    assert!(!task.is_leased(&pulse));
+    assert!(pulse.lease.is_none());
+
+    // 4. Acquire by another
+    assert!(task.lease_task(&mut pulse, "agent2", 100));
+    assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent2");
+}
+
+#[test]
+fn test_toon_serialization_roundtrip() {
+    let task = Task {
+        id: "B0011-T01".to_string(),
+        blueprint: "B0011".to_string(),
+        title: "Test Task".to_string(),
+        status: TaskStatus::Ready,
+        depends_on: vec![],
+        blocks: vec!["B0011-T02".to_string()],
+        ears_requirements: vec!["The system shall work.".to_string()],
+        bdd_scenarios: vec![],
+        ..Default::default()
+    };
+
+    let encoded = toon_format::encode_default(&task).unwrap();
+    let decoded: Task = toon_format::decode_default(&encoded).unwrap();
+
+    assert_eq!(task, decoded);
+}
+
+#[test]
+fn test_write_task_outside_git() {
+    let temp = tempdir().unwrap();
+    let task_path = temp.path().join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    // First write to create it
+    write_task(&task_path, &task).unwrap();
+
+    // Update status to trigger promotion logic
+    let mut updated = task.clone();
+    updated.status = TaskStatus::InProgress;
+
+    // Should NOT panic even if not in git repo
+    assert!(write_task(&task_path, &updated).is_ok());
+}
+
+#[test]
+fn test_task_pulse_read_corrupt() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let pulse_dir = path.join("forge/.runtime/pulses");
+    fs::create_dir_all(&pulse_dir).unwrap();
+    fs::write(pulse_dir.join("T1.json"), "CORRUPT").unwrap();
+
+    let res = TaskPulse::read(path, "T1");
+    assert!(res.is_err());
+}
+
+#[test]
+fn test_task_pulse_write_fail() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    // Make it a file instead of dir to trigger error
+    let pulse_dir = path.join("forge/.runtime/pulses");
+    fs::create_dir_all(pulse_dir.parent().unwrap()).unwrap();
+    fs::write(&pulse_dir, "NOT A DIR").unwrap();
+
+    let pulse = TaskPulse::default();
+    let res = pulse.write(path, "T1");
+    assert!(res.is_err());
+}
+
+#[test]
+fn test_blueprint_compute_status_task_read_fail() {
+    let temp = tempdir().unwrap();
+    let b_dir = temp.path().join("forge/registry/blueprints/B1");
+    let tasks_dir = b_dir.join("tasks");
+    fs::create_dir_all(&tasks_dir).unwrap();
+
+    // Invalid JSON task
+    fs::write(tasks_dir.join("T1.json"), "INVALID").unwrap();
+
+    let blueprint = Blueprint {
+        id: "B1".to_string(),
+        ..Default::default()
+    };
+
+    let status = blueprint
+        .compute_status(&b_dir.join("manifest.json"))
+        .unwrap();
+    // One task failed to read, should be treated as STUCK
+    // StatusEngine::compute_blueprint_status with [Stuck] should return Implementation
+    assert_eq!(status, BlueprintStatus::Implementation);
 }

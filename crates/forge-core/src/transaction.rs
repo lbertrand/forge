@@ -210,4 +210,30 @@ mod tests {
         let final_data: TestData = serde_json::from_str(&content).unwrap();
         assert_eq!(final_data.name, "Updated by process lock test");
     }
+
+    #[test]
+    fn test_atomic_transaction_corrupt_json() {
+        let file = NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), "INVALID JSON").unwrap();
+
+        let tx = AtomicTransaction::new(file.path());
+        let result = tx.execute(|_: &mut TestData| Ok(()));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_atomic_transaction_empty_file() {
+        let file = NamedTempFile::new().unwrap();
+        // File is empty
+
+        let tx = AtomicTransaction::new(file.path());
+        tx.execute(|d: &mut TestData| {
+            d.name = "from empty".to_string();
+            Ok(())
+        })
+        .unwrap();
+
+        let content = std::fs::read_to_string(file.path()).unwrap();
+        assert!(content.contains("from empty"));
+    }
 }

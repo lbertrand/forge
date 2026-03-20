@@ -37,8 +37,10 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cli::Commands;
+    use crate::cli::{Cli, Commands};
     use clap::CommandFactory;
+    use forge_core::test_utils::SERIAL_TEST;
+    use std::fs;
     use std::path::Path;
     use tempfile::tempdir;
 
@@ -145,5 +147,109 @@ mod tests {
         let args = vec!["forge", "status"];
         let result = main_with_args_and_cwd(args, path.clone()).await;
         assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_main_with_args_success() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Setup minimal registry
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        let args = vec!["forge", "status"];
+        let res = main_with_args_and_cwd(args, path).await;
+        assert!(res.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_main_with_args_full() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        let old_cwd = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&path).unwrap();
+
+        // Setup minimal registry
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        let args = vec!["forge", "status"];
+        let res = main_with_args(args).await;
+        assert!(res.is_ok());
+
+        std::env::set_current_dir(old_cwd).unwrap();
+    }
+
+    #[tokio::test]
+    async fn test_run_with_writer_success() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Setup minimal registry
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        let mut output = Vec::new();
+        let args = vec!["forge", "status"];
+        let res = run_with_writer(path, args, &mut output).await;
+        assert!(res.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_run_internal_all_commands() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        // Setup minimal registry
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        // Mock furnace lock to avoid background process
+        let runtime_dir = path.join("forge/.runtime");
+        fs::create_dir_all(&runtime_dir).unwrap();
+        fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
+
+        let commands = vec![
+            Commands::Init,
+            Commands::Status,
+            Commands::Sync,
+            Commands::Vision,
+            Commands::Plan,
+            Commands::Update,
+            Commands::Priority,
+            Commands::Merge,
+            Commands::Review,
+            Commands::Stop,
+            Commands::TestTools,
+            Commands::Work {
+                continuous: false,
+                max_pulses: Some(1),
+                max_agents_per_pulse: 1,
+            },
+        ];
+
+        for cmd in commands {
+            let cli = Cli { command: cmd };
+            let _ = crate::app::run_internal(cli, mock_check_success, path.clone()).await;
+        }
+    }
+
+    #[tokio::test]
+    async fn test_main_with_args_invalid_cmd() {
+        let args = vec!["forge", "invalid-command"];
+        let res = main_with_args(args).await;
+        assert!(res.is_err());
     }
 }

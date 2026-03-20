@@ -288,6 +288,70 @@ async fn test_process_log_line_filters() {
         "T1",
         &mut suppressing_error,
     );
+    process_log_line(
+        "YOLO mode",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    process_log_line(
+        "cached credentials",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    process_log_line(
+        "automatically approved",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    process_log_line(
+        "jsonrpc",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    process_log_line(
+        "● tool",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    process_log_line(
+        "pulse FINISHED",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    process_log_line(
+        "pulse COMPLETED",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    process_log_line(
+        "pulse FAILED",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    process_log_line(
+        "something()",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    process_log_line("", &mut log_file, "AGENT", "T1", &mut suppressing_error);
 
     log_file.sync_all().unwrap(); // Flush to disk
 
@@ -295,4 +359,75 @@ async fn test_process_log_line_filters() {
     // The log file SHOULD contain everything. Filtering is for stdout.
     assert!(content.contains("normal line"));
     assert!(content.contains("executing tool"));
+}
+
+#[test]
+fn test_process_log_line_error_suppression() {
+    use crate::commands::work::worker::spawner::process_log_line;
+    let temp = tempfile::tempdir().unwrap();
+    let log_path = temp.path().join("test.log");
+    let mut log_file = fs::File::create(&log_path).unwrap();
+    let mut suppressing_error = false;
+
+    // 1. Trigger suppression
+    process_log_line(
+        "Retrying with backoff... GaxiosError: Service Unavailable",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    assert!(suppressing_error);
+
+    // 2. Dump lines should be suppressed (not printed to stdout, but written to log)
+    // We can't easily check stdout here without more mocking, but we can check suppressing_error state
+    process_log_line(
+        " { \"error\": \"dump\" }",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    assert!(suppressing_error);
+    process_log_line(
+        "response: { ... }",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    assert!(suppressing_error);
+
+    // 3. Normal line should clear suppression
+    process_log_line(
+        "Normal activity",
+        &mut log_file,
+        "AGENT",
+        "T1",
+        &mut suppressing_error,
+    );
+    assert!(!suppressing_error);
+}
+
+#[tokio::test]
+async fn test_spawn_agent_config_write_fail() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    // Create .runtime as a file to trigger error in mkdir
+    fs::write(root.join(".runtime"), "NOT A DIR").unwrap();
+
+    let config = SpawnConfig {
+        workspace_path: &root.join("ws"),
+        task_id: "T1",
+        persona_name: "smith",
+        extra_instruction: None,
+        timeout_minutes: None,
+        task_path: None,
+        blueprint_path: None,
+    };
+
+    let res = spawn_agent(root, config).await;
+    assert!(res.is_err());
 }

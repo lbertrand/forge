@@ -10,11 +10,8 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     let workspace = WorkspaceManager::new(&cwd);
 
     // 0. Ensure the workspace is clean before starting
-    if workspace.is_inside_work_tree() && !workspace.is_sanitary()? {
-        anyhow::bail!(
-            "{} Workspace is not clean. Please commit or stash changes before managing priority.",
-            style("⚠").red()
-        );
+    if let Err(e) = check_workspace_sanitary(&workspace) {
+        anyhow::bail!("{} {}", style("⚠").red(), e);
     }
 
     let manifest_path = cwd.join("forge/registry/manifest.json");
@@ -69,23 +66,46 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
         }
     };
 
+    // 3. Apply the new order
+    apply_prioritization(
+        &manifest_path,
+        &mut manifest,
+        &eligible_specs,
+        &sorted_indices,
+        &workspace,
+    )?;
+
+    Ok(())
+}
+
+pub fn apply_prioritization(
+    manifest_path: &Path,
+    manifest: &mut registry::Manifest,
+    eligible_specs: &[registry::SpecificationEntry],
+    sorted_indices: &[usize],
+    workspace: &WorkspaceManager,
+) -> Result<()> {
     // 3. Update the manifest based on the new order
-    let mut new_schedule = Vec::new();
+    let new_schedule = update_schedule_from_indices(eligible_specs, sorted_indices);
     println!();
     println!("{}", style("Updated Production Schedule:").bold().yellow());
-    for (i, &idx) in sorted_indices.iter().enumerate() {
-        let spec_id = &eligible_specs[idx].id;
-        new_schedule.push(spec_id.clone());
+    for (i, spec_id) in new_schedule.iter().enumerate() {
+        let empty = "".to_string();
+        let spec_title = eligible_specs
+            .iter()
+            .find(|s| &s.id == spec_id)
+            .map(|s| &s.title)
+            .unwrap_or(&empty);
         println!(
             "  {}. [{}] {}",
             i + 1,
             style(spec_id).bold(),
-            style(&eligible_specs[idx].title).dim()
+            style(spec_title).dim()
         );
     }
 
     manifest.production_schedule = Some(new_schedule);
-    registry::write_manifest(&manifest_path, &manifest)?;
+    registry::write_manifest(manifest_path, manifest)?;
 
     println!();
     println!(
@@ -113,6 +133,28 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     }
 
     Ok(())
+}
+
+fn check_workspace_sanitary(workspace: &WorkspaceManager) -> Result<()> {
+    if workspace.is_inside_work_tree() && !workspace.is_sanitary()? {
+        return Err(anyhow!(
+            "Workspace is not clean. Please commit or stash changes before managing priority."
+        ));
+    }
+    Ok(())
+}
+
+pub fn update_schedule_from_indices(
+    eligible_specs: &[registry::SpecificationEntry],
+    indices: &[usize],
+) -> Vec<String> {
+    let mut new_schedule = Vec::new();
+    for &idx in indices {
+        if idx < eligible_specs.len() {
+            new_schedule.push(eligible_specs[idx].id.clone());
+        }
+    }
+    new_schedule
 }
 
 fn get_eligible_specs(
@@ -152,6 +194,7 @@ mod tests {
     use super::*;
     use forge_core::registry::{Manifest, SpecificationEntry};
     use std::fs;
+    use std::process::Command;
     use tempfile::tempdir;
 
     #[test]
@@ -251,5 +294,150 @@ mod tests {
         let eligible = get_eligible_specs(path, &manifest).unwrap();
         // VERIFIED and PROPOSED should be filtered out
         assert!(eligible.is_empty());
+    }
+
+    #[test]
+    fn test_update_schedule_from_indices() {
+        let specs = vec![
+            registry::SpecificationEntry {
+                id: "S1".to_string(),
+                ..Default::default()
+            },
+            registry::SpecificationEntry {
+                id: "S2".to_string(),
+                ..Default::default()
+            },
+        ];
+        let indices = vec![1, 0];
+        let schedule = update_schedule_from_indices(&specs, &indices);
+        assert_eq!(schedule, vec!["S2".to_string(), "S1".to_string()]);
+
+        // Out of bounds
+        let schedule = update_schedule_from_indices(&specs, &[2, 0]);
+        assert_eq!(schedule, vec!["S1".to_string()]);
+    }
+
+    #[test]
+    fn test_check_workspace_sanitary() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let ws = WorkspaceManager::new(path);
+
+        // Not inside a work tree
+        assert!(check_workspace_sanitary(&ws).is_ok());
+
+        // Inside a clean work tree
+        Command::new("git")
+            .arg("init")
+            .current_dir(path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .args(["config", "user.email", "test@example.com"])
+            .current_dir(path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .args(["config", "user.name", "test"])
+            .current_dir(path)
+            .output()
+            .unwrap();
+        fs::write(path.join("README.md"), "test").unwrap();
+        Command::new("git")
+            .arg("add")
+            .arg(".")
+            .current_dir(path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .args(["commit", "-m", "init"])
+            .current_dir(path)
+            .output()
+            .unwrap();
+
+        assert!(check_workspace_sanitary(&ws).is_ok());
+
+        // Dirty work tree
+        fs::write(path.join("dirty.txt"), "dirty").unwrap();
+        assert!(check_workspace_sanitary(&ws).is_err());
+    }
+
+    #[tokio::test]
+    async fn test_priority_run_no_manifest() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let res = run(path).await;
+        assert!(res.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_priority_run_no_eligible() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = registry::Manifest {
+            project: "Test".to_string(),
+            version: "1".to_string(),
+            specifications: vec![],
+            ..Default::default()
+        };
+        registry::write_manifest(&reg_dir.join("manifest.json"), &manifest).unwrap();
+
+        let res = run(path).await;
+        assert!(res.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_apply_prioritization_with_git() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        
+        // Init git repo
+        Command::new("git").arg("init").current_dir(path).output().unwrap();
+        Command::new("git").args(["config", "user.email", "test@example.com"]).current_dir(path).output().unwrap();
+        Command::new("git").args(["config", "user.name", "test"]).current_dir(path).output().unwrap();
+        
+        let manifest_path = path.join("forge/registry/manifest.json");
+        fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+        
+        let mut manifest = Manifest {
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S1".to_string(),
+                    title: "Spec 1".to_string(),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        
+        // Create initial manifest and commit it
+        registry::write_manifest(&manifest_path, &manifest).unwrap();
+        Command::new("git").arg("add").arg(".").current_dir(path).output().unwrap();
+        Command::new("git").args(["commit", "-m", "initial manifest"]).current_dir(path).output().unwrap();
+        
+        let eligible_specs = manifest.specifications.clone();
+        let sorted_indices = vec![0];
+        let ws = WorkspaceManager::new(path);
+
+        apply_prioritization(
+            &manifest_path,
+            &mut manifest,
+            &eligible_specs,
+            &sorted_indices,
+            &ws,
+        )
+        .unwrap();
+
+        assert_eq!(
+            manifest.production_schedule.unwrap(),
+            vec!["S1".to_string()]
+        );
+        
+        // Verify it was committed
+        let log = Command::new("git").arg("log").arg("--oneline").current_dir(path).output().unwrap();
+        let log_str = String::from_utf8_lossy(&log.stdout);
+        assert!(log_str.contains("chore: update production schedule"));
     }
 }

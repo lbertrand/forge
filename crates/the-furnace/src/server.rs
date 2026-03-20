@@ -151,4 +151,38 @@ mod tests {
         // Verify event was sent
         let _event = rx.recv().await.unwrap();
     }
+
+    #[tokio::test]
+    async fn test_messages_handler_session_not_found() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let app = Router::new()
+            .route("/messages", post(messages_handler))
+            .with_state(state);
+
+        let rpc_req = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/list",
+            "params": {}
+        });
+
+        let req = Request::builder()
+            .method("POST")
+            .uri("/messages?session_id=unknown")
+            .header("content-type", "application/json")
+            .body(Body::from(serde_json::to_string(&rpc_req).unwrap()))
+            .unwrap();
+
+        let res = app.oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn test_run_server_invalid_addr() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let res = run_server("invalid:addr".to_string(), state).await;
+        assert!(res.is_err());
+    }
 }

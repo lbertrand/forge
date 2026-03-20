@@ -102,10 +102,8 @@ impl StatusEngine {
         let mut new_lines: Vec<String> = Vec::new();
         let mut status_updated = false;
 
-        for (i, line) in lines.iter().enumerate() {
-            if i == 1 && line.is_empty() {
-                // Skip and insert status later
-            } else if line.starts_with("Status: ") {
+        for line in lines.iter() {
+            if line.starts_with("Status: ") {
                 new_lines.push(status_line.clone());
                 status_updated = true;
             } else {
@@ -198,48 +196,13 @@ impl StatusEngine {
             }
         }
 
-        let mut new_lines: Vec<String> = Vec::new();
-        let mut in_task_list = false;
-        let mut task_list_updated = false;
-
-        for line in lines {
-            if line.starts_with("## 5. TASK LIST") || line.starts_with("## TASK LIST") {
-                in_task_list = true;
-                new_lines.push(line);
-                new_lines.push("".to_string());
-                let table = Self::render_task_table(tasks);
-                for table_line in table.lines() {
-                    new_lines.push(table_line.to_string());
-                }
-                task_list_updated = true;
-                continue;
-            }
-
-            if in_task_list {
-                if line.starts_with("##") {
-                    in_task_list = false;
-                    new_lines.push(line);
-                }
-                continue;
-            }
-
-            new_lines.push(line);
+        let content_with_header = lines.join("\n");
+        // Maintain trailing newline if it existed in the intermediate status-patched content
+        let mut content_for_patch = content_with_header;
+        if content.ends_with('\n') && !content_for_patch.ends_with('\n') {
+            content_for_patch.push('\n');
         }
 
-        if !task_list_updated {
-            new_lines.push("".to_string());
-            new_lines.push("## 5. TASK LIST".to_string());
-            new_lines.push("".to_string());
-            let table = Self::render_task_table(tasks);
-            for table_line in table.lines() {
-                new_lines.push(table_line.to_string());
-            }
-        }
-
-        let mut final_content = new_lines.join("\n");
-        if content.ends_with('\n') && !final_content.ends_with('\n') {
-            final_content.push('\n');
-        }
-        final_content
+        Self::patch_blueprint_task_list(&content_for_patch, tasks)
     }
 }

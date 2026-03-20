@@ -348,7 +348,9 @@ pub fn sync_status_from_workspace(
         if let Some(context) = &ws_pulse.context {
             match context.current_phase.to_uppercase().as_str() {
                 "REVIEW" => {
-                    if ws_task.status != forge_core::registry::TaskStatus::Review {
+                    // Only promote to REVIEW if it's not already terminal (APPROVED)
+                    if ws_task.status != forge_core::registry::TaskStatus::Review 
+                        && ws_task.status != forge_core::registry::TaskStatus::Approved {
                         ws_task.status = forge_core::registry::TaskStatus::Review;
                     }
                 }

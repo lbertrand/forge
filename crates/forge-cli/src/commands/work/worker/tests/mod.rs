@@ -8,7 +8,7 @@ use crate::commands::work::worker::{
     TaskPulsePaths, handle_task_error, process_ready_task, process_review_task,
     sync_status_from_workspace,
 };
-use forge_core::registry::{ErrorContext, Finding, PulseContext, Task, TaskPulse, TaskStatus};
+use forge_core::registry::{ErrorContext, PulseContext, Task, TaskPulse, TaskStatus};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::{Path, PathBuf};

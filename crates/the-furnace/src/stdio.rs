@@ -54,4 +54,16 @@ mod tests {
 
         run_stdio_with_logging(reader, state).await;
     }
+
+    #[tokio::test]
+    async fn test_run_stdio_tools_call_invalid_params() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let input = r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":"not a map"}"#;
+        let input = format!("{}\n", input);
+        let reader = tokio::io::BufReader::new(std::io::Cursor::new(input.into_bytes()));
+
+        // We can use the real run_stdio_with_logging with mock reader
+        run_stdio_with_logging(reader, state).await;
+    }
 }

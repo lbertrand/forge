@@ -129,3 +129,47 @@ async fn test_handle_task_error_read_task_fail() {
     assert!(res.is_err());
     assert_eq!(res.unwrap_err().to_string(), "original");
 }
+
+#[tokio::test]
+async fn test_handle_task_error_pulse_read_fail() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let b_dir = root.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    let ws = root.join("ws");
+    fs::create_dir_all(&ws).unwrap();
+
+    // Create pulse as corrupt file to trigger read error
+    let pulse_dir = root.join("forge/.runtime/pulses");
+    fs::create_dir_all(&pulse_dir).unwrap();
+    fs::write(pulse_dir.join("T1.json"), "INVALID").unwrap();
+
+    let paths = TaskPulsePaths {
+        cwd: root,
+        task_id: "T1",
+        task_path: &task_path,
+        blueprint_path: &root.join("forge/registry/blueprints/B1/manifest.json"),
+        workspace_path: &ws,
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let res = handle_task_error(
+        paths,
+        anyhow::anyhow!("test"),
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+    )
+    .await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("expected value"));
+}

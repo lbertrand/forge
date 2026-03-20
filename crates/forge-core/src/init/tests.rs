@@ -284,3 +284,71 @@ fn test_evolve_invalid_settings_json() {
     let content = fs::read_to_string(settings_path).unwrap();
     assert!(content.contains("the-furnace"));
 }
+
+#[test]
+fn test_patch_forge_block_protocol_prepend() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("protocol.md");
+    fs::write(&path, "rest of protocol").unwrap();
+
+    patch_forge_block(
+        path.clone(),
+        "# --- BEGIN FORGE BLOCK ---\npayload\n# --- END FORGE BLOCK ---",
+    )
+    .unwrap();
+
+    let content = fs::read_to_string(path).unwrap();
+    assert!(content.starts_with("# --- BEGIN FORGE BLOCK ---"));
+    assert!(content.contains("rest of protocol"));
+}
+
+#[test]
+fn test_patch_manifest_modularity_init() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("manifest.json");
+    let manifest = Manifest {
+        config: FacilityConfig {
+            modularity: ModularityConfig { max_file_lines: 0 },
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    fs::write(&path, serde_json::to_string(&manifest).unwrap()).unwrap();
+
+    patch_manifest(path.clone()).unwrap();
+
+    let updated: Manifest = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    assert_eq!(updated.config.modularity.max_file_lines, 500);
+}
+
+#[test]
+fn test_bootstrap_readonly_fail() {
+    let temp = tempdir().unwrap();
+    let root = temp.path().join("readonly");
+    fs::create_dir_all(&root).unwrap();
+
+    // Create a file where a directory should be to trigger error
+    fs::write(root.join("forge"), "NOT A DIR").unwrap();
+
+    assert!(bootstrap(&root).is_err());
+}
+
+#[test]
+fn test_patch_forge_block_actually_changes() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("GEMINI.md");
+    fs::write(
+        &path,
+        "# --- BEGIN FORGE BLOCK ---\nold\n# --- END FORGE BLOCK ---\n",
+    )
+    .unwrap();
+
+    patch_forge_block(
+        path.clone(),
+        "# --- BEGIN FORGE BLOCK ---\nnew\n# --- END FORGE BLOCK ---\n",
+    )
+    .unwrap();
+
+    let content = fs::read_to_string(path).unwrap();
+    assert!(content.contains("new"));
+}

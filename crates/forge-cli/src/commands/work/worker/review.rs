@@ -121,6 +121,13 @@ async fn try_process_review_task(
     sync_status_from_workspace(paths.cwd, paths.workspace_path, paths.task_path)?;
 
     let updated_task = registry::read_task(paths.task_path)?;
+    let updated_pulse = registry::TaskPulse::read(paths.cwd, paths.task_id)?;
+
+    let baton_passed = if let Some(context) = &updated_pulse.context {
+        context.assigned_role.is_some()
+    } else {
+        false
+    };
 
     if updated_task
         .findings
@@ -143,15 +150,14 @@ async fn try_process_review_task(
             updated_task.status
         ));
 
-        if updated_task.status == TaskStatus::Review {
+        if updated_task.status == TaskStatus::Review && !baton_passed {
             anyhow::bail!(
                 "Review pulse finished but baton was not passed (Task remains in REVIEW)."
             );
         }
     }
 
-    let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
-    pulse.write(paths.cwd, paths.task_id)?;
+    updated_pulse.write(paths.cwd, paths.task_id)?;
 
     Ok(())
 }

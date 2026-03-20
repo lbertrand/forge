@@ -99,7 +99,7 @@ impl DependencyResolver {
         sorted
     }
 
-    fn extract_spec_id(task_id: &str) -> String {
+    pub(crate) fn extract_spec_id(task_id: &str) -> String {
         // Task IDs follow "Bxxxx-Tyy" or "Bxxxx-Tyyy" pattern.
         // Blueprints often share IDs with Specs (e.g., S0001 <-> B0001).
         // For the purpose of the schedule, we assume Bxxxx -> Sxxxx mapping.

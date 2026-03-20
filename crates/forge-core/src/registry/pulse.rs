@@ -123,46 +123,108 @@ impl TaskPulse {
             self.lease = other.lease;
         }
 
+        let mut current_context = self.context.take().unwrap_or_default();
         if let Some(other_context) = other.context {
-            let mut current = self.context.take().unwrap_or_default();
             if !other_context.current_phase.is_empty() {
-                current.current_phase = other_context.current_phase;
+                current_context.current_phase = other_context.current_phase;
             }
             if other_context.assigned_role.is_some() {
-                current.assigned_role = other_context.assigned_role;
+                current_context.assigned_role = other_context.assigned_role;
             }
-            if !other_context.completed_steps.is_empty() {
-                for step in other_context.completed_steps {
-                    if !current.completed_steps.contains(&step) {
-                        current.completed_steps.push(step);
-                    }
+            // Merge completed_steps
+            for step in other_context.completed_steps {
+                if !current_context.completed_steps.contains(&step) {
+                    current_context.completed_steps.push(step);
                 }
             }
             if !other_context.planned_steps.is_empty() {
-                current.planned_steps = other_context.planned_steps;
+                current_context.planned_steps = other_context.planned_steps;
             }
             if other_context.last_error.is_some() {
-                current.last_error = other_context.last_error;
+                current_context.last_error = other_context.last_error;
             }
-            current.failure_count = other_context.failure_count;
-            self.context = Some(current);
+            current_context.failure_count = other_context.failure_count;
         }
+        // Always deduplicate completed_steps
+        let mut unique_steps = Vec::new();
+        for step in current_context.completed_steps {
+            if !unique_steps.contains(&step) {
+                unique_steps.push(step);
+            }
+        }
+        current_context.completed_steps = unique_steps;
+        self.context = Some(current_context);
 
-        for checkpoint in other.checkpoints {
-            if !self.checkpoints.contains(&checkpoint) {
-                self.checkpoints.push(checkpoint);
+        // Merge and deduplicate checkpoints
+        for cp in other.checkpoints {
+            if !self.checkpoints.iter().any(|existing| {
+                existing.phase == cp.phase
+                    && existing.description == cp.description
+                    && existing.data == cp.data
+            }) {
+                self.checkpoints.push(cp);
             }
         }
-        for lesson in other.memory {
-            if !self.memory.contains(&lesson) {
-                self.memory.push(lesson);
+        // Deduplicate existing checkpoints
+        let mut unique_checkpoints: Vec<Checkpoint> = Vec::new();
+        for cp in self.checkpoints.drain(..) {
+            if !unique_checkpoints.iter().any(|existing| {
+                existing.phase == cp.phase
+                    && existing.description == cp.description
+                    && existing.data == cp.data
+            }) {
+                unique_checkpoints.push(cp);
             }
         }
-        for finding in other.findings {
-            if !self.findings.contains(&finding) {
-                self.findings.push(finding);
+        self.checkpoints = unique_checkpoints;
+
+        // Merge and deduplicate memory (lessons)
+        for l in other.memory {
+            if !self.memory.iter().any(|existing| {
+                existing.agent == l.agent
+                    && existing.insight == l.insight
+                    && existing.category == l.category
+            }) {
+                self.memory.push(l);
             }
         }
+        // Deduplicate existing memory
+        let mut unique_memory: Vec<Lesson> = Vec::new();
+        for l in self.memory.drain(..) {
+            if !unique_memory.iter().any(|existing| {
+                existing.agent == l.agent
+                    && existing.insight == l.insight
+                    && existing.category == l.category
+            }) {
+                unique_memory.push(l);
+            }
+        }
+        self.memory = unique_memory;
+
+        // Merge and deduplicate findings
+        for f in other.findings {
+            if !self.findings.iter().any(|existing| {
+                existing.agent == f.agent
+                    && existing.verdict == f.verdict
+                    && existing.details == f.details
+                    && existing.data == f.data
+            }) {
+                self.findings.push(f);
+            }
+        }
+        // Deduplicate existing findings
+        let mut unique_findings: Vec<Finding> = Vec::new();
+        for f in self.findings.drain(..) {
+            if !unique_findings.iter().any(|existing| {
+                existing.agent == f.agent
+                    && existing.verdict == f.verdict
+                    && existing.details == f.details
+                    && existing.data == f.data
+            }) {
+                unique_findings.push(f);
+            }
+        }
+        self.findings = unique_findings;
 
         if other.review.is_some() {
             self.review = other.review;
