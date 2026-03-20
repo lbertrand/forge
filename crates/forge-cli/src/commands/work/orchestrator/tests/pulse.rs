@@ -134,7 +134,7 @@ async fn test_orchestrator_full_pulse() {
     registry::write_task(&b1_tasks.join("B1-T2.json"), &t2).unwrap();
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false).await;
+    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false, 1).await;
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Processing 1 REVIEW and 1 READY tasks."));
 

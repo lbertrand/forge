@@ -330,7 +330,9 @@ async fn test_cli_furnace_already_running() {
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
     let cli = Cli {
-        command: Commands::Furnace,
+        command: Commands::Furnace {
+            command: forge_cli::cli::FurnaceCommands::Start,
+        },
     };
     let res = app::run_internal(cli, mock_check_success, path).await;
     assert!(res.is_err());
@@ -344,7 +346,9 @@ async fn test_cli_stop_fail() {
     let path = temp.path().to_path_buf();
 
     let cli = Cli {
-        command: Commands::Stop,
+        command: Commands::Furnace {
+            command: forge_cli::cli::FurnaceCommands::Stop,
+        },
     };
     let res = app::run_internal(cli, mock_check_success, path).await;
     assert!(res.is_err());
@@ -373,6 +377,7 @@ async fn test_cli_work_idle() {
             continuous: false,
             max_pulses: Some(1),
             max_agents_per_pulse: 1,
+            max_concurrent_tasks: 1,
         },
     };
     let res = app::run_internal(cli, mock_check_success, path).await;

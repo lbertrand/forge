@@ -231,12 +231,14 @@ mod tests {
             Commands::Priority,
             Commands::Merge,
             Commands::Review,
-            Commands::Stop,
-            Commands::TestTools,
+            Commands::Furnace {
+                command: crate::cli::FurnaceCommands::Stop,
+            },
             Commands::Work {
                 continuous: false,
                 max_pulses: Some(1),
                 max_agents_per_pulse: 1,
+                max_concurrent_tasks: 1,
             },
         ];
 

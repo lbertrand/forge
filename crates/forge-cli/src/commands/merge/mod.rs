@@ -4,6 +4,7 @@ pub mod sorting;
 use self::archival::perform_archival_sweep;
 use self::sorting::sort_approved_tasks;
 use anyhow::{Result, anyhow};
+use console::style;
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
 use std::collections::HashMap;
@@ -92,49 +93,69 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             continue;
         }
 
-        println!("Merging Task: {} - {}", task.id, task.title);
-
         let branch_name = format!("task/{}", task.id);
-
-        // RE-27: Merge Commit with metadata
-        let mut commit_msg = format!(
-            "merge({}): {}\n\nRequirements satisfied:\n",
-            task.id, task.title
-        );
-        for req in &task.ears_requirements {
-            commit_msg.push_str(&format!("- {}\n", req));
-        }
-
-        let output = Command::new("git")
+        
+        // Idempotency Check: If the branch is already merged into HEAD, 
+        // just perform the status update and cleanup.
+        let is_merged = Command::new("git")
             .arg("-C")
             .arg(&cwd)
-            .args(["merge", "--no-ff", "-m", &commit_msg, &branch_name])
-            .output()?;
+            .args(["merge-base", "--is-ancestor", &branch_name, "HEAD"])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false);
 
-        if !output.status.success() {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            if stdout.contains("CONFLICT")
-                || stderr.contains("CONFLICT")
-                || stdout.contains("Automatic merge failed")
-            {
-                println!(
-                    "MERGE CONFLICT in {}. Halting for manual resolution.",
-                    task_id
-                );
+        if is_merged {
+            println!("Task {} is already integrated into the current branch. Finalizing status...", task.id);
+        } else {
+            println!("Merging Task: {} - {}", task.id, task.title);
+
+            // RE-27: Merge Commit with metadata
+            let mut commit_msg = format!(
+                "merge({}): {}\n\nRequirements satisfied:\n",
+                task.id, task.title
+            );
+            for req in &task.ears_requirements {
+                commit_msg.push_str(&format!("- {}\n", req));
+            }
+
+            let output = Command::new("git")
+                .arg("-C")
+                .arg(&cwd)
+                .args(["merge", "--no-ff", "-m", &commit_msg, &branch_name])
+                .output()?;
+
+            if !output.status.success() {
+                let stdout = String::from_utf8_lossy(&output.stdout);
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                if stdout.contains("CONFLICT")
+                    || stderr.contains("CONFLICT")
+                    || stdout.contains("Automatic merge failed")
+                {
+                    println!(
+                        "\n{} MERGE CONFLICT in {}. Halting for manual resolution.",
+                        style("✘").red().bold(),
+                        task_id
+                    );
+                    println!("{}", style("Next steps:").bold());
+                    println!("  1. Resolve the conflicts manually.");
+                    println!("  2. Run 'git add <files> && git commit' to finish the merge.");
+                    println!("  3. Run 'forge merge' again to finalize the task status.\n");
+                    
+                    return Err(anyhow!(
+                        "Merge conflict in {}: {}\n{}",
+                        task_id,
+                        stdout,
+                        stderr
+                    ));
+                }
                 return Err(anyhow!(
-                    "Merge conflict in {}: {}\n{}",
+                    "Failed to merge task {}: {}\n{}",
                     task_id,
                     stdout,
                     stderr
                 ));
             }
-            return Err(anyhow!(
-                "Failed to merge task {}: {}\n{}",
-                task_id,
-                stdout,
-                stderr
-            ));
         }
 
         // Update status

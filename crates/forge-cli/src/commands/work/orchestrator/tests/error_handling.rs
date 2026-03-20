@@ -169,7 +169,7 @@ async fn test_orchestrator_escalate_dead_letter_direct() {
 
     let mut buffer = Vec::new();
     // This should trigger escalate_dead_letter
-    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false).await;
+    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false, 1).await;
 
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Spawning PLANNER for DEAD-LETTER resolution"));
