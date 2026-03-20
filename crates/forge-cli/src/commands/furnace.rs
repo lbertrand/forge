@@ -37,13 +37,33 @@ where
     }
     let lock_file_path = runtime_dir.join("furnace.lock");
 
-    // Check if already running
+    // Check if already running with stale lock detection
     if lock_file_path.exists() {
-        let pid_str = fs::read_to_string(&lock_file_path)?;
-        return Err(anyhow::anyhow!(
-            "The Furnace is already running (PID: {}).",
-            pid_str.trim()
-        ));
+        if let Ok(pid_str) = fs::read_to_string(&lock_file_path) {
+            if let Ok(pid) = pid_str.trim().parse::<i32>() {
+                // Check if process actually exists (0 is a no-op signal that checks existence)
+                let process_exists = {
+                    use std::process::{Command, Stdio};
+                    Command::new("kill")
+                        .arg("-0")
+                        .arg(pid.to_string())
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .status()
+                        .map(|s| s.success())
+                        .unwrap_or(false)
+                };
+
+                if process_exists {
+                    return Err(anyhow::anyhow!(
+                        "The Furnace is already running (PID: {}).",
+                        pid
+                    ));
+                } else {
+                    println!("Detected stale lock file from dead process {}. Overwriting...", pid);
+                }
+            }
+        }
     }
 
     let _guard = LockFileGuard::create(lock_file_path)?;
@@ -69,20 +89,21 @@ pub fn stop(cwd: PathBuf) -> Result<()> {
         ));
     }
 
-    let pid_str = fs::read_to_string(&lock_file)?;
-    let pid = pid_str.trim().parse::<i32>()?;
+    if let Ok(pid_str) = fs::read_to_string(&lock_file) {
+        if let Ok(pid) = pid_str.trim().parse::<i32>() {
+            println!("Stopping The Furnace (PID: {})...", pid);
 
-    println!("Stopping The Furnace (PID: {})...", pid);
-
-    {
-        use std::process::{Command, Stdio};
-        // Try to kill the process quietly
-        let _ = Command::new("kill")
-            .arg("-15") // SIGTERM
-            .arg(pid.to_string())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+            {
+                use std::process::{Command, Stdio};
+                // Try to kill the process quietly
+                let _ = Command::new("kill")
+                    .arg("-15") // SIGTERM
+                    .arg(pid.to_string())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status();
+            }
+        }
     }
 
     let _ = fs::remove_file(lock_file);
