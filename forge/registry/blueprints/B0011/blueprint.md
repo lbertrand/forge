@@ -34,7 +34,7 @@
 
 | ID | Title | Status |
 |----|-------|--------|
-| B0011-T01 | Add toon-format dependency to the workspace | REVIEW |
+| B0011-T01 | Add toon-format dependency to the workspace | COMPLETED |
 | B0011-T02 | Update Registry data structures in forge-core for TOON compatibility | PENDING |
 | B0011-T03 | Implement the temporary transition utility for one-off conversion | PENDING |
 | B0011-T04 | Execute the Registry migration (one-off conversion and deletion) | PENDING |
