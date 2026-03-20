@@ -2,7 +2,7 @@
   "id": "B0011-T03",
   "blueprint": "B0011",
   "title": "Implement the temporary transition utility for one-off conversion",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "B0011-T01"
   ],
@@ -11,5 +11,6 @@
   ],
   "ears_requirements": [
     "Ubiquitous: The transition process shall verify semantic parity (lossless round-trip) for all converted files."
-  ]
+  ],
+  "bdd_scenarios": []
 }
