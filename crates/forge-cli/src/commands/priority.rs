@@ -392,31 +392,50 @@ mod tests {
     async fn test_apply_prioritization_with_git() {
         let temp = tempdir().unwrap();
         let path = temp.path();
-        
+
         // Init git repo
-        Command::new("git").arg("init").current_dir(path).output().unwrap();
-        Command::new("git").args(["config", "user.email", "test@example.com"]).current_dir(path).output().unwrap();
-        Command::new("git").args(["config", "user.name", "test"]).current_dir(path).output().unwrap();
-        
+        Command::new("git")
+            .arg("init")
+            .current_dir(path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .args(["config", "user.email", "test@example.com"])
+            .current_dir(path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .args(["config", "user.name", "test"])
+            .current_dir(path)
+            .output()
+            .unwrap();
+
         let manifest_path = path.join("forge/registry/manifest.json");
         fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
-        
+
         let mut manifest = Manifest {
-            specifications: vec![
-                SpecificationEntry {
-                    id: "S1".to_string(),
-                    title: "Spec 1".to_string(),
-                    ..Default::default()
-                },
-            ],
+            specifications: vec![SpecificationEntry {
+                id: "S1".to_string(),
+                title: "Spec 1".to_string(),
+                ..Default::default()
+            }],
             ..Default::default()
         };
-        
+
         // Create initial manifest and commit it
         registry::write_manifest(&manifest_path, &manifest).unwrap();
-        Command::new("git").arg("add").arg(".").current_dir(path).output().unwrap();
-        Command::new("git").args(["commit", "-m", "initial manifest"]).current_dir(path).output().unwrap();
-        
+        Command::new("git")
+            .arg("add")
+            .arg(".")
+            .current_dir(path)
+            .output()
+            .unwrap();
+        Command::new("git")
+            .args(["commit", "-m", "initial manifest"])
+            .current_dir(path)
+            .output()
+            .unwrap();
+
         let eligible_specs = manifest.specifications.clone();
         let sorted_indices = vec![0];
         let ws = WorkspaceManager::new(path);
@@ -434,9 +453,14 @@ mod tests {
             manifest.production_schedule.unwrap(),
             vec!["S1".to_string()]
         );
-        
+
         // Verify it was committed
-        let log = Command::new("git").arg("log").arg("--oneline").current_dir(path).output().unwrap();
+        let log = Command::new("git")
+            .arg("log")
+            .arg("--oneline")
+            .current_dir(path)
+            .output()
+            .unwrap();
         let log_str = String::from_utf8_lossy(&log.stdout);
         assert!(log_str.contains("chore: update production schedule"));
     }

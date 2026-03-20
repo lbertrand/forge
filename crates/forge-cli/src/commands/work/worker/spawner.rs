@@ -80,7 +80,11 @@ pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Resul
             .map(|p| p.to_string_lossy().to_string())
             .unwrap_or_default(),
         gemini_bin,
-        if let Some(ref model) = forge_model { format!(" -m {}", model) } else { "".to_string() },
+        if let Some(ref model) = forge_model {
+            format!(" -m {}", model)
+        } else {
+            "".to_string()
+        },
         prompt
     );
 
@@ -349,8 +353,9 @@ pub fn sync_status_from_workspace(
             match context.current_phase.to_uppercase().as_str() {
                 "REVIEW" => {
                     // Only promote to REVIEW if it's not already terminal (APPROVED)
-                    if ws_task.status != forge_core::registry::TaskStatus::Review 
-                        && ws_task.status != forge_core::registry::TaskStatus::Approved {
+                    if ws_task.status != forge_core::registry::TaskStatus::Review
+                        && ws_task.status != forge_core::registry::TaskStatus::Approved
+                    {
                         ws_task.status = forge_core::registry::TaskStatus::Review;
                     }
                 }

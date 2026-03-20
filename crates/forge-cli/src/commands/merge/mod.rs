@@ -94,8 +94,8 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         }
 
         let branch_name = format!("task/{}", task.id);
-        
-        // Idempotency Check: If the branch is already merged into HEAD, 
+
+        // Idempotency Check: If the branch is already merged into HEAD,
         // just perform the status update and cleanup.
         let is_merged = Command::new("git")
             .arg("-C")
@@ -106,7 +106,10 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             .unwrap_or(false);
 
         if is_merged {
-            println!("Task {} is already integrated into the current branch. Finalizing status...", task.id);
+            println!(
+                "Task {} is already integrated into the current branch. Finalizing status...",
+                task.id
+            );
         } else {
             println!("Merging Task: {} - {}", task.id, task.title);
 
@@ -141,7 +144,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     println!("  1. Resolve the conflicts manually.");
                     println!("  2. Run 'git add <files> && git commit' to finish the merge.");
                     println!("  3. Run 'forge merge' again to finalize the task status.\n");
-                    
+
                     return Err(anyhow!(
                         "Merge conflict in {}: {}\n{}",
                         task_id,
