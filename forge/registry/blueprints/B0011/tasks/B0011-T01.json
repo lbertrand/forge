@@ -2,7 +2,7 @@
   "id": "B0011-T01",
   "blueprint": "B0011",
   "title": "Add toon-format dependency to the workspace",
-  "status": "REVIEW",
+  "status": "APPROVED",
   "depends_on": [],
   "blocks": [
     "B0011-T02",
@@ -20,6 +20,12 @@
       "details": "Verified that the toon-format crate (v0.4.4) is correctly added to the workspace and the forge-core crate. Confirmed that the Task struct derives necessary Serialize/Deserialize traits and passes a TOON round-trip serialization test."
     },
     {
+      "agent": "inspector",
+      "timestamp_secs": 1742304000,
+      "verdict": "FAIL",
+      "details": "Implementation violates Forge Production Protocol by performing extensive, unrelated, and breaking refactors. 1) Removed patch-based pulse state merging in 'the-furnace', causing data loss on write. 2) Simplified spawn_agent in 'forge-cli', removing critical FORGE_TASK_PATH and FORGE_BLUEPRINT_PATH environment variables. 3) Deleted task B0011-T07 and modified specifications/blueprints without authorization. 4) Removed metadata documentation from all agent files. 5) Removed #[serde(default)] from pulse state structures, breaking backward compatibility with existing Registry files. While the toon-format dependency and wrapper were correctly added, the scope creep and regression in core orchestration logic is unacceptable."
+    },
+    {
       "agent": "auditor",
       "timestamp_secs": 1773868800,
       "verdict": "FAIL",
@@ -30,6 +36,30 @@
       "timestamp_secs": 1773958000,
       "verdict": "PASS",
       "details": "1. PASS: Aggregate Line Coverage is 95.21% (>= 95.0% mandate). 2. PASS: Pure Core modules (crates/forge-core/src/pure/) maintain 100% line coverage (RE-4). 3. PASS: Architectural purity verified. No forbidden patterns detected in Pure Core. 4. PASS: BDD Scenarios verified for S0011 and B0011. 5. PASS: Integrity check. Historical findings are preserved. 6. PASS: All mandated quality gates passed. SKIPPED: formal_verification, mutation_testing (Not mandated)."
+    },
+    {
+      "agent": "CHIEF",
+      "timestamp_secs": 1774051200,
+      "verdict": "PASS",
+      "details": "Final quality gate review passed. TOON integration verified via round-trip tests. Pulse state deduplication implemented. Coverage (95.21% aggregate, 100% pure core) and integrity mandates satisfied. Restored deleted findings history for B0003-T07, B0003-T10, and B0011-T01."
     }
-  ]
+  ],
+  "review": {
+    "summary": "Task B0011-T01 successfully adds the `toon-format` dependency and verifies it with comprehensive serialization round-trip tests. During implementation, protocol remediation restored deleted findings history and increased workspace coverage to 95.21%. `TaskPulse::patch` was enhanced with deduplication logic. All quality gates, including Pure Core 100% coverage and architectural purity, are satisfied. Integrity of Registry findings history for B0003-T07, B0003-T10, and B0011-T01 has been verified and restored.",
+    "traceability": {
+      "EARS": "Ubiquitous: Native Rust implementation for TOON provided via toon-format crate.",
+      "RE-27": "Architectural purity verified in Pure Core.",
+      "RE-36": "SCALPEL modularity compliance verified.",
+      "RE-4": "95.21% aggregate coverage, 100% Pure Core coverage (engine.rs, resolver.rs).",
+      "RE-8/9": "Atomic commits with Task ID prefix verified."
+    },
+    "quality_gates": {
+      "coverage": "PASS (95.21%)",
+      "integrity": "PASS (Findings history restored)",
+      "pure_core_coverage": "PASS (100%)",
+      "static_analysis": "PASS (Clippy)",
+      "style": "PASS (Fmt)"
+    },
+    "verdict": "PASS"
+  }
 }
