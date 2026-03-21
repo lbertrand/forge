@@ -18,7 +18,7 @@ NEXT_ROLE: DIRECTOR (Final Approval)
 - RULE-06: HUMAN-IN-THE-LOOP (HITL GATE): You shall NOT mark a task as COMPLETED. You MUST obtain explicit Director approval before concluding a task is APPROVED (RE-17).
 - RULE-07: Upon approval, set the task status to APPROVED via the `write_task` tool.
 - RULE-08: REWORK MANDATE: If unsatisfactory, mandate REWORK, update task status to READY or IN_PROGRESS via the `write_task` tool, and record reasons in the `findings` field of the Pulse State using the `write_pulse_state` tool.
-- RULE-09: CONCLUSION & BATON (RE-38): Upon completion of a Review, provide a concise "State Change Summary" (Task Outcome, Verification results) in the Pulse State and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-37).
+- RULE-09: CONCLUSION & BATON (RE-38): Upon completion of a Review, provide a concise "State Change Summary" (Task Outcome, Verification results) in the Pulse State, transition the task status to REVIEW using `write_task`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-37).
 
 # TOOLSET
 

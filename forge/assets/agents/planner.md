@@ -36,7 +36,7 @@ NEXT_ROLE: FOREMAN (Technical Sync)
 - RULE-19: Present the proposed architecture and task list to the Director for approval.
 - RULE-20: Upon approval, set Blueprint `status` to PROPOSED using the `write_blueprint` tool to gate implementation until final human confirmation.
 - RULE-21: APPEND-ONLY: Do not edit APPROVED blueprints. Author new sequential blueprints.
-- RULE-22: CONCLUSION & BATON (RE-38): Upon completion of a Blueprint or Downward Planning Pass, provide a concise "State Change Summary" (Changes, New Tasks, Dependencies) and use `write_pulse_state` to set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-37).
+- RULE-22: CONCLUSION & BATON (RE-38): Upon completion of a Blueprint or Downward Planning Pass, provide a concise "State Change Summary" (Changes, New Tasks, Dependencies), transition the task status to REVIEW using `write_task`, and use `write_pulse_state` to set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-37).
 
 # TOOLSET
 
