@@ -1,8 +1,8 @@
 {
   "id": "B0011-T02",
   "blueprint": "B0011",
-  "title": "Update Registry data structures in forge-core for TOON compatibility",
-  "status": "STUCK",
+  "title": "Update Registry data structures in forge-core for TOON compatibility (RE-PLANNING)",
+  "status": "REVIEW",
   "depends_on": [
     "B0011-T01"
   ],
