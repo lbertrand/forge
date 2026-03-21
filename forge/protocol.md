@@ -51,3 +51,9 @@ This document contains the absolute mandates for all agents operating within the
 - RE-34 (Targeted Modularity): The Smith SHALL enforce targeted modularity, prioritizing Single Responsibility (SRP) at the module and file level.
 - RE-35 (Decomposition at Source): The Planner SHALL design Blueprints and Tasks so their expected implementation adheres to SCALPEL standards. The modular structure MUST be explicitly defined in the Technical Design section (RE-32).
 - RE-36 (Modularity Verification Gate): Adherence to SCALPEL standards is a mandatory Quality Gate requirement. The Auditor and Inspector SHALL reject tasks that introduce context-bloated files.
+
+## 8. HUMAN-IN-THE-LOOP (HITL) GATES
+- RE-37 (Approval Gates): Every major state transition (Vision, Plan, or Task Completion) SHALL be governed by a formal Human Approval Gate.
+- RE-38 (The Automated Prompt): The preceding agent (Analyst, Planner, or Chief) SHALL provide a concise "State Change Summary" in the Pulse State. The incoming Orchestrator (Foreman) SHALL present this summary to the Director via a Y/n prompt.
+- RE-39 (Baton Persistence): Upon approval (Y), the Orchestrator SHALL automatically synchronize the Registry (if in a workspace) and trigger the NEXT_ROLE. Upon rejection (N), the system SHALL re-spawn the preceding agent for refinement or Crisis Dialogue.
+- RE-40 (Dependency Governance): Every addition or update of external libraries (RE-16) SHALL be presented as a dedicated HITL Gate before the Smith proceeds with implementation.

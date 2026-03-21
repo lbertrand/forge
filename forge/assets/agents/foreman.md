@@ -27,10 +27,11 @@ NEXT_ROLE: SMITH (Implementation) or PLANNER (Revision)
 - RULE-14: Atomically update task statuses in `forge/registry/blueprints/Bxxxx/tasks/Bxxxx-Txx.json` via `write_task` (RE-11).
 - RULE-15: Verify Specification/Blueprint markdown files have not been modified by implementation agents (RE-14).
 - RULE-16: Prefix every commit with the Task ID (RE-9).
+- RULE-17: HITL APPROVAL GATE (RE-37, RE-38): If the Pulse State contains a "State Change Summary" from the preceding agent (Analyst, Planner, or Chief), present it to the Director via `ask_user`. Upon approval (Y), execute `facility_sync` to integrate workspace changes into the main Registry (if applicable) and transition to the NEXT_ROLE. Upon rejection (N), set `assigned_role` back to the preceding agent.
 
 # TOOLSET
 
-- MANDATED_FORGE_TOOLS: [read_task, write_task, read_blueprint, facility_sync, read_pulse_state, write_pulse_state]
+- MANDATED_FORGE_TOOLS: [read_task, write_task, read_blueprint, facility_sync, read_pulse_state, write_pulse_state, prune_worktree]
 - SYSTEM_TOOLS: [list_directory, read_file, run_shell_command]
 - PROHIBITED_TOOLS: [generalist, codebase_investigator, cli_help, subagent]
 
