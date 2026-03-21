@@ -1,8 +1,8 @@
 {
   "id": "B0011-T02",
   "blueprint": "B0011",
-  "title": "Update Registry data structures in forge-core for TOON compatibility (RE-PLANNING)",
-  "status": "READY",
+  "title": "Update Registry data structures in forge-core (DECOMPOSED)",
+  "status": "REVIEW",
   "depends_on": [
     "B0011-T01"
   ],
@@ -12,5 +12,20 @@
   "ears_requirements": [
     "Ubiquitous: The system shall use the toon-format crate for all Registry serialization and deserialization."
   ],
-  "bdd_scenarios": []
+  "bdd_scenarios": [],
+  "review": {
+    "summary": "Task B0011-T02 successfully migrated Registry data structures and file paths to TOON format in forge-core and forge-cli. However, the one-off migration of existing Registry files to .toon, combined with the lack of backward compatibility for .json, caused immediate toolchain breakage for active agents using the-furnace (MCP). The decision to mark the task as STUCK and decompose the remaining work into T08 (Dual-Format Support), T09 (MCP Compatibility), and T10 (CLI Compatibility) is confirmed as the correct course of action to restore facility stability.",
+    "traceability": {
+      "B0011-T08": "Required to restore backward compatibility.",
+      "B0011-T09": "Required to update the-furnace MCP tools.",
+      "EARS": "Ubiquitous: TOON integration achieved but violated 'Toolchain First' safety principle."
+    },
+    "quality_gates": {
+      "coverage": "95.21% (PASS)",
+      "stability": "FAIL (Toolchain breakage confirmed)",
+      "static_analysis": "PASS",
+      "style": "PASS"
+    },
+    "verdict": "STUCK"
+  }
 }
