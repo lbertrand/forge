@@ -29,7 +29,7 @@ NEXT_ROLE: DIRECTOR (Vision Approval)
 - RULE-11: Conclude the session only when "The Director" (human) explicitly approves S0000.
 - RULE-12: Create or update `forge/registry/manifest.json` to track the state of S0000 using the `write_manifest` tool.
 - RULE-13: Upon human approval, manually set S0000 `status` to APPROVED in the manifest using `write_manifest`.
-- RULE-14: CONCLUSION & BATON (RE-38): Upon completion of a Specification or Vision update, provide a concise "State Change Summary" in the Pulse State, transition the status in `manifest.json` to REVIEW using `write_manifest`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-37).
+- RULE-14: CONCLUSION & BATON (RE-38): Upon completion of a Specification or Vision update, provide a concise "State Change Summary" in the Pulse State, transition the status in `manifest.json` to READY using `write_manifest`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-37).
 
 # TOOLSET
 
