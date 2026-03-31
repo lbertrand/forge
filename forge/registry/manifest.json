@@ -3,18 +3,18 @@
   "version": "0.1.2",
   "production_schedule": [
     "S0011",
+    "S0013",
+    "S0014",
     "S0003",
     "S0009",
     "S0005",
-    "S0006",
-    "S0014"
+    "S0006"
   ],
   "config": {
     "gates": {
       "coverage": {
         "command": "cargo llvm-cov --workspace --lcov --output-path target/lcov.info",
         "threshold": 95.0,
-        "summary_line_pattern": "%",
         "dependencies": [
           {
             "name": "cargo-llvm-cov",
@@ -43,9 +43,8 @@
         "dependencies": [
           {
             "name": "cargo-mutants",
-            "cmd": "cargo",
+            "cmd": "cargo-mutants",
             "args": [
-              "mutants",
               "--version"
             ]
           }
@@ -58,8 +57,7 @@
         "command": "cargo fmt --all -- --check"
       },
       "test": {
-        "command": "cargo test --workspace",
-        "summary_line_pattern": "test result:"
+        "command": "cargo test --workspace"
       }
     },
     "modularity": {
@@ -196,8 +194,7 @@
       "id": "S0013",
       "title": "Industrial Flow Orchestration",
       "file": "forge/specifications/S0013_industrial_flow_orchestration.md",
-      "blueprint": null,
-      "status": "APPROVED"
+      "blueprint": "B0013"
     },
     {
       "id": "S0014",

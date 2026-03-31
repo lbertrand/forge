@@ -1,0 +1,20 @@
+{
+  "id": "B0011-T09",
+  "blueprint": "B0011",
+  "title": "Refactor the-furnace (MCP) Registry Tools for Dual-Format Compatibility",
+  "status": "PENDING",
+  "depends_on": [
+    "B0011-T08"
+  ],
+  "blocks": [
+    "B0011-T11"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: The-furnace (MCP) tools SHALL handle both JSON and TOON Registry files transparently via forge-core.",
+    "Ubiquitous: All MCP integration tests SHALL be updated to verify both formats."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a TOON task file, WHEN read_task is called via MCP, THEN it SHALL return the task as JSON.",
+    "GIVEN a JSON task file, WHEN read_task is called via MCP, THEN it SHALL return the task as JSON."
+  ]
+}
