@@ -1,7 +1,19 @@
 use crate::tools::registry::call_tool;
-use forge_core::registry::Manifest;
+use forge_core::registry::{Blueprint, Manifest, Task};
 use serde_json::json;
 use tempfile::tempdir;
+
+fn assert_registry_exists(root: &std::path::Path, path: &str) {
+    let p = root.join(path);
+    let toon = p.with_extension("toon");
+    let json = p.with_extension("json");
+    assert!(
+        toon.exists() || json.exists(),
+        "Neither {:?} nor {:?} exists",
+        toon,
+        json
+    );
+}
 
 #[tokio::test]
 async fn test_read_manifest() {
@@ -17,12 +29,40 @@ async fn test_read_manifest() {
 
     let res = call_tool(
         "read_manifest",
-        &json!({"path": "forge/registry/manifest.json"}),
+        &json!({ "path": "forge/registry/manifest.json" }),
         temp.path(),
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(res["content"][0]["text"].as_str().unwrap().contains("Test"));
+}
+
+#[tokio::test]
+async fn test_read_manifest_toon() {
+    let temp = tempdir().unwrap();
+    let manifest_path = temp.path().join("forge/registry/manifest.toon");
+    std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    let manifest = Manifest {
+        project: "Test TOON".to_string(),
+        version: "0.1.0".to_string(),
+        ..Default::default()
+    };
+    let toon_content = toon_format::encode_default(&manifest).unwrap();
+    std::fs::write(&manifest_path, toon_content).unwrap();
+
+    let res = call_tool(
+        "read_manifest",
+        &json!({ "path": "forge/registry/manifest.json" }),
+        temp.path(),
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Test TOON")
+    );
 }
 
 #[tokio::test]
@@ -38,12 +78,12 @@ async fn test_write_manifest() {
 
     let res = call_tool(
         "write_manifest",
-        &json!({"manifest": manifest}),
+        &json!({ "manifest": manifest }),
         temp.path(),
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(manifest_path.exists());
+    assert_registry_exists(temp.path(), "forge/registry/manifest");
 }
 
 #[tokio::test]
@@ -55,7 +95,7 @@ async fn test_read_blueprint_routing() {
 
     let res = call_tool(
         "read_blueprint",
-        &json!({"path": "blueprint.json"}),
+        &json!({ "path": "blueprint.json" }),
         temp.path(),
     )
     .await;
@@ -63,9 +103,37 @@ async fn test_read_blueprint_routing() {
 }
 
 #[tokio::test]
+async fn test_read_blueprint_toon() {
+    let temp = tempdir().unwrap();
+    let bp_path = temp.path().join("blueprint.toon");
+    let bp = Blueprint {
+        id: "B1".to_string(),
+        title: "Test BP TOON".to_string(),
+        specification: "S1".to_string(),
+        ..Default::default()
+    };
+    let toon_content = toon_format::encode_default(&bp).unwrap();
+    std::fs::write(&bp_path, toon_content).unwrap();
+
+    let res = call_tool(
+        "read_blueprint",
+        &json!({ "path": "blueprint.json" }),
+        temp.path(),
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Test BP TOON")
+    );
+}
+
+#[tokio::test]
 async fn test_write_blueprint() {
     let temp = tempdir().unwrap();
-    let bp_path = temp.path().join("blueprint.json");
+    let _bp_path = temp.path().join("blueprint.json");
     let bp = json!({"id": "B1", "title": "T", "specification": "S"});
 
     let res = call_tool(
@@ -75,7 +143,7 @@ async fn test_write_blueprint() {
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(bp_path.exists());
+    assert_registry_exists(temp.path(), "blueprint");
 }
 
 #[tokio::test]
@@ -93,15 +161,35 @@ async fn test_read_task() {
     });
     std::fs::write(&task_path, task.to_string()).unwrap();
 
-    let res = call_tool("read_task", &json!({"path": "task.json"}), temp.path()).await;
+    let res = call_tool("read_task", &json!({ "path": "task.json" }), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(res["content"][0]["text"].as_str().unwrap().contains("T1"));
 }
 
 #[tokio::test]
+async fn test_read_task_toon() {
+    let temp = tempdir().unwrap();
+    let task_path = temp.path().join("task.toon");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        title: "Test Task TOON".to_string(),
+        ..Default::default()
+    };
+    let toon_content = toon_format::encode_default(&task).unwrap();
+    std::fs::write(&task_path, toon_content).unwrap();
+
+    let res = call_tool("read_task", &json!({ "path": "task.json" }), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+    let text = res["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("T1"));
+    assert!(text.contains("Test Task TOON"));
+}
+
+#[tokio::test]
 async fn test_write_task() {
     let temp = tempdir().unwrap();
-    let task_path = temp.path().join("task.json");
+    let _task_path = temp.path().join("task.json");
     let task = json!({
         "id": "T1",
         "blueprint": "B1",
@@ -119,7 +207,7 @@ async fn test_write_task() {
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(task_path.exists());
+    assert_registry_exists(temp.path(), "task");
 }
 
 #[tokio::test]
@@ -174,7 +262,7 @@ async fn test_registry_file_read_errors() {
     // Read manifest error
     let res = call_tool(
         "read_manifest",
-        &json!({"path": "nonexistent.json"}),
+        &json!({ "path": "nonexistent.json" }),
         temp.path(),
     )
     .await;
@@ -183,7 +271,7 @@ async fn test_registry_file_read_errors() {
     // Read blueprint error
     let res = call_tool(
         "read_blueprint",
-        &json!({"path": "nonexistent.json"}),
+        &json!({ "path": "nonexistent.json" }),
         temp.path(),
     )
     .await;
@@ -192,7 +280,7 @@ async fn test_registry_file_read_errors() {
     // Read task error
     let res = call_tool(
         "read_task",
-        &json!({"path": "nonexistent.json"}),
+        &json!({ "path": "nonexistent.json" }),
         temp.path(),
     )
     .await;
