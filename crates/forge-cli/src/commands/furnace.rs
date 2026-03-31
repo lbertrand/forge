@@ -56,7 +56,10 @@ where
         };
 
         if process_exists {
-            return Err(anyhow::anyhow!("The Furnace is already running (PID: {}).", pid));
+            return Err(anyhow::anyhow!(
+                "The Furnace is already running (PID: {}).",
+                pid
+            ));
         } else {
             println!(
                 "Detected stale lock file from dead process {}. Overwriting...",
