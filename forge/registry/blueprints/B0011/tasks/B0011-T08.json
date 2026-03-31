@@ -2,7 +2,7 @@
   "id": "B0011-T08",
   "blueprint": "B0011",
   "title": "Implement Dual-Format (JSON/TOON) Support in forge-core Registry I/O",
-  "status": "READY",
+  "status": "IN_PROGRESS",
   "depends_on": [
     "B0011-T01"
   ],
