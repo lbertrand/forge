@@ -93,6 +93,19 @@ pub async fn process_ready_task(
 
         agents_run += 1;
 
+        // Check if task status has transitioned away from implementation
+        let current_task = registry::read_task(paths.task_path)?;
+        if current_task.status != TaskStatus::Ready && current_task.status != TaskStatus::InProgress
+        {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Task transitioned to {}. Implementation pulse complete.",
+                timestamp(),
+                paths.task_id,
+                current_task.status
+            ));
+            break;
+        }
+
         // Check if baton exists for next agent
         let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);

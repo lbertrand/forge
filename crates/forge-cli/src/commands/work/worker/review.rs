@@ -69,6 +69,18 @@ pub async fn process_review_task(
 
         agents_run += 1;
 
+        // Check if task status has transitioned away from review (e.g. to APPROVED)
+        let current_task = registry::read_task(paths.task_path)?;
+        if current_task.status != TaskStatus::Review {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Task transitioned to {}. Review pulse complete.",
+                timestamp(),
+                paths.task_id,
+                current_task.status
+            ));
+            break;
+        }
+
         // Check if baton was passed to next reviewer
         let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
