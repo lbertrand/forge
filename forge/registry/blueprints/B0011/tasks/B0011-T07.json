@@ -2,7 +2,7 @@
   "id": "B0011-T07",
   "blueprint": "B0011",
   "title": "Implement TOON-Logic Schema Registry and Furnace (MCP) integration",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "B0011-T02"
   ],
@@ -13,5 +13,6 @@
     "Ubiquitous: The Furnace shall use these definitions to populate inputSchema for MCP tools.",
     "Ubiquitous: The Furnace shall update tool descriptions to point to relevant definition files (e.g., 'See forge/assets/definitions/task_pulse.toon').",
     "Ubiquitous: The system shall provide a mechanism to verify TOON files against these logical definitions."
-  ]
+  ],
+  "bdd_scenarios": []
 }
