@@ -38,9 +38,11 @@
 | B0011-T02 | Update Registry data structures in forge-core for TOON compatibility (DECOMPOSED) | DEPRECATED |
 | B0011-T03 | Implement the temporary transition utility for one-off conversion | PENDING |
 | B0011-T04 | Execute the Registry migration (one-off conversion and deletion) | PENDING |
-| B0011-T05 | Refactor forge-cli commands to exclusively use TOON | PENDING |
+| B0011-T05 | Refactor core tools to exclusively use TOON for Registry I/O | PENDING |
 | B0011-T06 | Verify global facility stability and token savings | PENDING |
 | B0011-T07 | Implement TOON-Logic Schema Registry and Furnace (MCP) integration | PENDING |
 | B0011-T08 | Implement Dual-Format (JSON/TOON) Support in forge-core Registry I/O | READY |
 | B0011-T09 | Refactor the-furnace (MCP) Registry Tools for Dual-Format Compatibility | PENDING |
 | B0011-T10 | Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON) | PENDING |
+| B0011-T11 | Verify Dual-Format Facility Integration and Operation | PENDING |
+| B0011-T12 | Phase-out JSON support and purge dependencies from forge-core | PENDING |
