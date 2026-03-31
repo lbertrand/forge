@@ -28,7 +28,8 @@ pub fn display_spec_detail(cwd: &Path, spec: &registry::SpecificationEntry) -> R
                     blueprint_id, task_id
                 ));
                 if let Ok(task) = registry::read_task(&task_path) {
-                    if task.status == TaskStatus::Completed || task.status == TaskStatus::Deprecated {
+                    if task.status == TaskStatus::Completed || task.status == TaskStatus::Deprecated
+                    {
                         completed_count += 1;
                     } else {
                         active_tasks.push(task);

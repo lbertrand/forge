@@ -26,7 +26,7 @@ impl TraceabilityProvider {
             .join("forge/registry/blueprints")
             .join(blueprint_id)
             .join("tasks");
-        
+
         let task_path_toon = tasks_dir.join(format!("{}-{}.toon", blueprint_id, task_num));
         let task_path_json = tasks_dir.join(format!("{}-{}.json", blueprint_id, task_num));
 

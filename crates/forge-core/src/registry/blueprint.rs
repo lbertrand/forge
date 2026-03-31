@@ -36,17 +36,17 @@ impl Blueprint {
                     let path = entry.path();
                     if path.is_file() {
                         let ext = path.extension().and_then(|s| s.to_str());
-                        if ext == Some("json") || ext == Some("toon") {
-                            if let Some(file_stem) = path.file_stem().and_then(|s| s.to_str()) {
-                                // If toon exists, it takes precedence. 
-                                // We'll overwrite JSON if we see TOON later, or skip JSON if we already saw TOON.
-                                let is_toon = ext == Some("toon");
-                                if is_toon || !task_statuses.contains_key(file_stem) {
-                                    if let Ok(task) = read_task(&path) {
-                                        task_statuses.insert(file_stem.to_string(), task.status);
-                                    } else {
-                                        task_statuses.insert(file_stem.to_string(), TaskStatus::Stuck);
-                                    }
+                        if (ext == Some("json") || ext == Some("toon"))
+                            && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
+                        {
+                            // If toon exists, it takes precedence.
+                            // We'll overwrite JSON if we see TOON later, or skip JSON if we already saw TOON.
+                            let is_toon = ext == Some("toon");
+                            if is_toon || !task_statuses.contains_key(file_stem) {
+                                if let Ok(task) = read_task(&path) {
+                                    task_statuses.insert(file_stem.to_string(), task.status);
+                                } else {
+                                    task_statuses.insert(file_stem.to_string(), TaskStatus::Stuck);
                                 }
                             }
                         }

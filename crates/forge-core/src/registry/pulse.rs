@@ -121,7 +121,7 @@ impl TaskPulse {
     pub fn write(&self, project_root: &Path, task_id: &str) -> Result<()> {
         let pulse_dir = project_root.join("forge/.runtime/pulses");
         std::fs::create_dir_all(&pulse_dir)?;
-        
+
         let toon_path = pulse_dir.join(format!("{}.toon", task_id));
         let json_path = pulse_dir.join(format!("{}.json", task_id));
 
@@ -263,7 +263,7 @@ impl TaskPulse {
         let pulse_dir = project_root.join("forge/.runtime/pulses");
         let toon_path = pulse_dir.join(format!("{}.toon", task_id));
         let json_path = pulse_dir.join(format!("{}.json", task_id));
-        
+
         if toon_path.exists() {
             std::fs::remove_file(toon_path)?;
         }

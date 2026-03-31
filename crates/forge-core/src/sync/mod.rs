@@ -113,7 +113,7 @@ impl SyncTool {
                     .join(blueprint_id);
                 let blueprint_path = blueprint_dir.join("manifest.json");
                 let toon_path = blueprint_dir.join("manifest.toon");
-                
+
                 if blueprint_path.exists() || toon_path.exists() {
                     let mut blueprint = crate::registry::read_blueprint(&blueprint_path)?;
                     // Only store administrative locks in blueprint manifest

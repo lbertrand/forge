@@ -1,7 +1,7 @@
 use super::*;
 use crate::pure::task_machine::TaskStatus;
-use tempfile::tempdir;
 use std::fs;
+use tempfile::tempdir;
 
 #[test]
 fn test_read_task_json_and_toon() {

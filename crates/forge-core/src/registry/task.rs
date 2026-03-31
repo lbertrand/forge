@@ -80,7 +80,7 @@ pub fn write_task(path: &Path, task: &Task) -> Result<()> {
         && old.status != task.status
     {
         let message = format!("docs({}): promote to {}", task.id, task.status);
-        
+
         // Find the actual path that was written to
         let toon_path = path.with_extension("toon");
         let json_path = path.with_extension("json");

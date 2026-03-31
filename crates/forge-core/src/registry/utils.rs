@@ -28,7 +28,7 @@ pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
 
     let content = std::fs::read_to_string(&actual_path)?;
     let trimmed_content = content.trim();
-    
+
     let value = if is_toon {
         toon_format::decode_default(trimmed_content)?
     } else {

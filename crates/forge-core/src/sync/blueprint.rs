@@ -26,20 +26,17 @@ impl SyncTool {
                 let entry = entry?;
                 let path = entry.path();
                 let ext = path.extension().and_then(|s| s.to_str());
-                if ext == Some("json") || ext == Some("toon") {
-                    if let Some(file_stem) = path.file_stem().and_then(|s| s.to_str()) {
-                        let is_toon = ext == Some("toon");
-                        if is_toon || !task_map.contains_key(file_stem) {
-                            if let Ok(task) = registry::read_task(&path) {
-                                // Task Validation
-                                let task_report =
-                                    SpecificationValidator::validate_task(&task, &path, &self.project_root)?;
-                                report.append(task_report);
+                if (ext == Some("json") || ext == Some("toon"))
+                    && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
+                    && (ext == Some("toon") || !task_map.contains_key(file_stem))
+                    && let Ok(task) = registry::read_task(&path)
+                {
+                    // Task Validation
+                    let task_report =
+                        SpecificationValidator::validate_task(&task, &path, &self.project_root)?;
+                    report.append(task_report);
 
-                                task_map.insert(file_stem.to_string(), task);
-                            }
-                        }
-                    }
+                    task_map.insert(file_stem.to_string(), task);
                 }
             }
         }
