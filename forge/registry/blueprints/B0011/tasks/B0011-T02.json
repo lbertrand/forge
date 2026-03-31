@@ -1,8 +1,8 @@
 {
   "id": "B0011-T02",
   "blueprint": "B0011",
-  "title": "Update Registry data structures in forge-core (DECOMPOSED)",
-  "status": "REVIEW",
+  "title": "Update Registry data structures in forge-core for TOON compatibility (DECOMPOSED)",
+  "status": "STUCK",
   "depends_on": [
     "B0011-T01"
   ],
@@ -10,22 +10,17 @@
     "B0011-T05"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall use the toon-format crate for all Registry serialization and deserialization."
+    "STUCK: Decomposed into atomic tasks for dual-format support."
   ],
-  "bdd_scenarios": [],
-  "review": {
-    "summary": "Task B0011-T02 successfully migrated Registry data structures and file paths to TOON format in forge-core and forge-cli. However, the one-off migration of existing Registry files to .toon, combined with the lack of backward compatibility for .json, caused immediate toolchain breakage for active agents using the-furnace (MCP). The decision to mark the task as STUCK and decompose the remaining work into T08 (Dual-Format Support), T09 (MCP Compatibility), and T10 (CLI Compatibility) is confirmed as the correct course of action to restore facility stability.",
-    "traceability": {
-      "B0011-T08": "Required to restore backward compatibility.",
-      "B0011-T09": "Required to update the-furnace MCP tools.",
-      "EARS": "Ubiquitous: TOON integration achieved but violated 'Toolchain First' safety principle."
-    },
-    "quality_gates": {
-      "coverage": "95.21% (PASS)",
-      "stability": "FAIL (Toolchain breakage confirmed)",
-      "static_analysis": "PASS",
-      "style": "PASS"
-    },
-    "verdict": "STUCK"
-  }
+  "bdd_scenarios": [
+    "DEAD-LETTER: Decomposed into B0011-T08, T09, T10."
+  ],
+  "findings": [
+    {
+      "agent": "PLANNER",
+      "timestamp_secs": 1774053000,
+      "verdict": "STUCK",
+      "details": "Task B0011-T02 was too broad and violated Toolchain First principle by migrating files before updating the-furnace and forge-cli, causing tool breakage. Decomposed into T08 (Dual-Support), T09 (MCP), T10 (CLI)."
+    }
+  ]
 }
