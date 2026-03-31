@@ -1,0 +1,29 @@
+{
+  "id": "B0014-T01",
+  "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core",
+  "description": "Implement the core ForgeGraph engine in forge-core. Must support polyglot symbol extraction (Rust, TS, Python, Java) using Tree-Sitter and storage in a workspace-isolated SQLite database. Includes the dirty-marking sync mechanism.",
+  "status": "READY",
+  "assigned_role": "SMITH",
+  "requirements": [
+    {
+      "id": "RE-1",
+      "text": "The ForgeGraph SHALL use Tree-Sitter to extract symbols and relationships for Rust, TS, Python, and Java.",
+      "syntax": "EARS"
+    },
+    {
+      "id": "RE-2",
+      "text": "The ForgeGraph SHALL persist data in a local SQLite database isolated by workspace/worktree.",
+      "syntax": "EARS"
+    },
+    {
+      "id": "RE-8",
+      "text": "The ForgeGraph SHALL mark modified files as 'dirty' in the index for batch processing.",
+      "syntax": "EARS"
+    }
+  ],
+  "bdd_scenarios": [
+    "GIVEN a directory of Java and Rust files WHEN indexing is triggered THEN the SQLite database contains all function and class definitions.",
+    "GIVEN two separate worktrees WHEN they are indexed independently THEN their graph databases remain isolated.",
+    "GIVEN a modified file WHEN 'mark-dirty' is called THEN the file status is updated in the DB but not immediately re-indexed."
+  ]
+}

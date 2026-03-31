@@ -6,7 +6,8 @@
     "S0003",
     "S0009",
     "S0005",
-    "S0006"
+    "S0006",
+    "S0014"
   ],
   "config": {
     "gates": {
@@ -190,6 +191,19 @@
       "title": "Facility Evolution & Prioritization",
       "file": "forge/specifications/S0012_prioritization.md",
       "blueprint": "B0012"
+    },
+    {
+      "id": "S0013",
+      "title": "Industrial Flow Orchestration",
+      "file": "forge/specifications/S0013_industrial_flow_orchestration.md",
+      "blueprint": null,
+      "status": "APPROVED"
+    },
+    {
+      "id": "S0014",
+      "title": "Graph-Enhanced Code Discovery (ForgeGraph)",
+      "file": "forge/specifications/S0014_graph_enhanced_discovery.md",
+      "blueprint": "B0014"
     }
   ]
 }

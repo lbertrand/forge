@@ -1,0 +1,24 @@
+{
+  "id": "B0014-T03",
+  "title": "Agent Evolution: ForgeGraph Mandates & Directives",
+  "description": "Update all agent asset definitions in forge/assets/agents to mandate and prioritize ForgeGraph for codebase discovery.",
+  "status": "BLOCKED",
+  "dependencies": ["B0014-T02"],
+  "assigned_role": "SMITH",
+  "requirements": [
+    {
+      "id": "RE-6",
+      "text": "The agent asset definitions SHALL include ForgeGraph tools in the MANDATED_FORGE_TOOLS list.",
+      "syntax": "EARS"
+    },
+    {
+      "id": "RE-7",
+      "text": "The agent directives SHALL prioritize ForgeGraph for codebase discovery and mandate 'graph_sync' for workspace preparation.",
+      "syntax": "EARS"
+    }
+  ],
+  "bdd_scenarios": [
+    "GIVEN a Smith agent asset WHEN a discovery task is initiated THEN the agent uses 'graph_query' or 'graph_context' first.",
+    "GIVEN a Smith agent session WHEN the session starts THEN 'graph_sync' is executed."
+  ]
+}

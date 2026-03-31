@@ -1,0 +1,25 @@
+{
+  "id": "B0014-T02",
+  "title": "The Furnace: ForgeGraph MCP Tool Integration",
+  "description": "Implement the complete 12-tool suite for ForgeGraph in The Furnace, ensuring they route correctly to the workspace-isolated SQLite databases.",
+  "status": "BLOCKED",
+  "dependencies": ["B0014-T01"],
+  "assigned_role": "SMITH",
+  "requirements": [
+    {
+      "id": "RE-3",
+      "text": "The Furnace SHALL expose the 12 graph tools: graph_context, graph_search, graph_callers, graph_callees, graph_impact, graph_node, graph_hierarchy, graph_path, graph_dead_code, graph_cycles, graph_files, graph_status.",
+      "syntax": "EARS"
+    },
+    {
+      "id": "RE-9",
+      "text": "The Furnace SHALL implement auto-sync hooks to trigger batch re-indexing of dirty-marked files.",
+      "syntax": "EARS"
+    }
+  ],
+  "bdd_scenarios": [
+    "GIVEN a natural language query 'auth service' WHEN 'graph_search' is called THEN a ranked list of relevant code symbols is returned.",
+    "GIVEN a symbol path WHEN 'graph_context' is called THEN its definition, callers, and callees are returned in a token-dense format.",
+    "GIVEN dirty files in the DB WHEN 'graph_sync' is triggered THEN the graph is updated in a single batch."
+  ]
+}
