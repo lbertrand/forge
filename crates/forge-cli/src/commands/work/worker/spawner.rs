@@ -327,6 +327,7 @@ pub fn sync_status_from_workspace(
         );
     }
     let mut ws_task = forge_core::registry::read_task(&ws_task_path)?;
+    let main_task = forge_core::registry::read_task(task_path)?;
 
     // Sync pulse state and promote findings/review
     let task_id = &ws_task.id;
@@ -359,13 +360,7 @@ pub fn sync_status_from_workspace(
                         ws_task.status = forge_core::registry::TaskStatus::Review;
                     }
                 }
-                "VERIFICATION" => {
-                    // Stay in InProgress during verification
-                    if ws_task.status == forge_core::registry::TaskStatus::Ready {
-                        ws_task.status = forge_core::registry::TaskStatus::InProgress;
-                    }
-                }
-                "IMPLEMENTATION" => {
+                "VERIFICATION" | "IMPLEMENTATION" => {
                     if ws_task.status == forge_core::registry::TaskStatus::Ready {
                         ws_task.status = forge_core::registry::TaskStatus::InProgress;
                     }
@@ -375,6 +370,16 @@ pub fn sync_status_from_workspace(
         }
 
         ws_pulse.write(project_root, task_id)?;
+    }
+
+    // CRITICAL: Preserve status if main registry is ahead of workspace view
+    // (e.g. an agent used MCP write_task to set APPROVED, but didn't update local workspace JSON)
+    if main_task.status == forge_core::registry::TaskStatus::Approved {
+        ws_task.status = forge_core::registry::TaskStatus::Approved;
+    } else if main_task.status == forge_core::registry::TaskStatus::Review
+        && ws_task.status != forge_core::registry::TaskStatus::Approved
+    {
+        ws_task.status = forge_core::registry::TaskStatus::Review;
     }
 
     forge_core::registry::write_task(task_path, &ws_task)?;
