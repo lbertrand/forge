@@ -20,16 +20,16 @@ pub fn display_spec_detail(cwd: &Path, spec: &registry::SpecificationEntry) -> R
         ));
         if let Ok(blueprint) = registry::read_blueprint(&blueprint_path) {
             let mut active_tasks = Vec::new();
-            let mut completed_tasks = 0;
+            let mut completed_count = 0;
 
-            for task_id in blueprint.tasks {
+            for task_id in blueprint.tasks.iter() {
                 let task_path = cwd.join(format!(
                     "forge/registry/blueprints/{}/tasks/{}.json",
                     blueprint_id, task_id
                 ));
                 if let Ok(task) = registry::read_task(&task_path) {
-                    if task.status == TaskStatus::Completed {
-                        completed_tasks += 1;
+                    if task.status == TaskStatus::Completed || task.status == TaskStatus::Deprecated {
+                        completed_count += 1;
                     } else {
                         active_tasks.push(task);
                     }
@@ -37,9 +37,9 @@ pub fn display_spec_detail(cwd: &Path, spec: &registry::SpecificationEntry) -> R
             }
 
             println!(
-                "  └─ Blueprint: {} ({} completed)",
+                "  └─ Blueprint: {} ({} completed/deprecated)",
                 blueprint.title,
-                style(completed_tasks).green()
+                style(completed_count).green()
             );
 
             for task in active_tasks {
