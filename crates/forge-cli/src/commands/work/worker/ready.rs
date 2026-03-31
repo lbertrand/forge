@@ -47,8 +47,47 @@ pub async fn process_ready_task(
             break;
         }
 
-        if let Err(e) = try_process_ready_task(paths, &current_task, &tx).await {
-            handle_task_error(paths, e, &tx, "smith", TaskStatus::Ready).await?;
+        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+        let role = if let Some(context) = &pulse.context {
+            if let Some(assigned) = context.assigned_role {
+                assigned
+            } else if context.failure_count >= 3 {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
+                    timestamp(),
+                    paths.task_id,
+                    context.failure_count
+                ));
+                AgentRole::Inspector
+            } else {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Assigning SMITH persona for implementation.",
+                    timestamp(),
+                    paths.task_id
+                ));
+                AgentRole::Smith
+            }
+        } else {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Assigning SMITH persona for initial implementation.",
+                timestamp(),
+                paths.task_id
+            ));
+            AgentRole::Smith
+        };
+
+        let persona = match role {
+            AgentRole::Inspector => "inspector",
+            AgentRole::Foreman => "foreman",
+            AgentRole::Auditor => "auditor",
+            AgentRole::Analyst => "analyst",
+            AgentRole::Planner => "planner",
+            AgentRole::Chief => "chief",
+            AgentRole::Smith => "smith",
+        };
+
+        if let Err(e) = try_process_ready_task(paths, &current_task, &tx, role, persona).await {
+            handle_task_error(paths, e, &tx, persona, TaskStatus::Ready).await?;
             break;
         }
 
@@ -91,52 +130,14 @@ async fn try_process_ready_task(
     paths: TaskPulsePaths<'_>,
     _task: &registry::Task,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
+    role: AgentRole,
+    persona: &str,
 ) -> Result<()> {
     let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] Implementation pulse START",
         timestamp(),
         paths.task_id
     ));
-
-    let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
-
-    let role = if let Some(context) = &pulse.context {
-        if let Some(assigned) = context.assigned_role {
-            assigned
-        } else if context.failure_count >= 3 {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
-                timestamp(),
-                paths.task_id,
-                context.failure_count
-            ));
-            AgentRole::Inspector
-        } else {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Assigning SMITH persona for implementation.",
-                timestamp(),
-                paths.task_id
-            ));
-            AgentRole::Smith
-        }
-    } else {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Assigning SMITH persona for initial implementation.",
-            timestamp(),
-            paths.task_id
-        ));
-        AgentRole::Smith
-    };
-
-    let persona = match role {
-        AgentRole::Inspector => "inspector",
-        AgentRole::Foreman => "foreman",
-        AgentRole::Auditor => "auditor",
-        AgentRole::Analyst => "analyst",
-        AgentRole::Planner => "planner",
-        AgentRole::Chief => "chief",
-        AgentRole::Smith => "smith",
-    };
 
     let pulse_timeout = if role == AgentRole::Inspector || role == AgentRole::Auditor {
         Some(120)

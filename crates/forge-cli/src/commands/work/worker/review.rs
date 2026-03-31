@@ -3,7 +3,7 @@ use crate::commands::work::worker::{
     SpawnConfig, TaskPulsePaths, handle_task_error, spawn_agent, sync_status_from_workspace,
 };
 use anyhow::Result;
-use forge_core::registry::{self, TaskPulse, TaskStatus};
+use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
 use std::path::PathBuf;
 
 use forge_core::workspace::WorkspaceManager;
@@ -45,8 +45,25 @@ pub async fn process_review_task(
             break;
         }
 
-        if let Err(e) = try_process_review_task(paths, &current_task, &tx).await {
-            handle_task_error(paths, e, &tx, "chief", TaskStatus::Review).await?;
+        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+        let role = if let Some(context) = &pulse.context {
+            context.assigned_role.unwrap_or(AgentRole::Chief)
+        } else {
+            AgentRole::Chief
+        };
+
+        let persona = match role {
+            AgentRole::Inspector => "inspector",
+            AgentRole::Foreman => "foreman",
+            AgentRole::Auditor => "auditor",
+            AgentRole::Analyst => "analyst",
+            AgentRole::Planner => "planner",
+            AgentRole::Chief => "chief",
+            AgentRole::Smith => "smith",
+        };
+
+        if let Err(e) = try_process_review_task(paths, &current_task, &tx, role, persona).await {
+            handle_task_error(paths, e, &tx, persona, TaskStatus::Review).await?;
             break;
         }
 
@@ -55,13 +72,19 @@ pub async fn process_review_task(
         // Check if baton was passed to next reviewer
         let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
-        if let Some(role) = next_role {
+        if let Some(next) = next_role {
+            if next == role {
+                // Baton was not actually passed to a NEW role, break to avoid infinite loop
+                // if the agent didn't change status but we are still in the loop.
+                // However, try_process_review_task already checks baton_passed.
+                break;
+            }
             if interactive {
                 print!(
                     "\n[{}] [GOVERNOR] [{}] Next agent in sequence: {}. Proceed? (Y/n): ",
                     timestamp(),
                     paths.task_id,
-                    role
+                    next
                 );
                 std::io::Write::flush(&mut std::io::stdout())?;
                 let mut input = String::new();
@@ -89,6 +112,8 @@ async fn try_process_review_task(
     paths: TaskPulsePaths<'_>,
     _task: &registry::Task,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
+    role: AgentRole,
+    persona: &str,
 ) -> Result<()> {
     let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] Review pulse START",
@@ -96,15 +121,12 @@ async fn try_process_review_task(
         paths.task_id
     ));
 
-    let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
-    pulse.write(paths.cwd, paths.task_id)?;
-
     spawn_agent(
         paths.cwd,
         SpawnConfig {
             workspace_path: paths.workspace_path,
             task_id: paths.task_id,
-            persona_name: "chief",
+            persona_name: persona,
             extra_instruction: None,
             timeout_minutes: None,
             task_path: Some(paths.task_path),
@@ -124,7 +146,7 @@ async fn try_process_review_task(
     let updated_pulse = registry::TaskPulse::read(paths.cwd, paths.task_id)?;
 
     let baton_passed = if let Some(context) = &updated_pulse.context {
-        context.assigned_role.is_some()
+        context.assigned_role.is_some_and(|r| r != role)
     } else {
         false
     };
@@ -161,3 +183,4 @@ async fn try_process_review_task(
 
     Ok(())
 }
+

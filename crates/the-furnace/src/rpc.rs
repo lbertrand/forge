@@ -39,14 +39,16 @@ pub async fn process_jsonrpc(
             }
         })
     } else if request.method == "tools/list" {
+        // Reset the safety valve counter for each new agent discovery session
+        tool_call_count.store(0, std::sync::atomic::Ordering::SeqCst);
         tool_manager::list_tools()
     } else if request.method == "tools/call" {
         let count = tool_call_count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        if count >= 50 {
+        if count >= 1000 {
             serde_json::json!({
                 "error": {
                     "code": -32000,
-                    "message": format!("Safety Valve Triggered: Task pulse exceeded the limit of 50 tool calls. Possible infinite loop detected.")
+                    "message": format!("Safety Valve Triggered: Task pulse exceeded the limit of 1000 tool calls. Possible infinite loop detected.")
                 }
             })
         } else {

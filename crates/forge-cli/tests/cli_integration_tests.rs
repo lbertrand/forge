@@ -325,9 +325,16 @@ async fn test_cli_furnace_already_running() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
+    // Spawn a dummy process that will stay alive for a bit
+    let mut child = std::process::Command::new("sleep")
+        .arg("10")
+        .spawn()
+        .expect("Failed to spawn dummy process");
+
+    let pid = child.id();
     let runtime_dir = path.join("forge/.runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
-    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
+    fs::write(runtime_dir.join("furnace.lock"), pid.to_string()).unwrap();
 
     let cli = Cli {
         command: Commands::Furnace {
@@ -337,6 +344,9 @@ async fn test_cli_furnace_already_running() {
     let res = app::run_internal(cli, mock_check_success, path).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("already running"));
+
+    // Clean up the dummy process
+    let _ = child.kill();
 }
 
 #[tokio::test]

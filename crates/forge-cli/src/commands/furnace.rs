@@ -146,13 +146,26 @@ mod tests {
     async fn test_furnace_already_running() {
         let sandbox = Sandbox::new();
         let path = sandbox.path();
+
+        // Spawn a dummy process that will stay alive for a bit
+        let mut child = std::process::Command::new("sleep")
+            .arg("10")
+            .spawn()
+            .expect("Failed to spawn dummy process");
+
+        let pid = child.id();
         sandbox
-            .write_file("forge/.runtime/furnace.lock", "1234")
+            .write_file("forge/.runtime/furnace.lock", pid.to_string())
             .unwrap();
 
-        let result = run(path).await;
+        // Use a future that completes immediately to avoid hanging
+        let result = run_with_termination(path, async { Ok(()) }).await;
+
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("already running"));
+
+        // Clean up the dummy process
+        let _ = child.kill();
     }
 
     #[test]
