@@ -4,10 +4,7 @@
   "title": "Implement the temporary transition utility for one-off conversion",
   "status": "PENDING",
   "depends_on": [
-    "B0011-T01",
-    "B0011-T08",
-    "B0011-T09",
-    "B0011-T10"
+    "B0011-T11"
   ],
   "blocks": [
     "B0011-T04"
