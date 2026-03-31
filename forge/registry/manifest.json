@@ -123,22 +123,19 @@
       "id": "S0001",
       "title": "Infrastructure Foundation",
       "file": "forge/specifications/S0001_infrastructure.md",
-      "blueprint": "B0001",
-      "status": "APPROVED"
+      "blueprint": "B0001"
     },
     {
       "id": "S0002",
       "title": "Operational Excellence (The Team)",
       "file": "forge/specifications/S0002_operational_excellence.md",
-      "blueprint": "B0002",
-      "status": "APPROVED"
+      "blueprint": "B0002"
     },
     {
       "id": "S0003",
       "title": "Integration & Crisis Management",
       "file": "forge/specifications/S0003_integration_crisis.md",
-      "blueprint": "B0003",
-      "status": "APPROVED"
+      "blueprint": "B0003"
     },
     {
       "id": "S0004",
@@ -151,57 +148,49 @@
       "id": "S0005",
       "title": "Agent Autonomy (The Anvil)",
       "file": "forge/specifications/S0005_agent_autonomy.md",
-      "blueprint": "B0005",
-      "status": "APPROVED"
+      "blueprint": "B0005"
     },
     {
       "id": "S0006",
       "title": "Decentralized Governance (Choreography)",
       "file": "forge/specifications/S0006_decentralized_governance.md",
-      "blueprint": "B0006",
-      "status": "APPROVED"
+      "blueprint": "B0006"
     },
     {
       "id": "S0007",
       "title": "Verified Manufacturing",
       "file": "forge/specifications/S0007_verified_manufacturing.md",
-      "blueprint": "B0007",
-      "status": "APPROVED"
+      "blueprint": "B0007"
     },
     {
       "id": "S0008",
       "title": "Append-Only Specification & Runtime Hygiene Protocol",
       "file": "forge/specifications/S0008_append_only_protocol.md",
-      "blueprint": "B0008",
-      "status": "APPROVED"
+      "blueprint": "B0008"
     },
     {
       "id": "S0009",
       "title": "Secure Sandboxing & macOS Isolation",
       "file": "forge/specifications/S0009_secure_sandboxing.md",
-      "blueprint": "B0009",
-      "status": "APPROVED"
+      "blueprint": "B0009"
     },
     {
       "id": "S0010",
       "title": "LLM-Optimized Source Standards (The Scalpel)",
       "file": "forge/specifications/S0010_llm_optimized_standards.md",
-      "blueprint": "B0010",
-      "status": "APPROVED"
+      "blueprint": "B0010"
     },
     {
       "id": "S0011",
       "title": "TOON Format Integration",
       "file": "forge/specifications/S0011_toon_integration.md",
-      "blueprint": "B0011",
-      "status": "PROPOSED"
+      "blueprint": "B0011"
     },
     {
       "id": "S0012",
       "title": "Facility Evolution & Prioritization",
       "file": "forge/specifications/S0012_prioritization.md",
-      "blueprint": "B0012",
-      "status": "PROPOSED"
+      "blueprint": "B0012"
     },
     {
       "id": "S0013",
@@ -214,8 +203,7 @@
       "id": "S0014",
       "title": "Graph-Enhanced Code Discovery (ForgeGraph)",
       "file": "forge/specifications/S0014_graph_enhanced_discovery.md",
-      "blueprint": "B0014",
-      "status": "PROPOSED"
+      "blueprint": "B0014"
     }
   ]
 }

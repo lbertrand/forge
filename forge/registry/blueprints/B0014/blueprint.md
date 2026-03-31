@@ -21,3 +21,11 @@
 - AC-2: Semantic query for "authentication" returns relevant login logic in <100ms.
 - AC-3: 100% isolation between parallel task worktrees (No graph contamination).
 - AC-4: Total "Exploration turns" for Smith task reduced by >25% (Audit Log verification).
+
+## 5. TASK LIST
+
+| ID | Title | Status |
+|----|-------|--------|
+| B0014-T01 | ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core | READY |
+| B0014-T02 | The Furnace: ForgeGraph MCP Tool Integration | PENDING |
+| B0014-T03 | Agent Evolution: ForgeGraph Mandates & Directives | PENDING |
