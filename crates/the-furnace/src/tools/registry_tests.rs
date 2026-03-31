@@ -34,10 +34,7 @@ async fn test_read_manifest() {
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("Test"));
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("Test"));
 }
 
 #[tokio::test]
@@ -60,10 +57,12 @@ async fn test_read_manifest_toon() {
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("Test TOON"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Test TOON")
+    );
 }
 
 #[tokio::test]
@@ -77,7 +76,12 @@ async fn test_write_manifest() {
         ..Default::default()
     };
 
-    let res = call_tool("write_manifest", &json!({ "manifest": manifest }), temp.path()).await;
+    let res = call_tool(
+        "write_manifest",
+        &json!({ "manifest": manifest }),
+        temp.path(),
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert_registry_exists(temp.path(), "forge/registry/manifest");
 }
@@ -118,10 +122,12 @@ async fn test_read_blueprint_toon() {
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("Test BP TOON"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Test BP TOON")
+    );
 }
 
 #[tokio::test]
@@ -157,10 +163,7 @@ async fn test_read_task() {
 
     let res = call_tool("read_task", &json!({ "path": "task.json" }), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("T1"));
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("T1"));
 }
 
 #[tokio::test]
@@ -244,10 +247,12 @@ async fn test_unknown_tool() {
     let temp = tempdir().unwrap();
     let res = call_tool("unknown_tool", &json!({}), temp.path()).await;
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("Unknown registry tool"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Unknown registry tool")
+    );
 }
 
 #[tokio::test]
