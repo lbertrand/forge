@@ -20,23 +20,27 @@ impl SyncTool {
         }
 
         let tasks_dir = blueprint_dir.join("tasks");
-        let mut tasks = Vec::new();
+        let mut task_map = std::collections::HashMap::new();
         if tasks_dir.exists() {
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.extension().is_some_and(|ext| ext == "json") {
-                    let task = registry::read_task(&path)?;
-
+                let ext = path.extension().and_then(|s| s.to_str());
+                if (ext == Some("json") || ext == Some("toon"))
+                    && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
+                    && (ext == Some("toon") || !task_map.contains_key(file_stem))
+                    && let Ok(task) = registry::read_task(&path)
+                {
                     // Task Validation
                     let task_report =
                         SpecificationValidator::validate_task(&task, &path, &self.project_root)?;
                     report.append(task_report);
 
-                    tasks.push(task);
+                    task_map.insert(file_stem.to_string(), task);
                 }
             }
         }
+        let mut tasks: Vec<registry::Task> = task_map.into_values().collect();
         tasks.sort_by(|a, b| a.id.cmp(&b.id));
 
         // Markdown Validation

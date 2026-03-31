@@ -1,6 +1,6 @@
 use crate::pure::task_machine::TaskStatus;
 use crate::registry::pulse::{Finding, Lease, ReviewPackage, TaskPulse};
-use crate::registry::utils::read_json;
+use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -64,7 +64,7 @@ impl Task {
 }
 
 pub fn read_task(path: &Path) -> Result<Task> {
-    read_json(path)
+    read_registry(path)
 }
 
 pub fn write_task(path: &Path, task: &Task) -> Result<()> {
@@ -80,11 +80,24 @@ pub fn write_task(path: &Path, task: &Task) -> Result<()> {
         && old.status != task.status
     {
         let message = format!("docs({}): promote to {}", task.id, task.status);
+
+        // Find the actual path that was written to
+        let toon_path = path.with_extension("toon");
+        let json_path = path.with_extension("json");
+        let actual_path = if toon_path.exists() {
+            &toon_path
+        } else if json_path.exists() {
+            &json_path
+        } else {
+            // This case should be handled by AtomicTransaction (it writes to toon if new)
+            &toon_path
+        };
+
         // Attempt to commit
-        if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
+        if let Some(repo_root) = WorkspaceManager::find_git_root_from(actual_path) {
             let ws = WorkspaceManager::new(&repo_root);
             // We ignore errors here as per requirement: "gracefully skip commits... or when no changes are detected"
-            let _ = ws.commit_file(path, &message);
+            let _ = ws.commit_file(actual_path, &message);
         }
     }
 

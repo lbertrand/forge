@@ -107,14 +107,15 @@ impl SyncTool {
                 }
 
                 // Write back blueprint manifest to store administrative lock if needed
-                let blueprint_path = self
+                let blueprint_dir = self
                     .project_root
                     .join("forge/registry/blueprints")
-                    .join(blueprint_id)
-                    .join("manifest.json");
-                if blueprint_path.exists() {
-                    let mut blueprint = crate::registry::read_blueprint(&blueprint_path)?;
+                    .join(blueprint_id);
+                let blueprint_path = blueprint_dir.join("manifest.json");
+                let toon_path = blueprint_dir.join("manifest.toon");
 
+                if blueprint_path.exists() || toon_path.exists() {
+                    let mut blueprint = crate::registry::read_blueprint(&blueprint_path)?;
                     // Only store administrative locks in blueprint manifest
                     if status == crate::pure::task_machine::BlueprintStatus::Draft
                         || status == crate::pure::task_machine::BlueprintStatus::Proposed
