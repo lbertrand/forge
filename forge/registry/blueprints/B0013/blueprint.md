@@ -28,3 +28,12 @@ Formalize the interaction between autonomous agents, the Facility Governor, and 
 - 100% of strategic decisions (Vision, Plan, Review) are gated by an explicit human approval.
 - Zero "Silent Stops" during complex task transitions.
 - All strategic agents (`ANALYST`, `PLANNER`) support interactive back-and-forth dialogue.
+
+## 5. TASK LIST
+
+| ID | Title | Status |
+|----|-------|--------|
+| B0013-T01 | Implement PROPOSED task status in forge-core Registry | READY |
+| B0013-T02 | Update forge-cli spawner for interactive agent sessions | PENDING |
+| B0013-T03 | Update forge-cli orchestrator for PROPOSED status approval gates | PENDING |
+| B0013-T04 | Standardize agent specifications to use PROPOSED status and summaries | PENDING |
