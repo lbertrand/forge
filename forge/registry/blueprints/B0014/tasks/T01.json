@@ -5,6 +5,7 @@
   "description": "Implement the core ForgeGraph engine in forge-core. Must support polyglot symbol extraction (Rust, TS, Python, Java) using Tree-Sitter and storage in a workspace-isolated SQLite database. Includes the dirty-marking sync mechanism.",
   "status": "READY",
   "depends_on": [],
+  "blocks": ["B0014-T02"],
   "ears_requirements": [
     "Ubiquitous: The ForgeGraph SHALL use Tree-Sitter to extract symbols and relationships for Rust, TS, Python, and Java.",
     "Ubiquitous: The ForgeGraph SHALL persist data in a local SQLite database isolated by workspace/worktree.",
