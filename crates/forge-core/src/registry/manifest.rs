@@ -1,7 +1,7 @@
 use crate::pure::graph_solver::StatusEngine;
 use crate::pure::task_machine::{BlueprintStatus, ProjectPhase};
 use crate::registry::blueprint::read_blueprint;
-use crate::registry::utils::read_json;
+use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -26,11 +26,13 @@ impl SpecificationEntry {
         }
 
         if let Some(blueprint_id) = &self.blueprint {
-            let blueprint_path = project_root
+            let blueprint_dir = project_root
                 .join("forge/registry/blueprints")
-                .join(blueprint_id)
-                .join("manifest.json");
-            if blueprint_path.exists() {
+                .join(blueprint_id);
+            let blueprint_path = blueprint_dir.join("manifest.json");
+            let toon_path = blueprint_dir.join("manifest.toon");
+            
+            if blueprint_path.exists() || toon_path.exists() {
                 let blueprint = read_blueprint(&blueprint_path)?;
                 return blueprint.compute_status(&blueprint_path);
             }
@@ -143,7 +145,7 @@ impl Manifest {
 }
 
 pub fn read_manifest(path: &Path) -> Result<Manifest> {
-    read_json(path)
+    read_registry(path)
 }
 
 pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {

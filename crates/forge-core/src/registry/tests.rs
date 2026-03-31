@@ -505,8 +505,13 @@ fn test_toon_serialization_roundtrip() {
 
     let encoded = toon_format::encode_default(&task).unwrap();
     let decoded: Task = toon_format::decode_default(&encoded).unwrap();
-
     assert_eq!(task, decoded);
+
+    // Test with file IO
+    let file = NamedTempFile::new().unwrap();
+    write_task(file.path(), &task).unwrap();
+    let read_back = read_task(file.path()).unwrap();
+    assert_eq!(task, read_back);
 }
 
 #[test]

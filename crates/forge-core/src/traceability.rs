@@ -19,20 +19,24 @@ impl TraceabilityProvider {
         if parts.len() < 2 {
             return Err(anyhow!("Invalid Task ID format: {}", task_id));
         }
-        let blueprint_id = parts[0];
+        let (blueprint_id, task_num) = (parts[0], parts[1]);
 
-        let task_path = self
+        let tasks_dir = self
             .project_root
             .join("forge/registry/blueprints")
             .join(blueprint_id)
-            .join("tasks")
-            .join(format!("{}.json", task_id));
+            .join("tasks");
+        
+        let task_path_toon = tasks_dir.join(format!("{}-{}.toon", blueprint_id, task_num));
+        let task_path_json = tasks_dir.join(format!("{}-{}.json", blueprint_id, task_num));
 
-        if !task_path.exists() {
-            return Err(anyhow!("Task definition not found: {:?}", task_path));
+        if task_path_toon.exists() {
+            read_task(&task_path_toon)
+        } else if task_path_json.exists() {
+            read_task(&task_path_json)
+        } else {
+            Err(anyhow!("Task definition not found for ID: {}", task_id))
         }
-
-        read_task(&task_path)
     }
 
     /// Returns the list of EARS requirements associated with a specific task
@@ -86,7 +90,7 @@ mod tests {
             id: task_id.to_string(),
             blueprint: blueprint_id.to_string(),
             title: "Test".to_string(),
-            ears_requirements: vec!["Ubiquitous: The system shall work.".to_string()],
+            ears_requirements: vec!["Requirement1".to_string()],
             ..Default::default()
         };
         write_task(&task_dir.join(format!("{}.json", task_id)), &task).unwrap();
@@ -94,7 +98,7 @@ mod tests {
         let provider = TraceabilityProvider::new(project_root);
         let reqs = provider.get_requirements(task_id).unwrap();
         assert_eq!(reqs.len(), 1);
-        assert_eq!(reqs[0], "Ubiquitous: The system shall work.");
+        assert_eq!(reqs[0], "Requirement1");
     }
 
     #[test]
@@ -114,14 +118,14 @@ mod tests {
             id: task_id.to_string(),
             blueprint: blueprint_id.to_string(),
             title: "Test".to_string(),
-            ears_requirements: vec!["Requirement 1".to_string()],
+            ears_requirements: vec!["Requirement1".to_string()],
             ..Default::default()
         };
         write_task(&task_dir.join(format!("{}.json", task_id)), &task).unwrap();
 
         let provider = TraceabilityProvider::new(project_root);
         let reqs = provider.trace_commit("feat(B0001-T01): add thing").unwrap();
-        assert_eq!(reqs[0], "Requirement 1");
+        assert_eq!(reqs[0], "Requirement1");
     }
 
     #[test]

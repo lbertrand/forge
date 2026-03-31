@@ -1,0 +1,84 @@
+use super::*;
+use crate::pure::task_machine::TaskStatus;
+use tempfile::tempdir;
+use std::fs;
+
+#[test]
+fn test_read_task_json_and_toon() {
+    let temp = tempdir().unwrap();
+    let json_path = temp.path().join("task.json");
+    let toon_path = temp.path().join("task.toon");
+
+    let task = Task {
+        id: "T1".to_string(),
+        title: "Test Task".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+
+    // 1. Write as JSON
+    let json_content = serde_json::to_string_pretty(&task).unwrap();
+    fs::write(&json_path, json_content).unwrap();
+
+    // 2. Read as JSON
+    let read_json = read_task(&json_path).unwrap();
+    assert_eq!(read_json.id, "T1");
+
+    // 3. Write as TOON
+    let toon_content = toon_format::encode_default(&task).unwrap();
+    fs::write(&toon_path, toon_content).unwrap();
+
+    // 4. Read as TOON
+    let read_toon = read_task(&toon_path).unwrap();
+    assert_eq!(read_toon.id, "T1");
+}
+
+#[test]
+fn test_write_prefers_toon_for_new_file() {
+    let temp = tempdir().unwrap();
+    // We pass a .json path, but it should write .toon if it's new
+    let base_path = temp.path().join("new_task.json");
+    let toon_path = temp.path().join("new_task.toon");
+
+    let task = Task {
+        id: "NEW".to_string(),
+        ..Default::default()
+    };
+
+    write_task(&base_path, &task).unwrap();
+
+    assert!(toon_path.exists());
+    assert!(!base_path.exists());
+
+    let read_back = read_task(&toon_path).unwrap();
+    assert_eq!(read_back.id, "NEW");
+}
+
+#[test]
+fn test_write_prefers_existing_toon() {
+    let temp = tempdir().unwrap();
+    let json_path = temp.path().join("existing.json");
+    let toon_path = temp.path().join("existing.toon");
+
+    let task = Task {
+        id: "E1".to_string(),
+        ..Default::default()
+    };
+
+    // Create existing TOON file
+    let toon_content = toon_format::encode_default(&task).unwrap();
+    fs::write(&toon_path, toon_content).unwrap();
+
+    // Try to write to the .json path
+    let mut updated = task.clone();
+    updated.title = "Updated".to_string();
+    write_task(&json_path, &updated).unwrap();
+
+    assert!(toon_path.exists());
+    assert!(!json_path.exists());
+
+    let content = fs::read_to_string(&toon_path).unwrap();
+    // In TOON format, it looks like "title: Updated"
+    assert!(content.contains("title: Updated"));
+    assert!(!content.contains("\"title\": \"Updated\""));
+}

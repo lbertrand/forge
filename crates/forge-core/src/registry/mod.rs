@@ -21,3 +21,5 @@ mod property_tests;
 mod stress_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod dual_format_tests;
