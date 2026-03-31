@@ -16,5 +16,13 @@
   "bdd_scenarios": [
     "GIVEN a Registry with .json files, WHEN 'forge status' is run, THEN it SHALL successfully display the status.",
     "GIVEN a Registry with .toon files, WHEN 'forge status' is run, THEN it SHALL successfully display the status."
+  ],
+  "findings": [
+    {
+      "agent": "SMITH",
+      "timestamp_secs": 1774996999,
+      "verdict": "ISSUE",
+      "details": "toon-format 0.4.4 has issues parsing tabular fields with spaces (e.g. titles). When using .toon for Registry files, titles should currently avoid spaces or the format needs a fix to handle quotes correctly in the encoder."
+    }
   ]
 }
