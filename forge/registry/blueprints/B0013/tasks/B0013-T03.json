@@ -1,0 +1,19 @@
+{
+  "id": "B0013-T03",
+  "blueprint": "B0013",
+  "title": "Update forge-cli orchestrator for PROPOSED status approval gates",
+  "status": "PENDING",
+  "depends_on": [
+    "B0013-T01",
+    "B0013-T02"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The Governor loop SHALL detect PROPOSED status and pause for Y/n approval.",
+    "Ubiquitous: The Governor SHALL display the 'plan_summary' from the Pulse State."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a task in PROPOSED status, WHEN forge work is run, THEN the Governor SHALL display the plan summary and prompt for Y/n.",
+    "GIVEN a Director approval (Y), WHEN the prompt is answered, THEN the Governor SHALL transition the task and continue."
+  ]
+}

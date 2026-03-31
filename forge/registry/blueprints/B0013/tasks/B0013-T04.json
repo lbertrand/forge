@@ -1,0 +1,18 @@
+{
+  "id": "B0013-T04",
+  "blueprint": "B0013",
+  "title": "Standardize agent specifications to use PROPOSED status and summaries",
+  "status": "PENDING",
+  "depends_on": [
+    "B0013-T03"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: All strategic agent personas (Analyst, Planner, Chief) SHALL transition tasks to PROPOSED status.",
+    "Ubiquitous: All strategic agent personas SHALL include a 'plan_summary' or 'ReviewPackage' in the Pulse State."
+  ],
+  "bdd_scenarios": [
+    "GIVEN an Analyst or Planner pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED.",
+    "GIVEN a Chief pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "B0013-T02",
+  "blueprint": "B0013",
+  "title": "Update forge-cli spawner for interactive agent sessions",
+  "status": "PENDING",
+  "depends_on": [
+    "B0013-T01"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The spawner SHALL support an 'is_interactive' flag in SpawnConfig.",
+    "Ubiquitous: The gemini command construction SHALL omit -y and piped I/O when interactive is true."
+  ],
+  "bdd_scenarios": [
+    "GIVEN an interactive agent (Planner/Analyst), WHEN spawned, THEN it SHALL inherit the parent TTY and the -y flag SHALL be omitted.",
+    "GIVEN a background agent (Smith/Auditor), WHEN spawned, THEN it SHALL use piped I/O and the -y flag."
+  ]
+}
