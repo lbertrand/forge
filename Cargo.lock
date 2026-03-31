@@ -2501,6 +2501,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+ "toon-format",
  "tower",
 ]
 

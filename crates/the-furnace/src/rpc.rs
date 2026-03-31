@@ -132,7 +132,7 @@ mod tests {
     async fn test_process_jsonrpc_safety_valve() {
         let temp = tempdir().unwrap();
         let audit = AuditLog::new(temp.path());
-        let count = AtomicU32::new(50); // Already at limit
+        let count = AtomicU32::new(1000); // At limit
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
             id: serde_json::json!(1),
