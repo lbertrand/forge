@@ -1,5 +1,5 @@
 use anyhow::Result;
-use forge_core::registry::Task;
+use forge_core::registry::{Task, TaskPulse};
 use std::path::Path;
 
 pub fn perform_archival_sweep(cwd: &Path, task: &Task) -> Result<()> {
@@ -10,8 +10,8 @@ pub fn perform_archival_sweep(cwd: &Path, task: &Task) -> Result<()> {
         .join(&task.id);
     std::fs::create_dir_all(&archive_base)?;
 
-    // 1. Archive audit.log entries for this task
-    let audit_log = workspace_path.join("forge/audit.log");
+    // 1. Archive audit.log entries for this task (if the workspace has a partial one)
+    let audit_log = workspace_path.join("forge/.runtime/audit/audit.log");
     if audit_log.exists() {
         std::fs::copy(&audit_log, archive_base.join("audit.log"))?;
     }
@@ -27,10 +27,25 @@ pub fn perform_archival_sweep(cwd: &Path, task: &Task) -> Result<()> {
         }
     }
 
-    // 3. Archive Post-Pulse Reflection
-    let reflection = workspace_path.join("forge/.runtime/reflection.md");
-    if reflection.exists() {
-        std::fs::copy(&reflection, archive_base.join("reflection.md"))?;
+    // 3. Archive Agent Logs
+    if workspace_path.is_dir() {
+        for entry in std::fs::read_dir(&workspace_path)? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let name_str = name.to_string_lossy();
+            if name_str.starts_with("agent_") && name_str.ends_with(".log") {
+                std::fs::copy(entry.path(), archive_base.join(name))?;
+            }
+        }
+    }
+
+    // 4. Archive Post-Pulse Reflection (from Pulse State)
+    // We also archive the final pulse state itself for full traceability
+    let pulse_path = cwd.join("forge/.runtime/pulses").join(format!("{}.json", task.id));
+    if pulse_path.exists() {
+        std::fs::copy(&pulse_path, archive_base.join("pulse.json"))?;
+        // Deleting the pulse file after archival
+        let _ = TaskPulse::delete(cwd, &task.id);
     }
 
     Ok(())
