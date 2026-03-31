@@ -3,7 +3,7 @@
   "blueprint": "B0014",
   "title": "The Furnace: ForgeGraph MCP Tool Integration",
   "description": "Implement the complete 12-tool suite for ForgeGraph in The Furnace, ensuring they route correctly to the workspace-isolated SQLite databases.",
-  "status": "BLOCKED",
+  "status": "PENDING",
   "depends_on": ["B0014-T01"],
   "blocks": ["B0014-T03"],
   "ears_requirements": [

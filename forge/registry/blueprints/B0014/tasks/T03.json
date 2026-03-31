@@ -3,7 +3,7 @@
   "blueprint": "B0014",
   "title": "Agent Evolution: ForgeGraph Mandates & Directives",
   "description": "Update all agent asset definitions in forge/assets/agents to mandate and prioritize ForgeGraph for codebase discovery.",
-  "status": "BLOCKED",
+  "status": "PENDING",
   "depends_on": ["B0014-T02"],
   "blocks": [],
   "ears_requirements": [
