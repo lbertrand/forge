@@ -5,7 +5,9 @@
   "status": "PENDING",
   "depends_on": [
     "B0011-T01",
-    "B0011-T02"
+    "B0011-T08",
+    "B0011-T09",
+    "B0011-T10"
   ],
   "blocks": [
     "B0011-T04"
