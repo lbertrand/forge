@@ -2,7 +2,7 @@
   "id": "B0011-T08",
   "blueprint": "B0011",
   "title": "Implement Dual-Format (JSON/TOON) Support in forge-core Registry I/O",
-  "status": "REVIEW",
+  "status": "APPROVED",
   "depends_on": [
     "B0011-T01"
   ],
@@ -41,7 +41,7 @@
     }
   ],
   "review": {
-    "summary": "Comprehensive audit passed. Implementation is solid, verified by 187 core tests and coverage is above threshold. Spec/Blueprint integrity verified by Foreman. Ready for merge.",
+    "summary": "CHIEF Review complete. Verified implementation of dual-format (JSON/TOON) support in forge-core. EARS requirements (transparent reading, TOON preference for writes) are satisfied. BDD scenarios for JSON/TOON reading and TOON-priority writing are verified by tests. All quality gates (fmt, clippy, tests, coverage, purity) are passed. Task is APPROVED and ready for HITL Gate.",
     "traceability": {
       "bdd": "PASS",
       "ears": "PASS"
