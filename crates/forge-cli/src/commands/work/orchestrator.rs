@@ -41,13 +41,18 @@ pub async fn run_with_writer<W: Write>(
             break;
         }
 
-        let manifest_path = cwd.join("forge/registry/manifest.json");
-        if !manifest_path.exists() {
+        let manifest_json = cwd.join("forge/registry/manifest.json");
+        let manifest_toon = cwd.join("forge/registry/manifest.toon");
+
+        let manifest_path = if manifest_toon.exists() {
+            manifest_toon
+        } else if manifest_json.exists() {
+            manifest_json
+        } else {
             return Err(anyhow!(
-                "Manifest not found at {}. Run 'forge init' first.",
-                manifest_path.display()
+                "Manifest not found in forge/registry/. Run 'forge init' first."
             ));
-        }
+        };
 
         let manifest = registry::read_manifest(&manifest_path)?;
 
@@ -55,7 +60,15 @@ pub async fn run_with_writer<W: Write>(
         for spec in &manifest.specifications {
             if let Some(blueprint_id) = &spec.blueprint {
                 let blueprint_dir = cwd.join("forge/registry/blueprints").join(blueprint_id);
-                let blueprint_path = blueprint_dir.join("manifest.json");
+                let blueprint_json = blueprint_dir.join("manifest.json");
+                let blueprint_toon = blueprint_dir.join("manifest.toon");
+
+                let blueprint_path = if blueprint_toon.exists() {
+                    blueprint_toon
+                } else {
+                    blueprint_json
+                };
+
                 let tasks_dir = blueprint_dir.join("tasks");
 
                 if !tasks_dir.is_dir() {
@@ -65,9 +78,21 @@ pub async fn run_with_writer<W: Write>(
                 for entry in std::fs::read_dir(tasks_dir)? {
                     let entry = entry?;
                     let path = entry.path();
-                    if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
-                        let task = registry::read_task(&path)?;
-                        all_tasks.insert(task.id.clone(), (task, path, blueprint_path.clone()));
+                    if path.is_file() {
+                        let ext = path.extension().and_then(|s| s.to_str());
+                        if ext == Some("json") || ext == Some("toon") {
+                            let is_toon = ext == Some("toon");
+                            let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+
+                            if is_toon || !all_tasks.contains_key(task_id_stem) {
+                                if let Ok(task) = registry::read_task(&path) {
+                                    all_tasks.insert(
+                                        task.id.clone(),
+                                        (task, path, blueprint_path.clone()),
+                                    );
+                                }
+                            }
+                        }
                     }
                 }
             }

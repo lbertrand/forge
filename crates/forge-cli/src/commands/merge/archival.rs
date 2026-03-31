@@ -39,12 +39,21 @@ pub fn perform_archival_sweep(cwd: &Path, task: &Task) -> Result<()> {
         }
     }
 
-    // 4. Archive Post-Pulse Reflection (from Pulse State)
-    // We also archive the final pulse state itself for full traceability
-    let pulse_path = cwd.join("forge/.runtime/pulses").join(format!("{}.json", task.id));
-    if pulse_path.exists() {
-        std::fs::copy(&pulse_path, archive_base.join("pulse.json"))?;
-        // Deleting the pulse file after archival
+    // 4. Archive Post-Pulse Reflection
+    let reflection = workspace_path.join("forge/.runtime/reflection.md");
+    if reflection.exists() {
+        std::fs::copy(&reflection, archive_base.join("reflection.md"))?;
+    }
+
+    // 5. Archive final pulse state itself for full traceability
+    let pulse_json = cwd.join("forge/.runtime/pulses").join(format!("{}.json", task.id));
+    let pulse_toon = cwd.join("forge/.runtime/pulses").join(format!("{}.toon", task.id));
+
+    if pulse_toon.exists() {
+        std::fs::copy(&pulse_toon, archive_base.join("pulse.toon"))?;
+        let _ = TaskPulse::delete(cwd, &task.id);
+    } else if pulse_json.exists() {
+        std::fs::copy(&pulse_json, archive_base.join("pulse.json"))?;
         let _ = TaskPulse::delete(cwd, &task.id);
     }
 

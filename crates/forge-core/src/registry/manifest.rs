@@ -29,12 +29,20 @@ impl SpecificationEntry {
             let blueprint_dir = project_root
                 .join("forge/registry/blueprints")
                 .join(blueprint_id);
-            let blueprint_path = blueprint_dir.join("manifest.json");
-            let toon_path = blueprint_dir.join("manifest.toon");
+            let blueprint_path_json = blueprint_dir.join("manifest.json");
+            let blueprint_path_toon = blueprint_dir.join("manifest.toon");
 
-            if blueprint_path.exists() || toon_path.exists() {
-                let blueprint = read_blueprint(&blueprint_path)?;
-                return blueprint.compute_status(&blueprint_path);
+            let actual_path = if blueprint_path_toon.exists() {
+                Some(blueprint_path_toon)
+            } else if blueprint_path_json.exists() {
+                Some(blueprint_path_json)
+            } else {
+                None
+            };
+
+            if let Some(path) = actual_path {
+                let blueprint = read_blueprint(&path)?;
+                return blueprint.compute_status(&path);
             }
         }
         Ok(self.status.unwrap_or(BlueprintStatus::Draft))

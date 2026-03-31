@@ -25,7 +25,16 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     .trim()
     .to_string();
 
-    let manifest_path = cwd.join("forge/registry/manifest.json");
+    let manifest_json = cwd.join("forge/registry/manifest.json");
+    let manifest_toon = cwd.join("forge/registry/manifest.toon");
+
+    let manifest_path = if manifest_toon.exists() {
+        manifest_toon
+    } else if manifest_json.exists() {
+        manifest_json
+    } else {
+        anyhow::bail!("Manifest not found in forge/registry/. Run 'forge init' first.");
+    };
     let manifest = registry::read_manifest(&manifest_path)?;
 
     // 1. Collect all tasks
@@ -44,14 +53,27 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
-                    let task = registry::read_task(&path)?;
-                    all_tasks.insert(task.id.clone(), (task.clone(), path));
-                    if task.status == TaskStatus::Approved {
-                        approved_tasks.push(task.id.clone());
+                if path.is_file() {
+                    let ext = path.extension().and_then(|s| s.to_str());
+                    if ext == Some("json") || ext == Some("toon") {
+                        let is_toon = ext == Some("toon");
+                        let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+
+                        if is_toon || !all_tasks.contains_key(task_id_stem) {
+                            if let Ok(task) = registry::read_task(&path) {
+                                all_tasks.insert(task.id.clone(), (task.clone(), path));
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+    
+    // Refresh approved_tasks list from the collected map
+    for (task_id, (task, _)) in &all_tasks {
+        if task.status == TaskStatus::Approved {
+            approved_tasks.push(task_id.clone());
         }
     }
 

@@ -14,13 +14,16 @@ use forge_core::registry::read_manifest;
 use std::path::PathBuf;
 
 pub async fn run(cwd: PathBuf) -> Result<()> {
-    let manifest_path = cwd.join("forge/registry/manifest.json");
-    if !manifest_path.exists() {
-        return Err(anyhow!(
-            "Manifest not found at {}. Run 'forge init' first.",
-            manifest_path.display()
-        ));
-    }
+    let manifest_json = cwd.join("forge/registry/manifest.json");
+    let manifest_toon = cwd.join("forge/registry/manifest.toon");
+
+    let manifest_path = if manifest_toon.exists() {
+        manifest_toon
+    } else if manifest_json.exists() {
+        manifest_json
+    } else {
+        anyhow::bail!("Manifest not found in forge/registry/. Run 'forge init' first.");
+    };
     let manifest = read_manifest(&manifest_path)?;
 
     println!(

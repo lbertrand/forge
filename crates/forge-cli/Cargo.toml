@@ -19,3 +19,4 @@ walkdir.workspace = true
 [dev-dependencies]
 git2.workspace = true
 tempfile.workspace = true
+toon-format.workspace = true

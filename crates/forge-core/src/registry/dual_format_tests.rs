@@ -36,8 +36,8 @@ fn test_read_task_json_and_toon() {
 #[test]
 fn test_write_prefers_toon_for_new_file() {
     let temp = tempdir().unwrap();
-    // We pass a .json path, but it should write .toon if it's new
-    let base_path = temp.path().join("new_task.json");
+    // We pass a path without extension, it should write .toon if it's new
+    let base_path = temp.path().join("new_task");
     let toon_path = temp.path().join("new_task.toon");
 
     let task = Task {
@@ -52,6 +52,34 @@ fn test_write_prefers_toon_for_new_file() {
 
     let read_back = read_task(&toon_path).unwrap();
     assert_eq!(read_back.id, "NEW");
+}
+
+    #[test]
+    fn test_read_manifest_with_specs_toon() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("manifest.toon");
+
+    let manifest = Manifest {
+        project: "Test".to_string(),
+        version: "1".to_string(),
+        specifications: vec![
+            SpecificationEntry {
+                id: "S1".to_string(),
+                title: "Spec_1".to_string(),
+                file: "S1.md".to_string(),
+                blueprint: Some("B1".to_string()),
+                ..Default::default()
+            }
+        ],
+        ..Default::default()
+    };
+
+    let toon_content = toon_format::encode_default(&manifest).unwrap();
+    fs::write(&path, &toon_content).unwrap();
+
+    let read_back = read_manifest(&path).unwrap();
+    assert_eq!(read_back.specifications.len(), 1);
+    assert_eq!(read_back.specifications[0].id, "S1");
 }
 
 #[test]

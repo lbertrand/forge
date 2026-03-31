@@ -14,13 +14,18 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
         anyhow::bail!("{} {}", style("⚠").red(), e);
     }
 
-    let manifest_path = cwd.join("forge/registry/manifest.json");
-    if !manifest_path.exists() {
+    let manifest_json = cwd.join("forge/registry/manifest.json");
+    let manifest_toon = cwd.join("forge/registry/manifest.toon");
+    
+    let manifest_path = if manifest_toon.exists() {
+        manifest_toon
+    } else if manifest_json.exists() {
+        manifest_json
+    } else {
         return Err(anyhow!(
-            "Manifest not found at {}. Run 'forge init' first.",
-            manifest_path.display()
+            "Manifest not found in forge/registry/. Run 'forge init' first."
         ));
-    }
+    };
 
     let mut manifest = registry::read_manifest(&manifest_path)?;
 
@@ -117,7 +122,7 @@ pub fn apply_prioritization(
 
     // 4. Automatic commit
     if let Err(e) = workspace.commit_file(
-        "forge/registry/manifest.json",
+        manifest_path,
         "chore: update production schedule",
     ) {
         println!(

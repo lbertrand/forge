@@ -56,8 +56,9 @@ async fn test_merge_archives_artifacts() {
 
     // Create artifacts in workspace
     let ws_dir = path.join("forge/.runtime/workspaces/T1/forge");
-    fs::create_dir_all(&ws_dir).unwrap();
-    fs::write(ws_dir.join("audit.log"), "log").unwrap();
+    let audit_dir = ws_dir.join(".runtime/audit");
+    fs::create_dir_all(&audit_dir).unwrap();
+    fs::write(audit_dir.join("audit.log"), "log").unwrap();
     fs::create_dir_all(ws_dir.join(".runtime/crisis")).unwrap();
     fs::write(ws_dir.join(".runtime/crisis/dashboard.json"), "{}").unwrap();
     fs::write(ws_dir.join(".runtime/reflection.md"), "reflect").unwrap();
