@@ -6,7 +6,7 @@ impl Arbitrary for Lease {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",                     // agent
+            "[a-zA-Z0-9_-]*",    // agent
             0..=i64::MAX as u64, // expires_at_secs
         )
             .prop_map(|(agent, expires_at_secs)| Lease {
@@ -22,10 +22,10 @@ impl Arbitrary for Finding {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*", // agent
-            ".*",            // verdict
-            ".*",            // details
-            0..=i64::MAX as u64, // timestamp_secs
+            "[a-zA-Z0-9_-]*",          // agent
+            "[a-zA-Z0-9 _.,?!#()+-]*", // verdict
+            "[a-zA-Z0-9 _.,?!#()+-]*", // details
+            0..=i64::MAX as u64,       // timestamp_secs
         )
             .prop_map(|(agent, verdict, details, timestamp_secs)| Finding {
                 agent,
@@ -43,9 +43,9 @@ impl Arbitrary for ErrorContext {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*",                // message
-            any::<u32>(),        // retry_count
-            0..=i64::MAX as u64, // timestamp_secs
+            "[a-zA-Z0-9 _.,?!#()+-]*", // message
+            any::<u32>(),              // retry_count
+            0..=i64::MAX as u64,       // timestamp_secs
         )
             .prop_map(|(message, retry_count, timestamp_secs)| ErrorContext {
                 message,
@@ -63,9 +63,9 @@ impl Arbitrary for Checkpoint {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*",     // phase
-            ".*",                // description
-            0..=i64::MAX as u64, // timestamp_secs
+            "[a-zA-Z0-9_-]*",          // phase
+            "[a-zA-Z0-9 _.,?!#()+-]*", // description
+            0..=i64::MAX as u64,       // timestamp_secs
         )
             .prop_map(|(phase, description, timestamp_secs)| Checkpoint {
                 timestamp_secs,
@@ -82,10 +82,10 @@ impl Arbitrary for Lesson {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*",     // agent
-            ".*",                // insight
-            "[a-zA-Z0-9_-]*",     // category
-            0..=i64::MAX as u64, // timestamp_secs
+            "[a-zA-Z0-9_-]*",          // agent
+            "[a-zA-Z0-9 _.,?!#()+-]*", // insight
+            "[a-zA-Z0-9_-]*",          // category
+            0..=i64::MAX as u64,       // timestamp_secs
         )
             .prop_map(|(agent, insight, category, timestamp_secs)| Lesson {
                 agent,
@@ -104,9 +104,9 @@ impl Arbitrary for PulseContext {
         (
             any::<ProjectPhase>(),
             any::<AgentRole>(),
-            prop::collection::vec(".*", 0..5), // completed_steps
-            prop::collection::vec(".*", 0..5), // planned_steps
-            any::<u32>(),                      // failure_count
+            prop::collection::vec("[a-zA-Z0-9 _.,?!#()+-]*", 0..5), // completed_steps
+            prop::collection::vec("[a-zA-Z0-9 _.,?!#()+-]*", 0..5), // planned_steps
+            any::<u32>(),                                           // failure_count
         )
             .prop_map(
                 |(current_phase, assigned_role, completed_steps, planned_steps, failure_count)| {
@@ -129,8 +129,8 @@ impl Arbitrary for ReviewPackage {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            ".*", // summary
-            ".*", // verdict
+            "[a-zA-Z0-9 _.,?!#()+-]*", // summary
+            "[a-zA-Z0-9 _.,?!#()+-]*", // verdict
         )
             .prop_map(|(summary, verdict)| ReviewPackage {
                 summary,

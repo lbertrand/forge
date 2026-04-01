@@ -2,6 +2,7 @@ use super::*;
 use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
 use std::fs;
 use std::io::Write;
+use std::path::Path;
 use tempfile::{NamedTempFile, tempdir};
 
 #[test]
@@ -238,6 +239,42 @@ fn test_task_pulse_io() {
 
     // 4. Delete non-existent
     TaskPulse::delete(project_root, task_id).unwrap();
+}
+
+#[test]
+fn test_task_pulse_patch_edge_cases_boost() {
+    let mut p1 = TaskPulse::default();
+    let p2 = TaskPulse {
+        context: Some(PulseContext {
+            current_phase: "P2".to_string(),
+            planned_steps: vec!["S1".to_string()],
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    p1.patch(p2);
+    assert_eq!(p1.context.as_ref().unwrap().current_phase, "P2");
+    assert_eq!(p1.context.as_ref().unwrap().planned_steps, vec!["S1"]);
+
+    // Test deduplication with data (covered by lines 202, 250)
+    let mut p3 = TaskPulse {
+        findings: vec![Finding {
+            agent: "A".to_string(),
+            data: Some(serde_json::json!({"x": 1})),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let p4 = TaskPulse {
+        findings: vec![Finding {
+            agent: "A".to_string(),
+            data: Some(serde_json::json!({"x": 1})),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    p3.patch(p4);
+    assert_eq!(p3.findings.len(), 1);
 }
 
 #[test]
@@ -581,4 +618,70 @@ fn test_blueprint_compute_status_task_read_fail() {
     // One task failed to read, should be treated as STUCK
     // StatusEngine::compute_blueprint_status with [Stuck] should return Implementation
     assert_eq!(status, BlueprintStatus::Implementation);
+}
+
+#[test]
+fn test_blueprint_compute_status_from_explicit_field() {
+    let b = Blueprint {
+        status: Some(BlueprintStatus::Draft),
+        ..Default::default()
+    };
+    assert_eq!(
+        b.compute_status(Path::new("any")).unwrap(),
+        BlueprintStatus::Draft
+    );
+
+    let b2 = Blueprint {
+        status: Some(BlueprintStatus::Proposed),
+        ..Default::default()
+    };
+    assert_eq!(
+        b2.compute_status(Path::new("any")).unwrap(),
+        BlueprintStatus::Proposed
+    );
+}
+
+#[test]
+fn test_read_task_corrupt_json() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("corrupt.json");
+    fs::write(&path, "{ invalid json }").unwrap();
+
+    let res = read_task(&path);
+    assert!(res.is_err());
+}
+
+#[test]
+fn test_read_registry_path_exists_no_ext() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("registry.data");
+    let task = crate::registry::Task {
+        id: "T1".to_string(),
+        ..Default::default()
+    };
+    fs::write(&path, serde_json::to_string(&task).unwrap()).unwrap();
+    let res: anyhow::Result<crate::registry::Task> = crate::registry::utils::read_registry(&path);
+    assert!(res.is_ok());
+}
+
+#[test]
+fn test_read_registry_not_found() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("missing");
+    let res: anyhow::Result<crate::registry::Task> = crate::registry::utils::read_registry(&path);
+    assert!(res.is_err());
+}
+
+#[test]
+fn test_read_registry_toon_explicit() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("test.toon");
+    let task = crate::registry::Task {
+        id: "T1".to_string(),
+        ..Default::default()
+    };
+    fs::write(&path, toon_format::encode_default(&task).unwrap()).unwrap();
+    let res: anyhow::Result<crate::registry::Task> = crate::registry::utils::read_registry(&path);
+    assert!(res.is_ok());
+    assert_eq!(res.unwrap().id, "T1");
 }

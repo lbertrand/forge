@@ -32,7 +32,6 @@ async fn test_cli_status_no_manifest() {
         command: Commands::Status,
     };
     let res = app::run_internal(cli, mock_check_success, path).await;
-
     assert!(res.is_err());
 }
 
@@ -346,7 +345,8 @@ async fn test_cli_furnace_already_running() {
     assert!(res.unwrap_err().to_string().contains("already running"));
 
     // Clean up the dummy process
-    let _ = child.kill();
+    child.kill().ok();
+    child.wait().ok();
 }
 
 #[tokio::test]

@@ -226,6 +226,56 @@ async fn test_process_ready_task_max_agents() {
 }
 
 #[tokio::test]
+async fn test_process_ready_task_no_assigned_role_break() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let b_dir = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    // Pulse with NO assigned role
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            assigned_role: None,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    pulse.write(&path, "T1").unwrap();
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let res = process_ready_task(
+        path.clone(),
+        task,
+        task_path,
+        path.join("forge/registry/blueprints/B1/manifest.json"),
+        tx,
+        50,
+        false,
+    )
+    .await;
+    assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
 async fn test_process_ready_task_escalation() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
@@ -418,7 +468,205 @@ async fn test_process_ready_task_roles() {
     };
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
-    for role in [AgentRole::Auditor, AgentRole::Foreman] {
+    for role in [AgentRole::Auditor, AgentRole::Foreman, AgentRole::Analyst] {
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                assigned_role: Some(role),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&path, "T1").unwrap();
+
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let _ = process_ready_task(
+            path.clone(),
+            task.clone(),
+            task_path.clone(),
+            path.join("forge/registry/blueprints/B1/manifest.json"),
+            tx,
+            1,
+            false,
+        )
+        .await;
+    }
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_ready_task_reports_spawner_error() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+
+    let b_dir = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    // Set non-existent binary to trigger try_process_ready_task error
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", "/non/existent/binary");
+    }
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let res = process_ready_task(
+        path.clone(),
+        task,
+        task_path,
+        path.join("forge/registry/blueprints/B1/manifest.json"),
+        tx,
+        50,
+        false,
+    )
+    .await;
+    assert!(res.is_ok()); // Should return Ok because error is handled by handle_task_error
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_ready_task_handles_sync_failure() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let b_dir = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    // Remove workspace task file after spawn to trigger sync failure
+    // (We need to wait for spawn... but try_process_ready_task is sequential)
+
+    // Actually, sync_status_from_workspace fails if ws_task_path doesn't exist.
+    // try_process_ready_task calls spawn_agent then sync_status_from_workspace.
+
+    // Let's just mock a case where sync_status_from_workspace returns Err.
+    // The easiest way is to NOT create the workspace task file.
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let res = process_ready_task(
+        path.clone(),
+        task,
+        task_path,
+        path.join("forge/registry/blueprints/B1/manifest.json"),
+        tx,
+        50,
+        false,
+    )
+    .await;
+    assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_ready_task_max_agents_yield() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let b_dir = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    // Mock pulse that wants to continue
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            assigned_role: Some(AgentRole::Smith),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    pulse.write(&path, "T1").unwrap();
+
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let _ = process_ready_task(
+        path.clone(),
+        task,
+        task_path,
+        path.join("forge/registry/blueprints/B1/manifest.json"),
+        tx,
+        0, // Set max agents to 0 to trigger immediate yield
+        false,
+    )
+    .await;
+
+    let mut found_yield = false;
+    while let Ok(msg) = rx.try_recv() {
+        if msg.contains("Max agent threshold reached") {
+            found_yield = true;
+        }
+    }
+    assert!(found_yield);
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_ready_task_planner_chief() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let b_dir = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    for role in [AgentRole::Planner, AgentRole::Chief] {
         let pulse = TaskPulse {
             context: Some(PulseContext {
                 assigned_role: Some(role),

@@ -74,7 +74,10 @@ async fn spawn_gemini_subagent(
         Err(e) => anyhow::bail!("Failed to resolve agent spec path: {}", e),
     };
 
-    let log_path = workspace_path.join(format!(
+    let audit_dir = workspace_path.join("forge/.runtime/audit");
+    std::fs::create_dir_all(&audit_dir)?;
+
+    let log_path = audit_dir.join(format!(
         "agent_{}_{}.log",
         spec_name,
         std::time::SystemTime::now()
@@ -82,7 +85,7 @@ async fn spawn_gemini_subagent(
             .unwrap()
             .as_secs()
     ));
-    let err_log_path = workspace_path.join(format!(
+    let err_log_path = audit_dir.join(format!(
         "agent_{}_{}_err.log",
         spec_name,
         std::time::SystemTime::now()
@@ -99,7 +102,8 @@ async fn spawn_gemini_subagent(
     let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
     let mut cmd = tokio::process::Command::new(&gemini_bin);
 
-    cmd.current_dir(workspace_path)
+    cmd.kill_on_drop(true)
+        .current_dir(workspace_path)
         .env("FORGE_TASK_ID", task_id)
         .env("FORGE_WORKSPACE", workspace_path)
         .arg("--spec")

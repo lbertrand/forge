@@ -136,3 +136,44 @@ async fn test_workspace_unknown_tool() {
             .contains("Unknown workspace tool")
     );
 }
+
+#[tokio::test]
+async fn test_remove_worktree_success() {
+    let temp = tempdir().unwrap();
+    setup_basic_repo(temp.path());
+    let wt_path = temp.path().join("wt");
+
+    // First add it
+    Command::new("git")
+        .arg("-C")
+        .arg(temp.path())
+        .args(["worktree", "add", "-b", "feat-wt", "wt"])
+        .output()
+        .unwrap();
+
+    assert!(wt_path.exists());
+
+    let res = call_tool("remove_worktree", &json!({"path": "wt"}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Worktree at path wt removed")
+    );
+    assert!(!wt_path.exists());
+}
+
+#[tokio::test]
+async fn test_workspace_sanitize_fail() {
+    let temp = tempdir().unwrap();
+    // No git repo, sanitize will fail
+    let res = call_tool("sanitize", &json!({}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Error sanitizing workspace")
+    );
+}

@@ -20,7 +20,7 @@ impl Arbitrary for TechnologyStack {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*",                                                  // name
+            "[a-zA-Z0-9_-]*",                                      // name
             prop::collection::vec(any::<StackDependency>(), 0..5), // dependencies
         )
             .prop_map(|(name, dependencies)| TechnologyStack { name, dependencies })
@@ -121,10 +121,10 @@ impl Arbitrary for SpecificationEntry {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*",                            // id
-            "[a-zA-Z0-9 _-]*",                           // title (allow spaces)
-            "[a-zA-Z0-9._/-]*",                          // file
-            prop::option::of("[a-zA-Z0-9_-]*"),          // blueprint
+            "[a-zA-Z0-9_-]*",                           // id
+            "[a-zA-Z0-9 _-]*",                          // title (allow spaces)
+            "[a-zA-Z0-9._/-]*",                         // file
+            prop::option::of("[a-zA-Z0-9_-]*"),         // blueprint
             prop::option::of(any::<BlueprintStatus>()), // status
         )
             .prop_map(|(id, title, file, blueprint, status)| SpecificationEntry {
@@ -143,8 +143,8 @@ impl Arbitrary for Manifest {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9 _-]*",                                   // project
-            "[a-zA-Z0-9._-]*",                                   // version
+            "[a-zA-Z0-9 _-]*",                                                // project
+            "[a-zA-Z0-9._-]*",                                                // version
             prop::option::of(prop::collection::vec("[a-zA-Z0-9 _-]*", 0..5)), // production_schedule
             any::<FacilityConfig>(),
             prop::collection::vec(any::<SpecificationEntry>(), 0..5),
@@ -167,8 +167,8 @@ impl Arbitrary for Task {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*", // id
-            "[a-zA-Z0-9_-]*", // blueprint
+            "[a-zA-Z0-9_-]*",  // id
+            "[a-zA-Z0-9_-]*",  // blueprint
             "[a-zA-Z0-9 _-]*", // title
             any::<TaskStatus>(),
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..3), // depends_on
@@ -210,10 +210,10 @@ impl Arbitrary for crate::registry::Blueprint {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*",                  // id
-            "[a-zA-Z0-9 _-]*",                 // title
-            "[a-zA-Z0-9._/-]*",                // specification
-            any::<BlueprintStatus>(),          // status
+            "[a-zA-Z0-9_-]*",                              // id
+            "[a-zA-Z0-9 _-]*",                             // title
+            "[a-zA-Z0-9._/-]*",                            // specification
+            any::<BlueprintStatus>(),                      // status
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // tasks
         )
             .prop_map(

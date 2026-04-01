@@ -178,3 +178,68 @@ async fn test_orchestrator_escalate_dead_letter_direct() {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
 }
+
+#[tokio::test]
+async fn test_orchestrator_handles_review_start_failure() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    setup_manifest(
+        &path,
+        vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprint: Some("B1".to_string()),
+            file: "S1.md".to_string(),
+            ..Default::default()
+        }],
+    );
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", "/non/existent/path");
+    }
+    let b1_tasks = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b1_tasks).unwrap();
+    let t1 = Task {
+        id: "B1-T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Review,
+        ..Default::default()
+    };
+    registry::write_task(&b1_tasks.join("B1-T1.json"), &t1).unwrap();
+    let mut buffer = Vec::new();
+    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false, 100).await;
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_orchestrator_handles_workspace_sync_failure() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    setup_manifest(
+        &path,
+        vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprint: Some("B1".to_string()),
+            file: "S1.md".to_string(),
+            ..Default::default()
+        }],
+    );
+    setup_mock_gemini(&path);
+    let b1_tasks = path.join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&b1_tasks).unwrap();
+    let t1 = Task {
+        id: "B1-T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    registry::write_task(&b1_tasks.join("B1-T1.json"), &t1).unwrap();
+
+    let mut buffer = Vec::new();
+    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false, 100).await;
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}

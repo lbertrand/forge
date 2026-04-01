@@ -416,7 +416,7 @@ async fn test_spawn_agent_config_write_fail() {
     let root = temp.path();
 
     // Create .runtime as a file to trigger error in mkdir
-    fs::write(root.join(".runtime"), "NOT A DIR").unwrap();
+    fs::write(root.join("ws"), "NOT A DIR").unwrap();
 
     let config = SpawnConfig {
         workspace_path: &root.join("ws"),
@@ -430,4 +430,92 @@ async fn test_spawn_agent_config_write_fail() {
 
     let res = spawn_agent(root, config).await;
     assert!(res.is_err());
+}
+
+#[tokio::test]
+async fn test_spawn_agent_wait_fail() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let ws = root.join("ws");
+    fs::create_dir_all(&ws).unwrap();
+    setup_agent_assets(root);
+
+    // Mock gemini to fail immediately
+    let bin_dir = root.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let gemini_path = bin_dir.join("gemini");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(&gemini_path, "#!/bin/sh\nexit 1").unwrap();
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+    }
+
+    let config = SpawnConfig {
+        workspace_path: &ws,
+        task_id: "T1",
+        persona_name: "smith",
+        extra_instruction: None,
+        timeout_minutes: None,
+        task_path: None,
+        blueprint_path: None,
+    };
+
+    let res = spawn_agent(root, config).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("exited with status"));
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_hard_timeout() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let ws = root.join("ws");
+    fs::create_dir_all(&ws).unwrap();
+    setup_agent_assets(root);
+
+    // Mock gemini to sleep
+    let bin_dir = root.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let gemini_path = bin_dir.join("gemini_hard");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(&gemini_path, "#!/bin/sh\nsleep 10").unwrap();
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+    }
+
+    let config = SpawnConfig {
+        workspace_path: &ws,
+        task_id: "T1",
+        persona_name: "smith",
+        extra_instruction: None,
+        timeout_minutes: Some(0),
+        task_path: None,
+        blueprint_path: None,
+    };
+
+    let res = spawn_agent(root, config).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("hard timed out"));
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
 }

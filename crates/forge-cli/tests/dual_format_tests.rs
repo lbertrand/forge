@@ -1,10 +1,10 @@
 use forge_cli::app;
 use forge_cli::cli::{Cli, Commands};
+use forge_core::registry;
+use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
 use tempfile::tempdir;
-use forge_core::test_utils::SERIAL_TEST;
-use forge_core::registry;
 
 fn mock_check_success(_: &Path) -> Vec<forge_core::init::DependencyCheck> {
     vec![]
@@ -25,7 +25,7 @@ async fn test_cli_status_prefers_toon() {
         specifications: vec![],
         ..Default::default()
     };
-    
+
     // Create manifest.json as project "JSON"
     let mut manifest_json_struct = manifest.clone();
     manifest_json_struct.project = "JSON".to_string();
@@ -39,7 +39,7 @@ async fn test_cli_status_prefers_toon() {
     let cli = Cli {
         command: Commands::Status,
     };
-    
+
     let res = app::run_internal(cli, mock_check_success, path).await;
     if let Err(e) = &res {
         eprintln!("Error: {}", e);
@@ -68,13 +68,17 @@ async fn test_cli_status_works_with_only_toon() {
     let cli = Cli {
         command: Commands::Status,
     };
-    
+
     let res = app::run_internal(cli, mock_check_success, path.clone()).await;
-    
+
     if let Err(e) = &res {
         eprintln!("Error: {}", e);
     }
-    assert!(res.is_ok(), "Should work with only manifest.toon, but failed. Path: {}", path.display());
+    assert!(
+        res.is_ok(),
+        "Should work with only manifest.toon, but failed. Path: {}",
+        path.display()
+    );
 }
 
 #[tokio::test]
@@ -98,9 +102,9 @@ async fn test_cli_priority_works_with_toon() {
     let cli = Cli {
         command: Commands::Priority,
     };
-    
+
     let res = app::run_internal(cli, mock_check_success, path.clone()).await;
-    
+
     if let Err(e) = &res {
         eprintln!("Error: {}", e);
     }
@@ -120,15 +124,13 @@ async fn test_cli_merge_works_with_toon() {
     let manifest = forge_core::registry::Manifest {
         project: "MERGE_TOON".to_string(),
         version: "1".to_string(),
-        specifications: vec![
-            forge_core::registry::SpecificationEntry {
-                id: "S1".to_string(),
-                title: "Spec_1".to_string(),
-                file: "S1.md".to_string(),
-                blueprint: Some("B1".to_string()),
-                ..Default::default()
-            }
-        ],
+        specifications: vec![forge_core::registry::SpecificationEntry {
+            id: "S1".to_string(),
+            title: "Spec_1".to_string(),
+            file: "S1.md".to_string(),
+            blueprint: Some("B1".to_string()),
+            ..Default::default()
+        }],
         ..Default::default()
     };
     let manifest_toon = toon_format::encode_default(&manifest).unwrap();
@@ -152,7 +154,7 @@ async fn test_cli_merge_works_with_toon() {
     let mut config = repo.config().unwrap();
     config.set_str("user.name", "Test").unwrap();
     config.set_str("user.email", "test@example.com").unwrap();
-    
+
     // Initial commit
     let mut index = repo.index().unwrap();
     fs::write(path.join("README.md"), "test").unwrap();
@@ -161,24 +163,30 @@ async fn test_cli_merge_works_with_toon() {
     let tree_id = index.write_tree().unwrap();
     let tree = repo.find_tree(tree_id).unwrap();
     let sig = repo.signature().unwrap();
-    repo.commit(Some("HEAD"), &sig, &sig, "init", &tree, &[]).unwrap();
+    repo.commit(Some("HEAD"), &sig, &sig, "init", &tree, &[])
+        .unwrap();
 
     // Create task branch
-    repo.branch("task/T1", &repo.head().unwrap().peel_to_commit().unwrap(), false).unwrap();
+    repo.branch(
+        "task/T1",
+        &repo.head().unwrap().peel_to_commit().unwrap(),
+        false,
+    )
+    .unwrap();
 
     let cli = Cli {
         command: Commands::Merge,
     };
-    
+
     let res = app::run_internal(cli, mock_check_success, path.clone()).await;
-    
+
     if let Err(e) = &res {
         eprintln!("Manifest TOON content:\n{}", manifest_toon);
         eprintln!("Task TOON content:\n{}", task_toon);
         eprintln!("Error: {}", e);
     }
     assert!(res.is_ok());
-    
+
     // Verify task status was updated in .toon file
     let updated_task_content = fs::read_to_string(b1_tasks_dir.join("T1.toon")).unwrap();
     assert!(updated_task_content.contains("status: COMPLETED"));

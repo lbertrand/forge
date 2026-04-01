@@ -53,23 +53,24 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.is_file() {
+                if path.is_file()
+                    && (path.extension().and_then(|s| s.to_str()) == Some("json")
+                        || path.extension().and_then(|s| s.to_str()) == Some("toon"))
+                {
                     let ext = path.extension().and_then(|s| s.to_str());
-                    if ext == Some("json") || ext == Some("toon") {
-                        let is_toon = ext == Some("toon");
-                        let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                    let is_toon = ext == Some("toon");
+                    let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
 
-                        if is_toon || !all_tasks.contains_key(task_id_stem) {
-                            if let Ok(task) = registry::read_task(&path) {
-                                all_tasks.insert(task.id.clone(), (task.clone(), path));
-                            }
-                        }
+                    if (is_toon || !all_tasks.contains_key(task_id_stem))
+                        && let Ok(task) = registry::read_task(&path)
+                    {
+                        all_tasks.insert(task.id.clone(), (task.clone(), path));
                     }
                 }
             }
         }
     }
-    
+
     // Refresh approved_tasks list from the collected map
     for (task_id, (task, _)) in &all_tasks {
         if task.status == TaskStatus::Approved {
@@ -91,18 +92,17 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         // RE-26: Registry Integrity Check
         let mut ready = true;
         for dep_id in &task.depends_on {
-            if let Some((dep_task, _)) = all_tasks.get(dep_id) {
-                if dep_task.status != TaskStatus::Completed
-                    && dep_task.status != TaskStatus::Deprecated
-                {
-                    println!(
-                        "Skipping {}: dependency {} is not COMPLETED (status: {})",
-                        task_id, dep_id, dep_task.status
-                    );
-                    ready = false;
-                    break;
-                }
-            } else {
+            if let Some((dep_task, _)) = all_tasks.get(dep_id)
+                && dep_task.status != TaskStatus::Completed
+                && dep_task.status != TaskStatus::Deprecated
+            {
+                println!(
+                    "Skipping {}: dependency {} is not COMPLETED (status: {})",
+                    task_id, dep_id, dep_task.status
+                );
+                ready = false;
+                break;
+            } else if !all_tasks.contains_key(dep_id) {
                 return Err(anyhow!(
                     "Task {} depends on missing task {}",
                     task_id,

@@ -185,4 +185,23 @@ mod tests {
         let res = run_server("invalid:addr".to_string(), state).await;
         assert!(res.is_err());
     }
+
+    #[tokio::test]
+    async fn test_messages_handler_missing_session_id() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let app = Router::new()
+            .route("/messages", post(messages_handler))
+            .with_state(state);
+
+        let req = Request::builder()
+            .method("POST")
+            .uri("/messages")
+            .header("content-type", "application/json")
+            .body(Body::from("{}"))
+            .unwrap();
+
+        let res = app.oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    }
 }

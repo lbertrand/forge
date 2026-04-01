@@ -1,4 +1,5 @@
 use super::*;
+use forge_core::registry::{AgentRole, PulseContext, TaskPulse};
 
 #[tokio::test]
 async fn test_merge_archives_artifacts() {
@@ -230,4 +231,52 @@ async fn test_merge_prune_failure_warning() {
 
     let res = run(path.clone());
     assert!(res.is_ok()); // Should still be Ok, just a warning
+}
+
+#[tokio::test]
+async fn test_archival_sweep_comprehensive() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Approved,
+        ..Default::default()
+    };
+
+    let ws_root = path.join("forge/.runtime/workspaces/T1");
+    fs::create_dir_all(&ws_root).unwrap();
+
+    let ws_forge = ws_root.join("forge");
+    let runtime_dir = ws_forge.join(".runtime");
+    fs::create_dir_all(runtime_dir.join("audit")).unwrap();
+    fs::write(runtime_dir.join("audit/audit.log"), "audit log").unwrap();
+
+    fs::create_dir_all(runtime_dir.join("crisis")).unwrap();
+    fs::write(runtime_dir.join("crisis/dashboard.json"), "{}").unwrap();
+
+    fs::write(ws_root.join("agent_smith.log"), "smith log").unwrap();
+    fs::write(ws_root.join("agent_inspector.log"), "inspector log").unwrap();
+    fs::write(runtime_dir.join("reflection.md"), "# Reflection").unwrap();
+
+    let pulse_dir = path.join("forge/.runtime/pulses");
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            assigned_role: Some(AgentRole::Smith),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let pulse_toon = toon_format::encode_default(&pulse).unwrap();
+    fs::write(pulse_dir.join("T1.toon"), pulse_toon).unwrap();
+
+    let res = perform_archival_sweep(path, &task);
+    assert!(res.is_ok());
+
+    let arch_dir = path.join("forge/archives/B1/T1");
+    assert!(arch_dir.join("audit.log").exists());
+    assert!(arch_dir.join("pulse.toon").exists());
 }

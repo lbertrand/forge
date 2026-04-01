@@ -164,10 +164,16 @@ mod tests {
         let result = run_with_termination(path, async { Ok(()) }).await;
 
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("already running"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("is already running")
+        );
 
-        // Clean up the dummy process
-        let _ = child.kill();
+        // Cleanup dummy process
+        child.kill().ok();
+        child.wait().ok();
     }
 
     #[test]
@@ -205,7 +211,8 @@ mod tests {
         assert!(!sandbox.exists("forge/.runtime/furnace.lock"));
 
         // Clean up the dummy process if it's still there
-        let _ = child.kill();
+        child.kill().ok();
+        child.wait().ok();
     }
 
     #[test]
@@ -219,6 +226,27 @@ mod tests {
             .unwrap();
 
         let result = stop(path.clone());
+        assert!(result.is_ok());
+        assert!(!sandbox.exists("forge/.runtime/furnace.lock"));
+    }
+
+    #[tokio::test]
+    async fn test_furnace_run_with_termination_coverage() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.path();
+        let res = run_with_termination(path, async { Ok(()) }).await;
+        assert!(res.is_ok());
+    }
+
+    #[test]
+    fn test_furnace_stop_invalid_pid_file() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.path();
+        sandbox.create_dir("forge/.runtime").unwrap();
+        sandbox
+            .write_file("forge/.runtime/furnace.lock", "not-a-pid")
+            .unwrap();
+        let result = stop(path);
         assert!(result.is_ok());
         assert!(!sandbox.exists("forge/.runtime/furnace.lock"));
     }

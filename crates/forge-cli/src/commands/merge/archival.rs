@@ -27,9 +27,10 @@ pub fn perform_archival_sweep(cwd: &Path, task: &Task) -> Result<()> {
         }
     }
 
-    // 3. Archive Agent Logs
-    if workspace_path.is_dir() {
-        for entry in std::fs::read_dir(&workspace_path)? {
+    // 3. Archive Agent Logs (now in forge/.runtime/audit)
+    let workspace_audit = workspace_path.join("forge/.runtime/audit");
+    if workspace_audit.is_dir() {
+        for entry in std::fs::read_dir(&workspace_audit)? {
             let entry = entry?;
             let name = entry.file_name();
             let name_str = name.to_string_lossy();
@@ -46,8 +47,12 @@ pub fn perform_archival_sweep(cwd: &Path, task: &Task) -> Result<()> {
     }
 
     // 5. Archive final pulse state itself for full traceability
-    let pulse_json = cwd.join("forge/.runtime/pulses").join(format!("{}.json", task.id));
-    let pulse_toon = cwd.join("forge/.runtime/pulses").join(format!("{}.toon", task.id));
+    let pulse_json = cwd
+        .join("forge/.runtime/pulses")
+        .join(format!("{}.json", task.id));
+    let pulse_toon = cwd
+        .join("forge/.runtime/pulses")
+        .join(format!("{}.toon", task.id));
 
     if pulse_toon.exists() {
         std::fs::copy(&pulse_toon, archive_base.join("pulse.toon"))?;

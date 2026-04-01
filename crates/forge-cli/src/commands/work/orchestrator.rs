@@ -78,20 +78,18 @@ pub async fn run_with_writer<W: Write>(
                 for entry in std::fs::read_dir(tasks_dir)? {
                     let entry = entry?;
                     let path = entry.path();
-                    if path.is_file() {
+                    if path.is_file()
+                        && (path.extension().and_then(|s| s.to_str()) == Some("json")
+                            || path.extension().and_then(|s| s.to_str()) == Some("toon"))
+                    {
                         let ext = path.extension().and_then(|s| s.to_str());
-                        if ext == Some("json") || ext == Some("toon") {
-                            let is_toon = ext == Some("toon");
-                            let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                        let is_toon = ext == Some("toon");
+                        let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
 
-                            if is_toon || !all_tasks.contains_key(task_id_stem) {
-                                if let Ok(task) = registry::read_task(&path) {
-                                    all_tasks.insert(
-                                        task.id.clone(),
-                                        (task, path, blueprint_path.clone()),
-                                    );
-                                }
-                            }
+                        if (is_toon || !all_tasks.contains_key(task_id_stem))
+                            && let Ok(task) = registry::read_task(&path)
+                        {
+                            all_tasks.insert(task.id.clone(), (task, path, blueprint_path.clone()));
                         }
                     }
                 }

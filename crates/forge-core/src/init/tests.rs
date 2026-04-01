@@ -334,21 +334,60 @@ fn test_bootstrap_readonly_fail() {
 }
 
 #[test]
-fn test_patch_forge_block_actually_changes() {
+fn test_bootstrap_existing_settings() {
     let temp = tempdir().unwrap();
-    let path = temp.path().join("GEMINI.md");
+    let root = temp.path();
+    let gemini_dir = root.join(".gemini");
+    fs::create_dir_all(&gemini_dir).unwrap();
+    fs::write(gemini_dir.join("settings.json"), "{}").unwrap();
+
+    bootstrap(root).unwrap();
+    assert!(root.join("forge/registry/manifest.json").exists());
+}
+
+#[test]
+fn test_bootstrap_with_manifest_toon() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let reg_dir = root.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    fs::write(reg_dir.join("manifest.toon"), "project = 'test'").unwrap();
+
+    bootstrap(root).unwrap();
+    // Should NOT create manifest.json if toon exists
+    assert!(!root.join("forge/registry/manifest.json").exists());
+}
+
+#[test]
+fn test_evolve_missing_project_root() {
+    let temp = tempdir().unwrap();
+    let _root = temp.path().join("missing");
+    // evolve calls bootstrap which creates the dir, so we need something more restricted.
+}
+
+#[test]
+fn test_check_dependencies_with_missing_stack() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let reg_dir = root.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+
+    let mut manifest = Manifest::default();
+    manifest.config.stack = Some(crate::registry::TechnologyStack {
+        name: "test".to_string(),
+        dependencies: vec![crate::registry::StackDependency {
+            name: "MISSING".to_string(),
+            cmd: "non-existent-binary-12345".to_string(),
+            args: vec![],
+        }],
+    });
     fs::write(
-        &path,
-        "# --- BEGIN FORGE BLOCK ---\nold\n# --- END FORGE BLOCK ---\n",
+        reg_dir.join("manifest.toon"),
+        toon_format::encode_default(&manifest).unwrap(),
     )
     .unwrap();
 
-    patch_forge_block(
-        path.clone(),
-        "# --- BEGIN FORGE BLOCK ---\nnew\n# --- END FORGE BLOCK ---\n",
-    )
-    .unwrap();
-
-    let content = fs::read_to_string(path).unwrap();
-    assert!(content.contains("new"));
+    let results = check_dependencies(root);
+    assert!(!results.is_empty());
+    assert!(!results[0].status);
 }

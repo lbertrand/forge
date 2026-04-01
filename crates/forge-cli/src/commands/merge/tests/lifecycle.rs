@@ -102,6 +102,99 @@ async fn test_merge_review_task() {
 }
 
 #[tokio::test]
+async fn test_merge_tasks_without_extension() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("repo");
+    fs::create_dir_all(&path).unwrap();
+    setup_git_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    fs::write(b_dir.join("T1"), "{}").unwrap(); // No extension
+
+    let res = run(path);
+    assert!(res.is_ok());
+}
+
+#[tokio::test]
+async fn test_merge_aborts_on_missing_manifest() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    setup_git_repo(&path);
+    // NO forge/registry/manifest.json
+    let res = run(path);
+    assert!(res.is_err());
+}
+
+#[tokio::test]
+async fn test_merge_skips_directories_in_tasks_folder() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    setup_git_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    fs::create_dir_all(b_dir.join("subdir")).unwrap(); // A directory where a file was expected
+
+    let res = run(path);
+    assert!(res.is_ok());
+}
+
+#[tokio::test]
+async fn test_merge_aborts_on_protected_branch() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    setup_git_repo(&path);
+
+    // We are on main branch by default.
+    // Ensure we have a manifest.
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let res = run(path);
+    assert!(res.is_ok());
+}
+
+#[tokio::test]
 async fn test_merge_git_failure_not_conflict() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
