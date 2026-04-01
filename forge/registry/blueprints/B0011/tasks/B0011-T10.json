@@ -2,7 +2,7 @@
   "id": "B0011-T10",
   "blueprint": "B0011",
   "title": "Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON)",
-  "status": "IN_PROGRESS",
+  "status": "READY",
   "depends_on": [
     "B0011-T08"
   ],
@@ -16,5 +16,19 @@
   "bdd_scenarios": [
     "GIVEN a Registry with .json files, WHEN 'forge status' is run, THEN it SHALL successfully display the status.",
     "GIVEN a Registry with .toon files, WHEN 'forge status' is run, THEN it SHALL successfully display the status."
+  ],
+  "findings": [
+    {
+      "agent": "SMITH",
+      "timestamp_secs": 1774996999,
+      "verdict": "ISSUE",
+      "details": "toon-format 0.4.4 has issues parsing tabular fields with spaces (e.g. titles). When using .toon for Registry files, titles should currently avoid spaces or the format needs a fix to handle quotes correctly in the encoder."
+    },
+    {
+      "agent": "INSPECTOR",
+      "timestamp_secs": 1775024100,
+      "verdict": "FAIL",
+      "details": "ADVERSARIAL HUNTING FAILURE: Property-based roundtrip tests for TOON serialization failed for both Task and Manifest structures. 1. Task: Fields containing '#' (comment char in TOON) are mangled during roundtrip (e.g. '0#' becomes '0 #'). 2. Manifest: Large u64 values (e.g. 2^63) fail to deserialize from TOON, causing DeserializationError. Formal verification rigor was initially INSUFFICIENT as these property tests were missing for the new critical logic."
+    }
   ]
 }
