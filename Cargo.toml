@@ -3,7 +3,7 @@ resolver = "2"
 members = [
     "crates/forge-cli",
     "crates/forge-core",
-    "crates/the-furnace",
+    "crates/the-furnace", "reproduce_issue_project",
 ]
 
 [workspace.package]
@@ -28,7 +28,7 @@ walkdir = "2.5"
 # Serialization
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["preserve_order"] }
-toon-format = "0.4.4"
+toon-format = "0.4.5"
 
 # Testing
 proptest = "1.10"
