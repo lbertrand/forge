@@ -2,12 +2,17 @@
   "id": "B0014-T02",
   "blueprint": "B0014",
   "title": "The Furnace: ForgeGraph MCP Tool Integration",
-  "description": "Implement the complete 12-tool suite for ForgeGraph in The Furnace, ensuring they route correctly to the workspace-isolated SQLite databases.",
+  "description": "Implement the complete 14-tool suite for ForgeGraph in The Furnace, ensuring they route correctly to the workspace-isolated SQLite databases.",
   "status": "PENDING",
-  "depends_on": ["B0014-T01"],
-  "blocks": ["B0014-T03"],
+  "depends_on": [
+    "B0014-T01",
+    "B0014-T04"
+  ],
+  "blocks": [
+    "B0014-T03"
+  ],
   "ears_requirements": [
-    "Ubiquitous: The Furnace SHALL expose the 12 graph tools: graph_context, graph_search, graph_callers, graph_callees, graph_impact, graph_node, graph_hierarchy, graph_path, graph_dead_code, graph_cycles, graph_files, graph_status.",
+    "Ubiquitous: The Furnace SHALL expose the 14 graph tools: graph_context, graph_search, graph_callers, graph_callees, graph_impact, graph_node, graph_hierarchy, graph_path, graph_dead_code, graph_cycles, graph_files, graph_status, graph_coverage_gaps, graph_test_mapping.",
     "Ubiquitous: The Furnace SHALL implement auto-sync hooks to trigger batch re-indexing of dirty-marked files."
   ],
   "bdd_scenarios": [

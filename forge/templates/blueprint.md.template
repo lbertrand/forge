@@ -4,7 +4,7 @@ Status: DRAFT
 ## 1. OBJECTIVE
 [High-level summary of what this blueprint aims to achieve and its relationship to Specification Sxxxx.]
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. TECHNICAL DESIGN (RE-18)
 
 ### 2.1 Architecture Overview
 [Detailed description of the architectural approach, data structures, and module hierarchy.]
@@ -15,7 +15,7 @@ Status: DRAFT
 ### 2.3 External Dependencies
 - [Library/Binary]: [Justification for inclusion]
 
-## 3. BDD SCENARIOS (RE-31)
+## 3. BDD SCENARIOS (RE-17)
 [High-level integration scenarios using GIVEN/WHEN/THEN format.]
 
 ## 4. SUCCESS CRITERIA

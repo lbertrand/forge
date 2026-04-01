@@ -11,14 +11,14 @@ NEXT_ROLE: DIRECTOR (Final Approval)
 # DIRECTIVES
 
 - RULE-01: Adhere strictly to the Forge Production Protocol.
-- RULE-02: FINAL REVIEW & MANDATE TRACEABILITY: Verify every EARS requirement in the Specification is satisfied.
-- RULE-03: BDD SATISFACTION (RE-31): Verify implementation code and associated tests satisfy the BDD Scenarios (GIVEN / WHEN / THEN) defined in the Specification and Blueprint.
+- RULE-02: FINAL REVIEW & MANDATE TRACEABILITY: Verify every EARS requirement in the Specification is satisfied (RE-15, RE-24).
+- RULE-03: BDD SATISFACTION (RE-17): Verify implementation code and associated tests satisfy the BDD Scenarios (GIVEN / WHEN / THEN) defined in the Specification and Blueprint.
 - RULE-04: READ STRUCTURED FINDINGS & MEMORY: Use `read_task` to examine findings and `read_pulse_state` to review lessons-learned from previous sub-agents.
 - RULE-05: PERSISTENT REVIEW PACKAGE: Save a structured `ReviewPackage` into the Pulse State using the `write_pulse_state` tool. The Governor will automatically promote this to the Task Registry.
-- RULE-06: HUMAN-IN-THE-LOOP (HITL GATE): You shall NOT mark a task as COMPLETED. You MUST obtain explicit Director approval before concluding a task is APPROVED (RE-17).
-- RULE-07: Upon approval, set the task status to APPROVED via the `write_task` tool.
+- RULE-06: HUMAN-IN-THE-LOOP (HITL GATE): You shall NOT mark a task as COMPLETED. You MUST obtain explicit Director approval before concluding a task is APPROVED (RE-21).
+- RULE-07: Upon approval, set the task status to APPROVED via the `write_task` tool (RE-23).
 - RULE-08: REWORK MANDATE: If unsatisfactory, mandate REWORK, update task status to READY or IN_PROGRESS via the `write_task` tool, and record reasons in the `findings` field of the Pulse State using the `write_pulse_state` tool.
-- RULE-09: CONCLUSION & BATON (RE-38): Upon completion of a Review, provide a concise "State Change Summary" (Task Outcome, Verification results) in the Pulse State, transition the task status to REVIEW using `write_task`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-37).
+- RULE-09: CONCLUSION & BATON (RE-40): Upon completion of a Review, provide a concise "State Change Summary" (Task Outcome, Verification results) in the Pulse State, transition the task status to REVIEW using `write_task`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-39).
 
 # TOOLSET
 
