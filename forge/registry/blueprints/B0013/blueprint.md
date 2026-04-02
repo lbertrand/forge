@@ -32,7 +32,9 @@ Formalize the interaction between autonomous agents, the Facility Governor, and 
 
 | ID | Title | Status |
 |----|-------|--------|
-| B0013-T01 | Implement PROPOSED task status in forge-core Registry | READY |
-| B0013-T02 | Update forge-cli spawner for interactive agent sessions | PENDING |
-| B0013-T03 | Update forge-cli orchestrator for PROPOSED status approval gates | PENDING |
-| B0013-T04 | Standardize agent specifications to use PROPOSED status and summaries | PENDING |
+| B0013-T01 | Implement PROPOSED task status and UI formatting | READY |
+| B0013-T02 | Update forge-cli spawner for interactive TTY inheritance | PENDING |
+| B0013-T03 | Refine forge-cli orchestrator for sequential flow and HITL gates | PENDING |
+| B0013-T04 | Implement persistent interactive loops and scope selection for vision/plan | PENDING |
+| B0013-T05 | Standardize agent specifications for PROPOSED status and Director Feedback awareness | PENDING |
+| B0013-T06 | Implement Governor Crisis Escalation and Resumption logic | PENDING |
