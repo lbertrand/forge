@@ -45,10 +45,11 @@ pub async fn process_ready_task(
         let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
-        if current_task.status != TaskStatus::Ready 
+        if current_task.status != TaskStatus::Ready
             && current_task.status != TaskStatus::InProgress
             && !(current_task.status == TaskStatus::Review && next_role == Some(AgentRole::Chief))
-            && !(current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman))
+            && !(current_task.status == TaskStatus::Proposed
+                && next_role == Some(AgentRole::Foreman))
         {
             break;
         }
@@ -103,10 +104,11 @@ pub async fn process_ready_task(
         let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
-        if current_task.status != TaskStatus::Ready 
+        if current_task.status != TaskStatus::Ready
             && current_task.status != TaskStatus::InProgress
             && !(current_task.status == TaskStatus::Review && next_role == Some(AgentRole::Chief))
-            && !(current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman))
+            && !(current_task.status == TaskStatus::Proposed
+                && next_role == Some(AgentRole::Foreman))
         {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Task transitioned to {}. Implementation pulse complete.",
@@ -155,7 +157,11 @@ async fn try_process_ready_task(
     role: AgentRole,
     persona: &str,
 ) -> Result<()> {
-    let phase = if task.status == TaskStatus::Review { "Review" } else { "Implementation" };
+    let phase = if task.status == TaskStatus::Review {
+        "Review"
+    } else {
+        "Implementation"
+    };
     let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] {} pulse START",
         timestamp(),

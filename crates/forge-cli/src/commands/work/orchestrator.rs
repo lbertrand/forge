@@ -141,6 +141,7 @@ pub async fn run_with_writer<W: Write>(
             .filter(|(t, _, _)| t.status == TaskStatus::Proposed)
             .map(|(t, _, _)| t.id.clone())
             .collect();
+        
         let review_ids: Vec<String> = all_tasks
             .values()
             .filter(|(t, _, _)| t.status == TaskStatus::Review)
@@ -209,23 +210,26 @@ pub async fn run_with_writer<W: Write>(
                 };
 
                 let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-                
-                // We run this directly instead of tokio::spawn because it's interactive
-                // and we want to process them one by one.
-                let process_fut = process_proposed_task(paths, &tx_p, interactive);
-                
+
                 // Monitor messages while waiting for user input
-                tokio::select! {
-                    res = process_fut => {
-                        res?;
-                    }
-                    res = async {
-                        while let Some(msg) = rx_p.recv().await {
-                            writeln!(writer, "{}", msg)?;
+                let mut process_fut = Box::pin(process_proposed_task(paths, &tx_p, interactive));
+                loop {
+                    tokio::select! {
+                        res = &mut process_fut => {
+                            res?;
+                            // Drain any remaining messages
+                            drop(process_fut);
+                            drop(tx_p);
+                            while let Some(msg) = rx_p.recv().await {
+                                writeln!(writer, "{}", msg)?;
+                            }
+                            break;
                         }
-                        Ok::<(), anyhow::Error>(())
-                    } => {
-                        res?;
+                        msg = rx_p.recv() => {
+                            if let Some(msg) = msg {
+                                writeln!(writer, "{}", msg)?;
+                            }
+                        }
                     }
                 }
             }

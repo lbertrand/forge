@@ -79,7 +79,7 @@ pub async fn process_proposed_task(
             data: None,
         });
         registry::write_task(paths.task_path, &task)?;
-        
+
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Task REJECTED by Director. Returning to READY.",
             timestamp(),

@@ -147,19 +147,20 @@ async fn test_orchestrator_full_pulse() {
 #[test]
 fn test_handle_interactive_pulse() {
     let mut buffer = Vec::new();
+    let proposed = vec![];
     let review = vec!["B1-T1".to_string()];
     let ready = vec!["B1-T2".to_string()];
 
     // Not interactive
     let mut reader = std::io::Cursor::new("");
     assert!(
-        handle_interactive_pulse(&mut buffer, false, &review, &ready, &mut reader, false).unwrap()
+        handle_interactive_pulse(&mut buffer, false, &proposed, &review, &ready, &mut reader, false).unwrap()
     );
 
     // Interactive, say Yes
     let mut reader = std::io::Cursor::new("y\n");
     assert!(
-        handle_interactive_pulse(&mut buffer, true, &review, &ready, &mut reader, false).unwrap()
+        handle_interactive_pulse(&mut buffer, true, &proposed, &review, &ready, &mut reader, false).unwrap()
     );
     let output = String::from_utf8(buffer.clone()).unwrap();
     assert!(output.contains("Proceed with pulse?"));
@@ -168,14 +169,14 @@ fn test_handle_interactive_pulse() {
     buffer.clear();
     let mut reader = std::io::Cursor::new("n\n");
     assert!(
-        !handle_interactive_pulse(&mut buffer, true, &review, &ready, &mut reader, false).unwrap()
+        !handle_interactive_pulse(&mut buffer, true, &proposed, &review, &ready, &mut reader, false).unwrap()
     );
 
     // Force yes
     buffer.clear();
     let mut reader = std::io::Cursor::new("");
     assert!(
-        handle_interactive_pulse(&mut buffer, true, &review, &ready, &mut reader, true).unwrap()
+        handle_interactive_pulse(&mut buffer, true, &proposed, &review, &ready, &mut reader, true).unwrap()
     );
 }
 

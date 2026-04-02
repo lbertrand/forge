@@ -1,6 +1,7 @@
 mod error_handling;
 mod idle;
 mod promotion;
+mod proposed;
 mod pulse;
 
 use super::*;
