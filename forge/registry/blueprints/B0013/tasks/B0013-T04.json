@@ -1,7 +1,7 @@
 {
   "id": "B0013-T04",
   "blueprint": "B0013",
-  "title": "Implement persistent interactive loops for vision and plan commands",
+  "title": "Implement persistent interactive loops and scope selection for vision/plan",
   "status": "PENDING",
   "depends_on": [
     "B0013-T03"
@@ -9,12 +9,14 @@
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The forge vision and forge plan commands SHALL implement persistent interactive loops.",
+    "Ubiquitous: The Governor SHALL present a scope selection menu at the start of vision and planning phases to target specific Specifications or Blueprints.",
     "Ubiquitous: These commands SHALL only exit upon final Director approval (Y) or manual stand down (s).",
     "Ubiquitous: Rejection (N) in vision/planning SHALL trigger an immediate respawn of the respective agent with feedback context."
   ],
   "bdd_scenarios": [
     "GIVEN a forge vision call, WHEN the Analyst pulse finishes with PROPOSED, THEN the Governor SHALL prompt for Y/n/s.",
     "GIVEN a forge vision call, WHEN the Director says N, THEN the Governor SHALL immediately respawn the Analyst.",
-    "GIVEN a forge plan call, WHEN the Director says Y, THEN the Blueprint SHALL transition to APPROVED and the command SHALL exit."
+    "GIVEN a forge plan call, WHEN the Director says Y, THEN the Blueprint SHALL transition to APPROVED and the command SHALL exit.",
+    "GIVEN a strategic command (vision/plan), WHEN initiated, THEN the Governor SHALL present a scope selection menu (New/Refine/Revise) to the Director."
   ]
 }
