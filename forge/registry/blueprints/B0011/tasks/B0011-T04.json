@@ -10,7 +10,8 @@
     "B0011-T05"
   ],
   "ears_requirements": [
-    "Event-driven: When the transition is initiated, the system shall convert all .json files in the Registry to .toon format.",
-    "Ubiquitous: After successful conversion and verification, the source .json files shall be deleted."
-  ]
+    "Event-driven: When the transition is initiated, the system SHALL convert all .json files in the Registry to .toon format using the verified transition utility.",
+    "Ubiquitous: After successful conversion and structural validation against TOON-Logic definitions, the source .json files SHALL be deleted."
+  ],
+  "bdd_scenarios": []
 }

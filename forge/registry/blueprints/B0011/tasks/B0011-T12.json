@@ -9,7 +9,8 @@
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: Remove all JSON-specific serialization and deserialization logic from the Registry modules in forge-core.",
-    "Ubiquitous: Remove serde_json from the forge-core dependency tree."
+    "Ubiquitous: Remove serde_json from the forge-core dependency tree.",
+    "Ubiquitous: The temporary migration utility SHALL be deleted from the codebase."
   ],
   "bdd_scenarios": [
     "GIVEN a JSON registry file, WHEN read_task is called after phase-out, THEN it SHALL fail with an Unsupported Format error.",
