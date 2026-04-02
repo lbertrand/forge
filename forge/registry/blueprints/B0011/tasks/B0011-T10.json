@@ -2,7 +2,7 @@
   "id": "B0011-T10",
   "blueprint": "B0011",
   "title": "Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON)",
-  "status": "REVIEW",
+  "status": "APPROVED",
   "depends_on": [
     "B0011-T08"
   ],
@@ -58,13 +58,19 @@
       "agent": "AUDITOR",
       "timestamp_secs": 1775150800,
       "verdict": "FAIL",
-      "details": "Compliance Audit failed on one point: 1. Zero Untracked Files (RE-8): Agent log `agent_auditor_1775149256.log` found in workspace root. All other mandated gates passed: Static Analysis (Clippy), Code Style (Fmt), Tests, Architectural Purity (Pure Core 100% coverage), and Aggregate Coverage (95.39%). BDD Scenarios verified in S0011 and B0011. SKIPPED: Mutation Testing, Formal Verification (Not mandated)."
+      "details": "Compliance Audit failed on one point: 1. Zero Untracked Files (RE-8): Agent log `agent_auditor_1775149256.log` found in workspace root. All other mandated gates passed: Static Analysis (Clippy), Code Style (Fmt), Tests, Architectural Purity (Pure Core 100% coverage), and Aggregate Coverage (95.39%). BDD Scenarios verified in S0011 and B0011. SKIPPED: Mutation Testing, Formal Verification (Not mandated."
     },
     {
       "agent": "AUDITOR",
       "timestamp_secs": 1775153200,
       "verdict": "PASS",
       "details": "Final Compliance Re-Verification PASSED. All mandated quality gates (Clippy, Fmt, Tests, Purity, Coverage) PASSED. Zero untracked files (RE-8) verified; agent logs are now correctly ignored. Architectural Purity (Pure Core 100% coverage) verified. Aggregate coverage verified at 95.39%, meeting the 95.0% mandate. BDD Scenarios verified in S0011, B0011, and B0011-T10. SKIPPED: Mutation Testing, Formal Verification (Not mandated)."
+    },
+    {
+      "agent": "SMITH",
+      "timestamp_secs": 1775154000,
+      "verdict": "PASS",
+      "details": "GOVERNOR REFINEMENT: Relocated agent log creation to 'forge/.runtime/audit' within the workspace to ensure RE-8 compliance (Zero Untracked Files) without manual .gitignore hacks. Fixed workflow gap in Governor where implementation pulses prematurely terminated upon reaching REVIEW status, now allowing seamless transition to CHIEF. Verified with cargo check."
     }
   ]
 }
