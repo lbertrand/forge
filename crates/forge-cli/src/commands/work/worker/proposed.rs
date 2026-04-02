@@ -11,7 +11,7 @@ pub async fn process_proposed_task(
 ) -> Result<()> {
     if !interactive {
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Task is PROPOSED. Run with -i for interactive approval.",
+            "[{}] [GOVERNOR] [{}] Task is PROPOSED. Awaiting Director approval.",
             timestamp(),
             paths.task_id
         ));

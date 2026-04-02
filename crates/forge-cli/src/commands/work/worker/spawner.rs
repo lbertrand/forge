@@ -364,9 +364,17 @@ pub fn sync_status_from_workspace(
         // Promote Task Status: Transition based on current_phase in pulse state
         if let Some(context) = &ws_pulse.context {
             match context.current_phase.to_uppercase().as_str() {
+                "PROPOSED" => {
+                    if ws_task.status != forge_core::registry::TaskStatus::Proposed
+                        && ws_task.status != forge_core::registry::TaskStatus::Approved
+                    {
+                        ws_task.status = forge_core::registry::TaskStatus::Proposed;
+                    }
+                }
                 "REVIEW" => {
-                    // Only promote to REVIEW if it's not already terminal (APPROVED)
+                    // Only promote to REVIEW if it's not already PROPOSED or terminal (APPROVED)
                     if ws_task.status != forge_core::registry::TaskStatus::Review
+                        && ws_task.status != forge_core::registry::TaskStatus::Proposed
                         && ws_task.status != forge_core::registry::TaskStatus::Approved
                     {
                         ws_task.status = forge_core::registry::TaskStatus::Review;
@@ -388,7 +396,12 @@ pub fn sync_status_from_workspace(
     // (e.g. an agent used MCP write_task to set APPROVED, but didn't update local workspace JSON)
     if main_task.status == forge_core::registry::TaskStatus::Approved {
         ws_task.status = forge_core::registry::TaskStatus::Approved;
+    } else if main_task.status == forge_core::registry::TaskStatus::Proposed
+        && ws_task.status != forge_core::registry::TaskStatus::Approved
+    {
+        ws_task.status = forge_core::registry::TaskStatus::Proposed;
     } else if main_task.status == forge_core::registry::TaskStatus::Review
+        && ws_task.status != forge_core::registry::TaskStatus::Proposed
         && ws_task.status != forge_core::registry::TaskStatus::Approved
     {
         ws_task.status = forge_core::registry::TaskStatus::Review;

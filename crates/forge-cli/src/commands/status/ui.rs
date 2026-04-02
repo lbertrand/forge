@@ -4,7 +4,7 @@ pub fn format_status(status: &str) -> String {
     match status {
         "COMPLETED" | "VERIFIED" => style(status).green().to_string(),
         "IN_PROGRESS" | "IMPLEMENTATION" => style(status).yellow().to_string(),
-        "REVIEW" => style(status).magenta().to_string(),
+        "REVIEW" | "PROPOSED" => style(status).magenta().bold().to_string(),
         "READY" | "APPROVED" => style(status).cyan().to_string(),
         "DEPRECATED" => style(status).dim().to_string(),
         "STUCK" | "DEAD-LETTER" | "MISSING" => style(status).red().bold().to_string(),
