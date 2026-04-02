@@ -6,13 +6,19 @@
   "depends_on": [
     "B0011-T11"
   ],
-  "blocks": [],
-  "ears_requirements": [
-    "Ubiquitous: The system shall maintain a directory of TOON-Logic structural definitions in `forge/assets/definitions/`.",
-    "Ubiquitous: The system shall embed these definitions in the binary and deploy/update them via the `init` and `update` commands.",
-    "Ubiquitous: The Furnace shall use these definitions to populate inputSchema for MCP tools.",
-    "Ubiquitous: The Furnace shall update tool descriptions to point to relevant definition files (e.g., 'See forge/assets/definitions/task_pulse.toon').",
-    "Ubiquitous: The system shall provide a mechanism to verify TOON files against these logical definitions."
+  "blocks": [
+    "B0011-T03"
   ],
-  "bdd_scenarios": []
+  "ears_requirements": [
+    "Ubiquitous: The system SHALL maintain a directory of TOON-Logic structural definitions in 'forge/assets/definitions/'.",
+    "Ubiquitous: The system SHALL embed these definitions in the binary and deploy/update them via the 'init' and 'update' commands.",
+    "Ubiquitous: The system SHALL provide a validation engine in 'forge-core' to verify TOON objects against logical definitions.",
+    "Ubiquitous: All registry write tools (write_task, write_manifest, write_blueprint) SHALL autonomously validate input against the corresponding TOON-Logic definition before persisting.",
+    "Ubiquitous: The Furnace SHALL use these definitions to populate the 'inputSchema' for all relevant MCP tools."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a valid TOON-Logic definition, WHEN 'write_task' is called with a matching structure, THEN the write SHALL succeed.",
+    "GIVEN a valid TOON-Logic definition, WHEN 'write_task' is called with a missing required field, THEN the write SHALL fail with a structural validation error.",
+    "GIVEN a task workspace, WHEN an agent calls a registry write tool, THEN the Furnace SHALL validate the input against the logical definition before persisting."
+  ]
 }
