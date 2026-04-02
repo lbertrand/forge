@@ -3,6 +3,7 @@ use super::*;
 #[test]
 fn test_status_display() {
     assert_eq!(TaskStatus::Pending.to_string(), "PENDING");
+    assert_eq!(TaskStatus::Proposed.to_string(), "PROPOSED");
     assert_eq!(TaskStatus::Ready.to_string(), "READY");
     assert_eq!(TaskStatus::InProgress.to_string(), "IN_PROGRESS");
     assert_eq!(TaskStatus::Review.to_string(), "REVIEW");
@@ -29,6 +30,14 @@ fn test_status_display() {
     assert_eq!(ProjectPhase::Review.to_string(), "REVIEW");
     assert_eq!(ProjectPhase::Stabilization.to_string(), "STABILIZATION");
     assert_eq!(ProjectPhase::Idle.to_string(), "IDLE");
+
+    // Test rank/other methods if they exist
+}
+
+#[test]
+fn test_project_phase_variants() {
+    assert_eq!(ProjectPhase::Vision.to_string(), "VISION");
+    assert_eq!(ProjectPhase::Stabilization.to_string(), "STABILIZATION");
 }
 
 #[test]

@@ -154,13 +154,31 @@ fn test_handle_interactive_pulse() {
     // Not interactive
     let mut reader = std::io::Cursor::new("");
     assert!(
-        handle_interactive_pulse(&mut buffer, false, &proposed, &review, &ready, &mut reader, false).unwrap()
+        handle_interactive_pulse(
+            &mut buffer,
+            false,
+            &proposed,
+            &review,
+            &ready,
+            &mut reader,
+            false
+        )
+        .unwrap()
     );
 
     // Interactive, say Yes
     let mut reader = std::io::Cursor::new("y\n");
     assert!(
-        handle_interactive_pulse(&mut buffer, true, &proposed, &review, &ready, &mut reader, false).unwrap()
+        handle_interactive_pulse(
+            &mut buffer,
+            true,
+            &proposed,
+            &review,
+            &ready,
+            &mut reader,
+            false
+        )
+        .unwrap()
     );
     let output = String::from_utf8(buffer.clone()).unwrap();
     assert!(output.contains("Proceed with pulse?"));
@@ -169,14 +187,32 @@ fn test_handle_interactive_pulse() {
     buffer.clear();
     let mut reader = std::io::Cursor::new("n\n");
     assert!(
-        !handle_interactive_pulse(&mut buffer, true, &proposed, &review, &ready, &mut reader, false).unwrap()
+        !handle_interactive_pulse(
+            &mut buffer,
+            true,
+            &proposed,
+            &review,
+            &ready,
+            &mut reader,
+            false
+        )
+        .unwrap()
     );
 
     // Force yes
     buffer.clear();
     let mut reader = std::io::Cursor::new("");
     assert!(
-        handle_interactive_pulse(&mut buffer, true, &proposed, &review, &ready, &mut reader, true).unwrap()
+        handle_interactive_pulse(
+            &mut buffer,
+            true,
+            &proposed,
+            &review,
+            &ready,
+            &mut reader,
+            true
+        )
+        .unwrap()
     );
 }
 

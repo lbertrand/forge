@@ -292,4 +292,39 @@ async fn test_sync_status_promotions() {
     sync_status_from_workspace(root, &ws, &task_path).unwrap();
     let synced: Task = registry::read_task(&task_path).unwrap();
     assert_eq!(synced.status, TaskStatus::Approved);
+
+    // 6. Test PROPOSED promotion
+    let mut task = synced.clone();
+    task.status = TaskStatus::Review;
+    registry::write_task(&task_path, &task).unwrap();
+
+    let mut pulse = registry::TaskPulse::default();
+    let context = registry::PulseContext {
+        current_phase: "PROPOSED".to_string(),
+        ..Default::default()
+    };
+    pulse.context = Some(context);
+    pulse.write(&ws, "T1").unwrap();
+
+    sync_status_from_workspace(root, &ws, &task_path).unwrap();
+    let synced: Task = registry::read_task(&task_path).unwrap();
+    assert_eq!(synced.status, TaskStatus::Proposed);
+
+    // 7. Test PROPOSED preservation
+    let mut task = synced.clone();
+    task.status = TaskStatus::Proposed;
+    registry::write_task(&task_path, &task).unwrap();
+
+    // Pulse says REVIEW, but main is PROPOSED
+    let mut pulse = registry::TaskPulse::default();
+    let context = registry::PulseContext {
+        current_phase: "REVIEW".to_string(),
+        ..Default::default()
+    };
+    pulse.context = Some(context);
+    pulse.write(&ws, "T1").unwrap();
+
+    sync_status_from_workspace(root, &ws, &task_path).unwrap();
+    let synced: Task = registry::read_task(&task_path).unwrap();
+    assert_eq!(synced.status, TaskStatus::Proposed);
 }

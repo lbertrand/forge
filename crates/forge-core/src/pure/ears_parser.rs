@@ -8,6 +8,7 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
     if (lower.starts_with("ubiquitous:")
         || lower.starts_with("event-driven:")
         || lower.starts_with("state-driven:")
+        || lower.starts_with("unwanted:")
         || lower.starts_with("optional:"))
         && lower.contains("shall")
     {
@@ -41,6 +42,11 @@ mod tests {
     #[test]
     fn test_validate_optional() {
         assert!(validate_ears_syntax("Optional: Where included, the system shall work.").is_ok());
+    }
+
+    #[test]
+    fn test_validate_unwanted() {
+        assert!(validate_ears_syntax("Unwanted: If failure occurs, the system shall alert.").is_ok());
     }
 
     #[test]
@@ -91,6 +97,7 @@ mod property_tests {
                 let has_keyword = lower.starts_with("ubiquitous:") ||
                                  lower.starts_with("event-driven:") ||
                                  lower.starts_with("state-driven:") ||
+                                 lower.starts_with("unwanted:") ||
                                  lower.starts_with("optional:");
                 assert!(has_keyword);
                 assert!(lower.contains("shall"));

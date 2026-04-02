@@ -141,7 +141,7 @@ pub async fn run_with_writer<W: Write>(
             .filter(|(t, _, _)| t.status == TaskStatus::Proposed)
             .map(|(t, _, _)| t.id.clone())
             .collect();
-        
+
         let review_ids: Vec<String> = all_tasks
             .values()
             .filter(|(t, _, _)| t.status == TaskStatus::Review)

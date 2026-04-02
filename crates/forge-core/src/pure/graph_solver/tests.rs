@@ -192,12 +192,23 @@ fn test_patch_markdown_status_edge_cases() {
         patched_lossy.contains("# Header\n\nStatus: READY\nBody"),
         "Expected empty line to be preserved"
     );
+
+    // Truly empty string
+    let empty = "";
+    let patched = StatusEngine::patch_markdown_status(empty, "READY");
+    assert_eq!(patched, "Status: READY\n");
+
+    // Content without header or status
+    let raw = "No header here.";
+    let patched_raw = StatusEngine::patch_markdown_status(raw, "READY");
+    assert_eq!(patched_raw, "Status: READY\n\nNo header here.\n");
 }
 
 #[test]
 fn test_extract_spec_id() {
     assert_eq!(DependencyResolver::extract_spec_id("B0001-T01"), "S0001");
     assert_eq!(DependencyResolver::extract_spec_id("B1234-T567"), "S1234");
+    assert_eq!(DependencyResolver::extract_spec_id("X0001-T01"), "X0001");
     assert_eq!(DependencyResolver::extract_spec_id("OTHER-TASK"), "OTHER");
     assert_eq!(
         DependencyResolver::extract_spec_id("NO_HYPHEN"),

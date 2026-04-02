@@ -329,6 +329,7 @@ fn test_format_status_all_variants() {
         "IN_PROGRESS",
         "IMPLEMENTATION",
         "REVIEW",
+        "PROPOSED",
         "READY",
         "APPROVED",
         "DEPRECATED",
