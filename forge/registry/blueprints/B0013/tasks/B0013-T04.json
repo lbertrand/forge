@@ -1,18 +1,20 @@
 {
   "id": "B0013-T04",
   "blueprint": "B0013",
-  "title": "Standardize agent specifications to use PROPOSED status and summaries",
+  "title": "Implement persistent interactive loops for vision and plan commands",
   "status": "PENDING",
   "depends_on": [
     "B0013-T03"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: All strategic agent personas (Analyst, Planner, Chief) SHALL transition tasks to PROPOSED status.",
-    "Ubiquitous: All strategic agent personas SHALL include a 'plan_summary' or 'ReviewPackage' in the Pulse State."
+    "Ubiquitous: The forge vision and forge plan commands SHALL implement persistent interactive loops.",
+    "Ubiquitous: These commands SHALL only exit upon final Director approval (Y) or manual stand down (s).",
+    "Ubiquitous: Rejection (N) in vision/planning SHALL trigger an immediate respawn of the respective agent with feedback context."
   ],
   "bdd_scenarios": [
-    "GIVEN an Analyst or Planner pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED.",
-    "GIVEN a Chief pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED."
+    "GIVEN a forge vision call, WHEN the Analyst pulse finishes with PROPOSED, THEN the Governor SHALL prompt for Y/n/s.",
+    "GIVEN a forge vision call, WHEN the Director says N, THEN the Governor SHALL immediately respawn the Analyst.",
+    "GIVEN a forge plan call, WHEN the Director says Y, THEN the Blueprint SHALL transition to APPROVED and the command SHALL exit."
   ]
 }

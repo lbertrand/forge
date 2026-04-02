@@ -1,19 +1,25 @@
 {
   "id": "B0013-T03",
   "blueprint": "B0013",
-  "title": "Update forge-cli orchestrator for PROPOSED status approval gates",
+  "title": "Refine forge-cli orchestrator for sequential flow and HITL gates",
   "status": "PENDING",
   "depends_on": [
     "B0013-T01",
     "B0013-T02"
   ],
-  "blocks": [],
+  "blocks": [
+    "B0013-T04",
+    "B0013-T05"
+  ],
   "ears_requirements": [
-    "Ubiquitous: The Governor loop SHALL detect PROPOSED status and pause for Y/n approval.",
-    "Ubiquitous: The Governor SHALL display the 'plan_summary' from the Pulse State."
+    "Ubiquitous: The Governor loop SHALL process tasks sequentially in the interactive loop.",
+    "Ubiquitous: The Governor SHALL detect PROPOSED status and pause for Y/n/s approval gates.",
+    "Ubiquitous: The Governor SHALL terminate the command upon any task reaching APPROVED status.",
+    "Ubiquitous: The Governor SHALL support immediate re-dispatch of implementation agents upon Director rework (N) decision."
   ],
   "bdd_scenarios": [
-    "GIVEN a task in PROPOSED status, WHEN forge work is run, THEN the Governor SHALL display the plan summary and prompt for Y/n.",
-    "GIVEN a Director approval (Y), WHEN the prompt is answered, THEN the Governor SHALL transition the task and continue."
+    "GIVEN a task in PROPOSED status, WHEN the Governor pulse identifies it, THEN it SHALL present the review package and prompt for Y/n/s.",
+    "GIVEN a Director approval (Y), WHEN the prompt is answered, THEN the Governor SHALL transition the task to APPROVED and EXIT.",
+    "GIVEN multiple READY tasks, WHEN forge work is run, THEN the Governor SHALL process them sequentially."
   ]
 }

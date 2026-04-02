@@ -1,7 +1,7 @@
 {
   "id": "B0013-T01",
   "blueprint": "B0013",
-  "title": "Implement PROPOSED task status in forge-core Registry",
+  "title": "Implement PROPOSED task status and UI formatting",
   "status": "READY",
   "depends_on": [],
   "blocks": [
@@ -10,7 +10,8 @@
   ],
   "ears_requirements": [
     "Ubiquitous: Add PROPOSED to the TaskStatus enum in forge-core.",
-    "Ubiquitous: Ensure TaskStatus serialization supports PROPOSED status."
+    "Ubiquitous: Ensure TaskStatus serialization supports PROPOSED status.",
+    "Ubiquitous: Update UI status formatting to include PROPOSED."
   ],
   "bdd_scenarios": [
     "GIVEN a Registry task, WHEN updated to PROPOSED status, THEN it SHALL be persisted correctly.",
