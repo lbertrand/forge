@@ -112,6 +112,83 @@ async fn test_subagent_spawn_fail_status() {
 }
 
 #[tokio::test]
+async fn test_subagent_handles_missing_summary() {
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let project_root = temp.path();
+    let agent_dir = project_root.join("forge/assets/agents");
+    fs::create_dir_all(&agent_dir).unwrap();
+    fs::write(agent_dir.join("test.md"), "# TEST").unwrap();
+    let gemini_path = project_root.join("gemini");
+    fs::write(&gemini_path, "#!/bin/sh\nexit 0").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+    }
+    let res = call_tool(
+        "subagent",
+        &json!({"spec": "test", "taskId": "T1"}),
+        project_root,
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("without summary")
+    );
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_subagent_enforces_hard_timeout() {
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let project_root = temp.path();
+    let agent_dir = project_root.join("forge/assets/agents");
+    fs::create_dir_all(&agent_dir).unwrap();
+    fs::write(agent_dir.join("test.md"), "# TEST").unwrap();
+    let gemini_path = project_root.join("gemini");
+    fs::write(&gemini_path, "#!/bin/sh\nsleep 10").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+    }
+    // Use very short timeout
+    let res = call_tool(
+        "subagent",
+        &json!({"spec": "test", "taskId": "T1", "timeout_minutes": 0}),
+        project_root,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Hard Timeout")
+    );
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
 async fn test_subagent_hard_timeout() {
     let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
@@ -369,5 +446,47 @@ async fn test_subagent_heartbeat_and_activity() {
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
         std::env::remove_var("FORGE_SUBAGENT_HEARTBEAT_INTERVAL_SECONDS");
+    }
+}
+
+#[tokio::test]
+async fn test_subagent_stderr_logging() {
+    let _lock = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let project_root = temp.path();
+    let agent_dir = project_root.join("forge/assets/agents");
+    fs::create_dir_all(&agent_dir).unwrap();
+    fs::write(agent_dir.join("test.md"), "# TEST AGENT").unwrap();
+
+    let bin_dir = project_root.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let gemini_path = bin_dir.join("gemini");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(
+            &gemini_path,
+            "#!/bin/sh\necho \"error message\" >&2\nexit 0",
+        )
+        .unwrap();
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+    }
+
+    let res = call_tool(
+        "subagent",
+        &json!({"spec": "test", "taskId": "T1"}),
+        project_root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
     }
 }

@@ -17,6 +17,14 @@ pub struct JsonRpcResponse {
     pub jsonrpc: String,
     pub id: serde_json::Value,
     pub result: serde_json::Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<JsonRpcError>,
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct JsonRpcError {
+    pub code: i32,
+    pub message: String,
 }
 
 pub async fn process_jsonrpc(
@@ -25,6 +33,7 @@ pub async fn process_jsonrpc(
     audit_log: &forge_core::audit::AuditLog,
     tool_call_count: &std::sync::atomic::AtomicU32,
 ) -> JsonRpcResponse {
+    let mut error = None;
     let result = if request.method == "initialize" {
         serde_json::json!({
             "protocolVersion": "2024-11-05",
@@ -72,18 +81,18 @@ pub async fn process_jsonrpc(
             result
         }
     } else {
-        serde_json::json!({
-            "error": {
-                "code": -32601,
-                "message": format!("Method not found: {}", request.method)
-            }
-        })
+        error = Some(JsonRpcError {
+            code: -32601,
+            message: format!("Method not found: {}", request.method),
+        });
+        serde_json::json!({})
     };
 
     JsonRpcResponse {
         jsonrpc: "2.0".to_string(),
         id: request.id,
         result,
+        error,
     }
 }
 
@@ -252,6 +261,24 @@ mod tests {
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
-        assert_eq!(res.result["error"]["code"], -32601);
+        assert_eq!(res.error.unwrap().code, -32601);
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_unsupported_method() {
+        let temp = tempdir().unwrap();
+        let audit = AuditLog::new(temp.path());
+        let count = AtomicU32::new(0);
+
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "notifications/cancelled".to_string(),
+            params: serde_json::json!({}),
+            task_id: None,
+            requirement_id: None,
+        };
+        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        assert_eq!(res.error.unwrap().code, -32601);
     }
 }

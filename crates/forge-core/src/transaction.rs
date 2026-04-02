@@ -34,16 +34,20 @@ impl<'a> AtomicTransaction<'a> {
         let toon_path = self.path.with_extension("toon");
         let json_path = self.path.with_extension("json");
 
-        let (actual_path, is_toon) = if self.path.exists() {
-            let is_toon = self.path.extension().and_then(|s| s.to_str()) == Some("toon");
-            (self.path.to_path_buf(), is_toon)
-        } else if toon_path.exists() {
+        let (actual_path, is_toon) = if toon_path.exists() {
             (toon_path, true)
         } else if json_path.exists() {
             (json_path, false)
+        } else if self.path.exists() {
+            let is_toon = self.path.extension().and_then(|s| s.to_str()) == Some("toon");
+            (self.path.to_path_buf(), is_toon)
         } else {
-            // New file, prefer TOON
-            (toon_path, true)
+            // New file. Honor the provided extension if it's json. Otherwise prefer TOON.
+            if self.path.extension().and_then(|s| s.to_str()) == Some("json") {
+                (json_path, false)
+            } else {
+                (toon_path, true)
+            }
         };
 
         // Thread-level synchronization using the TOON path as the canonical lock key

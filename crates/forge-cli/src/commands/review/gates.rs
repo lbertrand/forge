@@ -197,4 +197,29 @@ mod tests {
         assert!(!res.success);
         assert!(res.summary.unwrap().contains("BELOW THRESHOLD 95.00%"));
     }
+
+    #[test]
+    fn test_process_gate_output_fallback_threshold() {
+        let gate = GateDefinition {
+            command: "some-command".to_string(),
+            threshold: Some(90.0),
+            summary_line_pattern: None, // Trigger fallback
+            ..Default::default()
+        };
+
+        // Success case
+        let res = process_gate_output("gate", &gate, true, b"Results: 95.5% success", b"");
+        assert!(res.success);
+        assert_eq!(res.summary, Some("Results: 95.5% success".to_string()));
+
+        // Failure case
+        let res = process_gate_output("gate", &gate, true, b"Results: 88.0% success", b"");
+        assert!(!res.success);
+        assert!(res.summary.unwrap().contains("BELOW THRESHOLD 90.00%"));
+
+        // No percentage found
+        let res = process_gate_output("gate", &gate, true, b"no numbers here", b"");
+        assert!(res.success);
+        assert_eq!(res.summary, None);
+    }
 }

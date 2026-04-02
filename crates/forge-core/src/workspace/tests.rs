@@ -309,3 +309,29 @@ fn test_git_manager_commit_all_add_fail() {
     let res = manager.commit_all("msg");
     assert!(res.is_err());
 }
+
+#[test]
+fn test_find_git_root_none() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    // Should return None if no .git found in parents
+    let found = PathDiscovery::find_git_root_from(root);
+    assert!(found.is_none());
+}
+
+#[tokio::test]
+async fn test_git_manager_commit_all_no_changes_mock() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let repo_dir = temp.path().join("repo");
+    fs::create_dir_all(&repo_dir).unwrap();
+    setup_basic_repo(&repo_dir);
+
+    // Create registry dir but no files to ensure git add has nothing new
+    let reg_dir = repo_dir.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+
+    let manager = GitManager::new(repo_dir);
+    let res = manager.commit_all("nothing");
+    assert!(res.is_ok()); // GitManager handles "nothing to commit"
+}

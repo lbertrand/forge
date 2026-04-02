@@ -77,6 +77,10 @@ pub async fn ensure_furnace_running_ext(
         return Ok(());
     }
 
+    // Cleanup before failure to avoid zombie process
+    let _ = child.kill();
+    let _ = child.wait();
+
     Err(anyhow::anyhow!(
         "Timeout waiting for Furnace to start or respond to heartbeat"
     ))
@@ -87,11 +91,6 @@ mod tests {
     use super::*;
     use std::fs;
     use tempfile::tempdir;
-
-    #[tokio::test]
-    async fn test_check_furnace_health_coverage() {
-        assert!(check_furnace_health().await);
-    }
 
     #[tokio::test]
     async fn test_ensure_furnace_running_late_start() {
@@ -196,5 +195,53 @@ mod tests {
 
         let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
         assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_check_furnace_health_mock_fail() {
+        unsafe {
+            std::env::set_var("FORGE_MOCK_HEALTH_FAIL", "1");
+        }
+        assert!(!check_furnace_health().await);
+        unsafe {
+            std::env::remove_var("FORGE_MOCK_HEALTH_FAIL");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_ensure_furnace_running_idempotency() {
+        let temp_dir = tempdir().unwrap();
+        let forge_dir = temp_dir.path().join("forge");
+        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
+        fs::write(forge_dir.join(".runtime/furnace.lock"), "123").unwrap();
+
+        // Should return Ok immediately because lock exists and mock health passes
+        let result = ensure_furnace_running_in_dir(temp_dir.path()).await;
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_check_furnace_health_coverage() {
+        // Test real HTTP branch by spawning a dummy server
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+
+        unsafe {
+            std::env::set_var("FURNACE_PORT", port.to_string());
+        }
+
+        tokio::spawn(async move {
+            if let Ok((mut stream, _)) = listener.accept() {
+                use std::io::Write;
+                let response = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+                let _ = stream.write_all(response.as_bytes());
+            }
+        });
+
+        assert!(check_furnace_health().await);
+
+        unsafe {
+            std::env::remove_var("FURNACE_PORT");
+        }
     }
 }

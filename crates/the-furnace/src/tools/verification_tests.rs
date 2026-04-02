@@ -56,6 +56,23 @@ async fn test_modularity_check_routing() {
     let file_path = temp.path().join("test.rs");
     std::fs::write(&file_path, "fn test() {}").unwrap();
 
+    // Setup manifest for limit coverage
+    let manifest_dir = temp.path().join("forge/registry");
+    std::fs::create_dir_all(&manifest_dir).unwrap();
+    let manifest = json!({
+        "project": "test",
+        "version": "0.1.0",
+        "config": {
+            "modularity": { "max_file_lines": 100 }
+        },
+        "specifications": []
+    });
+    std::fs::write(
+        manifest_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
     let res = call_tool(
         "verify_modularity",
         &json!({"path": "test.rs"}),
@@ -81,6 +98,11 @@ async fn test_coverage_check_invalid() {
             .unwrap()
             .contains("Coverage report error")
     );
+
+    // Malformed file
+    std::fs::write(temp.path().join("bad.lcov"), "invalid content").unwrap();
+    let res = call_tool("verify_coverage", &json!({"path": "bad.lcov"}), temp.path()).await;
+    assert!(res["content"][0]["text"].as_str().is_some());
 }
 
 #[tokio::test]
@@ -98,6 +120,11 @@ async fn test_mutation_check_invalid() {
             .unwrap()
             .contains("Mutation report error")
     );
+
+    // Malformed JSON
+    std::fs::write(temp.path().join("bad.json"), "{not json}").unwrap();
+    let res = call_tool("verify_mutation", &json!({"path": "bad.json"}), temp.path()).await;
+    assert!(res["content"][0]["text"].as_str().is_some());
 }
 
 #[tokio::test]
@@ -106,6 +133,75 @@ async fn test_purity_check_routing() {
     let res = call_tool("verify_purity", &json!({}), temp.path()).await;
     // Purity check may succeed or fail depending on the temp dir content (likely succeed if empty)
     assert!(res["content"][0]["text"].as_str().is_some());
+}
+
+#[tokio::test]
+async fn test_mutation_check_success() {
+    let temp = tempdir().unwrap();
+    let mutation_data = json!({
+        "total_mutants": 10,
+        "caught": 8,
+        "missed": 2
+    });
+    let file_path = temp.path().join("mutation.json");
+    std::fs::write(&file_path, serde_json::to_string(&mutation_data).unwrap()).unwrap();
+
+    let res = call_tool(
+        "verify_mutation",
+        &json!({"path": "mutation.json"}),
+        temp.path(),
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Mutation score verified: 80%")
+    );
+}
+
+#[tokio::test]
+async fn test_purity_check_success() {
+    let temp = tempdir().unwrap();
+    let manifest_dir = temp.path().join("forge/registry");
+    std::fs::create_dir_all(&manifest_dir).unwrap();
+    let manifest = json!({
+        "project": "test",
+        "version": "0.1.0",
+        "status": "DEVELOPMENT",
+        "config": {
+            "purity": {
+                "pure_directories": ["src/pure"],
+                "forbidden_patterns": ["std::fs"],
+                "extensions": [".rs"]
+            },
+            "modularity": {
+                "max_file_lines": 500
+            },
+            "retention": {
+                "archive_retention_days": 30
+            }
+        },
+        "specifications": []
+    });
+    std::fs::write(
+        manifest_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    std::fs::create_dir_all(temp.path().join("src/pure")).unwrap();
+    std::fs::write(temp.path().join("src/pure/mod.rs"), "// Pure code").unwrap();
+
+    let res = call_tool("verify_purity", &json!({}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Pure Core verified")
+    );
 }
 
 #[tokio::test]

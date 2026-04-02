@@ -422,3 +422,20 @@ async fn test_check_module_health_violation() {
             .contains("modularity violation")
     );
 }
+
+#[tokio::test]
+async fn test_write_pulse_state_no_agent_env() {
+    let temp = tempdir().unwrap();
+    // Ensure the env var is NOT set
+    unsafe {
+        std::env::remove_var("FORGE_AGENT_ROLE");
+    }
+    let state = json!({
+        "taskId": "T1",
+        "state": {
+            "context": { "failure_count": 0 }
+        }
+    });
+    let res = call_tool("write_pulse_state", &state, temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+}

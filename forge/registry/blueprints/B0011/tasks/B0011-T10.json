@@ -58,7 +58,7 @@
       "agent": "AUDITOR",
       "timestamp_secs": 1775150800,
       "verdict": "FAIL",
-      "details": "Compliance Audit failed on one point: 1. Zero Untracked Files (RE-8): Agent log `agent_auditor_1775149256.log` found in workspace root. All other mandated gates passed: Static Analysis (Clippy), Code Style (Fmt), Tests, Architectural Purity (Pure Core 100% coverage), and Aggregate Coverage (95.39%). BDD Scenarios verified in S0011 and B0011. SKIPPED: Mutation Testing, Formal Verification (Not mandated."
+      "details": "Compliance Audit failed on one point: 1. Zero Untracked Files (RE-8): Agent log `agent_auditor_1775149256.log` found in workspace root. All other mandated gates passed: Static Analysis (Clippy), Code Style (Fmt), Tests, Architectural Purity (Pure Core 100% coverage), and Aggregate Coverage (95.39%). BDD Scenarios verified in S0011 and B0011. SKIPPED: Mutation Testing, Formal Verification (Not mandated)."
     },
     {
       "agent": "AUDITOR",

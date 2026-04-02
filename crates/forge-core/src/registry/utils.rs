@@ -7,13 +7,13 @@ pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
     let toon_path = path.with_extension("toon");
     let json_path = path.with_extension("json");
 
-    let (actual_path, is_toon) = if path.exists() {
-        let is_toon = path.extension().and_then(|s| s.to_str()) == Some("toon");
-        (path.to_path_buf(), is_toon)
-    } else if toon_path.exists() {
+    let (actual_path, is_toon) = if toon_path.exists() {
         (toon_path, true)
     } else if json_path.exists() {
         (json_path, false)
+    } else if path.exists() {
+        let is_toon = path.extension().and_then(|s| s.to_str()) == Some("toon");
+        (path.to_path_buf(), is_toon)
     } else {
         // Fallback to original path to let it fail with standard IO error if needed
         let is_toon = path.extension().and_then(|s| s.to_str()) == Some("toon");

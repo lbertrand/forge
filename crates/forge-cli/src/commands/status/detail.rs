@@ -55,3 +55,46 @@ pub fn display_spec_detail(cwd: &Path, spec: &registry::SpecificationEntry) -> R
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use forge_core::registry::SpecificationEntry;
+    use forge_core::sandbox::Sandbox;
+
+    #[test]
+    fn test_display_spec_detail_missing_spec_file() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.path();
+
+        let spec = SpecificationEntry {
+            id: "S1".to_string(),
+            title: "S1".to_string(),
+            file: "nonexistent.md".to_string(),
+            blueprint: None,
+            status: None,
+        };
+
+        // Spec file doesn't exist - should fail at line 8
+        let res = display_spec_detail(&path, &spec);
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn test_display_spec_detail_missing_blueprint_manifest() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.path();
+
+        let spec = SpecificationEntry {
+            id: "S1".to_string(),
+            title: "S1".to_string(),
+            file: "S1.md".to_string(),
+            blueprint: Some("B1".to_string()),
+            status: None,
+        };
+
+        // No blueprint manifest - should fail at line 14
+        let res = display_spec_detail(&path, &spec);
+        assert!(res.is_err());
+    }
+}

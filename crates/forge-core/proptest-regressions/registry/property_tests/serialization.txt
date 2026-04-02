@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 264f8f1abd9a9d314a5bd51031a1cd1506fc8219220733fcbce95077dac81994 # shrinks to task = Task { id: "", blueprint: "", title: "", status: Pending, depends_on: [], blocks: [], ears_requirements: [], bdd_scenarios: [], findings: [Finding { agent: "", timestamp_secs: 0, verdict: "0#", details: "", data: None }], review: None }
+cc 72edba0d91af1a10825240c474665889271d9475593ebaf52a37ae1247aadd77 # shrinks to manifest = Manifest { project: "", version: "", production_schedule: None, config: FacilityConfig { gates: {"": GateDefinition { command: "", threshold: Some(7.207205942164467e259), summary_line_pattern: None, dependencies: [] }}, modularity: ModularityConfig { max_file_lines: 0 }, stack: Some(TechnologyStack { name: "", dependencies: [] }), retention: None, purity: None }, specifications: [] }
+cc df05082c517dbc6af1bb0365ac6c3fb561ff04537afc6856ddc18286cc437522 # shrinks to task = Task { id: "", blueprint: "", title: "", status: Pending, depends_on: [], blocks: [], ears_requirements: [], bdd_scenarios: [], findings: [Finding { agent: "", timestamp_secs: 0, verdict: "¡\u{b} !", details: "", data: None }], review: None }

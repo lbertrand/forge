@@ -32,10 +32,12 @@ pub fn bootstrap(path: &Path) -> Result<()> {
         )?;
     }
 
-    let manifest_path = path.join("forge/registry/manifest.json");
-    if !manifest_path.exists() {
+    let manifest_json = path.join("forge/registry/manifest.json");
+    let manifest_toon = path.join("forge/registry/manifest.toon");
+
+    if !manifest_json.exists() && !manifest_toon.exists() {
         std::fs::write(
-            &manifest_path,
+            &manifest_json,
             r#"{
   "project": "New Forge Project",
   "version": "0.1.0",

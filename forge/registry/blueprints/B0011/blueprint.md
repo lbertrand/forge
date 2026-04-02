@@ -43,6 +43,6 @@
 | B0011-T07 | Implement TOON-Logic Schema Registry and Furnace (MCP) integration | PENDING |
 | B0011-T08 | Implement Dual-Format (JSON/TOON) Support in forge-core Registry I/O | COMPLETED |
 | B0011-T09 | Refactor the-furnace (MCP) Registry Tools for Dual-Format Compatibility | COMPLETED |
-| B0011-T10 | Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON) | READY |
+| B0011-T10 | Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON) | IN_PROGRESS |
 | B0011-T11 | Verify Dual-Format Facility Integration and Operation | PENDING |
 | B0011-T12 | Phase-out JSON support and purge dependencies from forge-core | PENDING |

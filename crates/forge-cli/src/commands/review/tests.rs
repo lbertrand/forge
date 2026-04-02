@@ -364,3 +364,20 @@ async fn test_process_traceability_no_id() {
             .contains("No valid Task ID found")
     );
 }
+
+#[tokio::test]
+async fn test_review_aborts_on_missing_manifest() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("init")
+        .output()
+        .unwrap();
+    let res = run(path).await;
+    assert!(res.is_err());
+    let err = res.unwrap_err().to_string();
+    assert!(err.contains("manifest") || err.contains("not found"));
+}

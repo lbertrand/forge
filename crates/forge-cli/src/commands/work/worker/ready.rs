@@ -42,12 +42,16 @@ pub async fn process_ready_task(
         }
 
         let current_task = registry::read_task(paths.task_path)?;
-        if current_task.status != TaskStatus::Ready && current_task.status != TaskStatus::InProgress
+        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+        let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
+
+        if current_task.status != TaskStatus::Ready 
+            && current_task.status != TaskStatus::InProgress
+            && !(current_task.status == TaskStatus::Review && next_role == Some(AgentRole::Chief))
         {
             break;
         }
 
-        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
         let role = if let Some(context) = &pulse.context {
             if let Some(assigned) = context.assigned_role {
                 assigned
@@ -87,15 +91,20 @@ pub async fn process_ready_task(
         };
 
         if let Err(e) = try_process_ready_task(paths, &current_task, &tx, role, persona).await {
-            handle_task_error(paths, e, &tx, persona, TaskStatus::Ready).await?;
+            handle_task_error(paths, e, &tx, persona, current_task.status).await?;
             break;
         }
 
         agents_run += 1;
 
-        // Check if task status has transitioned away from implementation
+        // Check if task status has transitioned away from implementation OR review
         let current_task = registry::read_task(paths.task_path)?;
-        if current_task.status != TaskStatus::Ready && current_task.status != TaskStatus::InProgress
+        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+        let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
+
+        if current_task.status != TaskStatus::Ready 
+            && current_task.status != TaskStatus::InProgress
+            && !(current_task.status == TaskStatus::Review && next_role == Some(AgentRole::Chief))
         {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Task transitioned to {}. Implementation pulse complete.",
@@ -107,8 +116,6 @@ pub async fn process_ready_task(
         }
 
         // Check if baton exists for next agent
-        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
-        let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
         if let Some(role) = next_role {
             if interactive {
                 print!(
@@ -141,15 +148,17 @@ pub async fn process_ready_task(
 
 async fn try_process_ready_task(
     paths: TaskPulsePaths<'_>,
-    _task: &registry::Task,
+    task: &registry::Task,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     role: AgentRole,
     persona: &str,
 ) -> Result<()> {
+    let phase = if task.status == TaskStatus::Review { "Review" } else { "Implementation" };
     let _ = tx.send(format!(
-        "[{}] [GOVERNOR] [{}] Implementation pulse START",
+        "[{}] [GOVERNOR] [{}] {} pulse START",
         timestamp(),
-        paths.task_id
+        paths.task_id,
+        phase
     ));
 
     let pulse_timeout = if role == AgentRole::Inspector || role == AgentRole::Auditor {
@@ -216,9 +225,10 @@ async fn try_process_ready_task(
     }
 
     let _ = tx.send(format!(
-        "[{}] [GOVERNOR] [{}] Implementation pulse FINISHED (New Status: {})",
+        "[{}] [GOVERNOR] [{}] {} pulse FINISHED (New Status: {})",
         timestamp(),
         paths.task_id,
+        phase,
         updated_task.status
     ));
 

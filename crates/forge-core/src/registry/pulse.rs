@@ -130,8 +130,8 @@ impl TaskPulse {
         } else if json_path.exists() {
             (json_path, false)
         } else {
-            // New pulse, prefer JSON for stability with complex nested structures
-            (json_path, false)
+            // New pulse, prefer TOON
+            (toon_path, true)
         };
 
         let content = if is_toon {

@@ -20,7 +20,10 @@ pub struct SpawnConfig<'a> {
 pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Result<()> {
     let agent_tag = config.persona_name.to_uppercase();
 
-    let log_path = config.workspace_path.join(format!(
+    let audit_dir = config.workspace_path.join("forge/.runtime/audit");
+    std::fs::create_dir_all(&audit_dir)?;
+
+    let log_path = audit_dir.join(format!(
         "agent_{}_{}.log",
         config.persona_name,
         std::time::SystemTime::now()
@@ -50,7 +53,8 @@ pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Resul
     };
 
     let mut cmd = tokio::process::Command::new(&gemini_bin);
-    cmd.current_dir(config.workspace_path)
+    cmd.kill_on_drop(true)
+        .current_dir(config.workspace_path)
         .env("FORGE_TASK_ID", config.task_id)
         .env("FORGE_WORKSPACE", config.workspace_path)
         .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase());
@@ -331,10 +335,18 @@ pub fn sync_status_from_workspace(
 
     // Sync pulse state and promote findings/review
     let task_id = &ws_task.id;
-    let rel_pulse_path = Path::new("forge/.runtime/pulses").join(format!("{}.json", task_id));
-    let ws_pulse_path = workspace_path.join(&rel_pulse_path);
+    let pulse_json = workspace_path.join(format!("forge/.runtime/pulses/{}.json", task_id));
+    let pulse_toon = workspace_path.join(format!("forge/.runtime/pulses/{}.toon", task_id));
 
-    if ws_pulse_path.exists() {
+    let ws_pulse_path = if pulse_toon.exists() {
+        Some(pulse_toon)
+    } else if pulse_json.exists() {
+        Some(pulse_json)
+    } else {
+        None
+    };
+
+    if let Some(_path) = ws_pulse_path {
         let ws_pulse = forge_core::registry::TaskPulse::read(workspace_path, task_id)?;
 
         // Promote Findings: Append new findings from pulse to task if not already present
@@ -389,10 +401,10 @@ pub fn sync_status_from_workspace(
     let ws_audit_path = workspace_path.join(rel_audit_path);
     let project_audit_path = project_root.join(rel_audit_path);
 
-    if ws_audit_path.exists() {
-        if let Some(parent) = project_audit_path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
+    if ws_audit_path.exists()
+        && let Some(parent) = project_audit_path.parent()
+    {
+        std::fs::create_dir_all(parent)?;
         let mut ws_file = std::fs::File::open(&ws_audit_path)?;
         let mut project_file = std::fs::OpenOptions::new()
             .create(true)
@@ -406,10 +418,10 @@ pub fn sync_status_from_workspace(
     let ws_crisis_path = workspace_path.join(&rel_crisis_path);
     let project_crisis_path = project_root.join(&rel_crisis_path);
 
-    if ws_crisis_path.exists() {
-        if let Some(parent) = project_crisis_path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
+    if ws_crisis_path.exists()
+        && let Some(parent) = project_crisis_path.parent()
+    {
+        std::fs::create_dir_all(parent)?;
         std::fs::copy(&ws_crisis_path, &project_crisis_path)?;
     }
 
