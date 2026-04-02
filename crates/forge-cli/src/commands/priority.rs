@@ -169,10 +169,7 @@ fn get_eligible_specs(
             continue;
         }
         let status = spec.compute_status(cwd)?;
-        if status == BlueprintStatus::Approved
-            || status == BlueprintStatus::Proposed
-            || status == BlueprintStatus::Implementation
-        {
+        if status == BlueprintStatus::Approved || status == BlueprintStatus::Implementation {
             eligible_specs.push(spec.clone());
         }
     }
@@ -297,9 +294,8 @@ mod tests {
         fs::write(path.join("S2.md"), "# S2\nStatus: PROPOSED").unwrap();
 
         let eligible = get_eligible_specs(path, &manifest).unwrap();
-        // VERIFIED should be filtered out, PROPOSED should be included
-        assert_eq!(eligible.len(), 1);
-        assert_eq!(eligible[0].id, "S2");
+        // VERIFIED and PROPOSED should be filtered out
+        assert!(eligible.is_empty());
     }
 
     #[test]
