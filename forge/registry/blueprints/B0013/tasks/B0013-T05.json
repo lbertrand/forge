@@ -1,0 +1,20 @@
+{
+  "id": "B0013-T05",
+  "blueprint": "B0013",
+  "title": "Standardize agent specifications for PROPOSED status and Director Feedback awareness",
+  "status": "PENDING",
+  "depends_on": [
+    "B0013-T03"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: All strategic agent personas (Analyst, Planner, Chief) SHALL transition tasks to PROPOSED status upon completion.",
+    "Ubiquitous: All strategic agent personas SHALL include a 'plan_summary' or 'ReviewPackage' in the Pulse State for Director review.",
+    "Ubiquitous: All implementation and strategic agents SHALL be updated to explicitly read and prioritize 'DIRECTOR' rework findings from the Registry."
+  ],
+  "bdd_scenarios": [
+    "GIVEN an Analyst or Planner pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED and a summary SHALL be included in the pulse context.",
+    "GIVEN a Chief pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED.",
+    "GIVEN a task reset to READY by the Director, WHEN an agent is respawned, THEN it SHALL identify the DIRECTOR REWORK finding and prioritize its feedback."
+  ]
+}
