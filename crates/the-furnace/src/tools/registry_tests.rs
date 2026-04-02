@@ -1,6 +1,7 @@
 use crate::tools::registry::call_tool;
 use forge_core::registry::{Blueprint, Manifest, Task};
 use serde_json::json;
+use std::fs;
 use tempfile::tempdir;
 
 fn assert_registry_exists(root: &std::path::Path, path: &str) {
@@ -208,6 +209,68 @@ async fn test_write_task() {
     .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert_registry_exists(temp.path(), "task");
+}
+
+#[tokio::test]
+async fn test_write_task_preserves_format() {
+    let temp = tempdir().unwrap();
+    let task_dir = temp.path().join("forge/registry/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+
+    // 1. Create a JSON task
+    let task_json_path = task_dir.join("T1.json");
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        title: "Initial JSON".to_string(),
+        ..Default::default()
+    };
+    fs::write(&task_json_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    // 2. Write update via tool
+    let mut updated_task = task.clone();
+    updated_task.title = "Updated JSON".to_string();
+    let res = call_tool(
+        "write_task",
+        &json!({"path": "forge/registry/blueprints/B1/tasks/T1.json", "task": updated_task}),
+        temp.path(),
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+
+    // Verify it's still JSON and updated
+    assert!(task_json_path.exists());
+    assert!(!task_dir.join("T1.toon").exists());
+    let content = fs::read_to_string(&task_json_path).unwrap();
+    assert!(content.contains("Updated JSON"));
+
+    // 3. Create a TOON task
+    let task_toon_path = task_dir.join("T2.toon");
+    let task2 = Task {
+        id: "T2".to_string(),
+        blueprint: "B1".to_string(),
+        title: "Initial TOON".to_string(),
+        ..Default::default()
+    };
+    let toon_content = toon_format::encode_default(&task2).unwrap();
+    fs::write(&task_toon_path, toon_content).unwrap();
+
+    // 4. Write update via tool
+    let mut updated_task2 = task2.clone();
+    updated_task2.title = "Updated TOON".to_string();
+    let res = call_tool(
+        "write_task",
+        &json!({"path": "forge/registry/blueprints/B1/tasks/T2.json", "task": updated_task2}),
+        temp.path(),
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+
+    // Verify it's still TOON and updated
+    assert!(task_toon_path.exists());
+    assert!(!task_dir.join("T2.json").exists());
+    let content = fs::read_to_string(&task_toon_path).unwrap();
+    assert!(content.contains("Updated TOON"));
 }
 
 #[tokio::test]
