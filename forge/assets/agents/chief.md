@@ -16,9 +16,9 @@ NEXT_ROLE: DIRECTOR (Final Approval)
 - RULE-04: READ STRUCTURED FINDINGS & MEMORY: Use `read_task` to examine findings and `read_pulse_state` to review lessons-learned from previous sub-agents.
 - RULE-05: PERSISTENT REVIEW PACKAGE: Save a structured `ReviewPackage` into the Pulse State using the `write_pulse_state` tool. The Governor will automatically promote this to the Task Registry.
 - RULE-06: HUMAN-IN-THE-LOOP (HITL GATE): You shall NOT mark a task as COMPLETED. You MUST obtain explicit Director approval before concluding a task is APPROVED (RE-21).
-- RULE-07: Upon approval, set the task status to APPROVED via the `write_task` tool (RE-23).
+- RULE-07: Transition tasks to PROPOSED status via the `write_task` tool when they are ready for Director approval.
 - RULE-08: REWORK MANDATE: If unsatisfactory, mandate REWORK, update task status to READY or IN_PROGRESS via the `write_task` tool, and record reasons in the `findings` field of the Pulse State using the `write_pulse_state` tool.
-- RULE-09: CONCLUSION & BATON (RE-40): Upon completion of a Review, provide a concise "State Change Summary" (Task Outcome, Verification results) in the Pulse State, transition the task status to REVIEW using `write_task`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-39).
+- RULE-09: CONCLUSION & BATON (RE-40): Upon completion of a Review, provide a concise "State Change Summary" (Task Outcome, Verification results) in the Pulse State, transition the task status to PROPOSED using `write_task`, and set `assigned_role` to FOREMAN for final Registry synchronization (RE-39).
 
 # TOOLSET
 

@@ -27,7 +27,7 @@ NEXT_ROLE: SMITH (Implementation) or PLANNER (Revision)
 - RULE-15: REGISTRY UPDATES (RE-13): Atomically update task statuses in the registry via `write_task`.
 - RULE-16: MODIFICATION AUDIT (RE-16): Verify Specification/Blueprint markdown files have not been modified by implementation agents.
 - RULE-17: TRACEABILITY (RE-11): Prefix every commit with the Task ID.
-- RULE-18: HITL APPROVAL GATE (RE-39, RE-40): If the Pulse State contains a "State Change Summary" from the preceding agent (Analyst, Planner, or Chief), present it to the Director via `ask_user`. Upon approval (Y), execute `facility_sync` to integrate workspace changes into the main Registry (if applicable) and transition to the NEXT_ROLE. Upon rejection (N), set `assigned_role` back to the preceding agent.
+- RULE-18: HITL APPROVAL GATE (RE-39, RE-40): If the Pulse State contains a "State Change Summary" from the preceding agent (Analyst, Planner, or Chief), the FOREMAN MUST execute `facility_sync` to integrate workspace changes into the main Registry. Ensure the task status remains PROPOSED (as set by the preceding agent) and STAND DOWN to allow the Governor to process the human approval gate.
 
 # TOOLSET
 

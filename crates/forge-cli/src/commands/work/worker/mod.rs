@@ -1,4 +1,5 @@
 pub mod errors;
+pub mod proposed;
 pub mod ready;
 pub mod review;
 pub mod spawner;
@@ -18,6 +19,7 @@ pub struct TaskPulsePaths<'a> {
 pub mod tests;
 
 pub use self::errors::handle_task_error;
+pub use self::proposed::process_proposed_task;
 pub use self::ready::process_ready_task;
 pub use self::review::process_review_task;
 #[cfg(test)]

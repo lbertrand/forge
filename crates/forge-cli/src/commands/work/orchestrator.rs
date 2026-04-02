@@ -3,7 +3,8 @@ pub mod tests;
 
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    SpawnConfig, process_ready_task, process_review_task, spawn_agent,
+    SpawnConfig, TaskPulsePaths, process_proposed_task, process_ready_task, process_review_task,
+    spawn_agent,
 };
 use anyhow::{Result, anyhow};
 use forge_core::pure::graph_solver::DependencyResolver;
@@ -135,6 +136,11 @@ pub async fn run_with_writer<W: Write>(
             }
         }
 
+        let proposed_ids: Vec<String> = all_tasks
+            .values()
+            .filter(|(t, _, _)| t.status == TaskStatus::Proposed)
+            .map(|(t, _, _)| t.id.clone())
+            .collect();
         let review_ids: Vec<String> = all_tasks
             .values()
             .filter(|(t, _, _)| t.status == TaskStatus::Review)
@@ -146,6 +152,11 @@ pub async fn run_with_writer<W: Write>(
             .map(|(t, _, _)| t.id.clone())
             .collect();
 
+        let proposed_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
+            &proposed_ids,
+            &task_map,
+            &manifest.production_schedule,
+        );
         let review_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
             &review_ids,
             &task_map,
@@ -157,10 +168,13 @@ pub async fn run_with_writer<W: Write>(
             &manifest.production_schedule,
         );
 
-        if review_tasks_sorted.is_empty() && ready_tasks_sorted.is_empty() {
+        if proposed_tasks_sorted.is_empty()
+            && review_tasks_sorted.is_empty()
+            && ready_tasks_sorted.is_empty()
+        {
             writeln!(
                 writer,
-                "[{}] [GOVERNOR] [SYSTEM] No READY or REVIEW tasks found. Facility IDLE.",
+                "[{}] [GOVERNOR] [SYSTEM] No READY, REVIEW, or PROPOSED tasks found. Facility IDLE.",
                 timestamp()
             )?;
             break;
@@ -171,6 +185,7 @@ pub async fn run_with_writer<W: Write>(
             && !handle_interactive_pulse(
                 writer,
                 interactive,
+                &proposed_tasks_sorted,
                 &review_tasks_sorted,
                 &ready_tasks_sorted,
                 &mut std::io::stdin().lock(),
@@ -180,6 +195,43 @@ pub async fn run_with_writer<W: Write>(
             break;
         }
 
+        // 1. Process PROPOSED tasks (HITL Approval)
+        for task_id in proposed_tasks_sorted {
+            if let Some((_, path, blueprint_path)) = all_tasks.get(&task_id) {
+                let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task_id);
+
+                let paths = TaskPulsePaths {
+                    cwd: &cwd,
+                    task_id: &task_id,
+                    task_path: path,
+                    blueprint_path,
+                    workspace_path: &workspace_path,
+                };
+
+                let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
+                
+                // We run this directly instead of tokio::spawn because it's interactive
+                // and we want to process them one by one.
+                let process_fut = process_proposed_task(paths, &tx_p, interactive);
+                
+                // Monitor messages while waiting for user input
+                tokio::select! {
+                    res = process_fut => {
+                        res?;
+                    }
+                    res = async {
+                        while let Some(msg) = rx_p.recv().await {
+                            writeln!(writer, "{}", msg)?;
+                        }
+                        Ok::<(), anyhow::Error>(())
+                    } => {
+                        res?;
+                    }
+                }
+            }
+        }
+
+        // 2. Process REVIEW and READY tasks
         writeln!(
             writer,
             "[{}] [GOVERNOR] [SYSTEM] Pulse #{} Initiated. Processing {} REVIEW and {} READY tasks.",
@@ -282,6 +334,7 @@ pub async fn run_with_writer<W: Write>(
 pub(crate) fn handle_interactive_pulse<W: Write, R: BufRead>(
     writer: &mut W,
     interactive: bool,
+    proposed: &[String],
     review: &[String],
     ready: &[String],
     reader: &mut R,
@@ -292,11 +345,14 @@ pub(crate) fn handle_interactive_pulse<W: Write, R: BufRead>(
     }
 
     writeln!(writer, "\n--- Next Pulse Plan ---")?;
+    for id in proposed {
+        writeln!(writer, "  [PROPOSED] {}", id)?;
+    }
     for id in review {
-        writeln!(writer, "  [REVIEW] {}", id)?;
+        writeln!(writer, "  [REVIEW]   {}", id)?;
     }
     for id in ready {
-        writeln!(writer, "  [READY]  {}", id)?;
+        writeln!(writer, "  [READY]    {}", id)?;
     }
     write!(writer, "\nProceed with pulse? (Y/n): ")?;
     writer.flush()?;
