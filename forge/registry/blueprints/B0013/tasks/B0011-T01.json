@@ -2,7 +2,7 @@
   "id": "B0013-T01",
   "blueprint": "B0013",
   "title": "Implement PROPOSED task status in forge-core Registry",
-  "status": "READY",
+  "status": "STUCK",
   "depends_on": [],
   "blocks": [
     "B0013-T02",
