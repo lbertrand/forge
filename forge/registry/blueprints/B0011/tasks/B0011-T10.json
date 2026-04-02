@@ -2,7 +2,7 @@
   "id": "B0011-T10",
   "blueprint": "B0011",
   "title": "Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON)",
-  "status": "IN_PROGRESS",
+  "status": "REVIEW",
   "depends_on": [
     "B0011-T08"
   ],
