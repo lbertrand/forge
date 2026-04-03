@@ -1,6 +1,5 @@
-use super::*;
 use crate::commands::work::worker::sync_status_from_workspace;
-use forge_core::registry::{Finding, ReviewPackage, Task, TaskPulse, TaskStatus};
+use forge_core::registry::{Finding, Task, TaskPulse, TaskStatus};
 use std::fs;
 use tempfile::tempdir;
 

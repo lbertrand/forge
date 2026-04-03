@@ -392,6 +392,7 @@ pub(crate) fn handle_interactive_pulse<W: Write, R: BufRead>(
     Ok(response.is_empty() || response == "y" || response == "yes")
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn escalate_dead_letter<W: Write>(
     cwd: &Path,
     task: &Task,

@@ -32,7 +32,7 @@ async fn test_handle_task_error_basic() {
 
     let paths = TaskPulsePaths {
         cwd: root,
-        task_id: task_id,
+        task_id,
         global_id: &global_id,
         task_path: &task_path,
         blueprint_path: Some(&root.join("blueprint.md")),

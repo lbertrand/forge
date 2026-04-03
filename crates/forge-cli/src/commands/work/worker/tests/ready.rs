@@ -1,6 +1,5 @@
 use super::*;
 use crate::commands::work::worker::process_ready_task;
-use forge_core::registry::{AgentRole, Finding, PulseContext, TaskPulse};
 use tempfile::tempdir;
 
 #[tokio::test]

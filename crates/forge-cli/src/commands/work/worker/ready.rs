@@ -210,11 +210,12 @@ async fn try_process_ready_task(
         paths.cwd,
         SpawnConfig {
             workspace_path: paths.workspace_path,
-            task_id: paths.global_id,
-            global_id: global_id,
+            task_id: paths.task_id,
+            global_id,
             specification_id: spec_id,
             blueprint_id: &task.blueprint,
             persona_name: persona,
+
             extra_instruction: None,
             timeout_minutes: pulse_timeout,
             task_path: Some(paths.task_path),

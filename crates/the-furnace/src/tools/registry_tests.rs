@@ -1,9 +1,10 @@
 use crate::tools::registry::call_tool;
-use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, Task};
+use forge_core::registry::{Manifest, SpecificationEntry, Task};
 use serde_json::json;
 use std::fs;
 use tempfile::tempdir;
 
+#[allow(dead_code)]
 fn assert_registry_exists(root: &std::path::Path, path: &str) {
     let p = root.join(path);
     let toon = p.with_extension("toon");
