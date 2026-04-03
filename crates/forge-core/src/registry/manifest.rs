@@ -45,14 +45,23 @@ impl BlueprintEntry {
 pub struct SpecificationEntry {
     pub id: String,
     pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<SpecificationStatus>,
     #[serde(default)]
     pub blueprints: Vec<BlueprintEntry>,
 }
 
 impl SpecificationEntry {
     pub fn compute_status(&self) -> SpecificationStatus {
+        // DRAFT and PROPOSED are hard administrative locks
+        if let Some(status) = self.status
+            && (status == SpecificationStatus::Draft || status == SpecificationStatus::Proposed)
+        {
+            return status;
+        }
+
         if self.blueprints.is_empty() {
-            return SpecificationStatus::Draft;
+            return self.status.unwrap_or(SpecificationStatus::Draft);
         }
 
         let mut min_status = SpecificationStatus::Verified;
