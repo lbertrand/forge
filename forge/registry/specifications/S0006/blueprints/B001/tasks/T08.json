@@ -2,16 +2,14 @@
   "id": "T08",
   "blueprint": "B001",
   "specification": "S0006",
-  "title": "Implement Role-Specific Polling Domains",
-  "status": "PENDING",
+  "title": "Implement automated Purity Check in Auditor",
+  "status": "COMPLETED",
   "depends_on": [
-    "T07"
+    "T01"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide a polling loop that filters tasks by their status domain (e.g., Smith only polls READY)."
+    "Ubiquitous: The system shall provide an automated check in the Auditor that detects side-effecting imports (e.g., std::fs) in the Pure Core modules."
   ],
-  "bdd_scenarios": [
-    "GIVEN a Smith agent is active, WHEN it polls the Registry for work, THEN it SHALL only be presented with tasks in READY status that it can lease."
-  ]
+  "bdd_scenarios": []
 }

@@ -2,14 +2,20 @@
   "id": "T01",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Update Manifest data structure to include production_schedule",
-  "status": "COMPLETED",
+  "title": "Implement PROPOSED task status and UI formatting",
+  "status": "READY",
   "depends_on": [],
   "blocks": [
     "T02",
     "T03"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall support an optional production_schedule field in the forge/registry/manifest.json."
+    "Ubiquitous: Add PROPOSED to the TaskStatus enum in forge-core.",
+    "Ubiquitous: Ensure TaskStatus serialization supports PROPOSED status.",
+    "Ubiquitous: Update UI status formatting to include PROPOSED."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a Registry task, WHEN updated to PROPOSED status, THEN it SHALL be persisted correctly.",
+    "GIVEN the TaskStatus enum, WHEN serialized/deserialized, THEN it SHALL include PROPOSED."
   ]
 }

@@ -2,25 +2,21 @@
   "id": "T03",
   "blueprint": "B001",
   "specification": "S0013",
-  "title": "Refine forge-cli orchestrator for sequential flow and HITL gates",
+  "title": "Agent Evolution: ForgeGraph Mandates & Directives",
+  "description": "Update all agent asset definitions in forge/assets/agents to mandate and prioritize ForgeGraph for codebase discovery and coverage-guided repairs.",
   "status": "PENDING",
   "depends_on": [
-    "T01",
     "T02"
   ],
-  "blocks": [
-    "T04",
-    "T05"
-  ],
+  "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The Governor loop SHALL process tasks sequentially in the interactive loop.",
-    "Ubiquitous: The Governor SHALL detect PROPOSED status and pause for Y/n/s approval gates.",
-    "Ubiquitous: The Governor SHALL terminate the command upon any task reaching APPROVED status.",
-    "Ubiquitous: The Governor SHALL support immediate re-dispatch of implementation agents upon Director rework (N) decision."
+    "Ubiquitous: The agent asset definitions SHALL include ForgeGraph tools in the MANDATED_FORGE_TOOLS list.",
+    "Ubiquitous: The Smith agent directives SHALL prioritize 'graph_coverage_gaps' to identify missing test logic during the TDD pulse.",
+    "Ubiquitous: The agent directives SHALL prioritize ForgeGraph for codebase discovery and mandate 'graph_sync' for workspace preparation."
   ],
   "bdd_scenarios": [
-    "GIVEN a task in PROPOSED status, WHEN the Governor pulse identifies it, THEN it SHALL present the review package and prompt for Y/n/s.",
-    "GIVEN a Director approval (Y), WHEN the prompt is answered, THEN the Governor SHALL transition the task to APPROVED and EXIT.",
-    "GIVEN multiple READY tasks, WHEN forge work is run, THEN the Governor SHALL process them sequentially."
+    "GIVEN a Smith agent asset WHEN a discovery task is initiated THEN the agent uses 'graph_query' or 'graph_context' first.",
+    "GIVEN a Smith agent asset WHEN coverage is below 95% THEN the agent uses 'graph_coverage_gaps' to identify missing paths.",
+    "GIVEN a Smith agent session WHEN the session starts THEN 'graph_sync' is executed."
   ]
 }

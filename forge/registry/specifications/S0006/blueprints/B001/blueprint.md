@@ -1,44 +1,45 @@
-# B001: DECENTRALIZED GOVERNANCE (CHOREOGRAPHY)
+# B001: VERIFIED MANUFACTURING ENFORCEMENT
 
 ## 1. OBJECTIVE
-- INTENT: Transition from centralized orchestration to state-driven choreography.
-- SCOPE: Utilize project Registry as Industrial Floor to remove hierarchical complexity.
+- INTENT: Technical enforcement of Verified Manufacturing protocols.
+- SCOPE: Refactor forge-core to establish Pure Core vs. Effectful Shell boundary.
 - GOAL: Support requirements of Specification S0006.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- LEASING: Implement atomic Lease acquisition and release on Registry Floor.
-- POLLING: Event-driven polling loops for specialized agents.
-- TRANSITIONS: Implementation of STUCK, DEAD-LETTER, and RE-PLAN transitions.
-- OBSERVABILITY: Real-time TUI layer for monitoring and governance.
+- PURITY SEPARATION: Deterministic logic moved to crates/forge-core/src/pure/.
+- EFFECTFUL SHELL: I/O, Git, and Registry operations moved to crates/forge-core/src/shell/.
+- FORMAL VERIFICATION: Kani proofs for state machine and dependency resolution.
+- PROPERTY TESTING: Proptests for Registry JSON serialization.
+- PURITY CHECK: Auditor-level check for forbidden imports in pure modules.
 
-#### Lease Data Structure
-```json
-{
-  "agent_id": "string",
-  "expiry_secs": "u64",
-  "held_at": "u64"
+#### Pure Core Structure
+```rust
+pub mod pure {
+    pub mod task_machine;
+    pub mod ears_parser;
+    pub mod graph_solver;
 }
 ```
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Exclusive Ownership): At most one AgentID holds a valid Lease for a TaskID.
-- P-2 (Traceable Transitions): Status transitions recorded in task PulseContext.
-- P-3 (Post-Completion Released): COMPLETED tasks are immutable and leases released.
-- P-4 (Domain Integrity): Agents transition tasks only within their Role-Specific Domain.
+- P-1 (Purity Constraint): Pure modules shall not import side-effecting standard library modules.
+- P-2 (Deterministic State): TaskMachine transition shall be a pure function of state and finding.
+- P-3 (Dependency Coverage): Resolver shall identify 100% of promotable tasks in one pass.
 
 ### 2.3 External Dependencies
-- None
+- kani: Formal verification tool.
+- cargo-mutants: Mutation testing tool.
 
 ## 3. BDD SCENARIOS (RE-31)
-- Lease Expiry: GIVEN agent crashes without release, WHEN expiry period elapses, THEN system SHALL allow new claim.
-- Lease Conflict: GIVEN two agents attempt claim, WHEN in same transaction, THEN system SHALL ensure only one succeeds.
-- Graph Deadlock: GIVEN circular dependency detected, WHEN scanning Registry, THEN system SHALL mark tasks STUCK.
+- Proof Synchronization: GIVEN Pure Core modification, WHEN kani proof not updated, THEN cargo kani SHALL fail Auditor gate.
+- Purity Violation: GIVEN pure module, WHEN agent attempts side-effecting import, THEN PurityValidator SHALL detect and trigger error.
+- Context Isolation: GIVEN Inspector sub-agent initialization, WHEN started by Governor, THEN system SHALL ensure history is restricted.
 
 ## 4. SUCCESS CRITERIA
-- Mutex Logic: Successful implementation of atomic lease acquisition.
-- Autonomous Polling: Specialized agents operating autonomously via event loop.
-- TUI Visualization: Observability layer accurately reflects decentralized state.
-- Status Finality: Proven enforcement of status immutability once COMPLETED.
+- Proof Coverage: 100% of public methods in forge_core::pure covered by formal proofs or property tests.
+- Purity Enforcement: Zero side-effecting imports in Pure Core verified by automated tooling.
+- Pipeline Enforcement: Adversarial review pipeline enforced for all specification-impacting changes.
+- Isolation Verification: Confirmation of context isolation for Inspector-led reviews.
 

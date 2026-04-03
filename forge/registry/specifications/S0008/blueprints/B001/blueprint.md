@@ -1,29 +1,37 @@
-# B001: APPEND-ONLY SPECIFICATION & RUNTIME HYGIENE PROTOCOL
+# B001: MACOS SECURE SANDBOXING IMPLEMENTATION
 
 ## 1. OBJECTIVE
-- INTENT: Execute transition to append-only specification model S0008.
-- SCOPE: Dismantle legacy Proposal system and establish .runtime/ namespace.
-- GOAL: Automate archival sweep of logs and reflections.
+- INTENT: Implement the security requirements defined in S0008 using macOS-native isolation.
+- SCOPE: `sandbox-exec` profile generation and Unix process group management.
+- GOAL: Establish a secure, isolated execution environment for all agent pulses on macOS.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- PROPOSALS: Dismantle legacy Proposal architecture and structs.
-- NAMESPACE: Establish .runtime/ for ephemeral state in forge/ directory.
-- ARCHIVAL SWEEP: Implement physical movement of logs to forge/archives/ upon merge.
-- UPDATED AGENTS: Re-educate Analyst and Planner on Append-Only protocol.
+- SANDBOX WRAPPER: A Rust module to generate and apply Seatbelt (`.sb`) profiles.
+- DYNAMIC PROFILES: Templates that whitelist specific Registry and Workspace paths at runtime.
+- NETWORK BLOCKER: Sandbox rules to deny `network-outbound` except for explicitly defined API hosts.
+- PROCESS ORCHESTRATOR: Updated `spawn_agent` logic to use `setpgid` and recursive `kill` signals.
 
-### 2.2 External Dependencies
-- None
+### 2.2 Profile Template (Scheme)
+```scheme
+(version 1)
+(deny default)
+(allow file-read* (subpath "/"))
+(allow file-write* (subpath "/path/to/workspace"))
+(allow file-write* (subpath "/path/to/registry"))
+(deny network-outbound)
+(allow network-outbound (remote tcp "*:443")) ; Controlled later
+```
+
+### 2.3 External Dependencies
+- `sandbox-exec`: macOS system utility for applying sandbox profiles.
 
 ## 3. BDD SCENARIOS (RE-31)
-- Archive Move: GIVEN task COMPLETED, WHEN merge executed, THEN artifacts SHALL be moved to archival directory.
-- Runtime Storage: GIVEN facility active, WHEN ephemeral files created, THEN they SHALL be stored in .runtime/ namespace.
-- Append-Only Logic: GIVEN Analyst or Planner updates, WHEN drafting, THEN they SHALL follow append-only protocol.
+- Write Protection: GIVEN a sandboxed agent, WHEN it attempts to write to `/etc/hosts`, THEN macOS SHALL deny the request.
+- Pulse Cleanup: GIVEN an agent that spawns a background thread or process, WHEN the pulse finishes, THEN the system SHALL ensure all related PIDs are terminated.
 
 ## 4. SUCCESS CRITERIA
-- Proposal Removal: Total removal of Proposal and ProposalStatus from codebase.
-- State Consolidation: Ephemeral facility state consolidated in forge/.runtime/.
-- Artifact Archival: Automated archival verified by file system checks.
-- Coverage Maintenance: Aggregate code coverage maintained at 95%+.
+- macOS Enforcement: All agent pulses run under `sandbox-exec`.
+- Verified Containment: Automated tests prove file and network restrictions are active.
 

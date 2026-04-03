@@ -1,36 +1,38 @@
-# S0007: VERIFIED MANUFACTURING STRATEGY
+# S0007: APPEND-ONLY SPECIFICATION & RUNTIME HYGIENE PROTOCOL
 
 ## 1. STATEMENT OF INTENT
-- INTENT: Formalize transformation of Forge into a Verified Manufacturing facility.
-- SCOPE: Architect transition from standard development to mathematically provable, adversarial pipeline.
-- GOAL: Enforce correctness via rigorous boundaries, formal proofs, and strict isolation of side-effects.
+- INTENT: Mandate an Append-Only ledger for all Specifications to preserve historical traceability.
+- SCOPE: Deprecate mutable Proposals and define strict separation between transient runtime state and permanent archival records.
+- GOAL: Maintain repository hygiene and structural integrity.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
-### 2.1 Architectural Partitioning
-- Ubiquitous: The system shall partition the codebase into side-effect-free Pure Core and Effectful Shell.
-- Ubiquitous: The Pure Core shall contain all business logic, state machine transitions, and requirement mapping logic.
-- Ubiquitous: The Effectful Shell shall manage atomic transactions, Git operations, and resource isolation.
-- Ubiquitous: The system shall ensure pure modules do not have side-effecting imports or dependencies.
+### 2.1 The Append-Only Ledger
+- Ubiquitous: The system shall treat all Sxxxx.md specifications as immutable once their associated Blueprint reaches VERIFIED status.
+- Event-driven: When an architectural change is required, the Analyst shall author a new sequentially numbered Specification.
+- Ubiquitous: Every new Specification shall explicitly declare which previous sections or rules it supersedes.
 
-### 2.2 Adversarial Pipeline
-- Ubiquitous: The system shall employ an Adversary (Inspector) and Critic (Auditor) for objective review.
-- Ubiquitous: The system shall enforce a Fresh Context Mandate for all reviewer sub-agents.
+### 2.2 The Runtime Namespace
+- Ubiquitous: The system shall consolidate all transient ephemeral state into a dedicated .runtime/ namespace within the forge/ directory.
+- Ubiquitous: The system shall ensure the .runtime/ directory is explicitly ignored by version control.
+
+### 2.3 The Archival Sweep
+- Event-driven: When the Governor transitions a task to COMPLETED, the system shall autonomously perform an Archival Sweep.
+- Ubiquitous: During the Archival Sweep, the system shall move audit.log entries, Crisis Dashboards, and reflections to forge/archives/.
 
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- Partial Impurity: GIVEN a function in the Pure Core, WHEN it is executed, THEN it SHALL NOT rely on environment variables, system clocks, or any external global state.
-- Proof Invalidation: GIVEN a logic change that passes unit tests, WHEN the formal verification pulse is triggered, THEN it SHALL also be verified against formal properties to ensure no regressions.
-- Adversarial Drift: GIVEN a reviewer sub-agent launch, WHEN the context is assembled, THEN the system SHALL ensure the context is strictly limited to the specification and change set.
+- Legacy Proposals: GIVEN the system boots with S0007 active, WHEN legacy Pxxxx proposals exist, THEN the system SHALL treat them as legacy artifacts.
+- Concurrent Sweep: GIVEN multiple tasks are completing and merging, WHEN the Archival Sweep is triggered, THEN the sweep SHALL be atomic and thread-safe.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Status Monotonicity): Task status transitions shall follow the authorized state machine defined in the Pure Core.
-- P-2 (Registry Atomicity): Every Registry update shall be atomic and recoverable.
-- P-3 (Deterministic Purity): All computations within the pure namespace shall be deterministic.
+- P-1 (Runtime Ephemerality): No file within the forge/.runtime/ namespace shall be tracked or committed.
+- P-2 (Specification Immutability): Once a Specification's associated Blueprint is VERIFIED, the Specification source file shall remain immutable.
+- P-3 (Traceability Ledger): Every architectural evolution must be represented by a unique sequentially numbered Specification file.
 
 ## 4. SUCCESS CRITERIA
-- Pure Core Centralization: 100% of critical facility logic is located within the Pure Core.
-- Mutation Scoring: Aggregate Mutation Score for the Pure Core exceeds 90%.
-- Formal Verification: Kani proofs are established and passing for all core state transitions.
-- Adversarial Verification: All code changes are verified by Inspector and Auditor agents under the Fresh Context Mandate.
+- Proposal Removal: Permanent removal of forge/proposals/ directory and Proposal struct.
+- Runtime Consolidation: Successful consolidation of all transient state into .runtime/ namespace.
+- Archival Completion: Successful execution of Archival Sweep by forge merge command.
+- Ledger Integrity: No modifications to existing Sxxxx.md files after blueprint verification.

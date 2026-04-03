@@ -1,45 +1,29 @@
-# B001: VERIFIED MANUFACTURING ENFORCEMENT
+# B001: APPEND-ONLY SPECIFICATION & RUNTIME HYGIENE PROTOCOL
 
 ## 1. OBJECTIVE
-- INTENT: Technical enforcement of Verified Manufacturing protocols.
-- SCOPE: Refactor forge-core to establish Pure Core vs. Effectful Shell boundary.
-- GOAL: Support requirements of Specification S0007.
+- INTENT: Execute transition to append-only specification model S0007.
+- SCOPE: Dismantle legacy Proposal system and establish .runtime/ namespace.
+- GOAL: Automate archival sweep of logs and reflections.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- PURITY SEPARATION: Deterministic logic moved to crates/forge-core/src/pure/.
-- EFFECTFUL SHELL: I/O, Git, and Registry operations moved to crates/forge-core/src/shell/.
-- FORMAL VERIFICATION: Kani proofs for state machine and dependency resolution.
-- PROPERTY TESTING: Proptests for Registry JSON serialization.
-- PURITY CHECK: Auditor-level check for forbidden imports in pure modules.
+- PROPOSALS: Dismantle legacy Proposal architecture and structs.
+- NAMESPACE: Establish .runtime/ for ephemeral state in forge/ directory.
+- ARCHIVAL SWEEP: Implement physical movement of logs to forge/archives/ upon merge.
+- UPDATED AGENTS: Re-educate Analyst and Planner on Append-Only protocol.
 
-#### Pure Core Structure
-```rust
-pub mod pure {
-    pub mod task_machine;
-    pub mod ears_parser;
-    pub mod graph_solver;
-}
-```
-
-### 2.2 Provable Properties (Invariants)
-- P-1 (Purity Constraint): Pure modules shall not import side-effecting standard library modules.
-- P-2 (Deterministic State): TaskMachine transition shall be a pure function of state and finding.
-- P-3 (Dependency Coverage): Resolver shall identify 100% of promotable tasks in one pass.
-
-### 2.3 External Dependencies
-- kani: Formal verification tool.
-- cargo-mutants: Mutation testing tool.
+### 2.2 External Dependencies
+- None
 
 ## 3. BDD SCENARIOS (RE-31)
-- Proof Synchronization: GIVEN Pure Core modification, WHEN kani proof not updated, THEN cargo kani SHALL fail Auditor gate.
-- Purity Violation: GIVEN pure module, WHEN agent attempts side-effecting import, THEN PurityValidator SHALL detect and trigger error.
-- Context Isolation: GIVEN Inspector sub-agent initialization, WHEN started by Governor, THEN system SHALL ensure history is restricted.
+- Archive Move: GIVEN task COMPLETED, WHEN merge executed, THEN artifacts SHALL be moved to archival directory.
+- Runtime Storage: GIVEN facility active, WHEN ephemeral files created, THEN they SHALL be stored in .runtime/ namespace.
+- Append-Only Logic: GIVEN Analyst or Planner updates, WHEN drafting, THEN they SHALL follow append-only protocol.
 
 ## 4. SUCCESS CRITERIA
-- Proof Coverage: 100% of public methods in forge_core::pure covered by formal proofs or property tests.
-- Purity Enforcement: Zero side-effecting imports in Pure Core verified by automated tooling.
-- Pipeline Enforcement: Adversarial review pipeline enforced for all specification-impacting changes.
-- Isolation Verification: Confirmation of context isolation for Inspector-led reviews.
+- Proposal Removal: Total removal of Proposal and ProposalStatus from codebase.
+- State Consolidation: Ephemeral facility state consolidated in forge/.runtime/.
+- Artifact Archival: Automated archival verified by file system checks.
+- Coverage Maintenance: Aggregate code coverage maintained at 95%+.
 

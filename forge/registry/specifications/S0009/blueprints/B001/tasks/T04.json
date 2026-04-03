@@ -2,14 +2,16 @@
   "id": "T04",
   "blueprint": "B001",
   "specification": "S0009",
-  "title": "Verify Isolation via Security Integration Tests",
-  "status": "PENDING",
+  "title": "Refactor tools.rs into modular sub-modules",
+  "status": "COMPLETED",
   "depends_on": [
-    "T02",
-    "T03"
+    "T02"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide tests that empirically verify kernel-level blocking of unauthorized file and network access."
+    "Ubiquitous: The system shall refactor large source files (e.g., tools.rs, work.rs) into modular sub-modules to comply with SCALPEL limits."
+  ],
+  "bdd_scenarios": [
+    "GIVEN the large tools.rs file WHEN it is refactored into modular sub-modules THEN the implementation shall comply with SCALPEL modularity limits."
   ]
 }

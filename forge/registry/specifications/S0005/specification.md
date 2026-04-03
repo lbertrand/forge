@@ -1,48 +1,50 @@
-# S0005: AGENT AUTONOMY (THE ANVIL)
+# S0005: DECENTRALIZED GOVERNANCE (CHOREOGRAPHY)
 
 ## 1. STATEMENT OF INTENT
-- INTENT: Define evolution from external-agent dependency to self-contained manufacturing.
-- SCOPE: Implement The Anvil native Rust-based execution engine.
-- GOAL: Zero-dependency autonomous reasoning and manufacturing.
+- INTENT: Transition from centralized process-spawning (Orchestration) to state-driven model (Choreography).
+- SCOPE: Utilize Registry as Industrial Floor to allow specialized agents to operate as autonomous, infinite-loop demons.
+- GOAL: Enhance facility resilience and scalability.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
-### 2.1 The Anvil Engine (Native Execution)
-- Ubiquitous: The system shall implement a native Anvil Engine within the forge-core crate.
-- Ubiquitous: The system shall provide an Anvil Engine with a stateful tool-calling loop compliant with MCP.
-- Ubiquitous: The system shall provide a unified Persona Runner Interface.
-- Optional: The system shall allow selection between GEMINI and ANVIL execution modes.
-- Ubiquitous: The system shall support multiple LLM providers via standardized SDKs.
-- Ubiquitous: The system shall use config.json to resolve API keys and parameters.
-- Event-driven: When the Anvil Engine is verified, the system shall mark the gemini dependency as DEPRECATED.
-- State-driven: When the facility reaches Masterpiece maturity, the system shall provide a zero-dependency executable.
+### 2.1 The Registry Floor & Role Domains
+- Ubiquitous: The system shall use Registry JSON files as the Industrial Floor.
+- Ubiquitous: Each agent role shall be assigned a specific domain.
+- Ubiquitous: The system shall provide a mechanism for roles to Lease a task.
+- Ubiquitous: The system shall ensure atomic file locking.
+- Event-driven: When a task Lease expires without transition, the system shall release the task.
+- Ubiquitous: The Foreman shall monitor the Registry for tasks in AUDITED status.
+- Ubiquitous: The Foreman shall only transition gated tasks to APPROVED upon Director confirmation.
 
-### 2.2 Specialized Autonomous Agents
-- Ubiquitous: The system shall implement a Facility Agent to manage the baton-passing state machine.
-- Event-driven: When a task reaches APPROVED status, the Integrator Agent shall autonomously merge into main.
-- Ubiquitous: The system shall implement a Janitor routine for workspace and log management.
-- Ubiquitous: The system shall implement an Overseer agent to monitor the Live Unified Stream.
-- Ubiquitous: The system shall implement a Toolsmith agent to author and register new MCP tools.
+### 2.2 Reactive Planning & Failure Physics
+- State-driven: While a task is STUCK, Planner agents shall autonomously analyze errors.
+- Event-driven: When the Planner successfully refines a STUCK task, it shall reset the failure_count.
+- Ubiquitous: Every failed loop iteration shall increment the failure_count.
+
+### 2.3 Observability (The Control Tower)
+- Ubiquitous: The system shall provide a TUI, forge floor, for real-time monitoring.
+- Ubiquitous: The TUI shall visualize Fleet State, Blackboard State, and Live Pulse Stream.
+- Event-driven: When a task requires manual sign-off, the TUI shall provide interactive prompts.
 
 ## 3. VERIFICATION-FIRST DESIGN
 
 ### 3.1 Edge Case Catalog
-- Cognitive Collapse: GIVEN the Anvil Engine enters a loop of repetitive tool calls, WHEN the turn limit is reached, THEN the system SHALL detect the stagnation and terminate the pulse.
-- Provider Outage: GIVEN the LLM provider is unavailable, WHEN an agent pulse is initiated, THEN the system SHALL retry with exponential backoff or fail gracefully with a descriptive error.
-- Context Window Overflow: GIVEN a task with a massive codebase, WHEN it exceeds the LLM's context window, THEN the system SHALL employ summarization or task-splitting strategies.
-- Persona Drift: GIVEN a sub-agent pulse, WHEN the conversation history grows large, THEN the system SHALL re-inject the Spec to prevent the agent from deviating from its role.
-- Rate Limit Exhaustion: GIVEN parallel agents are active, WHEN the LLM provider's API limits are hit, THEN the system SHALL implement exponential backoff and request queuing.
-- Tool Call Hallucination: GIVEN an agent attempts to call an unregistered tool, WHEN the request is processed by The Furnace, THEN the system SHALL return a tool-not-found error.
+- Lease Ghosting: GIVEN an agent crashes after acquiring a Lease, WHEN the expiry period elapses, THEN the system SHALL release the task back to the floor.
+- Race Condition: GIVEN two agents attempt to claim the same task simultaneously, WHEN the lock is requested, THEN the atomic mechanism SHALL ensure only one succeeds.
+- Circular Deadlock: GIVEN a circular dependency between tasks, WHEN the system polls for ready work, THEN the Planner SHALL detect the stall and report the deadlock.
+- Status Flapping: GIVEN an agent repeatedly transitions a task between two statuses without progress, WHEN the failure threshold is hit, THEN the system SHALL transition the task to STUCK.
+- Blackboard Inconsistency: GIVEN a corrupted Registry JSON file, WHEN an agent attempt to load the Registry, THEN the system SHALL halt and mandate diagnostic repair.
+- Thundering Herd: GIVEN multiple agents waking up simultaneously to poll the Registry, WHEN I/O contention occurs, THEN the system SHALL implement jitter or exponential backoff.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Deterministic Reasoning): For a fixed context and seed, the Anvil Engine shall produce consistent tool-calling sequences.
-- P-2 (Traceable Decisioning): Every decision made by the Anvil Engine shall be recorded in the audit.log.
-- P-3 (Resource Boundary): The Anvil Engine shall never allow an agent to exceed its allocated execution time or token limit.
-- P-4 (Spec Compliance): The Anvil Engine shall strictly enforce the tool restrictions and persona constraints defined in the agent's Spec.
-- P-5 (Zero Leakage): No API keys or sensitive provider configuration shall ever be exposed.
+- P-1 (Lease Mutex): At most one AgentID shall hold a valid Lease for any given TaskID.
+- P-2 (Status Progress): Every status transition shall be recorded in the task's PulseContext.
+- P-3 (Finality): COMPLETED status shall be immutable and its Lease permanently released.
+- P-4 (Choreographic Safety): No agent shall transition a task to a status outside its assigned Role-Specific Domain.
+- P-5 (Audit Integrity): Every Lease transaction shall be logged in the audit.log with a unique ID.
 
 ## 4. SUCCESS CRITERIA
-- Autonomous Implementation: The facility can successfully complete a TDD pulse using only the internal Anvil Engine.
-- Zero External Dependencies: Zero reliance on external binary paths during agent execution.
-- Self-Construction: Successful execution of First Pour using the Anvil engine.
-- Agent Verification: Successful implementation and verification of all specialized agents.
+- Audited Phase Reach: The facility can reach the AUDITED phase with the Governor as a simple role-launcher.
+- Concurrent Operation: Multiple Smith agents can operate concurrently without Registry corruption.
+- Agent Traceability: Traceability is maintained through Registry findings and audit log.
+- TUI Visualization: The forge floor TUI correctly visualizes state and facilitates governance.

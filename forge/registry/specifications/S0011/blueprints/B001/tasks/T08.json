@@ -2,64 +2,14 @@
   "id": "T08",
   "blueprint": "B001",
   "specification": "S0011",
-  "title": "Implement Dual-Format (JSON/TOON) Support in forge-core Registry I/O",
+  "title": "Implement improved sync output and automatic status commits",
   "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],
-  "blocks": [
-    "T09",
-    "T10",
-    "T11"
-  ],
+  "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The forge-core registry modules SHALL support transparent reading of both JSON and TOON formats during the transition.",
-    "Ubiquitous: The system SHALL prefer TOON format for all new Registry writes."
-  ],
-  "bdd_scenarios": [
-    "GIVEN a Registry file in JSON format, WHEN read_task/read_manifest is called, THEN it SHALL successfully deserialize the data.",
-    "GIVEN a Registry file in TOON format, WHEN read_task/read_manifest is called, THEN it SHALL successfully deserialize the data.",
-    "GIVEN a write request, WHEN write_task/write_manifest is called, THEN it SHALL prefer writing in TOON format if the file already exists as TOON or is new."
-  ],
-  "findings": [
-    {
-      "agent": "inspector",
-      "timestamp_secs": 1774983600,
-      "verdict": "PASS",
-      "details": "AtomicTransaction correctly implements TOON-priority logic for both reads and new writes. Canonical locking on .toon extension ensures thread-safety across formats."
-    },
-    {
-      "agent": "inspector",
-      "timestamp_secs": 1774983600,
-      "verdict": "PASS",
-      "details": "Traceability and Sync modules successfully updated to handle dual-format files with explicit precedence."
-    },
-    {
-      "agent": "auditor",
-      "timestamp_secs": 1774983720,
-      "verdict": "PASS",
-      "details": "All quality gates (style, static analysis, unit tests, coverage) passed. Pure Core purity verified. BDD scenarios verified. No untracked files. Implementation diffs align with transition requirements."
-    },
-    {
-      "agent": "chief",
-      "timestamp_secs": 1775433600,
-      "verdict": "PASS",
-      "details": "CHIEF: Re-verified implementation of dual-format support. Tests in crates/forge-core/src/registry/dual_format_tests.rs pass and correctly verify EARS requirements and BDD scenarios. Quality gates are all green. Implementation is solid and ready for HITL."
-    }
-  ],
-  "review": {
-    "summary": "Final Robot Quality Gate complete. Implementation of dual-format (JSON/TOON) support in forge-core Registry I/O is verified and compliant with EARS requirements and BDD scenarios. All quality gates are passed. Task is ready for final Director approval.",
-    "traceability": {
-      "bdd": "PASS",
-      "ears": "PASS"
-    },
-    "quality_gates": {
-      "clippy": "PASS",
-      "coverage": "95.1% (PASS)",
-      "fmt": "PASS",
-      "purity": "PASS",
-      "test": "PASS"
-    },
-    "verdict": "PASS"
-  }
+    "Ubiquitous: The forge sync command shall provide a detailed summary of all status changes and Registry updates performed.",
+    "Ubiquitous: The system shall automatically commit any changes to Registry statuses or schedules performed by the sync command."
+  ]
 }

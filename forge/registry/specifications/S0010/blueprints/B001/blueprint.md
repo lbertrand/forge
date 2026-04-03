@@ -1,33 +1,32 @@
-# B001: LLM-OPTIMIZED SOURCE STANDARDS (THE SCALPEL)
+# B001: TOON TRANSITION
 
 ## 1. OBJECTIVE
-- INTENT: Implement and enforce SCALPEL standards defined in S0010.
-- SCOPE: Refactor monolithic source files and establish automated verification tools.
-- GOAL: Ensure development remains within cognitive capacity thresholds.
+- INTENT: Execute the transition of the Forge Registry from JSON to TOON as defined in S0010.
+- SCOPE: Integration of `toon-format`, one-off conversion of Registry JSON files, and updating core commands to exclusively use TOON.
+- GOAL: Optimize the Registry for LLM efficiency while maintaining human readability.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- PROTOCOL: Enforce SCALPEL standards lifecycle-wide.
-- PLANNING: Planner designs for modularity at start.
-- IMPLEMENTATION: Strict file size and SRP enforcement.
-- REVIEW: ModularityValidator integrated into review pipeline.
-- HOTSPOTS: Target tools.rs, work.rs, and workspace.rs for refactoring.
-- HEALTH TOOL: check_module_health tool added to Furnace.
+- TOON INTEGRATION: Add `toon-format` and `serde` to the workspace.
+- REGISTRY ABSTRACTION: Update `crates/forge-core/src/registry/` to support TOON serialization and deserialization.
+- TRANSITION UTILITY: Create a temporary, standalone Rust utility (not part of the core binary) to perform the one-off conversion of `.json` to `.toon` and delete the originals.
+- CORE UPDATES: Refactor `forge-cli` commands (status, work, sync, init) to operate natively with TOON.
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Context Optimization): Average file size across refactored crates below 200 lines.
-- P-2 (Traceability): Every source file maps to specific architectural module or requirement.
+- P-1 (Lossless Conversion): The transition utility must verify that `json_to_obj(original) == toon_to_obj(converted)` for every file.
+- P-2 (Format Exclusivity): No core command shall contain logic to fallback to or load from JSON files after the transition.
 
 ### 2.3 External Dependencies
-- None
+- toon-format: Core TOON serialization/deserialization.
+- serde: Universal data model for Rust structures.
 
 ## 3. BDD SCENARIOS (RE-31)
-- Threshold Violation: GIVEN source file exceeding threshold, WHEN review executed, THEN ModularityValidator SHALL fail quality gate.
-- Refactor Integrity: GIVEN refactored modular component, WHEN tests executed, THEN aggregate coverage SHALL be >95%.
+- Transition Success: GIVEN a project with a JSON Registry, WHEN the transition utility is run, THEN all `.json` files are replaced with valid `.toon` files and the project remains functional.
+- Deserialization Integrity: GIVEN a complex TOON task file, WHEN it is loaded by the Foreman, THEN all fields (ears_requirements, status, dependencies) are correctly populated.
 
 ## 4. SUCCESS CRITERIA
-- Limit Adherence: 100% adherence to SCALPEL limits for non-generated files.
-- Coverage Maintenance: Aggregate coverage maintained at 95%+.
-- Gate Enforcement: Automated enforcement active in Quality Gate.
+- 100% Migration: Every JSON file in `forge/registry/` has been successfully converted to TOON and deleted.
+- Functionality Parity: All `forge` commands (status, work, sync) operate identically with TOON as they did with JSON.
+- Clean Codebase: No JSON-related parsing or migration logic remains in the core crates.
 

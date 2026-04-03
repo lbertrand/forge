@@ -2,17 +2,18 @@
   "id": "T01",
   "blueprint": "B001",
   "specification": "S0006",
-  "title": "Implement Task Leasing (Mutex) Logic",
+  "title": "Audit forge-core for Impurity Leaks",
   "status": "COMPLETED",
-  "depends_on": [
-    "T04c"
-  ],
+  "depends_on": [],
   "blocks": [
-    "T07"
+    "T02",
+    "T03",
+    "T04"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide a 'lease' mechanism for tasks to prevent concurrent agent execution.",
-    "Ubiquitous: The system shall use atomic file locking to ensure that only one agent can lease a task at a time."
+    "Ubiquitous: The system shall identify all business logic in forge-core that directly performs I/O or accesses global state.",
+    "Ubiquitous: The system shall identify all side-effecting code in forge-core that should be isolated in the 'Effectful Shell'.",
+    "Ubiquitous: The system shall produce a mapping of 'Pure Core' candidates vs 'Effectful Shell' wrappers."
   ],
   "bdd_scenarios": []
 }

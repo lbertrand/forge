@@ -2,42 +2,13 @@
   "id": "T11",
   "blueprint": "B001",
   "specification": "S0011",
-  "title": "Verify Dual-Format Facility Integration and Operation",
+  "title": "Refactor forge review to provide a high-signal dashboard output",
   "status": "COMPLETED",
   "depends_on": [
-    "T08",
-    "T09",
-    "T10"
+    "T01"
   ],
-  "blocks": [
-    "T03"
-  ],
+  "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The facility SHALL be verified to operate correctly with a heterogeneous Registry (mixed JSON/TOON).",
-    "Ubiquitous: All MCP tools SHALL return consistent results during the dual-format transition period."
-  ],
-  "bdd_scenarios": [
-    "GIVEN a mixed Registry (JSON and TOON), WHEN 'forge work' is run, THEN the system SHALL correctly identify and execute tasks regardless of format.",
-    "GIVEN a dual-format state, WHEN 'forge sync' is run, THEN all blueprint markdown views SHALL be updated correctly."
-  ],
-  "findings": [
-    {
-      "agent": "SMITH",
-      "timestamp_secs": 1775172540,
-      "verdict": "PASS",
-      "details": "Orchestrator 'work' command requires a furnace lock file and non-interactive mode (continuous: true) for automated testing. SyncTool requires a sanitary workspace, which in tests requires a .gitignore to avoid detecting untracked temporary files like furnace.usage. AtomicTransaction correctly handles dual-format by preferring .toon if it exists, even if a .json path is provided, ensuring consistency during transition."
-    },
-    {
-      "agent": "FOREMAN",
-      "timestamp_secs": 1775172600,
-      "verdict": "PASS",
-      "details": "The dual-format transition is handled robustly by the AtomicTransaction and Registry modules in forge-core. The preference for .toon files ensures consistency. MCP tools maintain format preservation, preventing accidental format drift during the transition period. Mixed registry testing confirms that 'forge work' and 'forge sync' are format-agnostic."
-    },
-    {
-      "agent": "CHIEF",
-      "timestamp_secs": 1775173000,
-      "verdict": "PASS",
-      "details": "Final review completed. All requirements and BDD scenarios satisfied. Dual-format integration and operation have been verified thoroughly. The system handles mixed registries robustly, preferring TOON when available and preserving existing formats during updates. All CLI commands and MCP tools are format-agnostic."
-    }
+    "Ubiquitous: The forge review command shall provide a high-signal dashboard output that summarizes the status of all quality gates and compliance checks, suppressing detailed logs unless a failure occurs."
   ]
 }

@@ -2,15 +2,16 @@
   "id": "T02",
   "blueprint": "B001",
   "specification": "S0009",
-  "title": "Integrate sandbox-exec into Agent Spawner",
-  "status": "PENDING",
+  "title": "Implement check_module_health tool in The Furnace",
+  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],
-  "blocks": [
-    "T04"
-  ],
+  "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall execute agent pulses under sandbox-exec using the generated security profiles."
+    "Ubiquitous: The system shall provide a `check_module_health` tool in The Furnace to report on file metrics (line count, symbol density) without enforcing a global hard limit."
+  ],
+  "bdd_scenarios": [
+    "GIVEN The Furnace repository WHEN the check_module_health tool is implemented THEN it shall report file metrics like line count and symbol density."
   ]
 }

@@ -2,20 +2,23 @@
   "id": "T02",
   "blueprint": "B001",
   "specification": "S0013",
-  "title": "Update forge-cli spawner for interactive TTY inheritance",
+  "title": "The Furnace: ForgeGraph MCP Tool Integration",
+  "description": "Implement the complete 14-tool suite for ForgeGraph in The Furnace, ensuring they route correctly to the workspace-isolated SQLite databases.",
   "status": "PENDING",
   "depends_on": [
-    "T01"
+    "T01",
+    "T04"
   ],
   "blocks": [
     "T03"
   ],
   "ears_requirements": [
-    "Ubiquitous: The spawner SHALL support an 'interactive' flag in SpawnConfig.",
-    "Ubiquitous: The command construction SHALL omit -y and use Stdio::inherit() when interactive is true."
+    "Ubiquitous: The Furnace SHALL expose the 14 graph tools: graph_context, graph_search, graph_callers, graph_callees, graph_impact, graph_node, graph_hierarchy, graph_path, graph_dead_code, graph_cycles, graph_files, graph_status, graph_coverage_gaps, graph_test_mapping.",
+    "Ubiquitous: The Furnace SHALL implement auto-sync hooks to trigger batch re-indexing of dirty-marked files."
   ],
   "bdd_scenarios": [
-    "GIVEN an interactive agent configuration, WHEN spawned, THEN it SHALL inherit the parent TTY and the -y flag SHALL be omitted.",
-    "GIVEN a production agent configuration, WHEN spawned, THEN it SHALL use piped I/O and the -y flag."
+    "GIVEN a natural language query 'auth service' WHEN 'graph_search' is called THEN a ranked list of relevant code symbols is returned.",
+    "GIVEN a symbol path WHEN 'graph_context' is called THEN its definition, callers, and callees are returned in a token-dense format.",
+    "GIVEN dirty files in the DB WHEN 'graph_sync' is triggered THEN the graph is updated in a single batch."
   ]
 }

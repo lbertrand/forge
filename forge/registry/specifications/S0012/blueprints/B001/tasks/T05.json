@@ -2,15 +2,20 @@
   "id": "T05",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Verify prioritization via integration test",
-  "status": "COMPLETED",
+  "title": "Standardize agent specifications for PROPOSED status and Director Feedback awareness",
+  "status": "PENDING",
   "depends_on": [
-    "T02",
-    "T03",
-    "T04"
+    "T03"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: Verify that setting production_schedule: [\"S0012\"] results in only S0012 tasks being picked up by forge work."
+    "Ubiquitous: All strategic agent personas (Analyst, Planner, Chief) SHALL transition tasks to PROPOSED status upon completion.",
+    "Ubiquitous: All strategic agent personas SHALL include a 'plan_summary' or 'ReviewPackage' in the Pulse State for Director review.",
+    "Ubiquitous: All implementation and strategic agents SHALL be updated to explicitly read and prioritize 'DIRECTOR' rework findings from the Registry."
+  ],
+  "bdd_scenarios": [
+    "GIVEN an Analyst or Planner pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED and a summary SHALL be included in the pulse context.",
+    "GIVEN a Chief pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED.",
+    "GIVEN a task reset to READY by the Director, WHEN an agent is respawned, THEN it SHALL identify the DIRECTOR REWORK finding and prioritize its feedback."
   ]
 }

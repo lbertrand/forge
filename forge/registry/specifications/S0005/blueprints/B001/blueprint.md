@@ -1,36 +1,44 @@
-# B001: AGENT AUTONOMY (THE ANVIL)
+# B001: DECENTRALIZED GOVERNANCE (CHOREOGRAPHY)
 
 ## 1. OBJECTIVE
-- INTENT: Transition from external-agent dependencies to self-contained facility.
-- SCOPE: Implement The Anvil native Rust-based cognitive engine and refactor subcommands.
+- INTENT: Transition from centralized orchestration to state-driven choreography.
+- SCOPE: Utilize project Registry as Industrial Floor to remove hierarchical complexity.
 - GOAL: Support requirements of Specification S0005.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- THE ANVIL ENGINE: Native Rust-based cognitive execution loop in forge-core.
-- REASONING LOOP: Multi-turn reasoning and tool-calling loop compliant with MCP.
-- PERSONA RUNNER: Abstraction layer for LLM providers (Gemini, OpenAI, Anthropic).
-- AGENT LAUNCHERS: Orchestration subcommands refactored into cognitive agent launchers.
-- REGISTRY DISPATCH: State transitions managed by agents reasoning about Registry Floor and the `production_schedule`.
+- LEASING: Implement atomic Lease acquisition and release on Registry Floor.
+- POLLING: Event-driven polling loops for specialized agents.
+- TRANSITIONS: Implementation of STUCK, DEAD-LETTER, and RE-PLAN transitions.
+- OBSERVABILITY: Real-time TUI layer for monitoring and governance.
+
+#### Lease Data Structure
+```json
+{
+  "agent_id": "string",
+  "expiry_secs": "u64",
+  "held_at": "u64"
+}
+```
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Spec Compliance): Anvil Engine shall strictly enforce tool restrictions and persona constraints.
-- P-2 (Traceable Decisioning): Every decision made by Anvil Engine shall be recorded in audit.log.
+- P-1 (Exclusive Ownership): At most one AgentID holds a valid Lease for a TaskID.
+- P-2 (Traceable Transitions): Status transitions recorded in task PulseContext.
+- P-3 (Post-Completion Released): COMPLETED tasks are immutable and leases released.
+- P-4 (Domain Integrity): Agents transition tasks only within their Role-Specific Domain.
 
 ### 2.3 External Dependencies
-- rig / async-openai: LLM SDKs for provider integration.
-- tokio: Async agent execution and timeout enforcement.
-- serde: Agent history and Registry interaction serialization.
+- None
 
 ## 3. BDD SCENARIOS (RE-31)
-- Turn Limit: GIVEN Anvil agent pulse, WHEN verdict not reached within max_turns, THEN system SHALL terminate and return error.
-- Provider Outage: GIVEN request to LLM provider, WHEN provider does not respond, THEN system SHALL retry or fail with error.
-- Spec Check: GIVEN sub-agent spawn request, WHEN spec name does not exist, THEN system SHALL abort and log error.
+- Lease Expiry: GIVEN agent crashes without release, WHEN expiry period elapses, THEN system SHALL allow new claim.
+- Lease Conflict: GIVEN two agents attempt claim, WHEN in same transaction, THEN system SHALL ensure only one succeeds.
+- Graph Deadlock: GIVEN circular dependency detected, WHEN scanning Registry, THEN system SHALL mark tasks STUCK.
 
 ## 4. SUCCESS CRITERIA
-- Native Execution: Anvil Engine successfully completes TDD pulse without external binaries.
-- Agentized Launchers: All core facility subcommands refactored into agent-led launchers.
-- Persona Enforcement: 100% adherence to constraints and restrictions verified.
-- Provider Agnostic: Successful implementation of provider-agnostic interface in forge-core.
+- Mutex Logic: Successful implementation of atomic lease acquisition.
+- Autonomous Polling: Specialized agents operating autonomously via event loop.
+- TUI Visualization: Observability layer accurately reflects decentralized state.
+- Status Finality: Proven enforcement of status immutability once COMPLETED.
 

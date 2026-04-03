@@ -2,16 +2,13 @@
   "id": "T06",
   "blueprint": "B001",
   "specification": "S0010",
-  "title": "Refactor workspace.rs into modular sub-modules",
-  "status": "COMPLETED",
+  "title": "Verify global facility stability and token savings",
+  "status": "PENDING",
   "depends_on": [
-    "T02"
+    "T05"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall refactor large source files (e.g., workspace.rs) into modular sub-modules to comply with SCALPEL limits."
-  ],
-  "bdd_scenarios": [
-    "GIVEN the large workspace.rs file WHEN it is refactored into modular sub-modules THEN the implementation shall comply with SCALPEL modularity limits."
+    "Ubiquitous: Verify that the system remains functional and achieves the token savings goal."
   ]
 }

@@ -2,20 +2,23 @@
   "id": "T01",
   "blueprint": "B001",
   "specification": "S0013",
-  "title": "Implement PROPOSED task status and UI formatting",
+  "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core",
+  "description": "Implement the core ForgeGraph engine in forge-core. Must support polyglot symbol extraction (Rust, TS, Python, Java) using Tree-Sitter and storage in a workspace-isolated SQLite database. Includes the dirty-marking sync mechanism and schema for coverage mapping.",
   "status": "READY",
   "depends_on": [],
   "blocks": [
     "T02",
-    "T03"
+    "T04"
   ],
   "ears_requirements": [
-    "Ubiquitous: Add PROPOSED to the TaskStatus enum in forge-core.",
-    "Ubiquitous: Ensure TaskStatus serialization supports PROPOSED status.",
-    "Ubiquitous: Update UI status formatting to include PROPOSED."
+    "Ubiquitous: The ForgeGraph SHALL use Tree-Sitter to extract symbols and relationships for Rust, TS, Python, and Java.",
+    "Ubiquitous: The ForgeGraph SHALL persist data in a local SQLite database isolated by workspace/worktree.",
+    "Ubiquitous: The ForgeGraph SHALL maintain a schema mapping symbol IDs to line/branch ranges for coverage cross-referencing.",
+    "Ubiquitous: The ForgeGraph SHALL mark modified files as 'dirty' in the index for batch processing."
   ],
   "bdd_scenarios": [
-    "GIVEN a Registry task, WHEN updated to PROPOSED status, THEN it SHALL be persisted correctly.",
-    "GIVEN the TaskStatus enum, WHEN serialized/deserialized, THEN it SHALL include PROPOSED."
+    "GIVEN a directory of Java and Rust files WHEN indexing is triggered THEN the SQLite database contains all function and class definitions.",
+    "GIVEN two separate worktrees WHEN they are indexed independently THEN their graph databases remain isolated.",
+    "GIVEN a modified file WHEN 'mark-dirty' is called THEN the file status is updated in the DB but not immediately re-indexed."
   ]
 }

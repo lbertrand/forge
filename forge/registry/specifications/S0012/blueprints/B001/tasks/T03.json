@@ -2,15 +2,25 @@
   "id": "T03",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Update Status command to respect production_schedule in the UI",
-  "status": "COMPLETED",
+  "title": "Refine forge-cli orchestrator for sequential flow and HITL gates",
+  "status": "PENDING",
   "depends_on": [
-    "T01"
+    "T01",
+    "T02"
   ],
   "blocks": [
-    "T04"
+    "T04",
+    "T05"
   ],
   "ears_requirements": [
-    "Ubiquitous: The forge status command shall reflect the execution priority by ordering the Registry State view accordingly."
+    "Ubiquitous: The Governor loop SHALL process tasks sequentially in the interactive loop.",
+    "Ubiquitous: The Governor SHALL detect PROPOSED status and pause for Y/n/s approval gates.",
+    "Ubiquitous: The Governor SHALL terminate the command upon any task reaching APPROVED status.",
+    "Ubiquitous: The Governor SHALL support immediate re-dispatch of implementation agents upon Director rework (N) decision."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a task in PROPOSED status, WHEN the Governor pulse identifies it, THEN it SHALL present the review package and prompt for Y/n/s.",
+    "GIVEN a Director approval (Y), WHEN the prompt is answered, THEN the Governor SHALL transition the task to APPROVED and EXIT.",
+    "GIVEN multiple READY tasks, WHEN forge work is run, THEN the Governor SHALL process them sequentially."
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "id": "T06",
+  "blueprint": "B001",
+  "specification": "S0009",
+  "title": "Refactor workspace.rs into modular sub-modules",
+  "status": "COMPLETED",
+  "depends_on": [
+    "T02"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall refactor large source files (e.g., workspace.rs) into modular sub-modules to comply with SCALPEL limits."
+  ],
+  "bdd_scenarios": [
+    "GIVEN the large workspace.rs file WHEN it is refactored into modular sub-modules THEN the implementation shall comply with SCALPEL modularity limits."
+  ]
+}

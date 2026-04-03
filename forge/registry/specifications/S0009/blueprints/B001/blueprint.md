@@ -1,37 +1,33 @@
-# B001: MACOS SECURE SANDBOXING IMPLEMENTATION
+# B001: LLM-OPTIMIZED SOURCE STANDARDS (THE SCALPEL)
 
 ## 1. OBJECTIVE
-- INTENT: Implement the security requirements defined in S0009 using macOS-native isolation.
-- SCOPE: `sandbox-exec` profile generation and Unix process group management.
-- GOAL: Establish a secure, isolated execution environment for all agent pulses on macOS.
+- INTENT: Implement and enforce SCALPEL standards defined in S0009.
+- SCOPE: Refactor monolithic source files and establish automated verification tools.
+- GOAL: Ensure development remains within cognitive capacity thresholds.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- SANDBOX WRAPPER: A Rust module to generate and apply Seatbelt (`.sb`) profiles.
-- DYNAMIC PROFILES: Templates that whitelist specific Registry and Workspace paths at runtime.
-- NETWORK BLOCKER: Sandbox rules to deny `network-outbound` except for explicitly defined API hosts.
-- PROCESS ORCHESTRATOR: Updated `spawn_agent` logic to use `setpgid` and recursive `kill` signals.
+- PROTOCOL: Enforce SCALPEL standards lifecycle-wide.
+- PLANNING: Planner designs for modularity at start.
+- IMPLEMENTATION: Strict file size and SRP enforcement.
+- REVIEW: ModularityValidator integrated into review pipeline.
+- HOTSPOTS: Target tools.rs, work.rs, and workspace.rs for refactoring.
+- HEALTH TOOL: check_module_health tool added to Furnace.
 
-### 2.2 Profile Template (Scheme)
-```scheme
-(version 1)
-(deny default)
-(allow file-read* (subpath "/"))
-(allow file-write* (subpath "/path/to/workspace"))
-(allow file-write* (subpath "/path/to/registry"))
-(deny network-outbound)
-(allow network-outbound (remote tcp "*:443")) ; Controlled later
-```
+### 2.2 Provable Properties (Invariants)
+- P-1 (Context Optimization): Average file size across refactored crates below 200 lines.
+- P-2 (Traceability): Every source file maps to specific architectural module or requirement.
 
 ### 2.3 External Dependencies
-- `sandbox-exec`: macOS system utility for applying sandbox profiles.
+- None
 
 ## 3. BDD SCENARIOS (RE-31)
-- Write Protection: GIVEN a sandboxed agent, WHEN it attempts to write to `/etc/hosts`, THEN macOS SHALL deny the request.
-- Pulse Cleanup: GIVEN an agent that spawns a background thread or process, WHEN the pulse finishes, THEN the system SHALL ensure all related PIDs are terminated.
+- Threshold Violation: GIVEN source file exceeding threshold, WHEN review executed, THEN ModularityValidator SHALL fail quality gate.
+- Refactor Integrity: GIVEN refactored modular component, WHEN tests executed, THEN aggregate coverage SHALL be >95%.
 
 ## 4. SUCCESS CRITERIA
-- macOS Enforcement: All agent pulses run under `sandbox-exec`.
-- Verified Containment: Automated tests prove file and network restrictions are active.
+- Limit Adherence: 100% adherence to SCALPEL limits for non-generated files.
+- Coverage Maintenance: Aggregate coverage maintained at 95%+.
+- Gate Enforcement: Automated enforcement active in Quality Gate.
 

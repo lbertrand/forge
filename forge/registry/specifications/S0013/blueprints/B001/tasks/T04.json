@@ -2,22 +2,22 @@
   "id": "T04",
   "blueprint": "B001",
   "specification": "S0013",
-  "title": "Implement persistent interactive loops and scope selection for vision/plan",
+  "title": "Coverage Integration: LCOV Ingestion & Symbol Mapping",
+  "description": "Implement the COVERAGE_MAPPER engine to ingest LCOV/JSON reports and map line/branch coverage data to Tree-Sitter symbol nodes.",
   "status": "PENDING",
   "depends_on": [
-    "T03"
+    "T01"
   ],
-  "blocks": [],
+  "blocks": [
+    "T02"
+  ],
   "ears_requirements": [
-    "Ubiquitous: The forge vision and forge plan commands SHALL implement persistent interactive loops.",
-    "Ubiquitous: The Governor SHALL present a scope selection menu at the start of vision and planning phases to target specific Specifications or Blueprints.",
-    "Ubiquitous: These commands SHALL only exit upon final Director approval (Y) or manual stand down (s).",
-    "Ubiquitous: Rejection (N) in vision/planning SHALL trigger an immediate respawn of the respective agent with feedback context."
+    "Ubiquitous: The ForgeGraph SHALL ingest LCOV and JSON coverage reports.",
+    "Ubiquitous: The ForgeGraph SHALL perform geometric mapping of coverage hit ranges to Tree-Sitter symbol IDs.",
+    "Ubiquitous: The ForgeGraph SHALL calculate aggregate and per-symbol coverage percentages."
   ],
   "bdd_scenarios": [
-    "GIVEN a forge vision call, WHEN the Analyst pulse finishes with PROPOSED, THEN the Governor SHALL prompt for Y/n/s.",
-    "GIVEN a forge vision call, WHEN the Director says N, THEN the Governor SHALL immediately respawn the Analyst.",
-    "GIVEN a forge plan call, WHEN the Director says Y, THEN the Blueprint SHALL transition to APPROVED and the command SHALL exit.",
-    "GIVEN a strategic command (vision/plan), WHEN initiated, THEN the Governor SHALL present a scope selection menu (New/Refine/Revise) to the Director."
+    "GIVEN a standard LCOV report WHEN ingestion is triggered THEN coverage data is attached to the corresponding function and branch nodes in the graph.",
+    "GIVEN a Tree-Sitter node representing a match block WHEN coverage is mapped THEN the graph correctly identifies which branches have zero hits."
   ]
 }

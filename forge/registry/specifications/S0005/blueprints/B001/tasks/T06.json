@@ -2,16 +2,16 @@
   "id": "T06",
   "blueprint": "B001",
   "specification": "S0005",
-  "title": "Refactor forge sync to Agent Launcher",
+  "title": "Implement autonomous Governor activation trigger",
   "status": "PENDING",
   "depends_on": [
-    "T23"
+    "T07a"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall refactor the 'forge sync' CLI command into a thin launcher that executes a specialized Utility pulse to reconcile Specification and Registry state via the Furnace toolset."
+    "Ubiquitous: The system shall provide a `facility_trigger_work()` tool to allow the Planner to activate the Facility Governor autonomously."
   ],
   "bdd_scenarios": [
-    "GIVEN a project with unsynchronized Markdown specs, WHEN 'forge sync' is called, THEN a specialized agent SHALL be spawned to ensure the Registry JSON and Markdown views are perfectly aligned."
+    "GIVEN the completion of a Planning pulse that produces READY tasks, WHEN the Planner calls `facility_trigger_work()`, THEN the system SHALL initiate a Facility Governor session to begin implementation."
   ]
 }

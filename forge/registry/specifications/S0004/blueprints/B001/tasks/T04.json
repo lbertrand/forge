@@ -1,0 +1,18 @@
+{
+  "id": "T04",
+  "blueprint": "B001",
+  "specification": "S0004",
+  "title": "Refactor forge plan to Agent Launcher",
+  "status": "READY",
+  "depends_on": [
+    "T08"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The system shall refactor the 'forge plan' CLI command into a thin launcher that spawns the Planner Agent.",
+    "Ubiquitous: The system shall provide the Planner Agent with the necessary capability tools to create and update Blueprint and Task JSON artifacts in the Registry."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a project specification in APPROVED status, WHEN 'forge plan' is called, THEN the Planner agent SHALL be spawned with tools to decompose the specification into technical tasks."
+  ]
+}

@@ -2,16 +2,24 @@
   "id": "T07",
   "blueprint": "B001",
   "specification": "S0010",
-  "title": "Update Planner Spec for Modular Design (RE-35)",
-  "status": "COMPLETED",
+  "title": "Implement TOON-Logic Schema Registry and Furnace (MCP) integration",
+  "status": "READY",
   "depends_on": [
-    "T01"
+    "T11"
   ],
-  "blocks": [],
+  "blocks": [
+    "T03"
+  ],
   "ears_requirements": [
-    "Ubiquitous: The system shall ensure the Planner decomposes Blueprints into Tasks whose implementation adheres to SCALPEL standards, with the modular structure explicitly defined in the Technical Design section (RE-32/RE-35)."
+    "Ubiquitous: The system SHALL maintain a directory of TOON-Logic structural definitions in 'forge/assets/definitions/'.",
+    "Ubiquitous: The system SHALL embed these definitions in the binary and deploy/update them via the 'init' and 'update' commands.",
+    "Ubiquitous: The system SHALL provide a validation engine in 'forge-core' to verify TOON objects against logical definitions.",
+    "Ubiquitous: All registry write tools (write_task, write_manifest, write_blueprint) SHALL autonomously validate input against the corresponding TOON-Logic definition before persisting.",
+    "Ubiquitous: The Furnace SHALL use these definitions to populate the 'inputSchema' for all relevant MCP tools."
   ],
   "bdd_scenarios": [
-    "GIVEN the Planner agent specification WHEN the specification is updated for modular design THEN the Planner shall decompose Blueprints into Tasks adhering to SCALPEL standards."
+    "GIVEN a valid TOON-Logic definition, WHEN 'write_task' is called with a matching structure, THEN the write SHALL succeed.",
+    "GIVEN a valid TOON-Logic definition, WHEN 'write_task' is called with a missing required field, THEN the write SHALL fail with a structural validation error.",
+    "GIVEN a task workspace, WHEN an agent calls a registry write tool, THEN the Furnace SHALL validate the input against the logical definition before persisting."
   ]
 }

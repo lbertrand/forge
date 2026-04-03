@@ -1,30 +1,27 @@
-# B001: INDUSTRIAL FLOW ORCHESTRATION
+# B001: FORGEGRAPH - GRAPH-ENHANCED CODE DISCOVERY
 
-## 1. OBJECTIVE
-Formalize the interaction between autonomous agents, the Facility Governor, and the Director (Human) to ensure continuous production while maintaining high-fidelity governance. Implementation of the `PROPOSED` task status and interactive `PLANNER`/`ANALYST` sessions in the `GOVERNOR`.
+## 1. STATEMENT OF INTENT
+- INTENT: Implement a pre-indexed, semantic, and relational map of codebase to minimize "Exploration Tax".
+- COVERAGE_INTEGRATION: Transform test coverage from a passive terminal report into a symbol-level graph property to guide Smith agents during the TDD Pulse.
+- SCOPE: Polyglot Tree-Sitter extraction, SQLite relational graph, local vector embeddings, LCOV/JSON ingestion, and MCP tool integration.
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. ARCHITECTURAL ALIGNMENT
+- SPECIFICATION: S0013
+- COMPONENTS: `forge-core`, `the-furnace` (MCP Tools), `forge-cli` (Agent Assets)
 
-### 2.1 Architecture Overview
-- **Registry Core:** Add `PROPOSED` to the `TaskStatus` enum.
-- **Governor Loop:** Modify `crates/forge-cli/src/commands/work/orchestrator.rs` to detect `PROPOSED` status and pause for `Y/n` approval.
-- **Agent Spawner:** Modify `crates/forge-cli/src/commands/work/worker/spawner.rs` to support an `interactive` flag. When `true`, the agent inherits the parent TTY and the `-y` flag is omitted.
-- **Persona Transitions:** Update all agent specifications (`.md` files) to transition tasks to `PROPOSED` when architectural or quality decisions are required.
+## 3. IMPLEMENTATION STRATEGY
+- CORE_ENGINE: Implement `ForgeGraph` with Tree-Sitter support (Rust, TS, Python, Java) in `forge-core`.
+- STORAGE_SCHEMA: Develop SQLite relational schema for symbols, relationships, and line/branch coverage data.
+- COVERAGE_MAPPING: Implement `COVERAGE_MAPPER` to ingest LCOV/JSON and map coverage hits to Tree-Sitter symbol IDs.
+- SEMANTIC_INDEX: Integrate local vector embeddings for `graph_search` using cosine similarity.
+- MCP_INTEGRATION: Expose 14-tool suite in `the-furnace` with `FORGE_TASK_ID` routing.
+- SYNC_HOOKS: Implement Dirty-Marking and Batch Sync for zero-overhead re-indexing.
+- AGENT_EVOLUTION: Update agent asset mandates and directives to prioritize ForgeGraph and use coverage-guided repairs.
 
-### 2.2 Provable Properties (Invariants)
-- P-1 (Deterministic Interaction): The Governor SHALL ONLY pause the loop for tasks explicitly marked as `PROPOSED`.
-- P-2 (TTY Integrity): No background production agent (Smith, Auditor) SHALL ever inherit the TTY.
-- P-3 (Lossless Summary): The `plan_summary` or `ReviewPackage` MUST be persisted in the Pulse State before a task transitions to `PROPOSED`.
-
-### 2.3 External Dependencies
-- `dialoguer` or `inquire` (Optional): For the Governor's terminal prompt.
-
-## 3. BDD SCENARIOS (RE-31)
-- **Scenario 1:** GIVEN a task in PROPOSED status, WHEN `forge work` is run, THEN the Governor SHALL display the plan summary and prompt for Y/n.
-- **Scenario 2:** GIVEN a STUCK task, WHEN the Governor spawns the Planner, THEN the Planner SHALL have an interactive TTY session to resolve the crisis.
-
-## Success Criteria
-- 100% of strategic decisions (Vision, Plan, Review) are gated by an explicit human approval.
-- Zero "Silent Stops" during complex task transitions.
-- All strategic agents (`ANALYST`, `PLANNER`) support interactive back-and-forth dialogue.
+## 4. ACCEPTANCE CRITERIA
+- AC-1: Successful extraction of symbols and relationships from Rust and Java source.
+- AC-2: Semantic query for "authentication" returns relevant login logic in <100ms.
+- AC-3: 100% isolation between parallel task worktrees (No graph contamination).
+- AC-4: `graph_coverage_gaps` returns precise uncovered Tree-Sitter nodes for a given symbol.
+- AC-5: Total "Exploration turns" for Smith task reduced by >25% (Audit Log verification).
 

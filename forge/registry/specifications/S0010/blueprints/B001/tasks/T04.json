@@ -2,16 +2,17 @@
   "id": "T04",
   "blueprint": "B001",
   "specification": "S0010",
-  "title": "Refactor tools.rs into modular sub-modules",
-  "status": "COMPLETED",
+  "title": "Execute the Registry migration (one-off conversion and deletion)",
+  "status": "PENDING",
   "depends_on": [
-    "T02"
+    "T03"
   ],
-  "blocks": [],
+  "blocks": [
+    "T05"
+  ],
   "ears_requirements": [
-    "Ubiquitous: The system shall refactor large source files (e.g., tools.rs, work.rs) into modular sub-modules to comply with SCALPEL limits."
+    "Event-driven: When the transition is initiated, the system SHALL convert all .json files in the Registry to .toon format using the verified transition utility.",
+    "Ubiquitous: After successful conversion and structural validation against TOON-Logic definitions, the source .json files SHALL be deleted."
   ],
-  "bdd_scenarios": [
-    "GIVEN the large tools.rs file WHEN it is refactored into modular sub-modules THEN the implementation shall comply with SCALPEL modularity limits."
-  ]
+  "bdd_scenarios": []
 }

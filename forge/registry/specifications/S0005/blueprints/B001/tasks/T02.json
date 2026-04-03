@@ -2,22 +2,17 @@
   "id": "T02",
   "blueprint": "B001",
   "specification": "S0005",
-  "title": "Agentize the Facility Governor",
-  "status": "PENDING",
+  "title": "Implement Facility Heartbeat (Idle Polling)",
+  "status": "READY",
   "depends_on": [
-    "T02",
-    "T13",
-    "T18",
-    "T20"
+    "T08"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide a 'governor' agent spec within the forge/assets/agents/ directory to manage facility-wide orchestration.",
-    "Ubiquitous: The system shall ensure Furnace provide a 'governor_ops' toolset for high-level tasks like querying global dependency readiness and spawning Foremen.",
-    "Ubiquitous: The system shall ensure 'forge work' command be refactored into a thin launcher that delegates orchestration logic to the Governor agent.",
-    "Ubiquitous: The system shall ensure Governor agent enforce the facility's security boundaries by interacting exclusively through authorized MCP tools."
+    "State-driven: While the Governor is in continuous mode and the task queue is empty, the system shall enter a non-blocking wait state.",
+    "Ubiquitous: The system shall ensure Governor poll the Registry at regular intervals (e.g., 30 seconds) to detect new work without exiting the process."
   ],
   "bdd_scenarios": [
-    "GIVEN the Facility Governor is active, WHEN it identifies multiple ready tasks, THEN it SHALL spawn independent Foreman agents for each, ensuring they operate within their respective task worktrees."
+    "GIVEN a project with no ready tasks, WHEN the Governor is in continuous mode, THEN it SHALL poll the registry every 30 seconds and only exit if a stop signal is received."
   ]
 }

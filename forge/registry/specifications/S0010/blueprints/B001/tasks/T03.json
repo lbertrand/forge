@@ -2,16 +2,18 @@
   "id": "T03",
   "blueprint": "B001",
   "specification": "S0010",
-  "title": "Integrate Modularity Verification into Auditor spec",
-  "status": "COMPLETED",
+  "title": "Implement the temporary transition utility for one-off conversion",
+  "status": "PENDING",
   "depends_on": [
-    "T02"
+    "T11",
+    "T07"
   ],
-  "blocks": [],
+  "blocks": [
+    "T04"
+  ],
   "ears_requirements": [
-    "Event-driven: When a task introduces architectural fragmentation or context-bloated files, the system shall ensure the Auditor and the Inspector reject it to enforce SCALPEL standards. (RE-36)"
+    "Ubiquitous: The transition process SHALL verify semantic parity (lossless round-trip) for all converted files.",
+    "Ubiquitous: The transition utility SHALL use the TOON-Logic definitions from 'forge/assets/definitions/' to validate the structural integrity of every migrated file."
   ],
-  "bdd_scenarios": [
-    "GIVEN the Auditor agent specification WHEN modularity verification is integrated THEN the Auditor shall reject tasks with context-bloated files."
-  ]
+  "bdd_scenarios": []
 }

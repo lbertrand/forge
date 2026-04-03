@@ -2,16 +2,17 @@
   "id": "T05",
   "blueprint": "B001",
   "specification": "S0010",
-  "title": "Refactor work.rs into modular sub-modules",
-  "status": "COMPLETED",
+  "title": "Refactor core tools to exclusively use TOON for Registry I/O",
+  "status": "PENDING",
   "depends_on": [
-    "T02"
+    "T04"
   ],
-  "blocks": [],
+  "blocks": [
+    "T06",
+    "T12"
+  ],
   "ears_requirements": [
-    "Ubiquitous: The system shall refactor large source files (e.g., work.rs) into modular sub-modules to comply with SCALPEL limits."
+    "Ubiquitous: All core facility commands shall be updated to read from and write to .toon files exclusively."
   ],
-  "bdd_scenarios": [
-    "GIVEN the large work.rs file WHEN it is refactored into modular sub-modules THEN the implementation shall comply with SCALPEL modularity limits."
-  ]
+  "bdd_scenarios": []
 }

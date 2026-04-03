@@ -2,17 +2,22 @@
   "id": "T04",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Implement interactive forge priority command with status filtering",
-  "status": "COMPLETED",
+  "title": "Implement persistent interactive loops and scope selection for vision/plan",
+  "status": "PENDING",
   "depends_on": [
-    "T01"
+    "T03"
   ],
-  "blocks": [
-    "T05"
-  ],
+  "blocks": [],
   "ears_requirements": [
-    "Event-driven: When the forge priority command is issued, the system shall provide an interactive interface to reorder the production_schedule list.",
-    "Ubiquitous: The forge priority interface shall only display specifications with statuses: APPROVED or IMPLEMENTATION.",
-    "Ubiquitous: DRAFT, PROPOSED, VERIFIED, and COMPLETED specifications shall be excluded from the priority ordering interface."
+    "Ubiquitous: The forge vision and forge plan commands SHALL implement persistent interactive loops.",
+    "Ubiquitous: The Governor SHALL present a scope selection menu at the start of vision and planning phases to target specific Specifications or Blueprints.",
+    "Ubiquitous: These commands SHALL only exit upon final Director approval (Y) or manual stand down (s).",
+    "Ubiquitous: Rejection (N) in vision/planning SHALL trigger an immediate respawn of the respective agent with feedback context."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a forge vision call, WHEN the Analyst pulse finishes with PROPOSED, THEN the Governor SHALL prompt for Y/n/s.",
+    "GIVEN a forge vision call, WHEN the Director says N, THEN the Governor SHALL immediately respawn the Analyst.",
+    "GIVEN a forge plan call, WHEN the Director says Y, THEN the Blueprint SHALL transition to APPROVED and the command SHALL exit.",
+    "GIVEN a strategic command (vision/plan), WHEN initiated, THEN the Governor SHALL present a scope selection menu (New/Refine/Revise) to the Director."
   ]
 }

@@ -2,16 +2,26 @@
   "id": "T02",
   "blueprint": "B001",
   "specification": "S0010",
-  "title": "Implement check_module_health tool in The Furnace",
-  "status": "COMPLETED",
+  "title": "Update Registry data structures in forge-core for TOON compatibility (DECOMPOSED)",
+  "status": "DEPRECATED",
   "depends_on": [
     "T01"
   ],
-  "blocks": [],
+  "blocks": [
+    "T05"
+  ],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide a `check_module_health` tool in The Furnace to report on file metrics (line count, symbol density) without enforcing a global hard limit."
+    "STUCK: Decomposed into atomic tasks for dual-format support."
   ],
   "bdd_scenarios": [
-    "GIVEN The Furnace repository WHEN the check_module_health tool is implemented THEN it shall report file metrics like line count and symbol density."
+    "DEAD-LETTER: Decomposed into B0011-T08, T09, T10."
+  ],
+  "findings": [
+    {
+      "agent": "PLANNER",
+      "timestamp_secs": 1774053000,
+      "verdict": "STUCK",
+      "details": "Task B0011-T02 was too broad and violated Toolchain First principle by migrating files before updating the-furnace and forge-cli, causing tool breakage. Decomposed into T08 (Dual-Support), T09 (MCP), T10 (CLI)."
+    }
   ]
 }

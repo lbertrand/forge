@@ -2,17 +2,17 @@
   "id": "T04",
   "blueprint": "B001",
   "specification": "S0011",
-  "title": "Execute the Registry migration (one-off conversion and deletion)",
-  "status": "PENDING",
+  "title": "Implement interactive forge priority command with status filtering",
+  "status": "COMPLETED",
   "depends_on": [
-    "T03"
+    "T01"
   ],
   "blocks": [
     "T05"
   ],
   "ears_requirements": [
-    "Event-driven: When the transition is initiated, the system SHALL convert all .json files in the Registry to .toon format using the verified transition utility.",
-    "Ubiquitous: After successful conversion and structural validation against TOON-Logic definitions, the source .json files SHALL be deleted."
-  ],
-  "bdd_scenarios": []
+    "Event-driven: When the forge priority command is issued, the system shall provide an interactive interface to reorder the production_schedule list.",
+    "Ubiquitous: The forge priority interface shall only display specifications with statuses: APPROVED or IMPLEMENTATION.",
+    "Ubiquitous: DRAFT, PROPOSED, VERIFIED, and COMPLETED specifications shall be excluded from the priority ordering interface."
+  ]
 }

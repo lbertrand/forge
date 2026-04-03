@@ -1,46 +1,85 @@
-# S0012: FACILITY EVOLUTION & PRIORITIZATION
+# S0012: INDUSTRIAL FLOW ORCHESTRATION (v2)
 
 ## 1. STATEMENT OF INTENT
-- INTENT: Provide a mechanism to prioritize high-level architectural changes (Specifications/Blueprints) over existing work.
-- SCOPE: Registry Manifest updates, Governor task selection logic, and Quality Gate enforcement.
-- GOAL: Support agile facility evolution by allowing the Director to force-prioritize specific specifications and configure quality thresholds.
+- INTENT: Formalize the interaction between autonomous agents, the Facility Governor, and the Director (Human) to ensure continuous production while maintaining high-fidelity governance.
+- SCOPE: Define the state machines for Specification, Planning, Production, and Crisis Management.
+- GOAL: Establish a single, human-gated interactive flow as the exclusive operational paradigm.
+- REFERENCE: See `forge/registry/specifications/S0012/workflow_design.md` for detailed step-by-step operational procedures.
 
-## 2. FUNCTIONAL REQUIREMENTS (EARS)
+## 2. DEPRECATION NOTICE
+- Ubiquitous: The `--continuous` and `--max-pulses` flags for the `work` command SHALL be DEPRECATED.
+- Ubiquitous: The Facility SHALL NOT support unsupervised autonomous transitions between task implementation and approval.
 
-### 2.1 Centralized Prioritization
-- Ubiquitous: The system shall support an optional `production_schedule` field in the `forge/registry/manifest.json`.
-- State-driven: While `production_schedule` is present, the Facility Governor shall prioritize tasks belonging to specifications listed in the array according to their order.
-- Ubiquitous: Specification IDs listed earlier in the `production_schedule` array shall have higher priority than those listed later.
+## 3. GOVERNOR SOVEREIGNTY
+- Ubiquitous: The **Governor** SHALL be the singular active persona across all control commands (`vision`, `plan`, `work`).
+- Ubiquitous: Only the **Governor** SHALL interact with the human Director for final status transitions and approval gates.
+- Ubiquitous: Every sub-agent pulse SHALL conclude with a TTY handover back to the Governor.
 
-### 2.2 Default Selection Logic
-- Optional: When `production_schedule` is missing or empty, the system shall default to alphabetical/dependency-based task selection.
-- Ubiquitous: Tasks not belonging to any specification in the `production_schedule` list shall be executed after all prioritized tasks are exhausted.
+## 4. PHASE 1: STRATEGIC VISION (`forge vision`)
+**Goal:** Define architectural intent and requirements (Sxxxx).
+**Interaction Mode:** STRATEGIC (Interactive TTY Dialogue).
 
-### 2.3 Status Visibility & Interactive Management
-- Ubiquitous: The `forge status` command shall provide a high-signal dashboard view that prioritizes the `production_schedule`, condenses the backlog, and summarizes completed work.
-- Event-driven: When the `forge priority` command is issued, the system shall provide an interactive interface to reorder the `production_schedule` list.
-- Ubiquitous: The `forge priority` interface shall only display specifications with statuses: APPROVED or IMPLEMENTATION.
-- Ubiquitous: DRAFT, PROPOSED, VERIFIED, and COMPLETED specifications shall be excluded from the priority ordering interface.
+| Current State | Sub-Agent | Transition Trigger | Next State | Gate |
+| :--- | :--- | :--- | :--- | :--- |
+| **DRAFT / MISSING** | Analyst | Vision Elicitation | **PROPOSED** | Stand Down |
+| **PROPOSED** | Governor | Director Approval (Y) | **READY** | Governor HITL Gate |
+| **PROPOSED** | Governor | Director Refinement (N) | **DRAFT** | Immediate Respawn |
 
-### 2.4 Quality Gate Thresholds
-- Ubiquitous: The system shall support manifest-driven thresholds for quality gates (e.g., minimum coverage percentage, maximum file line count).
-- Ubiquitous: The `forge review` command shall enforce these thresholds and report failures if they are not met, even if the underlying tools (e.g., llvm-cov) succeed.
-- Ubiquitous: The `forge review` command shall provide a high-signal dashboard output summarizing all compliance checks and mandated quality gates.
+---
 
-## 3. VERIFICATION-FIRST DESIGN
+## 5. PHASE 2: INDUSTRIAL DESIGN (`forge plan`)
+**Goal:** Decompose Specification into Blueprints (Bxxxx) and Atomic Tasks (Txxx).
+**Interaction Mode:** STRATEGIC (Interactive TTY Dialogue).
 
-### 3.1 Edge Case Catalog
-- Missing Spec ID: GIVEN a manifest with an invalid Specification ID in `production_schedule`, WHEN the Governor performs a sweep, THEN the system SHALL ignore the invalid ID and continue with valid ones.
-- Priority Conflict: GIVEN a task depends on a lower-priority task, WHEN the Governor evaluates execution order, THEN the task's functional dependencies SHALL take precedence over high-level execution priority (ensuring correctness).
-- Below Threshold: GIVEN a project with 90% coverage and a 95% threshold, WHEN `forge review` is run, THEN the coverage gate SHALL fail.
+| Current State | Sub-Agent | Transition Trigger | Next State | Gate |
+| :--- | :--- | :--- | :--- | :--- |
+| **READY** | Planner | Downward Planning Pass | **PROPOSED** | Stand Down |
+| **PROPOSED** | Governor | Director Approval (Y) | **APPROVED** | Governor HITL Gate |
+| **PROPOSED** | Governor | Director Refinement (N) | **READY** | Immediate Respawn |
 
-### 3.2 Provable Properties (Invariants)
-- P-1 (Precedence): For any two independent READY tasks T1 (from S1) and T2 (from S2), if S1 precedes S2 in `production_schedule`, T1 must be selected before T2.
-- P-2 (Functional Integrity): High-level priority cannot override functional task-level dependencies (`depends_on`).
-- P-3 (Threshold Enforcement): A quality gate result MUST be rejected if it does not meet the manifest-defined threshold.
+---
 
-## 4. SUCCESS CRITERIA
-- Targeted Execution: Setting `production_schedule: ["S0011"]` results in only `S0011` tasks being picked up by `forge work`.
-- Transparent Ordering: `forge status` correctly renders specifications in the prioritized order.
-- Threshold Rigor: The facility correctly rejects work that falls below the 95% coverage or 500-line modularity threshold.
-- Zero Regressions: Projects without priority lists or custom thresholds continue to function using default mandated values.
+## 6. PHASE 3: PRODUCTION LOOP (`forge work`)
+**Goal:** Implement and verify atomic tasks via TDD.
+**Interaction Mode:** PRODUCTION (Background Swarm / Sequential Interactive Gate).
+
+| Current State | Sub-Agent | Transition Trigger | Next State | Gate |
+| :--- | :--- | :--- | :--- | :--- |
+| **READY** | Foreman | Implementation Pulse | **IN_PROGRESS** | Automatic |
+| **IN_PROGRESS** | Smith | TDD Cycle (R-G-R) | **IN_PROGRESS** | Automated |
+| **IN_PROGRESS** | Auditor | Compliance Gate | **IN_PROGRESS** | Automated |
+| **IN_PROGRESS** | Chief | Review Pkg Ready | **PROPOSED** | Stand Down |
+| **PROPOSED** | Governor | Director Approval (Y) | **APPROVED** | Governor HITL Gate |
+| **PROPOSED** | Governor | Director Refinement (N) | **READY** | Immediate Continuation |
+
+### 6.1 Sequential Integrity
+- Ubiquitous: The Governor SHALL process READY tasks sequentially in the interactive loop.
+- Ubiquitous: The `work` command SHALL terminate upon any task reaching **APPROVED** status to allow for manual integration (`forge merge`).
+
+---
+
+## 7. PHASE 4: CRISIS MANAGEMENT (STUCK / DEAD-LETTER)
+**Goal:** Resolve implementation blockers via architectural revision.
+**Interaction Mode:** STRATEGIC (Interactive TTY Dialogue).
+
+| Current State | Sub-Agent | Transition Trigger | Next State | Gate |
+| :--- | :--- | :--- | :--- | :--- |
+| **STUCK / DEAD-LETTER** | Governor | Crisis Detection | **READY** | Automatic |
+| **READY** | Planner | Crisis Dialogue | **READY (NEW)** | Stand Down |
+
+---
+
+## 8. INTERACTIVE SESSION MANDATES (TTY)
+
+### 8.1 Strategic Sub-Agents (Planner, Analyst)
+- **Mandate:** SHALL NOT use the `-y` flag.
+- **Mandate:** SHALL inherit the Governor's TTY for direct back-and-forth refinement.
+
+### 8.2 Production Sub-Agents (Smith, Auditor, Inspector)
+- **Mandate:** SHALL use the `-y` flag.
+- **Mandate:** SHALL pipe all output to structured logs for the Chief's Review Package.
+
+## 9. GOVERNOR APPROVAL GATE (HITL)
+- **Trigger:** Any entity in **PROPOSED** status.
+- **Action:** Present the `plan_summary` or `ReviewPackage` and wait for (Y/n/s).
+- **Persistence:** Record the approval outcome and Director feedback in the Registry.

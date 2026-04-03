@@ -2,19 +2,14 @@
   "id": "T07",
   "blueprint": "B001",
   "specification": "S0006",
-  "title": "Implement Task Status Leasing in Registry",
-  "status": "READY",
+  "title": "Enforce Context Isolation in Subagent Tooling",
+  "status": "COMPLETED",
   "depends_on": [
-    "T01"
+    "T04c"
   ],
-  "blocks": [
-    "T08"
-  ],
+  "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall update a task's lease metadata in the Registry JSON.",
-    "Ubiquitous: The system shall allow roles to query for tasks that are currently unleased."
+    "Ubiquitous: The system shall ensure that reviewing sub-agents (Inspector/Auditor) receive a fresh context window containing only the Specification and implementation diff (RE-28)."
   ],
-  "bdd_scenarios": [
-    "GIVEN an agent requesting a task, WHEN the task's `lease` field is null in the registry, THEN the system SHALL successfully assign the lease to that agent."
-  ]
+  "bdd_scenarios": []
 }

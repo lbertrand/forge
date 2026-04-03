@@ -1,32 +1,30 @@
-# B001: TOON TRANSITION
+# B001: PRIORITIZATION IMPLEMENTATION
 
 ## 1. OBJECTIVE
-- INTENT: Execute the transition of the Forge Registry from JSON to TOON as defined in S0011.
-- SCOPE: Integration of `toon-format`, one-off conversion of Registry JSON files, and updating core commands to exclusively use TOON.
-- GOAL: Optimize the Registry for LLM efficiency while maintaining human readability.
+- INTENT: Implement the execution priority mechanism defined in S0011.
+- SCOPE: Update Manifest data structures and Governor task selection logic.
+- GOAL: Allow the Director to control the order of Specification execution via `manifest.json`.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- TOON INTEGRATION: Add `toon-format` and `serde` to the workspace.
-- REGISTRY ABSTRACTION: Update `crates/forge-core/src/registry/` to support TOON serialization and deserialization.
-- TRANSITION UTILITY: Create a temporary, standalone Rust utility (not part of the core binary) to perform the one-off conversion of `.json` to `.toon` and delete the originals.
-- CORE UPDATES: Refactor `forge-cli` commands (status, work, sync, init) to operate natively with TOON.
+- DATA MODEL: Update `Manifest` struct in `crates/forge-core/src/registry/manifest.rs` to include `pub production_schedule: Option<Vec<String>>`.
+- ORCHESTRATION: Modify `crates/forge-cli/src/commands/work/orchestrator.rs` to sort `READY` tasks based on the `production_schedule` list.
+- UI: Update `crates/forge-cli/src/commands/status.rs` to sort Specification display based on the `production_schedule` list.
+- INTERACTIVE CLI: Implement `crates/forge-cli/src/commands/priority.rs` to provide an interactive reordering interface for eligible specifications.
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Lossless Conversion): The transition utility must verify that `json_to_obj(original) == toon_to_obj(converted)` for every file.
-- P-2 (Format Exclusivity): No core command shall contain logic to fallback to or load from JSON files after the transition.
+- P-1 (Safety): If a task `T1` depends on `T2`, `T2` MUST still be completed before `T1`, regardless of Specification priority.
+- P-2 (Stability): If `production_schedule` is missing, the system behavior must remain unchanged.
 
 ### 2.3 External Dependencies
-- toon-format: Core TOON serialization/deserialization.
-- serde: Universal data model for Rust structures.
+- None.
 
 ## 3. BDD SCENARIOS (RE-31)
-- Transition Success: GIVEN a project with a JSON Registry, WHEN the transition utility is run, THEN all `.json` files are replaced with valid `.toon` files and the project remains functional.
-- Deserialization Integrity: GIVEN a complex TOON task file, WHEN it is loaded by the Foreman, THEN all fields (ears_requirements, status, dependencies) are correctly populated.
+- Prioritized Execution: GIVEN a manifest with `production_schedule: ["S0011"]`, WHEN `forge work` is run, THEN only tasks from `S0011` should be processed if they are READY.
+- Fallback Ordering: GIVEN an empty `production_schedule`, WHEN `forge status` is run, THEN specifications should be listed in their default (alphabetical) order.
 
 ## 4. SUCCESS CRITERIA
-- 100% Migration: Every JSON file in `forge/registry/` has been successfully converted to TOON and deleted.
-- Functionality Parity: All `forge` commands (status, work, sync) operate identically with TOON as they did with JSON.
-- Clean Codebase: No JSON-related parsing or migration logic remains in the core crates.
+- Prioritization: Tasks from prioritized specifications are picked up before others.
+- Zero Regressions: Standard projects continue to function without a priority list.
 

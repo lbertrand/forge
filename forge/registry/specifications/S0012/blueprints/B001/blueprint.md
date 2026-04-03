@@ -1,30 +1,30 @@
-# B001: PRIORITIZATION IMPLEMENTATION
+# B001: INDUSTRIAL FLOW ORCHESTRATION
 
 ## 1. OBJECTIVE
-- INTENT: Implement the execution priority mechanism defined in S0012.
-- SCOPE: Update Manifest data structures and Governor task selection logic.
-- GOAL: Allow the Director to control the order of Specification execution via `manifest.json`.
+Formalize the interaction between autonomous agents, the Facility Governor, and the Director (Human) to ensure continuous production while maintaining high-fidelity governance. Implementation of the `PROPOSED` task status and interactive `PLANNER`/`ANALYST` sessions in the `GOVERNOR`.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- DATA MODEL: Update `Manifest` struct in `crates/forge-core/src/registry/manifest.rs` to include `pub production_schedule: Option<Vec<String>>`.
-- ORCHESTRATION: Modify `crates/forge-cli/src/commands/work/orchestrator.rs` to sort `READY` tasks based on the `production_schedule` list.
-- UI: Update `crates/forge-cli/src/commands/status.rs` to sort Specification display based on the `production_schedule` list.
-- INTERACTIVE CLI: Implement `crates/forge-cli/src/commands/priority.rs` to provide an interactive reordering interface for eligible specifications.
+- **Registry Core:** Add `PROPOSED` to the `TaskStatus` enum.
+- **Governor Loop:** Modify `crates/forge-cli/src/commands/work/orchestrator.rs` to detect `PROPOSED` status and pause for `Y/n` approval.
+- **Agent Spawner:** Modify `crates/forge-cli/src/commands/work/worker/spawner.rs` to support an `interactive` flag. When `true`, the agent inherits the parent TTY and the `-y` flag is omitted.
+- **Persona Transitions:** Update all agent specifications (`.md` files) to transition tasks to `PROPOSED` when architectural or quality decisions are required.
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Safety): If a task `T1` depends on `T2`, `T2` MUST still be completed before `T1`, regardless of Specification priority.
-- P-2 (Stability): If `production_schedule` is missing, the system behavior must remain unchanged.
+- P-1 (Deterministic Interaction): The Governor SHALL ONLY pause the loop for tasks explicitly marked as `PROPOSED`.
+- P-2 (TTY Integrity): No background production agent (Smith, Auditor) SHALL ever inherit the TTY.
+- P-3 (Lossless Summary): The `plan_summary` or `ReviewPackage` MUST be persisted in the Pulse State before a task transitions to `PROPOSED`.
 
 ### 2.3 External Dependencies
-- None.
+- `dialoguer` or `inquire` (Optional): For the Governor's terminal prompt.
 
 ## 3. BDD SCENARIOS (RE-31)
-- Prioritized Execution: GIVEN a manifest with `production_schedule: ["S0012"]`, WHEN `forge work` is run, THEN only tasks from `S0012` should be processed if they are READY.
-- Fallback Ordering: GIVEN an empty `production_schedule`, WHEN `forge status` is run, THEN specifications should be listed in their default (alphabetical) order.
+- **Scenario 1:** GIVEN a task in PROPOSED status, WHEN `forge work` is run, THEN the Governor SHALL display the plan summary and prompt for Y/n.
+- **Scenario 2:** GIVEN a STUCK task, WHEN the Governor spawns the Planner, THEN the Planner SHALL have an interactive TTY session to resolve the crisis.
 
-## 4. SUCCESS CRITERIA
-- Prioritization: Tasks from prioritized specifications are picked up before others.
-- Zero Regressions: Standard projects continue to function without a priority list.
+## Success Criteria
+- 100% of strategic decisions (Vision, Plan, Review) are gated by an explicit human approval.
+- Zero "Silent Stops" during complex task transitions.
+- All strategic agents (`ANALYST`, `PLANNER`) support interactive back-and-forth dialogue.
 

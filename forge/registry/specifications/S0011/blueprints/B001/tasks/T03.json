@@ -2,18 +2,15 @@
   "id": "T03",
   "blueprint": "B001",
   "specification": "S0011",
-  "title": "Implement the temporary transition utility for one-off conversion",
-  "status": "PENDING",
+  "title": "Update Status command to respect production_schedule in the UI",
+  "status": "COMPLETED",
   "depends_on": [
-    "T11",
-    "T07"
+    "T01"
   ],
   "blocks": [
     "T04"
   ],
   "ears_requirements": [
-    "Ubiquitous: The transition process SHALL verify semantic parity (lossless round-trip) for all converted files.",
-    "Ubiquitous: The transition utility SHALL use the TOON-Logic definitions from 'forge/assets/definitions/' to validate the structural integrity of every migrated file."
-  ],
-  "bdd_scenarios": []
+    "Ubiquitous: The forge status command shall reflect the execution priority by ordering the Registry State view accordingly."
+  ]
 }

@@ -2,13 +2,13 @@
   "id": "T06",
   "blueprint": "B001",
   "specification": "S0011",
-  "title": "Verify global facility stability and token savings",
-  "status": "PENDING",
+  "title": "Implement automatic production_schedule pruning in Sync Tool",
+  "status": "COMPLETED",
   "depends_on": [
-    "T05"
+    "T01"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: Verify that the system remains functional and achieves the token savings goal."
+    "Ubiquitous: The system shall automatically remove specifications from the production_schedule during synchronization if their status is not APPROVED or IMPLEMENTATION."
   ]
 }

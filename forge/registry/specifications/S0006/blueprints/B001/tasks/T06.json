@@ -2,16 +2,14 @@
   "id": "T06",
   "blueprint": "B001",
   "specification": "S0006",
-  "title": "Implement autonomous Governor activation trigger",
-  "status": "PENDING",
+  "title": "Implement Proptests for Registry Serialization",
+  "status": "COMPLETED",
   "depends_on": [
-    "T07a"
+    "T01"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide a `facility_trigger_work()` tool to allow the Planner to activate the Facility Governor autonomously."
+    "Ubiquitous: The system shall implement property-based tests to ensure Registry JSON serialization and deserialization are perfectly symmetric."
   ],
-  "bdd_scenarios": [
-    "GIVEN the completion of a Planning pulse that produces READY tasks, WHEN the Planner calls `facility_trigger_work()`, THEN the system SHALL initiate a Facility Governor session to begin implementation."
-  ]
+  "bdd_scenarios": []
 }

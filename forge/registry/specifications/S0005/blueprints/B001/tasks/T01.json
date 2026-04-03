@@ -2,19 +2,17 @@
   "id": "T01",
   "blueprint": "B001",
   "specification": "S0005",
-  "title": "Implement Centralized Subagent Spawning and Robust Spec Loading",
+  "title": "Implement Task Leasing (Mutex) Logic",
   "status": "COMPLETED",
   "depends_on": [
-    "T15"
+    "T04c"
   ],
   "blocks": [
-    "T08"
+    "T07"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide a standardized 'Subagent Spawning Interface' in forge-core accessible to all facility commands and Furnace tools.",
-    "Ubiquitous: The system shall use a robust Markdown parser to load agent specs, ensuring that 'prompt' and 'instructions' fields are correctly extracted.",
-    "Ubiquitous: The system shall combine the 'prompt' and 'instructions' fields into the agent's system message to preserve specialized persona and protocol context.",
-    "Ubiquitous: The system shall eliminate brittle string-based parsing ('instructions: |') from the agent launcher."
+    "Ubiquitous: The system shall provide a 'lease' mechanism for tasks to prevent concurrent agent execution.",
+    "Ubiquitous: The system shall use atomic file locking to ensure that only one agent can lease a task at a time."
   ],
   "bdd_scenarios": []
 }
