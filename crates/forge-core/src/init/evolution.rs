@@ -20,8 +20,8 @@ pub fn evolve(path: &Path) -> Result<()> {
         }
     }
 
-    // 3. Update the-furnace in settings.json
-    let furnace_exe = crate::test_utils::get_the_furnace_bin();
+    // 3. Update furnace in settings.json
+    let furnace_exe = crate::test_utils::get_furnace_bin();
     if let Some(exe) = furnace_exe {
         let settings_path = path.join(".gemini/settings.json");
         if let Some(parent) = settings_path.parent() {
@@ -40,7 +40,7 @@ pub fn evolve(path: &Path) -> Result<()> {
             .entry("mcpServers")
             .or_insert(serde_json::json!({}));
         servers.as_object_mut().unwrap().insert(
-            "the-furnace".to_string(),
+            "furnace".to_string(),
             serde_json::json!({
                 "command": exe.to_string_lossy(),
                 "args": ["--stdio"]

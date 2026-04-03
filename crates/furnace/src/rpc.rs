@@ -43,7 +43,7 @@ pub async fn process_jsonrpc(
                 }
             },
             "serverInfo": {
-                "name": "the-furnace",
+                "name": "furnace",
                 "version": "0.1.0"
             }
         })
@@ -117,7 +117,7 @@ mod tests {
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
-        assert_eq!(res.result["serverInfo"]["name"], "the-furnace");
+        assert_eq!(res.result["serverInfo"]["name"], "furnace");
     }
 
     #[tokio::test]

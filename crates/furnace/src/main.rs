@@ -60,7 +60,7 @@ mod tests {
         }
         let temp = tempdir().unwrap();
         let state = AppState::new(temp.path().to_path_buf());
-        let args = vec!["the-furnace".to_string(), "--stdio".to_string()];
+        let args = vec!["furnace".to_string(), "--stdio".to_string()];
 
         let mock_stdin = tokio::io::BufReader::new(std::io::Cursor::new(b""));
         start_with_args(args, state, Some(mock_stdin)).await;
@@ -97,7 +97,7 @@ mod tests {
         }
         let temp = tempdir().unwrap();
         let state = AppState::new(temp.path().to_path_buf());
-        let args = vec!["the-furnace".to_string()];
+        let args = vec!["furnace".to_string()];
 
         unsafe {
             std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
@@ -131,7 +131,7 @@ mod tests {
         }
         let temp = tempdir().unwrap();
         let state = AppState::new(temp.path().to_path_buf());
-        let args = vec!["the-furnace".to_string(), "--stdio".to_string()];
+        let args = vec!["furnace".to_string(), "--stdio".to_string()];
 
         // Use a mock reader that returns EOF immediately to avoid hanging
         let mock_stdin = tokio::io::BufReader::new(std::io::Cursor::new(b""));

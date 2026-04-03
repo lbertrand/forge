@@ -1,5 +1,5 @@
 [package]
-name = "the-furnace"
+name = "furnace"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true

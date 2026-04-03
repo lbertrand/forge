@@ -26,13 +26,13 @@ fn get_forge_cli_bin_from(mut exe: PathBuf) -> Option<PathBuf> {
     Some(exe)
 }
 
-/// Resolves the the-furnace executable path relative to the current executable.
-pub fn get_the_furnace_bin() -> Option<PathBuf> {
-    get_the_furnace_bin_from(env::current_exe().ok()?)
+/// Resolves the furnace executable path relative to the current executable.
+pub fn get_furnace_bin() -> Option<PathBuf> {
+    get_furnace_bin_from(env::current_exe().ok()?)
 }
 
-fn get_the_furnace_bin_from(mut exe: PathBuf) -> Option<PathBuf> {
-    // If we are in target/debug/deps/test-exe, we want target/debug/the-furnace
+fn get_furnace_bin_from(mut exe: PathBuf) -> Option<PathBuf> {
+    // If we are in target/debug/deps/test-exe, we want target/debug/furnace
     if let Some(parent) = exe.parent() {
         if parent.ends_with("deps") {
             exe.pop(); // Pop test name
@@ -43,7 +43,7 @@ fn get_the_furnace_bin_from(mut exe: PathBuf) -> Option<PathBuf> {
     } else {
         return None;
     }
-    exe.push("the-furnace");
+    exe.push("furnace");
 
     Some(exe)
 }
@@ -89,9 +89,9 @@ mod tests {
     }
 
     #[test]
-    fn test_get_the_furnace_bin() {
-        let bin = get_the_furnace_bin().expect("Should return a path");
-        assert!(bin.to_string_lossy().contains("the-furnace"));
+    fn test_get_furnace_bin() {
+        let bin = get_furnace_bin().expect("Should return a path");
+        assert!(bin.to_string_lossy().contains("furnace"));
     }
 
     #[tokio::test]

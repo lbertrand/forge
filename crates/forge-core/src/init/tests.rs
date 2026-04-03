@@ -282,7 +282,7 @@ fn test_evolve_invalid_settings_json() {
     evolve(path).unwrap();
 
     let content = fs::read_to_string(settings_path).unwrap();
-    assert!(content.contains("the-furnace"));
+    assert!(content.contains("furnace"));
 }
 
 #[test]

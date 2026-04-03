@@ -15,11 +15,11 @@ pub fn bootstrap(path: &Path) -> Result<()> {
     }
 
     // Add furnace as a persistent MCP server in settings.json
-    let furnace_exe = crate::test_utils::get_the_furnace_bin();
+    let furnace_exe = crate::test_utils::get_furnace_bin();
     if let Some(exe) = furnace_exe {
         let settings = serde_json::json!({
             "mcpServers": {
-                "the-furnace": {
+                "furnace": {
                     "command": exe.to_string_lossy(),
                     "args": ["--stdio"]
                 }
