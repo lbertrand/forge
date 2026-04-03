@@ -34,19 +34,3 @@
 - Persona Enforcement: 100% adherence to constraints and restrictions verified.
 - Provider Agnostic: Successful implementation of provider-agnostic interface in forge-core.
 
-## 5. TASK LIST
-
-| ID | Title | Status |
-|----|-------|--------|
-| B0005-T01 | Implement Centralized Subagent Spawning and Robust Spec Loading | COMPLETED |
-| B0005-T02 | Agentize the Facility Governor | PENDING |
-| B0005-T03 | Refactor forge vision to Agent Launcher | READY |
-| B0005-T04 | Refactor forge plan to Agent Launcher | READY |
-| B0005-T05 | Refactor forge review to Agent Launcher | PENDING |
-| B0005-T06 | Refactor forge sync to Agent Launcher | PENDING |
-| B0005-T07 | Refactor forge merge to Integrator Launcher | PENDING |
-| B0005-T08 | Enable Subagent Feedback and Enforce Foreman Delegation Protocol | COMPLETED |
-| B0005-T09 | Implement Asynchronous Subagent Management | DEPRECATED |
-| B0005-T10 | Implement Agent-led HITL Approval Gate | READY |
-| B0005-T11 | Implement Autonomous Conflict Resolution (RE-32) | READY |
-| B0005-T12 | Implement facility_manage_priority Furnace Tool | READY |

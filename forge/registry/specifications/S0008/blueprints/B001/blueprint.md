@@ -27,11 +27,3 @@
 - Artifact Archival: Automated archival verified by file system checks.
 - Coverage Maintenance: Aggregate code coverage maintained at 95%+.
 
-## 5. TASK LIST
-
-| ID | Title | Status |
-|----|-------|--------|
-| B0008-T01 | Dismantle Legacy Proposal Architecture | COMPLETED |
-| B0008-T02 | Establish the Runtime Namespace | COMPLETED |
-| B0008-T03 | Implement the Archival Sweep in forge merge | COMPLETED |
-| B0008-T04 | Restore 95% Aggregate Coverage | COMPLETED |

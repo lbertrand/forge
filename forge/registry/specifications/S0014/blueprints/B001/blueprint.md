@@ -25,11 +25,3 @@
 - AC-4: `graph_coverage_gaps` returns precise uncovered Tree-Sitter nodes for a given symbol.
 - AC-5: Total "Exploration turns" for Smith task reduced by >25% (Audit Log verification).
 
-## 5. TASK LIST
-
-| ID | Title | Status |
-|----|-------|--------|
-| B0014-T01 | ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core | READY |
-| B0014-T02 | The Furnace: ForgeGraph MCP Tool Integration | PENDING |
-| B0014-T03 | Agent Evolution: ForgeGraph Mandates & Directives | PENDING |
-| B0014-T04 | Coverage Integration: LCOV Ingestion & Symbol Mapping | PENDING |

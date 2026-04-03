@@ -37,19 +37,3 @@
 - Quality Thresholds: Automated enforcement of 100% coverage and high mutation scores active.
 - HITL Gate: Human approval integrated into forge merge workflow.
 
-## 5. TASK LIST
-
-| ID | Title | Status |
-|----|-------|--------|
-| B0002-T01 | Define Foreman spec (Delegation & Versioning) | COMPLETED |
-| B0002-T02 | Define Smith spec | COMPLETED |
-| B0002-T03 | Implement Facility Governor (Autonomous Orchestration) | COMPLETED |
-| B0002-T04 | Define Inspector and Auditor specs | COMPLETED |
-| B0002-T05 | Define Chief spec (HITL Gate) | COMPLETED |
-| B0002-T06 | Implement forge review command | COMPLETED |
-| B0002-T07 | Implement Post-Pulse Reflection logic | COMPLETED |
-| B0002-T08 | Implement Analyst Strategic Sync logic | COMPLETED |
-| B0002-T09 | Implement forge vision command | COMPLETED |
-| B0002-T10 | Implement forge plan command | COMPLETED |
-| B0002-T11 | Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34) | COMPLETED |
-| B0002-T12 | Integrate Mutation Testing into Auditor Workflow | COMPLETED |

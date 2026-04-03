@@ -30,19 +30,3 @@
 - Functionality Parity: All `forge` commands (status, work, sync) operate identically with TOON as they did with JSON.
 - Clean Codebase: No JSON-related parsing or migration logic remains in the core crates.
 
-## 5. TASK LIST
-
-| ID | Title | Status |
-|----|-------|--------|
-| B0011-T01 | Add toon-format dependency to the workspace | COMPLETED |
-| B0011-T02 | Update Registry data structures in forge-core for TOON compatibility (DECOMPOSED) | DEPRECATED |
-| B0011-T03 | Implement the temporary transition utility for one-off conversion | PENDING |
-| B0011-T04 | Execute the Registry migration (one-off conversion and deletion) | PENDING |
-| B0011-T05 | Refactor core tools to exclusively use TOON for Registry I/O | PENDING |
-| B0011-T06 | Verify global facility stability and token savings | PENDING |
-| B0011-T07 | Implement TOON-Logic Schema Registry and Furnace (MCP) integration | PENDING |
-| B0011-T08 | Implement Dual-Format (JSON/TOON) Support in forge-core Registry I/O | COMPLETED |
-| B0011-T09 | Refactor the-furnace (MCP) Registry Tools for Dual-Format Compatibility | COMPLETED |
-| B0011-T10 | Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON) | COMPLETED |
-| B0011-T11 | Verify Dual-Format Facility Integration and Operation | REVIEW |
-| B0011-T12 | Phase-out JSON support and purge dependencies from forge-core | PENDING |

@@ -43,15 +43,3 @@ pub mod pure {
 - Pipeline Enforcement: Adversarial review pipeline enforced for all specification-impacting changes.
 - Isolation Verification: Confirmation of context isolation for Inspector-led reviews.
 
-## 5. TASK LIST
-
-| ID | Title | Status |
-|----|-------|--------|
-| B0007-T01 | Audit forge-core for Impurity Leaks | COMPLETED |
-| B0007-T02 | Refactor Task State Machine to Pure Core | COMPLETED |
-| B0007-T03 | Refactor EARS Parser to Pure Core | COMPLETED |
-| B0007-T04 | Refactor Dependency Resolver to Pure Core | COMPLETED |
-| B0007-T05 | Implement Kani Harnesses for Task State Machine | COMPLETED |
-| B0007-T06 | Implement Proptests for Registry Serialization | COMPLETED |
-| B0007-T07 | Enforce Context Isolation in Subagent Tooling | COMPLETED |
-| B0007-T08 | Implement automated Purity Check in Auditor | COMPLETED |

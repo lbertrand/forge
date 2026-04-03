@@ -42,15 +42,3 @@
 - TUI Visualization: Observability layer accurately reflects decentralized state.
 - Status Finality: Proven enforcement of status immutability once COMPLETED.
 
-## 5. TASK LIST
-
-| ID | Title | Status |
-|----|-------|--------|
-| B0006-T01 | Implement Task Leasing (Mutex) Logic | COMPLETED |
-| B0006-T02 | Implement Facility Heartbeat (Idle Polling) | READY |
-| B0006-T03 | Implement Autonomous Escalation (Governor-to-Planner) | COMPLETED |
-| B0006-T04 | Implement Priority-Driven Orchestration and Emergency Escalation | PENDING |
-| B0006-T05 | Implement Recursive Vision escalation (Planner-to-Analyst) | PENDING |
-| B0006-T06 | Implement autonomous Governor activation trigger | PENDING |
-| B0006-T07 | Implement Task Status Leasing in Registry | READY |
-| B0006-T08 | Implement Role-Specific Polling Domains | PENDING |
