@@ -21,7 +21,6 @@ struct TaskContext {
     specification_path: PathBuf,
     vision_path: Option<PathBuf>,
     specification_id: String,
-    blueprint_id: String,
 }
 
 pub async fn run_with_writer<W: Write>(
@@ -93,7 +92,6 @@ pub async fn run_with_writer<W: Write>(
                                     specification_path: spec_path.clone(),
                                     vision_path: vision_path.clone(),
                                     specification_id: spec.id.clone(),
-                                    blueprint_id: bp_entry.id.clone(),
                                 },
                             );
                         }
