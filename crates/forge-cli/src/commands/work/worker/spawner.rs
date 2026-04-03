@@ -39,29 +39,29 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
     );
 
     context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
-    if let Some(v_path) = config.vision_path {
-        if let Ok(rel) = v_path.strip_prefix(project_root) {
-            context_content.push_str(&format!("@{}\n", rel.display()));
-        }
+    if let Some(v_path) = config.vision_path
+        && let Ok(rel) = v_path.strip_prefix(project_root)
+    {
+        context_content.push_str(&format!("@{}\n", rel.display()));
     }
-    if let Some(s_path) = config.specification_path {
-        if let Ok(rel) = s_path.strip_prefix(project_root) {
-            context_content.push_str(&format!("@{}\n", rel.display()));
-        }
+    if let Some(s_path) = config.specification_path
+        && let Ok(rel) = s_path.strip_prefix(project_root)
+    {
+        context_content.push_str(&format!("@{}\n", rel.display()));
     }
-    if let Some(bp_path) = config.blueprint_path {
-        if let Ok(rel) = bp_path.strip_prefix(project_root) {
-            context_content.push_str(&format!("@{}\n", rel.display()));
-        }
+    if let Some(bp_path) = config.blueprint_path
+        && let Ok(rel) = bp_path.strip_prefix(project_root)
+    {
+        context_content.push_str(&format!("@{}\n", rel.display()));
     }
 
-    if let Some(t_path) = config.task_path {
-        if let Ok(rel) = t_path.strip_prefix(project_root) {
-            context_content.push_str(&format!(
-                "\n## Technical Definition (Context Only)\n@{}\n",
-                rel.display()
-            ));
-        }
+    if let Some(t_path) = config.task_path
+        && let Ok(rel) = t_path.strip_prefix(project_root)
+    {
+        context_content.push_str(&format!(
+            "\n## Technical Definition (Context Only)\n@{}\n",
+            rel.display()
+        ));
     }
 
     std::fs::write(&context_file_path, context_content)?;

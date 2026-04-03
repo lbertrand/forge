@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 use forge_core::workspace::WorkspaceManager;
 
+#[allow(clippy::too_many_arguments)]
 pub async fn process_ready_task(
     cwd: PathBuf,
     task: registry::Task,
@@ -210,7 +211,7 @@ async fn try_process_ready_task(
         SpawnConfig {
             workspace_path: paths.workspace_path,
             task_id: paths.global_id,
-            global_id: &global_id,
+            global_id: global_id,
             specification_id: spec_id,
             blueprint_id: &task.blueprint,
             persona_name: persona,

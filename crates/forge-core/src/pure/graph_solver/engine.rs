@@ -18,10 +18,7 @@ impl StatusEngine {
         }
 
         // If any are implementation, we are in implementation
-        if spec_statuses
-            .iter()
-            .any(|s| *s == SpecificationStatus::Implementation)
-        {
+        if spec_statuses.contains(&SpecificationStatus::Implementation) {
             return ProjectPhase::Implementation;
         }
 
