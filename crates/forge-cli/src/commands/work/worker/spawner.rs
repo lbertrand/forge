@@ -10,18 +10,79 @@ use tokio::time::Instant;
 pub struct SpawnConfig<'a> {
     pub workspace_path: &'a Path,
     pub task_id: &'a str,
+    pub global_id: &'a str,
     pub persona_name: &'a str,
     pub extra_instruction: Option<&'a str>,
     pub timeout_minutes: Option<u64>,
     pub task_path: Option<&'a Path>,
+    pub blueprint_manifest: Option<&'a Path>,
     pub blueprint_path: Option<&'a Path>,
+    pub specification_path: Option<&'a Path>,
+    pub vision_path: Option<&'a Path>,
 }
 
-pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Result<()> {
+pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result<()> {
     let agent_tag = config.persona_name.to_uppercase();
 
     let audit_dir = config.workspace_path.join("forge/.runtime/audit");
     std::fs::create_dir_all(&audit_dir)?;
+
+    // 1. Generate ephemeral CONTEXT.md in workspace
+    let runtime_dir = config.workspace_path.join("forge/.runtime");
+    std::fs::create_dir_all(&runtime_dir)?;
+    let context_file_path = runtime_dir.join("CONTEXT.md");
+
+    let mut context_content = format!(
+        "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nglobal_id: {}\n",
+        config.task_id, config.global_id
+    );
+
+    let blueprint_id = config.task_id.split('-').next().unwrap_or_default();
+    context_content.push_str(&format!("blueprint_id: {}\n", blueprint_id));
+
+    if let Some(s_path) = config.specification_path {
+        if let Ok(rel) = s_path.strip_prefix(project_root) {
+            let spec_id = if let Some(stem) = rel.file_stem().and_then(|s| s.to_str()) {
+                if stem == "specification" {
+                    // Hierarchical: use parent dir name
+                    rel.parent()
+                        .and_then(|p| p.file_name())
+                        .and_then(|s| s.to_str())
+                        .unwrap_or(stem)
+                } else {
+                    stem.split('_').next().unwrap_or(stem)
+                }
+            } else {
+                "UNKNOWN"
+            };
+            context_content.push_str(&format!("specification_id: {}\n", spec_id));
+        }
+    }
+
+    context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
+    if let Some(v_path) = config.vision_path {
+        if let Ok(rel) = v_path.strip_prefix(project_root) {
+            context_content.push_str(&format!("@{}\n", rel.display()));
+        }
+    }
+    if let Some(s_path) = config.specification_path {
+        if let Ok(rel) = s_path.strip_prefix(project_root) {
+            context_content.push_str(&format!("@{}\n", rel.display()));
+        }
+    }
+    if let Some(bp_path) = config.blueprint_path {
+        if let Ok(rel) = bp_path.strip_prefix(project_root) {
+            context_content.push_str(&format!("@{}\n", rel.display()));
+        }
+    }
+
+    if let Some(t_path) = config.task_path {
+        if let Ok(rel) = t_path.strip_prefix(project_root) {
+            context_content.push_str(&format!("\n## Technical Definition (Context Only)\n@{}\n", rel.display()));
+        }
+    }
+
+    std::fs::write(&context_file_path, context_content)?;
 
     let log_path = audit_dir.join(format!(
         "agent_{}_{}.log",
@@ -42,12 +103,12 @@ pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Resul
 
     let prompt = if let Some(extra) = config.extra_instruction {
         format!(
-            "@{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP. Metadata is in environment variables (FORGE_TASK_PATH, etc).",
+            "@{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP. Refer to CONTEXT.md for IDs and Paths.",
             rel_agent_md, extra
         )
     } else {
         format!(
-            "@{} | NOTE: Use Forge Industrial Tools via MCP. Metadata is in environment variables (FORGE_TASK_PATH, etc).",
+            "@{} | NOTE: Use Forge Industrial Tools via MCP. Refer to CONTEXT.md for IDs and Paths.",
             rel_agent_md
         )
     };
@@ -55,34 +116,15 @@ pub async fn spawn_agent(_project_root: &Path, config: SpawnConfig<'_>) -> Resul
     let mut cmd = tokio::process::Command::new(&gemini_bin);
     cmd.kill_on_drop(true)
         .current_dir(config.workspace_path)
-        .env("FORGE_TASK_ID", config.task_id)
-        .env("FORGE_WORKSPACE", config.workspace_path)
         .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase());
-
-    if let Some(tp) = config.task_path {
-        cmd.env("FORGE_TASK_PATH", tp);
-    }
-    if let Some(bp) = config.blueprint_path {
-        cmd.env("FORGE_BLUEPRINT_PATH", bp);
-    }
 
     // Parse FORGE_MODEL if set
     let forge_model = std::env::var("FORGE_MODEL").ok();
 
     println!(
-        "[{}] [GOVERNOR] [{}] COMMAND: FORGE_TASK_ID={} FORGE_WORKSPACE={} FORGE_TASK_PATH={} FORGE_BLUEPRINT_PATH={} {}{} -p \"{}\" -y",
+        "[{}] [GOVERNOR] [{}] COMMAND: {}{} -p \"{}\" -y",
         timestamp(),
         config.task_id,
-        config.task_id,
-        config.workspace_path.display(),
-        config
-            .task_path
-            .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_default(),
-        config
-            .blueprint_path
-            .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_default(),
         gemini_bin,
         if let Some(ref model) = forge_model {
             format!(" -m {}", model)
@@ -321,6 +363,7 @@ pub fn sync_status_from_workspace(
     project_root: &Path,
     workspace_path: &Path,
     task_path: &Path,
+    global_id: &str,
 ) -> Result<()> {
     let rel_task_path = task_path.strip_prefix(project_root)?;
     let ws_task_path = workspace_path.join(rel_task_path);
@@ -334,9 +377,8 @@ pub fn sync_status_from_workspace(
     let main_task = forge_core::registry::read_task(task_path)?;
 
     // Sync pulse state and promote findings/review
-    let task_id = &ws_task.id;
-    let pulse_json = workspace_path.join(format!("forge/.runtime/pulses/{}.json", task_id));
-    let pulse_toon = workspace_path.join(format!("forge/.runtime/pulses/{}.toon", task_id));
+    let pulse_json = workspace_path.join(format!("forge/.runtime/pulses/{}.json", global_id));
+    let pulse_toon = workspace_path.join(format!("forge/.runtime/pulses/{}.toon", global_id));
 
     let ws_pulse_path = if pulse_toon.exists() {
         Some(pulse_toon)
@@ -347,7 +389,7 @@ pub fn sync_status_from_workspace(
     };
 
     if let Some(_path) = ws_pulse_path {
-        let ws_pulse = forge_core::registry::TaskPulse::read(workspace_path, task_id)?;
+        let ws_pulse = forge_core::registry::TaskPulse::read(workspace_path, global_id)?;
 
         // Promote Findings: Append new findings from pulse to task if not already present
         for finding in &ws_pulse.findings {
@@ -389,7 +431,7 @@ pub fn sync_status_from_workspace(
             }
         }
 
-        ws_pulse.write(project_root, task_id)?;
+        ws_pulse.write(project_root, global_id)?;
     }
 
     // CRITICAL: Preserve status if main registry is ahead of workspace view
@@ -427,7 +469,7 @@ pub fn sync_status_from_workspace(
     }
 
     // Sync crisis dashboard (if any)
-    let rel_crisis_path = Path::new("forge/.runtime/crisis").join(format!("{}.md", task_id));
+    let rel_crisis_path = Path::new("forge/.runtime/crisis").join(format!("{}.md", global_id));
     let ws_crisis_path = workspace_path.join(&rel_crisis_path);
     let project_crisis_path = project_root.join(&rel_crisis_path);
 

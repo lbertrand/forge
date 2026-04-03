@@ -1,13 +1,16 @@
 pub mod blueprint;
 pub mod manifest;
 pub mod pulse;
+pub mod specification;
 pub mod task;
 pub mod utils;
 
-pub use self::blueprint::{Blueprint, read_blueprint, write_blueprint};
+pub use self::blueprint::{Blueprint, get_blueprint_data, read_blueprint, write_blueprint};
+pub use self::specification::{read_specification, write_specification};
 pub use self::manifest::{
-    FacilityConfig, GateDefinition, Manifest, ModularityConfig, PurityConfig, RetentionPolicy,
-    SpecificationEntry, StackDependency, TechnologyStack, read_manifest, write_manifest,
+    BlueprintEntry, FacilityConfig, GateDefinition, Manifest, ModularityConfig, PurityConfig,
+    RetentionPolicy, SpecificationEntry, StackDependency, TechnologyStack, read_manifest,
+    write_manifest,
 };
 pub use self::pulse::{
     Checkpoint, ErrorContext, Finding, Lease, Lesson, PulseContext, ReviewPackage, TaskPulse,

@@ -16,7 +16,7 @@ pub fn setup_test_agents(path: &Path) {
     // Create furnace lock so auto-launch returns immediately in tests
     fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
 
-    let agent_md = "# AGENT: TEST\nContext: ${FORGE_TASK_ID}";
+    let agent_md = "# AGENT: TEST\n@forge/protocol.md\n@forge/.runtime/CONTEXT.md";
     fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();
     fs::write(agent_dir.join("smith.md"), agent_md).unwrap();
     fs::write(agent_dir.join("inspector.md"), agent_md).unwrap();
@@ -34,7 +34,30 @@ pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::write(&gemini_path, format!("#!/bin/sh\nexit {}", exit_code)).unwrap();
+        // Advanced mock script: checks for trigger files to decide pulse state
+        let script = format!(r#"#!/bin/sh
+echo "activity"
+GLOBAL_ID=$(grep "global_id:" forge/.runtime/CONTEXT.md | cut -d' ' -f2)
+if [ -z "$GLOBAL_ID" ]; then
+  GLOBAL_ID=$(grep "task_id:" forge/.runtime/CONTEXT.md | cut -d' ' -f2)
+fi
+
+mkdir -p forge/.runtime/pulses
+
+if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
+  echo '{{"context":{{"assigned_role":"FOREMAN","current_phase":"COMPLETED"}},"findings":[{{"agent":"test","verdict":"LOGICALLY_IMPOSSIBLE","requirement_id":null,"rationale":"test"}}],"memory":[]}}' > "forge/.runtime/pulses/$GLOBAL_ID.json"
+elif [ -f "MOCK_BATON_FAIL" ]; then
+  # Write pulse but keep assigned_role same as current agent (no baton pass)
+  ROLE=$FORGE_AGENT_ROLE
+  echo "{{\"context\":{{\"assigned_role\":\"$ROLE\",\"current_phase\":\"IMPLEMENTATION\"}},\"findings\":[],\"memory\":[]}}" > "forge/.runtime/pulses/$GLOBAL_ID.json"
+else
+  echo '{{"context":{{"assigned_role":"FOREMAN","current_phase":"COMPLETED"}},"findings":[],"memory":[]}}' > "forge/.runtime/pulses/$GLOBAL_ID.json"
+fi
+
+echo "pulse COMPLETED"
+exit {}"#, exit_code);
+        
+        fs::write(&gemini_path, script).unwrap();
         let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&gemini_path, perms).unwrap();
@@ -77,21 +100,35 @@ async fn test_governor_pulse_integration() {
         .unwrap();
 
     let reg_dir = path.join("forge/registry");
-    let b_dir = reg_dir.join("blueprints/B0001");
-    fs::create_dir_all(b_dir.join("tasks")).unwrap();
-    fs::write(reg_dir.join("manifest.json"), r#"{"project":"T","version":"1","specifications":[{"id":"S1","blueprint":"B0001","title":"S1","file":"S1.md"}]}"#).unwrap();
+    let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
+    fs::create_dir_all(bp_dir.join("tasks")).unwrap();
+    
+    let manifest = r#"{
+        "project":"T",
+        "version":"1",
+        "specifications":[
+            {
+                "id":"S0001",
+                "title":"S1",
+                "blueprints": [
+                    { "id": "B001", "title": "B1", "status": "APPROVED" }
+                ]
+            }
+        ]
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
     let task = Task {
-        id: "B0001-T01".to_string(),
-        blueprint: "B0001".to_string(),
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    registry::write_task(&b_dir.join("tasks/B0001-T01.json"), &task).unwrap();
+    registry::write_task(&bp_dir.join("tasks/T01.json"), &task).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
-    let result = run_with_writer(path.clone(), &mut buffer, false, Some(1), 50, false, 100).await;
-    assert!(result.is_ok());
+    let result = run_with_writer(path.clone(), false, false, 1, 50, &mut buffer).await;
+    assert!(result.is_ok(), "Result error: {:?}", result.err());
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -107,7 +144,7 @@ async fn test_generate_crisis_dashboard_minimal() {
     fs::create_dir_all(&ws_path).unwrap();
 
     let task = Task {
-        id: "T1".to_string(),
+        id: "T01".to_string(),
         title: "Test Task".to_string(),
         ..Default::default()
     };
@@ -138,7 +175,7 @@ async fn test_generate_crisis_dashboard_minimal() {
     let dashboard_path = result.unwrap();
     assert!(dashboard_path.exists());
     let content = fs::read_to_string(dashboard_path).unwrap();
-    assert!(content.contains("TASK T1"));
+    assert!(content.contains("TASK T01"));
     assert!(content.contains("5 failures"));
     assert!(content.contains("Test Task"));
     assert!(content.contains("dirty.txt"));

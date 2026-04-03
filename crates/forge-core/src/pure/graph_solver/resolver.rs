@@ -99,18 +99,12 @@ impl DependencyResolver {
         sorted
     }
 
-    pub(crate) fn extract_spec_id(task_id: &str) -> String {
-        // Task IDs follow "Bxxxx-Tyy" or "Bxxxx-Tyyy" pattern.
-        // Blueprints often share IDs with Specs (e.g., S0001 <-> B0001).
-        // For the purpose of the schedule, we assume Bxxxx -> Sxxxx mapping.
-        if let Some(hyphen_pos) = task_id.find('-') {
-            let blueprint_part = &task_id[..hyphen_pos];
-            if let Some(stripped) = blueprint_part.strip_prefix('B') {
-                return "S".to_string() + stripped;
-            }
-            return blueprint_part.to_string();
+    pub(crate) fn extract_spec_id(global_task_id: &str) -> String {
+        // Global Task IDs follow "Sxxxx-Byyy-Tzz" pattern.
+        if let Some(hyphen_pos) = global_task_id.find('-') {
+            return global_task_id[..hyphen_pos].to_string();
         }
-        task_id.to_string()
+        global_task_id.to_string()
     }
 
     fn visit(

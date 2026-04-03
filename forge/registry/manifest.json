@@ -113,94 +113,103 @@
     {
       "id": "S0000",
       "title": "Product Vision",
-      "file": "forge/specifications/S0000_vision.md",
-      "blueprint": null,
-      "status": "APPROVED"
+      "blueprints": []
     },
     {
       "id": "S0001",
       "title": "Infrastructure Foundation",
-      "file": "forge/specifications/S0001_infrastructure.md",
-      "blueprint": "B0001"
+      "blueprints": [
+        { "id": "B001", "title": "Foundation", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0002",
       "title": "Operational Excellence (The Team)",
-      "file": "forge/specifications/S0002_operational_excellence.md",
-      "blueprint": "B0002"
+      "blueprints": [
+        { "id": "B001", "title": "Orchestration", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0003",
       "title": "Integration & Crisis Management",
-      "file": "forge/specifications/S0003_integration_crisis.md",
-      "blueprint": "B0003"
+      "blueprints": [
+        { "id": "B001", "title": "Crisis Management", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0004",
       "title": "Self-Bootstrapping",
-      "file": "forge/specifications/S0004_bootstrapping.md",
-      "blueprint": null,
-      "status": "APPROVED"
+      "blueprints": []
     },
     {
       "id": "S0005",
       "title": "Agent Autonomy (The Anvil)",
-      "file": "forge/specifications/S0005_agent_autonomy.md",
-      "blueprint": "B0005"
+      "blueprints": [
+        { "id": "B001", "title": "Agent Framework", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0006",
       "title": "Decentralized Governance (Choreography)",
-      "file": "forge/specifications/S0006_decentralized_governance.md",
-      "blueprint": "B0006"
+      "blueprints": [
+        { "id": "B001", "title": "Governance Logic", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0007",
       "title": "Verified Manufacturing",
-      "file": "forge/specifications/S0007_verified_manufacturing.md",
-      "blueprint": "B0007"
+      "blueprints": [
+        { "id": "B001", "title": "Verification Logic", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0008",
       "title": "Append-Only Specification & Runtime Hygiene Protocol",
-      "file": "forge/specifications/S0008_append_only_protocol.md",
-      "blueprint": "B0008"
+      "blueprints": [
+        { "id": "B001", "title": "Hygiene Framework", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0009",
       "title": "Secure Sandboxing & macOS Isolation",
-      "file": "forge/specifications/S0009_secure_sandboxing.md",
-      "blueprint": "B0009"
+      "blueprints": [
+        { "id": "B001", "title": "Sandboxing Core", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0010",
       "title": "LLM-Optimized Source Standards (The Scalpel)",
-      "file": "forge/specifications/S0010_llm_optimized_standards.md",
-      "blueprint": "B0010"
+      "blueprints": [
+        { "id": "B001", "title": "Scalpel Engine", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0011",
       "title": "TOON Format Integration",
-      "file": "forge/specifications/S0011_toon_integration.md",
-      "blueprint": "B0011"
+      "blueprints": [
+        { "id": "B001", "title": "TOON Parser", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0012",
       "title": "Facility Evolution & Prioritization",
-      "file": "forge/specifications/S0012_prioritization.md",
-      "blueprint": "B0012"
+      "blueprints": [
+        { "id": "B001", "title": "Evolution Logic", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0013",
       "title": "Industrial Flow Orchestration",
-      "file": "forge/specifications/S0013_industrial_flow_orchestration.md",
-      "blueprint": "B0013"
+      "blueprints": [
+        { "id": "B001", "title": "Flow Engine", "status": "APPROVED" }
+      ]
     },
     {
       "id": "S0014",
       "title": "Graph-Enhanced Code Discovery (ForgeGraph)",
-      "file": "forge/specifications/S0014_graph_enhanced_discovery.md",
-      "blueprint": "B0014"
+      "blueprints": [
+        { "id": "B001", "title": "Graph Discovery", "status": "APPROVED" }
+      ]
     }
   ]
 }

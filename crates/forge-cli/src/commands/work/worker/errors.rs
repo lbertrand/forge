@@ -2,8 +2,7 @@ use crate::commands::work::crisis::generate_crisis_dashboard;
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, spawn_agent};
 use anyhow::Result;
-use forge_core::registry::{self, TaskPulse, TaskStatus};
-use std::time::SystemTime;
+use forge_core::registry::{self, TaskStatus, TaskPulse};
 
 pub async fn handle_task_error(
     paths: TaskPulsePaths<'_>,
@@ -12,77 +11,90 @@ pub async fn handle_task_error(
     agent_name: &str,
     fallback_status: TaskStatus,
 ) -> Result<()> {
-    let mut updated_task = match registry::read_task(paths.task_path) {
-        Ok(t) => t,
-        Err(_) => return Err(error),
-    };
-
+    let mut updated_task = registry::read_task(paths.task_path)?;
     let mut pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
-    let mut context = pulse.context.clone().unwrap_or_default();
-    let mut last_error = context.last_error.clone().unwrap_or_default();
-    last_error.agent = agent_name.to_string();
-    last_error.message = error.to_string();
-    last_error.retry_count += 1;
-    last_error.timestamp_secs = SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
 
-    let failure_count = last_error.retry_count;
-    context.last_error = Some(last_error);
-    context.failure_count = failure_count;
+    let spec_id = paths.specification_path
+        .and_then(|p| {
+            let stem = p.file_stem()?.to_str()?;
+            if stem == "specification" {
+                p.parent()?.file_name()?.to_str()
+            } else {
+                Some(stem.split('_').next().unwrap_or(stem))
+            }
+        })
+        .unwrap_or("UNKNOWN");
+    let global_id = format!("{}-{}-{}", spec_id, updated_task.blueprint, updated_task.id);
+
+    // Record error in pulse state
+    let mut context = pulse.context.unwrap_or_default();
+    context.failure_count += 1;
+    context.last_error = Some(registry::ErrorContext {
+        agent: agent_name.to_string(),
+        message: error.to_string(),
+        timestamp_secs: std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs(),
+        diagnostic_data: None,
+        retry_count: 0,
+    });
+    
+    let failure_count = context.failure_count;
     pulse.context = Some(context);
+    pulse.write(paths.cwd, &global_id)?;
 
-    if failure_count >= 3 {
+    if failure_count >= 5 {
+        // RE-38: Crisis Escalation
+        updated_task.status = TaskStatus::DeadLetter;
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Task has failed {} times. Moving to STUCK.",
+            "[{}] [GOVERNOR] [{}] CRITICAL FAILURE ({}). Moving to DEAD-LETTER.",
             timestamp(),
             paths.task_id,
-            failure_count
+            error
         ));
-        updated_task.status = TaskStatus::Stuck;
 
-        if let (true, Ok(dashboard_path)) = (
-            paths.workspace_path.exists(),
-            generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task, &pulse),
-        ) {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Crisis Dashboard generated at {}",
-                timestamp(),
-                paths.task_id,
-                dashboard_path.display()
-            ));
-            let instruction = format!(
-                "CRISIS DIALOGUE: Task {} is STUCK. Review the Crisis Dashboard at {} and perform a Downward Planning Pass.",
-                paths.task_id,
-                dashboard_path.display()
-            );
-            let _ = spawn_agent(
-                paths.cwd,
-                SpawnConfig {
-                    workspace_path: paths.workspace_path,
-                    task_id: paths.task_id,
-                    persona_name: "planner",
-                    extra_instruction: Some(&instruction),
-                    timeout_minutes: None,
-                    task_path: Some(paths.task_path),
-                    blueprint_path: Some(paths.blueprint_path),
-                },
-            )
-            .await;
+        // Generate Crisis Dashboard
+        if let Err(e) = generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task, &pulse) {
+            eprintln!("Warning: Failed to generate crisis dashboard: {}", e);
         }
+
+        // Crisis Escalation Pass: Spawn Planner
+        let instruction = format!(
+            "CRITICAL FAILURE: Task {} reached failure threshold. Manual intervention or blueprint revision required. Error: {}",
+            paths.task_id, error
+        );
+
+        let _ = spawn_agent(
+            paths.cwd,
+            SpawnConfig {
+                workspace_path: paths.workspace_path,
+                task_id: paths.task_id,
+                global_id: &global_id,
+                persona_name: "planner",
+                extra_instruction: Some(&instruction),
+                timeout_minutes: None,
+                task_path: Some(paths.task_path),
+                blueprint_manifest: Some(paths.blueprint_manifest),
+                blueprint_path: paths.blueprint_path,
+                specification_path: paths.specification_path,
+                vision_path: paths.vision_path,
+            },
+        )
+        .await;
     } else {
         updated_task.status = fallback_status;
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] IMPLEMENTATION ERROR: {}. Retrying (Attempt {}/3)",
+            "[{}] [GOVERNOR] [{}] Agent Error: {}. Task returning to {} (Failure #{}).",
             timestamp(),
             paths.task_id,
             error,
+            fallback_status,
             failure_count
         ));
     }
 
     registry::write_task(paths.task_path, &updated_task)?;
-    pulse.write(paths.cwd, paths.task_id)?;
+    pulse.write(paths.cwd, &global_id)?;
     Ok(())
 }

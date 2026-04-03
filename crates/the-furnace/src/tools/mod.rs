@@ -48,7 +48,7 @@ pub async fn call_tool(
 ) -> serde_json::Value {
     match name {
         // Registry Tools
-        "read_manifest" | "write_manifest" | "read_blueprint" | "write_blueprint" | "read_task"
+        "read_manifest" | "write_manifest" | "read_specification" | "write_specification" | "read_blueprint" | "write_blueprint" | "read_task"
         | "write_task" => registry::call_tool(name, arguments, project_root).await,
 
         // Workspace Tools
@@ -76,8 +76,15 @@ pub async fn call_tool(
 }
 
 pub fn tool_result<T: serde::Serialize>(val: T) -> serde_json::Value {
+    // If it's already a string, don't re-serialize it (which adds quotes)
+    let text = if let Some(s) = serde_json::to_value(&val).unwrap().as_str() {
+        s.to_string()
+    } else {
+        serde_json::to_string_pretty(&val).unwrap()
+    };
+
     serde_json::json!({
-        "content": [{ "type": "text", "text": serde_json::to_string_pretty(&val).unwrap() }],
+        "content": [{ "type": "text", "text": text }],
         "isError": false
     })
 }

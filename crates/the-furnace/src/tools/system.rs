@@ -42,9 +42,9 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "taskId": { "type": "string" }
+                        "task_id": { "type": "string" }
                     },
-                    "required": ["taskId"]
+                    "required": ["task_id"]
                 }
             },
             {
@@ -53,10 +53,10 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "taskId": { "type": "string" },
+                        "task_id": { "type": "string" },
                         "state": { "type": "object" }
                     },
-                    "required": ["taskId", "state"]
+                    "required": ["task_id", "state"]
                 }
             },
             {
@@ -65,8 +65,8 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "taskId": { "type": "string" },
-                        "requirementId": { "type": "string" }
+                        "task_id": { "type": "string" },
+                        "requirement_id": { "type": "string" }
                     }
                 }
             }
@@ -114,14 +114,14 @@ pub async fn call_tool(
             }
         }
         "read_pulse_state" => {
-            let task_id = arguments["taskId"].as_str().unwrap_or_default();
+            let task_id = arguments["task_id"].as_str().unwrap_or_default();
             match registry::TaskPulse::read(project_root, task_id) {
                 Ok(p) => tool_result(p),
                 Err(e) => tool_error(format!("Failed to read pulse state: {}", e)),
             }
         }
         "write_pulse_state" => {
-            let task_id = arguments["taskId"].as_str().unwrap_or_default();
+            let task_id = arguments["task_id"].as_str().unwrap_or_default();
             let mut incoming: registry::TaskPulse =
                 match serde_json::from_value(arguments["state"].clone()) {
                     Ok(s) => s,
@@ -167,8 +167,8 @@ pub async fn call_tool(
             }
         }
         "read_audit_log" => {
-            let task_id = arguments["taskId"].as_str().map(String::from);
-            let req_id = arguments["requirementId"].as_str().map(String::from);
+            let task_id = arguments["task_id"].as_str().map(String::from);
+            let req_id = arguments["requirement_id"].as_str().map(String::from);
 
             let filter = forge_core::pure::audit::AuditFilter {
                 task_id,

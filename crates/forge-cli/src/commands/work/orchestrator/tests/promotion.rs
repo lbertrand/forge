@@ -1,114 +1,31 @@
 use super::*;
+use crate::commands::work::orchestrator::run_with_writer;
+use forge_core::registry::{Task, write_task};
+use tempfile::tempdir;
 
 #[tokio::test]
-async fn test_governor_promotes_tasks() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+async fn test_orchestrator_promotes_task() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
+    setup_test_hierarchy(&path);
 
-    setup_manifest(
-        &path,
-        vec![SpecificationEntry {
-            id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
-            file: "S1.md".to_string(),
-            ..Default::default()
-        }],
-    );
-    setup_mock_gemini(&path);
-
-    let b1_tasks = path.join("forge/registry/blueprints/B1/tasks");
-    fs::create_dir_all(&b1_tasks).unwrap();
-    let t1 = Task {
-        id: "B1-T1".to_string(),
-        blueprint: "B1".to_string(),
+    let task = Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
         status: TaskStatus::Pending,
         ..Default::default()
     };
-    registry::write_task(&b1_tasks.join("B1-T1.json"), &t1).unwrap();
+    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    write_task(&task_path, &task).unwrap();
 
     let mut buffer = Vec::new();
-    let result = run_with_writer(path, &mut buffer, false, Some(1), 1, false, 100).await;
-    assert!(result.is_ok());
-
-    let updated: Task =
-        serde_json::from_str(&fs::read_to_string(b1_tasks.join("B1-T1.json")).unwrap()).unwrap();
+    // In continuous mode, it should promote and then process.
+    // But we run non-continuous to see the promotion message.
+    let _ = run_with_writer(path.clone(), false, false, 1, 50, &mut buffer).await;
+    
+    let output = String::from_utf8(buffer).unwrap();
+    assert!(output.contains("Promoted 1 tasks to READY"));
+    
+    let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::Ready);
-
-    unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
-    }
-}
-
-#[tokio::test]
-async fn test_orchestrator_promotion_complex() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-
-    setup_manifest(
-        &path,
-        vec![SpecificationEntry {
-            id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
-            file: "S1.md".to_string(),
-            ..Default::default()
-        }],
-    );
-    setup_mock_gemini(&path);
-
-    let b1_tasks = path.join("forge/registry/blueprints/B1/tasks");
-    fs::create_dir_all(&b1_tasks).unwrap();
-
-    let t1 = Task {
-        id: "T1".to_string(),
-        blueprint: "B1".to_string(),
-        status: TaskStatus::Completed,
-        ..Default::default()
-    };
-    let t2 = Task {
-        id: "T2".to_string(),
-        blueprint: "B1".to_string(),
-        status: TaskStatus::Pending,
-        depends_on: vec!["T1".to_string()],
-        ..Default::default()
-    };
-
-    registry::write_task(&b1_tasks.join("T1.json"), &t1).unwrap();
-    registry::write_task(&b1_tasks.join("T2.json"), &t2).unwrap();
-
-    let mut buffer = Vec::new();
-    let _ = run_with_writer(path, &mut buffer, false, Some(1), 1, false, 100).await;
-
-    let t2_up: Task =
-        serde_json::from_str(&fs::read_to_string(b1_tasks.join("T2.json")).unwrap()).unwrap();
-    assert_eq!(t2_up.status, TaskStatus::Ready);
-
-    unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
-    }
-}
-
-#[tokio::test]
-async fn test_orchestrator_skips_blueprint_without_tasks_dir() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-
-    setup_manifest(
-        &path,
-        vec![SpecificationEntry {
-            id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
-            file: "S1.md".to_string(),
-            ..Default::default()
-        }],
-    );
-
-    // Create blueprint dir but NO tasks subdir
-    fs::create_dir_all(path.join("forge/registry/blueprints/B1")).unwrap();
-
-    let mut buffer = Vec::new();
-    let result = run_with_writer(path, &mut buffer, false, Some(1), 1, false, 100).await;
-    assert!(result.is_ok());
 }

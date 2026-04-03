@@ -55,18 +55,17 @@ pub async fn run_internal(
         Commands::Plan => commands::plan::run(cwd).await,
         Commands::Work {
             continuous,
-            max_pulses,
+            max_pulses: _,
             max_agents_per_pulse,
             max_concurrent_tasks,
         } => {
             crate::commands::work::orchestrator::run_with_writer(
                 cwd,
-                &mut std::io::stdout(),
                 *continuous,
-                *max_pulses,
-                *max_agents_per_pulse,
                 !*continuous, // interactive
                 *max_concurrent_tasks,
+                *max_agents_per_pulse,
+                &mut std::io::stdout(),
             )
             .await
         }

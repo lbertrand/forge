@@ -1,6 +1,5 @@
 use crate::pure::graph_solver::StatusEngine;
-use crate::pure::task_machine::{BlueprintStatus, ProjectPhase};
-use crate::registry::blueprint::read_blueprint;
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
 use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use anyhow::Result;
@@ -8,44 +7,63 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct TaskEntry {
+    pub id: String,
+    pub title: String,
+    pub status: TaskStatus,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct BlueprintEntry {
+    pub id: String,
+    pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<BlueprintStatus>,
+    #[serde(default)]
+    pub tasks: Vec<TaskEntry>,
+}
+
+impl BlueprintEntry {
+    pub fn compute_status(&self) -> BlueprintStatus {
+        // DRAFT and PROPOSED are hard administrative locks
+        if let Some(status) = self.status
+            && (status == BlueprintStatus::Draft || status == BlueprintStatus::Proposed)
+        {
+            return status;
+        }
+
+        if self.tasks.is_empty() {
+            return self.status.unwrap_or(BlueprintStatus::Draft);
+        }
+
+        let task_statuses: Vec<TaskStatus> = self.tasks.iter().map(|t| t.status).collect();
+        StatusEngine::compute_blueprint_status(&task_statuses, self.status)
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct SpecificationEntry {
     pub id: String,
     pub title: String,
-    pub file: String,
-    pub blueprint: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub status: Option<BlueprintStatus>,
+    #[serde(default)]
+    pub blueprints: Vec<BlueprintEntry>,
 }
 
 impl SpecificationEntry {
-    pub fn compute_status(&self, project_root: &Path) -> Result<BlueprintStatus> {
-        // Validate file exists
-        let spec_file = project_root.join(&self.file);
-        if !spec_file.exists() {
-            anyhow::bail!("Specification file not found: {:?}", spec_file);
+    pub fn compute_status(&self) -> BlueprintStatus {
+        if self.blueprints.is_empty() {
+            return BlueprintStatus::Draft;
         }
 
-        if let Some(blueprint_id) = &self.blueprint {
-            let blueprint_dir = project_root
-                .join("forge/registry/blueprints")
-                .join(blueprint_id);
-            let blueprint_path_json = blueprint_dir.join("manifest.json");
-            let blueprint_path_toon = blueprint_dir.join("manifest.toon");
-
-            let actual_path = if blueprint_path_toon.exists() {
-                Some(blueprint_path_toon)
-            } else if blueprint_path_json.exists() {
-                Some(blueprint_path_json)
-            } else {
-                None
-            };
-
-            if let Some(path) = actual_path {
-                let blueprint = read_blueprint(&path)?;
-                return blueprint.compute_status(&path);
+        let mut min_status = BlueprintStatus::Verified;
+        for bp in &self.blueprints {
+            let status = bp.compute_status();
+            if status.rank() < min_status.rank() {
+                min_status = status;
             }
         }
-        Ok(self.status.unwrap_or(BlueprintStatus::Draft))
+
+        min_status
     }
 }
 
@@ -142,13 +160,13 @@ pub struct Manifest {
 }
 
 impl Manifest {
-    pub fn compute_status(&self, project_root: &Path) -> Result<ProjectPhase> {
+    pub fn compute_status(&self) -> ProjectPhase {
         let mut statuses = Vec::new();
         for spec in &self.specifications {
-            statuses.push(spec.compute_status(project_root)?);
+            statuses.push(spec.compute_status());
         }
 
-        Ok(StatusEngine::compute_project_phase(&statuses))
+        StatusEngine::compute_project_phase(&statuses)
     }
 }
 

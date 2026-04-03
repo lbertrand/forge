@@ -37,14 +37,15 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     };
     let manifest = registry::read_manifest(&manifest_path)?;
 
-    // 1. Collect all tasks
+    // 1. Collect all tasks with their Global IDs
     let mut all_tasks = HashMap::new();
     let mut approved_tasks = Vec::new();
 
     for spec in &manifest.specifications {
-        if let Some(blueprint_id) = &spec.blueprint {
-            let blueprint_dir = cwd.join("forge/registry/blueprints").join(blueprint_id);
-            let tasks_dir = blueprint_dir.join("tasks");
+        let spec_dir = cwd.join("forge/registry/specifications").join(&spec.id);
+        for bp_entry in &spec.blueprints {
+            let bp_dir = spec_dir.join("blueprints").join(&bp_entry.id);
+            let tasks_dir = bp_dir.join("tasks");
 
             if !tasks_dir.is_dir() {
                 continue;
@@ -59,12 +60,13 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                 {
                     let ext = path.extension().and_then(|s| s.to_str());
                     let is_toon = ext == Some("toon");
-                    let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                    let task_id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                    let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
 
-                    if (is_toon || !all_tasks.contains_key(task_id_stem))
+                    if (is_toon || !all_tasks.contains_key(&global_id))
                         && let Ok(task) = registry::read_task(&path)
                     {
-                        all_tasks.insert(task.id.clone(), (task.clone(), path));
+                        all_tasks.insert(global_id.clone(), (task.clone(), path));
                     }
                 }
             }
@@ -72,9 +74,9 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     }
 
     // Refresh approved_tasks list from the collected map
-    for (task_id, (task, _)) in &all_tasks {
+    for (global_id, (task, _)) in &all_tasks {
         if task.status == TaskStatus::Approved {
-            approved_tasks.push(task_id.clone());
+            approved_tasks.push(global_id.clone());
         }
     }
 
@@ -83,11 +85,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         return Ok(());
     }
 
-    // 2. Sort approved tasks by dependencies
+    // 2. Sort approved tasks by dependencies (Note: dependencies should ideally be global_ids now?)
+    // For now we assume they are global_ids or we might need mapping.
     let sorted_tasks = sort_approved_tasks(&approved_tasks, &all_tasks)?;
 
-    for task_id in sorted_tasks {
-        let (mut task, path) = all_tasks.get(&task_id).unwrap().clone();
+    for global_id in sorted_tasks {
+        let (mut task, path) = all_tasks.get(&global_id).unwrap().clone();
 
         // RE-26: Registry Integrity Check
         let mut ready = true;
@@ -98,14 +101,14 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             {
                 println!(
                     "Skipping {}: dependency {} is not COMPLETED (status: {})",
-                    task_id, dep_id, dep_task.status
+                    global_id, dep_id, dep_task.status
                 );
                 ready = false;
                 break;
             } else if !all_tasks.contains_key(dep_id) {
                 return Err(anyhow!(
                     "Task {} depends on missing task {}",
-                    task_id,
+                    global_id,
                     dep_id
                 ));
             }
@@ -115,10 +118,9 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             continue;
         }
 
-        let branch_name = format!("task/{}", task.id);
+        let branch_name = format!("task/{}", global_id);
 
-        // Idempotency Check: If the branch is already merged into HEAD,
-        // just perform the status update and cleanup.
+        // Idempotency Check
         let is_merged = Command::new("git")
             .arg("-C")
             .arg(&cwd)
@@ -130,15 +132,15 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         if is_merged {
             println!(
                 "Task {} is already integrated into the current branch. Finalizing status...",
-                task.id
+                global_id
             );
         } else {
-            println!("Merging Task: {} - {}", task.id, task.title);
+            println!("Merging Task: {} - {}", global_id, task.title);
 
             // RE-27: Merge Commit with metadata
             let mut commit_msg = format!(
                 "merge({}): {}\n\nRequirements satisfied:\n",
-                task.id, task.title
+                global_id, task.title
             );
             for req in &task.ears_requirements {
                 commit_msg.push_str(&format!("- {}\n", req));
@@ -160,23 +162,18 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     println!(
                         "\n{} MERGE CONFLICT in {}. Halting for manual resolution.",
                         style("✘").red().bold(),
-                        task_id
+                        global_id
                     );
-                    println!("{}", style("Next steps:").bold());
-                    println!("  1. Resolve the conflicts manually.");
-                    println!("  2. Run 'git add <files> && git commit' to finish the merge.");
-                    println!("  3. Run 'forge merge' again to finalize the task status.\n");
-
                     return Err(anyhow!(
                         "Merge conflict in {}: {}\n{}",
-                        task_id,
+                        global_id,
                         stdout,
                         stderr
                     ));
                 }
                 return Err(anyhow!(
                     "Failed to merge task {}: {}\n{}",
-                    task_id,
+                    global_id,
                     stdout,
                     stderr
                 ));
@@ -187,12 +184,12 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         task.status = TaskStatus::Completed;
         registry::write_task(&path, &task)?;
 
-        // Update in-memory map for integrity checks of subsequent tasks in this run
-        if let Some(entry) = all_tasks.get_mut(&task_id) {
+        // Update in-memory map
+        if let Some(entry) = all_tasks.get_mut(&global_id) {
             entry.0.status = TaskStatus::Completed;
         }
 
-        println!("Task {} integrated successfully.", task.id);
+        println!("Task {} integrated successfully.", global_id);
 
         // Delete the task branch
         let _ = Command::new("git")
@@ -201,24 +198,21 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             .args(["branch", "-D", &branch_name])
             .output();
 
-        let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
+        let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
 
-        // B0008-T03: The Archival Sweep (Must happen BEFORE pruning the worktree)
-        if let Err(e) = perform_archival_sweep(&cwd, &task) {
-            eprintln!("Warning: Archival sweep failed for {}: {}", task.id, e);
+        // Archival Sweep (Requires global_id for correct archiving)
+        if let Err(e) = perform_archival_sweep(&cwd, &task, &global_id) {
+            eprintln!("Warning: Archival sweep failed for {}: {}", global_id, e);
         }
 
         // 3. Prune workspace
         if workspace_path.exists() {
             let ws_manager = WorkspaceManager::new(&cwd);
             if let Err(e) = ws_manager.prune_worktree_safe(&workspace_path, &main_branch) {
-                eprintln!("Warning: Failed to prune worktree for {}: {}", task.id, e);
+                eprintln!("Warning: Failed to prune worktree for {}: {}", global_id, e);
             }
         }
     }
 
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

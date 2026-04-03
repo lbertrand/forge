@@ -10,7 +10,7 @@ pub struct DashboardData {
     pub completed: Vec<registry::SpecificationEntry>,
 }
 
-pub fn get_dashboard_data(cwd: &Path, manifest: &registry::Manifest) -> Result<DashboardData> {
+pub fn get_dashboard_data(_cwd: &Path, manifest: &registry::Manifest) -> Result<DashboardData> {
     let schedule = manifest.production_schedule.clone().unwrap_or_default();
 
     let mut active_with_blueprint = Vec::new();
@@ -22,11 +22,11 @@ pub fn get_dashboard_data(cwd: &Path, manifest: &registry::Manifest) -> Result<D
             continue;
         }
 
-        let status = spec.compute_status(cwd)?;
+        let status = spec.compute_status();
 
         if status == BlueprintStatus::Verified || status == BlueprintStatus::Deprecated {
             completed.push(spec.clone());
-        } else if spec.blueprint.is_none() {
+        } else if spec.blueprints.is_empty() {
             strategic.push(spec.clone());
         } else {
             active_with_blueprint.push(spec.clone());

@@ -7,23 +7,43 @@ use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
 use std::path::PathBuf;
 
 use forge_core::workspace::WorkspaceManager;
+
 pub async fn process_review_task(
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
-    blueprint_path: PathBuf,
+    blueprint_manifest: PathBuf,
+    blueprint_path: Option<PathBuf>,
+    specification_path: Option<PathBuf>,
+    vision_path: Option<PathBuf>,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     max_agents_per_pulse: u32,
     interactive: bool,
 ) -> Result<()> {
+    let spec_id = specification_path
+        .as_ref()
+        .and_then(|p| {
+            let stem = p.file_stem()?.to_str()?;
+            if stem == "specification" {
+                p.parent()?.file_name()?.to_str()
+            } else {
+                Some(stem.split('_').next().unwrap_or(stem))
+            }
+        })
+        .unwrap_or("UNKNOWN");
+    let global_id = format!("{}-{}-{}", spec_id, task.blueprint, task.id);
+
     let ws_manager = WorkspaceManager::new(cwd.clone());
-    let workspace_path = ws_manager.provision_workspace(&task.id)?;
+    let workspace_path = ws_manager.provision_workspace(&global_id)?;
 
     let paths = TaskPulsePaths {
         cwd: &cwd,
         task_id: &task.id,
         task_path: &task_path,
-        blueprint_path: &blueprint_path,
+        blueprint_manifest: &blueprint_manifest,
+        blueprint_path: blueprint_path.as_deref(),
+        specification_path: specification_path.as_deref(),
+        vision_path: vision_path.as_deref(),
         workspace_path: &workspace_path,
     };
 
@@ -32,7 +52,7 @@ pub async fn process_review_task(
     loop {
         if !interactive && agents_run >= max_agents_per_pulse {
             let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Max agent threshold reached ({}) for this review pulse. Yielding.",
+                "[{}] [GOVERNOR] [{}] Max agent threshold reached ({}) for this pulse. Yielding.",
                 timestamp(),
                 paths.task_id,
                 max_agents_per_pulse
@@ -45,7 +65,7 @@ pub async fn process_review_task(
             break;
         }
 
-        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+        let pulse = TaskPulse::read(paths.cwd, &global_id)?;
         let role = if let Some(context) = &pulse.context {
             context.assigned_role.unwrap_or(AgentRole::Chief)
         } else {
@@ -53,23 +73,19 @@ pub async fn process_review_task(
         };
 
         let persona = match role {
-            AgentRole::Inspector => "inspector",
-            AgentRole::Foreman => "foreman",
-            AgentRole::Auditor => "auditor",
-            AgentRole::Analyst => "analyst",
-            AgentRole::Planner => "planner",
             AgentRole::Chief => "chief",
-            AgentRole::Smith => "smith",
+            AgentRole::Foreman => "foreman",
+            _ => "chief",
         };
 
-        if let Err(e) = try_process_review_task(paths, &current_task, &tx, role, persona).await {
-            handle_task_error(paths, e, &tx, persona, TaskStatus::Review).await?;
+        if let Err(e) = try_process_review_task(paths, &current_task, &tx, role, persona, &global_id).await {
+            handle_task_error(paths, e, &tx, persona, current_task.status).await?;
             break;
         }
 
         agents_run += 1;
 
-        // Check if task status has transitioned away from review (e.g. to APPROVED)
+        // Check if task status has transitioned away from review
         let current_task = registry::read_task(paths.task_path)?;
         if current_task.status != TaskStatus::Review {
             let _ = tx.send(format!(
@@ -81,22 +97,17 @@ pub async fn process_review_task(
             break;
         }
 
-        // Check if baton was passed to next reviewer
-        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+        let pulse = TaskPulse::read(paths.cwd, &global_id)?;
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
-        if let Some(next) = next_role {
-            if next == role {
-                // Baton was not actually passed to a NEW role, break to avoid infinite loop
-                // if the agent didn't change status but we are still in the loop.
-                // However, try_process_review_task already checks baton_passed.
-                break;
-            }
+
+        // Check if baton exists for next agent
+        if let Some(role) = next_role {
             if interactive {
                 print!(
                     "\n[{}] [GOVERNOR] [{}] Next agent in sequence: {}. Proceed? (Y/n): ",
                     timestamp(),
                     paths.task_id,
-                    next
+                    role
                 );
                 std::io::Write::flush(&mut std::io::stdout())?;
                 let mut input = String::new();
@@ -104,7 +115,7 @@ pub async fn process_review_task(
                 let trimmed = input.trim().to_lowercase();
                 if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
                     let _ = tx.send(format!(
-                        "[{}] [GOVERNOR] [{}] User stopped review pulse after {} agents.",
+                        "[{}] [GOVERNOR] [{}] User stopped pulse after {} agents.",
                         timestamp(),
                         paths.task_id,
                         agents_run
@@ -126,6 +137,7 @@ async fn try_process_review_task(
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     role: AgentRole,
     persona: &str,
+    global_id: &str,
 ) -> Result<()> {
     let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] Review pulse START",
@@ -138,11 +150,15 @@ async fn try_process_review_task(
         SpawnConfig {
             workspace_path: paths.workspace_path,
             task_id: paths.task_id,
+            global_id,
             persona_name: persona,
             extra_instruction: None,
             timeout_minutes: None,
             task_path: Some(paths.task_path),
-            blueprint_path: Some(paths.blueprint_path),
+            blueprint_manifest: Some(paths.blueprint_manifest),
+            blueprint_path: paths.blueprint_path,
+            specification_path: paths.specification_path,
+            vision_path: paths.vision_path,
         },
     )
     .await?;
@@ -152,10 +168,10 @@ async fn try_process_review_task(
         timestamp(),
         paths.task_id
     ));
-    sync_status_from_workspace(paths.cwd, paths.workspace_path, paths.task_path)?;
+    sync_status_from_workspace(paths.cwd, paths.workspace_path, paths.task_path, global_id)?;
 
     let updated_task = registry::read_task(paths.task_path)?;
-    let updated_pulse = registry::TaskPulse::read(paths.cwd, paths.task_id)?;
+    let updated_pulse = registry::TaskPulse::read(paths.cwd, global_id)?;
 
     let baton_passed = if let Some(context) = &updated_pulse.context {
         context.assigned_role.is_some_and(|r| r != role)
@@ -191,7 +207,7 @@ async fn try_process_review_task(
         }
     }
 
-    updated_pulse.write(paths.cwd, paths.task_id)?;
+    updated_pulse.write(paths.cwd, global_id)?;
 
     Ok(())
 }

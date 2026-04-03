@@ -22,7 +22,7 @@ This document contains the absolute mandates for all agents operating within the
 
 ## 4. THE SPECIFICATIONS & REGISTRY
 - RE-13 (Registry Primacy): The Registry JSON is the Primary Source of Truth. Markdown files are secondary views.
-- RE-14 (Persistence): High-level technical intent SHALL be stored as Specifications in `forge/specifications/`.
+- RE-14 (Persistence): High-level technical intent SHALL be stored as Specifications in `forge/registry/specifications/Sxxxx/specification.md`.
 - RE-15 (EARS Syntax): Functional requirements in a Specification SHALL follow EARS syntax (Ubiquitous, Event-driven, State-driven, Optional, Unwanted-behavior). Every Specification SHALL include an Edge Case Catalog and Provable Properties Catalog.
 - RE-16 (Specification Immutability): Operational agents (Smith, Inspector, Auditor) SHALL NOT modify Specification files (`Sxxxx`) or Blueprint Markdown. Only the Analyst or Planner may modify architectural intent.
 - RE-17 (BDD Scenarios): The Analyst and Planner SHALL include mandatory BDD Scenarios (GIVEN/WHEN/THEN) in the Edge Case Catalog. The Smith SHALL use these as drivers for the TDD Pulse.
@@ -59,3 +59,23 @@ This document contains the absolute mandates for all agents operating within the
 - RE-40 (The Automated Prompt): The preceding agent (Analyst, Planner, or Chief) SHALL provide a concise "State Change Summary" in the Pulse State. The incoming Orchestrator (Foreman) SHALL present this summary to the Director via a Y/n prompt.
 - RE-41 (Baton Persistence): Upon approval (Y), the Orchestrator SHALL automatically synchronize the Registry (if in a workspace) and trigger the NEXT_ROLE. Upon rejection (N), the system SHALL re-spawn the preceding agent for refinement or Crisis Dialogue.
 - RE-42 (Dependency Governance Gate): Every addition or update of external libraries (RE-20) SHALL be presented as a dedicated HITL Gate before the Smith proceeds with implementation.
+
+## 9. CONTINUOUS SELF-CORRECTION (THE STRANGE LOOP)
+- RE-43 (Verification-First Mandate): The Smith SHALL document a "Verification Strategy" (including test plan and edge cases) in the workspace BEFORE writing implementation code. The Inspector SHALL verify this strategy exists.
+- RE-44 (The Strange Loop): The Foreman SHALL collect all "Lessons" from the Pulse State. The Governor SHALL present a **digested** summary of new and recurring Lessons to the Director via a Human-in-the-Loop (HITL) gate. Upon Director approval, the Governor SHALL automatically append validated patterns to the `# --- BEGIN FORGE LESSONS ---` block in `GEMINI.md`, merging related or redundant insights into concise, actionable directives to maintain a lean global context.
+- RE-45 (Adversarial Skepticism): The Inspector and Auditor SHALL operate with "Skeptical Staff Engineer" personas, actively seeking to disprove the correctness and protocol compliance of the implementation rather than merely verifying success.
+
+## 10. CLEAN CODE & SIMPLICITY (THE SCALPEL EXTENSION)
+- RE-46 (The YAGNI Mandate): The Smith SHALL prioritize simplicity and readability over technical cleverness. Speculative features or premature abstractions (You Ain't Gonna Need It) are strictly PROHIBITED.
+- RE-47 (The Boy Scout Rule): Within the scope of the assigned task, the Smith SHALL leave the code cleaner than it was found (e.g., fixing minor typos, improving variable names, or updating outdated comments in related files).
+- RE-48 (Explicit Intent): Agents SHALL prefer explicit configuration and state over "magic" or hidden side effects. Every architectural decision MUST be documented in the code (via comments explaining **why**, not **what**).
+
+## 11. GIT INDUSTRIAL STANDARDS
+- RE-49 (Conventional Commits): Commit messages SHALL follow the Conventional Commits specification (type(scope): description) immediately following the Task ID prefix. (Example: `feat(B0001-T01): implement ID-based tool resolution`).
+- RE-50 (Pre-Commit Quality Gate): The Smith SHALL NOT commit changes if mandated quality gates (e.g., `clippy`, `fmt`) or the current TDD tests fail. Every commit in the history MUST represent a "Green" state.
+- RE-51 (Atomic Improvement Isolation): Improvements made under the Boy Scout Rule (RE-47) SHALL be committed as separate atomic commits from the primary feature work to maintain a clean, reviewable history.
+
+## 12. RESILIENCE & SYSTEMIC HYGIENE
+- RE-52 (Expected Failure Proof): During the RED phase (RE-1), the Smith SHALL verify that the test fails for the expected reason (by inspecting the error message).
+- RE-53 (Sister-Bug Sweep): When fixing a bug or protocol violation, the agent SHALL proactively search for the same "broken pattern" elsewhere in the codebase to ensure a systemic fix.
+- RE-54 (Clean Slate Rework): If a task is rejected by verification agents, the Foreman SHALL reset the workspace to the last known "Green" commit before re-spawning implementation agents to prevent error compounding.

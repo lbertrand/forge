@@ -4,8 +4,7 @@ use std::path::Path;
 
 pub fn bootstrap(path: &Path) -> Result<()> {
     let dirs = vec![
-        "forge/registry/blueprints",
-        "forge/specifications",
+        "forge/registry/specifications",
         "forge/assets/agents",
         "forge/templates",
         ".gemini",

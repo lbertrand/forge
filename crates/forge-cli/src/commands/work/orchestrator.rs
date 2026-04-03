@@ -8,8 +8,7 @@ use crate::commands::work::worker::{
 };
 use anyhow::{Result, anyhow};
 use forge_core::pure::graph_solver::DependencyResolver;
-use forge_core::pure::task_machine::TaskStatus;
-use forge_core::registry::{self, Task};
+use forge_core::registry::{self, Task, TaskStatus};
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -17,31 +16,15 @@ use tokio::task::JoinSet;
 
 pub async fn run_with_writer<W: Write>(
     cwd: PathBuf,
-    writer: &mut W,
     continuous: bool,
-    max_pulses: Option<u32>,
-    max_agents_per_pulse: u32,
     interactive: bool,
     max_concurrent_tasks: usize,
+    max_agents_per_pulse: u32,
+    writer: &mut W,
 ) -> Result<()> {
-    // Ensure the Furnace is running before we start the work cycle
-    forge_core::launcher::ensure_furnace_running_in_dir(&cwd).await?;
-
     let mut pulse_count = 0;
 
     loop {
-        if let Some(limit) = max_pulses
-            && pulse_count >= limit
-        {
-            writeln!(
-                writer,
-                "[{}] [GOVERNOR] [SYSTEM] Pulse limit reached ({}).",
-                timestamp(),
-                limit
-            )?;
-            break;
-        }
-
         let manifest_json = cwd.join("forge/registry/manifest.json");
         let manifest_toon = cwd.join("forge/registry/manifest.toon");
 
@@ -58,19 +41,20 @@ pub async fn run_with_writer<W: Write>(
         let manifest = registry::read_manifest(&manifest_path)?;
 
         let mut all_tasks = HashMap::new();
+        let vision_path = manifest
+            .specifications
+            .iter()
+            .find(|s| s.id == "S0000")
+            .map(|_| cwd.join("forge/registry/specifications/S0000/specification.md"));
+
         for spec in &manifest.specifications {
-            if let Some(blueprint_id) = &spec.blueprint {
-                let blueprint_dir = cwd.join("forge/registry/blueprints").join(blueprint_id);
-                let blueprint_json = blueprint_dir.join("manifest.json");
-                let blueprint_toon = blueprint_dir.join("manifest.toon");
+            let spec_dir = cwd.join("forge/registry/specifications").join(&spec.id);
+            let spec_path = spec_dir.join("specification.md");
 
-                let blueprint_path = if blueprint_toon.exists() {
-                    blueprint_toon
-                } else {
-                    blueprint_json
-                };
-
-                let tasks_dir = blueprint_dir.join("tasks");
+            for bp_entry in &spec.blueprints {
+                let bp_dir = spec_dir.join("blueprints").join(&bp_entry.id);
+                let bp_path = bp_dir.join("blueprint.md");
+                let tasks_dir = bp_dir.join("tasks");
 
                 if !tasks_dir.is_dir() {
                     continue;
@@ -90,7 +74,16 @@ pub async fn run_with_writer<W: Write>(
                         if (is_toon || !all_tasks.contains_key(task_id_stem))
                             && let Ok(task) = registry::read_task(&path)
                         {
-                            all_tasks.insert(task.id.clone(), (task, path, blueprint_path.clone()));
+                            all_tasks.insert(
+                                task.id.clone(),
+                                (
+                                    task,
+                                    path,
+                                    bp_path.clone(),
+                                    spec_path.clone(),
+                                    vision_path.clone(),
+                                ),
+                            );
                         }
                     }
                 }
@@ -99,17 +92,18 @@ pub async fn run_with_writer<W: Write>(
 
         let task_map: HashMap<String, registry::Task> = all_tasks
             .values()
-            .map(|(t, _, _)| (t.id.clone(), t.clone()))
+            .map(|(t, _, _, _, _)| (t.id.clone(), t.clone()))
             .collect();
 
         let promoted_count = DependencyResolver::identify_promotable_tasks(&task_map)
             .iter()
             .map(|id| {
-                let (mut task, path, bp_path) = all_tasks.get(id).unwrap().clone();
+                let (mut task, path, bp_path, sp_path, v_path) =
+                    all_tasks.get(id).unwrap().clone();
                 task.status = TaskStatus::Ready;
                 let _ = registry::write_task(&path, &task);
                 // Update local map so it's picked up in the same pulse
-                all_tasks.insert(id.clone(), (task, path, bp_path));
+                all_tasks.insert(id.clone(), (task, path, bp_path, sp_path, v_path));
                 1
             })
             .sum::<u32>();
@@ -123,7 +117,7 @@ pub async fn run_with_writer<W: Write>(
             )?;
         }
 
-        for (task, task_path, blueprint_path) in all_tasks.values() {
+        for (task, task_path, bp_path, sp_path, v_path) in all_tasks.values() {
             if task.status == TaskStatus::DeadLetter {
                 writeln!(
                     writer,
@@ -131,26 +125,35 @@ pub async fn run_with_writer<W: Write>(
                     timestamp(),
                     task.id
                 )?;
-                escalate_dead_letter(&cwd, task, task_path, blueprint_path, writer).await?;
+                escalate_dead_letter(
+                    &cwd,
+                    task,
+                    task_path,
+                    bp_path,
+                    sp_path,
+                    v_path,
+                    writer,
+                )
+                .await?;
                 return Ok(());
             }
         }
 
         let proposed_ids: Vec<String> = all_tasks
             .values()
-            .filter(|(t, _, _)| t.status == TaskStatus::Proposed)
-            .map(|(t, _, _)| t.id.clone())
+            .filter(|(t, _, _, _, _)| t.status == TaskStatus::Proposed)
+            .map(|(t, _, _, _, _)| t.id.clone())
             .collect();
 
         let review_ids: Vec<String> = all_tasks
             .values()
-            .filter(|(t, _, _)| t.status == TaskStatus::Review)
-            .map(|(t, _, _)| t.id.clone())
+            .filter(|(t, _, _, _, _)| t.status == TaskStatus::Review)
+            .map(|(t, _, _, _, _)| t.id.clone())
             .collect();
         let ready_ids: Vec<String> = all_tasks
             .values()
-            .filter(|(t, _, _)| t.status == TaskStatus::Ready || t.status == TaskStatus::InProgress)
-            .map(|(t, _, _)| t.id.clone())
+            .filter(|(t, _, _, _, _)| t.status == TaskStatus::Ready || t.status == TaskStatus::InProgress)
+            .map(|(t, _, _, _, _)| t.id.clone())
             .collect();
 
         let proposed_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
@@ -198,14 +201,17 @@ pub async fn run_with_writer<W: Write>(
 
         // 1. Process PROPOSED tasks (HITL Approval)
         for task_id in proposed_tasks_sorted {
-            if let Some((_, path, blueprint_path)) = all_tasks.get(&task_id) {
+            if let Some((_, path, bp_path, sp_path, v_path)) = all_tasks.get(&task_id) {
                 let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task_id);
 
                 let paths = TaskPulsePaths {
                     cwd: &cwd,
                     task_id: &task_id,
                     task_path: path,
-                    blueprint_path,
+                    blueprint_manifest: path, // Placeholder, not used for Proposed
+                    blueprint_path: Some(bp_path),
+                    specification_path: Some(sp_path),
+                    vision_path: v_path.as_deref(),
                     workspace_path: &workspace_path,
                 };
 
@@ -255,10 +261,12 @@ pub async fn run_with_writer<W: Write>(
             if tasks_spawned >= actual_max_concurrent {
                 break;
             }
-            if let Some((task, path, blueprint_path)) = all_tasks.get(&task_id) {
+            if let Some((task, path, bp_path, sp_path, v_path)) = all_tasks.get(&task_id) {
                 let task = task.clone();
                 let path = path.clone();
-                let blueprint_path = blueprint_path.clone();
+                let bp_path = bp_path.clone();
+                let sp_path = sp_path.clone();
+                let v_path = v_path.clone();
                 let cwd = cwd.clone();
                 let tx = tx.clone();
                 set.spawn(async move {
@@ -266,7 +274,10 @@ pub async fn run_with_writer<W: Write>(
                         cwd,
                         task,
                         path,
-                        blueprint_path,
+                        PathBuf::new(), // blueprint_manifest not needed for REVIEW
+                        Some(bp_path),
+                        Some(sp_path),
+                        v_path,
                         tx,
                         max_agents_per_pulse,
                         interactive,
@@ -281,10 +292,12 @@ pub async fn run_with_writer<W: Write>(
             if tasks_spawned >= actual_max_concurrent {
                 break;
             }
-            if let Some((task, path, blueprint_path)) = all_tasks.get(&task_id) {
+            if let Some((task, path, bp_path, sp_path, v_path)) = all_tasks.get(&task_id) {
                 let task = task.clone();
                 let path = path.clone();
-                let blueprint_path = blueprint_path.clone();
+                let bp_path = bp_path.clone();
+                let sp_path = sp_path.clone();
+                let v_path = v_path.clone();
                 let cwd = cwd.clone();
                 let tx = tx.clone();
                 set.spawn(async move {
@@ -292,7 +305,10 @@ pub async fn run_with_writer<W: Write>(
                         cwd,
                         task,
                         path,
-                        blueprint_path,
+                        PathBuf::new(), // blueprint_manifest not needed for READY
+                        Some(bp_path),
+                        Some(sp_path),
+                        v_path,
                         tx,
                         max_agents_per_pulse,
                         interactive,
@@ -373,6 +389,8 @@ async fn escalate_dead_letter<W: Write>(
     task: &Task,
     task_path: &Path,
     blueprint_path: &Path,
+    specification_path: &Path,
+    vision_path: &Option<PathBuf>,
     writer: &mut W,
 ) -> Result<()> {
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
@@ -390,16 +408,27 @@ async fn escalate_dead_letter<W: Write>(
         task.id
     )?;
 
+    let spec_id = specification_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .map(|s| s.split('_').next().unwrap_or(s))
+        .unwrap_or("UNKNOWN");
+    let global_id = format!("{}-{}-{}", spec_id, task.blueprint, task.id);
+
     spawn_agent(
         cwd,
         SpawnConfig {
             workspace_path: &workspace_path,
             task_id: &task.id,
+            global_id: &global_id,
             persona_name: "planner",
             extra_instruction: Some(&instruction),
             timeout_minutes: None,
             task_path: Some(task_path),
+            blueprint_manifest: None,
             blueprint_path: Some(blueprint_path),
+            specification_path: Some(specification_path),
+            vision_path: vision_path.as_deref(),
         },
     )
     .await?;

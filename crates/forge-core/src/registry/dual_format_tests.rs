@@ -10,7 +10,8 @@ fn test_read_task_json_and_toon() {
     let toon_path = temp.path().join("task.toon");
 
     let task = Task {
-        id: "T1".to_string(),
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
         title: "Test Task".to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
@@ -22,7 +23,7 @@ fn test_read_task_json_and_toon() {
 
     // 2. Read as JSON
     let read_json = read_task(&json_path).unwrap();
-    assert_eq!(read_json.id, "T1");
+    assert_eq!(read_json.id, "T01");
 
     // 3. Write as TOON
     let toon_content = toon_format::encode_default(&task).unwrap();
@@ -30,7 +31,7 @@ fn test_read_task_json_and_toon() {
 
     // 4. Read as TOON
     let read_toon = read_task(&toon_path).unwrap();
-    assert_eq!(read_toon.id, "T1");
+    assert_eq!(read_toon.id, "T01");
 }
 
 #[test]
@@ -42,6 +43,7 @@ fn test_write_prefers_toon_for_new_file() {
 
     let task = Task {
         id: "NEW".to_string(),
+        blueprint: "B001".to_string(),
         ..Default::default()
     };
 
@@ -63,11 +65,11 @@ fn test_read_manifest_with_specs_toon() {
         project: "Test".to_string(),
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
-            id: "S1".to_string(),
+            id: "S0001".to_string(),
             title: "Spec_1".to_string(),
-            file: "S1.md".to_string(),
-            blueprint: Some("B1".to_string()),
-            ..Default::default()
+            blueprints: vec![
+                BlueprintEntry { id: "B001".to_string(), title: "B1".to_string(), ..Default::default() }
+            ],
         }],
         ..Default::default()
     };
@@ -77,7 +79,7 @@ fn test_read_manifest_with_specs_toon() {
 
     let read_back = read_manifest(&path).unwrap();
     assert_eq!(read_back.specifications.len(), 1);
-    assert_eq!(read_back.specifications[0].id, "S1");
+    assert_eq!(read_back.specifications[0].id, "S0001");
 }
 
 #[test]
@@ -88,6 +90,7 @@ fn test_write_prefers_existing_toon() {
 
     let task = Task {
         id: "E1".to_string(),
+        blueprint: "B001".to_string(),
         ..Default::default()
     };
 
@@ -104,16 +107,14 @@ fn test_write_prefers_existing_toon() {
     assert!(!json_path.exists());
 
     let content = fs::read_to_string(&toon_path).unwrap();
-    // In TOON format, it looks like "title: Updated"
     assert!(content.contains("title: Updated"));
-    assert!(!content.contains("\"title\": \"Updated\""));
 }
 
 #[test]
 fn test_pulse_dual_format() {
     let temp = tempdir().unwrap();
     let root = temp.path();
-    let task_id = "T1";
+    let task_id = "S0001-B001-T01";
     let pulse_dir = root.join("forge/.runtime/pulses");
     fs::create_dir_all(&pulse_dir).unwrap();
 

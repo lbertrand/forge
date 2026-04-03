@@ -35,13 +35,16 @@ pub fn process_traceability(
     provider.trace_commit(commit_msg)?;
 
     // Identify Blueprint and Check BDD/Design Compliance
-    if let Some(task_id) = forge_core::traceability::extract_task_id(commit_msg)
-        && let Ok(task) = provider.get_task(&task_id)
-    {
-        let blueprint_id = task.blueprint;
+    if let Some(global_id) = forge_core::traceability::extract_global_id(commit_msg) {
+        let parts: Vec<&str> = global_id.split('-').collect();
+        if parts.len() < 3 {
+            return Err(anyhow!("Invalid Global Task ID in commit: {}", global_id));
+        }
+        let (spec_id, bp_id) = (parts[0], parts[1]);
+
         let blueprint_path = cwd.join(format!(
-            "forge/registry/blueprints/{}/blueprint.md",
-            blueprint_id
+            "forge/registry/specifications/{}/blueprints/{}/blueprint.md",
+            spec_id, bp_id
         ));
 
         if blueprint_path.exists() {
@@ -53,7 +56,7 @@ pub fn process_traceability(
             if !content.contains("TECHNICAL DESIGN") {
                 return Err(anyhow!(
                     "Mandatory TECHNICAL DESIGN section missing in blueprint {}",
-                    blueprint_id
+                    bp_id
                 ));
             }
         }

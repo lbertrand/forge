@@ -1,5 +1,39 @@
 use super::*;
 
+impl Arbitrary for TaskEntry {
+    type Parameters = ();
+    type Strategy = BoxedStrategy<Self>;
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        (
+            "[a-zA-Z0-9_-]*",  // id
+            "[a-zA-Z0-9 _-]*", // title
+            any::<TaskStatus>(),
+        )
+            .prop_map(|(id, title, status)| TaskEntry { id, title, status })
+            .boxed()
+    }
+}
+
+impl Arbitrary for BlueprintEntry {
+    type Parameters = ();
+    type Strategy = BoxedStrategy<Self>;
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        (
+            "[a-zA-Z0-9_-]*",                           // id
+            "[a-zA-Z0-9 _-]*",                          // title
+            prop::option::of(any::<BlueprintStatus>()), // status
+            prop::collection::vec(any::<TaskEntry>(), 0..3), // tasks
+        )
+            .prop_map(|(id, title, status, tasks)| BlueprintEntry {
+                id,
+                title,
+                status,
+                tasks,
+            })
+            .boxed()
+    }
+}
+
 // 1. Core Data Structures (Manifest, Blueprints, Tasks)
 impl Arbitrary for StackDependency {
     type Parameters = ();
@@ -121,18 +155,14 @@ impl Arbitrary for SpecificationEntry {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*",                           // id
-            "[a-zA-Z0-9 _-]*",                          // title (allow spaces)
-            "[a-zA-Z0-9._/-]*",                         // file
-            prop::option::of("[a-zA-Z0-9_-]*"),         // blueprint
-            prop::option::of(any::<BlueprintStatus>()), // status
+            "[a-zA-Z0-9_-]*",                                  // id
+            "[a-zA-Z0-9 _-]*",                                 // title (allow spaces)
+            prop::collection::vec(any::<BlueprintEntry>(), 0..3), // blueprints
         )
-            .prop_map(|(id, title, file, blueprint, status)| SpecificationEntry {
+            .prop_map(|(id, title, blueprints)| SpecificationEntry {
                 id,
                 title,
-                file,
-                blueprint,
-                status,
+                blueprints,
             })
             .boxed()
     }
@@ -212,19 +242,13 @@ impl Arbitrary for crate::registry::Blueprint {
         (
             "[a-zA-Z0-9_-]*",                              // id
             "[a-zA-Z0-9 _-]*",                             // title
-            "[a-zA-Z0-9._/-]*",                            // specification
-            any::<BlueprintStatus>(),                      // status
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // tasks
         )
-            .prop_map(
-                |(id, title, specification, status, tasks)| crate::registry::Blueprint {
-                    id,
-                    title,
-                    specification,
-                    status: Some(status),
-                    tasks,
-                },
-            )
+            .prop_map(|(id, title, tasks)| crate::registry::Blueprint {
+                id,
+                title,
+                tasks,
+            })
             .boxed()
     }
 }

@@ -1,5 +1,5 @@
 use forge_cli::commands::work::orchestrator::run_with_writer;
-use forge_core::pure::task_machine::TaskStatus;
+use forge_core::pure::task_machine::{TaskStatus, BlueprintStatus};
 use forge_core::registry;
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
@@ -47,19 +47,21 @@ async fn test_governor_prioritization() {
     let manifest = registry::Manifest {
         project: "Test".to_string(),
         version: "1".to_string(),
-        production_schedule: Some(vec!["S2".to_string(), "S1".to_string()]),
+        production_schedule: Some(vec!["S0002".to_string(), "S0001".to_string()]),
         specifications: vec![
             registry::SpecificationEntry {
-                id: "S1".to_string(),
-                blueprint: Some("B1".to_string()),
-                file: "S1.md".to_string(),
-                ..Default::default()
+                id: "S0001".to_string(),
+                title: "S1".to_string(),
+                blueprints: vec![
+                    registry::BlueprintEntry { id: "B001".to_string(), title: "B1".to_string(), status: Some(BlueprintStatus::Approved), ..Default::default() }
+                ],
             },
             registry::SpecificationEntry {
-                id: "S2".to_string(),
-                blueprint: Some("B2".to_string()),
-                file: "S2.md".to_string(),
-                ..Default::default()
+                id: "S0002".to_string(),
+                title: "S2".to_string(),
+                blueprints: vec![
+                    registry::BlueprintEntry { id: "B001".to_string(), title: "B1".to_string(), status: Some(BlueprintStatus::Approved), ..Default::default() }
+                ],
             },
         ],
         ..Default::default()
@@ -67,25 +69,25 @@ async fn test_governor_prioritization() {
     registry::write_manifest(&reg_dir.join("manifest.json"), &manifest).unwrap();
 
     // 2. Setup Tasks
-    let b1_tasks = reg_dir.join("blueprints/B1/tasks");
-    let b2_tasks = reg_dir.join("blueprints/B2/tasks");
+    let b1_tasks = reg_dir.join("specifications/S0001/blueprints/B001/tasks");
+    let b2_tasks = reg_dir.join("specifications/S0002/blueprints/B001/tasks");
     fs::create_dir_all(&b1_tasks).unwrap();
     fs::create_dir_all(&b2_tasks).unwrap();
 
     let t1 = registry::Task {
-        id: "B1-T1".to_string(),
-        blueprint: "B1".to_string(),
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
     };
     let t2 = registry::Task {
-        id: "B2-T1".to_string(),
-        blueprint: "B2".to_string(),
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    registry::write_task(&b1_tasks.join("B1-T1.json"), &t1).unwrap();
-    registry::write_task(&b2_tasks.join("B2-T1.json"), &t2).unwrap();
+    registry::write_task(&b1_tasks.join("T01.json"), &t1).unwrap();
+    registry::write_task(&b2_tasks.join("T01.json"), &t2).unwrap();
 
     // 3. Mock furnace and agent
     fs::create_dir_all(path.join("forge/.runtime")).unwrap();
@@ -112,31 +114,31 @@ async fn test_governor_prioritization() {
 
     // 4. Run Governor for 1 pulse and check output
     let mut buffer = Vec::new();
-    // We set max_agents_per_pulse to 1 to force sequential processing logs in output
+    // run_with_writer(cwd, continuous, interactive, max_concurrent, max_agents, writer)
     let _result = run_with_writer(
         path.to_path_buf(),
-        &mut buffer,
         false,
-        Some(1),
+        false,
         1,
-        false,
-        10,
+        50,
+        &mut buffer,
     )
     .await;
 
     let output = String::from_utf8(buffer).unwrap();
 
-    // S2 is prioritized, so B2-T1 should be mentioned before B1-T1 in the "DELEGATING to SMITH" logs
+    // S0002 is prioritized, so its T01 should be mentioned before S0001's T01
+    // We search for the Global IDs in the output
     let pos_t2 = output
-        .find("B2-T1")
-        .unwrap_or_else(|| panic!("B2-T1 not found in output: {}", output));
+        .find("S0002-B001-T01")
+        .unwrap_or_else(|| panic!("S0002-B001-T01 not found in output: {}", output));
     let pos_t1 = output
-        .find("B1-T1")
-        .unwrap_or_else(|| panic!("B1-T1 not found in output: {}", output));
+        .find("S0001-B001-T01")
+        .unwrap_or_else(|| panic!("S0001-B001-T01 not found in output: {}", output));
 
     assert!(
         pos_t2 < pos_t1,
-        "B2-T1 should be mentioned before B1-T1. Output: {}",
+        "S0002-B001-T01 should be mentioned before S0001-B001-T01. Output: {}",
         output
     );
 

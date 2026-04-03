@@ -8,7 +8,7 @@ async fn test_subagent_fail_invalid_spec() {
     let temp = tempdir().unwrap();
     let res = call_tool(
         "subagent",
-        &json!({"spec": "nonexistent", "taskId": "T1"}),
+        &json!({"spec": "nonexistent", "task_id": "T1"}),
         temp.path(),
     )
     .await;
@@ -51,7 +51,7 @@ async fn test_subagent_spawn_mock() {
 
     let res = call_tool(
         "subagent",
-        &json!({"spec": "test", "taskId": "T1"}),
+        &json!({"spec": "test", "task_id": "T1"}),
         project_root,
     )
     .await;
@@ -91,7 +91,7 @@ async fn test_subagent_spawn_fail_status() {
 
     let res = call_tool(
         "subagent",
-        &json!({"spec": "test", "taskId": "T1"}),
+        &json!({"spec": "test", "task_id": "T1"}),
         project_root,
     )
     .await;
@@ -133,7 +133,7 @@ async fn test_subagent_handles_missing_summary() {
     }
     let res = call_tool(
         "subagent",
-        &json!({"spec": "test", "taskId": "T1"}),
+        &json!({"spec": "test", "task_id": "T1"}),
         project_root,
     )
     .await;
@@ -172,7 +172,7 @@ async fn test_subagent_enforces_hard_timeout() {
     // Use very short timeout
     let res = call_tool(
         "subagent",
-        &json!({"spec": "test", "taskId": "T1", "timeout_minutes": 0}),
+        &json!({"spec": "test", "task_id": "T1", "timeout_minutes": 0}),
         project_root,
     )
     .await;
@@ -215,7 +215,7 @@ async fn test_subagent_hard_timeout() {
 
     let res = call_tool(
         "subagent",
-        &json!({"spec": "test", "taskId": "T1"}),
+        &json!({"spec": "test", "task_id": "T1"}),
         project_root,
     )
     .await;
@@ -263,7 +263,7 @@ async fn test_subagent_silence_timeout() {
 
     let res = call_tool(
         "subagent",
-        &json!({"spec": "test", "taskId": "T1"}),
+        &json!({"spec": "test", "task_id": "T1"}),
         project_root,
     )
     .await;
@@ -322,7 +322,7 @@ async fn test_subagent_eof_stdout() {
 
     let res = call_tool(
         "subagent",
-        &json!({"spec": "test", "taskId": "T1"}),
+        &json!({"spec": "test", "task_id": "T1"}),
         project_root,
     )
     .await;
@@ -379,7 +379,7 @@ async fn test_subagent_eof_stderr() {
 
     let res = call_tool(
         "subagent",
-        &json!({"spec": "test", "taskId": "T1"}),
+        &json!({"spec": "test", "task_id": "T1"}),
         project_root,
     )
     .await;
@@ -437,7 +437,7 @@ async fn test_subagent_heartbeat_and_activity() {
 
     let res = call_tool(
         "subagent",
-        &json!({"spec": "test", "taskId": "T1"}),
+        &json!({"spec": "test", "task_id": "T1"}),
         project_root,
     )
     .await;
@@ -479,7 +479,7 @@ async fn test_subagent_stderr_logging() {
 
     let res = call_tool(
         "subagent",
-        &json!({"spec": "test", "taskId": "T1"}),
+        &json!({"spec": "test", "task_id": "T1"}),
         project_root,
     )
     .await;

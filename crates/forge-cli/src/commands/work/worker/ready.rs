@@ -12,19 +12,38 @@ pub async fn process_ready_task(
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
-    blueprint_path: PathBuf,
+    blueprint_manifest: PathBuf,
+    blueprint_path: Option<PathBuf>,
+    specification_path: Option<PathBuf>,
+    vision_path: Option<PathBuf>,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     max_agents_per_pulse: u32,
     interactive: bool,
 ) -> Result<()> {
+    let spec_id = specification_path
+        .as_ref()
+        .and_then(|p| {
+            let stem = p.file_stem()?.to_str()?;
+            if stem == "specification" {
+                p.parent()?.file_name()?.to_str()
+            } else {
+                Some(stem.split('_').next().unwrap_or(stem))
+            }
+        })
+        .unwrap_or("UNKNOWN");
+    let global_id = format!("{}-{}-{}", spec_id, task.blueprint, task.id);
+
     let ws_manager = WorkspaceManager::new(cwd.clone());
-    let workspace_path = ws_manager.provision_workspace(&task.id)?;
+    let workspace_path = ws_manager.provision_workspace(&global_id)?;
 
     let paths = TaskPulsePaths {
         cwd: &cwd,
         task_id: &task.id,
         task_path: &task_path,
-        blueprint_path: &blueprint_path,
+        blueprint_manifest: &blueprint_manifest,
+        blueprint_path: blueprint_path.as_deref(),
+        specification_path: specification_path.as_deref(),
+        vision_path: vision_path.as_deref(),
         workspace_path: &workspace_path,
     };
 
@@ -42,7 +61,7 @@ pub async fn process_ready_task(
         }
 
         let current_task = registry::read_task(paths.task_path)?;
-        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+        let pulse = TaskPulse::read(paths.cwd, &global_id)?;
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
         if current_task.status != TaskStatus::Ready
@@ -92,7 +111,7 @@ pub async fn process_ready_task(
             AgentRole::Smith => "smith",
         };
 
-        if let Err(e) = try_process_ready_task(paths, &current_task, &tx, role, persona).await {
+        if let Err(e) = try_process_ready_task(paths, &current_task, &tx, role, persona, &global_id).await {
             handle_task_error(paths, e, &tx, persona, current_task.status).await?;
             break;
         }
@@ -101,7 +120,7 @@ pub async fn process_ready_task(
 
         // Check if task status has transitioned away from implementation OR review
         let current_task = registry::read_task(paths.task_path)?;
-        let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+        let pulse = TaskPulse::read(paths.cwd, &global_id)?;
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
         if current_task.status != TaskStatus::Ready
@@ -156,6 +175,7 @@ async fn try_process_ready_task(
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     role: AgentRole,
     persona: &str,
+    global_id: &str,
 ) -> Result<()> {
     let phase = if task.status == TaskStatus::Review {
         "Review"
@@ -180,11 +200,15 @@ async fn try_process_ready_task(
         SpawnConfig {
             workspace_path: paths.workspace_path,
             task_id: paths.task_id,
+            global_id,
             persona_name: persona,
             extra_instruction: None,
             timeout_minutes: pulse_timeout,
             task_path: Some(paths.task_path),
-            blueprint_path: Some(paths.blueprint_path),
+            blueprint_manifest: Some(paths.blueprint_manifest),
+            blueprint_path: paths.blueprint_path,
+            specification_path: paths.specification_path,
+            vision_path: paths.vision_path,
         },
     )
     .await?;
@@ -194,10 +218,10 @@ async fn try_process_ready_task(
         timestamp(),
         paths.task_id
     ));
-    sync_status_from_workspace(paths.cwd, paths.workspace_path, paths.task_path)?;
+    sync_status_from_workspace(paths.cwd, paths.workspace_path, paths.task_path, global_id)?;
 
     let updated_task = registry::read_task(paths.task_path)?;
-    let updated_pulse = registry::TaskPulse::read(paths.cwd, paths.task_id)?;
+    let updated_pulse = registry::TaskPulse::read(paths.cwd, global_id)?;
 
     let baton_passed = if let Some(context) = &updated_pulse.context {
         context.assigned_role.is_some_and(|r| r != role)
@@ -240,7 +264,7 @@ async fn try_process_ready_task(
         updated_task.status
     ));
 
-    updated_pulse.write(paths.cwd, paths.task_id)?;
+    updated_pulse.write(paths.cwd, global_id)?;
 
     Ok(())
 }

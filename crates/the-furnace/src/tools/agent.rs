@@ -12,11 +12,11 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "spec": { "type": "string" },
-                        "taskId": { "type": "string" },
+                        "task_id": { "type": "string" },
                         "instruction": { "type": "string" },
                         "timeout_minutes": { "type": "integer" }
                     },
-                    "required": ["spec", "taskId"]
+                    "required": ["spec", "task_id"]
                 }
             }
         ]
@@ -31,7 +31,7 @@ pub async fn call_tool(
     match name {
         "subagent" => {
             let spec = arguments["spec"].as_str().unwrap_or_default();
-            let task_id = arguments["taskId"].as_str().unwrap_or("");
+            let task_id = arguments["task_id"].as_str().unwrap_or("");
             let instruction = arguments["instruction"].as_str();
             let timeout_minutes = arguments["timeout_minutes"].as_u64();
 
@@ -60,7 +60,7 @@ pub async fn call_tool(
 async fn spawn_gemini_subagent(
     project_root: &Path,
     workspace_path: &Path,
-    task_id: &str,
+    _task_id: &str,
     spec_name: &str,
     _instruction: Option<&str>,
     timeout_minutes: Option<u64>,
@@ -102,12 +102,17 @@ async fn spawn_gemini_subagent(
     let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
     let mut cmd = tokio::process::Command::new(&gemini_bin);
 
+    let prompt = format!(
+        "@{} | NOTE: Use Forge Industrial Tools via MCP. Refer to CONTEXT.md for IDs and Paths.",
+        agent_md_path.display()
+    );
+
     cmd.kill_on_drop(true)
         .current_dir(workspace_path)
-        .env("FORGE_TASK_ID", task_id)
-        .env("FORGE_WORKSPACE", workspace_path)
-        .arg("--spec")
-        .arg(agent_md_path)
+        .env("FORGE_AGENT_ROLE", spec_name.to_uppercase())
+        .arg("-p")
+        .arg(prompt)
+        .arg("-y")
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 

@@ -21,70 +21,57 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     } else {
         anyhow::bail!("Manifest not found in forge/registry/. Run 'forge init' first.");
     };
+
     let manifest = registry::read_manifest(&manifest_path)?;
 
     println!(
-        "{}",
-        style("Forge Production Dashboard")
-            .bold()
-            .underlined()
-            .cyan()
+        "\n{} {} (v{})",
+        style("Forge Facility Status:").bold().cyan(),
+        style(&manifest.project).bold(),
+        manifest.version
     );
-    println!("Project: {}", style(&manifest.project).bold());
+
     println!(
-        "Phase:   {}",
-        style(manifest.compute_status(&cwd)?).magenta()
+        "Overall Phase: {}\n",
+        style(manifest.compute_status()).magenta()
     );
-    println!();
 
-    let data = dashboard::get_dashboard_data(&cwd, &manifest)?;
+    // List Specifications
+    let schedule = manifest.production_schedule.clone().unwrap_or_default();
 
-    // 1. Production Focus
-    if let Some(spec) = data.production_focus {
-        println!("{}", style("PRODUCTION FOCUS").bold().yellow());
-        detail::display_spec_detail(&cwd, &spec)?;
-        println!();
-    }
-
-    // 2. Active Backlog
-    if !data.backlog.is_empty() {
-        println!("{}", style("ACTIVE BACKLOG").bold().dim());
-        for spec in data.backlog {
-            let status = spec.compute_status(&cwd)?;
-            println!(
-                "  - [{}] {}: {}",
-                spec.id,
-                spec.title,
-                ui::format_status(&status.to_string())
-            );
+    if !schedule.is_empty() {
+        println!("{}", style("Production Focus:").bold().yellow());
+        for spec_id in &schedule {
+            if let Some(spec) = manifest.specifications.iter().find(|s| s.id == *spec_id) {
+                let status = spec.compute_status();
+                println!(
+                    "  {} [{}] {}: {}",
+                    style("→").yellow(),
+                    spec.id,
+                    style(&spec.title).bold(),
+                    ui::format_status(&status.to_string())
+                );
+            }
         }
         println!();
     }
 
-    // 3. Strategic & Guiding
-    if !data.strategic.is_empty() {
-        println!("{}", style("STRATEGIC & GUIDING").bold().blue().dim());
-        for spec in data.strategic {
-            let status = spec.compute_status(&cwd)?;
-            println!(
-                "  - [{}] {}: {}",
-                spec.id,
-                spec.title,
-                ui::format_status(&status.to_string())
-            );
-        }
-        println!();
-    }
+    let backlog: Vec<&registry::SpecificationEntry> = manifest
+        .specifications
+        .iter()
+        .filter(|s| !schedule.contains(&s.id) && s.id != "S0000")
+        .collect();
 
-    // 4. Verified / Completed
-    if !data.completed.is_empty() {
-        println!("{}", style("VERIFIED & COMPLETED").bold().green().dim());
-        for spec in data.completed {
+    if !backlog.is_empty() {
+        println!("{}", style("Facility Backlog:").bold().dim());
+        for spec in backlog {
+            let status = spec.compute_status();
             println!(
-                "  {} [{}] {}",
-                style("✓").green().dim(),
+                "  {} [{}] {}: {}",
+                style("○").dim(),
                 spec.id,
-                style(spec.title).dim()
+                style(&spec.title).dim(),
+                ui::format_status(&status.to_string())
             );
         }
         println!();

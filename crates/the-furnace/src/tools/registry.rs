@@ -7,70 +7,96 @@ pub fn list_tools() -> serde_json::Value {
         "tools": [
             {
                 "name": "read_manifest",
-                "description": "Read the main forge manifest",
+                "description": "Read the root forge facility manifest",
                 "inputSchema": {
                     "type": "object",
-                    "properties": {
-                        "path": { "type": "string" }
-                    }
+                    "properties": {}
                 }
             },
             {
                 "name": "write_manifest",
-                "description": "Write the main forge manifest",
+                "description": "Write the root forge facility manifest",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "path": { "type": "string" },
                         "manifest": { "type": "object" }
                     },
                     "required": ["manifest"]
                 }
             },
             {
-                "name": "read_blueprint",
-                "description": "Read a specific blueprint",
+                "name": "read_specification",
+                "description": "Read a semantic Specification document (Markdown) by ID",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "path": { "type": "string" }
+                        "specification_id": { "type": "string" }
                     },
-                    "required": ["path"]
+                    "required": ["specification_id"]
+                }
+            },
+            {
+                "name": "write_specification",
+                "description": "Write a semantic Specification document (Markdown) by ID",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "specification_id": { "type": "string" },
+                        "content": { "type": "string" }
+                    },
+                    "required": ["specification_id", "content"]
+                }
+            },
+            {
+                "name": "read_blueprint",
+                "description": "Read a semantic Blueprint design document (Markdown) by ID",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "specification_id": { "type": "string" },
+                        "blueprint_id": { "type": "string" }
+                    },
+                    "required": ["specification_id", "blueprint_id"]
                 }
             },
             {
                 "name": "write_blueprint",
-                "description": "Write a specific blueprint",
+                "description": "Write a semantic Blueprint design document (Markdown) by ID",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "path": { "type": "string" },
-                        "blueprint": { "type": "object" }
+                        "specification_id": { "type": "string" },
+                        "blueprint_id": { "type": "string" },
+                        "content": { "type": "string" }
                     },
-                    "required": ["path", "blueprint"]
+                    "required": ["specification_id", "blueprint_id", "content"]
                 }
             },
             {
                 "name": "read_task",
-                "description": "Read a specific task",
+                "description": "Read a specific task document (JSON/TOON) by ID",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "path": { "type": "string" }
+                        "specification_id": { "type": "string" },
+                        "blueprint_id": { "type": "string" },
+                        "task_id": { "type": "string" }
                     },
-                    "required": ["path"]
+                    "required": ["specification_id", "blueprint_id", "task_id"]
                 }
             },
             {
                 "name": "write_task",
-                "description": "Write a specific task",
+                "description": "Write a specific task document (JSON/TOON) by ID",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "path": { "type": "string" },
+                        "specification_id": { "type": "string" },
+                        "blueprint_id": { "type": "string" },
+                        "task_id": { "type": "string" },
                         "task": { "type": "object" }
                     },
-                    "required": ["path", "task"]
+                    "required": ["specification_id", "blueprint_id", "task_id", "task"]
                 }
             }
         ]
@@ -84,22 +110,20 @@ pub async fn call_tool(
 ) -> serde_json::Value {
     match name {
         "read_manifest" => {
-            let path = project_root.join(
-                arguments["path"]
-                    .as_str()
-                    .unwrap_or("forge/registry/manifest.json"),
-            );
+            let path_toon = project_root.join("forge/registry/manifest.toon");
+            let path_json = project_root.join("forge/registry/manifest.json");
+            let path = if path_toon.exists() { path_toon } else { path_json };
+            
             match registry::read_manifest(&path) {
                 Ok(m) => tool_result(serde_json::to_string_pretty(&m).unwrap()),
                 Err(e) => tool_error(format!("Error reading manifest: {}", e)),
             }
         }
         "write_manifest" => {
-            let path = project_root.join(
-                arguments["path"]
-                    .as_str()
-                    .unwrap_or("forge/registry/manifest.json"),
-            );
+            let path_toon = project_root.join("forge/registry/manifest.toon");
+            let path_json = project_root.join("forge/registry/manifest.json");
+            let path = if path_toon.exists() { path_toon } else { path_json };
+
             let manifest: registry::Manifest =
                 match serde_json::from_value(arguments["manifest"].clone()) {
                     Ok(m) => m,
@@ -110,41 +134,69 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Error writing manifest: {}", e)),
             }
         }
+        "read_specification" => {
+            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
+            match registry::read_specification(project_root, spec_id) {
+                Ok(content) => tool_result(content),
+                Err(e) => tool_error(format!("Error reading spec {}: {}", spec_id, e)),
+            }
+        }
+        "write_specification" => {
+            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
+            let content = arguments["content"].as_str().unwrap_or_default();
+            match registry::write_specification(project_root, spec_id, content) {
+                Ok(_) => tool_result(format!("Specification {} updated", spec_id)),
+                Err(e) => tool_error(format!("Error writing spec {}: {}", spec_id, e)),
+            }
+        }
         "read_blueprint" => {
-            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
-            match registry::read_blueprint(&path) {
-                Ok(b) => tool_result(serde_json::to_string_pretty(&b).unwrap()),
-                Err(e) => tool_error(format!("Error reading blueprint: {}", e)),
+            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
+            let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
+            let bp_path = project_root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("blueprint.md");
+            match std::fs::read_to_string(&bp_path) {
+                Ok(content) => tool_result(content),
+                Err(e) => tool_error(format!("Error reading blueprint {}: {}", bp_id, e)),
             }
         }
         "write_blueprint" => {
-            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
-            let blueprint: registry::Blueprint =
-                match serde_json::from_value(arguments["blueprint"].clone()) {
-                    Ok(b) => b,
-                    Err(e) => return tool_error(format!("Invalid blueprint format: {}", e)),
-                };
-            match registry::write_blueprint(&path, &blueprint) {
-                Ok(_) => tool_result("Blueprint updated"),
-                Err(e) => tool_error(format!("Error writing blueprint: {}", e)),
+            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
+            let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
+            let content = arguments["content"].as_str().unwrap_or_default();
+            match registry::write_blueprint(project_root, spec_id, bp_id, content) {
+                Ok(_) => tool_result(format!("Blueprint doc {} updated", bp_id)),
+                Err(e) => tool_error(format!("Error writing blueprint doc {}: {}", bp_id, e)),
             }
         }
         "read_task" => {
-            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
+            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
+            let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
+            let task_id = arguments["task_id"].as_str().unwrap_or_default();
+            let task_dir = project_root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+            let path_toon = task_dir.join(format!("{}.toon", task_id));
+            let path_json = task_dir.join(format!("{}.json", task_id));
+            let path = if path_toon.exists() { path_toon } else { path_json };
+
             match registry::read_task(&path) {
                 Ok(t) => tool_result(serde_json::to_string_pretty(&t).unwrap()),
-                Err(e) => tool_error(format!("Error reading task: {}", e)),
+                Err(e) => tool_error(format!("Error reading task {}: {}", task_id, e)),
             }
         }
         "write_task" => {
-            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
+            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
+            let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
+            let task_id = arguments["task_id"].as_str().unwrap_or_default();
+            let task_dir = project_root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+            let path_toon = task_dir.join(format!("{}.toon", task_id));
+            let path_json = task_dir.join(format!("{}.json", task_id));
+            let path = if path_toon.exists() { path_toon } else { path_json };
+
             let task: registry::Task = match serde_json::from_value(arguments["task"].clone()) {
                 Ok(t) => t,
                 Err(e) => return tool_error(format!("Invalid task format: {}", e)),
             };
             match registry::write_task(&path, &task) {
-                Ok(_) => tool_result("Task updated"),
-                Err(e) => tool_error(format!("Error writing task: {}", e)),
+                Ok(_) => tool_result(format!("Task {} updated", task_id)),
+                Err(e) => tool_error(format!("Error writing task {}: {}", task_id, e)),
             }
         }
         _ => tool_error(format!("Unknown registry tool: {}", name)),

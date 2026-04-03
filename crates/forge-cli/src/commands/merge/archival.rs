@@ -2,12 +2,22 @@ use anyhow::Result;
 use forge_core::registry::{Task, TaskPulse};
 use std::path::Path;
 
-pub fn perform_archival_sweep(cwd: &Path, task: &Task) -> Result<()> {
-    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
+pub fn perform_archival_sweep(cwd: &Path, _task: &Task, global_id: &str) -> Result<()> {
+    let workspace_path = cwd.join("forge/.runtime/workspaces").join(global_id);
+    
+    let parts: Vec<&str> = global_id.split('-').collect();
+    if parts.len() < 3 {
+        anyhow::bail!("Invalid Global ID for archival: {}", global_id);
+    }
+    let (spec_id, bp_id, task_id) = (parts[0], parts[1], parts[2]);
+
     let archive_base = cwd
-        .join("forge/archives")
-        .join(&task.blueprint)
-        .join(&task.id);
+        .join("forge/archives/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks")
+        .join(task_id);
     std::fs::create_dir_all(&archive_base)?;
 
     // 1. Archive audit.log entries for this task (if the workspace has a partial one)
@@ -49,17 +59,17 @@ pub fn perform_archival_sweep(cwd: &Path, task: &Task) -> Result<()> {
     // 5. Archive final pulse state itself for full traceability
     let pulse_json = cwd
         .join("forge/.runtime/pulses")
-        .join(format!("{}.json", task.id));
+        .join(format!("{}.json", global_id));
     let pulse_toon = cwd
         .join("forge/.runtime/pulses")
-        .join(format!("{}.toon", task.id));
+        .join(format!("{}.toon", global_id));
 
     if pulse_toon.exists() {
         std::fs::copy(&pulse_toon, archive_base.join("pulse.toon"))?;
-        let _ = TaskPulse::delete(cwd, &task.id);
+        let _ = TaskPulse::delete(cwd, global_id);
     } else if pulse_json.exists() {
         std::fs::copy(&pulse_json, archive_base.join("pulse.json"))?;
-        let _ = TaskPulse::delete(cwd, &task.id);
+        let _ = TaskPulse::delete(cwd, global_id);
     }
 
     Ok(())
