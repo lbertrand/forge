@@ -49,7 +49,7 @@ impl std::fmt::Display for VisionStatus {
         let s = match self {
             VisionStatus::Draft => "DRAFT",
             VisionStatus::Proposed => "PROPOSED",
-            VisionStatus::Approved => "VERIFIED",
+            VisionStatus::Approved => "APPROVED",
         };
         write!(f, "{}", s)
     }
@@ -72,7 +72,7 @@ impl std::fmt::Display for BlueprintStatus {
         let s = match self {
             BlueprintStatus::Draft => "DRAFT",
             BlueprintStatus::Proposed => "PROPOSED",
-            BlueprintStatus::Approved => "VERIFIED",
+            BlueprintStatus::Approved => "APPROVED",
             BlueprintStatus::Implementation => "IMPLEMENTATION",
             BlueprintStatus::Verified => "VERIFIED",
             BlueprintStatus::Deprecated => "DEPRECATED",
@@ -111,7 +111,7 @@ impl std::fmt::Display for SpecificationStatus {
         let s = match self {
             SpecificationStatus::Draft => "DRAFT",
             SpecificationStatus::Proposed => "PROPOSED",
-            SpecificationStatus::Approved => "VERIFIED",
+            SpecificationStatus::Approved => "APPROVED",
             SpecificationStatus::Implementation => "IMPLEMENTATION",
             SpecificationStatus::Verified => "VERIFIED",
             SpecificationStatus::Deprecated => "DEPRECATED",
