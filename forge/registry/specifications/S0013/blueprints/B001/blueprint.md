@@ -7,14 +7,14 @@
 
 ## 2. ARCHITECTURAL ALIGNMENT
 - SPECIFICATION: S0013
-- COMPONENTS: `forge-core`, `the-furnace` (MCP Tools), `forge-cli` (Agent Assets)
+- COMPONENTS: `forge-core`, `furnace` (MCP Tools), `forge-cli` (Agent Assets)
 
 ## 3. IMPLEMENTATION STRATEGY
 - CORE_ENGINE: Implement `ForgeGraph` with Tree-Sitter support (Rust, TS, Python, Java) in `forge-core`.
 - STORAGE_SCHEMA: Develop SQLite relational schema for symbols, relationships, and line/branch coverage data.
 - COVERAGE_MAPPING: Implement `COVERAGE_MAPPER` to ingest LCOV/JSON and map coverage hits to Tree-Sitter symbol IDs.
 - SEMANTIC_INDEX: Integrate local vector embeddings for `graph_search` using cosine similarity.
-- MCP_INTEGRATION: Expose 14-tool suite in `the-furnace` with `FORGE_TASK_ID` routing.
+- MCP_INTEGRATION: Expose 14-tool suite in `furnace` with `FORGE_TASK_ID` routing.
 - SYNC_HOOKS: Implement Dirty-Marking and Batch Sync for zero-overhead re-indexing.
 - AGENT_EVOLUTION: Update agent asset mandates and directives to prioritize ForgeGraph and use coverage-guided repairs.
 

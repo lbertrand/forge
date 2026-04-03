@@ -21,7 +21,7 @@
       "agent": "PLANNER",
       "timestamp_secs": 1774053000,
       "verdict": "STUCK",
-      "details": "Task B0011-T02 was too broad and violated Toolchain First principle by migrating files before updating the-furnace and forge-cli, causing tool breakage. Decomposed into T08 (Dual-Support), T09 (MCP), T10 (CLI)."
+      "details": "Task B0011-T02 was too broad and violated Toolchain First principle by migrating files before updating furnace and forge-cli, causing tool breakage. Decomposed into T08 (Dual-Support), T09 (MCP), T10 (CLI)."
     }
   ]
 }

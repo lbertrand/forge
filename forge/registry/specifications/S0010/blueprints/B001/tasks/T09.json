@@ -2,7 +2,7 @@
   "id": "T09",
   "blueprint": "B001",
   "specification": "S0010",
-  "title": "Refactor the-furnace (MCP) Registry Tools for Dual-Format Compatibility",
+  "title": "Refactor furnace (MCP) Registry Tools for Dual-Format Compatibility",
   "status": "COMPLETED",
   "depends_on": [
     "T08"
@@ -11,7 +11,7 @@
     "T11"
   ],
   "ears_requirements": [
-    "Ubiquitous: The-furnace (MCP) tools SHALL handle both JSON and TOON Registry files transparently via forge-core.",
+    "Ubiquitous: Furnace (MCP) tools SHALL handle both JSON and TOON Registry files transparently via forge-core.",
     "Ubiquitous: All MCP integration tests SHALL be updated to verify both formats."
   ],
   "bdd_scenarios": [],
@@ -20,17 +20,17 @@
       "agent": "INSPECTOR",
       "timestamp_secs": 1774994981,
       "verdict": "PASS",
-      "details": "Implementation in the-furnace and forge-core correctly handles dual-format (JSON/TOON) Registry and Pulse files transparently. MCP integration tests have been updated with TOON-specific scenarios and all 13 registry tests are passing. Verified that read_task called via MCP returns JSON even when reading from a TOON file, satisfying BDD requirements."
+      "details": "Implementation in furnace and forge-core correctly handles dual-format (JSON/TOON) Registry and Pulse files transparently. MCP integration tests have been updated with TOON-specific scenarios and all 13 registry tests are passing. Verified that read_task called via MCP returns JSON even when reading from a TOON file, satisfying BDD requirements."
     },
     {
       "agent": "AUDITOR",
       "timestamp_secs": 1775430500,
       "verdict": "PASS",
-      "details": "Auditor verified all mandated quality gates for the task scope (the-furnace and forge-core). Purity (verify_purity) and BDD (verify_bdd) checks passed. Aggregate coverage is 95.4%, meeting the 95% threshold. 100% of the 263 tests in the relevant crates passed. Trivial formatting diffs in the-furnace/src/tools/registry_tests.rs were corrected to ensure style compliance. Pre-existing failures in forge-cli were ignored as out-of-scope."
+      "details": "Auditor verified all mandated quality gates for the task scope (furnace and forge-core). Purity (verify_purity) and BDD (verify_bdd) checks passed. Aggregate coverage is 95.4%, meeting the 95% threshold. 100% of the 263 tests in the relevant crates passed. Trivial formatting diffs in furnace/src/tools/registry_tests.rs were corrected to ensure style compliance. Pre-existing failures in forge-cli were ignored as out-of-scope."
     }
   ],
   "review": {
-    "summary": "The-furnace (MCP) Registry tools are fully compatible with both JSON and TOON formats. Implementation leverages robust forge-core abstractions. 13 integration tests confirm transparent handling of formats and correct MCP (JSON) output for both.",
+    "summary": "Furnace (MCP) Registry tools are fully compatible with both JSON and TOON formats. Implementation leverages robust forge-core abstractions. 13 integration tests confirm transparent handling of formats and correct MCP (JSON) output for both.",
     "traceability": {
       "T09": "Fully implemented and verified.",
       "S0010": "Satisfies TOON transition strategy."

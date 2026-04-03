@@ -113,7 +113,7 @@
 - Ubiquitous: The system shall enforce targeted modularity and strict Single Responsibility (SRP) at the module and file level.
 
 ## 4. TECHNICAL CORE
-- Orchestration Language: Rust (forge-core, forge-cli, the-furnace).
+- Orchestration Language: Rust (forge-core, forge-cli, furnace).
 - Target Support: Multi-language code generation capability.
 - Platform: Cross-platform Terminal Interface.
 - Foundation: Built upon a native Anvil Engine (zero-dependency execution environment) communicating via the Model Context Protocol (MCP). External API usage is supported as a fallback.

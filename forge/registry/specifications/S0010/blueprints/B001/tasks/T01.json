@@ -24,7 +24,7 @@
       "agent": "inspector",
       "timestamp_secs": 1742304000,
       "verdict": "FAIL",
-      "details": "Implementation violates Forge Production Protocol by performing extensive, unrelated, and breaking refactors. 1) Removed patch-based pulse state merging in 'the-furnace', causing data loss on write. 2) Simplified spawn_agent in 'forge-cli', removing critical FORGE_TASK_PATH and FORGE_BLUEPRINT_PATH environment variables. 3) Deleted task B0011-T07 and modified specifications/blueprints without authorization. 4) Removed metadata documentation from all agent files. 5) Removed #[serde(default)] from pulse state structures, breaking backward compatibility with existing Registry files. While the toon-format dependency and wrapper were correctly added, the scope creep and regression in core orchestration logic is unacceptable."
+      "details": "Implementation violates Forge Production Protocol by performing extensive, unrelated, and breaking refactors. 1) Removed patch-based pulse state merging in 'furnace', causing data loss on write. 2) Simplified spawn_agent in 'forge-cli', removing critical FORGE_TASK_PATH and FORGE_BLUEPRINT_PATH environment variables. 3) Deleted task B0011-T07 and modified specifications/blueprints without authorization. 4) Removed metadata documentation from all agent files. 5) Removed #[serde(default)] from pulse state structures, breaking backward compatibility with existing Registry files. While the toon-format dependency and wrapper were correctly added, the scope creep and regression in core orchestration logic is unacceptable."
     },
     {
       "agent": "auditor",

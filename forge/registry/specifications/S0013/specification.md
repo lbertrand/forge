@@ -3,7 +3,7 @@
 ## 1. STATEMENT OF INTENT
 - INTENT: Minimize the "Exploration Tax" (tokens and turns spent on broad codebase scans) by providing a pre-indexed, semantic, and relational map of the codebase.
 - COVERAGE_INTEGRATION: Transform test coverage from a terminal report into a symbol-level graph property to guide Smith agents during the TDD Pulse.
-- SCOPE: Implementation of a local knowledge graph within `the-furnace` MCP server, utilizing Tree-Sitter for structural analysis, local embeddings for semantic search, and LCOV/JSON ingestion for coverage mapping.
+- SCOPE: Implementation of a local knowledge graph within `furnace` MCP server, utilizing Tree-Sitter for structural analysis, local embeddings for semantic search, and LCOV/JSON ingestion for coverage mapping.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 - Ubiquitous: The ForgeGraph SHALL use a polyglot Tree-Sitter engine to extract symbols and relationships.

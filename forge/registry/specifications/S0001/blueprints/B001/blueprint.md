@@ -8,9 +8,9 @@
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- DELIVERY: Modular CLI in `crates/forge-cli/src/` and background MCP server in `crates/the-furnace/src/`.
+- DELIVERY: Modular CLI in `crates/forge-cli/src/` and background MCP server in `crates/furnace/src/`.
 - LAUNCHER: Background process management in `crates/forge-core/src/launcher.rs`.
-- THE FURNACE: JSON-RPC and SSE implementation in `crates/the-furnace/src/rpc.rs` and `server.rs`.
+- THE FURNACE: JSON-RPC and SSE implementation in `crates/furnace/src/rpc.rs` and `server.rs`.
 - AUDIT: Persistent call tracking in `crates/forge-core/src/audit.rs`.
 - REGISTRY CORE: Decomposed state management in `crates/forge-core/src/registry/`.
 - ATOMICITY: Safe concurrency wrapper in `crates/forge-core/src/transaction.rs`.
