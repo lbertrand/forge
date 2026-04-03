@@ -9,7 +9,7 @@ pub enum TaskStatus {
     Ready,
     InProgress,
     Review,
-    Approved,
+    Verified,
     Completed,
     Stuck,
     Deprecated,
@@ -25,11 +25,31 @@ impl std::fmt::Display for TaskStatus {
             TaskStatus::Ready => "READY",
             TaskStatus::InProgress => "IN_PROGRESS",
             TaskStatus::Review => "REVIEW",
-            TaskStatus::Approved => "APPROVED",
+            TaskStatus::Verified => "VERIFIED",
             TaskStatus::Completed => "COMPLETED",
             TaskStatus::Stuck => "STUCK",
             TaskStatus::Deprecated => "DEPRECATED",
             TaskStatus::DeadLetter => "DEAD-LETTER",
+        };
+        write!(f, "{}", s)
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum VisionStatus {
+    #[default]
+    Draft,
+    Proposed,
+    Approved,
+}
+
+impl std::fmt::Display for VisionStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            VisionStatus::Draft => "DRAFT",
+            VisionStatus::Proposed => "PROPOSED",
+            VisionStatus::Approved => "VERIFIED",
         };
         write!(f, "{}", s)
     }
@@ -52,7 +72,7 @@ impl std::fmt::Display for BlueprintStatus {
         let s = match self {
             BlueprintStatus::Draft => "DRAFT",
             BlueprintStatus::Proposed => "PROPOSED",
-            BlueprintStatus::Approved => "APPROVED",
+            BlueprintStatus::Approved => "VERIFIED",
             BlueprintStatus::Implementation => "IMPLEMENTATION",
             BlueprintStatus::Verified => "VERIFIED",
             BlueprintStatus::Deprecated => "DEPRECATED",
@@ -70,6 +90,45 @@ impl BlueprintStatus {
             BlueprintStatus::Implementation => 3,
             BlueprintStatus::Verified => 4,
             BlueprintStatus::Deprecated => 5,
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum SpecificationStatus {
+    #[default]
+    Draft,
+    Proposed,
+    Approved,
+    Implementation,
+    Verified,
+    Deprecated,
+}
+
+impl std::fmt::Display for SpecificationStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            SpecificationStatus::Draft => "DRAFT",
+            SpecificationStatus::Proposed => "PROPOSED",
+            SpecificationStatus::Approved => "VERIFIED",
+            SpecificationStatus::Implementation => "IMPLEMENTATION",
+            SpecificationStatus::Verified => "VERIFIED",
+            SpecificationStatus::Deprecated => "DEPRECATED",
+        };
+        write!(f, "{}", s)
+    }
+}
+
+impl SpecificationStatus {
+    pub fn rank(&self) -> i32 {
+        match self {
+            SpecificationStatus::Draft => 0,
+            SpecificationStatus::Proposed => 1,
+            SpecificationStatus::Approved => 2,
+            SpecificationStatus::Implementation => 3,
+            SpecificationStatus::Verified => 4,
+            SpecificationStatus::Deprecated => 5,
         }
     }
 }

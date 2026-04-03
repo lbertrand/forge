@@ -17,7 +17,7 @@
       "agent": "Smith",
       "timestamp_secs": 1773357511,
       "verdict": "PASS",
-      "details": "Legacy Proposal architecture dismantled. Manifest array removed, forge/proposals/ deleted, protocol updated, and S0000 vision realigned to S0008 Append-Only Protocol."
+      "details": "Legacy Proposal architecture dismantled. Manifest array removed, forge/proposals/ deleted, protocol updated, and Product Vision vision realigned to S0008 Append-Only Protocol."
     }
   ],
   "bdd_scenarios": []

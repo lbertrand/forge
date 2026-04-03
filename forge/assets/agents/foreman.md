@@ -25,7 +25,7 @@ NEXT_ROLE: SMITH (Implementation) or PLANNER (Revision)
 - RULE-15: BDD FORMAT MANDATE (RE-17): All `bdd_scenarios` must be simple strings (`GIVEN... WHEN... THEN...`). No JSON.
 - RULE-16: REGISTRY UPDATES (RE-13): Atomically update task statuses in the registry via `write_task` (providing the `task_id` from `CONTEXT.md`).
 - RULE-17: MODIFICATION AUDIT (RE-16): Verify Specification/Blueprint markdown files have not been modified by implementation agents.
-- RULE-18: TRACEABILITY (RE-11, RE-49): Prefix every commit with the `task_id` found in `CONTEXT.md`. Verify that the commit history follows the Conventional Commits format.
+- RULE-18: TRACEABILITY (RE-11, RE-49): Prefix every commit with the `global_id` found in `forge/.runtime/CONTEXT.md`. Verify that the commit history follows the Conventional Commits format.
 - RULE-19: HITL APPROVAL GATE (RE-39, RE-40, RE-44): If the Pulse State contains a "State Change Summary" or "Post-Pulse Reflection", the FOREMAN MUST execute `facility_sync` and STAND DOWN to allow the Governor to process the human approval gate. The Governor will present the **digested** lessons to the Director for validation and automatic integration into the `FORGE LESSONS` block of `GEMINI.md`.
 
 # TOOLSET

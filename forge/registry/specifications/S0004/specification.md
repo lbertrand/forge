@@ -8,7 +8,7 @@
 
 ### 2.1 Evolutionary Phases
 - Ubiquitous: The Forge facility shall progress through defined phases from Manual Foundation to Verified Manufacturing.
-- Event-driven: When the Director establishes the manual foundation, the Analyst shall distill requirements into EARS syntax (S0000).
+- Event-driven: When the Director establishes the manual foundation, the Analyst shall distill requirements into EARS syntax (Product Vision).
 - State-driven: While in the Infrastructure Planning phase, the facility shall generate the initial Registry and Blueprints.
 - Event-driven: When the Rust environment is initialized, the facility shall implement the skeleton CLI with orchestration hooks.
 - State-driven: While in the First Pour phase, the facility shall implement the Registry Foundation, Smart Launcher, and Orchestration Loop.
@@ -23,7 +23,7 @@
 - Protocol Evolution: GIVEN a protocol evolution, WHEN the facility monitors its own adherence, THEN it SHALL update its toolset autonomously.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Lineage): Every specification, blueprint, and task must trace back to a validated intent in S0000.
+- P-1 (Lineage): Every specification, blueprint, and task must trace back to a validated intent in Product Vision.
 - P-2 (Progressive Autonomy): Each bootstrapping phase must reduce the ratio of manual-to-autonomous operations.
 
 ## 4. SUCCESS CRITERIA

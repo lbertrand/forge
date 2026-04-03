@@ -14,12 +14,10 @@ impl SyncTool {
             return Err(anyhow!("Specification file not found: {:?}", full_path));
         }
 
-        // Validate using consolidated validator (Skip S0000)
-        if specification_id != "S0000" {
-            let val_report =
-                SpecificationValidator::validate_markdown(&full_path, false, &self.project_root)?;
-            report.append(val_report);
-        }
+        // Validate using consolidated validator
+        let val_report =
+            SpecificationValidator::validate_markdown(&full_path, false, &self.project_root)?;
+        report.append(val_report);
 
         // We no longer patch the status line in Markdown as it's now a derived view.
         Ok(false)

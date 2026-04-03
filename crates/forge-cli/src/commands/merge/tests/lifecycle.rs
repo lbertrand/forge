@@ -218,7 +218,7 @@ async fn test_merge_git_failure_not_conflict() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Approved,
+        status: TaskStatus::Verified,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();

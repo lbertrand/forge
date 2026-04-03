@@ -50,11 +50,12 @@ pub async fn run_with_writer<W: Write>(
         let manifest = registry::read_manifest(&manifest_path)?;
 
         let mut all_tasks: HashMap<String, TaskContext> = HashMap::new();
-        let vision_path = manifest
-            .specifications
-            .iter()
-            .find(|s| s.id == "S0000")
-            .map(|_| cwd.join("forge/registry/specifications/S0000/specification.md"));
+        let vision_path_root = cwd.join("forge/registry/vision.md");
+        let vision_path = if vision_path_root.exists() {
+            Some(vision_path_root)
+        } else {
+            None
+        };
 
         for spec in &manifest.specifications {
             let spec_dir = cwd.join("forge/registry/specifications").join(&spec.id);

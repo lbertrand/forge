@@ -1,6 +1,6 @@
 {
-  "id": "Bxxxx-Txx",
-  "blueprint": "Bxxxx",
+  "id": "Tzz",
+  "blueprint": "B001",
   "title": "[Concise Task Title]",
   "status": "PENDING",
   "depends_on": [],

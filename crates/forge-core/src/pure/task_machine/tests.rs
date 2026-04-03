@@ -7,7 +7,7 @@ fn test_status_display() {
     assert_eq!(TaskStatus::Ready.to_string(), "READY");
     assert_eq!(TaskStatus::InProgress.to_string(), "IN_PROGRESS");
     assert_eq!(TaskStatus::Review.to_string(), "REVIEW");
-    assert_eq!(TaskStatus::Approved.to_string(), "APPROVED");
+    assert_eq!(TaskStatus::Verified.to_string(), "VERIFIED");
     assert_eq!(TaskStatus::Completed.to_string(), "COMPLETED");
     assert_eq!(TaskStatus::Stuck.to_string(), "STUCK");
     assert_eq!(TaskStatus::Deprecated.to_string(), "DEPRECATED");
@@ -15,7 +15,7 @@ fn test_status_display() {
 
     assert_eq!(BlueprintStatus::Draft.to_string(), "DRAFT");
     assert_eq!(BlueprintStatus::Proposed.to_string(), "PROPOSED");
-    assert_eq!(BlueprintStatus::Approved.to_string(), "APPROVED");
+    assert_eq!(BlueprintStatus::Approved.to_string(), "VERIFIED");
     assert_eq!(
         BlueprintStatus::Implementation.to_string(),
         "IMPLEMENTATION"

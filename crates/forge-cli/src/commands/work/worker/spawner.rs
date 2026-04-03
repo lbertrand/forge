@@ -388,7 +388,7 @@ pub fn sync_status_from_workspace(
             match context.current_phase.to_uppercase().as_str() {
                 "PROPOSED" => {
                     if ws_task.status != forge_core::registry::TaskStatus::Proposed
-                        && ws_task.status != forge_core::registry::TaskStatus::Approved
+                        && ws_task.status != forge_core::registry::TaskStatus::Verified
                     {
                         ws_task.status = forge_core::registry::TaskStatus::Proposed;
                     }
@@ -397,7 +397,7 @@ pub fn sync_status_from_workspace(
                     // Only promote to REVIEW if it's not already PROPOSED or terminal (APPROVED)
                     if ws_task.status != forge_core::registry::TaskStatus::Review
                         && ws_task.status != forge_core::registry::TaskStatus::Proposed
-                        && ws_task.status != forge_core::registry::TaskStatus::Approved
+                        && ws_task.status != forge_core::registry::TaskStatus::Verified
                     {
                         ws_task.status = forge_core::registry::TaskStatus::Review;
                     }
@@ -416,15 +416,15 @@ pub fn sync_status_from_workspace(
 
     // CRITICAL: Preserve status if main registry is ahead of workspace view
     // (e.g. an agent used MCP write_task to set APPROVED, but didn't update local workspace JSON)
-    if main_task.status == forge_core::registry::TaskStatus::Approved {
-        ws_task.status = forge_core::registry::TaskStatus::Approved;
+    if main_task.status == forge_core::registry::TaskStatus::Verified {
+        ws_task.status = forge_core::registry::TaskStatus::Verified;
     } else if main_task.status == forge_core::registry::TaskStatus::Proposed
-        && ws_task.status != forge_core::registry::TaskStatus::Approved
+        && ws_task.status != forge_core::registry::TaskStatus::Verified
     {
         ws_task.status = forge_core::registry::TaskStatus::Proposed;
     } else if main_task.status == forge_core::registry::TaskStatus::Review
         && ws_task.status != forge_core::registry::TaskStatus::Proposed
-        && ws_task.status != forge_core::registry::TaskStatus::Approved
+        && ws_task.status != forge_core::registry::TaskStatus::Verified
     {
         ws_task.status = forge_core::registry::TaskStatus::Review;
     }

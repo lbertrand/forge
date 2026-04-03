@@ -152,15 +152,13 @@ async fn test_cli_vision_success() {
 
     // 1. Setup minimal registry
     let reg_dir = path.join("forge/registry");
-    let spec_dir = path.join("forge/specifications");
     fs::create_dir_all(&reg_dir).unwrap();
-    fs::create_dir_all(&spec_dir).unwrap();
     fs::write(
         reg_dir.join("manifest.json"),
         r#"{"project":"Test","version":"1","specifications":[]}"#,
     )
     .unwrap();
-    fs::write(spec_dir.join("S0000_vision.md"), "# Vision").unwrap();
+    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
 
     let cli = Cli {
         command: Commands::Vision,

@@ -46,11 +46,6 @@ fn test_get_dashboard_data_basic() {
                 title: "Strategic".to_string(),
                 blueprints: vec![],
             },
-            SpecificationEntry {
-                id: "S0000".to_string(),
-                title: "Vision".to_string(),
-                blueprints: vec![],
-            },
         ],
         ..Default::default()
     };
@@ -63,8 +58,6 @@ fn test_get_dashboard_data_basic() {
     assert_eq!(data.backlog[0].id, "S1");
     assert_eq!(data.strategic.len(), 1);
     assert_eq!(data.strategic[0].id, "S3");
-    // S0000 should be ignored
-    assert!(!data.strategic.iter().any(|s| s.id == "S0000"));
 }
 
 #[test]
@@ -171,7 +164,7 @@ fn test_format_status_all_variants() {
         "REVIEW",
         "PROPOSED",
         "READY",
-        "APPROVED",
+        "VERIFIED",
         "DEPRECATED",
         "STUCK",
         "DEAD-LETTER",

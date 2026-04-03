@@ -27,7 +27,7 @@ impl Arbitrary for TaskStatus {
             Just(TaskStatus::Ready),
             Just(TaskStatus::InProgress),
             Just(TaskStatus::Review),
-            Just(TaskStatus::Approved),
+            Just(TaskStatus::Verified),
             Just(TaskStatus::Completed),
             Just(TaskStatus::Stuck),
             Just(TaskStatus::Deprecated),

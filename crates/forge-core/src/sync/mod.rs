@@ -86,8 +86,8 @@ impl SyncTool {
 
             // After blueprints are synced, we can compute the spec status for the production schedule check
             let status = spec.compute_status();
-            if status == crate::pure::task_machine::BlueprintStatus::Approved
-                || status == crate::pure::task_machine::BlueprintStatus::Implementation
+            if status == crate::pure::task_machine::SpecificationStatus::Approved
+                || status == crate::pure::task_machine::SpecificationStatus::Implementation
             {
                 active_spec_ids.push(spec.id.clone());
             }

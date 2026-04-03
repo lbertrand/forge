@@ -1,5 +1,5 @@
 use anyhow::Result;
-use forge_core::pure::task_machine::BlueprintStatus;
+use forge_core::pure::task_machine::SpecificationStatus;
 use forge_core::registry;
 use std::path::Path;
 
@@ -18,13 +18,9 @@ pub fn get_dashboard_data(_cwd: &Path, manifest: &registry::Manifest) -> Result<
     let mut completed = Vec::new();
 
     for spec in &manifest.specifications {
-        if spec.id == "S0000" {
-            continue;
-        }
-
         let status = spec.compute_status();
 
-        if status == BlueprintStatus::Verified || status == BlueprintStatus::Deprecated {
+        if status == SpecificationStatus::Verified || status == SpecificationStatus::Deprecated {
             completed.push(spec.clone());
         } else if spec.blueprints.is_empty() {
             strategic.push(spec.clone());

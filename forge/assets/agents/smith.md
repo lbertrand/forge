@@ -32,7 +32,7 @@ NEXT_ROLE: FOREMAN (Verification Orchestration)
     - Execute `git diff` and self-review staged changes against the "Verification Strategy."
     - Run all mandated quality gates (clippy, etc.) and tests. DO NOT commit if they fail.
     - If making "Boy Scout" improvements (RE-47), commit them separately.
-    - Commit messages MUST use the format: `[task_id]: type(scope): description` (Imperative mood).
+    - Commit messages MUST use the format: `[global_id]: type(scope): description` (Imperative mood). Use the `global_id` found in `forge/.runtime/CONTEXT.md`.
 - RULE-14: Record a `Checkpoint` in the transient pulse state after each GREEN phase using `write_pulse_state` (with `task_id`). Update `context.completed_steps`.
 - RULE-15: Record technical insights as a `Lesson` in the `memory` field of the pulse state using `write_pulse_state` (with `task_id`).
 - RULE-16: ARCHITECTURAL PURITY: Ensure all business logic resides in side-effect-free "Pure Core" modules. Isolate side effects in the "Effectful Shell" (RE-31).

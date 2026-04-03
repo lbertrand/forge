@@ -110,7 +110,7 @@ fn test_status_display() {
     // BlueprintStatus
     assert_eq!(BlueprintStatus::Draft.to_string(), "DRAFT");
     assert_eq!(BlueprintStatus::Proposed.to_string(), "PROPOSED");
-    assert_eq!(BlueprintStatus::Approved.to_string(), "APPROVED");
+    assert_eq!(BlueprintStatus::Approved.to_string(), "VERIFIED");
     assert_eq!(
         BlueprintStatus::Implementation.to_string(),
         "IMPLEMENTATION"

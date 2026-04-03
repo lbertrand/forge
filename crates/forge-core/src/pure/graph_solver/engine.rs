@@ -1,10 +1,10 @@
-use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus, SpecificationStatus};
 
 pub struct StatusEngine;
 
 impl StatusEngine {
     /// Computes the overall phase of the project based on the statuses of its specifications.
-    pub fn compute_project_phase(spec_statuses: &[BlueprintStatus]) -> ProjectPhase {
+    pub fn compute_project_phase(spec_statuses: &[SpecificationStatus]) -> ProjectPhase {
         if spec_statuses.is_empty() {
             return ProjectPhase::Idle;
         }
@@ -12,7 +12,7 @@ impl StatusEngine {
         // If all are verified or deprecated, we are in stabilization
         if spec_statuses
             .iter()
-            .all(|s| *s == BlueprintStatus::Verified || *s == BlueprintStatus::Deprecated)
+            .all(|s| *s == SpecificationStatus::Verified || *s == SpecificationStatus::Deprecated)
         {
             return ProjectPhase::Stabilization;
         }
@@ -20,7 +20,7 @@ impl StatusEngine {
         // If any are implementation, we are in implementation
         if spec_statuses
             .iter()
-            .any(|s| *s == BlueprintStatus::Implementation)
+            .any(|s| *s == SpecificationStatus::Implementation)
         {
             return ProjectPhase::Implementation;
         }
@@ -46,11 +46,15 @@ impl StatusEngine {
             return BlueprintStatus::Verified;
         }
 
-        // If any task is in progress, the blueprint is in implementation
-        if task_statuses
-            .iter()
-            .any(|s| *s == TaskStatus::InProgress || *s == TaskStatus::Ready)
-        {
+        // If any task has started or is ready to start, the blueprint is in implementation
+        // (Includes READY, IN_PROGRESS, REVIEW, PROPOSED, VERIFIED)
+        if task_statuses.iter().any(|s| {
+            *s == TaskStatus::Ready
+                || *s == TaskStatus::InProgress
+                || *s == TaskStatus::Review
+                || *s == TaskStatus::Proposed
+                || *s == TaskStatus::Verified
+        }) {
             return BlueprintStatus::Implementation;
         }
 

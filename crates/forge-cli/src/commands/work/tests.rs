@@ -111,7 +111,7 @@ async fn test_governor_pulse_integration() {
                 "id":"S0001",
                 "title":"S1",
                 "blueprints": [
-                    { "id": "B001", "title": "B1", "status": "APPROVED" }
+                    { "id": "B001", "title": "B1", "status": "VERIFIED" }
                 ]
             }
         ]

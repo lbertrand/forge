@@ -1,7 +1,7 @@
 use anyhow::{Result, anyhow};
 use console::style;
 use dialoguer::{Sort, theme::ColorfulTheme};
-use forge_core::pure::task_machine::BlueprintStatus;
+use forge_core::pure::task_machine::SpecificationStatus;
 use forge_core::registry;
 use forge_core::workspace::WorkspaceManager;
 use std::path::{Path, PathBuf};
@@ -164,11 +164,11 @@ fn get_eligible_specs(
 ) -> Vec<registry::SpecificationEntry> {
     let mut eligible_specs = Vec::new();
     for spec in &manifest.specifications {
-        if spec.id == "S0000" || spec.blueprints.is_empty() {
+        if spec.blueprints.is_empty() {
             continue;
         }
         let status = spec.compute_status();
-        if status == BlueprintStatus::Approved || status == BlueprintStatus::Implementation {
+        if status == SpecificationStatus::Approved || status == SpecificationStatus::Implementation {
             eligible_specs.push(spec.clone());
         }
     }

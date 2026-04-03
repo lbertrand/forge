@@ -17,11 +17,11 @@ This document contains the absolute mandates for all agents operating within the
 
 ## 3. ATOMICITY & TRACEABILITY
 - RE-10 (Commit Cadence): The Smith SHALL commit changes at the conclusion of every Green and Refactor phase.
-- RE-11 (Traceability): The Smith SHALL prefix every commit message with the corresponding Task ID (e.g., `feat(B0001-T01): ...`).
+- RE-11 (Traceability): The Smith SHALL prefix every commit message with the corresponding Task ID (e.g., `feat(S0001-B001-T01): ...`).
 - RE-12 (Post-Pulse Reflection): The Foreman SHALL perform a documented 'Post-Pulse Reflection' after every task.
 
 ## 4. THE SPECIFICATIONS & REGISTRY
-- RE-13 (Registry Primacy): The Registry JSON is the Primary Source of Truth. Markdown files are secondary views.
+- RE-13 (Registry Primacy): The Registry JSON is the Primary Source of Truth. Markdown files are secondary views. Markdown documentation SHALL NOT contain status fields; statuses are managed exclusively within the Registry JSON.
 - RE-14 (Persistence): High-level technical intent SHALL be stored as Specifications in `forge/registry/specifications/Sxxxx/specification.md`.
 - RE-15 (EARS Syntax): Functional requirements in a Specification SHALL follow EARS syntax (Ubiquitous, Event-driven, State-driven, Optional, Unwanted-behavior). Every Specification SHALL include an Edge Case Catalog and Provable Properties Catalog.
 - RE-16 (Specification Immutability): Operational agents (Smith, Inspector, Auditor) SHALL NOT modify Specification files (`Sxxxx`) or Blueprint Markdown. Only the Analyst or Planner may modify architectural intent.
@@ -71,7 +71,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-48 (Explicit Intent): Agents SHALL prefer explicit configuration and state over "magic" or hidden side effects. Every architectural decision MUST be documented in the code (via comments explaining **why**, not **what**).
 
 ## 11. GIT INDUSTRIAL STANDARDS
-- RE-49 (Conventional Commits): Commit messages SHALL follow the Conventional Commits specification (type(scope): description) immediately following the Task ID prefix. (Example: `feat(B0001-T01): implement ID-based tool resolution`).
+- RE-49 (Conventional Commits): Commit messages SHALL follow the Conventional Commits specification (type(scope): description) immediately following the Task ID prefix. (Example: `feat(S0001-B001-T01): implement ID-based tool resolution`).
 - RE-50 (Pre-Commit Quality Gate): The Smith SHALL NOT commit changes if mandated quality gates (e.g., `clippy`, `fmt`) or the current TDD tests fail. Every commit in the history MUST represent a "Green" state.
 - RE-51 (Atomic Improvement Isolation): Improvements made under the Boy Scout Rule (RE-47) SHALL be committed as separate atomic commits from the primary feature work to maintain a clean, reviewable history.
 
@@ -79,3 +79,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-52 (Expected Failure Proof): During the RED phase (RE-1), the Smith SHALL verify that the test fails for the expected reason (by inspecting the error message).
 - RE-53 (Sister-Bug Sweep): When fixing a bug or protocol violation, the agent SHALL proactively search for the same "broken pattern" elsewhere in the codebase to ensure a systemic fix.
 - RE-54 (Clean Slate Rework): If a task is rejected by verification agents, the Foreman SHALL reset the workspace to the last known "Green" commit before re-spawning implementation agents to prevent error compounding.
+
+## 13. IDENTIFIER STANDARDS
+- RE-55 (1-Based Indexing): All hierarchical IDs (Sxxxx, Byyy, Tzz) SHALL start indexing at 1 (e.g., S0001, B001, T01). Zero-based indexing (e.g., S0000, B000, T00) is strictly PROHIBITED to prevent off-by-one errors and maintain industrial clarity.
+- RE-56 (Fixed-Width Identifiers): All hierarchical IDs SHALL use fixed-width padding to ensure lexicographical sorting and uniform traceability: Specifications (Sxxxx) = 4 digits, Blueprints (Byyy) = 3 digits, Tasks (Tzz) = 2 digits.

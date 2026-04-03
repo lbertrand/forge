@@ -1,4 +1,4 @@
-# S0000: PRODUCT VISION
+# PRODUCT VISION
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Transform Large Language Models into a disciplined, industrial-grade software manufacturing facility (The Forge).
@@ -18,7 +18,7 @@
 - Ubiquitous: The system shall include a mandatory Edge Case Catalog and Provable Properties Catalog (Invariants) in every Specification.
 - Ubiquitous: The system shall maintain a Hierarchical Registry where the project is decomposed into Blueprints (Bxxxx) and atomic Tasks (Txxx).
 - Ubiquitous: The system shall treat the Registry JSON as the Primary Source of Truth for all state; Markdown Specifications act as generated views.
-- Ubiquitous: The system shall support generic technology stacks as specified in the target project's S0000.
+- Ubiquitous: The system shall support generic technology stacks as specified in the target project's Product Vision.
 - Ubiquitous: The system shall implement an Append-Only Specification Protocol to preserve perfect historical traceability for all architectural changes.
 - Ubiquitous: The system shall mandate the use of BDD-style Scenarios (GIVEN/WHEN/THEN) to bridge high-level requirements and executable tests.
 

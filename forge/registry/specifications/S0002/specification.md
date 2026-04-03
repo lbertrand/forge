@@ -21,7 +21,7 @@
 ### 2.2 The Planner (The Architect)
 - Ubiquitous: The system shall implement a Planner to decompose Specifications (Sxxxx) into Blueprints (Bxxxx) and atomic Tasks (Txxx).
 - Ubiquitous: The system shall ensure the Planner resolves technical blockers by revising Blueprints and resetting Task statuses.
-- Event-driven: When a Blueprint revision impacts the high-level Product Vision (S0000), the system shall spawn the Analyst for a Strategic alignment pulse.
+- Event-driven: When a Blueprint revision impacts the high-level Product Vision (Product Vision), the system shall spawn the Analyst for a Strategic alignment pulse.
 
 ### 2.3 The Smith (The Builder)
 - Ubiquitous: The system shall ensure the Smith executes the TDD pulse (Red-Green-Refactor) strictly.

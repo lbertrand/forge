@@ -23,6 +23,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     };
 
     let manifest = registry::read_manifest(&manifest_path)?;
+    let data = dashboard::get_dashboard_data(&cwd, &manifest)?;
 
     println!(
         "\n{} {} (v{})",
@@ -32,43 +33,58 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     );
 
     println!(
-        "Overall Phase: {}\n",
+        "Overall Phase: {}",
         style(manifest.compute_status()).magenta()
     );
 
-    // List Specifications
-    let schedule = manifest.production_schedule.clone().unwrap_or_default();
+    println!(
+        "Product Vision: {}\n",
+        ui::format_status(&manifest.vision.status.to_string())
+    );
 
-    if !schedule.is_empty() {
+    if let Some(focus) = data.production_focus {
         println!("{}", style("Production Focus:").bold().yellow());
-        for spec_id in &schedule {
-            if let Some(spec) = manifest.specifications.iter().find(|s| s.id == *spec_id) {
-                let status = spec.compute_status();
-                println!(
-                    "  {} [{}] {}: {}",
-                    style("→").yellow(),
-                    spec.id,
-                    style(&spec.title).bold(),
-                    ui::format_status(&status.to_string())
-                );
-            }
+        detail::display_spec_detail(&cwd, &focus)?;
+        println!();
+    }
+
+    if !data.backlog.is_empty() {
+        println!("{}", style("Facility Backlog:").bold().yellow().dim());
+        for spec in data.backlog {
+            let status = spec.compute_status();
+            println!(
+                "  {} [{}] {}: {}",
+                style("→").yellow().dim(),
+                spec.id,
+                style(&spec.title).bold().dim(),
+                ui::format_status(&status.to_string())
+            );
         }
         println!();
     }
 
-    let backlog: Vec<&registry::SpecificationEntry> = manifest
-        .specifications
-        .iter()
-        .filter(|s| !schedule.contains(&s.id) && s.id != "S0000")
-        .collect();
-
-    if !backlog.is_empty() {
-        println!("{}", style("Facility Backlog:").bold().dim());
-        for spec in backlog {
+    if !data.strategic.is_empty() {
+        println!("{}", style("Strategic Backlog:").bold().dim());
+        for spec in data.strategic {
             let status = spec.compute_status();
             println!(
                 "  {} [{}] {}: {}",
                 style("○").dim(),
+                spec.id,
+                style(&spec.title).dim(),
+                ui::format_status(&status.to_string())
+            );
+        }
+        println!();
+    }
+
+    if !data.completed.is_empty() {
+        println!("{}", style("Facility Archive:").bold().dim());
+        for spec in data.completed {
+            let status = spec.compute_status();
+            println!(
+                "  {} [{}] {}: {}",
+                style("✓").green().dim(),
                 spec.id,
                 style(&spec.title).dim(),
                 ui::format_status(&status.to_string())

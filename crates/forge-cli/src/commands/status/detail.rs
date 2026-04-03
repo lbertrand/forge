@@ -7,7 +7,8 @@ use std::path::Path;
 pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> Result<()> {
     let status = spec.compute_status();
     println!(
-        "- [{}] {}: {}",
+        "  {} [{}] {}: {}",
+        style("→").yellow(),
         style(&spec.id).bold(),
         style(&spec.title).bold(),
         format_status(&status.to_string())
@@ -18,22 +19,25 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
         let mut completed_count = 0;
 
         for task in &bp_entry.tasks {
-            if task.status == TaskStatus::Completed || task.status == TaskStatus::Deprecated {
+            if task.status == TaskStatus::Completed 
+                || task.status == TaskStatus::Deprecated 
+            {
                 completed_count += 1;
             } else {
                 active_tasks.push(task);
             }
         }
 
+
         println!(
-            "  └─ Blueprint: {} ({} completed/deprecated)",
+            "     └─ Blueprint: {} ({} completed/deprecated)",
             bp_entry.title,
             style(completed_count).green()
         );
 
         for task in active_tasks {
             println!(
-                "     {} [Task] {}: {}",
+                "        {} [Task] {}: {}",
                 style("├─").dim(),
                 task.id,
                 format_status(&task.status.to_string())

@@ -4,7 +4,7 @@ pub mod status;
 
 pub use self::phase::ProjectPhase;
 pub use self::role::AgentRole;
-pub use self::status::{BlueprintStatus, TaskStatus};
+pub use self::status::{BlueprintStatus, TaskStatus, SpecificationStatus, VisionStatus};
 
 #[cfg(kani)]
 mod proofs;

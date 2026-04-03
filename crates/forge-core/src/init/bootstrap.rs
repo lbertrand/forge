@@ -40,6 +40,9 @@ pub fn bootstrap(path: &Path) -> Result<()> {
             r#"{
   "project": "New Forge Project",
   "version": "0.1.0",
+  "vision": {
+    "status": "DRAFT"
+  },
   "config": {
     "gates": {
       "coverage": { "command": "NOT MANDATED", "threshold": 95.0, "dependencies": [] },

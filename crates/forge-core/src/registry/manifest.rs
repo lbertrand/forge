@@ -1,5 +1,5 @@
 use crate::pure::graph_solver::StatusEngine;
-use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus, SpecificationStatus, VisionStatus};
 use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use anyhow::Result;
@@ -50,16 +50,23 @@ pub struct SpecificationEntry {
 }
 
 impl SpecificationEntry {
-    pub fn compute_status(&self) -> BlueprintStatus {
+    pub fn compute_status(&self) -> SpecificationStatus {
         if self.blueprints.is_empty() {
-            return BlueprintStatus::Draft;
+            return SpecificationStatus::Draft;
         }
 
-        let mut min_status = BlueprintStatus::Verified;
+        let mut min_status = SpecificationStatus::Verified;
         for bp in &self.blueprints {
             let status = bp.compute_status();
             if status.rank() < min_status.rank() {
-                min_status = status;
+                min_status = match status {
+                    BlueprintStatus::Draft => SpecificationStatus::Draft,
+                    BlueprintStatus::Proposed => SpecificationStatus::Proposed,
+                    BlueprintStatus::Approved => SpecificationStatus::Approved,
+                    BlueprintStatus::Implementation => SpecificationStatus::Implementation,
+                    BlueprintStatus::Verified => SpecificationStatus::Verified,
+                    BlueprintStatus::Deprecated => SpecificationStatus::Deprecated,
+                };
             }
         }
 
@@ -149,9 +156,16 @@ pub struct FacilityConfig {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+pub struct VisionEntry {
+    pub status: VisionStatus,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Manifest {
     pub project: String,
     pub version: String,
+    #[serde(default)]
+    pub vision: VisionEntry,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub production_schedule: Option<Vec<String>>,
     #[serde(default)]
