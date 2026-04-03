@@ -80,7 +80,6 @@ pub async fn handle_task_error(
                 extra_instruction: Some(&instruction),
                 timeout_minutes: None,
                 task_path: Some(paths.task_path),
-                blueprint_manifest: Some(paths.blueprint_manifest),
                 blueprint_path: paths.blueprint_path,
                 specification_path: paths.specification_path,
                 vision_path: paths.vision_path,

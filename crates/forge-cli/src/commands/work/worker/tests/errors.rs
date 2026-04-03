@@ -35,7 +35,6 @@ async fn test_handle_task_error_basic() {
         task_id: &task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_manifest: &root.join("manifest.json"),
         blueprint_path: Some(&root.join("blueprint.md")),
         specification_path: Some(&root.join("specification.md")),
         vision_path: None,

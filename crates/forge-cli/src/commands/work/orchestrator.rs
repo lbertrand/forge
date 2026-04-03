@@ -214,18 +214,17 @@ pub async fn run_with_writer<W: Write>(
         for global_id in proposed_tasks_sorted {
             if let Some(ctx) = all_tasks.get(&global_id) {
                 let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
+let paths = TaskPulsePaths {
+    cwd: &cwd,
+    task_id: &ctx.task.id,
+    global_id: &global_id,
+    task_path: &ctx.path,
+    blueprint_path: Some(&ctx.blueprint_path),
+    specification_path: Some(&ctx.specification_path),
+    vision_path: ctx.vision_path.as_deref(),
+    workspace_path: &workspace_path,
+};
 
-                let paths = TaskPulsePaths {
-                    cwd: &cwd,
-                    task_id: &ctx.task.id,
-                    global_id: &global_id,
-                    task_path: &ctx.path,
-                    blueprint_manifest: &ctx.path,
-                    blueprint_path: Some(&ctx.blueprint_path),
-                    specification_path: Some(&ctx.specification_path),
-                    vision_path: ctx.vision_path.as_deref(),
-                    workspace_path: &workspace_path,
-                };
 
                 let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
 
@@ -286,7 +285,6 @@ pub async fn run_with_writer<W: Write>(
                         cwd,
                         task,
                         path,
-                        PathBuf::new(), // blueprint_manifest not needed for REVIEW
                         Some(bp_path),
                         Some(sp_path),
                         v_path,
@@ -317,7 +315,6 @@ pub async fn run_with_writer<W: Write>(
                         cwd,
                         task,
                         path,
-                        PathBuf::new(), // blueprint_manifest not needed for READY
                         Some(bp_path),
                         Some(sp_path),
                         v_path,
@@ -435,7 +432,6 @@ async fn escalate_dead_letter<W: Write>(
             extra_instruction: Some(&instruction),
             timeout_minutes: None,
             task_path: Some(task_path),
-            blueprint_manifest: None,
             blueprint_path: Some(blueprint_path),
             specification_path: Some(specification_path),
             vision_path: vision_path.as_deref(),

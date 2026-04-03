@@ -55,7 +55,6 @@ async fn test_process_ready_task_basic() {
         path.clone(),
         task,
         task_path,
-        path.join("manifest.json"), // placeholder
         Some(spec_dir.join(format!("blueprints/{}/blueprint.md", bp_id))),
         Some(spec_path),
         None,
@@ -124,7 +123,6 @@ async fn test_logical_impossibility_dead_letter() {
         path.clone(),
         task,
         task_path.clone(),
-        path.join("manifest.json"),
         Some(spec_dir.join(format!("blueprints/{}/blueprint.md", bp_id))),
         Some(spec_path),
         None,
@@ -199,7 +197,6 @@ async fn test_process_ready_task_incomplete_bail() {
         path.clone(),
         task.clone(),
         task_path.clone(),
-        path.join("manifest.json"),
         Some(spec_dir.join(format!("blueprints/{}/blueprint.md", bp_id))),
         Some(spec_path.clone()),
         None,

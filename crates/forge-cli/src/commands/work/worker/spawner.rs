@@ -17,7 +17,6 @@ pub struct SpawnConfig<'a> {
     pub extra_instruction: Option<&'a str>,
     pub timeout_minutes: Option<u64>,
     pub task_path: Option<&'a Path>,
-    pub blueprint_manifest: Option<&'a Path>,
     pub blueprint_path: Option<&'a Path>,
     pub specification_path: Option<&'a Path>,
     pub vision_path: Option<&'a Path>,
