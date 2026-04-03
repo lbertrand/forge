@@ -113,13 +113,11 @@
     {
       "id": "S0000",
       "title": "Product Vision",
-      "status": "APPROVED",
       "blueprints": []
     },
     {
       "id": "S0001",
       "title": "Infrastructure Foundation",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -127,167 +125,167 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0001-T01",
+              "id": "T01",
               "title": "Initialize Rust Multi-Crate Workspace",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T02",
+              "id": "T02",
               "title": "Implement forge init command",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T03",
+              "id": "T03",
               "title": "Implement Smart Launcher logic",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T04a",
+              "id": "T04a",
               "title": "Registry Reading & Schema Validation",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T04b",
+              "id": "T04b",
               "title": "Registry Writing",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T04c",
+              "id": "T04c",
               "title": "Atomic Transaction Wrapper",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T05",
+              "id": "T05",
               "title": "Implement workspace_ops and Audit Trail",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T06",
+              "id": "T06",
               "title": "Implement forge status command",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T07",
+              "id": "T07",
               "title": "Refactor CLI for Subcommand Modularity",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T08",
+              "id": "T08",
               "title": "Specification-Registry Sync Tool",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T09",
+              "id": "T09",
               "title": "Implement Test Sandbox Helper",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T10",
+              "id": "T10",
               "title": "Implement Workspace Sanitization",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T11",
+              "id": "T11",
               "title": "Dynamic Task Discovery",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T12",
+              "id": "T12",
               "title": "Furnace Persistence & Cleanup",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T13",
+              "id": "T13",
               "title": "Implement MCP Server Core (JSON-RPC/SSE)",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T14",
+              "id": "T14",
               "title": "Implement Registry MCP Tools",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T15",
+              "id": "T15",
               "title": "Implement Workspace MCP Tools",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T16",
+              "id": "T16",
               "title": "Implement Subagent Spawn MCP Tool",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T17",
+              "id": "T17",
               "title": "Implement MCP Audit Trail",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T18",
+              "id": "T18",
               "title": "Implement Protocol Validator",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T19",
+              "id": "T19",
               "title": "Implement EARS Syntax Validation",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T20",
+              "id": "T20",
               "title": "Implement Spec Embedding",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T21",
+              "id": "T21",
               "title": "Implement Orchestration Subcommands",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T22",
+              "id": "T22",
               "title": "Implement Traceability Logic",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T23",
+              "id": "T23",
               "title": "Implement Registry Stress Testing & Heartbeat Verification",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T24",
+              "id": "T24",
               "title": "Refactor SyncTool for Computed Registry State",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T25",
+              "id": "T25",
               "title": "Restore 100% Code Coverage",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T26",
+              "id": "T26",
               "title": "Implement Facility Asset Embedding",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T27",
+              "id": "T27",
               "title": "Implement Facility Update/Migration Logic",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T28",
+              "id": "T28",
               "title": "Standardize Task Statuses across Registry and Code",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T29",
+              "id": "T29",
               "title": "Harden Test Sandbox for Worktree Environments",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T30",
+              "id": "T30",
               "title": "Refine EARS Validation & Standardize Specifications",
               "status": "COMPLETED"
             },
             {
-              "id": "B0001-T31",
+              "id": "T31",
               "title": "Implement Technology Stack Manifest and Environment Verification",
               "status": "COMPLETED"
             }
@@ -298,7 +296,6 @@
     {
       "id": "S0002",
       "title": "Operational Excellence (The Team)",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -306,62 +303,62 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0002-T01",
+              "id": "T01",
               "title": "Define Foreman spec (Delegation & Versioning)",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T02",
+              "id": "T02",
               "title": "Define Smith spec",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T03",
+              "id": "T03",
               "title": "Implement Facility Governor (Autonomous Orchestration)",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T04",
+              "id": "T04",
               "title": "Define Inspector and Auditor specs",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T05",
+              "id": "T05",
               "title": "Define Chief spec (HITL Gate)",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T06",
+              "id": "T06",
               "title": "Implement forge review command",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T07",
+              "id": "T07",
               "title": "Implement Post-Pulse Reflection logic",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T08",
+              "id": "T08",
               "title": "Implement Analyst Strategic Sync logic",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T09",
+              "id": "T09",
               "title": "Implement forge vision command",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T10",
+              "id": "T10",
               "title": "Implement forge plan command",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T11",
+              "id": "T11",
               "title": "Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34)",
               "status": "COMPLETED"
             },
             {
-              "id": "B0002-T12",
+              "id": "T12",
               "title": "Integrate Mutation Testing into Auditor Workflow",
               "status": "COMPLETED"
             }
@@ -372,7 +369,6 @@
     {
       "id": "S0003",
       "title": "Integration & Crisis Management",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -380,117 +376,117 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0003-T01",
+              "id": "T01",
               "title": "Implement forge merge command",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T02",
+              "id": "T02",
               "title": "Implement Worktree pruning safety",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T03",
+              "id": "T03",
               "title": "Implement Crisis Dashboard (STUCK)",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T04",
+              "id": "T04",
               "title": "Implement DEAD-LETTER escalation path",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T05a",
+              "id": "T05a",
               "title": "Enforce Registry-First state protocol",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T06a",
+              "id": "T06a",
               "title": "Implement Blueprint-linked Audit Archiving",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T06b",
+              "id": "T06b",
               "title": "Implement automated archive retention pruning",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T07",
+              "id": "T07",
               "title": "Implement Project Phase transition tool",
               "status": "READY"
             },
             {
-              "id": "B0003-T08",
+              "id": "T08",
               "title": "Implement --continuous mode for non-interactive operation",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T09",
+              "id": "T09",
               "title": "Implement automated Git commits for Registry status transitions",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T10",
+              "id": "T10",
               "title": "Implement facility_run_gates Furnace Tool",
               "status": "READY"
             },
             {
-              "id": "B0003-T11",
+              "id": "T11",
               "title": "Implement facility_get_ready_tasks Furnace Tool",
               "status": "READY"
             },
             {
-              "id": "B0003-T12",
+              "id": "T12",
               "title": "Implement facility_sync_registry Furnace Tool",
               "status": "READY"
             },
             {
-              "id": "B0003-T13",
+              "id": "T13",
               "title": "Implement facility_merge_task Furnace Tool",
               "status": "READY"
             },
             {
-              "id": "B0003-T14",
+              "id": "T14",
               "title": "Implement Registry Integrity & Self-Healing",
               "status": "PENDING"
             },
             {
-              "id": "B0003-T15",
+              "id": "T15",
               "title": "Harden Observability & Audit Visibility",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T16",
+              "id": "T16",
               "title": "Address Tiered Coverage Protocol compliance",
               "status": "COMPLETED"
             },
             {
-              "id": "B0003-T17",
+              "id": "T17",
               "title": "Refactor Sub-agent Tests for Determinism",
               "status": "READY"
             },
             {
-              "id": "B0003-T18",
+              "id": "T18",
               "title": "Eliminate Mutation Survivors in Tool Listing",
               "status": "READY"
             },
             {
-              "id": "B0003-T19",
+              "id": "T19",
               "title": "Stream Audit Log for Efficiency",
               "status": "READY"
             },
             {
-              "id": "B0003-T20",
+              "id": "T20",
               "title": "Final Compliance Verification for Audit Traceability",
               "status": "READY"
             },
             {
-              "id": "B0003-T21",
+              "id": "T21",
               "title": "Implement Pulse Heartbeat Mechanism",
               "status": "READY"
             },
             {
-              "id": "B0003-T22",
+              "id": "T22",
               "title": "Implement Differential Quality Gates for Fast Feedback",
               "status": "READY"
             }
@@ -506,7 +502,6 @@
     {
       "id": "S0005",
       "title": "Agent Autonomy (The Anvil)",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -514,62 +509,62 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0005-T01",
+              "id": "T01",
               "title": "Implement Centralized Subagent Spawning and Robust Spec Loading",
               "status": "COMPLETED"
             },
             {
-              "id": "B0005-T02",
+              "id": "T02",
               "title": "Agentize the Facility Governor",
               "status": "PENDING"
             },
             {
-              "id": "B0005-T03",
+              "id": "T03",
               "title": "Refactor forge vision to Agent Launcher",
               "status": "READY"
             },
             {
-              "id": "B0005-T04",
+              "id": "T04",
               "title": "Refactor forge plan to Agent Launcher",
               "status": "READY"
             },
             {
-              "id": "B0005-T05",
+              "id": "T05",
               "title": "Refactor forge review to Agent Launcher",
               "status": "PENDING"
             },
             {
-              "id": "B0005-T06",
+              "id": "T06",
               "title": "Refactor forge sync to Agent Launcher",
               "status": "PENDING"
             },
             {
-              "id": "B0005-T07",
+              "id": "T07",
               "title": "Refactor forge merge to Integrator Launcher",
               "status": "PENDING"
             },
             {
-              "id": "B0005-T08",
+              "id": "T08",
               "title": "Enable Subagent Feedback and Enforce Foreman Delegation Protocol",
               "status": "COMPLETED"
             },
             {
-              "id": "B0005-T09",
+              "id": "T09",
               "title": "Implement Asynchronous Subagent Management",
               "status": "DEPRECATED"
             },
             {
-              "id": "B0005-T10",
+              "id": "T10",
               "title": "Implement Agent-led HITL Approval Gate",
               "status": "READY"
             },
             {
-              "id": "B0005-T11",
+              "id": "T11",
               "title": "Implement Autonomous Conflict Resolution (RE-32)",
               "status": "READY"
             },
             {
-              "id": "B0005-T12",
+              "id": "T12",
               "title": "Implement facility_manage_priority Furnace Tool",
               "status": "READY"
             }
@@ -580,7 +575,6 @@
     {
       "id": "S0006",
       "title": "Decentralized Governance (Choreography)",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -588,42 +582,42 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0006-T01",
+              "id": "T01",
               "title": "Implement Task Leasing (Mutex) Logic",
               "status": "COMPLETED"
             },
             {
-              "id": "B0006-T02",
+              "id": "T02",
               "title": "Implement Facility Heartbeat (Idle Polling)",
               "status": "READY"
             },
             {
-              "id": "B0006-T03",
+              "id": "T03",
               "title": "Implement Autonomous Escalation (Governor-to-Planner)",
               "status": "COMPLETED"
             },
             {
-              "id": "B0006-T04",
+              "id": "T04",
               "title": "Implement Priority-Driven Orchestration and Emergency Escalation",
               "status": "PENDING"
             },
             {
-              "id": "B0006-T05",
+              "id": "T05",
               "title": "Implement Recursive Vision escalation (Planner-to-Analyst)",
               "status": "PENDING"
             },
             {
-              "id": "B0006-T06",
+              "id": "T06",
               "title": "Implement autonomous Governor activation trigger",
               "status": "PENDING"
             },
             {
-              "id": "B0006-T07",
+              "id": "T07",
               "title": "Implement Task Status Leasing in Registry",
               "status": "READY"
             },
             {
-              "id": "B0006-T08",
+              "id": "T08",
               "title": "Implement Role-Specific Polling Domains",
               "status": "PENDING"
             }
@@ -634,7 +628,6 @@
     {
       "id": "S0007",
       "title": "Verified Manufacturing",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -642,42 +635,42 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0007-T01",
+              "id": "T01",
               "title": "Audit forge-core for Impurity Leaks",
               "status": "COMPLETED"
             },
             {
-              "id": "B0007-T02",
+              "id": "T02",
               "title": "Refactor Task State Machine to Pure Core",
               "status": "COMPLETED"
             },
             {
-              "id": "B0007-T03",
+              "id": "T03",
               "title": "Refactor EARS Parser to Pure Core",
               "status": "COMPLETED"
             },
             {
-              "id": "B0007-T04",
+              "id": "T04",
               "title": "Refactor Dependency Resolver to Pure Core",
               "status": "COMPLETED"
             },
             {
-              "id": "B0007-T05",
+              "id": "T05",
               "title": "Implement Kani Harnesses for Task State Machine",
               "status": "COMPLETED"
             },
             {
-              "id": "B0007-T06",
+              "id": "T06",
               "title": "Implement Proptests for Registry Serialization",
               "status": "COMPLETED"
             },
             {
-              "id": "B0007-T07",
+              "id": "T07",
               "title": "Enforce Context Isolation in Subagent Tooling",
               "status": "COMPLETED"
             },
             {
-              "id": "B0007-T08",
+              "id": "T08",
               "title": "Implement automated Purity Check in Auditor",
               "status": "COMPLETED"
             }
@@ -688,7 +681,6 @@
     {
       "id": "S0008",
       "title": "Append-Only Specification & Runtime Hygiene Protocol",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -696,22 +688,22 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0008-T01",
+              "id": "T01",
               "title": "Dismantle Legacy Proposal Architecture",
               "status": "COMPLETED"
             },
             {
-              "id": "B0008-T02",
+              "id": "T02",
               "title": "Establish the Runtime Namespace",
               "status": "COMPLETED"
             },
             {
-              "id": "B0008-T03",
+              "id": "T03",
               "title": "Implement the Archival Sweep in forge merge",
               "status": "COMPLETED"
             },
             {
-              "id": "B0008-T04",
+              "id": "T04",
               "title": "Restore 95% Aggregate Coverage",
               "status": "COMPLETED"
             }
@@ -722,7 +714,6 @@
     {
       "id": "S0009",
       "title": "Secure Sandboxing & macOS Isolation",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -730,22 +721,22 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0009-T01",
+              "id": "T01",
               "title": "Implement macOS Sandbox Profile Generator",
               "status": "READY"
             },
             {
-              "id": "B0009-T02",
+              "id": "T02",
               "title": "Integrate sandbox-exec into Agent Spawner",
               "status": "PENDING"
             },
             {
-              "id": "B0009-T03",
+              "id": "T03",
               "title": "Implement Recursive Process Group Termination",
               "status": "READY"
             },
             {
-              "id": "B0009-T04",
+              "id": "T04",
               "title": "Verify Isolation via Security Integration Tests",
               "status": "PENDING"
             }
@@ -756,7 +747,6 @@
     {
       "id": "S0010",
       "title": "LLM-Optimized Source Standards (The Scalpel)",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -764,37 +754,37 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0010-T01",
+              "id": "T01",
               "title": "Update Forge Protocol with SCALPEL requirements",
               "status": "COMPLETED"
             },
             {
-              "id": "B0010-T02",
+              "id": "T02",
               "title": "Implement check_module_health tool in The Furnace",
               "status": "COMPLETED"
             },
             {
-              "id": "B0010-T03",
+              "id": "T03",
               "title": "Integrate Modularity Verification into Auditor spec",
               "status": "COMPLETED"
             },
             {
-              "id": "B0010-T04",
+              "id": "T04",
               "title": "Refactor tools.rs into modular sub-modules",
               "status": "COMPLETED"
             },
             {
-              "id": "B0010-T05",
+              "id": "T05",
               "title": "Refactor work.rs into modular sub-modules",
               "status": "COMPLETED"
             },
             {
-              "id": "B0010-T06",
+              "id": "T06",
               "title": "Refactor workspace.rs into modular sub-modules",
               "status": "COMPLETED"
             },
             {
-              "id": "B0010-T07",
+              "id": "T07",
               "title": "Update Planner Spec for Modular Design (RE-35)",
               "status": "COMPLETED"
             }
@@ -805,7 +795,6 @@
     {
       "id": "S0011",
       "title": "TOON Format Integration",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -813,62 +802,62 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0011-T01",
+              "id": "T01",
               "title": "Add toon-format dependency to the workspace",
               "status": "COMPLETED"
             },
             {
-              "id": "B0011-T02",
+              "id": "T02",
               "title": "Update Registry data structures in forge-core for TOON compatibility (DECOMPOSED)",
               "status": "DEPRECATED"
             },
             {
-              "id": "B0011-T03",
+              "id": "T03",
               "title": "Implement the temporary transition utility for one-off conversion",
               "status": "PENDING"
             },
             {
-              "id": "B0011-T04",
+              "id": "T04",
               "title": "Execute the Registry migration (one-off conversion and deletion)",
               "status": "PENDING"
             },
             {
-              "id": "B0011-T05",
+              "id": "T05",
               "title": "Refactor core tools to exclusively use TOON for Registry I/O",
               "status": "PENDING"
             },
             {
-              "id": "B0011-T06",
+              "id": "T06",
               "title": "Verify global facility stability and token savings",
               "status": "PENDING"
             },
             {
-              "id": "B0011-T07",
+              "id": "T07",
               "title": "Implement TOON-Logic Schema Registry and Furnace (MCP) integration",
               "status": "READY"
             },
             {
-              "id": "B0011-T08",
+              "id": "T08",
               "title": "Implement Dual-Format (JSON/TOON) Support in forge-core Registry I/O",
               "status": "COMPLETED"
             },
             {
-              "id": "B0011-T09",
+              "id": "T09",
               "title": "Refactor the-furnace (MCP) Registry Tools for Dual-Format Compatibility",
               "status": "COMPLETED"
             },
             {
-              "id": "B0011-T10",
+              "id": "T10",
               "title": "Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON)",
               "status": "COMPLETED"
             },
             {
-              "id": "B0011-T11",
+              "id": "T11",
               "title": "Verify Dual-Format Facility Integration and Operation",
               "status": "COMPLETED"
             },
             {
-              "id": "B0011-T12",
+              "id": "T12",
               "title": "Phase-out JSON support and purge dependencies from forge-core",
               "status": "PENDING"
             }
@@ -879,7 +868,6 @@
     {
       "id": "S0012",
       "title": "Facility Evolution & Prioritization",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -887,67 +875,67 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0012-T01",
+              "id": "T01",
               "title": "Update Manifest data structure to include production_schedule",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T02",
+              "id": "T02",
               "title": "Update Governor orchestration to respect production_schedule",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T03",
+              "id": "T03",
               "title": "Update Status command to respect production_schedule in the UI",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T04",
+              "id": "T04",
               "title": "Implement interactive forge priority command with status filtering",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T05",
+              "id": "T05",
               "title": "Verify prioritization via integration test",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T06",
+              "id": "T06",
               "title": "Implement automatic production_schedule pruning in Sync Tool",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T07",
+              "id": "T07",
               "title": "Refactor forge status to provide a high-signal dashboard view",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T08",
+              "id": "T08",
               "title": "Implement improved sync output and automatic status commits",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T09",
+              "id": "T09",
               "title": "Make environment verification respect 'NOT MANDATED' gates",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T10",
+              "id": "T10",
               "title": "Improve code coverage for prioritization and status to meet 95% target",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T11",
+              "id": "T11",
               "title": "Refactor forge review to provide a high-signal dashboard output",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T12",
+              "id": "T12",
               "title": "Formalize and enforce quality gate thresholds (95% coverage, 500 lines)",
               "status": "COMPLETED"
             },
             {
-              "id": "B0012-T13",
+              "id": "T13",
               "title": "Implement 'Single Truth' status model (remove Markdown status, move locks to manifests)",
               "status": "COMPLETED"
             }
@@ -958,7 +946,6 @@
     {
       "id": "S0013",
       "title": "Industrial Flow Orchestration",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -966,32 +953,32 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0013-T01",
+              "id": "T01",
               "title": "Implement PROPOSED task status and UI formatting",
               "status": "READY"
             },
             {
-              "id": "B0013-T02",
+              "id": "T02",
               "title": "Update forge-cli spawner for interactive TTY inheritance",
               "status": "PENDING"
             },
             {
-              "id": "B0013-T03",
+              "id": "T03",
               "title": "Refine forge-cli orchestrator for sequential flow and HITL gates",
               "status": "PENDING"
             },
             {
-              "id": "B0013-T04",
+              "id": "T04",
               "title": "Implement persistent interactive loops and scope selection for vision/plan",
               "status": "PENDING"
             },
             {
-              "id": "B0013-T05",
+              "id": "T05",
               "title": "Standardize agent specifications for PROPOSED status and Director Feedback awareness",
               "status": "PENDING"
             },
             {
-              "id": "B0013-T06",
+              "id": "T06",
               "title": "Implement Governor Crisis Escalation and Resumption logic",
               "status": "PENDING"
             }
@@ -1002,7 +989,6 @@
     {
       "id": "S0014",
       "title": "Graph-Enhanced Code Discovery (ForgeGraph)",
-      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -1010,22 +996,22 @@
           "status": "APPROVED",
           "tasks": [
             {
-              "id": "B0014-T01",
+              "id": "T01",
               "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core",
               "status": "READY"
             },
             {
-              "id": "B0014-T02",
+              "id": "T02",
               "title": "The Furnace: ForgeGraph MCP Tool Integration",
               "status": "PENDING"
             },
             {
-              "id": "B0014-T03",
+              "id": "T03",
               "title": "Agent Evolution: ForgeGraph Mandates & Directives",
               "status": "PENDING"
             },
             {
-              "id": "B0014-T04",
+              "id": "T04",
               "title": "Coverage Integration: LCOV Ingestion & Symbol Mapping",
               "status": "PENDING"
             }
