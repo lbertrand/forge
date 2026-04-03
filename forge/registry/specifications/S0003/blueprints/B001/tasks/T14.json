@@ -1,13 +1,13 @@
 {
-  "id": "B0003-T14",
-  "blueprint": "B0003",
+  "id": "T14",
+  "blueprint": "B001",
   "title": "Implement Registry Integrity & Self-Healing",
   "status": "PENDING",
   "depends_on": [
-    "B0003-T23"
+    "T23"
   ],
   "blocks": [
-    "B0005-T02"
+    "T02"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a 'facility_check_integrity' tool that validates the complete Registry for broken dependency chains, missing files, or invalid task states.",

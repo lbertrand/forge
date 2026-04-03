@@ -1,13 +1,13 @@
 {
-  "id": "B0001-T14",
-  "blueprint": "B0001",
+  "id": "T14",
+  "blueprint": "B001",
   "title": "Implement Registry MCP Tools",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T13"
+    "T13"
   ],
   "blocks": [
-    "B0002-T01"
+    "T01"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a registry_ops toolset for atomic, thread-safe updates to the JSON registry.",

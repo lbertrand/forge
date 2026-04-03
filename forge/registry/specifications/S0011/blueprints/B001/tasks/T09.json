@@ -1,13 +1,13 @@
 {
-  "id": "B0011-T09",
-  "blueprint": "B0011",
+  "id": "T09",
+  "blueprint": "B001",
   "title": "Refactor the-furnace (MCP) Registry Tools for Dual-Format Compatibility",
   "status": "COMPLETED",
   "depends_on": [
-    "B0011-T08"
+    "T08"
   ],
   "blocks": [
-    "B0011-T11"
+    "T11"
   ],
   "ears_requirements": [
     "Ubiquitous: The-furnace (MCP) tools SHALL handle both JSON and TOON Registry files transparently via forge-core.",
@@ -31,7 +31,7 @@
   "review": {
     "summary": "The-furnace (MCP) Registry tools are fully compatible with both JSON and TOON formats. Implementation leverages robust forge-core abstractions. 13 integration tests confirm transparent handling of formats and correct MCP (JSON) output for both.",
     "traceability": {
-      "B0011-T09": "Fully implemented and verified.",
+      "T09": "Fully implemented and verified.",
       "S0011": "Satisfies TOON transition strategy."
     },
     "quality_gates": {

@@ -1,4 +1,4 @@
-# B0001: INFRASTRUCTURE FOUNDATION
+# B001: INFRASTRUCTURE FOUNDATION
 
 ## 1. OBJECTIVE
 - INTENT: Implement Primordial Infrastructure of Forge defined in S0001.

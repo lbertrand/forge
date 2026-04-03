@@ -1,13 +1,13 @@
 {
-  "id": "B0006-T07",
-  "blueprint": "B0006",
+  "id": "T07",
+  "blueprint": "B001",
   "title": "Implement Task Status Leasing in Registry",
   "status": "READY",
   "depends_on": [
-    "B0006-T01"
+    "T01"
   ],
   "blocks": [
-    "B0006-T08"
+    "T08"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall update a task's lease metadata in the Registry JSON.",

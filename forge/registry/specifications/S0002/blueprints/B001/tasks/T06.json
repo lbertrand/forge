@@ -1,10 +1,10 @@
 {
-  "id": "B0002-T06",
-  "blueprint": "B0002",
+  "id": "T06",
+  "blueprint": "B001",
   "title": "Implement forge review command",
   "status": "COMPLETED",
   "depends_on": [
-    "B0002-T05"
+    "T05"
   ],
   "blocks": [],
   "ears_requirements": [

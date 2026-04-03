@@ -1,13 +1,13 @@
 {
-  "id": "B0011-T02",
-  "blueprint": "B0011",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "Update Registry data structures in forge-core for TOON compatibility (DECOMPOSED)",
   "status": "DEPRECATED",
   "depends_on": [
-    "B0011-T01"
+    "T01"
   ],
   "blocks": [
-    "B0011-T05"
+    "T05"
   ],
   "ears_requirements": [
     "STUCK: Decomposed into atomic tasks for dual-format support."

@@ -1,10 +1,10 @@
 {
-  "id": "B0006-T06",
-  "blueprint": "B0006",
+  "id": "T06",
+  "blueprint": "B001",
   "title": "Implement autonomous Governor activation trigger",
   "status": "PENDING",
   "depends_on": [
-    "B0003-T07a"
+    "T07a"
   ],
   "blocks": [],
   "ears_requirements": [

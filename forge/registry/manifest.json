@@ -113,11 +113,13 @@
     {
       "id": "S0000",
       "title": "Product Vision",
+      "status": "APPROVED",
       "blueprints": []
     },
     {
       "id": "S0001",
       "title": "Infrastructure Foundation",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -296,6 +298,7 @@
     {
       "id": "S0002",
       "title": "Operational Excellence (The Team)",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -369,6 +372,7 @@
     {
       "id": "S0003",
       "title": "Integration & Crisis Management",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -502,6 +506,7 @@
     {
       "id": "S0005",
       "title": "Agent Autonomy (The Anvil)",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -575,6 +580,7 @@
     {
       "id": "S0006",
       "title": "Decentralized Governance (Choreography)",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -628,6 +634,7 @@
     {
       "id": "S0007",
       "title": "Verified Manufacturing",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -681,6 +688,7 @@
     {
       "id": "S0008",
       "title": "Append-Only Specification & Runtime Hygiene Protocol",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -714,6 +722,7 @@
     {
       "id": "S0009",
       "title": "Secure Sandboxing & macOS Isolation",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -747,6 +756,7 @@
     {
       "id": "S0010",
       "title": "LLM-Optimized Source Standards (The Scalpel)",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -795,6 +805,7 @@
     {
       "id": "S0011",
       "title": "TOON Format Integration",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -868,6 +879,7 @@
     {
       "id": "S0012",
       "title": "Facility Evolution & Prioritization",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -946,6 +958,7 @@
     {
       "id": "S0013",
       "title": "Industrial Flow Orchestration",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",
@@ -989,6 +1002,7 @@
     {
       "id": "S0014",
       "title": "Graph-Enhanced Code Discovery (ForgeGraph)",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B001",

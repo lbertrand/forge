@@ -1,10 +1,10 @@
 {
-  "id": "B0010-T03",
-  "blueprint": "B0010",
+  "id": "T03",
+  "blueprint": "B001",
   "title": "Integrate Modularity Verification into Auditor spec",
   "status": "COMPLETED",
   "depends_on": [
-    "B0010-T02"
+    "T02"
   ],
   "blocks": [],
   "ears_requirements": [

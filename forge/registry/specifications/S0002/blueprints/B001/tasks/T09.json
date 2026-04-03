@@ -1,6 +1,6 @@
 {
-  "id": "B0002-T09",
-  "blueprint": "B0002",
+  "id": "T09",
+  "blueprint": "B001",
   "title": "Implement forge vision command",
   "status": "COMPLETED",
   "depends_on": [],

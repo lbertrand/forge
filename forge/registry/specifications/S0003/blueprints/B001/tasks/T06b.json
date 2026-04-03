@@ -1,10 +1,10 @@
 {
-  "id": "B0003-T06b",
-  "blueprint": "B0003",
+  "id": "T06b",
+  "blueprint": "B001",
   "title": "Implement automated archive retention pruning",
   "status": "COMPLETED",
   "depends_on": [
-    "B0003-T06a"
+    "T06a"
   ],
   "blocks": [],
   "ears_requirements": [

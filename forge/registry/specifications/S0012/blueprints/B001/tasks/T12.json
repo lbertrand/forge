@@ -1,10 +1,10 @@
 {
-  "id": "B0012-T12",
-  "blueprint": "B0012",
+  "id": "T12",
+  "blueprint": "B001",
   "title": "Formalize and enforce quality gate thresholds (95% coverage, 500 lines)",
   "status": "COMPLETED",
   "depends_on": [
-    "B0012-T01"
+    "T01"
   ],
   "blocks": [],
   "ears_requirements": [

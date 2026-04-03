@@ -1,13 +1,13 @@
 {
-  "id": "B0001-T04a",
-  "blueprint": "B0001",
+  "id": "T04a",
+  "blueprint": "B001",
   "title": "Registry Reading & Schema Validation",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T01"
+    "T01"
   ],
   "blocks": [
-    "B0001-T04b"
+    "T04b"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure forge-core crate provide logic to read the registry manifest and task files.",

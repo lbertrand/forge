@@ -1,4 +1,4 @@
-# B0013: INDUSTRIAL FLOW ORCHESTRATION
+# B001: INDUSTRIAL FLOW ORCHESTRATION
 
 ## 1. OBJECTIVE
 Formalize the interaction between autonomous agents, the Facility Governor, and the Director (Human) to ensure continuous production while maintaining high-fidelity governance. Implementation of the `PROPOSED` task status and interactive `PLANNER`/`ANALYST` sessions in the `GOVERNOR`.

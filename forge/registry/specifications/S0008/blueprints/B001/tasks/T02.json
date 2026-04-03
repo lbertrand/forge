@@ -1,13 +1,13 @@
 {
-  "id": "B0008-T02",
-  "blueprint": "B0008",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "Establish the Runtime Namespace",
   "status": "COMPLETED",
   "depends_on": [
-    "B0008-T01"
+    "T01"
   ],
   "blocks": [
-    "B0008-T03"
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall consolidate workspaces, crisis dashboards, audit logs, and furnace locks under the `forge/.runtime/` namespace.",

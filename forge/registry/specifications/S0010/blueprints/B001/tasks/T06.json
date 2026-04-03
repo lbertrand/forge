@@ -1,10 +1,10 @@
 {
-  "id": "B0010-T06",
-  "blueprint": "B0010",
+  "id": "T06",
+  "blueprint": "B001",
   "title": "Refactor workspace.rs into modular sub-modules",
   "status": "COMPLETED",
   "depends_on": [
-    "B0010-T02"
+    "T02"
   ],
   "blocks": [],
   "ears_requirements": [

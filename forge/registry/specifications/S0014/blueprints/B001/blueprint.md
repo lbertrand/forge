@@ -1,4 +1,4 @@
-# B0014: FORGEGRAPH - GRAPH-ENHANCED CODE DISCOVERY
+# B001: FORGEGRAPH - GRAPH-ENHANCED CODE DISCOVERY
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Implement a pre-indexed, semantic, and relational map of codebase to minimize "Exploration Tax".

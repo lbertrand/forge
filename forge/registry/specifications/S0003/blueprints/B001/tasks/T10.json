@@ -1,13 +1,13 @@
 {
-  "id": "B0003-T10",
-  "blueprint": "B0003",
+  "id": "T10",
+  "blueprint": "B001",
   "title": "Implement facility_run_gates Furnace Tool",
   "status": "READY",
   "depends_on": [
-    "B0005-T08"
+    "T08"
   ],
   "blocks": [
-    "B0005-T05"
+    "T05"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a 'facility_run_gates' tool in the Furnace that executes the project's mandated quality gates (Tests, Style, Coverage, Static Analysis).",

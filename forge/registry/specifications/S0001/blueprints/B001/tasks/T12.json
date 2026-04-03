@@ -1,13 +1,13 @@
 {
-  "id": "B0001-T12",
-  "blueprint": "B0001",
+  "id": "T12",
+  "blueprint": "B001",
   "title": "Furnace Persistence & Cleanup",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T03"
+    "T03"
   ],
   "blocks": [
-    "B0001-T06"
+    "T06"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure 'furnace' command block and stay active until a termination signal is received.",

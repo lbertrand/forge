@@ -1,13 +1,13 @@
 {
-  "id": "B0001-T08",
-  "blueprint": "B0001",
+  "id": "T08",
+  "blueprint": "B001",
   "title": "Specification-Registry Sync Tool",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T04b"
+    "T04b"
   ],
   "blocks": [
-    "B0001-T06"
+    "T06"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a utility to synchronize the status of requirements in Sxxxx.md files with the state of the Registry JSON.",

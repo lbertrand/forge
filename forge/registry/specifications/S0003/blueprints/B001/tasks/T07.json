@@ -1,15 +1,15 @@
 {
-  "id": "B0003-T07",
-  "blueprint": "B0003",
+  "id": "T07",
+  "blueprint": "B001",
   "title": "Implement Project Phase transition tool",
   "status": "READY",
   "depends_on": [
-    "B0005-T08",
-    "B0001-T17",
-    "B0003-T16"
+    "T08",
+    "T17",
+    "T16"
   ],
   "blocks": [
-    "B0006-T06"
+    "T06"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a `facility_set_phase(PHASE)` tool to allow authorized agents to update the global Project Phase in the manifest."

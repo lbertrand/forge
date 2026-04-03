@@ -1,13 +1,13 @@
 {
-  "id": "B0011-T04",
-  "blueprint": "B0011",
+  "id": "T04",
+  "blueprint": "B001",
   "title": "Execute the Registry migration (one-off conversion and deletion)",
   "status": "PENDING",
   "depends_on": [
-    "B0011-T03"
+    "T03"
   ],
   "blocks": [
-    "B0011-T05"
+    "T05"
   ],
   "ears_requirements": [
     "Event-driven: When the transition is initiated, the system SHALL convert all .json files in the Registry to .toon format using the verified transition utility.",

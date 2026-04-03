@@ -11,6 +11,8 @@ pub struct SpawnConfig<'a> {
     pub workspace_path: &'a Path,
     pub task_id: &'a str,
     pub global_id: &'a str,
+    pub specification_id: &'a str,
+    pub blueprint_id: &'a str,
     pub persona_name: &'a str,
     pub extra_instruction: Option<&'a str>,
     pub timeout_minutes: Option<u64>,
@@ -33,31 +35,9 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
     let context_file_path = runtime_dir.join("CONTEXT.md");
 
     let mut context_content = format!(
-        "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nglobal_id: {}\n",
-        config.task_id, config.global_id
+        "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nglobal_id: {}\nblueprint_id: {}\nspecification_id: {}\n",
+        config.task_id, config.global_id, config.blueprint_id, config.specification_id
     );
-
-    let blueprint_id = config.task_id.split('-').next().unwrap_or_default();
-    context_content.push_str(&format!("blueprint_id: {}\n", blueprint_id));
-
-    if let Some(s_path) = config.specification_path {
-        if let Ok(rel) = s_path.strip_prefix(project_root) {
-            let spec_id = if let Some(stem) = rel.file_stem().and_then(|s| s.to_str()) {
-                if stem == "specification" {
-                    // Hierarchical: use parent dir name
-                    rel.parent()
-                        .and_then(|p| p.file_name())
-                        .and_then(|s| s.to_str())
-                        .unwrap_or(stem)
-                } else {
-                    stem.split('_').next().unwrap_or(stem)
-                }
-            } else {
-                "UNKNOWN"
-            };
-            context_content.push_str(&format!("specification_id: {}\n", spec_id));
-        }
-    }
 
     context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
     if let Some(v_path) = config.vision_path {

@@ -1,10 +1,10 @@
 {
-  "id": "B0006-T04",
-  "blueprint": "B0006",
+  "id": "T04",
+  "blueprint": "B001",
   "title": "Implement Priority-Driven Orchestration and Emergency Escalation",
   "status": "PENDING",
   "depends_on": [
-    "B0005-T02"
+    "T02"
   ],
   "blocks": [],
   "ears_requirements": [

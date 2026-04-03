@@ -1,13 +1,13 @@
 {
-  "id": "B0002-T04",
-  "blueprint": "B0002",
+  "id": "T04",
+  "blueprint": "B001",
   "title": "Define Inspector and Auditor specs",
   "status": "COMPLETED",
   "depends_on": [
-    "B0002-T03"
+    "T03"
   ],
   "blocks": [
-    "B0002-T06"
+    "T06"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure Inspector validate functional correctness against the EARS requirements.",

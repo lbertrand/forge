@@ -1,10 +1,10 @@
 {
-  "id": "B0012-T11",
-  "blueprint": "B0012",
+  "id": "T11",
+  "blueprint": "B001",
   "title": "Refactor forge review to provide a high-signal dashboard output",
   "status": "COMPLETED",
   "depends_on": [
-    "B0012-T01"
+    "T01"
   ],
   "blocks": [],
   "ears_requirements": [

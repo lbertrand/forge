@@ -14,6 +14,16 @@ use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use tokio::task::JoinSet;
 
+struct TaskContext {
+    task: Task,
+    path: PathBuf,
+    blueprint_path: PathBuf,
+    specification_path: PathBuf,
+    vision_path: Option<PathBuf>,
+    specification_id: String,
+    blueprint_id: String,
+}
+
 pub async fn run_with_writer<W: Write>(
     cwd: PathBuf,
     continuous: bool,
@@ -40,7 +50,7 @@ pub async fn run_with_writer<W: Write>(
 
         let manifest = registry::read_manifest(&manifest_path)?;
 
-        let mut all_tasks = HashMap::new();
+        let mut all_tasks: HashMap<String, TaskContext> = HashMap::new();
         let vision_path = manifest
             .specifications
             .iter()
@@ -76,13 +86,15 @@ pub async fn run_with_writer<W: Write>(
                         {
                             all_tasks.insert(
                                 task.id.clone(),
-                                (
+                                TaskContext {
                                     task,
                                     path,
-                                    bp_path.clone(),
-                                    spec_path.clone(),
-                                    vision_path.clone(),
-                                ),
+                                    blueprint_path: bp_path.clone(),
+                                    specification_path: spec_path.clone(),
+                                    vision_path: vision_path.clone(),
+                                    specification_id: spec.id.clone(),
+                                    blueprint_id: bp_entry.id.clone(),
+                                },
                             );
                         }
                     }
@@ -92,18 +104,15 @@ pub async fn run_with_writer<W: Write>(
 
         let task_map: HashMap<String, registry::Task> = all_tasks
             .values()
-            .map(|(t, _, _, _, _)| (t.id.clone(), t.clone()))
+            .map(|ctx| (ctx.task.id.clone(), ctx.task.clone()))
             .collect();
 
         let promoted_count = DependencyResolver::identify_promotable_tasks(&task_map)
             .iter()
             .map(|id| {
-                let (mut task, path, bp_path, sp_path, v_path) =
-                    all_tasks.get(id).unwrap().clone();
-                task.status = TaskStatus::Ready;
-                let _ = registry::write_task(&path, &task);
-                // Update local map so it's picked up in the same pulse
-                all_tasks.insert(id.clone(), (task, path, bp_path, sp_path, v_path));
+                let ctx = all_tasks.get_mut(id).unwrap();
+                ctx.task.status = TaskStatus::Ready;
+                let _ = registry::write_task(&ctx.path, &ctx.task);
                 1
             })
             .sum::<u32>();
@@ -117,21 +126,22 @@ pub async fn run_with_writer<W: Write>(
             )?;
         }
 
-        for (task, task_path, bp_path, sp_path, v_path) in all_tasks.values() {
-            if task.status == TaskStatus::DeadLetter {
+        for ctx in all_tasks.values() {
+            if ctx.task.status == TaskStatus::DeadLetter {
                 writeln!(
                     writer,
                     "[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawning Planner for DEAD-LETTER task.",
                     timestamp(),
-                    task.id
+                    ctx.task.id
                 )?;
                 escalate_dead_letter(
                     &cwd,
-                    task,
-                    task_path,
-                    bp_path,
-                    sp_path,
-                    v_path,
+                    &ctx.task,
+                    &ctx.path,
+                    &ctx.blueprint_path,
+                    &ctx.specification_path,
+                    &ctx.vision_path,
+                    &ctx.specification_id,
                     writer,
                 )
                 .await?;
@@ -141,19 +151,19 @@ pub async fn run_with_writer<W: Write>(
 
         let proposed_ids: Vec<String> = all_tasks
             .values()
-            .filter(|(t, _, _, _, _)| t.status == TaskStatus::Proposed)
-            .map(|(t, _, _, _, _)| t.id.clone())
+            .filter(|ctx| ctx.task.status == TaskStatus::Proposed)
+            .map(|ctx| ctx.task.id.clone())
             .collect();
 
         let review_ids: Vec<String> = all_tasks
             .values()
-            .filter(|(t, _, _, _, _)| t.status == TaskStatus::Review)
-            .map(|(t, _, _, _, _)| t.id.clone())
+            .filter(|ctx| ctx.task.status == TaskStatus::Review)
+            .map(|ctx| ctx.task.id.clone())
             .collect();
         let ready_ids: Vec<String> = all_tasks
             .values()
-            .filter(|(t, _, _, _, _)| t.status == TaskStatus::Ready || t.status == TaskStatus::InProgress)
-            .map(|(t, _, _, _, _)| t.id.clone())
+            .filter(|ctx| ctx.task.status == TaskStatus::Ready || ctx.task.status == TaskStatus::InProgress)
+            .map(|ctx| ctx.task.id.clone())
             .collect();
 
         let proposed_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
@@ -201,17 +211,17 @@ pub async fn run_with_writer<W: Write>(
 
         // 1. Process PROPOSED tasks (HITL Approval)
         for task_id in proposed_tasks_sorted {
-            if let Some((_, path, bp_path, sp_path, v_path)) = all_tasks.get(&task_id) {
+            if let Some(ctx) = all_tasks.get(&task_id) {
                 let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task_id);
 
                 let paths = TaskPulsePaths {
                     cwd: &cwd,
                     task_id: &task_id,
-                    task_path: path,
-                    blueprint_manifest: path, // Placeholder, not used for Proposed
-                    blueprint_path: Some(bp_path),
-                    specification_path: Some(sp_path),
-                    vision_path: v_path.as_deref(),
+                    task_path: &ctx.path,
+                    blueprint_manifest: &ctx.path, // Placeholder, not used for Proposed
+                    blueprint_path: Some(&ctx.blueprint_path),
+                    specification_path: Some(&ctx.specification_path),
+                    vision_path: ctx.vision_path.as_deref(),
                     workspace_path: &workspace_path,
                 };
 
@@ -261,12 +271,12 @@ pub async fn run_with_writer<W: Write>(
             if tasks_spawned >= actual_max_concurrent {
                 break;
             }
-            if let Some((task, path, bp_path, sp_path, v_path)) = all_tasks.get(&task_id) {
-                let task = task.clone();
-                let path = path.clone();
-                let bp_path = bp_path.clone();
-                let sp_path = sp_path.clone();
-                let v_path = v_path.clone();
+            if let Some(ctx) = all_tasks.get(&task_id) {
+                let task = ctx.task.clone();
+                let path = ctx.path.clone();
+                let bp_path = ctx.blueprint_path.clone();
+                let sp_path = ctx.specification_path.clone();
+                let v_path = ctx.vision_path.clone();
                 let cwd = cwd.clone();
                 let tx = tx.clone();
                 set.spawn(async move {
@@ -292,12 +302,12 @@ pub async fn run_with_writer<W: Write>(
             if tasks_spawned >= actual_max_concurrent {
                 break;
             }
-            if let Some((task, path, bp_path, sp_path, v_path)) = all_tasks.get(&task_id) {
-                let task = task.clone();
-                let path = path.clone();
-                let bp_path = bp_path.clone();
-                let sp_path = sp_path.clone();
-                let v_path = v_path.clone();
+            if let Some(ctx) = all_tasks.get(&task_id) {
+                let task = ctx.task.clone();
+                let path = ctx.path.clone();
+                let bp_path = ctx.blueprint_path.clone();
+                let sp_path = ctx.specification_path.clone();
+                let v_path = ctx.vision_path.clone();
                 let cwd = cwd.clone();
                 let tx = tx.clone();
                 set.spawn(async move {
@@ -391,6 +401,7 @@ async fn escalate_dead_letter<W: Write>(
     blueprint_path: &Path,
     specification_path: &Path,
     vision_path: &Option<PathBuf>,
+    specification_id: &str,
     writer: &mut W,
 ) -> Result<()> {
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
@@ -408,12 +419,7 @@ async fn escalate_dead_letter<W: Write>(
         task.id
     )?;
 
-    let spec_id = specification_path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .map(|s| s.split('_').next().unwrap_or(s))
-        .unwrap_or("UNKNOWN");
-    let global_id = format!("{}-{}-{}", spec_id, task.blueprint, task.id);
+    let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
     spawn_agent(
         cwd,
@@ -421,6 +427,8 @@ async fn escalate_dead_letter<W: Write>(
             workspace_path: &workspace_path,
             task_id: &task.id,
             global_id: &global_id,
+            specification_id,
+            blueprint_id: &task.blueprint,
             persona_name: "planner",
             extra_instruction: Some(&instruction),
             timeout_minutes: None,

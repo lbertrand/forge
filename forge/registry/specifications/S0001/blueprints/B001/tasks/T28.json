@@ -1,10 +1,10 @@
 {
-  "id": "B0001-T28",
-  "blueprint": "B0001",
+  "id": "T28",
+  "blueprint": "B001",
   "title": "Standardize Task Statuses across Registry and Code",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T24"
+    "T24"
   ],
   "blocks": [],
   "ears_requirements": [

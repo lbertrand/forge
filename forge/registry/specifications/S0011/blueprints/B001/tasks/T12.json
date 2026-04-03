@@ -1,10 +1,10 @@
 {
-  "id": "B0011-T12",
-  "blueprint": "B0011",
+  "id": "T12",
+  "blueprint": "B001",
   "title": "Phase-out JSON support and purge dependencies from forge-core",
   "status": "PENDING",
   "depends_on": [
-    "B0011-T05"
+    "T05"
   ],
   "blocks": [],
   "ears_requirements": [

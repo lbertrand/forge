@@ -1,13 +1,13 @@
 {
-  "id": "B0002-T05",
-  "blueprint": "B0002",
+  "id": "T05",
+  "blueprint": "B001",
   "title": "Define Chief spec (HITL Gate)",
   "status": "COMPLETED",
   "depends_on": [
-    "B0002-T04"
+    "T04"
   ],
   "blocks": [
-    "B0002-T06"
+    "T06"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure Chief facilitate the Quality Gate by presenting a Review Package to the Director.",

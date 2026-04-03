@@ -1,13 +1,13 @@
 {
-  "id": "B0007-T04",
-  "blueprint": "B0007",
+  "id": "T04",
+  "blueprint": "B001",
   "title": "Refactor Dependency Resolver to Pure Core",
   "status": "COMPLETED",
   "depends_on": [
-    "B0007-T01"
+    "T01"
   ],
   "blocks": [
-    "B0006-T01"
+    "T01"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall implement a Pure Dependency Resolver that computes the task execution order from in-memory Registry objects."

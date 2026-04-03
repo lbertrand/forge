@@ -1,13 +1,13 @@
 {
-  "id": "B0001-T05",
-  "blueprint": "B0001",
+  "id": "T05",
+  "blueprint": "B001",
   "title": "Implement workspace_ops and Audit Trail",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T03"
+    "T03"
   ],
   "blocks": [
-    "B0001-T06"
+    "T06"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a workspace_ops toolset for managing Git Worktrees and ensuring clean-room isolation.",

@@ -1,13 +1,13 @@
 {
-  "id": "B0013-T02",
-  "blueprint": "B0013",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "Update forge-cli spawner for interactive TTY inheritance",
   "status": "PENDING",
   "depends_on": [
-    "B0013-T01"
+    "T01"
   ],
   "blocks": [
-    "B0013-T03"
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The spawner SHALL support an 'interactive' flag in SpawnConfig.",

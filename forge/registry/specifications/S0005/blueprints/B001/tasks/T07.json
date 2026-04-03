@@ -1,10 +1,10 @@
 {
-  "id": "B0005-T07",
-  "blueprint": "B0005",
+  "id": "T07",
+  "blueprint": "B001",
   "title": "Refactor forge merge to Integrator Launcher",
   "status": "PENDING",
   "depends_on": [
-    "B0003-T25"
+    "T25"
   ],
   "blocks": [],
   "ears_requirements": [

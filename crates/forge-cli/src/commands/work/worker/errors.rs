@@ -71,6 +71,8 @@ pub async fn handle_task_error(
                 workspace_path: paths.workspace_path,
                 task_id: paths.task_id,
                 global_id: &global_id,
+                specification_id: spec_id,
+                blueprint_id: &updated_task.blueprint,
                 persona_name: "planner",
                 extra_instruction: Some(&instruction),
                 timeout_minutes: None,

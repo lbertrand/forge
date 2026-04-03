@@ -1,12 +1,12 @@
 {
-  "id": "B0012-T01",
-  "blueprint": "B0012",
+  "id": "T01",
+  "blueprint": "B001",
   "title": "Update Manifest data structure to include production_schedule",
   "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
-    "B0012-T02",
-    "B0012-T03"
+    "T02",
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall support an optional production_schedule field in the forge/registry/manifest.json."

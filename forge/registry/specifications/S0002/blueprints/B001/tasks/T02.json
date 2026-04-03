@@ -1,11 +1,11 @@
 {
-  "id": "B0002-T02",
-  "blueprint": "B0002",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "Define Smith spec",
   "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
-    "B0002-T03"
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure Smith execute the TDD pulse (Red-Green-Refactor) strictly.",

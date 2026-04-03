@@ -1,7 +1,6 @@
 # --- BEGIN FORGE BLOCK ---
-# FORGE FACILITY CONTEXT
-# Absolute Mandates: @forge/protocol.md
-# Task-Specific Briefing: @forge/.runtime/CONTEXT.md
+Absolute Mandates: @forge/protocol.md
+Task-Specific Briefing: @forge/.runtime/CONTEXT.md
 # --- END FORGE BLOCK ---
 
 # --- BEGIN FORGE LESSONS ---

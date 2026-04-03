@@ -1,11 +1,11 @@
 {
-  "id": "B0008-T01",
-  "blueprint": "B0008",
+  "id": "T01",
+  "blueprint": "B001",
   "title": "Dismantle Legacy Proposal Architecture",
   "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
-    "B0008-T02"
+    "T02"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall remove the `Proposal` and `ProposalStatus` data structures from the forge-core registry.",

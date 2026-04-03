@@ -1,14 +1,14 @@
 {
-  "id": "B0001-T03",
-  "blueprint": "B0001",
+  "id": "T03",
+  "blueprint": "B001",
   "title": "Implement Smart Launcher logic",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T02"
+    "T02"
   ],
   "blocks": [
-    "B0001-T04a",
-    "B0001-T05"
+    "T04a",
+    "T05"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall automatically verify if the MCP Server (The Furnace) is running before executing any command that requires tools.",

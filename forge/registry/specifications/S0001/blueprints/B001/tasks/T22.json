@@ -1,10 +1,10 @@
 {
-  "id": "B0001-T22",
-  "blueprint": "B0001",
+  "id": "T22",
+  "blueprint": "B001",
   "title": "Implement Traceability Logic",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T18"
+    "T18"
   ],
   "blocks": [],
   "ears_requirements": [

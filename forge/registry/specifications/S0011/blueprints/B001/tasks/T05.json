@@ -1,14 +1,14 @@
 {
-  "id": "B0011-T05",
-  "blueprint": "B0011",
+  "id": "T05",
+  "blueprint": "B001",
   "title": "Refactor core tools to exclusively use TOON for Registry I/O",
   "status": "PENDING",
   "depends_on": [
-    "B0011-T04"
+    "T04"
   ],
   "blocks": [
-    "B0011-T06",
-    "B0011-T12"
+    "T06",
+    "T12"
   ],
   "ears_requirements": [
     "Ubiquitous: All core facility commands shall be updated to read from and write to .toon files exclusively."

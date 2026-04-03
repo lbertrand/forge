@@ -1,4 +1,4 @@
-# B0011: TOON TRANSITION
+# B001: TOON TRANSITION
 
 ## 1. OBJECTIVE
 - INTENT: Execute the transition of the Forge Registry from JSON to TOON as defined in S0011.

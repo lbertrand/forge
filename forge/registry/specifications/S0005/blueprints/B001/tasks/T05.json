@@ -1,10 +1,10 @@
 {
-  "id": "B0005-T05",
-  "blueprint": "B0005",
+  "id": "T05",
+  "blueprint": "B001",
   "title": "Refactor forge review to Agent Launcher",
   "status": "PENDING",
   "depends_on": [
-    "B0003-T18"
+    "T18"
   ],
   "blocks": [],
   "ears_requirements": [

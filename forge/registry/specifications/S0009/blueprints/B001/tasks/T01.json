@@ -1,11 +1,11 @@
 {
-  "id": "B0009-T01",
-  "blueprint": "B0009",
+  "id": "T01",
+  "blueprint": "B001",
   "title": "Implement macOS Sandbox Profile Generator",
   "status": "READY",
   "depends_on": [],
   "blocks": [
-    "B0009-T02"
+    "T02"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall generate dynamic, least-privilege sandbox profiles for every agent pulse using the Seatbelt facility."

@@ -1,14 +1,14 @@
 {
-  "id": "B0002-T03",
-  "blueprint": "B0002",
+  "id": "T03",
+  "blueprint": "B001",
   "title": "Implement Facility Governor (Autonomous Orchestration)",
   "status": "COMPLETED",
   "depends_on": [
-    "B0002-T01",
-    "B0002-T02"
+    "T01",
+    "T02"
   ],
   "blocks": [
-    "B0002-T06"
+    "T06"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall implement a Facility Governor that continuously monitors the Registry for PENDING tasks with satisfied dependencies.",

@@ -1,10 +1,10 @@
 {
-  "id": "B0008-T04",
-  "blueprint": "B0008",
+  "id": "T04",
+  "blueprint": "B001",
   "title": "Restore 95% Aggregate Coverage",
   "status": "COMPLETED",
   "depends_on": [
-    "B0008-T03"
+    "T03"
   ],
   "blocks": [],
   "ears_requirements": [

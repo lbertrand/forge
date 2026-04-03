@@ -1,4 +1,4 @@
-# B0005: AGENT AUTONOMY (THE ANVIL)
+# B001: AGENT AUTONOMY (THE ANVIL)
 
 ## 1. OBJECTIVE
 - INTENT: Transition from external-agent dependencies to self-contained facility.

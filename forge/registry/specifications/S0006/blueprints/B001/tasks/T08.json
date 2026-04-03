@@ -1,10 +1,10 @@
 {
-  "id": "B0006-T08",
-  "blueprint": "B0006",
+  "id": "T08",
+  "blueprint": "B001",
   "title": "Implement Role-Specific Polling Domains",
   "status": "PENDING",
   "depends_on": [
-    "B0006-T07"
+    "T07"
   ],
   "blocks": [],
   "ears_requirements": [

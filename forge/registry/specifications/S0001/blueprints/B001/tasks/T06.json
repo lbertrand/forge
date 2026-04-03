@@ -1,11 +1,11 @@
 {
-  "id": "B0001-T06",
-  "blueprint": "B0001",
+  "id": "T06",
+  "blueprint": "B001",
   "title": "Implement forge status command",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T04c",
-    "B0001-T05"
+    "T04c",
+    "T05"
   ],
   "blocks": [],
   "ears_requirements": [

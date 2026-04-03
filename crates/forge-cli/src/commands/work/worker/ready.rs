@@ -111,7 +111,7 @@ pub async fn process_ready_task(
             AgentRole::Smith => "smith",
         };
 
-        if let Err(e) = try_process_ready_task(paths, &current_task, &tx, role, persona, &global_id).await {
+        if let Err(e) = try_process_ready_task(paths, &current_task, &tx, role, persona, &global_id, spec_id).await {
             handle_task_error(paths, e, &tx, persona, current_task.status).await?;
             break;
         }
@@ -176,6 +176,7 @@ async fn try_process_ready_task(
     role: AgentRole,
     persona: &str,
     global_id: &str,
+    spec_id: &str,
 ) -> Result<()> {
     let phase = if task.status == TaskStatus::Review {
         "Review"
@@ -200,7 +201,9 @@ async fn try_process_ready_task(
         SpawnConfig {
             workspace_path: paths.workspace_path,
             task_id: paths.task_id,
-            global_id,
+            global_id: &global_id,
+            specification_id: spec_id,
+            blueprint_id: &task.blueprint,
             persona_name: persona,
             extra_instruction: None,
             timeout_minutes: pulse_timeout,

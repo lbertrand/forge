@@ -1,10 +1,10 @@
 {
-  "id": "B0013-T05",
-  "blueprint": "B0013",
+  "id": "T05",
+  "blueprint": "B001",
   "title": "Standardize agent specifications for PROPOSED status and Director Feedback awareness",
   "status": "PENDING",
   "depends_on": [
-    "B0013-T03"
+    "T03"
   ],
   "blocks": [],
   "ears_requirements": [

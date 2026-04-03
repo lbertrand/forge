@@ -1,11 +1,11 @@
 {
-  "id": "B0014-T03",
-  "blueprint": "B0014",
+  "id": "T03",
+  "blueprint": "B001",
   "title": "Agent Evolution: ForgeGraph Mandates & Directives",
   "description": "Update all agent asset definitions in forge/assets/agents to mandate and prioritize ForgeGraph for codebase discovery and coverage-guided repairs.",
   "status": "PENDING",
   "depends_on": [
-    "B0014-T02"
+    "T02"
   ],
   "blocks": [],
   "ears_requirements": [

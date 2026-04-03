@@ -1,12 +1,12 @@
 {
-  "id": "B0011-T01",
-  "blueprint": "B0011",
+  "id": "T01",
+  "blueprint": "B001",
   "title": "Add toon-format dependency to the workspace",
   "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
-    "B0011-T02",
-    "B0011-T03"
+    "T02",
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a native Rust implementation for TOON encoding and decoding via the toon-format crate."

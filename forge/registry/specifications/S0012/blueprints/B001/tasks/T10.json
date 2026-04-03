@@ -1,10 +1,10 @@
 {
-  "id": "B0012-T10",
-  "blueprint": "B0012",
+  "id": "T10",
+  "blueprint": "B001",
   "title": "Improve code coverage for prioritization and status to meet 95% target",
   "status": "COMPLETED",
   "depends_on": [
-    "B0012-T01"
+    "T01"
   ],
   "blocks": [],
   "ears_requirements": [

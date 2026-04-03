@@ -1,10 +1,10 @@
 {
-  "id": "B0010-T02",
-  "blueprint": "B0010",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "Implement check_module_health tool in The Furnace",
   "status": "COMPLETED",
   "depends_on": [
-    "B0010-T01"
+    "T01"
   ],
   "blocks": [],
   "ears_requirements": [

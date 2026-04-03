@@ -1,13 +1,13 @@
 {
-  "id": "B0002-T08",
-  "blueprint": "B0002",
+  "id": "T08",
+  "blueprint": "B001",
   "title": "Implement Analyst Strategic Sync logic",
   "status": "COMPLETED",
   "depends_on": [
-    "B0002-T01"
+    "T01"
   ],
   "blocks": [
-    "B0002-T03"
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall mandate a 'Strategic Sync Session' with the Analyst at the conclusion of every Blueprint (Bxxxx) integration to ensure the Product Vision (S0000) remains aligned."

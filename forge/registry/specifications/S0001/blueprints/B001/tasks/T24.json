@@ -1,11 +1,11 @@
 {
-  "id": "B0001-T24",
-  "blueprint": "B0001",
+  "id": "T24",
+  "blueprint": "B001",
   "title": "Refactor SyncTool for Computed Registry State",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T04a",
-    "B0001-T11"
+    "T04a",
+    "T11"
   ],
   "blocks": [],
   "ears_requirements": [

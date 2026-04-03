@@ -1,13 +1,13 @@
 {
-  "id": "B0005-T09",
-  "blueprint": "B0005",
+  "id": "T09",
+  "blueprint": "B001",
   "title": "Implement Asynchronous Subagent Management",
   "status": "DEPRECATED",
   "depends_on": [
-    "B0005-T08"
+    "T08"
   ],
   "blocks": [
-    "B0005-T02"
+    "T02"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide an asynchronous spawning mechanism for the 'subagent' tool, allowing parent agents to initiate multiple concurrent task pulses.",

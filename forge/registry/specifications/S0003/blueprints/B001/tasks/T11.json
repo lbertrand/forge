@@ -1,13 +1,13 @@
 {
-  "id": "B0003-T11",
-  "blueprint": "B0003",
+  "id": "T11",
+  "blueprint": "B001",
   "title": "Implement facility_get_ready_tasks Furnace Tool",
   "status": "READY",
   "depends_on": [
-    "B0005-T08"
+    "T08"
   ],
   "blocks": [
-    "B0005-T02"
+    "T02"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a 'facility_get_ready_tasks' tool in the Furnace that scans the Registry and performs dependency resolution.",

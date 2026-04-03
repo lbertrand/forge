@@ -1,14 +1,14 @@
 {
-  "id": "B0014-T04",
-  "blueprint": "B0014",
+  "id": "T04",
+  "blueprint": "B001",
   "title": "Coverage Integration: LCOV Ingestion & Symbol Mapping",
   "description": "Implement the COVERAGE_MAPPER engine to ingest LCOV/JSON reports and map line/branch coverage data to Tree-Sitter symbol nodes.",
   "status": "PENDING",
   "depends_on": [
-    "B0014-T01"
+    "T01"
   ],
   "blocks": [
-    "B0014-T02"
+    "T02"
   ],
   "ears_requirements": [
     "Ubiquitous: The ForgeGraph SHALL ingest LCOV and JSON coverage reports.",

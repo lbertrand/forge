@@ -1,4 +1,4 @@
-# B0003: INTEGRATION & CRISIS MANAGEMENT
+# B001: INTEGRATION & CRISIS MANAGEMENT
 
 ## 1. OBJECTIVE
 - INTENT: Define finalization and error-handling layers of Forge.

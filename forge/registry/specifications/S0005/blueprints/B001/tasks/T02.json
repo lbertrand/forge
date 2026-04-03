@@ -1,13 +1,13 @@
 {
-  "id": "B0005-T02",
-  "blueprint": "B0005",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "Agentize the Facility Governor",
   "status": "PENDING",
   "depends_on": [
-    "B0006-T02",
-    "B0003-T13",
-    "B0003-T18",
-    "B0003-T20"
+    "T02",
+    "T13",
+    "T18",
+    "T20"
   ],
   "blocks": [],
   "ears_requirements": [

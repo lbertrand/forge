@@ -1,13 +1,13 @@
 {
-  "id": "B0005-T12",
-  "blueprint": "B0005",
+  "id": "T12",
+  "blueprint": "B001",
   "title": "Implement facility_manage_priority Furnace Tool",
   "status": "READY",
   "depends_on": [
-    "B0005-T01"
+    "T01"
   ],
   "blocks": [
-    "B0005-T02"
+    "T02"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide an MCP-compliant tool to manage the facility production schedule."

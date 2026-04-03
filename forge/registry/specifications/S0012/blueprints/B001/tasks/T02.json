@@ -1,13 +1,13 @@
 {
-  "id": "B0012-T02",
-  "blueprint": "B0012",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "Update Governor orchestration to respect production_schedule",
   "status": "COMPLETED",
   "depends_on": [
-    "B0012-T01"
+    "T01"
   ],
   "blocks": [
-    "B0012-T04"
+    "T04"
   ],
   "ears_requirements": [
     "State-driven: While production_schedule is present, the Facility Governor shall prioritize tasks belonging to specifications listed in the array according to their order."

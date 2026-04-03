@@ -1,13 +1,13 @@
 {
-  "id": "B0011-T10",
-  "blueprint": "B0011",
+  "id": "T10",
+  "blueprint": "B001",
   "title": "Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON)",
   "status": "COMPLETED",
   "depends_on": [
-    "B0011-T08"
+    "T08"
   ],
   "blocks": [
-    "B0011-T11"
+    "T11"
   ],
   "ears_requirements": [
     "Ubiquitous: All forge-cli commands SHALL be updated to discover both .json and .toon files for the Registry.",

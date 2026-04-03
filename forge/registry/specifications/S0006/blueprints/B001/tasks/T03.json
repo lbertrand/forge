@@ -1,11 +1,11 @@
 {
-  "id": "B0006-T03",
-  "blueprint": "B0006",
+  "id": "T03",
+  "blueprint": "B001",
   "title": "Implement Autonomous Escalation (Governor-to-Planner)",
   "status": "COMPLETED",
   "depends_on": [
-    "B0003-T09",
-    "B0003-T03"
+    "T09",
+    "T03"
   ],
   "blocks": [],
   "ears_requirements": [

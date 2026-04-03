@@ -1,10 +1,10 @@
 {
-  "id": "B0012-T08",
-  "blueprint": "B0012",
+  "id": "T08",
+  "blueprint": "B001",
   "title": "Implement improved sync output and automatic status commits",
   "status": "COMPLETED",
   "depends_on": [
-    "B0012-T01"
+    "T01"
   ],
   "blocks": [],
   "ears_requirements": [

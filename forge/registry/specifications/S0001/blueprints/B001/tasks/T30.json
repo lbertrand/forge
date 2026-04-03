@@ -1,10 +1,10 @@
 {
-  "id": "B0001-T30",
-  "blueprint": "B0001",
+  "id": "T30",
+  "blueprint": "B001",
   "title": "Refine EARS Validation & Standardize Specifications",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T19"
+    "T19"
   ],
   "blocks": [],
   "ears_requirements": [

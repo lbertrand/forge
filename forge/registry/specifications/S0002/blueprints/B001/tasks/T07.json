@@ -1,13 +1,13 @@
 {
-  "id": "B0002-T07",
-  "blueprint": "B0002",
+  "id": "T07",
+  "blueprint": "B001",
   "title": "Implement Post-Pulse Reflection logic",
   "status": "COMPLETED",
   "depends_on": [
-    "B0002-T01"
+    "T01"
   ],
   "blocks": [
-    "B0002-T03"
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure Foreman perform a 'Post-Pulse Reflection' after each task integration, identifying operational friction and proposing new tasks or spec refinements."

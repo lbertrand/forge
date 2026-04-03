@@ -1,10 +1,10 @@
 {
-  "id": "B0001-T27",
-  "blueprint": "B0001",
+  "id": "T27",
+  "blueprint": "B001",
   "title": "Implement Facility Update/Migration Logic",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T26"
+    "T26"
   ],
   "blocks": [],
   "ears_requirements": [

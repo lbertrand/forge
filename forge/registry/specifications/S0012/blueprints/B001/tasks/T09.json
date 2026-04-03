@@ -1,10 +1,10 @@
 {
-  "id": "B0012-T09",
-  "blueprint": "B0012",
+  "id": "T09",
+  "blueprint": "B001",
   "title": "Make environment verification respect 'NOT MANDATED' gates",
   "status": "COMPLETED",
   "depends_on": [
-    "B0012-T01"
+    "T01"
   ],
   "blocks": [],
   "ears_requirements": [

@@ -1,13 +1,13 @@
 {
-  "id": "B0005-T01",
-  "blueprint": "B0005",
+  "id": "T01",
+  "blueprint": "B001",
   "title": "Implement Centralized Subagent Spawning and Robust Spec Loading",
   "status": "COMPLETED",
   "depends_on": [
-    "B0003-T15"
+    "T15"
   ],
   "blocks": [
-    "B0005-T08"
+    "T08"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a standardized 'Subagent Spawning Interface' in forge-core accessible to all facility commands and Furnace tools.",

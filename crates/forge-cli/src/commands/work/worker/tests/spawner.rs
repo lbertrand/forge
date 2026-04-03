@@ -21,10 +21,13 @@ async fn test_spawn_agent_mock() {
     let res = spawn_agent(
         path,
         SpawnConfig {
-            workspace_path: &ws,
+            workspace_path: temp.path(),
             task_id: "T01",
             global_id: "S0001-B001-T01",
+            specification_id: "S0001",
+            blueprint_id: "B001",
             persona_name: "smith",
+
             extra_instruction: None,
             timeout_minutes: None,
             task_path: None,
@@ -57,10 +60,13 @@ async fn test_spawn_agent_binary_not_found() {
     let res = spawn_agent(
         root,
         SpawnConfig {
-            workspace_path: &ws,
+            workspace_path: temp.path(),
             task_id: "T01",
             global_id: "S0001-B001-T01",
-            persona_name: "test",
+            specification_id: "S0001",
+            blueprint_id: "B001",
+            persona_name: "smith",
+
             extra_instruction: None,
             timeout_minutes: None,
             task_path: None,
@@ -104,10 +110,13 @@ async fn test_spawn_agent_hard_timeout() {
     }
 
     let config = SpawnConfig {
-        workspace_path: &ws,
+        workspace_path: temp.path(),
         task_id: "T01",
         global_id: "S0001-B001-T01",
+        specification_id: "S0001",
+        blueprint_id: "B001",
         persona_name: "smith",
+
         extra_instruction: None,
         timeout_minutes: Some(0),
         task_path: None,
@@ -136,10 +145,13 @@ async fn test_spawn_agent_config_write_fail() {
     fs::write(root.join("ws"), "NOT A DIR").unwrap();
 
     let config = SpawnConfig {
-        workspace_path: &root.join("ws"),
+        workspace_path: temp.path(),
         task_id: "T01",
         global_id: "S0001-B001-T01",
+        specification_id: "S0001",
+        blueprint_id: "B001",
         persona_name: "smith",
+
         extra_instruction: None,
         timeout_minutes: None,
         task_path: None,
@@ -181,10 +193,13 @@ async fn test_spawn_agent_log_heartbeat() {
     }
 
     let config = SpawnConfig {
-        workspace_path: &ws,
+        workspace_path: temp.path(),
         task_id: "T01",
         global_id: "S0001-B001-T01",
+        specification_id: "S0001",
+        blueprint_id: "B001",
         persona_name: "smith",
+
         extra_instruction: None,
         timeout_minutes: None,
         task_path: None,

@@ -1,13 +1,13 @@
 {
-  "id": "B0007-T01",
-  "blueprint": "B0007",
+  "id": "T01",
+  "blueprint": "B001",
   "title": "Audit forge-core for Impurity Leaks",
   "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
-    "B0007-T02",
-    "B0007-T03",
-    "B0007-T04"
+    "T02",
+    "T03",
+    "T04"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall identify all business logic in forge-core that directly performs I/O or accesses global state.",

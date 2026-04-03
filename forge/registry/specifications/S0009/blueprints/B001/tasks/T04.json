@@ -1,11 +1,11 @@
 {
-  "id": "B0009-T04",
-  "blueprint": "B0009",
+  "id": "T04",
+  "blueprint": "B001",
   "title": "Verify Isolation via Security Integration Tests",
   "status": "PENDING",
   "depends_on": [
-    "B0009-T02",
-    "B0009-T03"
+    "T02",
+    "T03"
   ],
   "blocks": [],
   "ears_requirements": [

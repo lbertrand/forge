@@ -1,10 +1,10 @@
 {
-  "id": "B0003-T19",
-  "blueprint": "B0003",
+  "id": "T19",
+  "blueprint": "B001",
   "title": "Stream Audit Log for Efficiency",
   "status": "READY",
   "depends_on": [
-    "B0003-T15"
+    "T15"
   ],
   "blocks": [],
   "ears_requirements": [

@@ -1,12 +1,12 @@
 {
-  "id": "B0013-T01",
-  "blueprint": "B0013",
+  "id": "T01",
+  "blueprint": "B001",
   "title": "Implement PROPOSED task status and UI formatting",
   "status": "READY",
   "depends_on": [],
   "blocks": [
-    "B0013-T02",
-    "B0013-T03"
+    "T02",
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: Add PROPOSED to the TaskStatus enum in forge-core.",

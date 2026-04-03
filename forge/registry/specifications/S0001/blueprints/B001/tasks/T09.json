@@ -1,13 +1,13 @@
 {
-  "id": "B0001-T09",
-  "blueprint": "B0001",
+  "id": "T09",
+  "blueprint": "B001",
   "title": "Implement Test Sandbox Helper",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T01"
+    "T01"
   ],
   "blocks": [
-    "B0001-T04a"
+    "T04a"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure forge-core crate provide a Sandbox Helper for tests that ensures all filesystem operations are strictly jailboxed to ephemeral temporary directories.",

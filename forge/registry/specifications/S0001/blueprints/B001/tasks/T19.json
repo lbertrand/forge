@@ -1,10 +1,10 @@
 {
-  "id": "B0001-T19",
-  "blueprint": "B0001",
+  "id": "T19",
+  "blueprint": "B001",
   "title": "Implement EARS Syntax Validation",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T04a"
+    "T04a"
   ],
   "blocks": [],
   "ears_requirements": [

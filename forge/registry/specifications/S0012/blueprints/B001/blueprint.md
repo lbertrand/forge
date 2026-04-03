@@ -1,4 +1,4 @@
-# B0012: PRIORITIZATION IMPLEMENTATION
+# B001: PRIORITIZATION IMPLEMENTATION
 
 ## 1. OBJECTIVE
 - INTENT: Implement the execution priority mechanism defined in S0012.

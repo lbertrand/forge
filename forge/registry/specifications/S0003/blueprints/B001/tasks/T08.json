@@ -1,14 +1,14 @@
 {
-  "id": "B0003-T08",
-  "blueprint": "B0003",
+  "id": "T08",
+  "blueprint": "B001",
   "title": "Implement --continuous mode for non-interactive operation",
   "status": "COMPLETED",
   "depends_on": [
-    "B0005-T08"
+    "T08"
   ],
   "blocks": [
-    "B0006-T02",
-    "B0006-T03"
+    "T02",
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a `--continuous` (alias `-c`) flag to the `work` command.",

@@ -1,15 +1,15 @@
 {
-  "id": "B0011-T08",
-  "blueprint": "B0011",
+  "id": "T08",
+  "blueprint": "B001",
   "title": "Implement Dual-Format (JSON/TOON) Support in forge-core Registry I/O",
   "status": "COMPLETED",
   "depends_on": [
-    "B0011-T01"
+    "T01"
   ],
   "blocks": [
-    "B0011-T09",
-    "B0011-T10",
-    "B0011-T11"
+    "T09",
+    "T10",
+    "T11"
   ],
   "ears_requirements": [
     "Ubiquitous: The forge-core registry modules SHALL support transparent reading of both JSON and TOON formats during the transition.",

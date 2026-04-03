@@ -1,4 +1,4 @@
-# B0009: MACOS SECURE SANDBOXING IMPLEMENTATION
+# B001: MACOS SECURE SANDBOXING IMPLEMENTATION
 
 ## 1. OBJECTIVE
 - INTENT: Implement the security requirements defined in S0009 using macOS-native isolation.

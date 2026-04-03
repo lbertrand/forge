@@ -1,12 +1,12 @@
 {
-  "id": "B0003-T20",
-  "blueprint": "B0003",
+  "id": "T20",
+  "blueprint": "B001",
   "title": "Final Compliance Verification for Audit Traceability",
   "status": "READY",
   "depends_on": [
-    "B0003-T17",
-    "B0003-T18",
-    "B0003-T19"
+    "T17",
+    "T18",
+    "T19"
   ],
   "blocks": [],
   "ears_requirements": [

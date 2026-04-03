@@ -1,6 +1,6 @@
 {
-  "id": "B0002-T10",
-  "blueprint": "B0002",
+  "id": "T10",
+  "blueprint": "B001",
   "title": "Implement forge plan command",
   "status": "COMPLETED",
   "depends_on": [],

@@ -1,13 +1,13 @@
 {
-  "id": "B0007-T02",
-  "blueprint": "B0007",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "Refactor Task State Machine to Pure Core",
   "status": "COMPLETED",
   "depends_on": [
-    "B0007-T01"
+    "T01"
   ],
   "blocks": [
-    "B0007-T05"
+    "T05"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a Pure Task Machine module that defines all valid state transitions without side effects.",

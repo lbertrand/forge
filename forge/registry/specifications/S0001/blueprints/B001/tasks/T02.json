@@ -1,13 +1,13 @@
 {
-  "id": "B0001-T02",
-  "blueprint": "B0001",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "Implement forge init command",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T01"
+    "T01"
   ],
   "blocks": [
-    "B0001-T03"
+    "T03"
   ],
   "ears_requirements": [
     "Event-driven: When the Director issues the 'init' command, the system shall verify the environment for required dependencies (rustc, cargo, git, cargo-llvm-cov).",

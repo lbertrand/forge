@@ -1,13 +1,13 @@
 {
-  "id": "B0003-T12",
-  "blueprint": "B0003",
+  "id": "T12",
+  "blueprint": "B001",
   "title": "Implement facility_sync_registry Furnace Tool",
   "status": "READY",
   "depends_on": [
-    "B0005-T08"
+    "T08"
   ],
   "blocks": [
-    "B0005-T06"
+    "T06"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a 'facility_sync_registry' tool in the Furnace that synchronizes Markdown Specification views with the Registry JSON (Registry-First).",

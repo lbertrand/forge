@@ -1,11 +1,11 @@
 {
-  "id": "B0001-T25",
-  "blueprint": "B0001",
+  "id": "T25",
+  "blueprint": "B001",
   "title": "Restore 100% Code Coverage",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T16",
-    "B0001-T20"
+    "T16",
+    "T20"
   ],
   "blocks": [],
   "ears_requirements": [

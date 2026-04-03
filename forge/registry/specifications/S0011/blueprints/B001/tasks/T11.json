@@ -1,15 +1,15 @@
 {
-  "id": "B0011-T11",
-  "blueprint": "B0011",
+  "id": "T11",
+  "blueprint": "B001",
   "title": "Verify Dual-Format Facility Integration and Operation",
   "status": "COMPLETED",
   "depends_on": [
-    "B0011-T08",
-    "B0011-T09",
-    "B0011-T10"
+    "T08",
+    "T09",
+    "T10"
   ],
   "blocks": [
-    "B0011-T03"
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The facility SHALL be verified to operate correctly with a heterogeneous Registry (mixed JSON/TOON).",

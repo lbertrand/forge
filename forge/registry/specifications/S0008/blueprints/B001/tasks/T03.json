@@ -1,10 +1,10 @@
 {
-  "id": "B0008-T03",
-  "blueprint": "B0008",
+  "id": "T03",
+  "blueprint": "B001",
   "title": "Implement the Archival Sweep in forge merge",
   "status": "COMPLETED",
   "depends_on": [
-    "B0008-T02"
+    "T02"
   ],
   "blocks": [],
   "ears_requirements": [

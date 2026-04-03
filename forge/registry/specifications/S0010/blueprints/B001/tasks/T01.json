@@ -1,6 +1,6 @@
 {
-  "id": "B0010-T01",
-  "blueprint": "B0010",
+  "id": "T01",
+  "blueprint": "B001",
   "title": "Update Forge Protocol with SCALPEL requirements",
   "status": "COMPLETED",
   "depends_on": [],

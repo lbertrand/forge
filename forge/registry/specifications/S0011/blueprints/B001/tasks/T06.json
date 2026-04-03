@@ -1,10 +1,10 @@
 {
-  "id": "B0011-T06",
-  "blueprint": "B0011",
+  "id": "T06",
+  "blueprint": "B001",
   "title": "Verify global facility stability and token savings",
   "status": "PENDING",
   "depends_on": [
-    "B0011-T05"
+    "T05"
   ],
   "blocks": [],
   "ears_requirements": [

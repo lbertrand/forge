@@ -1,13 +1,13 @@
 {
-  "id": "B0001-T29",
-  "blueprint": "B0001",
+  "id": "T29",
+  "blueprint": "B001",
   "title": "Harden Test Sandbox for Worktree Environments",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T09"
+    "T09"
   ],
   "blocks": [
-    "B0001-T25"
+    "T25"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a Test Sandbox that correctly identifies the forge root even when executed within a git worktree.",

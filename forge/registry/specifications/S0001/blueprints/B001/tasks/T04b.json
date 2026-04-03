@@ -1,13 +1,13 @@
 {
-  "id": "B0001-T04b",
-  "blueprint": "B0001",
+  "id": "T04b",
+  "blueprint": "B001",
   "title": "Registry Writing",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T04a"
+    "T04a"
   ],
   "blocks": [
-    "B0001-T04c"
+    "T04c"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure forge-core crate provide logic to write and update registry manifest and task files."

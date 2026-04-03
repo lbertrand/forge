@@ -1,10 +1,10 @@
 {
-  "id": "B0002-T12",
-  "blueprint": "B0002",
+  "id": "T12",
+  "blueprint": "B001",
   "title": "Integrate Mutation Testing into Auditor Workflow",
   "status": "COMPLETED",
   "depends_on": [
-    "B0002-T04"
+    "T04"
   ],
   "blocks": [],
   "ears_requirements": [

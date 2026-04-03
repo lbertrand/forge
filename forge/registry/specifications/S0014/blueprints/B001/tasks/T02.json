@@ -1,15 +1,15 @@
 {
-  "id": "B0014-T02",
-  "blueprint": "B0014",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "The Furnace: ForgeGraph MCP Tool Integration",
   "description": "Implement the complete 14-tool suite for ForgeGraph in The Furnace, ensuring they route correctly to the workspace-isolated SQLite databases.",
   "status": "PENDING",
   "depends_on": [
-    "B0014-T01",
-    "B0014-T04"
+    "T01",
+    "T04"
   ],
   "blocks": [
-    "B0014-T03"
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The Furnace SHALL expose the 14 graph tools: graph_context, graph_search, graph_callers, graph_callees, graph_impact, graph_node, graph_hierarchy, graph_path, graph_dead_code, graph_cycles, graph_files, graph_status, graph_coverage_gaps, graph_test_mapping.",

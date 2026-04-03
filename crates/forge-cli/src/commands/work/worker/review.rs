@@ -78,7 +78,7 @@ pub async fn process_review_task(
             _ => "chief",
         };
 
-        if let Err(e) = try_process_review_task(paths, &current_task, &tx, role, persona, &global_id).await {
+        if let Err(e) = try_process_review_task(paths, &current_task, &tx, role, persona, &global_id, spec_id).await {
             handle_task_error(paths, e, &tx, persona, current_task.status).await?;
             break;
         }
@@ -133,11 +133,12 @@ pub async fn process_review_task(
 
 async fn try_process_review_task(
     paths: TaskPulsePaths<'_>,
-    _task: &registry::Task,
+    task: &registry::Task,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     role: AgentRole,
     persona: &str,
     global_id: &str,
+    spec_id: &str,
 ) -> Result<()> {
     let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] Review pulse START",
@@ -150,7 +151,9 @@ async fn try_process_review_task(
         SpawnConfig {
             workspace_path: paths.workspace_path,
             task_id: paths.task_id,
-            global_id,
+            global_id: &global_id,
+            specification_id: spec_id,
+            blueprint_id: &task.blueprint,
             persona_name: persona,
             extra_instruction: None,
             timeout_minutes: None,

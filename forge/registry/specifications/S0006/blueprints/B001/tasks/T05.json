@@ -1,11 +1,11 @@
 {
-  "id": "B0006-T05",
-  "blueprint": "B0006",
+  "id": "T05",
+  "blueprint": "B001",
   "title": "Implement Recursive Vision escalation (Planner-to-Analyst)",
   "status": "PENDING",
   "depends_on": [
-    "B0005-T08",
-    "B0003-T07a"
+    "T08",
+    "T07a"
   ],
   "blocks": [],
   "ears_requirements": [

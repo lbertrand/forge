@@ -1,10 +1,10 @@
 {
-  "id": "B0001-T20",
-  "blueprint": "B0001",
+  "id": "T20",
+  "blueprint": "B001",
   "title": "Implement Spec Embedding",
   "status": "COMPLETED",
   "depends_on": [
-    "B0001-T02"
+    "T02"
   ],
   "blocks": [],
   "ears_requirements": [

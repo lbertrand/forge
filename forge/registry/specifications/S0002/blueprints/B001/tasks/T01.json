@@ -1,11 +1,11 @@
 {
-  "id": "B0002-T01",
-  "blueprint": "B0002",
+  "id": "T01",
+  "blueprint": "B001",
   "title": "Define Foreman spec (Delegation & Versioning)",
   "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
-    "B0002-T03"
+    "T03"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure Foreman manage the lifecycle of a task from PENDING to REVIEW.",

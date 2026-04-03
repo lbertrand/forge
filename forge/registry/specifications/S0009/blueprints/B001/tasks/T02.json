@@ -1,13 +1,13 @@
 {
-  "id": "B0009-T02",
-  "blueprint": "B0009",
+  "id": "T02",
+  "blueprint": "B001",
   "title": "Integrate sandbox-exec into Agent Spawner",
   "status": "PENDING",
   "depends_on": [
-    "B0009-T01"
+    "T01"
   ],
   "blocks": [
-    "B0009-T04"
+    "T04"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall execute agent pulses under sandbox-exec using the generated security profiles."
