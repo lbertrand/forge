@@ -35,7 +35,8 @@ pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
     {
         use std::os::unix::fs::PermissionsExt;
         // Advanced mock script: checks for trigger files to decide pulse state
-        let script = format!(r#"#!/bin/sh
+        let script = format!(
+            r#"#!/bin/sh
 echo "activity"
 GLOBAL_ID=$(grep "global_id:" forge/.runtime/CONTEXT.md | cut -d' ' -f2)
 if [ -z "$GLOBAL_ID" ]; then
@@ -55,8 +56,10 @@ else
 fi
 
 echo "pulse COMPLETED"
-exit {}"#, exit_code);
-        
+exit {}"#,
+            exit_code
+        );
+
         fs::write(&gemini_path, script).unwrap();
         let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
         perms.set_mode(0o755);
@@ -102,7 +105,7 @@ async fn test_governor_pulse_integration() {
     let reg_dir = path.join("forge/registry");
     let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
     fs::create_dir_all(bp_dir.join("tasks")).unwrap();
-    
+
     let manifest = r#"{
         "project":"T",
         "version":"1",

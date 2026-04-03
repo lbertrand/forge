@@ -1,6 +1,7 @@
 {
   "id": "T02",
   "blueprint": "B001",
+  "specification": "S0011",
   "title": "Update Registry data structures in forge-core for TOON compatibility (DECOMPOSED)",
   "status": "DEPRECATED",
   "depends_on": [

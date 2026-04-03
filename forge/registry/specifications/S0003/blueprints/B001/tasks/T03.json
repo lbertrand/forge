@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Implement Crisis Dashboard (STUCK)",
   "status": "COMPLETED",
   "depends_on": [],

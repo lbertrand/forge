@@ -1,6 +1,7 @@
 {
   "id": "T02",
   "blueprint": "B001",
+  "specification": "S0006",
   "title": "Implement Facility Heartbeat (Idle Polling)",
   "status": "READY",
   "depends_on": [

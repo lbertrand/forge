@@ -22,7 +22,7 @@ async fn test_process_ready_task_basic() {
     let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
-    
+
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
 
@@ -30,13 +30,17 @@ async fn test_process_ready_task_basic() {
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
     };
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
-    let ws_task_dir = ws_path.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", spec_id, bp_id));
+    let ws_task_dir = ws_path.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
     fs::create_dir_all(&ws_task_dir).unwrap();
     let mut ws_task = task.clone();
     ws_task.status = TaskStatus::Completed;
@@ -86,7 +90,7 @@ async fn test_logical_impossibility_dead_letter() {
     let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
-    
+
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
 
@@ -94,15 +98,24 @@ async fn test_logical_impossibility_dead_letter() {
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
     };
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
-    let ws_task_dir = ws_path.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", spec_id, bp_id));
+    let ws_task_dir = ws_path.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
     fs::create_dir_all(&ws_task_dir).unwrap();
-    
+    fs::write(
+        ws_task_dir.join(format!("{}.json", task_id)),
+        serde_json::to_string(&task).unwrap(),
+    )
+    .unwrap();
+
     // Set trigger file for mock script
     fs::write(ws_path.join("MOCK_LOGICALLY_IMPOSSIBLE"), "").unwrap();
 
@@ -149,7 +162,7 @@ async fn test_process_ready_task_incomplete_bail() {
     let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
-    
+
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
 
@@ -157,38 +170,40 @@ async fn test_process_ready_task_incomplete_bail() {
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
     };
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
-    // Setup Workspace Task that remains READY (baton not passed)
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
-    let ws_task_dir = ws_path.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", spec_id, bp_id));
+    let ws_task_dir = ws_path.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
     fs::create_dir_all(&ws_task_dir).unwrap();
     fs::write(
         ws_task_dir.join(format!("{}.json", task_id)),
         serde_json::to_string(&task).unwrap(),
     )
     .unwrap();
-    
+
     // Set trigger file for mock script to fail baton pass
     fs::write(ws_path.join("MOCK_BATON_FAIL"), "").unwrap();
 
-    unsafe {
-        std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "666");
-    }
+    // Mock gemini
+    setup_mock_gemini(&path, 0);
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let res: anyhow::Result<()> = process_ready_task(
         path.clone(),
-        task,
-        task_path,
+        task.clone(),
+        task_path.clone(),
         path.join("manifest.json"),
         Some(spec_dir.join(format!("blueprints/{}/blueprint.md", bp_id))),
-        Some(spec_path),
+        Some(spec_path.clone()),
         None,
-        tx,
+        tx.clone(),
         50,
         false,
     )
@@ -197,13 +212,13 @@ async fn test_process_ready_task_incomplete_bail() {
 
     let mut found_bail = false;
     while let Ok(msg) = rx.try_recv() {
-        if msg.contains("baton was not passed") {
+        if msg.contains("remained IN_PROGRESS") || msg.contains("baton was not passed") {
             found_bail = true;
         }
     }
     assert!(
         found_bail,
-        "Did not find 'baton was not passed' error in pulse messages"
+        "Did not find 'remained IN_PROGRESS' or 'baton was not passed' error in pulse messages"
     );
 
     unsafe {

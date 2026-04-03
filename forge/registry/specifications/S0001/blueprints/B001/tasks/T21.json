@@ -1,6 +1,7 @@
 {
   "id": "T21",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement Orchestration Subcommands",
   "status": "COMPLETED",
   "depends_on": [

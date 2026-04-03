@@ -1,6 +1,7 @@
 {
   "id": "T16",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Address Tiered Coverage Protocol compliance",
   "status": "COMPLETED",
   "depends_on": [],

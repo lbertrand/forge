@@ -112,8 +112,12 @@ pub async fn call_tool(
         "read_manifest" => {
             let path_toon = project_root.join("forge/registry/manifest.toon");
             let path_json = project_root.join("forge/registry/manifest.json");
-            let path = if path_toon.exists() { path_toon } else { path_json };
-            
+            let path = if path_toon.exists() {
+                path_toon
+            } else {
+                path_json
+            };
+
             match registry::read_manifest(&path) {
                 Ok(m) => tool_result(serde_json::to_string_pretty(&m).unwrap()),
                 Err(e) => tool_error(format!("Error reading manifest: {}", e)),
@@ -122,7 +126,11 @@ pub async fn call_tool(
         "write_manifest" => {
             let path_toon = project_root.join("forge/registry/manifest.toon");
             let path_json = project_root.join("forge/registry/manifest.json");
-            let path = if path_toon.exists() { path_toon } else { path_json };
+            let path = if path_toon.exists() {
+                path_toon
+            } else {
+                path_json
+            };
 
             let manifest: registry::Manifest =
                 match serde_json::from_value(arguments["manifest"].clone()) {
@@ -152,7 +160,12 @@ pub async fn call_tool(
         "read_blueprint" => {
             let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
             let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
-            let bp_path = project_root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("blueprint.md");
+            let bp_path = project_root
+                .join("forge/registry/specifications")
+                .join(spec_id)
+                .join("blueprints")
+                .join(bp_id)
+                .join("blueprint.md");
             match std::fs::read_to_string(&bp_path) {
                 Ok(content) => tool_result(content),
                 Err(e) => tool_error(format!("Error reading blueprint {}: {}", bp_id, e)),
@@ -171,10 +184,19 @@ pub async fn call_tool(
             let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
             let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
             let task_id = arguments["task_id"].as_str().unwrap_or_default();
-            let task_dir = project_root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+            let task_dir = project_root
+                .join("forge/registry/specifications")
+                .join(spec_id)
+                .join("blueprints")
+                .join(bp_id)
+                .join("tasks");
             let path_toon = task_dir.join(format!("{}.toon", task_id));
             let path_json = task_dir.join(format!("{}.json", task_id));
-            let path = if path_toon.exists() { path_toon } else { path_json };
+            let path = if path_toon.exists() {
+                path_toon
+            } else {
+                path_json
+            };
 
             match registry::read_task(&path) {
                 Ok(t) => tool_result(serde_json::to_string_pretty(&t).unwrap()),
@@ -185,10 +207,19 @@ pub async fn call_tool(
             let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
             let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
             let task_id = arguments["task_id"].as_str().unwrap_or_default();
-            let task_dir = project_root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+            let task_dir = project_root
+                .join("forge/registry/specifications")
+                .join(spec_id)
+                .join("blueprints")
+                .join(bp_id)
+                .join("tasks");
             let path_toon = task_dir.join(format!("{}.toon", task_id));
             let path_json = task_dir.join(format!("{}.json", task_id));
-            let path = if path_toon.exists() { path_toon } else { path_json };
+            let path = if path_toon.exists() {
+                path_toon
+            } else {
+                path_json
+            };
 
             let task: registry::Task = match serde_json::from_value(arguments["task"].clone()) {
                 Ok(t) => t,

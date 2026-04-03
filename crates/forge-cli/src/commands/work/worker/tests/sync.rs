@@ -1,6 +1,6 @@
 use super::*;
 use crate::commands::work::worker::sync_status_from_workspace;
-use forge_core::registry::{Task, TaskPulse, TaskStatus, Finding, ReviewPackage};
+use forge_core::registry::{Finding, ReviewPackage, Task, TaskPulse, TaskStatus};
 use std::fs;
 use tempfile::tempdir;
 
@@ -9,16 +9,19 @@ fn test_sync_status_from_workspace_basic() {
     let temp = tempdir().unwrap();
     let root = temp.path();
     let ws = root.join("ws");
-    
+
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
 
-    let reg_task_dir = root.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", spec_id, bp_id));
+    let reg_task_dir = root.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
     fs::create_dir_all(&reg_task_dir).unwrap();
     let task_path = reg_task_dir.join(format!("{}.json", task_id));
-    
+
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -27,11 +30,18 @@ fn test_sync_status_from_workspace_basic() {
     };
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
-    let ws_task_dir = ws.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", spec_id, bp_id));
+    let ws_task_dir = ws.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
     fs::create_dir_all(&ws_task_dir).unwrap();
     let mut ws_task = task.clone();
     ws_task.status = TaskStatus::Completed;
-    fs::write(ws_task_dir.join(format!("{}.json", task_id)), serde_json::to_string(&ws_task).unwrap()).unwrap();
+    fs::write(
+        ws_task_dir.join(format!("{}.json", task_id)),
+        serde_json::to_string(&ws_task).unwrap(),
+    )
+    .unwrap();
 
     sync_status_from_workspace(root, &ws, &task_path, &global_id).unwrap();
 
@@ -44,13 +54,16 @@ fn test_sync_status_promotes_findings() {
     let temp = tempdir().unwrap();
     let root = temp.path();
     let ws = root.join("ws");
-    
+
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
 
-    let reg_task_dir = root.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", spec_id, bp_id));
+    let reg_task_dir = root.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
     fs::create_dir_all(&reg_task_dir).unwrap();
     let task_path = reg_task_dir.join(format!("{}.json", task_id));
     let task = Task::default();
@@ -68,9 +81,16 @@ fn test_sync_status_promotes_findings() {
     pulse.write(&ws, &global_id).unwrap();
 
     // Mock workspace task file
-    let ws_task_dir = ws.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", spec_id, bp_id));
+    let ws_task_dir = ws.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
     fs::create_dir_all(&ws_task_dir).unwrap();
-    fs::write(ws_task_dir.join(format!("{}.json", task_id)), serde_json::to_string(&task).unwrap()).unwrap();
+    fs::write(
+        ws_task_dir.join(format!("{}.json", task_id)),
+        serde_json::to_string(&task).unwrap(),
+    )
+    .unwrap();
 
     sync_status_from_workspace(root, &ws, &task_path, &global_id).unwrap();
 

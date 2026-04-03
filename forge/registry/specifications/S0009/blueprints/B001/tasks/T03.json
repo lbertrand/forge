@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0009",
   "title": "Implement Recursive Process Group Termination",
   "status": "READY",
   "depends_on": [],

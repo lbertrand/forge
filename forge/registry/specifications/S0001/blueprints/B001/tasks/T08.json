@@ -1,6 +1,7 @@
 {
   "id": "T08",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Specification-Registry Sync Tool",
   "status": "COMPLETED",
   "depends_on": [

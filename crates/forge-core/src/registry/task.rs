@@ -11,6 +11,7 @@ use std::path::Path;
 pub struct Task {
     pub id: String,
     pub blueprint: String,
+    pub specification: String,
     pub title: String,
     pub status: TaskStatus,
     pub depends_on: Vec<String>,

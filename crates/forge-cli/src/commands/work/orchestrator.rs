@@ -161,7 +161,9 @@ pub async fn run_with_writer<W: Write>(
             .collect();
         let ready_ids: Vec<String> = all_tasks
             .values()
-            .filter(|ctx| ctx.task.status == TaskStatus::Ready || ctx.task.status == TaskStatus::InProgress)
+            .filter(|ctx| {
+                ctx.task.status == TaskStatus::Ready || ctx.task.status == TaskStatus::InProgress
+            })
             .map(|ctx| ctx.task.id.clone())
             .collect();
 
@@ -209,15 +211,16 @@ pub async fn run_with_writer<W: Write>(
         }
 
         // 1. Process PROPOSED tasks (HITL Approval)
-        for task_id in proposed_tasks_sorted {
-            if let Some(ctx) = all_tasks.get(&task_id) {
-                let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task_id);
+        for global_id in proposed_tasks_sorted {
+            if let Some(ctx) = all_tasks.get(&global_id) {
+                let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
 
                 let paths = TaskPulsePaths {
                     cwd: &cwd,
-                    task_id: &task_id,
+                    task_id: &ctx.task.id,
+                    global_id: &global_id,
                     task_path: &ctx.path,
-                    blueprint_manifest: &ctx.path, // Placeholder, not used for Proposed
+                    blueprint_manifest: &ctx.path,
                     blueprint_path: Some(&ctx.blueprint_path),
                     specification_path: Some(&ctx.specification_path),
                     vision_path: ctx.vision_path.as_deref(),

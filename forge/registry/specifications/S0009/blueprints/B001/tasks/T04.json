@@ -1,6 +1,7 @@
 {
   "id": "T04",
   "blueprint": "B001",
+  "specification": "S0009",
   "title": "Verify Isolation via Security Integration Tests",
   "status": "PENDING",
   "depends_on": [

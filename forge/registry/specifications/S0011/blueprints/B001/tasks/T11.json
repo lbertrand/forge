@@ -1,6 +1,7 @@
 {
   "id": "T11",
   "blueprint": "B001",
+  "specification": "S0011",
   "title": "Verify Dual-Format Facility Integration and Operation",
   "status": "COMPLETED",
   "depends_on": [

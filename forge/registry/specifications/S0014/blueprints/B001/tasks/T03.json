@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0014",
   "title": "Agent Evolution: ForgeGraph Mandates & Directives",
   "description": "Update all agent asset definitions in forge/assets/agents to mandate and prioritize ForgeGraph for codebase discovery and coverage-guided repairs.",
   "status": "PENDING",

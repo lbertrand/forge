@@ -1,5 +1,7 @@
 use crate::pure::graph_solver::StatusEngine;
-use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus, SpecificationStatus, VisionStatus};
+use crate::pure::task_machine::{
+    BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus, VisionStatus,
+};
 use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use anyhow::Result;

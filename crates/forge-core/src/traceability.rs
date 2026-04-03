@@ -17,7 +17,10 @@ impl TraceabilityProvider {
     pub fn get_task(&self, global_id: &str) -> Result<crate::registry::Task> {
         let parts: Vec<&str> = global_id.split('-').collect();
         if parts.len() < 3 {
-            return Err(anyhow!("Invalid Global Task ID format (expected Sxxxx-Byyy-Tzz): {}", global_id));
+            return Err(anyhow!(
+                "Invalid Global Task ID format (expected Sxxxx-Byyy-Tzz): {}",
+                global_id
+            ));
         }
         let (spec_id, blueprint_id, task_id) = (parts[0], parts[1], parts[2]);
 
@@ -37,7 +40,11 @@ impl TraceabilityProvider {
         } else if task_path_json.exists() {
             read_task(&task_path_json)
         } else {
-            Err(anyhow!("Task definition not found for Global ID: {} at {:?}", global_id, task_dir))
+            Err(anyhow!(
+                "Task definition not found for Global ID: {} at {:?}",
+                global_id,
+                task_dir
+            ))
         }
     }
 
@@ -134,7 +141,9 @@ mod tests {
         write_task(&task_dir.join(format!("{}.json", task_id)), &task).unwrap();
 
         let provider = TraceabilityProvider::new(project_root);
-        let reqs = provider.trace_commit(&format!("feat({}): add thing", global_id)).unwrap();
+        let reqs = provider
+            .trace_commit(&format!("feat({}): add thing", global_id))
+            .unwrap();
         assert_eq!(reqs[0], "Requirement1");
     }
 }

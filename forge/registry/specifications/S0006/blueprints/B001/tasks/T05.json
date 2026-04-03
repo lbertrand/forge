@@ -1,6 +1,7 @@
 {
   "id": "T05",
   "blueprint": "B001",
+  "specification": "S0006",
   "title": "Implement Recursive Vision escalation (Planner-to-Analyst)",
   "status": "PENDING",
   "depends_on": [

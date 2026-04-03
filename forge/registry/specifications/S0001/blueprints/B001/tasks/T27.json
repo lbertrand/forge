@@ -1,6 +1,7 @@
 {
   "id": "T27",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement Facility Update/Migration Logic",
   "status": "COMPLETED",
   "depends_on": [

@@ -4,10 +4,12 @@ pub mod review;
 pub mod spawner;
 pub mod sync;
 
-use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, TaskStatus, BlueprintStatus, Task};
+use forge_core::registry::{
+    BlueprintEntry, BlueprintStatus, Manifest, SpecificationEntry, Task, TaskStatus,
+};
+use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::{Path, PathBuf};
-use forge_core::test_utils::SERIAL_TEST;
 
 pub fn setup_git_repo(path: &Path) {
     let _ = std::process::Command::new("git")
@@ -46,7 +48,8 @@ pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let script = format!(r#"#!/bin/sh
+        let script = format!(
+            r#"#!/bin/sh
 echo "activity"
 # Mock script that is robust for hierarchical structure
 CONTEXT_FILE="forge/.runtime/CONTEXT.md"
@@ -71,8 +74,10 @@ else
 fi
 
 echo "pulse COMPLETED"
-exit {}"#, exit_code);
-        
+exit {}"#,
+            exit_code
+        );
+
         fs::write(&gemini_path, script).unwrap();
         let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
         perms.set_mode(0o755);
@@ -93,6 +98,14 @@ pub fn setup_furnace_lock(path: &Path) {
 pub fn setup_agent_assets(path: &Path) {
     let agent_dir = path.join("forge/assets/agents");
     fs::create_dir_all(&agent_dir).unwrap();
-    fs::write(agent_dir.join("smith.md"), "# SMITH\n@forge/protocol.md\n@forge/.runtime/CONTEXT.md").unwrap();
-    fs::write(agent_dir.join("chief.md"), "# CHIEF\n@forge/protocol.md\n@forge/.runtime/CONTEXT.md").unwrap();
+    fs::write(
+        agent_dir.join("smith.md"),
+        "# SMITH\n@forge/protocol.md\n@forge/.runtime/CONTEXT.md",
+    )
+    .unwrap();
+    fs::write(
+        agent_dir.join("chief.md"),
+        "# CHIEF\n@forge/protocol.md\n@forge/.runtime/CONTEXT.md",
+    )
+    .unwrap();
 }

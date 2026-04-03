@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0013",
   "title": "Refine forge-cli orchestrator for sequential flow and HITL gates",
   "status": "PENDING",
   "depends_on": [

@@ -1,6 +1,7 @@
 {
   "id": "T05",
   "blueprint": "B001",
+  "specification": "S0007",
   "title": "Implement Kani Harnesses for Task State Machine",
   "status": "COMPLETED",
   "depends_on": [

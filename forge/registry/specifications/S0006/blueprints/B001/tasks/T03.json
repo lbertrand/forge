@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0006",
   "title": "Implement Autonomous Escalation (Governor-to-Planner)",
   "status": "COMPLETED",
   "depends_on": [

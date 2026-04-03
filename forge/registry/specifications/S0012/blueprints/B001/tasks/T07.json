@@ -1,6 +1,7 @@
 {
   "id": "T07",
   "blueprint": "B001",
+  "specification": "S0012",
   "title": "Refactor forge status to provide a high-signal dashboard view",
   "status": "COMPLETED",
   "depends_on": [

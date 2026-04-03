@@ -1,6 +1,7 @@
 {
   "id": "T13",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement MCP Server Core (JSON-RPC/SSE)",
   "status": "COMPLETED",
   "depends_on": [

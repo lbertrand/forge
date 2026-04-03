@@ -1,6 +1,7 @@
 {
   "id": "T04",
   "blueprint": "B001",
+  "specification": "S0011",
   "title": "Execute the Registry migration (one-off conversion and deletion)",
   "status": "PENDING",
   "depends_on": [

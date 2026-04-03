@@ -1,6 +1,7 @@
 {
   "id": "T24",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Refactor SyncTool for Computed Registry State",
   "status": "COMPLETED",
   "depends_on": [

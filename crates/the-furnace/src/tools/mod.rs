@@ -48,7 +48,13 @@ pub async fn call_tool(
 ) -> serde_json::Value {
     match name {
         // Registry Tools
-        "read_manifest" | "write_manifest" | "read_specification" | "write_specification" | "read_blueprint" | "write_blueprint" | "read_task"
+        "read_manifest"
+        | "write_manifest"
+        | "read_specification"
+        | "write_specification"
+        | "read_blueprint"
+        | "write_blueprint"
+        | "read_task"
         | "write_task" => registry::call_tool(name, arguments, project_root).await,
 
         // Workspace Tools

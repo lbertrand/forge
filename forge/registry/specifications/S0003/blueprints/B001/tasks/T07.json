@@ -1,6 +1,7 @@
 {
   "id": "T07",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Implement Project Phase transition tool",
   "status": "READY",
   "depends_on": [

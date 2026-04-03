@@ -159,16 +159,15 @@ pub fn update_schedule_from_indices(
     new_schedule
 }
 
-fn get_eligible_specs(
-    manifest: &registry::Manifest,
-) -> Vec<registry::SpecificationEntry> {
+fn get_eligible_specs(manifest: &registry::Manifest) -> Vec<registry::SpecificationEntry> {
     let mut eligible_specs = Vec::new();
     for spec in &manifest.specifications {
         if spec.blueprints.is_empty() {
             continue;
         }
         let status = spec.compute_status();
-        if status == SpecificationStatus::Approved || status == SpecificationStatus::Implementation {
+        if status == SpecificationStatus::Approved || status == SpecificationStatus::Implementation
+        {
             eligible_specs.push(spec.clone());
         }
     }

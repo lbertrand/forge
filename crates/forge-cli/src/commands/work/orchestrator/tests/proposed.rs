@@ -22,6 +22,6 @@ async fn test_orchestrator_handles_proposed_task() {
     // Non-interactive proposed task should just be listed or skipped depending on implementation.
     // In our orchestrator, we process PROPOSED tasks via process_proposed_task.
     let _ = run_with_writer(path.clone(), false, false, 1, 50, &mut buffer).await;
-    
+
     // In non-interactive mode, it might not do anything but the run should succeed.
 }

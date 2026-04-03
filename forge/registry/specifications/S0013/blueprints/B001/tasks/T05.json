@@ -1,6 +1,7 @@
 {
   "id": "T05",
   "blueprint": "B001",
+  "specification": "S0013",
   "title": "Standardize agent specifications for PROPOSED status and Director Feedback awareness",
   "status": "PENDING",
   "depends_on": [

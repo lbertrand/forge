@@ -1,6 +1,7 @@
 {
   "id": "T11",
   "blueprint": "B001",
+  "specification": "S0012",
   "title": "Refactor forge review to provide a high-signal dashboard output",
   "status": "COMPLETED",
   "depends_on": [

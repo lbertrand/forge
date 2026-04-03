@@ -1,5 +1,5 @@
 use forge_cli::commands::work::orchestrator::run_with_writer;
-use forge_core::pure::task_machine::{TaskStatus, BlueprintStatus};
+use forge_core::pure::task_machine::{BlueprintStatus, TaskStatus};
 use forge_core::registry;
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
@@ -50,18 +50,26 @@ async fn test_governor_prioritization() {
         production_schedule: Some(vec!["S0002".to_string(), "S0001".to_string()]),
         specifications: vec![
             registry::SpecificationEntry {
+                status: None,
                 id: "S0001".to_string(),
                 title: "S1".to_string(),
-                blueprints: vec![
-                    registry::BlueprintEntry { id: "B001".to_string(), title: "B1".to_string(), status: Some(BlueprintStatus::Approved), ..Default::default() }
-                ],
+                blueprints: vec![registry::BlueprintEntry {
+                    id: "B001".to_string(),
+                    title: "B1".to_string(),
+                    status: Some(BlueprintStatus::Approved),
+                    ..Default::default()
+                }],
             },
             registry::SpecificationEntry {
+                status: None,
                 id: "S0002".to_string(),
                 title: "S2".to_string(),
-                blueprints: vec![
-                    registry::BlueprintEntry { id: "B001".to_string(), title: "B1".to_string(), status: Some(BlueprintStatus::Approved), ..Default::default() }
-                ],
+                blueprints: vec![registry::BlueprintEntry {
+                    id: "B001".to_string(),
+                    title: "B1".to_string(),
+                    status: Some(BlueprintStatus::Approved),
+                    ..Default::default()
+                }],
             },
         ],
         ..Default::default()
@@ -89,6 +97,19 @@ async fn test_governor_prioritization() {
     registry::write_task(&b1_tasks.join("T01.json"), &t1).unwrap();
     registry::write_task(&b2_tasks.join("T01.json"), &t2).unwrap();
 
+    // Commit tasks so they are in the worktree
+    Command::new("git")
+        .arg("add")
+        .arg(".")
+        .current_dir(path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "add tasks"])
+        .current_dir(path)
+        .output()
+        .unwrap();
+
     // 3. Mock furnace and agent
     fs::create_dir_all(path.join("forge/.runtime")).unwrap();
     fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
@@ -115,15 +136,16 @@ async fn test_governor_prioritization() {
     // 4. Run Governor for 1 pulse and check output
     let mut buffer = Vec::new();
     // run_with_writer(cwd, continuous, interactive, max_concurrent, max_agents, writer)
-    let _result = run_with_writer(
-        path.to_path_buf(),
-        false,
-        false,
-        1,
-        50,
-        &mut buffer,
-    )
-    .await;
+    let manifest = registry::read_manifest(&path.join("forge/registry/manifest.json")).unwrap();
+    println!(
+        "Manifest specifications: {:?}",
+        manifest
+            .specifications
+            .iter()
+            .map(|s| &s.id)
+            .collect::<Vec<_>>()
+    );
+    let _result = run_with_writer(path.to_path_buf(), false, false, 1, 50, &mut buffer).await;
 
     let output = String::from_utf8(buffer).unwrap();
 

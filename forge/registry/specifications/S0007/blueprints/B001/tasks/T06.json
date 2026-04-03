@@ -1,6 +1,7 @@
 {
   "id": "T06",
   "blueprint": "B001",
+  "specification": "S0007",
   "title": "Implement Proptests for Registry Serialization",
   "status": "COMPLETED",
   "depends_on": [

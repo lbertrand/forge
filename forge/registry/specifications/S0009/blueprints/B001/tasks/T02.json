@@ -1,6 +1,7 @@
 {
   "id": "T02",
   "blueprint": "B001",
+  "specification": "S0009",
   "title": "Integrate sandbox-exec into Agent Spawner",
   "status": "PENDING",
   "depends_on": [

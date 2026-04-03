@@ -1,5 +1,7 @@
+use crate::pure::task_machine::SpecificationStatus;
 use crate::registry::{
-    BlueprintStatus, Manifest, SpecificationEntry, BlueprintEntry, Task, TaskStatus, write_manifest, write_task,
+    BlueprintEntry, BlueprintStatus, Manifest, SpecificationEntry, Task, TaskStatus,
+    write_manifest, write_task,
 };
 use crate::sandbox::Sandbox;
 use crate::sync::SyncTool;
@@ -16,20 +18,17 @@ fn test_sync_hierarchical_model() -> Result<()> {
     let manifest = Manifest {
         project: "Forge".to_string(),
         version: "0.1.0".to_string(),
-        specifications: vec![
-            SpecificationEntry {
-                id: "S0001".to_string(),
-                title: "With Blueprint".to_string(),
-                blueprints: vec![
-                    BlueprintEntry {
-                        id: "B001".to_string(),
-                        title: "B1".to_string(),
-                        status: Some(BlueprintStatus::Approved),
-                        ..Default::default()
-                    }
-                ],
-            },
-        ],
+        specifications: vec![SpecificationEntry {
+            id: "S0001".to_string(),
+            title: "With Blueprint".to_string(),
+            status: Some(SpecificationStatus::Approved),
+            blueprints: vec![BlueprintEntry {
+                id: "B001".to_string(),
+                title: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                ..Default::default()
+            }],
+        }],
         ..Default::default()
     };
     write_manifest(&manifest_path, &manifest)?;
@@ -42,6 +41,7 @@ fn test_sync_hierarchical_model() -> Result<()> {
     let task = Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
         status: TaskStatus::Completed,
         ..Default::default()
     };
@@ -110,7 +110,11 @@ fn test_sync_unsanitary_workspace() -> Result<()> {
     let sync_tool = SyncTool::new(&project_root);
     let res = sync_tool.sync();
     assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("Workspace is not clean"));
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("Workspace is not clean")
+    );
 
     Ok(())
 }
@@ -129,7 +133,8 @@ fn test_sync_prunes_archives() -> Result<()> {
     });
     write_manifest(&manifest_dir.join("manifest.json"), &manifest)?;
 
-    let archive_dir = project_root.join("forge/archives/specifications/S0001/blueprints/B001/tasks/T01");
+    let archive_dir =
+        project_root.join("forge/archives/specifications/S0001/blueprints/B001/tasks/T01");
     std::fs::create_dir_all(&archive_dir)?;
     let old_log = archive_dir.join("audit.log");
     std::fs::write(&old_log, "old")?;

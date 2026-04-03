@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0010",
   "title": "Integrate Modularity Verification into Auditor spec",
   "status": "COMPLETED",
   "depends_on": [

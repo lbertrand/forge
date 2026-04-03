@@ -7,12 +7,14 @@ fn test_sync_specification_no_status_patch() -> Result<()> {
     let sandbox = Sandbox::new();
     let project_root = sandbox.path();
 
-    let spec_path = project_root.join("S1.md");
-    std::fs::write(&spec_path, "# S1\nStatus: DRAFT\n")?;
+    let spec_dir = project_root.join("forge/registry/specifications/S0001");
+    std::fs::create_dir_all(&spec_dir)?;
+    let spec_path = spec_dir.join("specification.md");
+    std::fs::write(&spec_path, "# S0001\nStatus: DRAFT\n")?;
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    sync_tool.sync_specification("S1.md", "VERIFIED", &mut report)?;
+    sync_tool.sync_specification("S0001", "VERIFIED", &mut report)?;
 
     let content = std::fs::read_to_string(&spec_path)?;
     // Should NOT be patched to VERIFIED
@@ -27,7 +29,7 @@ fn test_sync_spec_not_found() -> Result<()> {
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    let res = sync_tool.sync_specification("missing.md", "VERIFIED", &mut report);
+    let res = sync_tool.sync_specification("missing", "VERIFIED", &mut report);
     assert!(res.is_err());
     Ok(())
 }
@@ -37,15 +39,17 @@ fn test_sync_specification_invalid_ears_warning() -> Result<()> {
     let sandbox = Sandbox::new();
     let project_root = sandbox.path();
 
-    let spec_path = project_root.join("S1.md");
+    let spec_dir = project_root.join("forge/registry/specifications/S0001");
+    std::fs::create_dir_all(&spec_dir)?;
+    let spec_path = spec_dir.join("specification.md");
     std::fs::write(
         &spec_path,
-        "# S1\n\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n",
+        "# S0001\n\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n",
     )?;
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    sync_tool.sync_specification("S1.md", "VERIFIED", &mut report)?;
+    sync_tool.sync_specification("S0001", "VERIFIED", &mut report)?;
     assert!(!report.ears_warnings.is_empty());
     Ok(())
 }

@@ -1,6 +1,7 @@
 {
   "id": "T07",
   "blueprint": "B001",
+  "specification": "S0010",
   "title": "Update Planner Spec for Modular Design (RE-35)",
   "status": "COMPLETED",
   "depends_on": [

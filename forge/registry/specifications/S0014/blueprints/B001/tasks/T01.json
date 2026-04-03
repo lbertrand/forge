@@ -1,6 +1,7 @@
 {
   "id": "T01",
   "blueprint": "B001",
+  "specification": "S0014",
   "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core",
   "description": "Implement the core ForgeGraph engine in forge-core. Must support polyglot symbol extraction (Rust, TS, Python, Java) using Tree-Sitter and storage in a workspace-isolated SQLite database. Includes the dirty-marking sync mechanism and schema for coverage mapping.",
   "status": "READY",

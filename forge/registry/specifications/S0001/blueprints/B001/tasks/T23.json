@@ -1,6 +1,7 @@
 {
   "id": "T23",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement Registry Stress Testing & Heartbeat Verification",
   "status": "COMPLETED",
   "depends_on": [

@@ -1,6 +1,7 @@
 {
   "id": "T04",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Implement DEAD-LETTER escalation path",
   "status": "COMPLETED",
   "depends_on": [],

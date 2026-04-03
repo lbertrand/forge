@@ -1,6 +1,7 @@
 {
   "id": "T02",
   "blueprint": "B001",
+  "specification": "S0005",
   "title": "Agentize the Facility Governor",
   "status": "PENDING",
   "depends_on": [

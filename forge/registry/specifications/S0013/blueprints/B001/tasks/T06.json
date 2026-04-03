@@ -1,6 +1,7 @@
 {
   "id": "T06",
   "blueprint": "B001",
+  "specification": "S0013",
   "title": "Implement Governor Crisis Escalation and Resumption logic",
   "status": "PENDING",
   "depends_on": [

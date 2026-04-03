@@ -1,6 +1,7 @@
 {
   "id": "T02",
   "blueprint": "B001",
+  "specification": "S0008",
   "title": "Establish the Runtime Namespace",
   "status": "COMPLETED",
   "depends_on": [

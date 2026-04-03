@@ -1,6 +1,7 @@
 {
   "id": "T06",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement forge status command",
   "status": "COMPLETED",
   "depends_on": [

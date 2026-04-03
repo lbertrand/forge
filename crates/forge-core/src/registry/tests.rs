@@ -80,6 +80,7 @@ fn test_read_task_success() {
     let content = r#"{
         "id": "T01",
         "blueprint": "B001",
+        "specification": "S0001",
         "title": "Test Task",
         "status": "PENDING",
         "depends_on": [],
@@ -91,6 +92,7 @@ fn test_read_task_success() {
     let task = read_task(file.path()).unwrap();
     assert_eq!(task.id, "T01");
     assert_eq!(task.blueprint, "B001");
+    assert_eq!(task.specification, "S0001");
     assert_eq!(task.status, TaskStatus::Pending);
     assert_eq!(task.blocks, vec!["T02"]);
 }
@@ -110,7 +112,7 @@ fn test_status_display() {
     // BlueprintStatus
     assert_eq!(BlueprintStatus::Draft.to_string(), "DRAFT");
     assert_eq!(BlueprintStatus::Proposed.to_string(), "PROPOSED");
-    assert_eq!(BlueprintStatus::Approved.to_string(), "VERIFIED");
+    assert_eq!(BlueprintStatus::Approved.to_string(), "APPROVED");
     assert_eq!(
         BlueprintStatus::Implementation.to_string(),
         "IMPLEMENTATION"
@@ -161,6 +163,7 @@ fn test_toon_serialization_roundtrip() {
     let task = Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
         title: "Test Task".to_string(),
         status: TaskStatus::Ready,
         depends_on: vec![],

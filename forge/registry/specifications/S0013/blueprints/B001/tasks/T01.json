@@ -1,6 +1,7 @@
 {
   "id": "T01",
   "blueprint": "B001",
+  "specification": "S0013",
   "title": "Implement PROPOSED task status and UI formatting",
   "status": "READY",
   "depends_on": [],

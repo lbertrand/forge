@@ -1,6 +1,7 @@
 {
   "id": "T08",
   "blueprint": "B001",
+  "specification": "S0007",
   "title": "Implement automated Purity Check in Auditor",
   "status": "COMPLETED",
   "depends_on": [

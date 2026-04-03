@@ -1,6 +1,7 @@
 {
   "id": "T05",
   "blueprint": "B001",
+  "specification": "S0010",
   "title": "Refactor work.rs into modular sub-modules",
   "status": "COMPLETED",
   "depends_on": [

@@ -46,7 +46,9 @@ mod tests {
 
     #[test]
     fn test_validate_unwanted() {
-        assert!(validate_ears_syntax("Unwanted: If failure occurs, the system shall alert.").is_ok());
+        assert!(
+            validate_ears_syntax("Unwanted: If failure occurs, the system shall alert.").is_ok()
+        );
     }
 
     #[test]

@@ -1,6 +1,7 @@
 {
   "id": "T06a",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Implement Blueprint-linked Audit Archiving",
   "status": "COMPLETED",
   "depends_on": [

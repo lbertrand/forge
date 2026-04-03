@@ -1,6 +1,7 @@
 {
   "id": "T09",
   "blueprint": "B001",
+  "specification": "S0005",
   "title": "Implement Asynchronous Subagent Management",
   "status": "DEPRECATED",
   "depends_on": [

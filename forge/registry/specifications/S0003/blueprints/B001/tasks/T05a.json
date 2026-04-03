@@ -1,6 +1,7 @@
 {
   "id": "T05a",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Enforce Registry-First state protocol",
   "status": "COMPLETED",
   "depends_on": [

@@ -1,5 +1,5 @@
 use crate::tools::registry::call_tool;
-use forge_core::registry::{Manifest, Task, SpecificationEntry, BlueprintEntry};
+use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, Task};
 use serde_json::json;
 use std::fs;
 use tempfile::tempdir;
@@ -28,12 +28,7 @@ async fn test_read_manifest() {
     };
     std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-    let res = call_tool(
-        "read_manifest",
-        &json!({}),
-        temp.path(),
-    )
-    .await;
+    let res = call_tool("read_manifest", &json!({}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(res["content"][0]["text"].as_str().unwrap().contains("Test"));
 }
@@ -50,6 +45,7 @@ async fn test_read_specification() {
         specifications: vec![SpecificationEntry {
             id: "S0001".to_string(),
             title: "T".to_string(),
+            status: None,
             blueprints: vec![],
         }],
         ..Default::default()
@@ -64,13 +60,18 @@ async fn test_read_specification() {
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
-    assert_eq!(res["content"][0]["text"].as_str().unwrap(), "# Spec Content");
+    assert_eq!(
+        res["content"][0]["text"].as_str().unwrap(),
+        "# Spec Content"
+    );
 }
 
 #[tokio::test]
 async fn test_read_blueprint_doc() {
     let temp = tempdir().unwrap();
-    let bp_dir = temp.path().join("forge/registry/specifications/S0001/blueprints/B001");
+    let bp_dir = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001");
     std::fs::create_dir_all(&bp_dir).unwrap();
     std::fs::write(bp_dir.join("blueprint.md"), "# Design").unwrap();
 
@@ -87,7 +88,9 @@ async fn test_read_blueprint_doc() {
 #[tokio::test]
 async fn test_read_task() {
     let temp = tempdir().unwrap();
-    let task_dir = temp.path().join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    let task_dir = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     std::fs::create_dir_all(&task_dir).unwrap();
     let task = json!({
         "id": "T01",
@@ -101,10 +104,11 @@ async fn test_read_task() {
     std::fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
 
     let res = call_tool(
-        "read_task", 
-        &json!({ "specification_id": "S0001", "blueprint_id": "B001", "task_id": "T01" }), 
-        temp.path()
-    ).await;
+        "read_task",
+        &json!({ "specification_id": "S0001", "blueprint_id": "B001", "task_id": "T01" }),
+        temp.path(),
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(res["content"][0]["text"].as_str().unwrap().contains("T01"));
 }
@@ -112,7 +116,9 @@ async fn test_read_task() {
 #[tokio::test]
 async fn test_write_task_preserves_format() {
     let temp = tempdir().unwrap();
-    let task_dir = temp.path().join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    let task_dir = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
     // 1. Create a JSON task

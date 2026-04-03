@@ -2,7 +2,7 @@ use crate::commands::work::crisis::generate_crisis_dashboard;
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, spawn_agent};
 use anyhow::Result;
-use forge_core::registry::{self, TaskStatus, TaskPulse};
+use forge_core::registry::{self, TaskPulse, TaskStatus};
 
 pub async fn handle_task_error(
     paths: TaskPulsePaths<'_>,
@@ -12,9 +12,10 @@ pub async fn handle_task_error(
     fallback_status: TaskStatus,
 ) -> Result<()> {
     let mut updated_task = registry::read_task(paths.task_path)?;
-    let mut pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+    let mut pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
 
-    let spec_id = paths.specification_path
+    let spec_id = paths
+        .specification_path
         .and_then(|p| {
             let stem = p.file_stem()?.to_str()?;
             if stem == "specification" {
@@ -39,7 +40,7 @@ pub async fn handle_task_error(
         diagnostic_data: None,
         retry_count: 0,
     });
-    
+
     let failure_count = context.failure_count;
     pulse.context = Some(context);
     pulse.write(paths.cwd, &global_id)?;
@@ -50,26 +51,28 @@ pub async fn handle_task_error(
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] CRITICAL FAILURE ({}). Moving to DEAD-LETTER.",
             timestamp(),
-            paths.task_id,
+            paths.global_id,
             error
         ));
 
         // Generate Crisis Dashboard
-        if let Err(e) = generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task, &pulse) {
+        if let Err(e) =
+            generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task, &pulse)
+        {
             eprintln!("Warning: Failed to generate crisis dashboard: {}", e);
         }
 
         // Crisis Escalation Pass: Spawn Planner
         let instruction = format!(
             "CRITICAL FAILURE: Task {} reached failure threshold. Manual intervention or blueprint revision required. Error: {}",
-            paths.task_id, error
+            paths.global_id, error
         );
 
         let _ = spawn_agent(
             paths.cwd,
             SpawnConfig {
                 workspace_path: paths.workspace_path,
-                task_id: paths.task_id,
+                task_id: paths.global_id,
                 global_id: &global_id,
                 specification_id: spec_id,
                 blueprint_id: &updated_task.blueprint,
@@ -89,7 +92,7 @@ pub async fn handle_task_error(
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent Error: {}. Task returning to {} (Failure #{}).",
             timestamp(),
-            paths.task_id,
+            paths.global_id,
             error,
             fallback_status,
             failure_count

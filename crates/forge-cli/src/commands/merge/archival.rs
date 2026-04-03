@@ -4,7 +4,7 @@ use std::path::Path;
 
 pub fn perform_archival_sweep(cwd: &Path, _task: &Task, global_id: &str) -> Result<()> {
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(global_id);
-    
+
     let parts: Vec<&str> = global_id.split('-').collect();
     if parts.len() < 3 {
         anyhow::bail!("Invalid Global ID for archival: {}", global_id);

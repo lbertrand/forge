@@ -1,6 +1,7 @@
 {
   "id": "T22",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Implement Differential Quality Gates for Fast Feedback",
   "status": "READY",
   "depends_on": [

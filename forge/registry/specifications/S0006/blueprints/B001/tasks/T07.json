@@ -1,6 +1,7 @@
 {
   "id": "T07",
   "blueprint": "B001",
+  "specification": "S0006",
   "title": "Implement Task Status Leasing in Registry",
   "status": "READY",
   "depends_on": [

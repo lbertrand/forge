@@ -1,6 +1,7 @@
 {
   "id": "T01",
   "blueprint": "B001",
+  "specification": "S0008",
   "title": "Dismantle Legacy Proposal Architecture",
   "status": "COMPLETED",
   "depends_on": [],

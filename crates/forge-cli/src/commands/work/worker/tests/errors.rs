@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::worker::{handle_task_error, TaskPulsePaths};
+use crate::commands::work::worker::{TaskPulsePaths, handle_task_error};
 use forge_core::registry::{Task, TaskStatus};
 use tempfile::tempdir;
 
@@ -7,13 +7,16 @@ use tempfile::tempdir;
 async fn test_handle_task_error_basic() {
     let temp = tempdir().unwrap();
     let root = temp.path();
-    
+
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
 
-    let b_dir = root.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", spec_id, bp_id));
+    let b_dir = root.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
     fs::create_dir_all(&b_dir).unwrap();
     let task_path = b_dir.join(format!("{}.json", task_id));
     let task = Task {
@@ -30,6 +33,7 @@ async fn test_handle_task_error_basic() {
     let paths = TaskPulsePaths {
         cwd: root,
         task_id: &task_id,
+        global_id: &global_id,
         task_path: &task_path,
         blueprint_manifest: &root.join("manifest.json"),
         blueprint_path: Some(&root.join("blueprint.md")),
@@ -39,9 +43,16 @@ async fn test_handle_task_error_basic() {
     };
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res: anyhow::Result<()> = handle_task_error(paths, anyhow::anyhow!("test"), &tx, "smith", TaskStatus::Ready).await;
+    let res: anyhow::Result<()> = handle_task_error(
+        paths,
+        anyhow::anyhow!("test"),
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+    )
+    .await;
     assert!(res.is_ok());
-    
+
     let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
     assert_eq!(updated.status, TaskStatus::Ready);
 }

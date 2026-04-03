@@ -39,29 +39,67 @@ async fn test_review_success() {
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
-    
+
     let bp_dir = reg_dir.join(format!("specifications/{}/blueprints/{}", spec_id, bp_id));
     std::fs::create_dir_all(bp_dir.join("tasks")).unwrap();
-    let task = format!(r#"{{
+    let task = format!(
+        r#"{{
         "id": "{}",
         "blueprint": "{}",
+        "specification": "{}",
         "title": "Test Title",
         "status": "READY",
         "depends_on": [],
         "blocks": [],
         "ears_requirements": ["Ubiquitous: test"]
-    }}"#, task_id, bp_id);
+    }}"#,
+        task_id, bp_id, spec_id
+    );
     std::fs::write(bp_dir.join(format!("tasks/{}.json", task_id)), task).unwrap();
-    std::fs::write(bp_dir.join("blueprint.md"), "# B001\n## 2. FUNCTIONAL REQUIREMENTS\n- Ubiquitous: test\n## TECHNICAL DESIGN\n").unwrap();
-    std::fs::write(reg_dir.join(format!("specifications/{}/specification.md", spec_id)), "# S1").unwrap();
+    std::fs::write(
+        bp_dir.join("blueprint.md"),
+        "# B001\n## 2. FUNCTIONAL REQUIREMENTS\n- Ubiquitous: test\n## TECHNICAL DESIGN\n",
+    )
+    .unwrap();
+    std::fs::write(
+        reg_dir.join(format!("specifications/{}/specification.md", spec_id)),
+        "# S1",
+    )
+    .unwrap();
 
     // 3. Mock git repo
-    Command::new("git").arg("-C").arg(&path).arg("init").output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("init")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.email", "t@e.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.name", "t"])
+        .output()
+        .unwrap();
     fs::write(path.join("README.md"), "test").unwrap();
-    Command::new("git").arg("-C").arg(&path).arg("add").arg(".").output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["commit", "-m", &format!("feat({}): initial", global_id)]).output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "-m", &format!("feat({}): initial", global_id)])
+        .output()
+        .unwrap();
 
     let result = run(path).await;
     assert!(result.is_ok(), "Result error: {:?}", result.err());
@@ -100,22 +138,56 @@ async fn test_review_gate_failure() {
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
     let bp_dir = reg_dir.join(format!("specifications/{}/blueprints/{}", spec_id, bp_id));
     std::fs::create_dir_all(bp_dir.join("tasks")).unwrap();
-    std::fs::write(bp_dir.join(format!("tasks/{}.json", task_id)), r#"{"id":"T01","blueprint":"B001","title":"Test","status":"READY"}"#).unwrap();
+    std::fs::write(bp_dir.join(format!("tasks/{}.json", task_id)), r#"{"id":"T01","blueprint":"B001","specification":"S0001","title":"Test","status":"READY"}"#).unwrap();
     std::fs::write(bp_dir.join("blueprint.md"), "# B001\n## TECHNICAL DESIGN\n").unwrap();
-    std::fs::write(reg_dir.join(format!("specifications/{}/specification.md", spec_id)), "# S1").unwrap();
+    std::fs::write(
+        reg_dir.join(format!("specifications/{}/specification.md", spec_id)),
+        "# S1",
+    )
+    .unwrap();
 
     // 3. Mock git
-    Command::new("git").arg("-C").arg(&path).arg("init").output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("init")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.email", "t@e.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.name", "t"])
+        .output()
+        .unwrap();
     fs::write(path.join("a"), "a").unwrap();
-    Command::new("git").arg("-C").arg(&path).arg("add").arg(".").output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["commit", "-m", &format!("feat({}): test", global_id)]).output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "-m", &format!("feat({}): test", global_id)])
+        .output()
+        .unwrap();
 
     let res = run(path.clone()).await;
     assert!(res.is_err());
     let err = res.unwrap_err().to_string();
-    assert!(err.contains("Quality Gates failed"), "Actual error: {}", err);
+    assert!(
+        err.contains("Quality Gates failed"),
+        "Actual error: {}",
+        err
+    );
 }
 
 #[tokio::test]
@@ -127,12 +199,38 @@ async fn test_process_traceability() {
     let global_id = "S0001-B001-T01";
 
     // 1. Setup git and dummy commit
-    Command::new("git").arg("-C").arg(&path).arg("init").output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("init")
+        .output()
+        .unwrap();
     fs::write(path.join("README.md"), "test").unwrap();
-    Command::new("git").arg("-C").arg(&path).arg("add").arg(".").output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["commit", "-m", &format!("feat({}): test", global_id)]).output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.email", "t@e.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.name", "t"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "-m", &format!("feat({}): test", global_id)])
+        .output()
+        .unwrap();
 
     // 2. Setup registry
     let task_dir = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
@@ -140,15 +238,25 @@ async fn test_process_traceability() {
     let task = forge_core::registry::Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
         ..Default::default()
     };
-    fs::write(task_dir.join("T01.json"), serde_json::to_string(&task).unwrap()).unwrap();
+    fs::write(
+        task_dir.join("T01.json"),
+        serde_json::to_string(&task).unwrap(),
+    )
+    .unwrap();
 
-    let blueprint_path = path.join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md");
+    let blueprint_path =
+        path.join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md");
     fs::write(&blueprint_path, "# B001\n## TECHNICAL DESIGN\n").unwrap();
 
     let provider = forge_core::traceability::TraceabilityProvider::new(&path);
-    let result = super::traceability::process_traceability(&provider, &format!("feat({}): test", global_id), &path);
+    let result = super::traceability::process_traceability(
+        &provider,
+        &format!("feat({}): test", global_id),
+        &path,
+    );
     assert!(result.is_ok(), "Result error: {:?}", result.err());
 }
 
@@ -159,5 +267,10 @@ async fn test_process_traceability_no_id() {
     let provider = forge_core::traceability::TraceabilityProvider::new(path);
     let result = super::traceability::process_traceability(&provider, "no id", path);
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("No valid Global Task ID"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("No valid Global Task ID")
+    );
 }

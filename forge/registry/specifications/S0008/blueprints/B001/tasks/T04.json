@@ -1,6 +1,7 @@
 {
   "id": "T04",
   "blueprint": "B001",
+  "specification": "S0008",
   "title": "Restore 95% Aggregate Coverage",
   "status": "COMPLETED",
   "depends_on": [

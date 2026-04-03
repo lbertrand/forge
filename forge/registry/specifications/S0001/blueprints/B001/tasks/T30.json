@@ -1,6 +1,7 @@
 {
   "id": "T30",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Refine EARS Validation & Standardize Specifications",
   "status": "COMPLETED",
   "depends_on": [

@@ -1,6 +1,7 @@
 {
   "id": "T12",
   "blueprint": "B001",
+  "specification": "S0005",
   "title": "Implement facility_manage_priority Furnace Tool",
   "status": "READY",
   "depends_on": [

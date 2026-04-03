@@ -1,6 +1,7 @@
 {
   "id": "T06",
   "blueprint": "B001",
+  "specification": "S0002",
   "title": "Implement forge review command",
   "status": "COMPLETED",
   "depends_on": [

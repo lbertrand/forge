@@ -1,6 +1,7 @@
 {
   "id": "T05",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement workspace_ops and Audit Trail",
   "status": "COMPLETED",
   "depends_on": [

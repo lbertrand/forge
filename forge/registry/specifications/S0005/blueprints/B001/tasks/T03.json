@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0005",
   "title": "Refactor forge vision to Agent Launcher",
   "status": "READY",
   "depends_on": [

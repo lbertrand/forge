@@ -66,6 +66,35 @@ impl Arbitrary for BlueprintStatus {
     }
 }
 
+impl Arbitrary for SpecificationStatus {
+    type Parameters = ();
+    type Strategy = BoxedStrategy<Self>;
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        prop_oneof![
+            Just(SpecificationStatus::Draft),
+            Just(SpecificationStatus::Proposed),
+            Just(SpecificationStatus::Approved),
+            Just(SpecificationStatus::Implementation),
+            Just(SpecificationStatus::Verified),
+            Just(SpecificationStatus::Deprecated),
+        ]
+        .boxed()
+    }
+}
+
+impl Arbitrary for VisionStatus {
+    type Parameters = ();
+    type Strategy = BoxedStrategy<Self>;
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        prop_oneof![
+            Just(VisionStatus::Draft),
+            Just(VisionStatus::Proposed),
+            Just(VisionStatus::Approved),
+        ]
+        .boxed()
+    }
+}
+
 proptest! {
     #[test]
     fn test_task_status_serialization_roundtrip(status in any::<TaskStatus>()) {

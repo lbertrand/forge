@@ -1,6 +1,7 @@
 {
   "id": "T01",
   "blueprint": "B001",
+  "specification": "S0009",
   "title": "Implement macOS Sandbox Profile Generator",
   "status": "READY",
   "depends_on": [],

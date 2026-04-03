@@ -22,10 +22,10 @@ async fn test_orchestrator_promotes_task() {
     // In continuous mode, it should promote and then process.
     // But we run non-continuous to see the promotion message.
     let _ = run_with_writer(path.clone(), false, false, 1, 50, &mut buffer).await;
-    
+
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Promoted 1 tasks to READY"));
-    
+
     let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::Ready);
 }

@@ -11,13 +11,17 @@ pub struct Blueprint {
 }
 
 /// Internal logic to get technical blueprint data (task list, etc)
-pub fn get_blueprint_data(project_root: &Path, specification_id: &str, blueprint_id: &str) -> Result<Blueprint> {
+pub fn get_blueprint_data(
+    project_root: &Path,
+    specification_id: &str,
+    blueprint_id: &str,
+) -> Result<Blueprint> {
     let bp_dir = project_root
         .join("forge/registry/specifications")
         .join(specification_id)
         .join("blueprints")
         .join(blueprint_id);
-    
+
     let mut blueprint = Blueprint {
         id: blueprint_id.to_string(),
         ..Default::default()
@@ -47,25 +51,36 @@ pub fn get_blueprint_data(project_root: &Path, specification_id: &str, blueprint
 }
 
 /// Semantic: Read the blueprint design document (Markdown)
-pub fn read_blueprint(project_root: &Path, specification_id: &str, blueprint_id: &str) -> Result<String> {
+pub fn read_blueprint(
+    project_root: &Path,
+    specification_id: &str,
+    blueprint_id: &str,
+) -> Result<String> {
     let bp_path = project_root
         .join("forge/registry/specifications")
         .join(specification_id)
         .join("blueprints")
         .join(blueprint_id)
         .join("blueprint.md");
-    std::fs::read_to_string(bp_path).map_err(|e| anyhow::anyhow!("Error reading blueprint doc: {}", e))
+    std::fs::read_to_string(bp_path)
+        .map_err(|e| anyhow::anyhow!("Error reading blueprint doc: {}", e))
 }
 
 /// Semantic: Write the blueprint design document (Markdown)
-pub fn write_blueprint(project_root: &Path, specification_id: &str, blueprint_id: &str, content: &str) -> Result<()> {
+pub fn write_blueprint(
+    project_root: &Path,
+    specification_id: &str,
+    blueprint_id: &str,
+    content: &str,
+) -> Result<()> {
     let bp_dir = project_root
         .join("forge/registry/specifications")
         .join(specification_id)
         .join("blueprints")
         .join(blueprint_id);
-    
+
     std::fs::create_dir_all(&bp_dir)?;
     let bp_path = bp_dir.join("blueprint.md");
-    std::fs::write(bp_path, content).map_err(|e| anyhow::anyhow!("Error writing blueprint doc: {}", e))
+    std::fs::write(bp_path, content)
+        .map_err(|e| anyhow::anyhow!("Error writing blueprint doc: {}", e))
 }

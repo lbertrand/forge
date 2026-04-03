@@ -1,5 +1,5 @@
 use super::*;
-use crate::pure::task_machine::TaskStatus;
+use crate::pure::task_machine::{SpecificationStatus, TaskStatus};
 use std::fs;
 use tempfile::tempdir;
 
@@ -12,6 +12,7 @@ fn test_read_task_json_and_toon() {
     let task = Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
         title: "Test Task".to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
@@ -44,6 +45,7 @@ fn test_write_prefers_toon_for_new_file() {
     let task = Task {
         id: "NEW".to_string(),
         blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
         ..Default::default()
     };
 
@@ -67,9 +69,12 @@ fn test_read_manifest_with_specs_toon() {
         specifications: vec![SpecificationEntry {
             id: "S0001".to_string(),
             title: "Spec_1".to_string(),
-            blueprints: vec![
-                BlueprintEntry { id: "B001".to_string(), title: "B1".to_string(), ..Default::default() }
-            ],
+            status: Some(SpecificationStatus::Approved),
+            blueprints: vec![BlueprintEntry {
+                id: "B001".to_string(),
+                title: "B1".to_string(),
+                ..Default::default()
+            }],
         }],
         ..Default::default()
     };
@@ -91,6 +96,7 @@ fn test_write_prefers_existing_toon() {
     let task = Task {
         id: "E1".to_string(),
         blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
         ..Default::default()
     };
 

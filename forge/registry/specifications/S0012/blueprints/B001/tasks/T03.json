@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0012",
   "title": "Update Status command to respect production_schedule in the UI",
   "status": "COMPLETED",
   "depends_on": [

@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0007",
   "title": "Refactor EARS Parser to Pure Core",
   "status": "COMPLETED",
   "depends_on": [

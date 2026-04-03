@@ -10,7 +10,10 @@ fn test_sync_blueprint_task_discovery() -> Result<()> {
 
     let spec_id = "S0001";
     let bp_id = "B001";
-    let bp_dir = project_root.join(format!("forge/registry/specifications/{}/blueprints/{}", spec_id, bp_id));
+    let bp_dir = project_root.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}",
+        spec_id, bp_id
+    ));
     std::fs::create_dir_all(bp_dir.join("tasks"))?;
     let blueprint_path = bp_dir.join("blueprint.md");
     std::fs::write(&blueprint_path, "# B001")?;
@@ -30,11 +33,11 @@ fn test_sync_blueprint_task_discovery() -> Result<()> {
     assert_eq!(task_entries.len(), 1);
     assert_eq!(task_entries[0].id, "T01");
     assert_eq!(task_entries[0].title, "Test Task");
-    
+
     // Verify Markdown remained immutable (not patched)
     let content = std::fs::read_to_string(&blueprint_path)?;
     assert!(!content.contains("TASK LIST"));
-    
+
     Ok(())
 }
 
@@ -58,10 +61,13 @@ fn test_sync_blueprint_invalid_ears_warning() -> Result<()> {
 
     let spec_id = "S0001";
     let bp_id = "B001";
-    let bp_dir = project_root.join(format!("forge/registry/specifications/{}/blueprints/{}", spec_id, bp_id));
+    let bp_dir = project_root.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}",
+        spec_id, bp_id
+    ));
     std::fs::create_dir_all(bp_dir.join("tasks"))?;
     let blueprint_path = bp_dir.join("blueprint.md");
-    
+
     // Invalid EARS in blueprint - must be in section 2
     std::fs::write(
         &blueprint_path,

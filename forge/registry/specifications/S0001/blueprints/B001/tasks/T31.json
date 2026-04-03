@@ -1,6 +1,7 @@
 {
   "id": "T31",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement Technology Stack Manifest and Environment Verification",
   "status": "COMPLETED",
   "depends_on": [

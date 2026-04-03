@@ -1,6 +1,7 @@
 {
   "id": "T15",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement Workspace MCP Tools",
   "status": "COMPLETED",
   "depends_on": [

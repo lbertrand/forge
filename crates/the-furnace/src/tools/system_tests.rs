@@ -199,7 +199,12 @@ async fn test_pulse_state_tools() {
     assert!(!res["isError"].as_bool().unwrap());
 
     // 2. Read pulse state and verify merge
-    let res = call_tool("read_pulse_state", &json!({"task_id": task_id}), temp.path()).await;
+    let res = call_tool(
+        "read_pulse_state",
+        &json!({"task_id": task_id}),
+        temp.path(),
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("failure_count"));
@@ -248,7 +253,12 @@ async fn test_pulse_state_toon() {
     let toon_content = toon_format::encode_default(&pulse).unwrap();
     std::fs::write(pulse_dir.join(format!("{}.toon", task_id)), toon_content).unwrap();
 
-    let res = call_tool("read_pulse_state", &json!({"task_id": task_id}), temp.path()).await;
+    let res = call_tool(
+        "read_pulse_state",
+        &json!({"task_id": task_id}),
+        temp.path(),
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("TEST"));
@@ -291,7 +301,12 @@ async fn test_read_audit_log() {
     assert!(output.contains("\"requirement_id\": \"RE-01\""));
 
     // 3. Read no results
-    let res = call_tool("read_audit_log", &json!({"task_id": "MISSING"}), temp.path()).await;
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"task_id": "MISSING"}),
+        temp.path(),
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert_eq!(res["content"][0]["text"].as_str().unwrap(), "[]");
 
@@ -311,7 +326,12 @@ async fn test_read_pulse_state_invalid_json() {
     std::fs::create_dir_all(&pulse_dir).unwrap();
     std::fs::write(pulse_dir.join(format!("{}.json", task_id)), "INVALID JSON").unwrap();
 
-    let res = call_tool("read_pulse_state", &json!({"task_id": task_id}), temp.path()).await;
+    let res = call_tool(
+        "read_pulse_state",
+        &json!({"task_id": task_id}),
+        temp.path(),
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -368,7 +388,12 @@ async fn test_write_pulse_state_metadata_injection() {
     assert!(!res["isError"].as_bool().unwrap());
 
     // Read it back
-    let res = call_tool("read_pulse_state", &json!({"task_id": task_id}), temp.path()).await;
+    let res = call_tool(
+        "read_pulse_state",
+        &json!({"task_id": task_id}),
+        temp.path(),
+    )
+    .await;
     let pulse_str = res["content"][0]["text"].as_str().unwrap();
     let pulse: forge_core::registry::TaskPulse = serde_json::from_str(pulse_str).unwrap();
 

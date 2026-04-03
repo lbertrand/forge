@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0008",
   "title": "Implement the Archival Sweep in forge merge",
   "status": "COMPLETED",
   "depends_on": [

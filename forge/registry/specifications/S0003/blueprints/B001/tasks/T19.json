@@ -1,6 +1,7 @@
 {
   "id": "T19",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Stream Audit Log for Efficiency",
   "status": "READY",
   "depends_on": [

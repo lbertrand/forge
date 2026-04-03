@@ -1,6 +1,7 @@
 {
   "id": "T04",
   "blueprint": "B001",
+  "specification": "S0013",
   "title": "Implement persistent interactive loops and scope selection for vision/plan",
   "status": "PENDING",
   "depends_on": [

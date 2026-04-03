@@ -2,8 +2,8 @@ use super::dashboard::*;
 use super::detail::*;
 use super::ui::*;
 use forge_core::pure::task_machine::{BlueprintStatus, TaskStatus};
-use forge_core::registry::{Manifest, SpecificationEntry, BlueprintEntry};
 use forge_core::registry::manifest::TaskEntry;
+use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry};
 use std::fs;
 use tempfile::tempdir;
 
@@ -18,30 +18,29 @@ fn test_get_dashboard_data_basic() {
         production_schedule: Some(vec!["S2".to_string()]),
         specifications: vec![
             SpecificationEntry {
+                status: None,
                 id: "S1".to_string(),
                 title: "S1".to_string(),
-                blueprints: vec![
-                    BlueprintEntry {
-                        id: "B1".to_string(),
-                        title: "B1".to_string(),
-                        status: Some(BlueprintStatus::Approved),
-                        ..Default::default()
-                    }
-                ],
+                blueprints: vec![BlueprintEntry {
+                    id: "B1".to_string(),
+                    title: "B1".to_string(),
+                    status: Some(BlueprintStatus::Approved),
+                    ..Default::default()
+                }],
             },
             SpecificationEntry {
+                status: None,
                 id: "S2".to_string(),
                 title: "S2".to_string(),
-                blueprints: vec![
-                    BlueprintEntry {
-                        id: "B2".to_string(),
-                        title: "B2".to_string(),
-                        status: Some(BlueprintStatus::Approved),
-                        ..Default::default()
-                    }
-                ],
+                blueprints: vec![BlueprintEntry {
+                    id: "B2".to_string(),
+                    title: "B2".to_string(),
+                    status: Some(BlueprintStatus::Approved),
+                    ..Default::default()
+                }],
             },
             SpecificationEntry {
+                status: None,
                 id: "S3".to_string(),
                 title: "Strategic".to_string(),
                 blueprints: vec![],
@@ -69,48 +68,44 @@ fn test_get_dashboard_data_complex() {
         production_schedule: Some(vec!["S1".to_string()]),
         specifications: vec![
             SpecificationEntry {
+                status: None,
                 id: "S1".to_string(),
                 title: "S1".to_string(),
-                blueprints: vec![
-                    BlueprintEntry {
-                        id: "B1".to_string(),
-                        status: Some(BlueprintStatus::Implementation),
-                        ..Default::default()
-                    }
-                ],
+                blueprints: vec![BlueprintEntry {
+                    id: "B1".to_string(),
+                    status: Some(BlueprintStatus::Implementation),
+                    ..Default::default()
+                }],
             },
             SpecificationEntry {
+                status: None,
                 id: "S2".to_string(),
                 title: "S2".to_string(),
-                blueprints: vec![
-                    BlueprintEntry {
-                        id: "B2".to_string(),
-                        status: Some(BlueprintStatus::Approved),
-                        ..Default::default()
-                    }
-                ],
+                blueprints: vec![BlueprintEntry {
+                    id: "B2".to_string(),
+                    status: Some(BlueprintStatus::Approved),
+                    ..Default::default()
+                }],
             },
             SpecificationEntry {
+                status: None,
                 id: "S3".to_string(),
                 title: "S3".to_string(),
-                blueprints: vec![
-                    BlueprintEntry {
-                        id: "B3".to_string(),
-                        status: Some(BlueprintStatus::Verified),
-                        ..Default::default()
-                    }
-                ],
+                blueprints: vec![BlueprintEntry {
+                    id: "B3".to_string(),
+                    status: Some(BlueprintStatus::Verified),
+                    ..Default::default()
+                }],
             },
             SpecificationEntry {
+                status: None,
                 id: "S4".to_string(),
                 title: "S4".to_string(),
-                blueprints: vec![
-                    BlueprintEntry {
-                        id: "B4".to_string(),
-                        status: Some(BlueprintStatus::Deprecated),
-                        ..Default::default()
-                    }
-                ],
+                blueprints: vec![BlueprintEntry {
+                    id: "B4".to_string(),
+                    status: Some(BlueprintStatus::Deprecated),
+                    ..Default::default()
+                }],
             },
         ],
         ..Default::default()
@@ -132,22 +127,19 @@ fn test_display_spec_detail_mock() {
     let path = temp.path();
 
     let spec = SpecificationEntry {
+        status: None,
         id: "S1".to_string(),
         title: "T1".to_string(),
-        blueprints: vec![
-            BlueprintEntry {
-                id: "B1".to_string(),
-                title: "B1 Title".to_string(),
-                tasks: vec![
-                    TaskEntry {
-                        id: "T01".to_string(),
-                        title: "Task 1".to_string(),
-                        status: TaskStatus::Ready,
-                    }
-                ],
-                ..Default::default()
-            }
-        ],
+        blueprints: vec![BlueprintEntry {
+            id: "B1".to_string(),
+            title: "B1 Title".to_string(),
+            tasks: vec![TaskEntry {
+                id: "T01".to_string(),
+                title: "Task 1".to_string(),
+                status: TaskStatus::Ready,
+            }],
+            ..Default::default()
+        }],
     };
 
     let res = display_spec_detail(path, &spec);

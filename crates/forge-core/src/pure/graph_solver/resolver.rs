@@ -63,6 +63,7 @@ impl DependencyResolver {
         // Use the production schedule to determine base sorting order
         if let Some(schedule) = schedule {
             target_ids.sort_by(|a, b| {
+                println!("Comparing {} and {}", a, b);
                 let spec_a = Self::extract_spec_id(a);
                 let spec_b = Self::extract_spec_id(b);
 
@@ -101,8 +102,10 @@ impl DependencyResolver {
 
     pub(crate) fn extract_spec_id(global_task_id: &str) -> String {
         // Global Task IDs follow "Sxxxx-Byyy-Tzz" pattern.
-        if let Some(hyphen_pos) = global_task_id.find('-') {
-            return global_task_id[..hyphen_pos].to_string();
+        // The first part is the Sxxxx spec ID.
+        let parts: Vec<&str> = global_task_id.split('-').collect();
+        if !parts.is_empty() {
+            return parts[0].to_string();
         }
         global_task_id.to_string()
     }

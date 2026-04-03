@@ -1,33 +1,36 @@
 use super::*;
-use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus};
 use crate::registry::Task;
 use std::collections::HashMap;
 
 #[test]
 fn test_compute_project_phase() {
     let statuses = vec![
-        BlueprintStatus::Draft,
-        BlueprintStatus::Proposed,
-        BlueprintStatus::Approved,
+        SpecificationStatus::Draft,
+        SpecificationStatus::Proposed,
+        SpecificationStatus::Approved,
     ];
     assert_eq!(
         StatusEngine::compute_project_phase(&statuses),
         ProjectPhase::Planning
     );
 
-    let statuses2 = vec![BlueprintStatus::Implementation, BlueprintStatus::Verified];
+    let statuses2 = vec![
+        SpecificationStatus::Implementation,
+        SpecificationStatus::Verified,
+    ];
     assert_eq!(
         StatusEngine::compute_project_phase(&statuses2),
         ProjectPhase::Implementation
     );
 
-    let mixed = vec![BlueprintStatus::Verified, BlueprintStatus::Draft];
+    let mixed = vec![SpecificationStatus::Verified, SpecificationStatus::Draft];
     assert_eq!(
         StatusEngine::compute_project_phase(&mixed),
         ProjectPhase::Planning
     );
 
-    let all_deprecated = vec![BlueprintStatus::Deprecated];
+    let all_deprecated = vec![SpecificationStatus::Deprecated];
     assert_eq!(
         StatusEngine::compute_project_phase(&all_deprecated),
         ProjectPhase::Stabilization
@@ -97,7 +100,7 @@ fn test_identify_promotable_tasks() {
             ..Default::default()
         },
     );
-    
+
     let promotable = DependencyResolver::identify_promotable_tasks(&all_tasks);
     assert_eq!(promotable, vec!["T2".to_string()]);
 }

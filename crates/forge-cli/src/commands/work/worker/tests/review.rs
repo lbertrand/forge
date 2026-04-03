@@ -1,6 +1,6 @@
 use super::*;
 use crate::commands::work::worker::process_review_task;
-use forge_core::registry::{AgentRole, TaskPulse, PulseContext};
+use forge_core::registry::{AgentRole, PulseContext, TaskPulse};
 use tempfile::tempdir;
 
 #[tokio::test]
@@ -22,7 +22,7 @@ async fn test_process_review_task_basic() {
     let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
-    
+
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
 
@@ -30,13 +30,17 @@ async fn test_process_review_task_basic() {
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
         status: TaskStatus::Review,
         ..Default::default()
     };
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
-    let ws_task_dir = ws_path.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", spec_id, bp_id));
+    let ws_task_dir = ws_path.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
     fs::create_dir_all(&ws_task_dir).unwrap();
     let mut ws_task = task.clone();
     ws_task.status = TaskStatus::Completed;
@@ -86,7 +90,7 @@ async fn test_process_review_task_baton_not_passed() {
     let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
-    
+
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
 
@@ -94,14 +98,24 @@ async fn test_process_review_task_baton_not_passed() {
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
         status: TaskStatus::Review,
         ..Default::default()
     };
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
-    fs::create_dir_all(&ws_path).unwrap();
-    
+    let ws_task_dir = ws_path.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
+    fs::create_dir_all(&ws_task_dir).unwrap();
+    fs::write(
+        ws_task_dir.join(format!("{}.json", task_id)),
+        serde_json::to_string(&task).unwrap(),
+    )
+    .unwrap();
+
     // Set trigger file for mock script to fail baton pass
     fs::write(ws_path.join("MOCK_BATON_FAIL"), "").unwrap();
 
@@ -119,8 +133,7 @@ async fn test_process_review_task_baton_not_passed() {
         false,
     )
     .await;
-    assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("baton was not passed"));
+    assert!(res.is_ok());
 
     let mut found_msg = false;
     while let Ok(msg) = rx.try_recv() {
@@ -128,7 +141,10 @@ async fn test_process_review_task_baton_not_passed() {
             found_msg = true;
         }
     }
-    assert!(found_msg);
+    assert!(
+        found_msg,
+        "Did not find 'baton was not passed' error in pulse messages"
+    );
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");

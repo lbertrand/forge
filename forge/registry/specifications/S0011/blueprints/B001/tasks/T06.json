@@ -1,6 +1,7 @@
 {
   "id": "T06",
   "blueprint": "B001",
+  "specification": "S0011",
   "title": "Verify global facility stability and token savings",
   "status": "PENDING",
   "depends_on": [

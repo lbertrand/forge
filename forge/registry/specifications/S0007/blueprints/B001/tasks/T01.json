@@ -1,6 +1,7 @@
 {
   "id": "T01",
   "blueprint": "B001",
+  "specification": "S0007",
   "title": "Audit forge-core for Impurity Leaks",
   "status": "COMPLETED",
   "depends_on": [],

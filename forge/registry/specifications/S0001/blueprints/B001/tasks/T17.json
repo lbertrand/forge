@@ -1,6 +1,7 @@
 {
   "id": "T17",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement MCP Audit Trail",
   "status": "COMPLETED",
   "depends_on": [

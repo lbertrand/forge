@@ -1,6 +1,7 @@
 {
   "id": "T05",
   "blueprint": "B001",
+  "specification": "S0002",
   "title": "Define Chief spec (HITL Gate)",
   "status": "COMPLETED",
   "depends_on": [

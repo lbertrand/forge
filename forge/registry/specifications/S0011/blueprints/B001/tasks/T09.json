@@ -1,6 +1,7 @@
 {
   "id": "T09",
   "blueprint": "B001",
+  "specification": "S0011",
   "title": "Refactor the-furnace (MCP) Registry Tools for Dual-Format Compatibility",
   "status": "COMPLETED",
   "depends_on": [

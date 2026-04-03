@@ -1,6 +1,7 @@
 {
   "id": "T04",
   "blueprint": "B001",
+  "specification": "S0006",
   "title": "Implement Priority-Driven Orchestration and Emergency Escalation",
   "status": "PENDING",
   "depends_on": [

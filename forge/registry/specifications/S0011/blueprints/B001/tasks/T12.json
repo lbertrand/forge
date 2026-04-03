@@ -1,6 +1,7 @@
 {
   "id": "T12",
   "blueprint": "B001",
+  "specification": "S0011",
   "title": "Phase-out JSON support and purge dependencies from forge-core",
   "status": "PENDING",
   "depends_on": [

@@ -1,6 +1,7 @@
 {
   "id": "T19",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement EARS Syntax Validation",
   "status": "COMPLETED",
   "depends_on": [

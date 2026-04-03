@@ -1,6 +1,7 @@
 {
   "id": "T08",
   "blueprint": "B001",
+  "specification": "S0006",
   "title": "Implement Role-Specific Polling Domains",
   "status": "PENDING",
   "depends_on": [

@@ -1,6 +1,7 @@
 {
   "id": "T07",
   "blueprint": "B001",
+  "specification": "S0011",
   "title": "Implement TOON-Logic Schema Registry and Furnace (MCP) integration",
   "status": "READY",
   "depends_on": [

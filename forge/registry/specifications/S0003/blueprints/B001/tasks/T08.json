@@ -1,6 +1,7 @@
 {
   "id": "T08",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Implement --continuous mode for non-interactive operation",
   "status": "COMPLETED",
   "depends_on": [

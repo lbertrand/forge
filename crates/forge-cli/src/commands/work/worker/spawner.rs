@@ -58,7 +58,10 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
 
     if let Some(t_path) = config.task_path {
         if let Ok(rel) = t_path.strip_prefix(project_root) {
-            context_content.push_str(&format!("\n## Technical Definition (Context Only)\n@{}\n", rel.display()));
+            context_content.push_str(&format!(
+                "\n## Technical Definition (Context Only)\n@{}\n",
+                rel.display()
+            ));
         }
     }
 

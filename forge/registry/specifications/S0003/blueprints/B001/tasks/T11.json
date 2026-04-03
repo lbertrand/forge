@@ -1,6 +1,7 @@
 {
   "id": "T11",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Implement facility_get_ready_tasks Furnace Tool",
   "status": "READY",
   "depends_on": [

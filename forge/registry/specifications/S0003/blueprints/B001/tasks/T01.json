@@ -1,6 +1,7 @@
 {
   "id": "T01",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Implement forge merge command",
   "status": "COMPLETED",
   "depends_on": [],

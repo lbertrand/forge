@@ -13,15 +13,15 @@ pub async fn process_proposed_task(
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Task is PROPOSED. Awaiting Director approval.",
             timestamp(),
-            paths.task_id
+            paths.global_id
         ));
         return Ok(());
     }
 
-    let pulse = TaskPulse::read(paths.cwd, paths.task_id)?;
+    let pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
     let mut task = registry::read_task(paths.task_path)?;
 
-    println!("\n--- HITL APPROVAL GATE: {} ---", paths.task_id);
+    println!("\n--- HITL APPROVAL GATE: {} ---", paths.global_id);
     println!("Title: {}", task.title);
 
     if let Some(review) = &pulse.review {
@@ -53,7 +53,7 @@ pub async fn process_proposed_task(
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Task APPROVED by Director.",
             timestamp(),
-            paths.task_id
+            paths.global_id
         ));
     } else {
         print!("Provide feedback for rework: ");
@@ -83,7 +83,7 @@ pub async fn process_proposed_task(
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Task REJECTED by Director. Returning to READY.",
             timestamp(),
-            paths.task_id
+            paths.global_id
         ));
     }
 

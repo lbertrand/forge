@@ -1,6 +1,7 @@
 {
   "id": "T12",
   "blueprint": "B001",
+  "specification": "S0012",
   "title": "Formalize and enforce quality gate thresholds (95% coverage, 500 lines)",
   "status": "COMPLETED",
   "depends_on": [

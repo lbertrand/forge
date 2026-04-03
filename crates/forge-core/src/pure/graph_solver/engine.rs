@@ -1,4 +1,4 @@
-use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus, SpecificationStatus};
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus};
 
 pub struct StatusEngine;
 
@@ -34,6 +34,13 @@ impl StatusEngine {
         task_statuses: &[TaskStatus],
         current_status: Option<BlueprintStatus>,
     ) -> BlueprintStatus {
+        // Respect administrative locks
+        if let Some(status) = current_status
+            && (status == BlueprintStatus::Draft || status == BlueprintStatus::Proposed)
+        {
+            return status;
+        }
+
         if task_statuses.is_empty() {
             return current_status.unwrap_or(BlueprintStatus::Draft);
         }
@@ -47,13 +54,14 @@ impl StatusEngine {
         }
 
         // If any task has started or is ready to start, the blueprint is in implementation
-        // (Includes READY, IN_PROGRESS, REVIEW, PROPOSED, VERIFIED)
+        // (Includes READY, IN_PROGRESS, REVIEW, PROPOSED, VERIFIED, COMPLETED)
         if task_statuses.iter().any(|s| {
             *s == TaskStatus::Ready
                 || *s == TaskStatus::InProgress
                 || *s == TaskStatus::Review
                 || *s == TaskStatus::Proposed
                 || *s == TaskStatus::Verified
+                || *s == TaskStatus::Completed
         }) {
             return BlueprintStatus::Implementation;
         }

@@ -1,6 +1,7 @@
 {
   "id": "T02",
   "blueprint": "B001",
+  "specification": "S0013",
   "title": "Update forge-cli spawner for interactive TTY inheritance",
   "status": "PENDING",
   "depends_on": [

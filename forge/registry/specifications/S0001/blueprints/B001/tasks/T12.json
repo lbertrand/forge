@@ -1,6 +1,7 @@
 {
   "id": "T12",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Furnace Persistence & Cleanup",
   "status": "COMPLETED",
   "depends_on": [

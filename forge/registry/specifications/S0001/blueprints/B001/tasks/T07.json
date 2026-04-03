@@ -1,6 +1,7 @@
 {
   "id": "T07",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Refactor CLI for Subcommand Modularity",
   "status": "COMPLETED",
   "depends_on": [

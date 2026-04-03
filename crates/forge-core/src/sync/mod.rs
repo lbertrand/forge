@@ -55,22 +55,19 @@ impl SyncTool {
 
         let mut global_report = crate::validator::ValidationReport::default();
         let mut sync_count = 0;
-        
+
         let mut new_manifest = manifest.clone();
         let mut active_spec_ids = Vec::new();
 
         // 2. Synchronize Specifications and Blueprints
         for spec in &mut new_manifest.specifications {
             // Validates specification design doc
-            let _ = self.sync_specification(
-                &spec.id,
-                "DERIVED",
-                &mut global_report,
-            )?;
+            let _ = self.sync_specification(&spec.id, "DERIVED", &mut global_report)?;
 
             for blueprint in &mut spec.blueprints {
-                let discovered_tasks = self.sync_blueprint(&spec.id, &blueprint.id, &mut global_report)?;
-                
+                let discovered_tasks =
+                    self.sync_blueprint(&spec.id, &blueprint.id, &mut global_report)?;
+
                 // Update the task ledger in the manifest
                 if blueprint.tasks != discovered_tasks {
                     blueprint.tasks = discovered_tasks;

@@ -16,18 +16,22 @@ impl SyncTool {
             .join(specification_id)
             .join("blueprints")
             .join(blueprint_id);
-        
+
         let blueprint_path = blueprint_dir.join("blueprint.md");
-        
+
         // Semantic Validation (Design Doc)
         if blueprint_path.exists() {
-            let val_report = SpecificationValidator::validate_markdown(&blueprint_path, true, &self.project_root)?;
+            let val_report = SpecificationValidator::validate_markdown(
+                &blueprint_path,
+                true,
+                &self.project_root,
+            )?;
             report.append(val_report);
         }
 
         let tasks_dir = blueprint_dir.join("tasks");
         let mut task_entries = Vec::new();
-        
+
         if tasks_dir.is_dir() {
             let mut task_map = std::collections::HashMap::new();
             for entry in std::fs::read_dir(tasks_dir)? {
@@ -40,14 +44,18 @@ impl SyncTool {
                     && let Ok(task) = crate::registry::read_task(&path)
                 {
                     // Technical Validation (Task Record)
-                    let task_report = SpecificationValidator::validate_task(&task, &path, &self.project_root)?;
+                    let task_report =
+                        SpecificationValidator::validate_task(&task, &path, &self.project_root)?;
                     report.append(task_report);
 
-                    task_map.insert(file_stem.to_string(), TaskEntry {
-                        id: task.id.clone(),
-                        title: task.title.clone(),
-                        status: task.status,
-                    });
+                    task_map.insert(
+                        file_stem.to_string(),
+                        TaskEntry {
+                            id: task.id.clone(),
+                            title: task.title.clone(),
+                            status: task.status,
+                        },
+                    );
                 }
             }
             task_entries = task_map.into_values().collect();

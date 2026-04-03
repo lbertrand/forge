@@ -1,6 +1,7 @@
 {
   "id": "T14",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Implement Registry MCP Tools",
   "status": "COMPLETED",
   "depends_on": [

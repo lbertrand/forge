@@ -93,6 +93,7 @@ mod tests {
         let spec = SpecificationEntry {
             id: "S1".to_string(),
             title: "S1".to_string(),
+            status: None,
             blueprints: vec![],
         };
 

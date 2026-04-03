@@ -1,6 +1,7 @@
 {
   "id": "T01",
   "blueprint": "B001",
+  "specification": "S0012",
   "title": "Update Manifest data structure to include production_schedule",
   "status": "COMPLETED",
   "depends_on": [],

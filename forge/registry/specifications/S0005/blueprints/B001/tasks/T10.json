@@ -1,6 +1,7 @@
 {
   "id": "T10",
   "blueprint": "B001",
+  "specification": "S0005",
   "title": "Implement Agent-led HITL Approval Gate",
   "status": "READY",
   "depends_on": [

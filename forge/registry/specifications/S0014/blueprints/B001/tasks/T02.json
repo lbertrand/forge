@@ -1,6 +1,7 @@
 {
   "id": "T02",
   "blueprint": "B001",
+  "specification": "S0014",
   "title": "The Furnace: ForgeGraph MCP Tool Integration",
   "description": "Implement the complete 14-tool suite for ForgeGraph in The Furnace, ensuring they route correctly to the workspace-isolated SQLite databases.",
   "status": "PENDING",

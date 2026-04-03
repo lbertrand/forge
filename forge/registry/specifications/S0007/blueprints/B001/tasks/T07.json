@@ -1,6 +1,7 @@
 {
   "id": "T07",
   "blueprint": "B001",
+  "specification": "S0007",
   "title": "Enforce Context Isolation in Subagent Tooling",
   "status": "COMPLETED",
   "depends_on": [

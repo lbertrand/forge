@@ -1,6 +1,7 @@
 {
   "id": "T25",
   "blueprint": "B001",
+  "specification": "S0001",
   "title": "Restore 100% Code Coverage",
   "status": "COMPLETED",
   "depends_on": [

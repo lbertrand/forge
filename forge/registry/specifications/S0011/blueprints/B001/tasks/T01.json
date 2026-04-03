@@ -1,6 +1,7 @@
 {
   "id": "T01",
   "blueprint": "B001",
+  "specification": "S0011",
   "title": "Add toon-format dependency to the workspace",
   "status": "COMPLETED",
   "depends_on": [],

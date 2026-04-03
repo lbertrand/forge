@@ -1,6 +1,7 @@
 {
   "id": "T08",
   "blueprint": "B001",
+  "specification": "S0002",
   "title": "Implement Analyst Strategic Sync logic",
   "status": "COMPLETED",
   "depends_on": [

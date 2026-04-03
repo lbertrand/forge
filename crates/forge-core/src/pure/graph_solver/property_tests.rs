@@ -1,16 +1,16 @@
 use crate::pure::graph_solver::*;
-use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus};
 use proptest::prelude::*;
 
 // Custom strategies for status types
-fn any_blueprint_status() -> impl Strategy<Value = BlueprintStatus> {
+fn any_specification_status() -> impl Strategy<Value = SpecificationStatus> {
     prop_oneof![
-        Just(BlueprintStatus::Draft),
-        Just(BlueprintStatus::Proposed),
-        Just(BlueprintStatus::Approved),
-        Just(BlueprintStatus::Implementation),
-        Just(BlueprintStatus::Verified),
-        Just(BlueprintStatus::Deprecated),
+        Just(SpecificationStatus::Draft),
+        Just(SpecificationStatus::Proposed),
+        Just(SpecificationStatus::Approved),
+        Just(SpecificationStatus::Implementation),
+        Just(SpecificationStatus::Verified),
+        Just(SpecificationStatus::Deprecated),
     ]
 }
 
@@ -20,6 +20,7 @@ fn any_task_status() -> impl Strategy<Value = TaskStatus> {
         Just(TaskStatus::Ready),
         Just(TaskStatus::InProgress),
         Just(TaskStatus::Review),
+        Just(TaskStatus::Verified),
         Just(TaskStatus::Completed),
         Just(TaskStatus::Stuck),
         Just(TaskStatus::Deprecated),
@@ -29,13 +30,13 @@ fn any_task_status() -> impl Strategy<Value = TaskStatus> {
 
 proptest! {
     #[test]
-    fn test_project_phase_invariants(statuses in prop::collection::vec(any_blueprint_status(), 1..20)) {
+    fn test_project_phase_invariants(statuses in prop::collection::vec(any_specification_status(), 1..20)) {
         let phase = StatusEngine::compute_project_phase(&statuses);
 
-        // INVARIANT: If all statuses are Verified or Implementation, phase must be Review or higher
-        let all_done = statuses.iter().all(|s| *s == BlueprintStatus::Verified || *s == BlueprintStatus::Implementation || *s == BlueprintStatus::Deprecated);
-        if all_done && statuses.iter().any(|s| *s != BlueprintStatus::Deprecated) {
-            assert!(phase == ProjectPhase::Review || phase == ProjectPhase::Stabilization || phase == ProjectPhase::Idle);
+        // INVARIANT: If all statuses are Verified or Implementation, phase must be Stabilization or higher
+        let all_done = statuses.iter().all(|s| *s == SpecificationStatus::Verified || *s == SpecificationStatus::Implementation || *s == SpecificationStatus::Deprecated);
+        if all_done && statuses.iter().any(|s| *s != SpecificationStatus::Deprecated) {
+            assert!(phase == ProjectPhase::Implementation || phase == ProjectPhase::Stabilization || phase == ProjectPhase::Idle);
         }
     }
 

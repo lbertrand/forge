@@ -1,6 +1,7 @@
 {
   "id": "T02",
   "blueprint": "B001",
+  "specification": "S0010",
   "title": "Implement check_module_health tool in The Furnace",
   "status": "COMPLETED",
   "depends_on": [

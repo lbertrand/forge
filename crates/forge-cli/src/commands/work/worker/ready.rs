@@ -39,6 +39,7 @@ pub async fn process_ready_task(
     let paths = TaskPulsePaths {
         cwd: &cwd,
         task_id: &task.id,
+        global_id: &global_id,
         task_path: &task_path,
         blueprint_manifest: &blueprint_manifest,
         blueprint_path: blueprint_path.as_deref(),
@@ -54,7 +55,7 @@ pub async fn process_ready_task(
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Max agent threshold reached ({}) for this pulse. Yielding.",
                 timestamp(),
-                paths.task_id,
+                paths.global_id,
                 max_agents_per_pulse
             ));
             break;
@@ -80,7 +81,7 @@ pub async fn process_ready_task(
                 let _ = tx.send(format!(
                     "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
                     timestamp(),
-                    paths.task_id,
+                    paths.global_id,
                     context.failure_count
                 ));
                 AgentRole::Inspector
@@ -88,7 +89,7 @@ pub async fn process_ready_task(
                 let _ = tx.send(format!(
                     "[{}] [GOVERNOR] [{}] Assigning SMITH persona for implementation.",
                     timestamp(),
-                    paths.task_id
+                    paths.global_id
                 ));
                 AgentRole::Smith
             }
@@ -96,7 +97,7 @@ pub async fn process_ready_task(
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Assigning SMITH persona for initial implementation.",
                 timestamp(),
-                paths.task_id
+                paths.global_id
             ));
             AgentRole::Smith
         };
@@ -111,7 +112,17 @@ pub async fn process_ready_task(
             AgentRole::Smith => "smith",
         };
 
-        if let Err(e) = try_process_ready_task(paths, &current_task, &tx, role, persona, &global_id, spec_id).await {
+        if let Err(e) = try_process_ready_task(
+            paths,
+            &current_task,
+            &tx,
+            role,
+            persona,
+            &global_id,
+            spec_id,
+        )
+        .await
+        {
             handle_task_error(paths, e, &tx, persona, current_task.status).await?;
             break;
         }
@@ -132,7 +143,7 @@ pub async fn process_ready_task(
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Task transitioned to {}. Implementation pulse complete.",
                 timestamp(),
-                paths.task_id,
+                paths.global_id,
                 current_task.status
             ));
             break;
@@ -144,7 +155,7 @@ pub async fn process_ready_task(
                 print!(
                     "\n[{}] [GOVERNOR] [{}] Next agent in sequence: {}. Proceed? (Y/n): ",
                     timestamp(),
-                    paths.task_id,
+                    paths.global_id,
                     role
                 );
                 std::io::Write::flush(&mut std::io::stdout())?;
@@ -155,7 +166,7 @@ pub async fn process_ready_task(
                     let _ = tx.send(format!(
                         "[{}] [GOVERNOR] [{}] User stopped pulse after {} agents.",
                         timestamp(),
-                        paths.task_id,
+                        paths.global_id,
                         agents_run
                     ));
                     break;
@@ -186,7 +197,7 @@ async fn try_process_ready_task(
     let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] {} pulse START",
         timestamp(),
-        paths.task_id,
+        paths.global_id,
         phase
     ));
 
@@ -200,7 +211,7 @@ async fn try_process_ready_task(
         paths.cwd,
         SpawnConfig {
             workspace_path: paths.workspace_path,
-            task_id: paths.task_id,
+            task_id: paths.global_id,
             global_id: &global_id,
             specification_id: spec_id,
             blueprint_id: &task.blueprint,
@@ -219,7 +230,7 @@ async fn try_process_ready_task(
     let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] Synchronizing task state from workspace...",
         timestamp(),
-        paths.task_id
+        paths.global_id
     ));
     sync_status_from_workspace(paths.cwd, paths.workspace_path, paths.task_path, global_id)?;
 
@@ -252,7 +263,7 @@ async fn try_process_ready_task(
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Moving to DEAD-LETTER.",
             timestamp(),
-            paths.task_id
+            paths.global_id
         ));
         let mut t = updated_task.clone();
         t.status = TaskStatus::DeadLetter;
@@ -262,7 +273,7 @@ async fn try_process_ready_task(
     let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] {} pulse FINISHED (New Status: {})",
         timestamp(),
-        paths.task_id,
+        paths.global_id,
         phase,
         updated_task.status
     ));

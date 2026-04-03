@@ -9,7 +9,10 @@ impl SyncTool {
         _status: &str,
         report: &mut ValidationReport,
     ) -> Result<bool> {
-        let full_path = self.project_root.join(format!("forge/registry/specifications/{}/specification.md", specification_id));
+        let full_path = self.project_root.join(format!(
+            "forge/registry/specifications/{}/specification.md",
+            specification_id
+        ));
         if !full_path.exists() {
             return Err(anyhow!("Specification file not found: {:?}", full_path));
         }

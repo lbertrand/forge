@@ -1,6 +1,7 @@
 {
   "id": "T15",
   "blueprint": "B001",
+  "specification": "S0003",
   "title": "Harden Observability & Audit Visibility",
   "status": "COMPLETED",
   "depends_on": [

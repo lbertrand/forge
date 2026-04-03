@@ -1,6 +1,7 @@
 {
   "id": "T03",
   "blueprint": "B001",
+  "specification": "S0011",
   "title": "Implement the temporary transition utility for one-off conversion",
   "status": "PENDING",
   "depends_on": [

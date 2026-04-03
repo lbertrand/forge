@@ -10,6 +10,7 @@ use std::path::Path;
 pub struct TaskPulsePaths<'a> {
     pub cwd: &'a Path,
     pub task_id: &'a str,
+    pub global_id: &'a str,
     pub task_path: &'a Path,
     pub blueprint_manifest: &'a Path,
     pub blueprint_path: Option<&'a Path>,

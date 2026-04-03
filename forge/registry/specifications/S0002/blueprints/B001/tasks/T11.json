@@ -1,6 +1,7 @@
 {
   "id": "T11",
   "blueprint": "B001",
+  "specification": "S0002",
   "title": "Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34)",
   "status": "COMPLETED",
   "depends_on": [
