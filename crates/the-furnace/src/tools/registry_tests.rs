@@ -4,19 +4,6 @@ use serde_json::json;
 use std::fs;
 use tempfile::tempdir;
 
-#[allow(dead_code)]
-fn assert_registry_exists(root: &std::path::Path, path: &str) {
-    let p = root.join(path);
-    let toon = p.with_extension("toon");
-    let json = p.with_extension("json");
-    assert!(
-        toon.exists() || json.exists(),
-        "Neither {:?} nor {:?} exists",
-        toon,
-        json
-    );
-}
-
 #[tokio::test]
 async fn test_read_manifest() {
     let temp = tempdir().unwrap();
@@ -96,12 +83,14 @@ async fn test_read_task() {
     let task = json!({
         "id": "T01",
         "blueprint": "B001",
-        "title": "Test",
+        "specification": "S0001",
+        "title": "T01",
         "status": "READY",
         "depends_on": [],
         "blocks": [],
         "ears_requirements": []
     });
+
     std::fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
 
     let res = call_tool(

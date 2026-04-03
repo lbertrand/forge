@@ -7,7 +7,6 @@ pub mod workspace;
 #[cfg(test)]
 mod agent_tests;
 #[cfg(test)]
-mod registry_tests;
 #[cfg(test)]
 mod system_tests;
 #[cfg(test)]
@@ -101,3 +100,5 @@ pub fn tool_error(msg: impl Into<String>) -> serde_json::Value {
         "isError": true
     })
 }
+#[cfg(test)]
+mod registry_tests;
