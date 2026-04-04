@@ -2,18 +2,25 @@
   "id": "T03",
   "blueprint": "B001",
   "specification": "S0010",
-  "title": "Implement the temporary transition utility for one-off conversion",
-  "status": "PENDING",
+  "title": "Implement JSON Schema Registry and Validation Gates",
+  "status": "READY",
   "depends_on": [
-    "T11",
-    "T07"
+    "T01"
   ],
   "blocks": [
-    "T04"
+    "T05"
   ],
   "ears_requirements": [
-    "Ubiquitous: The transition process SHALL verify semantic parity (lossless round-trip) for all converted files.",
-    "Ubiquitous: The transition utility SHALL use the TOON-Logic definitions from 'forge/assets/definitions/' to validate the structural integrity of every migrated file."
+    "Ubiquitous: The system SHALL implement a JSON Schema registry in 'forge/assets/schemas/'.",
+    "Ubiquitous: The system SHALL implement a validation gate in 'forge-core' to ensure registry writes conform to schema."
   ],
-  "bdd_scenarios": []
+  "bdd_scenarios": [],
+  "findings": [
+    {
+      "agent": "planner",
+      "timestamp_secs": 1775296200,
+      "verdict": "PASS",
+      "details": "Re-tasked to Schema implementation."
+    }
+  ]
 }
