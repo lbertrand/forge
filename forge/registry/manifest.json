@@ -5,8 +5,6 @@
     "status": "APPROVED"
   },
   "production_schedule": [
-    "S0014",
-    "S0014",
     "S0012",
     "S0008",
     "S0003",
@@ -818,27 +816,27 @@
             {
               "id": "T03",
               "title": "Implement the temporary transition utility for one-off conversion",
-              "status": "PENDING"
+              "status": "DEPRECATED"
             },
             {
               "id": "T04",
               "title": "Execute the Registry migration (one-off conversion and deletion)",
-              "status": "PENDING"
+              "status": "DEPRECATED"
             },
             {
               "id": "T05",
               "title": "Refactor core tools to exclusively use TOON for Registry I/O",
-              "status": "PENDING"
+              "status": "DEPRECATED"
             },
             {
               "id": "T06",
               "title": "Verify global facility stability and token savings",
-              "status": "PENDING"
+              "status": "DEPRECATED"
             },
             {
               "id": "T07",
               "title": "Implement TOON-Logic Schema Registry and Furnace (MCP) integration",
-              "status": "READY"
+              "status": "DEPRECATED"
             },
             {
               "id": "T08",
@@ -863,7 +861,12 @@
             {
               "id": "T12",
               "title": "Phase-out JSON support and purge dependencies from forge-core",
-              "status": "PENDING"
+              "status": "DEPRECATED"
+            },
+            {
+              "id": "T13",
+              "title": "Purge TOON dependencies and restore JSON-exclusive registry I/O",
+              "status": "READY"
             }
           ]
         }
@@ -1038,22 +1041,17 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "Define Canonical JSON Schemas for Registry",
+              "title": "Define Canonical JSON Schemas for Registry and Runtime State",
               "status": "READY"
             },
             {
               "id": "T02",
-              "title": "Implement Validation Middleware",
+              "title": "Implement Validation Middleware for Full and Patch Writes",
               "status": "PENDING"
             },
             {
               "id": "T03",
               "title": "Implement Atomic Partial Updates (Patching) via MCP tools",
-              "status": "PENDING"
-            },
-            {
-              "id": "T04",
-              "title": "Purge TOON dependencies and legacy code",
               "status": "PENDING"
             }
           ]
