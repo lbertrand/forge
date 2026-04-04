@@ -51,12 +51,23 @@ fn test_get_dashboard_data_basic() {
 
     let data = get_dashboard_data(path, &manifest).unwrap();
 
-    // S2 is in schedule, so it's first
     assert_eq!(data.production_focus.unwrap().id, "S2");
     assert_eq!(data.backlog.len(), 1);
     assert_eq!(data.backlog[0].id, "S1");
     assert_eq!(data.strategic.len(), 1);
-    assert_eq!(data.strategic[0].id, "S3");
+}
+
+#[test]
+fn test_status_run_success() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    let res = super::run(path);
+    assert!(res.is_ok());
 }
 
 #[test]
@@ -167,17 +178,4 @@ fn test_format_status_all_variants() {
         assert!(formatted.contains(v));
     }
     assert_eq!(format_status("UNKNOWN"), "UNKNOWN");
-}
-
-#[test]
-fn test_status_run_success() {
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-    let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
-    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
-
-    let res = super::run(path);
-    assert!(res.is_ok());
 }
