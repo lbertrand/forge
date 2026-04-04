@@ -563,6 +563,11 @@
               "id": "T12",
               "title": "Implement facility_manage_priority Furnace Tool",
               "status": "READY"
+            },
+            {
+              "id": "T13",
+              "title": "Implement the Native Anvil Reasoning Engine (rig/async-openai integration)",
+              "status": "READY"
             }
           ]
         }
@@ -616,6 +621,11 @@
             {
               "id": "T08",
               "title": "Implement Role-Specific Polling Domains",
+              "status": "PENDING"
+            },
+            {
+              "id": "T09",
+              "title": "Implement the Forge Floor TUI for Real-Time Observability",
               "status": "PENDING"
             }
           ]
@@ -1007,7 +1017,7 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core",
+              "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)",
               "status": "READY"
             },
             {
@@ -1051,7 +1061,7 @@
             },
             {
               "id": "T03",
-              "title": "Implement Atomic Partial Updates (Patching) via MCP tools",
+              "title": "Implement Atomic Partial Updates (Patching) via MCP tools (Custom Field-Level)",
               "status": "PENDING"
             }
           ]
