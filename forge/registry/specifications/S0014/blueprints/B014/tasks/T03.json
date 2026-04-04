@@ -2,12 +2,17 @@
   "id": "T03",
   "blueprint": "B014",
   "specification": "S0014",
-  "title": "Implement Atomic Patching Primitives",
+  "title": "Implement Atomic Partial Updates (Patching) via MCP tools",
   "status": "PENDING",
-  "depends_on": ["T02"],
-  "blocks": ["T04"],
-  "ears_requirements": [
-    "Ubiquitous: Provide 'patch_task' and 'patch_manifest' tools that modify state atomically and validate against schema."
+  "depends_on": [
+    "T02"
   ],
-  "findings": []
+  "blocks": [
+    "T04"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: Provide 'patch_task', 'patch_manifest', and 'patch_pulse' MCP tools that modify state atomically.",
+    "Ubiquitous: Forge CLI commands SHALL default to patch operations for status/field updates to ensure minimal state changes across the entire facility."
+  ],
+  "bdd_scenarios": []
 }

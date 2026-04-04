@@ -2,12 +2,14 @@
   "id": "T01",
   "blueprint": "B014",
   "specification": "S0014",
-  "title": "Define Canonical JSON Schemas for Registry",
+  "title": "Define Canonical JSON Schemas for Registry and Runtime State",
   "status": "READY",
   "depends_on": [],
-  "blocks": ["T02"],
-  "ears_requirements": [
-    "Ubiquitous: Canonical JSON Schema definitions shall be created for Manifest, BlueprintEntry, and Task objects in 'forge/assets/schemas/'."
+  "blocks": [
+    "T02"
   ],
-  "findings": []
+  "ears_requirements": [
+    "Ubiquitous: Canonical JSON Schema definitions shall be created for Manifest, Task, and Pulse objects in 'forge/assets/schemas/'."
+  ],
+  "bdd_scenarios": []
 }

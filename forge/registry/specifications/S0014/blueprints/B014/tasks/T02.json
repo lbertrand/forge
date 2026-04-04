@@ -2,12 +2,17 @@
   "id": "T02",
   "blueprint": "B014",
   "specification": "S0014",
-  "title": "Implement Validation Middleware",
+  "title": "Implement Validation Middleware for Full and Patch Writes",
   "status": "PENDING",
-  "depends_on": ["T01"],
-  "blocks": ["T03"],
-  "ears_requirements": [
-    "Ubiquitous: A validation gate shall be implemented in 'forge-core' using the 'jsonschema' crate, enforced during all registry write operations."
+  "depends_on": [
+    "T01"
   ],
-  "findings": []
+  "blocks": [
+    "T03"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: A validation gate shall be implemented in 'forge-core' using the 'jsonschema' crate, enforced during all write operations (Full or Patch).",
+    "Ubiquitous: Validation MUST verify the final state against the schema before committing the transaction."
+  ],
+  "bdd_scenarios": []
 }
