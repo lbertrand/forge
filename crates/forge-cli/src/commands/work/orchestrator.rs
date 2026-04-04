@@ -69,24 +69,24 @@ pub async fn run_with_writer<W: Write>(
                 for entry in std::fs::read_dir(tasks_dir)? {
                     let entry = entry?;
                     let path = entry.path();
-                    if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
-                        if let Ok(task) = registry::read_task(&path) {
-                            let task_id_stem =
-                                path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-                            let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id_stem);
+                    if path.is_file()
+                        && path.extension().and_then(|s| s.to_str()) == Some("json")
+                        && let Ok(task) = registry::read_task(&path)
+                    {
+                        let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                        let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id_stem);
 
-                            all_tasks.insert(
-                                global_id.clone(),
-                                TaskContext {
-                                    task,
-                                    path,
-                                    blueprint_path: bp_path.clone(),
-                                    specification_path: spec_path.clone(),
-                                    vision_path: vision_path.clone(),
-                                    specification_id: spec.id.clone(),
-                                },
-                            );
-                        }
+                        all_tasks.insert(
+                            global_id.clone(),
+                            TaskContext {
+                                task,
+                                path,
+                                blueprint_path: bp_path.clone(),
+                                specification_path: spec_path.clone(),
+                                vision_path: vision_path.clone(),
+                                specification_id: spec.id.clone(),
+                            },
+                        );
                     }
                 }
             }

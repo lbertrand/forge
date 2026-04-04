@@ -84,11 +84,7 @@ pub fn write_task(path: &Path, task: &Task) -> Result<()> {
 
         // Find the actual path that was written to
         let json_path = path.with_extension("json");
-        let actual_path = if json_path.exists() {
-            &json_path
-        } else {
-            path
-        };
+        let actual_path = if json_path.exists() { &json_path } else { path };
 
         // Attempt to commit
         if let Some(repo_root) = WorkspaceManager::find_git_root_from(actual_path) {

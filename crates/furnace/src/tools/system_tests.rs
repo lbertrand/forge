@@ -1,5 +1,5 @@
 use crate::tools::system::call_tool;
-use forge_core::registry::{Manifest, TaskPulse};
+use forge_core::registry::Manifest;
 use serde_json::json;
 use tempfile::tempdir;
 

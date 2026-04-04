@@ -52,12 +52,13 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
-                    if let Ok(task) = registry::read_task(&path) {
-                        let task_id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-                        let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
-                        all_tasks.insert(global_id, (task, path));
-                    }
+                if path.is_file()
+                    && path.extension().and_then(|s| s.to_str()) == Some("json")
+                    && let Ok(task) = registry::read_task(&path)
+                {
+                    let task_id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                    let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
+                    all_tasks.insert(global_id, (task, path));
                 }
             }
         }
