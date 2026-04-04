@@ -1,3 +1,4 @@
+pub mod branches;
 pub mod error_handling;
 pub mod idle;
 pub mod promotion;

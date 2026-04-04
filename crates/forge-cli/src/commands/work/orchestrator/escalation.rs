@@ -1,0 +1,56 @@
+use anyhow::Result;
+use forge_core::registry::{self, Task};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use crate::commands::work::utils::timestamp;
+use crate::commands::work::worker::{spawn_agent, SpawnConfig};
+
+#[allow(clippy::too_many_arguments)]
+pub async fn escalate_dead_letter<W: Write>(
+    cwd: &Path,
+    task: &Task,
+    task_path: &Path,
+    blueprint_path: &Path,
+    specification_path: &Path,
+    vision_path: &Option<PathBuf>,
+    specification_id: &str,
+    writer: &mut W,
+) -> Result<()> {
+    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
+    std::fs::create_dir_all(&workspace_path)?;
+
+    let instruction = format!(
+        "CRISIS DIALOGUE: Task {} is marked as DEAD-LETTER. Revision of Blueprint {} required.",
+        task.id, task.blueprint
+    );
+
+    writeln!(
+        writer,
+        "[{}] [GOVERNOR] [{}] Spawning PLANNER for DEAD-LETTER resolution...",
+        timestamp(),
+        task.id
+    )?;
+
+    let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
+
+    spawn_agent(
+        cwd,
+        SpawnConfig {
+            workspace_path: &workspace_path,
+            task_id: &task.id,
+            global_id: &global_id,
+            specification_id,
+            blueprint_id: &task.blueprint,
+            persona_name: "planner",
+            extra_instruction: Some(&instruction),
+            timeout_minutes: None,
+            task_path: Some(task_path),
+            blueprint_path: Some(blueprint_path),
+            specification_path: Some(specification_path),
+            vision_path: vision_path.as_deref(),
+        },
+    )
+    .await?;
+
+    Ok(())
+}

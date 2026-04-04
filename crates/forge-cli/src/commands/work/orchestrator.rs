@@ -1,5 +1,6 @@
 #[cfg(test)]
 pub mod tests;
+mod escalation;
 
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
@@ -7,6 +8,7 @@ use crate::commands::work::worker::{
     spawn_agent,
 };
 use anyhow::{Result, anyhow};
+use escalation::escalate_dead_letter;
 use forge_core::pure::graph_solver::DependencyResolver;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::collections::HashMap;
@@ -391,54 +393,4 @@ pub(crate) fn handle_interactive_pulse<W: Write, R: BufRead>(
     let response = response.trim().to_lowercase();
 
     Ok(response.is_empty() || response == "y" || response == "yes")
-}
-
-#[allow(clippy::too_many_arguments)]
-async fn escalate_dead_letter<W: Write>(
-    cwd: &Path,
-    task: &Task,
-    task_path: &Path,
-    blueprint_path: &Path,
-    specification_path: &Path,
-    vision_path: &Option<PathBuf>,
-    specification_id: &str,
-    writer: &mut W,
-) -> Result<()> {
-    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
-    std::fs::create_dir_all(&workspace_path)?;
-
-    let instruction = format!(
-        "CRISIS DIALOGUE: Task {} is marked as DEAD-LETTER. Revision of Blueprint {} required.",
-        task.id, task.blueprint
-    );
-
-    writeln!(
-        writer,
-        "[{}] [GOVERNOR] [{}] Spawning PLANNER for DEAD-LETTER resolution...",
-        timestamp(),
-        task.id
-    )?;
-
-    let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
-
-    spawn_agent(
-        cwd,
-        SpawnConfig {
-            workspace_path: &workspace_path,
-            task_id: &task.id,
-            global_id: &global_id,
-            specification_id,
-            blueprint_id: &task.blueprint,
-            persona_name: "planner",
-            extra_instruction: Some(&instruction),
-            timeout_minutes: None,
-            task_path: Some(task_path),
-            blueprint_path: Some(blueprint_path),
-            specification_path: Some(specification_path),
-            vision_path: vision_path.as_deref(),
-        },
-    )
-    .await?;
-
-    Ok(())
 }
