@@ -106,7 +106,7 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
     println!(
         "[{}] [GOVERNOR] [{}] COMMAND: {}{} -p \"{}\" -y",
         timestamp(),
-        config.task_id,
+        config.global_id,
         gemini_bin,
         if let Some(ref model) = forge_model {
             format!(" -m {}", model)
@@ -172,7 +172,7 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
                 match line {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.task_id, &mut suppressing_error);
+                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.global_id, &mut suppressing_error);
                     }
                     Ok(None) => {
                         stdout_done = true;
@@ -186,7 +186,7 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
                 match line {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.task_id, &mut suppressing_error);
+                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.global_id, &mut suppressing_error);
                     }
                     Ok(None) => {
                         stderr_done = true;
@@ -235,7 +235,7 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
                 let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
                 match status {
                     Ok(s) if s.success() => {
-                        println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, config.task_id, duration_str);
+                        println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, config.global_id, duration_str);
                         return Ok(());
                     }
                     Ok(s) => {
@@ -252,7 +252,7 @@ pub fn process_log_line(
     line: &str,
     log_file: &mut std::fs::File,
     agent_tag: &str,
-    task_id: &str,
+    global_id: &str,
     suppressing_error: &mut bool,
 ) {
     use std::io::Write;
@@ -270,7 +270,7 @@ pub fn process_log_line(
             "[{}] [{}] [{}] {}",
             timestamp(),
             agent_tag,
-            task_id,
+            global_id,
             summary
         );
         return;
@@ -325,7 +325,7 @@ pub fn process_log_line(
         "[{}] [{}] [{}] {}",
         timestamp(),
         agent_tag,
-        task_id,
+        global_id,
         trimmed
     );
 }
