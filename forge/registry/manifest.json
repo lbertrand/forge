@@ -5,7 +5,6 @@
     "status": "APPROVED"
   },
   "production_schedule": [
-    "S0010",
     "S0012",
     "S0008",
     "S0003",
@@ -867,7 +866,7 @@
             {
               "id": "T13",
               "title": "Purge TOON dependencies and restore JSON-exclusive registry I/O",
-              "status": "READY"
+              "status": "COMPLETED"
             }
           ]
         }
