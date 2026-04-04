@@ -1,0 +1,29 @@
+# Sxxxx: [SPECIFICATION TITLE]
+
+## 1. STATEMENT OF INTENT
+[Clear, concise description of the specification's goal and architectural intent.]
+
+## 2. FUNCTIONAL REQUIREMENTS (EARS)
+[Mandatory use of EARS syntax (RE-17): Ubiquitous, Event-driven, State-driven, Unwanted-behavior, or Optional.]
+
+### 2.1 [Requirement Category]
+- Ubiquitous: The system shall...
+- Unwanted-behavior (Pre-mortem): If [failure], the system shall...
+
+## 3. VERIFICATION-FIRST DESIGN (RE-5)
+
+### 3.1 Edge Case Catalog
+- [BDD Scenarios: GIVEN/WHEN/THEN for complex logic and boundary conditions (RE-18).]
+
+### 3.2 Provable Properties (Invariants)
+- P-1 ([Property Name]): [Logical invariant that must always hold true.]
+
+## 4. BOUNDARIES & CONSTRAINTS
+### 4.1 Out-of-Scope (Non-Goals)
+- [Explicitly state what is NOT part of this specification to prevent scope creep.]
+
+### 4.2 Technical Constraints
+- [Performance, memory, or platform-specific limitations.]
+
+## 5. SUCCESS CRITERIA
+- [Measurable outcomes that define the successful verification of this specification.]

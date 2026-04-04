@@ -34,28 +34,31 @@ pub const CORE_ASSETS: &[(&str, &str)] = &[
         "forge/protocol.md",
         include_str!("../../../../forge/protocol.md"),
     ),
-    ("GEMINI.md", include_str!("../../../../GEMINI.md")),
+    (
+        "GEMINI.md",
+        include_str!("../../../../forge/assets/templates/gemini.md.template"),
+    ),
     (
         ".gitignore",
-        include_str!("../../../../forge/templates/gitignore.template"),
+        include_str!("../../../../forge/assets/templates/gitignore.template"),
     ),
 ];
 
 pub const TEMPLATES: &[(&str, &str)] = &[
     (
-        "forge/templates/vision.md.template",
-        include_str!("../../../../forge/templates/vision.md.template"),
+        "forge/assets/templates/vision.md.template",
+        include_str!("../../../../forge/assets/templates/vision.md.template"),
     ),
     (
-        "forge/templates/specification.md.template",
-        include_str!("../../../../forge/templates/specification.md.template"),
+        "forge/assets/templates/specification.md.template",
+        include_str!("../../../../forge/assets/templates/specification.md.template"),
     ),
     (
-        "forge/templates/blueprint.md.template",
-        include_str!("../../../../forge/templates/blueprint.md.template"),
+        "forge/assets/templates/blueprint.md.template",
+        include_str!("../../../../forge/assets/templates/blueprint.md.template"),
     ),
     (
-        "forge/templates/task.json.template",
-        include_str!("../../../../forge/templates/task.json.template"),
+        "forge/assets/templates/task.json.template",
+        include_str!("../../../../forge/assets/templates/task.json.template"),
     ),
 ];

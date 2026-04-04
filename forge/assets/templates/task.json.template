@@ -10,8 +10,9 @@
     "Ubiquitous: The system shall..."
   ],
   "bdd_scenarios": [
-    "GIVEN [context], WHEN [action], THEN [outcome]"
+    "GIVEN [context], WHEN [action], THEN [outcome] (RE-18)"
   ],
+  "verification_proof": [],
   "findings": [],
   "review": null
 }

@@ -14,20 +14,31 @@
 
 ---
 
+## 🧠 Core Engineering Philosophy
+
+Every interaction within the Forge is governed by five foundational mandates:
+*   **Agnosticism:** Verify local context; never assume patterns or libraries.
+*   **Intent-Driven:** Implementation is a derivative of intent, never the reverse.
+*   **Adversarial Skepticism:** Assume the first "Green" state is a false positive.
+*   **Chesterton's Fence:** Understand the "Why" before changing the "What."
+*   **Anti-Shortcut:** Rebut your own rationalizations; "trivial" means "untested."
+
+---
+
 ## 🏭 The Swarm
 
-The Forge is not just a tool; it is a facility staffed by specialized AI agents operating under a master protocol.
+The Forge is staffed by specialized AI agents operating as a "Skeptical Staff Engineering" team.
 
 | Role | Title | Responsibility |
 | :--- | :--- | :--- |
 | **The Governor** | *The Brain* | Persistent orchestration loop that manages the production line. |
-| **The Analyst** | *The Visionary* | Distills abstract intent into concrete **EARS Specifications**. |
-| **The Planner** | *The Architect* | Decomposes specifications into **Blueprints** and **Tasks**. |
-| **The Smith** | *The Builder* | Executes the **TDD Pulse** (Red-Green-Refactor) in isolated workspaces. |
-| **The Inspector** | *The QA* | Validates logic and requirements against the Specification. |
-| **The Auditor** | *The Critic* | Enforces the 100% coverage mandate and Protocol compliance. |
-| **The Foreman** | *The Orchestrator*| Manages task lifecycles, worktrees, and delegation. |
-| **The Chief** | *The Final Arbiter*| The final human-in-the-loop quality gate for task **Approval**. |
+| **The Analyst** | *The Visionary* | Maintains **vision.md** and **EARS Specifications (Sxxxx)**. |
+| **The Planner** | *The Architect* | Decomposes Specs into **Blueprints (Byyy)** and atomic **Tasks (Tzz)**. |
+| **The Smith** | *The Builder* | Executes the **TDD Pulse** (Red-Green-Refactor) in isolation. |
+| **The Inspector** | *The Adversary*| Actively seeks to disprove logic and protocol compliance. |
+| **The Auditor** | *The Critic* | Enforces **Architectural Purity** and the 100% coverage mandate. |
+| **The Foreman** | *The Orchestrator*| Manages **Context Packing**, worktrees, and the "Stop-the-Line" mandate. |
+| **The Chief** | *The Gatekeeper*| Final review package audit before Human-in-the-Loop **Approval**. |
 
 ---
 
@@ -51,10 +62,12 @@ At the core of the facility lies **The Furnace** (our MCP Server). It powers the
 # 1. Initialize the Facility
 forge init
 
-# 2. Define the Vision (S0000)
+# 2. Define Vision & Specifications (vision.md, Sxxxx)
+# (Spawns Analyst to elicit requirements and constraints)
 forge vision
 
-# 3. Architect the System (Bxxxx)
+# 3. Architect Blueprints & Tasks (Byyy, Tzz)
+# (Spawns Planner to decompose Specs into Blueprints and Tasks)
 forge plan
 
 # 4. Engage the Governor (Continuous Production)
@@ -67,9 +80,9 @@ forge work --continuous
 
 Every agent in this facility operates under the **[Forge Production Protocol](forge/protocol.md)**.
 *   **Red-Green-Refactor** is mandatory (`RE-1` to `RE-3`).
-*   **100% Line Coverage** is the minimum standard (`RE-4`).
-*   **Bi-Directional Evolution:** Top-down vision meets bottom-up reality (`RE-22`).
-*   **Non-Blocking Autonomy:** Zero interactive prompts during production pulses (`RE-23`).
+*   **100% Line Coverage** is the minimum standard for Pure Core (`RE-4`).
+*   **Continuous Re-Scan:** The facility supports simultaneous top-down and bottom-up evolution (`RE-37`).
+*   **Non-Blocking Autonomy:** Zero interactive prompts during industrial scaling (`RE-48`).
 
 ---
 
@@ -105,10 +118,3 @@ graph TD
     Smith -.->|Failure/Friction| Planner[The Planner]
     Planner -.->|Re-Plan| Registry
 ```
-
----
-
-## 🛠️ Maturity Roadmap (S0004)
-1. **The Furnace:** Minimum viable infrastructure (CLI/MCP). **(COMPLETE)**
-2. **The First Pour:** Autonomous build-out of core specs. **(COMPLETE)**
-3. **Level 4 Autonomy:** Cognitive orchestration and native Anvil execution. **(ACTIVE)**

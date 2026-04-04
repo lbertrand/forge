@@ -1,4 +1,4 @@
-use crate::init::assets::{AGENTS, CORE_ASSETS, TEMPLATES};
+use crate::init::evolution::evolve;
 use anyhow::Result;
 use std::path::Path;
 
@@ -6,29 +6,12 @@ pub fn bootstrap(path: &Path) -> Result<()> {
     let dirs = vec![
         "forge/registry/specifications",
         "forge/assets/agents",
-        "forge/templates",
+        "forge/assets/templates",
         ".gemini",
     ];
 
     for dir in dirs {
         std::fs::create_dir_all(path.join(dir))?;
-    }
-
-    // Add furnace as a persistent MCP server in settings.json
-    let furnace_exe = crate::test_utils::get_furnace_bin();
-    if let Some(exe) = furnace_exe {
-        let settings = serde_json::json!({
-            "mcpServers": {
-                "furnace": {
-                    "command": exe.to_string_lossy(),
-                    "args": ["--stdio"]
-                }
-            }
-        });
-        std::fs::write(
-            path.join(".gemini/settings.json"),
-            serde_json::to_string_pretty(&settings)?,
-        )?;
     }
 
     let manifest_json = path.join("forge/registry/manifest.json");
@@ -70,32 +53,8 @@ pub fn bootstrap(path: &Path) -> Result<()> {
         )?;
     }
 
-    for (name, content) in AGENTS {
-        let agent_path = path.join("forge/assets/agents").join(name);
-        if !agent_path.exists() {
-            std::fs::write(agent_path, content)?;
-        }
-    }
-
-    for (name, content) in CORE_ASSETS {
-        let asset_path = path.join(name);
-        if let Some(parent) = asset_path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        if !asset_path.exists() {
-            std::fs::write(asset_path, content)?;
-        }
-    }
-
-    for (name, content) in TEMPLATES {
-        let template_path = path.join(name);
-        if let Some(parent) = template_path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        if !template_path.exists() {
-            std::fs::write(template_path, content)?;
-        }
-    }
+    // Delegate all standard file creation/updates (Agents, Protocol, Templates, Blocks) to evolve
+    evolve(path)?;
 
     Ok(())
 }

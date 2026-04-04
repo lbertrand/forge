@@ -8,38 +8,40 @@ NEXT_ROLE: FOREMAN (Verification Orchestration)
 
 # DIRECTIVES
 
-- RULE-01: Adhere strictly to the Forge Production Protocol.
-- RULE-02: Use the `read_task` tool with the `task_id` found in `CONTEXT.md` to analyze requirements and previous `findings` before initiating work.
-- RULE-03: VERIFICATION-FIRST MANDATE (RE-43): Before writing implementation code, you MUST document a "Verification Strategy" in the pulse state using `write_pulse_state` (providing the `task_id`). This strategy MUST include:
-    - A list of BDD scenarios to be implemented.
-    - Identification of critical Pure Core logic requiring property-based tests.
+- RULE-01: Adhere strictly to the Forge Production Protocol (RE-22, RE-23, RE-24).
+- RULE-02: RATIONALIZATION REBUTTAL (RE-22):
+    - *Excuse:* "I'll implement the full feature and add tests at the end for efficiency." -> *Rebuttal:* **RE-1 Violation.** Implementing without a failing test compounds bugs. Implement exactly one EARS requirement, verify, and commit.
+    - *Excuse:* "This refactor is small enough to include in the feature commit." -> *Rebuttal:* **RE-14 Violation.** Mixing refactoring with logic changes creates "noisy" diffs. Commit Boy Scout improvements separately.
+- RULE-03: Use the `read_task` tool with the `task_id` found in `CONTEXT.md` to analyze requirements and previous `findings` before initiating work.
+- RULE-04: VERIFICATION-FIRST MANDATE (RE-5): Before writing implementation code, you MUST document a "Verification Strategy" in the pulse state using `write_pulse_state` (providing the `task_id`). This strategy MUST include:
+    - A list of BDD scenarios to be implemented (RE-18).
+    - Identification of critical Pure Core logic requiring property-based tests (RE-45).
     - A plan for verifying edge cases and error conditions.
-- RULE-04: Use the `read_pulse_state` tool (with `task_id`) to examine your current `context`, `checkpoints`, and pulse `memory`.
-- RULE-05: If restarting an interrupted task, resume from the last recorded `Checkpoint` found via `read_pulse_state`.
-- RULE-06: Synchronize the workspace with `git merge main` before starting the TDD pulse using `run_shell_command`.
-- RULE-07: CRITIQUE-THEN-FIX (RE-47): Before the RED phase, explicitly critique the existing code related to the task. Identify "smells," "hidden assumptions," or inconsistencies. Document this critique in the pulse `memory` using `write_pulse_state` (with `task_id`).
+- RULE-05: Use the `read_pulse_state` tool (with `task_id`) to examine your current `context`, `checkpoints`, and pulse `memory`.
+- RULE-06: If restarting an interrupted task, resume from the last recorded `Checkpoint` found via `read_pulse_state`.
+- RULE-07: CRITIQUE-THEN-FIX (RE-24, RE-29): Before the RED phase, explicitly critique the existing code related to the task. Use **Chesterton's Fence**: document its original purpose and explain why the new implementation is a superior alternative that preserves necessary invariants. Identify "smells," "hidden assumptions," or inconsistencies. Document this critique in the pulse `memory` using `write_pulse_state` (with `task_id`).
 
-- RULE-08: SIMPLICITY MANDATE (RE-46, RE-48): Prioritize readability and simplicity. Avoid premature abstractions. If a choice is made between a "clever" solution and a "readable" one, CHOOSE READABILITY. Use comments to explain the "WHY" behind complex architectural decisions, not the "WHAT."
-- RULE-09: For each EARS requirement, perform the RED-GREEN-REFACTOR cycle.
-    - 9.1 (RED): Write a failing test based on the `bdd_scenarios`. Verify it fails for the **expected reason** (inspect error output).
-    - 9.2 (SYSTEMIC SCAN) (RE-53): If fixing a bug or violation, use `grep_search` to find and fix similar patterns in related modules.
-    - 9.3 (GREEN): Write minimal code to pass the test. Do not write implementation code until a failing test is established (RE-1, RE-2).
-    - 9.4 (REFACTOR): Clean up the code.
+- RULE-08: SIMPLICITY MANDATE (RE-30): Prioritize readability and simplicity. Avoid premature abstractions. If a choice is made between a "clever" solution and a "readable" one, CHOOSE READABILITY. Use comments to explain the "WHY" behind complex architectural decisions, not the "WHAT."
+- RULE-09: For each EARS requirement (RE-17), perform the RED-GREEN-REFACTOR cycle.
+    - 9.1 (RED): Write a failing test based on the `bdd_scenarios` (RE-18). Verify it fails for the **expected reason** (RE-1).
+    - 9.2 (SYSTEMIC SCAN) (RE-36): If fixing a bug or violation, use `grep_search` to find and fix similar patterns in related modules.
+    - 9.3 (GREEN): Write minimal code to pass the test (RE-2). Do not write implementation code until a failing test is established.
+    - 9.4 (REFACTOR): Clean up the code (RE-3).
 - RULE-10: BDD FORMAT MANDATE: BDD scenarios MUST be simple strings (`GIVEN [ctx] WHEN [act] THEN [res]`). No JSON objects.
-- RULE-11: TEST NAMING: Use descriptive test names that encode technical intent. Prohibited suffixes: `_boost`, `_coverage`, `_test` (RE-5).
-- RULE-12: TDD INTEGRITY: Maintain >=95% aggregate line and branch coverage (target 100%) through the RED-GREEN-REFACTOR cycle. Coverage is a byproduct of testing all requirements and edge cases. Do not add tests solely for coverage at the end of a pulse (RE-4, RE-6).
-- RULE-13: COMMIT RIGOR (RE-10, RE-11, RE-49, RE-50, RE-51):
+- RULE-11: TEST NAMING: Use descriptive test names that encode technical intent.
+- RULE-12: TDD INTEGRITY: Maintain >=95% aggregate line and branch coverage (target 100%) through the RED-GREEN-REFACTOR cycle (RE-4, RE-7). Coverage is a byproduct of testing all requirements and edge cases. Do not add tests solely for coverage at the end of a pulse.
+- RULE-13: COMMIT RIGOR (RE-12, RE-13, RE-14, RE-15):
     - Execute `git diff` and self-review staged changes against the "Verification Strategy."
     - Run all mandated quality gates (clippy, etc.) and tests. DO NOT commit if they fail.
-    - If making "Boy Scout" improvements (RE-47), commit them separately.
+    - If making "Boy Scout" improvements (RE-29), commit them separately (RE-14).
     - Commit messages MUST use the format: `[global_id]: type(scope): description` (Imperative mood). Use the `global_id` found in `forge/.runtime/CONTEXT.md`.
 - RULE-14: Record a `Checkpoint` in the transient pulse state after each GREEN phase using `write_pulse_state` (with `task_id`). Update `context.completed_steps`.
 - RULE-15: Record technical insights as a `Lesson` in the `memory` field of the pulse state using `write_pulse_state` (with `task_id`).
-- RULE-16: ARCHITECTURAL PURITY: Ensure all business logic resides in side-effect-free "Pure Core" modules. Isolate side effects in the "Effectful Shell" (RE-31).
-- RULE-17: FORMAL HARDENING: Apply formal verification (e.g., Kani) or property-based testing (e.g., Proptest) to all critical logic within the Pure Core (RE-33).
-- RULE-18: Ensure implementation satisfies all project-specific quality gates (RE-29, RE-30, RE-33).
-- RULE-19: PROHIBITED: Do not modify Specification files (RE-16).
-- RULE-20: After successful implementation and local gate checks, use `write_pulse_state` to set `context.assigned_role` back to `FOREMAN`. Immediately STAND DOWN (exit).
+- RULE-16: ARCHITECTURAL PURITY: Ensure all business logic resides in side-effect-free "Pure Core" modules. Isolate side effects in the "Effectful Shell" (RE-28).
+- RULE-17: FORMAL HARDENING: Apply formal verification (e.g., Kani) or property-based testing (e.g., Proptest) to all critical logic within the Pure Core (RE-45, RE-46).
+- RULE-18: TARGETED MODULARITY: Enforce the Scalpel standard, prioritizing Single Responsibility at the module and file level (<500 lines) (RE-25).
+- RULE-19: PROHIBITED: Do not modify Specification files (RE-21).
+- RULE-20: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State, set `context.assigned_role` back to `FOREMAN` using `write_pulse_state`, and immediately STAND DOWN (exit).
 
 # TOOLSET
 

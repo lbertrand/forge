@@ -1,26 +1,72 @@
-use crate::init::assets::{AGENTS, CORE_ASSETS};
+use crate::init::assets::{AGENTS, CORE_ASSETS, TEMPLATES};
 use crate::registry;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 pub fn evolve(path: &Path) -> Result<()> {
-    // 1. Force update agents
+    // 1. Force update/create agents (Full Override)
     let agent_dir = path.join("forge/assets/agents");
-    if agent_dir.exists() {
-        for (name, content) in AGENTS {
-            std::fs::write(agent_dir.join(name), content)?;
-        }
+    std::fs::create_dir_all(&agent_dir)?;
+    for (name, content) in AGENTS {
+        std::fs::write(agent_dir.join(name), content)?;
     }
 
-    // 2. Patch Forge Block in protocol.md and GEMINI.md
+    // 2. Force update/create templates (Full Override)
+    let template_dir = path.join("forge/assets/templates");
+    std::fs::create_dir_all(&template_dir)?;
+    for (name, content) in TEMPLATES {
+        let asset_path = path.join(name);
+        if let Some(parent) = asset_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(asset_path, content)?;
+    }
+
+    // 3. Sync Core Assets (protocol.md is a full override, GEMINI.md and .gitignore are patched blocks)
     for (name, content) in CORE_ASSETS {
         let asset_path = path.join(name);
-        if asset_path.exists() {
-            patch_forge_block(asset_path, content)?;
+        if let Some(parent) = asset_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+
+        if name.contains("protocol.md") {
+            // Full override for the protocol
+            std::fs::write(&asset_path, content)?;
+        } else if name == "GEMINI.md" {
+            // Ensure file exists for patching
+            if !asset_path.exists() {
+                std::fs::write(&asset_path, "")?;
+            }
+            // Patch the Forge Block (content is the raw payload from template)
+            patch_file_block(
+                &asset_path,
+                content,
+                "# --- BEGIN FORGE BLOCK ---",
+                "# --- END FORGE BLOCK ---",
+            )?;
+            // Ensure Lessons block exists and has default content if missing
+            ensure_block(
+                &asset_path,
+                "# --- BEGIN FORGE LESSONS ---",
+                "# --- END FORGE LESSONS ---",
+                "# This block is automatically updated by the Governor upon Director approval.\n# Validated patterns and recurring technical/procedural insights are hardened here.",
+            )?;
+        } else if name == ".gitignore" {
+            // Ensure file exists for patching
+            if !asset_path.exists() {
+                std::fs::write(&asset_path, "")?;
+            }
+            // Follow the same block-level patching for .gitignore
+            patch_file_block(
+                &asset_path,
+                content,
+                "# --- BEGIN FORGE BLOCK ---",
+                "# --- END FORGE BLOCK ---",
+            )?;
         }
     }
 
-    // 3. Update furnace in settings.json
+    // 4. Update furnace in settings.json
     let furnace_exe = crate::test_utils::get_furnace_bin();
     if let Some(exe) = furnace_exe {
         let settings_path = path.join(".gemini/settings.json");
@@ -50,7 +96,7 @@ pub fn evolve(path: &Path) -> Result<()> {
         std::fs::write(&settings_path, serde_json::to_string_pretty(&settings)?)?;
     }
 
-    // 4. Update Manifest with latest standard fields (non-destructive)
+    // 5. Update Manifest with latest standard fields (non-destructive)
     let manifest_json = path.join("forge/registry/manifest.json");
     let manifest_toon = path.join("forge/registry/manifest.toon");
 
@@ -101,21 +147,13 @@ pub fn patch_manifest(path: PathBuf) -> Result<()> {
     Ok(())
 }
 
-pub fn patch_forge_block(path: PathBuf, source_content: &str) -> Result<()> {
-    let target_content = std::fs::read_to_string(&path)?;
-
-    // Extract block from source
-    let payload = extract_block(
-        source_content,
-        "# --- BEGIN FORGE BLOCK ---",
-        "# --- END FORGE BLOCK ---",
-    );
-    if payload.is_empty() {
-        return Ok(());
-    }
-
-    let start_marker = "# --- BEGIN FORGE BLOCK ---";
-    let end_marker = "# --- END FORGE BLOCK ---";
+pub fn patch_file_block(
+    path: &Path,
+    payload: &str,
+    start_marker: &str,
+    end_marker: &str,
+) -> Result<()> {
+    let target_content = std::fs::read_to_string(path)?;
 
     if let Some(start_idx) = target_content.find(start_marker)
         && let Some(end_idx) = target_content.find(end_marker)
@@ -124,7 +162,7 @@ pub fn patch_forge_block(path: PathBuf, source_content: &str) -> Result<()> {
         new_content.push_str(&target_content[..start_idx]);
         new_content.push_str(start_marker);
         new_content.push('\n');
-        new_content.push_str(payload);
+        new_content.push_str(payload.trim());
         new_content.push('\n');
         new_content.push_str(end_marker);
         new_content.push_str(&target_content[end_idx + end_marker.len()..]);
@@ -133,42 +171,42 @@ pub fn patch_forge_block(path: PathBuf, source_content: &str) -> Result<()> {
             std::fs::write(path, new_content)?;
         }
     } else {
-        // If block doesn't exist, we prepend it carefully or append
-        // For protocol.md we prepend, for GEMINI.md we append
-        let mut new_content = String::new();
-        if path.to_string_lossy().contains("protocol.md") {
-            new_content.push_str(start_marker);
-            new_content.push('\n');
-            new_content.push_str(payload);
-            new_content.push('\n');
-            new_content.push_str(end_marker);
-            new_content.push('\n');
-            new_content.push_str(&target_content);
-        } else {
-            new_content.push_str(&target_content);
-            if !target_content.ends_with('\n') && !target_content.is_empty() {
-                new_content.push('\n');
-            }
-            new_content.push_str(start_marker);
-            new_content.push('\n');
-            new_content.push_str(payload);
-            new_content.push('\n');
-            new_content.push_str(end_marker);
+        // Append block if missing (Gitignore principle)
+        let mut new_content = target_content.clone();
+        if !new_content.ends_with('\n') && !new_content.is_empty() {
             new_content.push('\n');
         }
+        new_content.push('\n');
+        new_content.push_str(start_marker);
+        new_content.push('\n');
+        new_content.push_str(payload.trim());
+        new_content.push('\n');
+        new_content.push_str(end_marker);
+        new_content.push('\n');
         std::fs::write(path, new_content)?;
     }
 
     Ok(())
 }
 
-pub fn extract_block<'a>(content: &'a str, start: &str, end: &str) -> &'a str {
-    if let Some(start_idx) = content.find(start)
-        && let Some(end_idx) = content.find(end)
-        && start_idx < end_idx
-    {
-        content[start_idx + start.len()..end_idx].trim()
-    } else {
-        ""
+pub fn ensure_block(path: &Path, start: &str, end: &str, default: &str) -> Result<()> {
+    let content = std::fs::read_to_string(path)?;
+    if content.contains(start) && content.contains(end) {
+        return Ok(());
     }
+
+    let mut new_content = content.clone();
+    if !new_content.ends_with('\n') && !new_content.is_empty() {
+        new_content.push('\n');
+    }
+    new_content.push('\n');
+    new_content.push_str(start);
+    new_content.push('\n');
+    new_content.push_str(default);
+    new_content.push('\n');
+    new_content.push_str(end);
+    new_content.push('\n');
+
+    std::fs::write(path, new_content)?;
+    Ok(())
 }
