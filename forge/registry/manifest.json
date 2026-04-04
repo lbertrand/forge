@@ -5,7 +5,7 @@
     "status": "APPROVED"
   },
   "production_schedule": [
-    "S0010",
+    "S0014",
     "S0012",
     "S0008",
     "S0003",
@@ -570,6 +570,12 @@
       ]
     },
     {
+      "id": "S0014",
+      "title": "JSON Schema Governance & Patching",
+      "blueprint": "B014",
+      "status": "IMPLEMENTATION"
+    },
+    {
       "id": "S0005",
       "title": "Decentralized Governance (Choreography)",
       "status": "APPROVED",
@@ -796,8 +802,8 @@
     },
     {
       "id": "S0010",
-      "title": "TOON Format Integration",
-      "status": "APPROVED",
+      "title": "TOON Format Integration (Superseded by S0014)",
+      "status": "DEPRECATED",
       "blueprints": [
         {
           "id": "B001",

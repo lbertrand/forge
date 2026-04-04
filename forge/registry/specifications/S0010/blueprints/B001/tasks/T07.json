@@ -3,7 +3,7 @@
   "blueprint": "B001",
   "specification": "S0010",
   "title": "Implement TOON-Logic Schema Registry and Furnace (MCP) integration",
-  "status": "READY",
+  "status": "DEPRECATED",
   "depends_on": [
     "T11"
   ],
@@ -21,5 +21,13 @@
     "GIVEN a valid TOON-Logic definition, WHEN 'write_task' is called with a matching structure, THEN the write SHALL succeed.",
     "GIVEN a valid TOON-Logic definition, WHEN 'write_task' is called with a missing required field, THEN the write SHALL fail with a structural validation error.",
     "GIVEN a task workspace, WHEN an agent calls a registry write tool, THEN the Furnace SHALL validate the input against the logical definition before persisting."
+  ],
+  "findings": [
+    {
+      "agent": "GOVERNOR",
+      "timestamp_secs": 1775297400,
+      "verdict": "DEPRECATED",
+      "details": "S0010 (TOON Migration) deprecated in favor of JSON Schema Governance (S0014)."
+    }
   ]
 }

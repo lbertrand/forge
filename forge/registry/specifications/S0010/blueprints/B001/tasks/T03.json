@@ -3,7 +3,7 @@
   "blueprint": "B001",
   "specification": "S0010",
   "title": "Implement the temporary transition utility for one-off conversion",
-  "status": "PENDING",
+  "status": "DEPRECATED",
   "depends_on": [
     "T11",
     "T07"
@@ -15,5 +15,13 @@
     "Ubiquitous: The transition process SHALL verify semantic parity (lossless round-trip) for all converted files.",
     "Ubiquitous: The transition utility SHALL use the TOON-Logic definitions from 'forge/assets/definitions/' to validate the structural integrity of every migrated file."
   ],
-  "bdd_scenarios": []
+  "bdd_scenarios": [],
+  "findings": [
+    {
+      "agent": "GOVERNOR",
+      "timestamp_secs": 1775297400,
+      "verdict": "DEPRECATED",
+      "details": "S0010 (TOON Migration) deprecated in favor of JSON Schema Governance (S0014)."
+    }
+  ]
 }
