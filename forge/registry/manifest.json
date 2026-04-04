@@ -570,12 +570,6 @@
       ]
     },
     {
-      "id": "S0014",
-      "title": "JSON Schema Governance & Patching",
-      "blueprint": "B014",
-      "status": "IMPLEMENTATION"
-    },
-    {
       "id": "S0005",
       "title": "Decentralized Governance (Choreography)",
       "status": "APPROVED",
@@ -1030,6 +1024,40 @@
           ]
         }
       ]
-    }
+    },
+    {
+      "id": "S0014",
+      "title": "JSON Schema Governance & Patching",
+      "status": "PROPOSED",
+      "blueprints": [
+        {
+          "id": "B014",
+          "title": "JSON Schema & Patching Architecture",
+          "status": "PROPOSED",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Define Canonical JSON Schemas for Registry",
+              "status": "READY"
+            },
+            {
+              "id": "T02",
+              "title": "Implement Validation Middleware",
+              "status": "PENDING"
+            },
+            {
+              "id": "T03",
+              "title": "Implement Atomic Partial Updates (Patching) via MCP tools",
+              "status": "PENDING"
+            },
+            {
+              "id": "T04",
+              "title": "Purge TOON dependencies and legacy code",
+              "status": "PENDING"
+            }
+          ]
+        }
+      ]
+    },
   ]
 }

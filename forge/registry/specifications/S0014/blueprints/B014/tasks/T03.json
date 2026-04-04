@@ -1,0 +1,13 @@
+{
+  "id": "T03",
+  "blueprint": "B014",
+  "specification": "S0014",
+  "title": "Implement Atomic Patching Primitives",
+  "status": "PENDING",
+  "depends_on": ["T02"],
+  "blocks": ["T04"],
+  "ears_requirements": [
+    "Ubiquitous: Provide 'patch_task' and 'patch_manifest' tools that modify state atomically and validate against schema."
+  ],
+  "findings": []
+}
