@@ -66,6 +66,7 @@ async fn test_orchestrator_handles_task_error() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
     setup_test_hierarchy(&path);
+    crate::commands::work::tests::setup_mock_gemini(&path, 1);
 
     // Mock task that will fail (mock gemini set to exit 1)
     let task = Task {
@@ -80,4 +81,41 @@ async fn test_orchestrator_handles_task_error() {
     let mut buffer = Vec::new();
     let result = run_with_writer(path, false, false, 1, 50, &mut buffer).await;
     assert!(result.is_ok()); // Error handled per-task
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_orchestrator_dead_letter_escalation() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    setup_test_hierarchy(&path);
+    crate::commands::work::tests::setup_mock_gemini(&path, 0);
+
+    // Create a DEAD-LETTER task
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        status: TaskStatus::DeadLetter,
+        ..Default::default()
+    };
+    let b_dir = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join("T1.json");
+    write_task(&task_path, &task).unwrap();
+
+    let mut buffer = Vec::new();
+    // Should return Ok and stop loop
+    let result = run_with_writer(path, false, false, 1, 50, &mut buffer).await;
+    assert!(result.is_ok());
+    let output = String::from_utf8_lossy(&buffer);
+    assert!(output.contains("Logical impossibility detected"));
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
 }

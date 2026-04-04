@@ -35,6 +35,11 @@ fn test_compute_project_phase() {
         StatusEngine::compute_project_phase(&all_deprecated),
         ProjectPhase::Stabilization
     );
+
+    assert_eq!(
+        StatusEngine::compute_project_phase(&[]),
+        ProjectPhase::Idle
+    );
 }
 
 #[test]
@@ -127,4 +132,97 @@ fn test_sort_tasks_for_execution() {
     let target = vec!["T2".to_string(), "T1".to_string()];
     let sorted = DependencyResolver::sort_tasks_for_execution(&target, &all_tasks);
     assert_eq!(sorted, vec!["T1".to_string(), "T2".to_string()]);
+}
+
+#[test]
+fn test_identify_promotable_tasks_deprecated() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert(
+        "T1".to_string(),
+        Task {
+            id: "T1".to_string(),
+            status: TaskStatus::Deprecated,
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T2".to_string(),
+        Task {
+            id: "T2".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        },
+    );
+
+    let promotable = DependencyResolver::identify_promotable_tasks(&all_tasks);
+    assert_eq!(promotable, vec!["T2".to_string()]);
+}
+
+#[test]
+fn test_identify_promotable_tasks_missing() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert(
+        "T2".to_string(),
+        Task {
+            id: "T2".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["MISSING".to_string()],
+            ..Default::default()
+        },
+    );
+
+    let promotable = DependencyResolver::identify_promotable_tasks(&all_tasks);
+    assert!(promotable.is_empty());
+}
+
+#[test]
+fn test_sort_tasks_with_schedule() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert("S1-B1-T1".to_string(), Task::default());
+    all_tasks.insert("S2-B1-T1".to_string(), Task::default());
+
+    let target = vec!["S2-B1-T1".to_string(), "S1-B1-T1".to_string()];
+    let schedule = Some(vec!["S1".to_string(), "S2".to_string()]);
+
+    let sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
+    assert_eq!(sorted, vec!["S1-B1-T1".to_string(), "S2-B1-T1".to_string()]);
+
+    // Reverse schedule
+    let schedule2 = Some(vec!["S2".to_string(), "S1".to_string()]);
+    let sorted2 = DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule2);
+    assert_eq!(sorted2, vec!["S2-B1-T1".to_string(), "S1-B1-T1".to_string()]);
+}
+
+#[test]
+fn test_sort_tasks_cycle() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert(
+        "T1".to_string(),
+        Task {
+            id: "T1".to_string(),
+            depends_on: vec!["T2".to_string()],
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T2".to_string(),
+        Task {
+            id: "T2".to_string(),
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        },
+    );
+
+    let target = vec!["T1".to_string()];
+    // visit returns Err, but sort_tasks_for_execution ignores it (returns empty or partial)
+    let sorted = DependencyResolver::sort_tasks_for_execution(&target, &all_tasks);
+    assert!(sorted.is_empty());
+}
+
+#[test]
+fn test_extract_spec_id() {
+    assert_eq!(DependencyResolver::extract_spec_id("S0001-B001-T01"), "S0001");
+    assert_eq!(DependencyResolver::extract_spec_id("NO-DASH"), "NO");
+    assert_eq!(DependencyResolver::extract_spec_id(""), "");
 }

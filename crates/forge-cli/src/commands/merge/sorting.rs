@@ -73,3 +73,89 @@ fn visit(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use forge_core::registry::Task;
+
+    #[test]
+    fn test_sort_approved_tasks_basic() {
+        let mut all_tasks = HashMap::new();
+        let t1 = Task {
+            id: "T1".to_string(),
+            ..Default::default()
+        };
+        let t2 = Task {
+            id: "T2".to_string(),
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        };
+        all_tasks.insert("T1".to_string(), (t1, PathBuf::from("T1.json")));
+        all_tasks.insert("T2".to_string(), (t2, PathBuf::from("T2.json")));
+
+        let approved = vec!["T2".to_string(), "T1".to_string()];
+        let sorted = sort_approved_tasks(&approved, &all_tasks).unwrap();
+        assert_eq!(sorted, vec!["T1".to_string(), "T2".to_string()]);
+    }
+
+    #[test]
+    fn test_sort_approved_tasks_cycle() {
+        let mut all_tasks = HashMap::new();
+        let t1 = Task {
+            id: "T1".to_string(),
+            depends_on: vec!["T2".to_string()],
+            ..Default::default()
+        };
+        let t2 = Task {
+            id: "T2".to_string(),
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        };
+        all_tasks.insert("T1".to_string(), (t1, PathBuf::from("T1.json")));
+        all_tasks.insert("T2".to_string(), (t2, PathBuf::from("T2.json")));
+
+        let approved = vec!["T1".to_string()];
+        let res = sort_approved_tasks(&approved, &all_tasks);
+        assert!(res.is_err());
+        assert!(res.unwrap_err().to_string().contains("cycle"));
+    }
+
+    #[test]
+    fn test_sort_approved_tasks_missing() {
+        let mut all_tasks = HashMap::new();
+        let t1 = Task {
+            id: "T1".to_string(),
+            depends_on: vec!["MISSING".to_string()],
+            ..Default::default()
+        };
+        all_tasks.insert("T1".to_string(), (t1, PathBuf::from("T1.json")));
+
+        let approved = vec!["T1".to_string()];
+        let res = sort_approved_tasks(&approved, &all_tasks);
+        assert!(res.is_err());
+        assert!(res.unwrap_err().to_string().contains("missing task"));
+    }
+
+    #[test]
+    fn test_visit_already_visited() {
+        let all_tasks = HashMap::new();
+        let mut sorted = Vec::new();
+        let mut visited = HashSet::new();
+        let mut processing = HashSet::new();
+
+        visited.insert("T1".to_string());
+
+        // Should return early and Ok
+        let res = visit(
+            "T1",
+            &all_tasks,
+            &[],
+            &mut sorted,
+            &mut visited,
+            &mut processing,
+        );
+        assert!(res.is_ok());
+        assert!(sorted.is_empty());
+    }
+}

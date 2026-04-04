@@ -274,3 +274,131 @@ async fn test_process_traceability_no_id() {
             .contains("No valid Global Task ID")
     );
 }
+
+#[tokio::test]
+async fn test_review_no_manifest() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let res = run(temp.path().to_path_buf()).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("Manifest not found"));
+}
+
+#[tokio::test]
+async fn test_review_traceability_warning() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    // 1. Setup Manifest
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = r#"{
+        "project": "Warning",
+        "version": "0.1.0",
+        "config": {
+            "gates": {},
+            "modularity": { "max_file_lines": 500 }
+        },
+        "specifications": []
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    // 2. Setup git with a commit that has NO traceable requirements (invalid ID)
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("init")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.email", "t@e.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.name", "t"])
+        .output()
+        .unwrap();
+    fs::write(path.join("README.md"), "test").unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "-m", "feat(S1-B1-T1): non-existent task"])
+        .output()
+        .unwrap();
+
+    // Should return Err because of traceability failure
+    let res = run(path).await;
+    assert!(res.is_err());
+}
+
+#[tokio::test]
+async fn test_review_modularity_violation() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    // 1. Setup Manifest with 1 line limit
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = r#"{
+        "project": "Mod",
+        "version": "0.1.0",
+        "config": {
+            "gates": {},
+            "modularity": { "max_file_lines": 1 }
+        },
+        "specifications": []
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    // 2. Create a "long" file
+    fs::write(path.join("long.rs"), "line1\nline2\nline3\n").unwrap();
+
+    // 3. Git setup
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("init")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.email", "t@e.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.name", "t"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "-m", "feat(S1-B1-T1): test"])
+        .output()
+        .unwrap();
+
+    let res = run(path).await;
+    assert!(res.is_err());
+}

@@ -23,6 +23,20 @@ fn test_status_display() {
     assert_eq!(BlueprintStatus::Verified.to_string(), "VERIFIED");
     assert_eq!(BlueprintStatus::Deprecated.to_string(), "DEPRECATED");
 
+    assert_eq!(SpecificationStatus::Draft.to_string(), "DRAFT");
+    assert_eq!(SpecificationStatus::Proposed.to_string(), "PROPOSED");
+    assert_eq!(SpecificationStatus::Approved.to_string(), "APPROVED");
+    assert_eq!(
+        SpecificationStatus::Implementation.to_string(),
+        "IMPLEMENTATION"
+    );
+    assert_eq!(SpecificationStatus::Verified.to_string(), "VERIFIED");
+    assert_eq!(SpecificationStatus::Deprecated.to_string(), "DEPRECATED");
+
+    assert_eq!(VisionStatus::Draft.to_string(), "DRAFT");
+    assert_eq!(VisionStatus::Proposed.to_string(), "PROPOSED");
+    assert_eq!(VisionStatus::Approved.to_string(), "APPROVED");
+
     assert_eq!(ProjectPhase::Bootstrapping.to_string(), "BOOTSTRAPPING");
     assert_eq!(ProjectPhase::Vision.to_string(), "VISION");
     assert_eq!(ProjectPhase::Planning.to_string(), "PLANNING");
@@ -48,6 +62,13 @@ fn test_rankings() {
     assert_eq!(BlueprintStatus::Implementation.rank(), 3);
     assert_eq!(BlueprintStatus::Verified.rank(), 4);
     assert_eq!(BlueprintStatus::Deprecated.rank(), 5);
+
+    assert_eq!(SpecificationStatus::Draft.rank(), 0);
+    assert_eq!(SpecificationStatus::Proposed.rank(), 1);
+    assert_eq!(SpecificationStatus::Approved.rank(), 2);
+    assert_eq!(SpecificationStatus::Implementation.rank(), 3);
+    assert_eq!(SpecificationStatus::Verified.rank(), 4);
+    assert_eq!(SpecificationStatus::Deprecated.rank(), 5);
 }
 
 #[test]

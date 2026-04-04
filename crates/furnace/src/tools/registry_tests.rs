@@ -169,3 +169,53 @@ async fn test_unknown_tool() {
             .contains("Unknown registry tool")
     );
 }
+
+#[tokio::test]
+async fn test_read_manifest_fail() {
+    let temp = tempdir().unwrap();
+    let res = call_tool("read_manifest", &json!({}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("Error reading manifest"));
+}
+
+#[tokio::test]
+async fn test_write_manifest_fail() {
+    let temp = tempdir().unwrap();
+    // Valid format but filesystem error (directory doesn't exist and we didn't create it)
+    let manifest = Manifest::default();
+    let res = call_tool("write_manifest", &json!({"manifest": manifest}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("Error writing manifest"));
+}
+
+#[tokio::test]
+async fn test_read_specification_fail() {
+    let temp = tempdir().unwrap();
+    let res = call_tool("read_specification", &json!({"specification_id": "MISSING"}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("Error reading spec"));
+}
+
+#[tokio::test]
+async fn test_write_specification_success() {
+    let temp = tempdir().unwrap();
+    let res = call_tool("write_specification", &json!({"specification_id": "S1", "content": "# S1"}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(temp.path().join("forge/registry/specifications/S1/specification.md").exists());
+}
+
+#[tokio::test]
+async fn test_read_blueprint_fail() {
+    let temp = tempdir().unwrap();
+    let res = call_tool("read_blueprint", &json!({"specification_id": "S1", "blueprint_id": "B1"}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("Error reading blueprint"));
+}
+
+#[tokio::test]
+async fn test_write_blueprint_success() {
+    let temp = tempdir().unwrap();
+    let res = call_tool("write_blueprint", &json!({"specification_id": "S1", "blueprint_id": "B1", "content": "# B1"}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(temp.path().join("forge/registry/specifications/S1/blueprints/B1/blueprint.md").exists());
+}

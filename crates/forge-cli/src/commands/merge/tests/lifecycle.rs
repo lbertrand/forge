@@ -291,3 +291,310 @@ async fn test_merge_git_failure_not_conflict() {
             .contains("Failed to merge task")
     );
 }
+
+#[tokio::test]
+async fn test_merge_deprecated_dependency() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("repo");
+    fs::create_dir_all(&path).unwrap();
+    setup_git_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+
+    // T1: Deprecated
+    let t1 = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Deprecated,
+        ..Default::default()
+    };
+    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+
+    // T2: Verified, depends on T1
+    let t2 = Task {
+        id: "T2".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Verified,
+        depends_on: vec!["T1".to_string()],
+        ..Default::default()
+    };
+    fs::write(b_dir.join("T2.json"), serde_json::to_string(&t2).unwrap()).unwrap();
+
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    // Create branch for T2
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("checkout")
+        .args(["-b", "task/S1-B1-T2"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "--allow-empty", "-m", "work"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("checkout")
+        .arg("main")
+        .output()
+        .unwrap();
+
+    // Should succeed because T1 is Deprecated
+    let res = run(path);
+    assert!(res.is_ok());
+}
+
+#[tokio::test]
+async fn test_merge_missing_dependency() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("repo");
+    fs::create_dir_all(&path).unwrap();
+    setup_git_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let t1 = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Verified,
+        depends_on: vec!["MISSING".to_string()],
+        ..Default::default()
+    };
+    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let res = run(path);
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("depends on missing task"));
+}
+
+#[tokio::test]
+async fn test_merge_idempotency() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("repo");
+    fs::create_dir_all(&path).unwrap();
+    setup_git_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let t1 = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Verified,
+        ..Default::default()
+    };
+    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    // Simulate already merged by merging an empty commit
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("checkout")
+        .args(["-b", "task/S1-B1-T1"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "--allow-empty", "-m", "task work"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("checkout")
+        .arg("main")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["merge", "task/S1-B1-T1"])
+        .output()
+        .unwrap();
+
+    // run should detect it's already integrated
+    let res = run(path.clone());
+    assert!(res.is_ok());
+
+    let t1_up: Task =
+        serde_json::from_str(&fs::read_to_string(b_dir.join("T1.json")).unwrap()).unwrap();
+    assert_eq!(t1_up.status, TaskStatus::Completed);
+}
+
+#[tokio::test]
+async fn test_merge_with_workspace_pruning() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("repo");
+    fs::create_dir_all(&path).unwrap();
+    setup_git_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let global_id = "S1-B1-T1";
+    let t1 = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Verified,
+        ..Default::default()
+    };
+    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    // Create a real git worktree to trigger pruning logic successfully
+    let ws_dir = path.join("forge/.runtime/workspaces").join(global_id);
+    // Prune expects the parent to exist
+    fs::create_dir_all(ws_dir.parent().unwrap()).unwrap();
+
+    // Create a branch for the worktree
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["checkout", "-b", &format!("worktree-{}", global_id)])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("checkout")
+        .arg("main")
+        .output()
+        .unwrap();
+
+    let _ = Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args([
+            "worktree",
+            "add",
+            ws_dir.to_str().unwrap(),
+            &format!("worktree-{}", global_id),
+        ])
+        .output()
+        .unwrap();
+
+    // Create task branch with a commit (this is the branch we will merge)
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("checkout")
+        .args(["-b", &format!("task/{}", global_id)])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "--allow-empty", "-m", "work"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("checkout")
+        .arg("main")
+        .output()
+        .unwrap();
+
+    let res = run(path.clone());
+    assert!(res.is_ok());
+
+    // Workspace should be pruned (deleted)
+    assert!(!ws_dir.exists());
+}

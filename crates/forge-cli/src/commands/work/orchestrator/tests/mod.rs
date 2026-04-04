@@ -48,3 +48,80 @@ pub fn setup_furnace_lock(path: &Path) {
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 }
+
+#[test]
+fn test_handle_interactive_pulse() {
+    use super::handle_interactive_pulse;
+    let mut writer = Vec::new();
+    let proposed = vec!["P1".to_string()];
+    let review = vec!["RV1".to_string()];
+    let ready = vec!["RD1".to_string()];
+
+    // 1. Non-interactive
+    let res = handle_interactive_pulse(
+        &mut writer,
+        false,
+        &proposed,
+        &review,
+        &ready,
+        &mut std::io::Cursor::new(""),
+        false,
+    )
+    .unwrap();
+    assert!(res);
+
+    // 2. Interactive - Yes (Empty)
+    let mut reader = std::io::Cursor::new("\n");
+    let res = handle_interactive_pulse(
+        &mut writer,
+        true,
+        &proposed,
+        &review,
+        &ready,
+        &mut reader,
+        false,
+    )
+    .unwrap();
+    assert!(res);
+
+    // 3. Interactive - Yes (y)
+    let mut reader = std::io::Cursor::new("y\n");
+    let res = handle_interactive_pulse(
+        &mut writer,
+        true,
+        &proposed,
+        &review,
+        &ready,
+        &mut reader,
+        false,
+    )
+    .unwrap();
+    assert!(res);
+
+    // 4. Interactive - No (n)
+    let mut reader = std::io::Cursor::new("n\n");
+    let res = handle_interactive_pulse(
+        &mut writer,
+        true,
+        &proposed,
+        &review,
+        &ready,
+        &mut reader,
+        false,
+    )
+    .unwrap();
+    assert!(!res);
+
+    // 5. Force Yes
+    let res = handle_interactive_pulse(
+        &mut writer,
+        true,
+        &proposed,
+        &review,
+        &ready,
+        &mut std::io::Cursor::new("n\n"),
+        true,
+    )
+    .unwrap();
+    assert!(res);
+}

@@ -264,4 +264,112 @@ mod tests {
         let updated = registry::read_manifest(&manifest_path).unwrap();
         assert_eq!(updated.production_schedule.unwrap(), vec!["S2", "S1"]);
     }
+
+    #[test]
+    fn test_update_schedule_from_indices() {
+        let s1 = SpecificationEntry {
+            id: "S1".to_string(),
+            ..Default::default()
+        };
+        let s2 = SpecificationEntry {
+            id: "S2".to_string(),
+            ..Default::default()
+        };
+        let eligible = vec![s1, s2];
+
+        let indices = vec![1, 0];
+        let schedule = update_schedule_from_indices(&eligible, &indices);
+        assert_eq!(schedule, vec!["S2", "S1"]);
+
+        // Out of bounds index
+        let indices = vec![0, 99];
+        let schedule = update_schedule_from_indices(&eligible, &indices);
+        assert_eq!(schedule, vec!["S1"]);
+    }
+
+    #[test]
+    fn test_get_eligible_specs_sorting() {
+        let mut manifest = Manifest::default();
+        manifest.production_schedule = Some(vec!["S2".to_string(), "S1".to_string()]);
+
+        let s1 = SpecificationEntry {
+            id: "S1".to_string(),
+            blueprints: vec![BlueprintEntry {
+                status: Some(forge_core::pure::task_machine::BlueprintStatus::Approved),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let s2 = SpecificationEntry {
+            id: "S2".to_string(),
+            blueprints: vec![BlueprintEntry {
+                status: Some(forge_core::pure::task_machine::BlueprintStatus::Approved),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let s3 = SpecificationEntry {
+            id: "S3".to_string(),
+            blueprints: vec![BlueprintEntry {
+                status: Some(forge_core::pure::task_machine::BlueprintStatus::Approved),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+
+        manifest.specifications = vec![s1, s2, s3];
+
+        let eligible = get_eligible_specs(&manifest);
+        // Should be ordered by schedule: S2, S1, then others (S3)
+        assert_eq!(eligible.len(), 3);
+        assert_eq!(eligible[0].id, "S2");
+        assert_eq!(eligible[1].id, "S1");
+        assert_eq!(eligible[2].id, "S3");
+    }
+
+    #[tokio::test]
+    async fn test_priority_run_no_manifest() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let res = run(path).await;
+        assert!(res.is_err());
+        assert!(res.unwrap_err().to_string().contains("Manifest not found"));
+    }
+
+    #[tokio::test]
+    async fn test_priority_run_no_eligible() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let reg_dir = path.join("forge/registry");
+        std::fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = r#"{"project":"T","version":"1","specifications":[]}"#;
+        std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        // Should return Ok(()) with "No eligible specifications" message
+        let res = run(path).await;
+        assert!(res.is_ok());
+    }
+
+    #[test]
+    fn test_check_workspace_sanitary() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let workspace = WorkspaceManager::new(path);
+
+        // Not a git repo -> sanitary
+        assert!(check_workspace_sanitary(&workspace).is_ok());
+
+        // Init git
+        let _ = std::process::Command::new("git")
+            .arg("init")
+            .current_dir(path)
+            .output();
+
+        // Sanitary repo
+        assert!(check_workspace_sanitary(&workspace).is_ok());
+
+        // Dirty repo
+        std::fs::write(path.join("dirty.txt"), "dirty").unwrap();
+        assert!(check_workspace_sanitary(&workspace).is_err());
+    }
 }

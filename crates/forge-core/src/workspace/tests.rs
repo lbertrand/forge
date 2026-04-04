@@ -2,21 +2,43 @@ use super::*;
 use crate::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 use tempfile::tempdir;
 
 fn setup_basic_repo(path: &Path) {
-    let repo = git2::Repository::init(path).unwrap();
-    let sig = git2::Signature::now("test", "test@test.com").unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .arg("init")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.email", "t@e.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.name", "t"])
+        .output()
+        .unwrap();
 
     let file_path = path.join("initial.txt");
     fs::write(&file_path, "initial").unwrap();
 
-    let mut index = repo.index().unwrap();
-    index.add_path(Path::new("initial.txt")).unwrap();
-    let tree_id = index.write_tree().unwrap();
-    let tree = repo.find_tree(tree_id).unwrap();
-
-    repo.commit(Some("HEAD"), &sig, &sig, "initial commit", &tree, &[])
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["add", "."])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["commit", "-m", "initial"])
+        .output()
         .unwrap();
 }
 
@@ -334,4 +356,100 @@ async fn test_git_manager_commit_all_no_changes_mock() {
     let manager = GitManager::new(repo_dir);
     let res = manager.commit_all("nothing");
     assert!(res.is_ok()); // GitManager handles "nothing to commit"
+}
+
+#[tokio::test]
+async fn test_provision_workspace_existing() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let repo_dir = temp.path().join("repo");
+    fs::create_dir_all(&repo_dir).unwrap();
+    setup_basic_repo(&repo_dir);
+
+    let manager = WorkspaceManager::new(&repo_dir);
+    let ws_path = repo_dir.join("forge/.runtime/workspaces/T1");
+    fs::create_dir_all(&ws_path).unwrap();
+
+    let res = manager.provision_workspace("T1").unwrap();
+    assert_eq!(res.canonicalize().unwrap(), ws_path.canonicalize().unwrap());
+}
+
+#[tokio::test]
+async fn test_verify_review_readiness_fail() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let repo_dir = temp.path().join("repo");
+    fs::create_dir_all(&repo_dir).unwrap();
+    setup_basic_repo(&repo_dir);
+
+    let manager = WorkspaceManager::new(&repo_dir);
+    fs::write(repo_dir.join("dirty.txt"), "dirty").unwrap();
+
+    assert!(manager.verify_review_readiness().is_err());
+}
+
+#[tokio::test]
+async fn test_workspace_helpers() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let repo_dir = temp.path().join("repo");
+    fs::create_dir_all(&repo_dir).unwrap();
+    setup_basic_repo(&repo_dir);
+
+    let manager = WorkspaceManager::new(&repo_dir);
+    assert!(manager.is_inside_work_tree());
+    
+    // Ensure it's sanitary
+    let is_sanitary = manager.is_sanitary().unwrap();
+    if !is_sanitary {
+        let output = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&repo_dir)
+            .args(["status"])
+            .output()
+            .unwrap();
+        println!("Git status: {}", String::from_utf8_lossy(&output.stdout));
+    }
+    assert!(is_sanitary);
+    assert!(manager.sanitize().is_ok());
+}
+
+#[tokio::test]
+async fn test_prune_worktree_safe_failures() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let repo_dir = temp.path().join("repo");
+    fs::create_dir_all(&repo_dir).unwrap();
+    setup_basic_repo(&repo_dir);
+
+    let manager = WorkspaceManager::new(&repo_dir);
+    let wt_path = temp.path().join("wt1");
+
+    // 1. Create worktree on a new branch WITH A NEW COMMIT NOT merged into main
+    manager.add_worktree("feature-branch", &wt_path).unwrap();
+    
+    fs::write(wt_path.join("feature.txt"), "feature").unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&wt_path)
+        .args(["add", "feature.txt"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&wt_path)
+        .args(["commit", "-m", "feature commit"])
+        .output()
+        .unwrap();
+
+    // Should fail because feature-branch is not merged into main
+    let res = manager.prune_worktree_safe(&wt_path, "main");
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("is not merged"));
+
+    // 2. Test unsanitary fail (even if merged)
+    fs::write(wt_path.join("untracked.txt"), "new").unwrap();
+    let res2 = manager.prune_worktree_safe(&wt_path, "feature-branch");
+    assert!(res2.is_err());
+    assert!(res2.unwrap_err().to_string().contains("has untracked files"));
 }

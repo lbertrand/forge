@@ -71,6 +71,89 @@ fn test_status_run_success() {
 }
 
 #[test]
+fn test_status_run_comprehensive() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+
+    let manifest = Manifest {
+        project: "Full Test".to_string(),
+        version: "1.2.3".to_string(),
+        production_schedule: Some(vec!["S1".to_string()]),
+        specifications: vec![
+            SpecificationEntry {
+                id: "S1".to_string(),
+                title: "Focus".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    id: "B1".to_string(),
+                    status: Some(BlueprintStatus::Implementation),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            SpecificationEntry {
+                id: "S2".to_string(),
+                title: "Backlog".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    id: "B2".to_string(),
+                    status: Some(BlueprintStatus::Approved),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            SpecificationEntry {
+                id: "S3".to_string(),
+                title: "Strategic".to_string(),
+                blueprints: vec![],
+                ..Default::default()
+            },
+            SpecificationEntry {
+                id: "S4".to_string(),
+                title: "Completed".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    id: "B4".to_string(),
+                    status: Some(BlueprintStatus::Verified),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    };
+
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let res = super::run(path);
+    assert!(res.is_ok());
+}
+
+#[test]
+fn test_status_run_no_manifest() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    let res = super::run(path);
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("Manifest not found"));
+}
+
+#[test]
+fn test_status_run_invalid_manifest() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    fs::write(reg_dir.join("manifest.json"), "invalid json").unwrap();
+
+    let res = super::run(path);
+    assert!(res.is_err());
+}
+
+#[test]
 fn test_get_dashboard_data_complex() {
     let temp = tempdir().unwrap();
     let path = temp.path();

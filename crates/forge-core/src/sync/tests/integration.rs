@@ -152,3 +152,80 @@ fn test_sync_prunes_archives() -> Result<()> {
 
     Ok(())
 }
+
+#[test]
+fn test_sync_prunes_production_schedule() -> Result<()> {
+    let sandbox = Sandbox::new();
+    let project_root = sandbox.path();
+
+    let manifest_path = project_root.join("forge/registry/manifest.json");
+    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
+
+    let manifest = Manifest {
+        project: "Forge".to_string(),
+        version: "0.1.0".to_string(),
+        production_schedule: Some(vec!["ACTIVE".to_string(), "INACTIVE".to_string()]),
+        specifications: vec![
+            SpecificationEntry {
+                id: "ACTIVE".to_string(),
+                status: Some(SpecificationStatus::Approved),
+                blueprints: vec![BlueprintEntry {
+                    status: Some(crate::registry::BlueprintStatus::Approved),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            SpecificationEntry {
+                id: "INACTIVE".to_string(),
+                status: Some(SpecificationStatus::Draft), // Draft is not active
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    };
+    write_manifest(&manifest_path, &manifest)?;
+
+    // Ensure specification design docs exist
+    for spec_id in &["ACTIVE", "INACTIVE"] {
+        let spec_dir = project_root.join(format!("forge/registry/specifications/{}", spec_id));
+        std::fs::create_dir_all(&spec_dir)?;
+        std::fs::write(spec_dir.join("specification.md"), format!("# {}", spec_id))?;
+    }
+
+    let sync_tool = SyncTool::new(&project_root);
+    sync_tool.sync()?;
+
+    let updated = crate::registry::read_manifest(&manifest_path)?;
+    let schedule = updated.production_schedule.unwrap();
+    assert_eq!(schedule, vec!["ACTIVE".to_string()]);
+
+    Ok(())
+}
+
+#[test]
+fn test_sync_with_ears_warnings() -> Result<()> {
+    let sandbox = Sandbox::new();
+    let project_root = sandbox.path();
+
+    let manifest_path = project_root.join("forge/registry/manifest.json");
+    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
+
+    let manifest = Manifest {
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    write_manifest(&manifest_path, &manifest)?;
+
+    let spec_dir = project_root.join("forge/registry/specifications/S1");
+    std::fs::create_dir_all(&spec_dir)?;
+    // INVALID EARS: No keyword
+    std::fs::write(spec_dir.join("specification.md"), "# S1\n- Invalid requirement.")?;
+
+    let sync_tool = SyncTool::new(&project_root);
+    sync_tool.sync()?; // Should print warnings but return Ok
+
+    Ok(())
+}

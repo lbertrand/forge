@@ -295,3 +295,13 @@ async fn test_archival_sweep_comprehensive() {
     assert!(arch_dir.join("audit.log").exists());
     assert!(arch_dir.join("pulse.json").exists());
 }
+
+#[test]
+fn test_archival_sweep_invalid_id() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let task = Task::default();
+    let res = perform_archival_sweep(path, &task, "INVALID");
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("Invalid Global ID"));
+}
