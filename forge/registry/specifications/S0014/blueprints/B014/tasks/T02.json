@@ -14,5 +14,8 @@
     "Ubiquitous: A validation gate shall be implemented in 'forge-core' using the 'jsonschema' crate, enforced during all write operations (Full or Patch).",
     "Ubiquitous: Validation MUST verify the final state against the schema before committing the transaction."
   ],
-  "bdd_scenarios": []
+  "bdd_scenarios": [
+    "GIVEN an invalid JSON object for a Task, WHEN a write operation is attempted, THEN the validation gate SHALL reject the write and return an informative error message.",
+    "GIVEN a valid JSON write request, WHEN the validation gate is invoked, THEN the operation SHALL proceed to the transaction layer without interruption."
+  ]
 }

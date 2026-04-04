@@ -7,12 +7,13 @@
   "depends_on": [
     "T02"
   ],
-  "blocks": [
-    "T04"
-  ],
+  "blocks": [],
   "ears_requirements": [
     "Ubiquitous: Provide 'patch_task', 'patch_manifest', and 'patch_pulse' MCP tools that modify state atomically.",
     "Ubiquitous: Forge CLI commands SHALL default to patch operations for status/field updates to ensure minimal state changes across the entire facility."
   ],
-  "bdd_scenarios": []
+  "bdd_scenarios": [
+    "GIVEN a Task JSON file, WHEN 'patch_task' is called to update the status to 'READY', THEN the file SHALL be updated atomically without rewriting other fields.",
+    "GIVEN a patch operation that would result in an invalid JSON structure, WHEN it is applied, THEN the transaction SHALL be rolled back and an error returned."
+  ]
 }
