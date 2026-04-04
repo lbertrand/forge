@@ -99,7 +99,8 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         let mut ready = true;
         for dep_id in &task.depends_on {
             // Find global ID that matches the dependency (could be local ID or global ID)
-            let matching_global_ids: Vec<String> = all_tasks.keys()
+            let matching_global_ids: Vec<String> = all_tasks
+                .keys()
                 .filter(|k| *k == dep_id || k.ends_with(&format!("-{}", dep_id)))
                 .cloned()
                 .collect();
@@ -115,8 +116,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             let resolved_dep_id = &matching_global_ids[0];
             let (dep_task, _) = all_tasks.get(resolved_dep_id).unwrap();
 
-            if dep_task.status != TaskStatus::Completed
-                && dep_task.status != TaskStatus::Deprecated
+            if dep_task.status != TaskStatus::Completed && dep_task.status != TaskStatus::Deprecated
             {
                 println!(
                     "Skipping {}: dependency {} is not COMPLETED (status: {})",

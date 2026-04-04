@@ -71,4 +71,4 @@ fn perform_check(dep: registry::StackDependency) -> DependencyCheck {
 }
 
 pub use bootstrap::bootstrap;
-pub use evolution::{evolve, extract_block, patch_forge_block, patch_manifest};
+pub use evolution::{evolve, extract_block, patch_file_block, patch_manifest};

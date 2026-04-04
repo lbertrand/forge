@@ -71,7 +71,12 @@ async fn test_merge_order_dependencies() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                title: "B1".to_string(),
+                tasks: vec![],
+            }],
             ..Default::default()
         }],
         ..Default::default()
@@ -151,7 +156,12 @@ async fn test_merge_dependency_not_completed() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                title: "B1".to_string(),
+                tasks: vec![],
+            }],
             ..Default::default()
         }],
         ..Default::default()
@@ -241,7 +251,12 @@ async fn test_merge_deprecated_dependency() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                title: "B1".to_string(),
+                tasks: vec![],
+            }],
             ..Default::default()
         }],
         ..Default::default()
@@ -295,7 +310,12 @@ async fn test_merge_missing_dependency() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                title: "B1".to_string(),
+                tasks: vec![],
+            }],
             ..Default::default()
         }],
         ..Default::default()
@@ -355,7 +375,12 @@ async fn test_merge_cycle_detection() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                title: "B1".to_string(),
+                tasks: vec![],
+            }],
             ..Default::default()
         }],
         ..Default::default()
@@ -405,7 +430,10 @@ async fn test_merge_cycle_detection_logic() {
     all_tasks.insert("S1-B1-T1".to_string(), (t1, b_dir.join("T1.json")));
     all_tasks.insert("S1-B1-T2".to_string(), (t2, b_dir.join("T2.json")));
 
-    let res = sort_approved_tasks(&["S1-B1-T1".to_string(), "S1-B1-T2".to_string()], &all_tasks);
+    let res = sort_approved_tasks(
+        &["S1-B1-T1".to_string(), "S1-B1-T2".to_string()],
+        &all_tasks,
+    );
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("cycle"));
 }

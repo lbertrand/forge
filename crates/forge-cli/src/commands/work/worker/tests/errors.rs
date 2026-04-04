@@ -62,7 +62,7 @@ async fn test_handle_task_error_dead_letter() {
     let temp = tempdir().unwrap();
     let root = temp.path();
 
-    setup_mock_gemini(&root, 0);
+    setup_mock_gemini(root, 0);
 
     let spec_id = "S0001";
     let bp_id = "B001";
@@ -84,8 +84,10 @@ async fn test_handle_task_error_dead_letter() {
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     let mut pulse = TaskPulse::default();
-    let mut context = forge_core::registry::PulseContext::default();
-    context.failure_count = 4;
+    let context = forge_core::registry::PulseContext {
+        failure_count: 4,
+        ..Default::default()
+    };
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 

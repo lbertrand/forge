@@ -32,7 +32,7 @@ pub fn evolve(path: &Path) -> Result<()> {
         if name.contains("protocol.md") {
             // Full override for the protocol
             std::fs::write(&asset_path, content)?;
-        } else if name == "GEMINI.md" {
+        } else if *name == "GEMINI.md" {
             // Ensure file exists for patching
             if !asset_path.exists() {
                 std::fs::write(&asset_path, "")?;
@@ -51,7 +51,7 @@ pub fn evolve(path: &Path) -> Result<()> {
                 "# --- END FORGE LESSONS ---",
                 "# This block is automatically updated by the Governor upon Director approval.\n# Validated patterns and recurring technical/procedural insights are hardened here.",
             )?;
-        } else if name == ".gitignore" {
+        } else if *name == ".gitignore" {
             // Ensure file exists for patching
             if !asset_path.exists() {
                 std::fs::write(&asset_path, "")?;
@@ -145,6 +145,19 @@ pub fn patch_manifest(path: PathBuf) -> Result<()> {
         registry::write_manifest(&path, &updated)?;
     }
     Ok(())
+}
+
+pub fn extract_block(content: &str, start_marker: &str, end_marker: &str) -> String {
+    if let Some(start_idx) = content.find(start_marker)
+        && let Some(end_idx) = content.find(end_marker)
+        && start_idx < end_idx
+    {
+        content[start_idx + start_marker.len()..end_idx]
+            .trim()
+            .to_string()
+    } else {
+        String::new()
+    }
 }
 
 pub fn patch_file_block(

@@ -33,7 +33,12 @@ async fn test_merge_skips_blueprint_without_tasks_dir() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                title: "B1".to_string(),
+                tasks: vec![],
+            }],
             ..Default::default()
         }],
         ..Default::default()
@@ -82,7 +87,12 @@ async fn test_merge_review_task() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                title: "B1".to_string(),
+                tasks: vec![],
+            }],
             ..Default::default()
         }],
         ..Default::default()
@@ -257,7 +267,12 @@ async fn test_merge_git_failure_not_conflict() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                status: Some(BlueprintStatus::Approved),
+                title: "B1".to_string(),
+                tasks: vec![],
+            }],
             ..Default::default()
         }],
         ..Default::default()

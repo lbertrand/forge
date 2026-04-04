@@ -19,7 +19,8 @@ pub async fn process_proposed_task(
             std::io::stdin().read_line(&mut s).ok()?;
             Some(s)
         }),
-    ).await
+    )
+    .await
 }
 
 pub async fn process_proposed_task_inner(
@@ -52,7 +53,10 @@ pub async fn process_proposed_task_inner(
             writeln!(writer, "  - {}: {}", gate, result)?;
         }
     } else {
-        writeln!(writer, "\nNO FORMAL REVIEW PACKAGE FOUND. CHECKING FINDINGS:")?;
+        writeln!(
+            writer,
+            "\nNO FORMAL REVIEW PACKAGE FOUND. CHECKING FINDINGS:"
+        )?;
         for finding in &pulse.findings {
             writeln!(writer, "\n[{}] verdict: {}", finding.agent, finding.verdict)?;
             writeln!(writer, "{}", finding.details)?;

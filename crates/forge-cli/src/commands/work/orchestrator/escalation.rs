@@ -1,9 +1,9 @@
+use crate::commands::work::utils::timestamp;
+use crate::commands::work::worker::{SpawnConfig, spawn_agent};
 use anyhow::Result;
-use forge_core::registry::{self, Task};
+use forge_core::registry::Task;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{spawn_agent, SpawnConfig};
 
 #[allow(clippy::too_many_arguments)]
 pub async fn escalate_dead_letter<W: Write>(

@@ -1,11 +1,11 @@
 use super::*;
-use crate::commands::work::worker::proposed::process_proposed_task_inner;
 use crate::commands::work::worker::TaskPulsePaths;
-use forge_core::registry::{Finding, TaskPulse, TaskStatus, write_task, Task};
+use crate::commands::work::worker::proposed::process_proposed_task_inner;
+use forge_core::registry::{Finding, Task, TaskPulse, TaskStatus, write_task};
 use std::collections::BTreeMap;
-use tempfile::tempdir;
-use std::path::{Path, PathBuf};
 use std::fs;
+use std::path::{Path, PathBuf};
+use tempfile::tempdir;
 
 fn setup_test_workspace(root: &Path) -> (TaskPulsePaths<'static>, Task, PathBuf) {
     let spec_id = "S0001";
@@ -63,7 +63,7 @@ async fn test_process_proposed_task_non_interactive() {
     write_task(&task_path, &task).unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    
+
     // non-interactive
     let mut writer = Vec::new();
     let reader = std::iter::empty::<String>();
@@ -85,17 +85,19 @@ async fn test_process_proposed_task_interactive_approve() {
     task.status = TaskStatus::Proposed;
     write_task(&task_path, &task).unwrap();
 
-    let mut pulse = TaskPulse::default();
-    pulse.review = Some(forge_core::registry::ReviewPackage {
-        summary: "Looks good".to_string(),
-        quality_gates: BTreeMap::new(),
-        traceability: BTreeMap::new(),
-        verdict: "PASS".to_string(),
-    });
+    let pulse = TaskPulse {
+        review: Some(forge_core::registry::ReviewPackage {
+            summary: "Looks good".to_string(),
+            quality_gates: BTreeMap::new(),
+            traceability: BTreeMap::new(),
+            verdict: "PASS".to_string(),
+        }),
+        ..Default::default()
+    };
     pulse.write(&root, paths.global_id).unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    
+
     let mut writer = Vec::new();
     let reader = vec!["y".to_string()].into_iter();
     let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).await;
@@ -130,7 +132,7 @@ async fn test_process_proposed_task_interactive_reject() {
     pulse.write(&root, paths.global_id).unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    
+
     let mut writer = Vec::new();
     let reader = vec!["n".to_string(), "Needs more tests".to_string()].into_iter();
     let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).await;
@@ -138,7 +140,10 @@ async fn test_process_proposed_task_interactive_reject() {
 
     let updated_task = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated_task.status, TaskStatus::Ready);
-    assert_eq!(updated_task.findings.last().unwrap().details, "Needs more tests");
+    assert_eq!(
+        updated_task.findings.last().unwrap().details,
+        "Needs more tests"
+    );
 
     let msg = rx.recv().await.unwrap();
     assert!(msg.contains("Task REJECTED by Director."));
@@ -156,12 +161,15 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
     write_task(&task_path, &task).unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    
+
     let mut writer = Vec::new();
     let reader = vec!["n".to_string(), "".to_string()].into_iter();
     let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).await;
     assert!(res.is_ok());
 
     let updated_task = forge_core::registry::read_task(&task_path).unwrap();
-    assert_eq!(updated_task.findings.last().unwrap().details, "Director rejected proposal without specific comments.");
+    assert_eq!(
+        updated_task.findings.last().unwrap().details,
+        "Director rejected proposal without specific comments."
+    );
 }

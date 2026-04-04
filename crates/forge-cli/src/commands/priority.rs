@@ -192,24 +192,36 @@ pub fn get_eligible_specs(manifest: &registry::Manifest) -> Vec<registry::Specif
 #[cfg(test)]
 mod tests {
     use super::*;
-    use forge_core::registry::{Manifest, SpecificationEntry, BlueprintEntry};
     use forge_core::pure::task_machine::SpecificationStatus;
+    use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry};
     use forge_core::workspace::WorkspaceManager;
     use tempfile::tempdir;
 
     #[test]
     fn test_eligible_specs_filtering() {
         let mut manifest = Manifest::default();
-        
+
         // Spec 1: Approved - Eligible
-        let mut s1 = SpecificationEntry { id: "S1".to_string(), status: Some(SpecificationStatus::Approved), ..Default::default() };
-        s1.blueprints.push(BlueprintEntry { id: "B1".to_string(), status: Some(forge_core::pure::task_machine::BlueprintStatus::Approved), ..Default::default() });
-        
+        let mut s1 = SpecificationEntry {
+            id: "S1".to_string(),
+            status: Some(SpecificationStatus::Approved),
+            ..Default::default()
+        };
+        s1.blueprints.push(BlueprintEntry {
+            id: "B1".to_string(),
+            status: Some(forge_core::pure::task_machine::BlueprintStatus::Approved),
+            ..Default::default()
+        });
+
         // Spec 2: Empty - Not eligible
-        let s2 = SpecificationEntry { id: "S2".to_string(), status: Some(SpecificationStatus::Approved), ..Default::default() };
-        
+        let s2 = SpecificationEntry {
+            id: "S2".to_string(),
+            status: Some(SpecificationStatus::Approved),
+            ..Default::default()
+        };
+
         manifest.specifications = vec![s1, s2];
-        
+
         let eligible = get_eligible_specs(&manifest);
         // S1 has blueprint, S2 doesn't.
         assert_eq!(eligible.len(), 1);
@@ -222,19 +234,38 @@ mod tests {
         let path = temp.path().to_path_buf();
         let manifest_path = path.join("manifest.json");
         let workspace = WorkspaceManager::new(&path);
-        
+
         let mut manifest = Manifest::default();
-        let mut s1 = SpecificationEntry { id: "S1".to_string(), ..Default::default() };
-        s1.blueprints.push(BlueprintEntry { id: "B1".to_string(), ..Default::default() });
-        let mut s2 = SpecificationEntry { id: "S2".to_string(), ..Default::default() };
-        s2.blueprints.push(BlueprintEntry { id: "B2".to_string(), ..Default::default() });
+        let mut s1 = SpecificationEntry {
+            id: "S1".to_string(),
+            ..Default::default()
+        };
+        s1.blueprints.push(BlueprintEntry {
+            id: "B1".to_string(),
+            ..Default::default()
+        });
+        let mut s2 = SpecificationEntry {
+            id: "S2".to_string(),
+            ..Default::default()
+        };
+        s2.blueprints.push(BlueprintEntry {
+            id: "B2".to_string(),
+            ..Default::default()
+        });
         manifest.specifications = vec![s1.clone(), s2.clone()];
-        
+
         registry::write_manifest(&manifest_path, &manifest).unwrap();
-        
+
         let indices = vec![1, 0]; // Swap order
-        apply_prioritization(&manifest_path, &mut manifest, &[s1, s2], &indices, &workspace).unwrap();
-        
+        apply_prioritization(
+            &manifest_path,
+            &mut manifest,
+            &[s1, s2],
+            &indices,
+            &workspace,
+        )
+        .unwrap();
+
         let updated = registry::read_manifest(&manifest_path).unwrap();
         assert_eq!(updated.production_schedule.unwrap(), vec!["S2", "S1"]);
     }

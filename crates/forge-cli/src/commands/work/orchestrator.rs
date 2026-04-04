@@ -1,11 +1,10 @@
+mod escalation;
 #[cfg(test)]
 pub mod tests;
-mod escalation;
 
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    SpawnConfig, TaskPulsePaths, process_proposed_task, process_ready_task, process_review_task,
-    spawn_agent,
+    TaskPulsePaths, process_proposed_task, process_ready_task, process_review_task,
 };
 use anyhow::{Result, anyhow};
 use escalation::escalate_dead_letter;
@@ -13,7 +12,7 @@ use forge_core::pure::graph_solver::DependencyResolver;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use tokio::task::JoinSet;
 
 struct TaskContext {

@@ -1,9 +1,7 @@
 use super::*;
 use crate::commands::work::orchestrator::run_with_writer;
-use crate::commands::work::orchestrator::tests::*;
 use forge_core::registry::{Task, TaskStatus, write_task};
 use forge_core::test_utils::SERIAL_TEST;
-use std::fs;
 
 #[tokio::test]
 async fn test_orchestrator_main_loop_branches() {
@@ -26,7 +24,7 @@ async fn test_orchestrator_main_loop_branches() {
     let mut buffer = Vec::new();
     // Run briefly
     let _ = run_with_writer(path, false, false, 1, 1, &mut buffer).await;
-    
+
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("PROPOSED"));
 }

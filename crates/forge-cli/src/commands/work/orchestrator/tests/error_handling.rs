@@ -36,7 +36,11 @@ async fn test_orchestrator_dead_letter() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::write(&mock_gemini, "#!/bin/sh\necho \"Planner starting...\"\nexit 0").unwrap();
+        fs::write(
+            &mock_gemini,
+            "#!/bin/sh\necho \"Planner starting...\"\nexit 0",
+        )
+        .unwrap();
         let mut perms = fs::metadata(&mock_gemini).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&mock_gemini, perms).unwrap();
