@@ -16,18 +16,9 @@ pub struct DependencyCheck {
 
 pub fn check_dependencies(path: &Path) -> Vec<DependencyCheck> {
     let manifest_json = path.join("forge/registry/manifest.json");
-    let manifest_toon = path.join("forge/registry/manifest.toon");
 
-    let manifest_path = if manifest_toon.exists() {
-        Some(manifest_toon)
-    } else if manifest_json.exists() {
-        Some(manifest_json)
-    } else {
-        None
-    };
-
-    let manifest = if let Some(mp) = manifest_path {
-        registry::read_manifest(&mp).ok()
+    let manifest = if manifest_json.exists() {
+        registry::read_manifest(&manifest_json).ok()
     } else {
         None
     };

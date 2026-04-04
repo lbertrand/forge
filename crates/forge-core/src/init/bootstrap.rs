@@ -15,9 +15,8 @@ pub fn bootstrap(path: &Path) -> Result<()> {
     }
 
     let manifest_json = path.join("forge/registry/manifest.json");
-    let manifest_toon = path.join("forge/registry/manifest.toon");
 
-    if !manifest_json.exists() && !manifest_toon.exists() {
+    if !manifest_json.exists() {
         std::fs::write(
             &manifest_json,
             r#"{

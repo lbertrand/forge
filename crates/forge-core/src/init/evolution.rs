@@ -98,11 +98,8 @@ pub fn evolve(path: &Path) -> Result<()> {
 
     // 5. Update Manifest with latest standard fields (non-destructive)
     let manifest_json = path.join("forge/registry/manifest.json");
-    let manifest_toon = path.join("forge/registry/manifest.toon");
 
-    if manifest_toon.exists() {
-        patch_manifest(manifest_toon)?;
-    } else if manifest_json.exists() {
+    if manifest_json.exists() {
         patch_manifest(manifest_json)?;
     }
 

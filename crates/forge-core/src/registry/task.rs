@@ -83,15 +83,11 @@ pub fn write_task(path: &Path, task: &Task) -> Result<()> {
         let message = format!("docs({}): promote to {}", task.id, task.status);
 
         // Find the actual path that was written to
-        let toon_path = path.with_extension("toon");
         let json_path = path.with_extension("json");
-        let actual_path = if toon_path.exists() {
-            &toon_path
-        } else if json_path.exists() {
+        let actual_path = if json_path.exists() {
             &json_path
         } else {
-            // This case should be handled by AtomicTransaction (it writes to toon if new)
-            &toon_path
+            path
         };
 
         // Attempt to commit

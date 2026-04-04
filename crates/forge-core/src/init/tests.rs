@@ -363,56 +363,8 @@ fn test_bootstrap_existing_settings() {
 }
 
 #[test]
-fn test_bootstrap_with_manifest_toon() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    let reg_dir = root.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-    let manifest = Manifest {
-        project: "test".to_string(),
-        ..Default::default()
-    };
-    fs::write(
-        reg_dir.join("manifest.toon"),
-        toon_format::encode_default(&manifest).unwrap(),
-    )
-    .unwrap();
-
-    bootstrap(root).unwrap();
-    // Should NOT create manifest.json if toon exists
-    assert!(!root.join("forge/registry/manifest.json").exists());
-}
-
-#[test]
 fn test_evolve_missing_project_root() {
     let temp = tempdir().unwrap();
     let _root = temp.path().join("missing");
     // evolve calls bootstrap which creates the dir, so we need something more restricted.
-}
-
-#[test]
-fn test_check_dependencies_with_missing_stack() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    let reg_dir = root.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-
-    let mut manifest = Manifest::default();
-    manifest.config.stack = Some(crate::registry::TechnologyStack {
-        name: "test".to_string(),
-        dependencies: vec![crate::registry::StackDependency {
-            name: "MISSING".to_string(),
-            cmd: "non-existent-binary-12345".to_string(),
-            args: vec![],
-        }],
-    });
-    fs::write(
-        reg_dir.join("manifest.toon"),
-        toon_format::encode_default(&manifest).unwrap(),
-    )
-    .unwrap();
-
-    let results = check_dependencies(root);
-    assert!(!results.is_empty());
-    assert!(!results[0].status);
 }

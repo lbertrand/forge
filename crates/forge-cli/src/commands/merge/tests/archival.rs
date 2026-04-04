@@ -285,13 +285,13 @@ async fn test_archival_sweep_comprehensive() {
         }),
         ..Default::default()
     };
-    let pulse_toon = toon_format::encode_default(&pulse).unwrap();
-    fs::write(pulse_dir.join("S0001-B1-T1.toon"), pulse_toon).unwrap();
+    let pulse_json = serde_json::to_string_pretty(&pulse).unwrap();
+    fs::write(pulse_dir.join("S0001-B1-T1.json"), pulse_json).unwrap();
 
     let res = perform_archival_sweep(path, &task, "S0001-B1-T1");
     assert!(res.is_ok());
 
     let arch_dir = path.join("forge/archives/specifications/S0001/blueprints/B1/tasks/T1");
     assert!(arch_dir.join("audit.log").exists());
-    assert!(arch_dir.join("pulse.toon").exists());
+    assert!(arch_dir.join("pulse.json").exists());
 }

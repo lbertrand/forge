@@ -138,11 +138,16 @@ async fn test_spawn_agent_config_write_fail() {
     let temp = tempdir().unwrap();
     let root = temp.path();
 
-    // Create a file where we expect a dir
-    fs::write(root.join("ws"), "NOT A DIR").unwrap();
+    // Ensure we don't launch real gemini if it somehow gets past setup
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", "/bin/false");
+    }
+
+    // Create a file where we expect the 'forge' directory to be
+    fs::write(root.join("forge"), "NOT A DIR").unwrap();
 
     let config = SpawnConfig {
-        workspace_path: temp.path(),
+        workspace_path: root,
         task_id: "T01",
         global_id: "S0001-B001-T01",
         specification_id: "S0001",
@@ -159,6 +164,10 @@ async fn test_spawn_agent_config_write_fail() {
 
     let res = spawn_agent(root, config).await;
     assert!(res.is_err());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
 }
 
 #[tokio::test]
@@ -204,9 +213,9 @@ async fn test_spawn_agent_log_heartbeat() {
         vision_path: None,
     };
 
-    let heartbeat_log = ws.join("heartbeat.log");
+    let heartbeat_log = root.join("heartbeat.log");
     let res = tokio::select! {
-        res = spawn_agent(temp.path(), config) => res,
+        res = spawn_agent(root, config) => res,
         _ = async {
             tokio::time::sleep(Duration::from_secs(4)).await;
             fs::write(&heartbeat_log, "activity").unwrap();

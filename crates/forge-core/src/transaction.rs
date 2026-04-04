@@ -31,27 +31,16 @@ impl<'a> AtomicTransaction<'a> {
         D: Serialize + DeserializeOwned + Default,
         F: FnOnce(&mut D) -> Result<T>,
     {
-        let toon_path = self.path.with_extension("toon");
         let json_path = self.path.with_extension("json");
 
-        let (actual_path, is_toon) = if toon_path.exists() {
-            (toon_path, true)
-        } else if json_path.exists() {
-            (json_path, false)
-        } else if self.path.exists() {
-            let is_toon = self.path.extension().and_then(|s| s.to_str()) == Some("toon");
-            (self.path.to_path_buf(), is_toon)
+        let actual_path = if json_path.exists() {
+            json_path
         } else {
-            // New file. Honor the provided extension if it's json. Otherwise prefer TOON.
-            if self.path.extension().and_then(|s| s.to_str()) == Some("json") {
-                (json_path, false)
-            } else {
-                (toon_path, true)
-            }
+            self.path.to_path_buf()
         };
 
-        // Thread-level synchronization using the TOON path as the canonical lock key
-        let lock = get_thread_lock(&self.path.with_extension("toon"));
+        // Thread-level synchronization using the JSON path as the canonical lock key
+        let lock = get_thread_lock(&self.path.with_extension("json"));
         let _guard = lock.lock().unwrap();
 
         // Process-level synchronization
@@ -70,8 +59,6 @@ impl<'a> AtomicTransaction<'a> {
 
         let mut data: D = if content.trim().is_empty() {
             D::default()
-        } else if is_toon {
-            toon_format::decode_default(&content)?
         } else {
             serde_json::from_str(&content)?
         };
@@ -81,13 +68,8 @@ impl<'a> AtomicTransaction<'a> {
         file.set_len(0)?;
         let mut f_write = &file;
         f_write.seek(SeekFrom::Start(0))?;
-        if is_toon {
-            let encoded = toon_format::encode_default(&data)?;
-            f_write.write_all(encoded.as_bytes())?;
-        } else {
-            serde_json::to_writer_pretty(&mut f_write, &data)?;
-            writeln!(&mut f_write)?;
-        }
+        serde_json::to_writer_pretty(&mut f_write, &data)?;
+        writeln!(&mut f_write)?;
         file.sync_all()?;
 
         file.unlock()?;

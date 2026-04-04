@@ -159,26 +159,6 @@ fn test_task_pulse_io() {
 }
 
 #[test]
-fn test_toon_serialization_roundtrip() {
-    let task = Task {
-        id: "T01".to_string(),
-        blueprint: "B001".to_string(),
-        specification: "S0001".to_string(),
-        title: "Test Task".to_string(),
-        status: TaskStatus::Ready,
-        depends_on: vec![],
-        blocks: vec!["T02".to_string()],
-        ears_requirements: vec!["The system shall work.".to_string()],
-        bdd_scenarios: vec![],
-        ..Default::default()
-    };
-
-    let encoded = toon_format::encode_default(&task).unwrap();
-    let decoded: Task = toon_format::decode_default(&encoded).unwrap();
-    assert_eq!(task, decoded);
-}
-
-#[test]
 fn test_blueprint_compute_status_task_read_fail() {
     let temp = tempdir().unwrap();
     let project_root = temp.path();

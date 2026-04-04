@@ -38,9 +38,8 @@ impl SyncTool {
                 let entry = entry?;
                 let path = entry.path();
                 let ext = path.extension().and_then(|s| s.to_str());
-                if (ext == Some("json") || ext == Some("toon"))
+                if ext == Some("json")
                     && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
-                    && (ext == Some("toon") || !task_map.contains_key(file_stem))
                     && let Ok(task) = crate::registry::read_task(&path)
                 {
                     // Technical Validation (Task Record)

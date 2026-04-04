@@ -60,14 +60,8 @@ pub fn perform_archival_sweep(cwd: &Path, _task: &Task, global_id: &str) -> Resu
     let pulse_json = cwd
         .join("forge/.runtime/pulses")
         .join(format!("{}.json", global_id));
-    let pulse_toon = cwd
-        .join("forge/.runtime/pulses")
-        .join(format!("{}.toon", global_id));
 
-    if pulse_toon.exists() {
-        std::fs::copy(&pulse_toon, archive_base.join("pulse.toon"))?;
-        let _ = TaskPulse::delete(cwd, global_id);
-    } else if pulse_json.exists() {
+    if pulse_json.exists() {
         std::fs::copy(&pulse_json, archive_base.join("pulse.json"))?;
         let _ = TaskPulse::delete(cwd, global_id);
     }

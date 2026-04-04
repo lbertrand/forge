@@ -163,26 +163,37 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
     let mut log_file_ref = log_file;
     let mut suppressing_error = false;
 
+    let mut stdout_done = false;
+    let mut stderr_done = false;
+
     loop {
         tokio::select! {
-            line = stdout_reader.next_line() => {
+            line = stdout_reader.next_line(), if !stdout_done => {
                 match line {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
                         process_log_line(&l, &mut log_file_ref, &agent_tag, config.task_id, &mut suppressing_error);
                     }
-                    Ok(None) => break,
-                    Err(_) => break,
+                    Ok(None) => {
+                        stdout_done = true;
+                    }
+                    Err(_) => {
+                        stdout_done = true;
+                    }
                 }
             }
-            line = stderr_reader.next_line() => {
+            line = stderr_reader.next_line(), if !stderr_done => {
                 match line {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
                         process_log_line(&l, &mut log_file_ref, &agent_tag, config.task_id, &mut suppressing_error);
                     }
-                    Ok(None) => {},
-                    Err(_) => break,
+                    Ok(None) => {
+                        stderr_done = true;
+                    },
+                    Err(_) => {
+                        stderr_done = true;
+                    }
                 }
             }
             _ = tokio::time::sleep(Duration::from_secs(5)) => {
@@ -234,28 +245,6 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
                 }
             }
         }
-    }
-
-    // Ensure the child process is reaped and check its exit status if we didn't return from the loop
-    let status = guard.child.wait().await?;
-    let duration = start_instant.elapsed();
-    let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
-
-    if status.success() {
-        println!(
-            "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
-            timestamp(),
-            agent_tag,
-            config.task_id,
-            duration_str
-        );
-        Ok(())
-    } else {
-        Err(anyhow::anyhow!(
-            "{} subagent exited with status: {}",
-            agent_tag,
-            status
-        ))
     }
 }
 
@@ -360,17 +349,8 @@ pub fn sync_status_from_workspace(
 
     // Sync pulse state and promote findings/review
     let pulse_json = workspace_path.join(format!("forge/.runtime/pulses/{}.json", global_id));
-    let pulse_toon = workspace_path.join(format!("forge/.runtime/pulses/{}.toon", global_id));
 
-    let ws_pulse_path = if pulse_toon.exists() {
-        Some(pulse_toon)
-    } else if pulse_json.exists() {
-        Some(pulse_json)
-    } else {
-        None
-    };
-
-    if let Some(_path) = ws_pulse_path {
+    if pulse_json.exists() {
         let ws_pulse = forge_core::registry::TaskPulse::read(workspace_path, global_id)?;
 
         // Promote Findings: Append new findings from pulse to task if not already present

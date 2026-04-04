@@ -79,18 +79,4 @@ proptest! {
         let deserialized: PulseContext = serde_json::from_str(&serialized).unwrap();
         assert_eq!(context, deserialized);
     }
-
-    #[test]
-    fn test_manifest_toon_roundtrip(manifest in any::<Manifest>()) {
-        let serialized = toon_format::encode_default(&manifest).unwrap();
-        let deserialized: Manifest = toon_format::decode_default(&serialized).unwrap();
-        assert_eq!(manifest, deserialized);
-    }
-
-    #[test]
-    fn test_task_toon_roundtrip(task in any::<Task>()) {
-        let serialized = toon_format::encode_default(&task).unwrap();
-        let deserialized: Task = toon_format::decode_default(&serialized).unwrap();
-        assert_eq!(task, deserialized);
-    }
 }

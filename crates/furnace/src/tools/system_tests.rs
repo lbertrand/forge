@@ -137,34 +137,6 @@ async fn test_check_module_health_success() {
 }
 
 #[tokio::test]
-async fn test_check_module_health_toon_manifest() {
-    let temp = tempdir().unwrap();
-    let file_path = temp.path().join("test.rs");
-    std::fs::write(&file_path, "struct A;").unwrap();
-
-    // Setup manifest in TOON
-    let manifest_dir = temp.path().join("forge/registry");
-    std::fs::create_dir_all(&manifest_dir).unwrap();
-    let manifest = forge_core::registry::Manifest {
-        config: forge_core::registry::FacilityConfig {
-            modularity: forge_core::registry::ModularityConfig { max_file_lines: 10 },
-            ..Default::default()
-        },
-        ..Default::default()
-    };
-    let toon_content = toon_format::encode_default(&manifest).unwrap();
-    std::fs::write(manifest_dir.join("manifest.toon"), toon_content).unwrap();
-
-    let res = call_tool(
-        "check_module_health",
-        &json!({"path": "test.rs"}),
-        temp.path(),
-    )
-    .await;
-    assert!(!res["isError"].as_bool().unwrap());
-}
-
-#[tokio::test]
 async fn test_pulse_state_tools() {
     let temp = tempdir().unwrap();
     let task_id = "T1";
@@ -234,34 +206,6 @@ async fn test_pulse_state_tools() {
             .unwrap()
             .contains("Invalid pulse state format")
     );
-}
-
-#[tokio::test]
-async fn test_pulse_state_toon() {
-    let temp = tempdir().unwrap();
-    let task_id = "T1";
-    let pulse_dir = temp.path().join("forge/.runtime/pulses");
-    std::fs::create_dir_all(&pulse_dir).unwrap();
-
-    let pulse = TaskPulse {
-        context: Some(forge_core::registry::PulseContext {
-            current_phase: "TEST".to_string(),
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
-    let toon_content = toon_format::encode_default(&pulse).unwrap();
-    std::fs::write(pulse_dir.join(format!("{}.toon", task_id)), toon_content).unwrap();
-
-    let res = call_tool(
-        "read_pulse_state",
-        &json!({"task_id": task_id}),
-        temp.path(),
-    )
-    .await;
-    assert!(!res["isError"].as_bool().unwrap());
-    let output = res["content"][0]["text"].as_str().unwrap();
-    assert!(output.contains("TEST"));
 }
 
 #[tokio::test]

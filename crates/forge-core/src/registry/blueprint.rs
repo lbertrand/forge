@@ -35,7 +35,7 @@ pub fn get_blueprint_data(
             let path = entry.path();
             if path.is_file() {
                 let ext = path.extension().and_then(|s| s.to_str());
-                if (ext == Some("json") || ext == Some("toon"))
+                if ext == Some("json")
                     && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
                 {
                     tasks.insert(file_stem.to_string());

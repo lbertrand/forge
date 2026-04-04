@@ -3,7 +3,7 @@
   "blueprint": "B001",
   "specification": "S0010",
   "title": "Purge TOON dependencies and restore JSON-exclusive registry I/O",
-  "status": "READY",
+  "status": "COMPLETED",
   "depends_on": [
     "T11"
   ],
@@ -18,6 +18,12 @@
       "timestamp_secs": 1775297500,
       "verdict": "PASS",
       "details": "Final cleanup task to purge TOON legacy code."
+    },
+    {
+      "agent": "SMITH",
+      "timestamp_secs": 1775338600,
+      "verdict": "PASS",
+      "details": "Purged toon-format dependency and all dual-format logic from forge-core, forge-cli, and furnace. Restored JSON-exclusive I/O. Fixed busy loop in spawn_agent that caused test hangs."
     }
   ]
 }

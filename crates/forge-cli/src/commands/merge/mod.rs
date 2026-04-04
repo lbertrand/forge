@@ -28,16 +28,11 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     .trim()
     .to_string();
 
-    let manifest_json = cwd.join("forge/registry/manifest.json");
-    let manifest_toon = cwd.join("forge/registry/manifest.toon");
+    let manifest_path = cwd.join("forge/registry/manifest.json");
 
-    let manifest_path = if manifest_toon.exists() {
-        manifest_toon
-    } else if manifest_json.exists() {
-        manifest_json
-    } else {
+    if !manifest_path.exists() {
         anyhow::bail!("Manifest not found in forge/registry/. Run 'forge init' first.");
-    };
+    }
     let manifest = registry::read_manifest(&manifest_path)?;
 
     // 1. Collect all tasks with their Global IDs
@@ -57,19 +52,11 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.is_file()
-                    && (path.extension().and_then(|s| s.to_str()) == Some("json")
-                        || path.extension().and_then(|s| s.to_str()) == Some("toon"))
-                {
-                    let ext = path.extension().and_then(|s| s.to_str());
-                    let is_toon = ext == Some("toon");
-                    let task_id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-                    let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
-
-                    if (is_toon || !all_tasks.contains_key(&global_id))
-                        && let Ok(task) = registry::read_task(&path)
-                    {
-                        all_tasks.insert(global_id.clone(), (task.clone(), path));
+                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
+                    if let Ok(task) = registry::read_task(&path) {
+                        let task_id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                        let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
+                        all_tasks.insert(global_id, (task, path));
                     }
                 }
             }

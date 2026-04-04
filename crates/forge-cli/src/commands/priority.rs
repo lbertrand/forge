@@ -14,18 +14,13 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
         anyhow::bail!("{} {}", style("⚠").red(), e);
     }
 
-    let manifest_json = cwd.join("forge/registry/manifest.json");
-    let manifest_toon = cwd.join("forge/registry/manifest.toon");
+    let manifest_path = cwd.join("forge/registry/manifest.json");
 
-    let manifest_path = if manifest_toon.exists() {
-        manifest_toon
-    } else if manifest_json.exists() {
-        manifest_json
-    } else {
+    if !manifest_path.exists() {
         return Err(anyhow!(
             "Manifest not found in forge/registry/. Run 'forge init' first."
         ));
-    };
+    }
 
     let mut manifest = registry::read_manifest(&manifest_path)?;
 

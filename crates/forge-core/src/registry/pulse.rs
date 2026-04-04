@@ -98,23 +98,14 @@ pub struct TaskPulse {
 impl TaskPulse {
     pub fn read(project_root: &Path, task_id: &str) -> Result<Self> {
         let pulse_dir = project_root.join("forge/.runtime/pulses");
-        let toon_path = pulse_dir.join(format!("{}.toon", task_id));
         let json_path = pulse_dir.join(format!("{}.json", task_id));
 
-        let (path, is_toon) = if toon_path.exists() {
-            (toon_path, true)
-        } else if json_path.exists() {
-            (json_path, false)
-        } else {
+        if !json_path.exists() {
             return Ok(Self::default());
-        };
+        }
 
-        let content = std::fs::read_to_string(&path)?;
-        let pulse = if is_toon {
-            toon_format::decode_default(&content)?
-        } else {
-            serde_json::from_str(&content)?
-        };
+        let content = std::fs::read_to_string(&json_path)?;
+        let pulse = serde_json::from_str(&content)?;
         Ok(pulse)
     }
 
@@ -122,26 +113,11 @@ impl TaskPulse {
         let pulse_dir = project_root.join("forge/.runtime/pulses");
         std::fs::create_dir_all(&pulse_dir)?;
 
-        let toon_path = pulse_dir.join(format!("{}.toon", task_id));
         let json_path = pulse_dir.join(format!("{}.json", task_id));
 
-        let (path, is_toon) = if toon_path.exists() {
-            (toon_path, true)
-        } else if json_path.exists() {
-            (json_path, false)
-        } else {
-            // New pulse, prefer TOON
-            (toon_path, true)
-        };
-
-        let content = if is_toon {
-            toon_format::encode_default(self)?
-        } else {
-            let mut s = serde_json::to_string_pretty(self)?;
-            s.push('\n');
-            s
-        };
-        std::fs::write(&path, content)?;
+        let mut s = serde_json::to_string_pretty(self)?;
+        s.push('\n');
+        std::fs::write(&json_path, s)?;
         Ok(())
     }
 
@@ -261,12 +237,8 @@ impl TaskPulse {
 
     pub fn delete(project_root: &Path, task_id: &str) -> Result<()> {
         let pulse_dir = project_root.join("forge/.runtime/pulses");
-        let toon_path = pulse_dir.join(format!("{}.toon", task_id));
         let json_path = pulse_dir.join(format!("{}.json", task_id));
 
-        if toon_path.exists() {
-            std::fs::remove_file(toon_path)?;
-        }
         if json_path.exists() {
             std::fs::remove_file(json_path)?;
         }

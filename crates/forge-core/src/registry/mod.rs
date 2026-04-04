@@ -19,8 +19,6 @@ pub use self::task::{Task, read_task, write_task};
 pub use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, TaskStatus};
 
 #[cfg(test)]
-mod dual_format_tests;
-#[cfg(test)]
 mod property_tests;
 #[cfg(test)]
 mod stress_tests;

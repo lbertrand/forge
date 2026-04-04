@@ -35,18 +35,13 @@ pub async fn run_with_writer<W: Write>(
     let mut pulse_count = 0;
 
     loop {
-        let manifest_json = cwd.join("forge/registry/manifest.json");
-        let manifest_toon = cwd.join("forge/registry/manifest.toon");
+        let manifest_path = cwd.join("forge/registry/manifest.json");
 
-        let manifest_path = if manifest_toon.exists() {
-            manifest_toon
-        } else if manifest_json.exists() {
-            manifest_json
-        } else {
+        if !manifest_path.exists() {
             return Err(anyhow!(
                 "Manifest not found in forge/registry/. Run 'forge init' first."
             ));
-        };
+        }
 
         let manifest = registry::read_manifest(&manifest_path)?;
 
@@ -74,18 +69,12 @@ pub async fn run_with_writer<W: Write>(
                 for entry in std::fs::read_dir(tasks_dir)? {
                     let entry = entry?;
                     let path = entry.path();
-                    if path.is_file()
-                        && (path.extension().and_then(|s| s.to_str()) == Some("json")
-                            || path.extension().and_then(|s| s.to_str()) == Some("toon"))
-                    {
-                        let ext = path.extension().and_then(|s| s.to_str());
-                        let is_toon = ext == Some("toon");
-                        let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-                        let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id_stem);
+                    if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
+                        if let Ok(task) = registry::read_task(&path) {
+                            let task_id_stem =
+                                path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                            let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id_stem);
 
-                        if (is_toon || !all_tasks.contains_key(&global_id))
-                            && let Ok(task) = registry::read_task(&path)
-                        {
                             all_tasks.insert(
                                 global_id.clone(),
                                 TaskContext {

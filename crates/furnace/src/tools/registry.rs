@@ -74,7 +74,7 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "read_task",
-                "description": "Read a specific task document (JSON/TOON) by ID",
+                "description": "Read a specific task document (JSON) by ID",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -87,7 +87,7 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "write_task",
-                "description": "Write a specific task document (JSON/TOON) by ID",
+                "description": "Write a specific task document (JSON) by ID",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -110,13 +110,7 @@ pub async fn call_tool(
 ) -> serde_json::Value {
     match name {
         "read_manifest" => {
-            let path_toon = project_root.join("forge/registry/manifest.toon");
-            let path_json = project_root.join("forge/registry/manifest.json");
-            let path = if path_toon.exists() {
-                path_toon
-            } else {
-                path_json
-            };
+            let path = project_root.join("forge/registry/manifest.json");
 
             match registry::read_manifest(&path) {
                 Ok(m) => tool_result(serde_json::to_string_pretty(&m).unwrap()),
@@ -124,13 +118,7 @@ pub async fn call_tool(
             }
         }
         "write_manifest" => {
-            let path_toon = project_root.join("forge/registry/manifest.toon");
-            let path_json = project_root.join("forge/registry/manifest.json");
-            let path = if path_toon.exists() {
-                path_toon
-            } else {
-                path_json
-            };
+            let path = project_root.join("forge/registry/manifest.json");
 
             let manifest: registry::Manifest =
                 match serde_json::from_value(arguments["manifest"].clone()) {
@@ -190,13 +178,7 @@ pub async fn call_tool(
                 .join("blueprints")
                 .join(bp_id)
                 .join("tasks");
-            let path_toon = task_dir.join(format!("{}.toon", task_id));
-            let path_json = task_dir.join(format!("{}.json", task_id));
-            let path = if path_toon.exists() {
-                path_toon
-            } else {
-                path_json
-            };
+            let path = task_dir.join(format!("{}.json", task_id));
 
             match registry::read_task(&path) {
                 Ok(t) => tool_result(serde_json::to_string_pretty(&t).unwrap()),
@@ -213,13 +195,7 @@ pub async fn call_tool(
                 .join("blueprints")
                 .join(bp_id)
                 .join("tasks");
-            let path_toon = task_dir.join(format!("{}.toon", task_id));
-            let path_json = task_dir.join(format!("{}.json", task_id));
-            let path = if path_toon.exists() {
-                path_toon
-            } else {
-                path_json
-            };
+            let path = task_dir.join(format!("{}.json", task_id));
 
             let task: registry::Task = match serde_json::from_value(arguments["task"].clone()) {
                 Ok(t) => t,
