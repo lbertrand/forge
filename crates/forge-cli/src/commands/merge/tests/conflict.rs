@@ -26,7 +26,7 @@ async fn test_merge_conflict() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     // T1: Approved
@@ -55,7 +55,7 @@ async fn test_merge_conflict() {
     Command::new("git")
         .arg("-C")
         .arg(&path)
-        .args(["checkout", "-b", "task/T1"])
+        .args(["checkout", "-b", "task/S1-B1-T1"])
         .output()
         .unwrap();
     fs::write(path.join("file.txt"), "conflict").unwrap();
@@ -108,7 +108,7 @@ async fn test_merge_conflict() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -155,7 +155,7 @@ async fn test_merge_conflict_manual_resolution() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     let t1 = Task {
@@ -182,7 +182,7 @@ async fn test_merge_conflict_manual_resolution() {
     Command::new("git")
         .arg("-C")
         .arg(&path)
-        .args(["checkout", "-b", "task/T1"])
+        .args(["checkout", "-b", "task/S1-B1-T1"])
         .output()
         .unwrap();
     fs::write(path.join("file.txt"), "conflict").unwrap();
@@ -235,7 +235,7 @@ async fn test_merge_conflict_manual_resolution() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()

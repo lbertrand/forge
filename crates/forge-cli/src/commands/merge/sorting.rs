@@ -44,8 +44,17 @@ fn visit(
 
     if let Some((task, _)) = all_tasks.get(id) {
         for dep_id in &task.depends_on {
+            let matching_global_ids: Vec<String> = all_tasks.keys()
+                .filter(|k| *k == dep_id || k.ends_with(&format!("-{}", dep_id)))
+                .cloned()
+                .collect();
+
+            if matching_global_ids.is_empty() {
+                 return Err(anyhow!("Task {} depends on missing task {}", id, dep_id));
+            }
+
             visit(
-                dep_id,
+                &matching_global_ids[0],
                 all_tasks,
                 approved_tasks,
                 sorted_tasks,

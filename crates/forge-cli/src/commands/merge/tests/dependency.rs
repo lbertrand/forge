@@ -18,7 +18,7 @@ async fn test_merge_order_dependencies() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     // T1: Approved
@@ -33,7 +33,7 @@ async fn test_merge_order_dependencies() {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Verified,
-        depends_on: vec!["T1".to_string()],
+        depends_on: vec!["S1-B1-T1".to_string()],
         ..Default::default()
     };
 
@@ -44,7 +44,7 @@ async fn test_merge_order_dependencies() {
     Command::new("git")
         .arg("-C")
         .arg(&path)
-        .args(["checkout", "-b", "task/T1"])
+        .args(["checkout", "-b", "task/S1-B1-T1"])
         .output()
         .unwrap();
     Command::new("git")
@@ -56,7 +56,7 @@ async fn test_merge_order_dependencies() {
     Command::new("git")
         .arg("-C")
         .arg(&path)
-        .args(["checkout", "-b", "task/T2"])
+        .args(["checkout", "-b", "task/S1-B1-T2"])
         .output()
         .unwrap();
     Command::new("git")
@@ -71,7 +71,7 @@ async fn test_merge_order_dependencies() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -111,7 +111,7 @@ async fn test_merge_dependency_not_completed() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     // T1: Pending
@@ -126,7 +126,7 @@ async fn test_merge_dependency_not_completed() {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Verified,
-        depends_on: vec!["T1".to_string()],
+        depends_on: vec!["S1-B1-T1".to_string()],
         ..Default::default()
     };
 
@@ -136,7 +136,7 @@ async fn test_merge_dependency_not_completed() {
     Command::new("git")
         .arg("-C")
         .arg(&path)
-        .args(["checkout", "-b", "task/T2"])
+        .args(["checkout", "-b", "task/S1-B1-T2"])
         .output()
         .unwrap();
     Command::new("git")
@@ -151,7 +151,7 @@ async fn test_merge_dependency_not_completed() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -188,7 +188,7 @@ async fn test_merge_deprecated_dependency() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     // T1: Deprecated (Should be treated as satisfied dependency)
@@ -203,7 +203,7 @@ async fn test_merge_deprecated_dependency() {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Verified,
-        depends_on: vec!["T1".to_string()],
+        depends_on: vec!["S1-B1-T1".to_string()],
         ..Default::default()
     };
 
@@ -226,7 +226,7 @@ async fn test_merge_deprecated_dependency() {
     Command::new("git")
         .arg("-C")
         .arg(&path)
-        .args(["checkout", "-b", "task/T2"])
+        .args(["checkout", "-b", "task/S1-B1-T2"])
         .output()
         .unwrap();
     Command::new("git")
@@ -241,7 +241,7 @@ async fn test_merge_deprecated_dependency() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -277,7 +277,7 @@ async fn test_merge_missing_dependency() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     // T2: Approved, depends on MISSING
@@ -285,7 +285,7 @@ async fn test_merge_missing_dependency() {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Verified,
-        depends_on: vec!["MISSING".to_string()],
+        depends_on: vec!["S1-B1-MISSING".to_string()],
         ..Default::default()
     };
     fs::write(b_dir.join("T2.json"), serde_json::to_string(&t2).unwrap()).unwrap();
@@ -295,7 +295,7 @@ async fn test_merge_missing_dependency() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -328,7 +328,7 @@ async fn test_merge_cycle_detection() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     // T1 depends on T2, T2 depends on T1
@@ -336,14 +336,14 @@ async fn test_merge_cycle_detection() {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Verified,
-        depends_on: vec!["T2".to_string()],
+        depends_on: vec!["S1-B1-T2".to_string()],
         ..Default::default()
     };
     let t2 = Task {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Verified,
-        depends_on: vec!["T1".to_string()],
+        depends_on: vec!["S1-B1-T1".to_string()],
         ..Default::default()
     };
 
@@ -355,7 +355,7 @@ async fn test_merge_cycle_detection() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -379,7 +379,7 @@ async fn test_merge_cycle_detection_logic() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     // T1 depends on T2, T2 depends on T1
@@ -387,14 +387,14 @@ async fn test_merge_cycle_detection_logic() {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Verified,
-        depends_on: vec!["T2".to_string()],
+        depends_on: vec!["S1-B1-T2".to_string()],
         ..Default::default()
     };
     let t2 = Task {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Verified,
-        depends_on: vec!["T1".to_string()],
+        depends_on: vec!["S1-B1-T1".to_string()],
         ..Default::default()
     };
 
@@ -402,10 +402,10 @@ async fn test_merge_cycle_detection_logic() {
     fs::write(b_dir.join("T2.json"), serde_json::to_string(&t2).unwrap()).unwrap();
 
     let mut all_tasks = HashMap::new();
-    all_tasks.insert("T1".to_string(), (t1, b_dir.join("T1.json")));
-    all_tasks.insert("T2".to_string(), (t2, b_dir.join("T2.json")));
+    all_tasks.insert("S1-B1-T1".to_string(), (t1, b_dir.join("T1.json")));
+    all_tasks.insert("S1-B1-T2".to_string(), (t2, b_dir.join("T2.json")));
 
-    let res = sort_approved_tasks(&["T1".to_string(), "T2".to_string()], &all_tasks);
+    let res = sort_approved_tasks(&["S1-B1-T1".to_string(), "S1-B1-T2".to_string()], &all_tasks);
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("cycle"));
 }

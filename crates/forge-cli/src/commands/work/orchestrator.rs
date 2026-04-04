@@ -80,12 +80,13 @@ pub async fn run_with_writer<W: Write>(
                         let ext = path.extension().and_then(|s| s.to_str());
                         let is_toon = ext == Some("toon");
                         let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                        let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id_stem);
 
-                        if (is_toon || !all_tasks.contains_key(task_id_stem))
+                        if (is_toon || !all_tasks.contains_key(&global_id))
                             && let Ok(task) = registry::read_task(&path)
                         {
                             all_tasks.insert(
-                                task.id.clone(),
+                                global_id.clone(),
                                 TaskContext {
                                     task,
                                     path,
@@ -102,8 +103,8 @@ pub async fn run_with_writer<W: Write>(
         }
 
         let task_map: HashMap<String, registry::Task> = all_tasks
-            .values()
-            .map(|ctx| (ctx.task.id.clone(), ctx.task.clone()))
+            .iter()
+            .map(|(global_id, ctx)| (global_id.clone(), ctx.task.clone()))
             .collect();
 
         let promoted_count = DependencyResolver::identify_promotable_tasks(&task_map)
@@ -125,13 +126,13 @@ pub async fn run_with_writer<W: Write>(
             )?;
         }
 
-        for ctx in all_tasks.values() {
+        for (global_id, ctx) in all_tasks.iter() {
             if ctx.task.status == TaskStatus::DeadLetter {
                 writeln!(
                     writer,
                     "[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawning Planner for DEAD-LETTER task.",
                     timestamp(),
-                    ctx.task.id
+                    global_id
                 )?;
                 escalate_dead_letter(
                     &cwd,
@@ -149,22 +150,22 @@ pub async fn run_with_writer<W: Write>(
         }
 
         let proposed_ids: Vec<String> = all_tasks
-            .values()
-            .filter(|ctx| ctx.task.status == TaskStatus::Proposed)
-            .map(|ctx| ctx.task.id.clone())
+            .iter()
+            .filter(|(_, ctx)| ctx.task.status == TaskStatus::Proposed)
+            .map(|(global_id, _)| global_id.clone())
             .collect();
 
         let review_ids: Vec<String> = all_tasks
-            .values()
-            .filter(|ctx| ctx.task.status == TaskStatus::Review)
-            .map(|ctx| ctx.task.id.clone())
+            .iter()
+            .filter(|(_, ctx)| ctx.task.status == TaskStatus::Review)
+            .map(|(global_id, _)| global_id.clone())
             .collect();
         let ready_ids: Vec<String> = all_tasks
-            .values()
-            .filter(|ctx| {
+            .iter()
+            .filter(|(_, ctx)| {
                 ctx.task.status == TaskStatus::Ready || ctx.task.status == TaskStatus::InProgress
             })
-            .map(|ctx| ctx.task.id.clone())
+            .map(|(global_id, _)| global_id.clone())
             .collect();
 
         let proposed_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(

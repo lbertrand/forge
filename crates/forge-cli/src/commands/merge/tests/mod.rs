@@ -4,7 +4,7 @@ mod dependency;
 mod lifecycle;
 
 use super::*;
-use forge_core::registry::{SpecificationEntry, Task, TaskStatus};
+use forge_core::registry::{BlueprintEntry, BlueprintStatus, SpecificationEntry, Task, TaskStatus};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;

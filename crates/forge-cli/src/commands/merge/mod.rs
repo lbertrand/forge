@@ -1,6 +1,9 @@
 pub mod archival;
 pub mod sorting;
 
+#[cfg(test)]
+mod tests;
+
 use self::archival::perform_archival_sweep;
 use self::sorting::sort_approved_tasks;
 use anyhow::{Result, anyhow};
@@ -95,8 +98,24 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         // RE-26: Registry Integrity Check
         let mut ready = true;
         for dep_id in &task.depends_on {
-            if let Some((dep_task, _)) = all_tasks.get(dep_id)
-                && dep_task.status != TaskStatus::Completed
+            // Find global ID that matches the dependency (could be local ID or global ID)
+            let matching_global_ids: Vec<String> = all_tasks.keys()
+                .filter(|k| *k == dep_id || k.ends_with(&format!("-{}", dep_id)))
+                .cloned()
+                .collect();
+
+            if matching_global_ids.is_empty() {
+                return Err(anyhow!(
+                    "Task {} depends on missing task {}",
+                    global_id,
+                    dep_id
+                ));
+            }
+
+            let resolved_dep_id = &matching_global_ids[0];
+            let (dep_task, _) = all_tasks.get(resolved_dep_id).unwrap();
+
+            if dep_task.status != TaskStatus::Completed
                 && dep_task.status != TaskStatus::Deprecated
             {
                 println!(
@@ -105,12 +124,6 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                 );
                 ready = false;
                 break;
-            } else if !all_tasks.contains_key(dep_id) {
-                return Err(anyhow!(
-                    "Task {} depends on missing task {}",
-                    global_id,
-                    dep_id
-                ));
             }
         }
 

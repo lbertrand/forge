@@ -25,7 +25,7 @@ async fn test_merge_skips_blueprint_without_tasks_dir() {
         .unwrap();
 
     let reg_dir = path.join("forge/registry");
-    let b_dir = reg_dir.join("blueprints/B1");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1");
     fs::create_dir_all(&b_dir).unwrap(); // No tasks/ subdir
 
     let manifest = registry::Manifest {
@@ -33,7 +33,7 @@ async fn test_merge_skips_blueprint_without_tasks_dir() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -65,7 +65,7 @@ async fn test_merge_review_task() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     // T1: Review (Should NOT be merged)
@@ -82,7 +82,7 @@ async fn test_merge_review_task() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -122,7 +122,7 @@ async fn test_merge_tasks_without_extension() {
     )
     .unwrap();
 
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
     fs::write(b_dir.join("T1"), "{}").unwrap(); // No extension
 
@@ -161,7 +161,7 @@ async fn test_merge_skips_directories_in_tasks_folder() {
     )
     .unwrap();
 
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(b_dir.join("subdir")).unwrap(); // A directory where a file was expected
 
     let res = run(path);
@@ -212,7 +212,7 @@ async fn test_merge_git_failure_not_conflict() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     let t1 = Task {
@@ -239,7 +239,7 @@ async fn test_merge_git_failure_not_conflict() {
     Command::new("git")
         .arg("-C")
         .arg(&path)
-        .args(["checkout", "-b", "task/T1"])
+        .args(["checkout", "-b", "task/S1-B1-T1"])
         .output()
         .unwrap();
     Command::new("git")
@@ -257,7 +257,7 @@ async fn test_merge_git_failure_not_conflict() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()

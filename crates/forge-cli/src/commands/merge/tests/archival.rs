@@ -18,7 +18,7 @@ async fn test_merge_archives_artifacts() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     let t1 = Task {
@@ -45,7 +45,7 @@ async fn test_merge_archives_artifacts() {
     Command::new("git")
         .arg("-C")
         .arg(&path)
-        .args(["checkout", "-b", "task/T1"])
+        .args(["checkout", "-b", "task/S1-B1-T1"])
         .output()
         .unwrap();
     Command::new("git")
@@ -56,7 +56,7 @@ async fn test_merge_archives_artifacts() {
         .unwrap();
 
     // Create artifacts in workspace
-    let ws_dir = path.join("forge/.runtime/workspaces/T1/forge");
+    let ws_dir = path.join("forge/.runtime/workspaces/S1-B1-T1/forge");
     let audit_dir = ws_dir.join(".runtime/audit");
     fs::create_dir_all(&audit_dir).unwrap();
     fs::write(audit_dir.join("audit.log"), "log").unwrap();
@@ -69,7 +69,7 @@ async fn test_merge_archives_artifacts() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -83,7 +83,7 @@ async fn test_merge_archives_artifacts() {
     let _ = run(path.clone());
 
     // Verify archives
-    let arch_dir = path.join("forge/archives/B1/T1");
+    let arch_dir = path.join("forge/archives/specifications/S1/blueprints/B1/tasks/T1");
     assert!(arch_dir.join("audit.log").exists());
     assert!(arch_dir.join("crisis/dashboard.json").exists());
     assert!(arch_dir.join("reflection.md").exists());
@@ -106,7 +106,7 @@ async fn test_merge_prunes_worktree() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     let t1 = Task {
@@ -117,7 +117,7 @@ async fn test_merge_prunes_worktree() {
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
 
-    let wt_path = path.join("forge/.runtime/workspaces/T1");
+    let wt_path = path.join("forge/.runtime/workspaces/S1-B1-T1");
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -125,7 +125,7 @@ async fn test_merge_prunes_worktree() {
             "worktree",
             "add",
             "-b",
-            "task/T1",
+            "task/S1-B1-T1",
             wt_path.to_str().unwrap(),
             "main",
         ])
@@ -143,7 +143,7 @@ async fn test_merge_prunes_worktree() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -178,7 +178,7 @@ async fn test_merge_prune_failure_warning() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("blueprints/B1/tasks");
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
 
     let t1 = Task {
@@ -189,7 +189,7 @@ async fn test_merge_prune_failure_warning() {
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
 
-    let wt_path = path.join("forge/.runtime/workspaces/T1");
+    let wt_path = path.join("forge/.runtime/workspaces/S1-B1-T1");
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -197,7 +197,7 @@ async fn test_merge_prune_failure_warning() {
             "worktree",
             "add",
             "-b",
-            "task/T1",
+            "task/S1-B1-T1",
             wt_path.to_str().unwrap(),
             "main",
         ])
@@ -218,7 +218,7 @@ async fn test_merge_prune_failure_warning() {
         version: "1".to_string(),
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
-            blueprint: Some("B1".to_string()),
+            blueprints: vec![BlueprintEntry { id: "B1".to_string(), status: Some(BlueprintStatus::Approved), title: "B1".to_string(), tasks: vec![] }],
             ..Default::default()
         }],
         ..Default::default()
@@ -246,7 +246,7 @@ async fn test_archival_sweep_comprehensive() {
         ..Default::default()
     };
 
-    let ws_root = path.join("forge/.runtime/workspaces/T1");
+    let ws_root = path.join("forge/.runtime/workspaces/S0001-B1-T1");
     fs::create_dir_all(&ws_root).unwrap();
 
     let ws_forge = ws_root.join("forge");
@@ -271,12 +271,12 @@ async fn test_archival_sweep_comprehensive() {
         ..Default::default()
     };
     let pulse_toon = toon_format::encode_default(&pulse).unwrap();
-    fs::write(pulse_dir.join("T1.toon"), pulse_toon).unwrap();
+    fs::write(pulse_dir.join("S0001-B1-T1.toon"), pulse_toon).unwrap();
 
-    let res = perform_archival_sweep(path, &task);
+    let res = perform_archival_sweep(path, &task, "S0001-B1-T1");
     assert!(res.is_ok());
 
-    let arch_dir = path.join("forge/archives/B1/T1");
+    let arch_dir = path.join("forge/archives/specifications/S0001/blueprints/B1/tasks/T1");
     assert!(arch_dir.join("audit.log").exists());
     assert!(arch_dir.join("pulse.toon").exists());
 }

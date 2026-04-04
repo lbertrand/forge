@@ -85,12 +85,14 @@ async fn test_governor_prioritization() {
     let t1 = registry::Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
     };
     let t2 = registry::Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
+        specification: "S0002".to_string(),
         status: TaskStatus::Ready,
         ..Default::default()
     };
@@ -145,7 +147,7 @@ async fn test_governor_prioritization() {
             .map(|s| &s.id)
             .collect::<Vec<_>>()
     );
-    let _result = run_with_writer(path.to_path_buf(), false, false, 1, 50, &mut buffer).await;
+    let _result = run_with_writer(path.to_path_buf(), false, false, 2, 50, &mut buffer).await;
 
     let output = String::from_utf8(buffer).unwrap();
 

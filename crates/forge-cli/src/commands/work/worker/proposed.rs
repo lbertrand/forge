@@ -2,12 +2,32 @@ use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::TaskPulsePaths;
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
-use std::io::{BufRead, Write};
+use std::io::Write;
 
 pub async fn process_proposed_task(
     paths: TaskPulsePaths<'_>,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     interactive: bool,
+) -> Result<()> {
+    process_proposed_task_inner(
+        paths,
+        tx,
+        interactive,
+        &mut std::io::stdout(),
+        std::iter::from_fn(|| {
+            let mut s = String::new();
+            std::io::stdin().read_line(&mut s).ok()?;
+            Some(s)
+        }),
+    ).await
+}
+
+pub async fn process_proposed_task_inner(
+    paths: TaskPulsePaths<'_>,
+    tx: &tokio::sync::mpsc::UnboundedSender<String>,
+    interactive: bool,
+    writer: &mut (dyn Write + Send),
+    mut inputs: impl Iterator<Item = String> + Send,
 ) -> Result<()> {
     if !interactive {
         let _ = tx.send(format!(
@@ -21,31 +41,28 @@ pub async fn process_proposed_task(
     let pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
     let mut task = registry::read_task(paths.task_path)?;
 
-    println!("\n--- HITL APPROVAL GATE: {} ---", paths.global_id);
-    println!("Title: {}", task.title);
+    writeln!(writer, "\n--- HITL APPROVAL GATE: {} ---", paths.global_id)?;
+    writeln!(writer, "Title: {}", task.title)?;
 
     if let Some(review) = &pulse.review {
-        println!("\nREVIEW SUMMARY:");
-        println!("{}", review.summary);
-        println!("\nVERDICTS:");
+        writeln!(writer, "\nREVIEW SUMMARY:")?;
+        writeln!(writer, "{}", review.summary)?;
+        writeln!(writer, "\nVERDICTS:")?;
         for (gate, result) in &review.quality_gates {
-            println!("  - {}: {}", gate, result);
+            writeln!(writer, "  - {}: {}", gate, result)?;
         }
     } else {
-        println!("\nNO FORMAL REVIEW PACKAGE FOUND. CHECKING FINDINGS:");
+        writeln!(writer, "\nNO FORMAL REVIEW PACKAGE FOUND. CHECKING FINDINGS:")?;
         for finding in &pulse.findings {
-            println!("\n[{}] verdict: {}", finding.agent, finding.verdict);
-            println!("{}", finding.details);
+            writeln!(writer, "\n[{}] verdict: {}", finding.agent, finding.verdict)?;
+            writeln!(writer, "{}", finding.details)?;
         }
     }
 
-    print!("\nApprove this task? (Y/n): ");
-    std::io::stdout().flush()?;
+    write!(writer, "\nApprove this task? (Y/n): ")?;
+    writer.flush()?;
 
-    let mut response = String::new();
-    let mut stdin = std::io::stdin().lock();
-    stdin.read_line(&mut response)?;
-    let response = response.trim().to_lowercase();
+    let response = inputs.next().unwrap_or_default().trim().to_lowercase();
 
     if response.is_empty() || response == "y" || response == "yes" {
         task.status = TaskStatus::Verified;
@@ -56,10 +73,9 @@ pub async fn process_proposed_task(
             paths.global_id
         ));
     } else {
-        print!("Provide feedback for rework: ");
-        std::io::stdout().flush()?;
-        let mut feedback = String::new();
-        stdin.read_line(&mut feedback)?;
+        write!(writer, "Provide feedback for rework: ")?;
+        writer.flush()?;
+        let feedback = inputs.next().unwrap_or_default();
         let feedback = feedback.trim();
 
         // Mandate rework

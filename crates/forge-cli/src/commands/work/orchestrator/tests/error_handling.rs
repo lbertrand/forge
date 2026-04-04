@@ -1,8 +1,60 @@
 use super::*;
 use crate::commands::work::orchestrator::run_with_writer;
-use forge_core::registry::{Task, write_task};
+use forge_core::registry::{Task, TaskStatus, write_task};
 use forge_core::test_utils::SERIAL_TEST;
+use std::fs;
 use tempfile::tempdir;
+
+#[tokio::test]
+async fn test_orchestrator_no_manifest() {
+    let temp = tempdir().unwrap();
+    let mut buffer = Vec::new();
+    let res = run_with_writer(temp.path().to_path_buf(), false, false, 1, 50, &mut buffer).await;
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("Manifest not found"));
+}
+
+#[tokio::test]
+async fn test_orchestrator_dead_letter() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    setup_test_hierarchy(&path);
+    setup_furnace_lock(&path);
+
+    let task = Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        status: TaskStatus::DeadLetter,
+        ..Default::default()
+    };
+    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    write_task(&task_path, &task).unwrap();
+
+    let mock_gemini = path.join("mock_gemini.sh");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(&mock_gemini, "#!/bin/sh\necho \"Planner starting...\"\nexit 0").unwrap();
+        let mut perms = fs::metadata(&mock_gemini).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&mock_gemini, perms).unwrap();
+    }
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &mock_gemini);
+    }
+
+    let mut buffer = Vec::new();
+    let _ = run_with_writer(path.to_path_buf(), false, false, 1, 50, &mut buffer).await;
+
+    let output = String::from_utf8(buffer).unwrap();
+    assert!(output.contains("Logical impossibility detected"));
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
 
 #[tokio::test]
 async fn test_orchestrator_handles_task_error() {
