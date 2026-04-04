@@ -1,36 +1,30 @@
 # B001: AGENT AUTONOMY (THE ANVIL)
 
 ## 1. OBJECTIVE
-- INTENT: Transition from external-agent dependencies to self-contained facility.
-- SCOPE: Implement The Anvil native Rust-based cognitive engine and refactor subcommands.
-- GOAL: Support requirements of Specification S0004.
+- INTENT: Transition the facility from external CLI dependencies to a native, self-contained manufacturing engine.
+- GOAL: Achieve zero-dependency autonomous reasoning using direct LLM provider API integration.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- THE ANVIL ENGINE: Native Rust-based cognitive execution loop in forge-core.
-- REASONING LOOP: Multi-turn reasoning and tool-calling loop compliant with MCP.
-- PERSONA RUNNER: Abstraction layer for LLM providers (Gemini, OpenAI, Anthropic).
-- AGENT LAUNCHERS: Orchestration subcommands refactored into cognitive agent launchers.
-- REGISTRY DISPATCH: State transitions managed by agents reasoning about Registry Floor and the `production_schedule`.
+- **THE ANVIL ENGINE:** A native Rust execution loop in `forge-core` that manages multi-turn reasoning and tool orchestration.
+- **PROVIDER ABSTRACTION:** Direct implementation of REST API clients for Gemini, OpenAI, and Anthropic to ensure precise control over context and token usage.
+- **COGNITIVE LAUNCHERS:** Refactoring of all facility subcommands (`vision`, `plan`, `work`, `sync`, `merge`) into thin wrappers that ignite cognitive agents.
+- **MCP ORCHESTRATION:** A stateful tool-routing layer that maps agent requests to registered Furnace MCP tools.
 
 ### 2.2 Provable Properties (Invariants)
-- P-1 (Spec Compliance): Anvil Engine shall strictly enforce tool restrictions and persona constraints.
-- P-2 (Traceable Decisioning): Every decision made by Anvil Engine shall be recorded in audit.log.
-
-### 2.3 External Dependencies
-- rig / async-openai: LLM SDKs for provider integration.
-- tokio: Async agent execution and timeout enforcement.
-- serde: Agent history and Registry interaction serialization.
+- P-1 (Tool Containment): The Anvil Engine SHALL NOT allow an agent to call any tool not explicitly listed in its persona specification.
+- P-2 (Decision Traceability): Every internal reasoning turn and resulting tool call MUST be recorded in the facility audit trail.
+- P-3 (Secrets Isolation): Provider API keys SHALL be resolved at runtime from `config.json` and never persisted in agent histories or logs.
 
 ## 3. BDD SCENARIOS (RE-31)
-- Turn Limit: GIVEN Anvil agent pulse, WHEN verdict not reached within max_turns, THEN system SHALL terminate and return error.
-- Provider Outage: GIVEN request to LLM provider, WHEN provider does not respond, THEN system SHALL retry or fail with error.
-- Spec Check: GIVEN sub-agent spawn request, WHEN spec name does not exist, THEN system SHALL abort and log error.
+
+### 3.1 Edge Case Catalog
+- **Cognitive Stagnation:** GIVEN an agent that enters a repetitive tool-calling loop, WHEN the maximum turn limit is exceeded, THEN the Anvil Engine SHALL terminate the pulse.
+- **Tool Hallucination:** GIVEN an agent that attempts to call a non-existent tool, WHEN the request reaches the routing layer, THEN the system SHALL return a standard `tool_not_found` error.
+- **Context Exhaustion:** GIVEN a task context that nears the LLM provider's window limit, WHEN the next turn is processed, THEN the engine SHALL apply an automated summarization strategy.
 
 ## 4. SUCCESS CRITERIA
-- Native Execution: Anvil Engine successfully completes TDD pulse without external binaries.
-- Agentized Launchers: All core facility subcommands refactored into agent-led launchers.
-- Persona Enforcement: 100% adherence to constraints and restrictions verified.
-- Provider Agnostic: Successful implementation of provider-agnostic interface in forge-core.
-
+- Native Autonomy: The facility successfully completes a full TDD implementation pulse using only the native Anvil engine.
+- Dependency Purge: 100% elimination of requirements for external binary paths during standard agent operations.
+- Operational Reliability: 100% recovery from API rate limits via automated jitter and exponential backoff.

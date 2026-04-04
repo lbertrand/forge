@@ -9,6 +9,9 @@
     "T02"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall generate dynamic, least-privilege sandbox profiles for every agent pulse using the Seatbelt facility."
+    "Ubiquitous: The system SHALL generate dynamic, least-privilege sandbox profiles (.sb) for every agent pulse using the Seatbelt facility."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a sandboxed agent pulse, WHEN the agent attempts to write to /etc/hosts or other unauthorized system paths, THEN the macOS kernel SHALL block the operation."
   ]
 }

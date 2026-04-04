@@ -10,6 +10,9 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall provide tests that empirically verify kernel-level blocking of unauthorized file and network access."
+    "Ubiquitous: The system SHALL provide integration tests that empirically verify containment of file and network access."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a security integration test suite, WHEN unauthorized access is simulated, THEN the tests SHALL confirm the kernel correctly blocked the activity and reported zero residual processes."
   ]
 }

@@ -2,26 +2,31 @@
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Implement a pre-indexed, semantic, and relational map of codebase to minimize "Exploration Tax".
-- COVERAGE_INTEGRATION: Transform test coverage from a passive terminal report into a symbol-level graph property to guide Smith agents during the TDD Pulse.
 - SCOPE: Polyglot Tree-Sitter extraction, SQLite relational graph, local vector embeddings, LCOV/JSON ingestion, and MCP tool integration.
+- GOAL: Allow agents to "teleport" to relevant symbols using relational and semantic queries.
 
-## 2. ARCHITECTURAL ALIGNMENT
-- SPECIFICATION: S0013
-- COMPONENTS: `forge-core`, `furnace` (MCP Tools), `forge-cli` (Agent Assets)
+## 2. TECHNICAL DESIGN (RE-32)
 
-## 3. IMPLEMENTATION STRATEGY
-- CORE_ENGINE: Implement `ForgeGraph` with Tree-Sitter support (Rust, TS, Python, Java) in `forge-core`.
-- STORAGE_SCHEMA: Develop SQLite relational schema for symbols, relationships, and line/branch coverage data.
-- COVERAGE_MAPPING: Implement `COVERAGE_MAPPER` to ingest LCOV/JSON and map coverage hits to Tree-Sitter symbol IDs.
-- SEMANTIC_INDEX: Integrate local vector embeddings for `graph_search` using cosine similarity.
-- MCP_INTEGRATION: Expose 14-tool suite in `furnace` with `FORGE_TASK_ID` routing.
-- SYNC_HOOKS: Implement Dirty-Marking and Batch Sync for zero-overhead re-indexing.
-- AGENT_EVOLUTION: Update agent asset mandates and directives to prioritize ForgeGraph and use coverage-guided repairs.
+### 2.1 Architecture Overview
+- **CORE_ENGINE:** Implement `ForgeGraph` using `tree-sitter` for polyglot structural analysis (Rust, TS, Python, Java).
+- **STORAGE_SCHEMA:** SQLite relational schema for symbols (functions, classes, modules), relationships (calls, inherits, depends_on), and line/branch coverage data.
+- **SEMANTIC_INDEX:** Integrate `fastembed-rs` for CPU-bound local embeddings of docstrings and symbol names.
+- **COVERAGE_MAPPING:** A `CoverageMapper` to translate LCOV/JSON ranges into Tree-Sitter node IDs.
+- **DATABASE_LOCALITY:** Each environment (Main Repo or Worktree) SHALL maintain its own `forge/.runtime/graph.db`.
 
-## 4. ACCEPTANCE CRITERIA
-- AC-1: Successful extraction of symbols and relationships from Rust and Java source.
-- AC-2: Semantic query for "authentication" returns relevant login logic in <100ms.
-- AC-3: 100% isolation between parallel task worktrees (No graph contamination).
-- AC-4: `graph_coverage_gaps` returns precise uncovered Tree-Sitter nodes for a given symbol.
-- AC-5: Total "Exploration turns" for Smith task reduced by >25% (Audit Log verification).
+### 2.2 Provable Properties (Invariants)
+- P-1 (Environment Isolation): Graph queries SHALL only return data from the local `forge/.runtime/graph.db` of the current workspace.
+- P-2 (Synchronization Consistency): The graph database SHALL match the source code state after a successful `graph_sync`.
+- P-3 (Offline Privacy): Semantic search MUST use local models (no external API calls for embedding generation).
 
+## 3. BDD SCENARIOS (RE-31)
+
+### 3.1 Edge Case Catalog
+- **Workspace Isolation:** GIVEN Task T01 and Task T02 worktrees are active, WHEN Agent T01 queries symbols, THEN ForgeGraph SHALL NOT return changes from Task T02.
+- **Missing Coverage:** GIVEN a symbol with 0% coverage hits in LCOV, WHEN `graph_coverage_gaps` is called, THEN ForgeGraph SHALL return the exact file/line ranges for the missing nodes.
+- **Dirty File Recovery:** GIVEN a file modified during a pulse, WHEN `graph_sync` is executed, THEN the graph SHALL incrementally update only the affected symbols.
+
+## 4. SUCCESS CRITERIA
+- RE-13 Compliance: 100% of symbols extracted from Rust and Java source verified.
+- Discovery Velocity: Smith agents spend < 1 turn identifying missing coverage paths.
+- Performance: `graph_sync` for 100k LOC completes in < 5 seconds.

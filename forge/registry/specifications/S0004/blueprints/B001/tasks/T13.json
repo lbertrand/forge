@@ -1,0 +1,25 @@
+{
+  "id": "T13",
+  "blueprint": "B001",
+  "specification": "S0004",
+  "title": "Implement the Native Anvil Reasoning Engine (rig/async-openai integration)",
+  "status": "READY",
+  "depends_on": [
+    "T01"
+  ],
+  "blocks": [
+    "T02",
+    "T03",
+    "T04",
+    "T05",
+    "T06",
+    "T07"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: The system SHALL implement a native reasoning loop in 'forge-core' that interacts with LLM provider APIs without external CLI dependencies.",
+    "Ubiquitous: The engine SHALL support a provider-agnostic interface for Gemini, OpenAI, and Anthropic."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a persona spec and a set of MCP tools, WHEN the Anvil engine is initiated, THEN it SHALL successfully manage a multi-turn reasoning loop using the native Rust 'rig' or 'async-openai' implementation."
+  ]
+}

@@ -1,85 +1,58 @@
-# S0012: INDUSTRIAL FLOW ORCHESTRATION (v2)
+# S0012: INDUSTRIAL FLOW ORCHESTRATION
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Formalize the interaction between autonomous agents, the Facility Governor, and the Director (Human) to ensure continuous production while maintaining high-fidelity governance.
-- SCOPE: Define the state machines for Specification, Planning, Production, and Crisis Management.
-- GOAL: Establish a single, human-gated interactive flow as the exclusive operational paradigm.
+- GOAL: Establish a single, human-gated interactive flow as the exclusive operational paradigm, replacing unsupervised autonomous transitions.
 - REFERENCE: See `forge/registry/specifications/S0012/workflow_design.md` for detailed step-by-step operational procedures.
 
-## 2. DEPRECATION NOTICE
-- Ubiquitous: The `--continuous` and `--max-pulses` flags for the `work` command SHALL be DEPRECATED.
-- Ubiquitous: The Facility SHALL NOT support unsupervised autonomous transitions between task implementation and approval.
+## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
-## 3. GOVERNOR SOVEREIGNTY
-- Ubiquitous: The **Governor** SHALL be the singular active persona across all control commands (`vision`, `plan`, `work`).
-- Ubiquitous: Only the **Governor** SHALL interact with the human Director for final status transitions and approval gates.
-- Ubiquitous: Every sub-agent pulse SHALL conclude with a TTY handover back to the Governor.
+### 2.1 Governor Sovereignty
+- Ubiquitous: The Governor SHALL be the singular active persona across all control commands (`vision`, `plan`, `work`).
+- Ubiquitous: Only the Governor SHALL interact with the human Director for final status transitions and approval gates.
+- Event-driven: When a sub-agent pulse concludes, the system SHALL handover the TTY back to the Governor.
 
-## 4. PHASE 1: STRATEGIC VISION (`forge vision`)
-**Goal:** Define architectural intent and requirements (Sxxxx).
-**Interaction Mode:** STRATEGIC (Interactive TTY Dialogue).
+### 2.2 Orchestration Phases
+- State-driven: If a specification is in DRAFT or MISSING, the Analyst SHALL lead a Vision Elicitation pulse to move the state to PROPOSED.
+- State-driven: If an entity is in PROPOSED status, the Governor SHALL trigger a Human-in-the-Loop (HITL) gate for Director approval.
+- Event-driven: When the Director approves a PROPOSED entity, the system SHALL transition the status to APPROVED.
+- Ubiquitous: The `work` command SHALL terminate upon any task reaching APPROVED status to facilitate manual integration.
 
-| Current State | Sub-Agent | Transition Trigger | Next State | Gate |
-| :--- | :--- | :--- | :--- | :--- |
-| **DRAFT / MISSING** | Analyst | Vision Elicitation | **PROPOSED** | Stand Down |
-| **PROPOSED** | Governor | Director Approval (Y) | **READY** | Governor HITL Gate |
-| **PROPOSED** | Governor | Director Refinement (N) | **DRAFT** | Immediate Respawn |
+### 2.3 TTY & Interaction Mandates
+- Ubiquitous: Strategic sub-agents (Planner, Analyst) SHALL inherit the Governor's TTY for interactive dialogue and SHALL NOT use the `-y` auto-approval flag.
+- Ubiquitous: Production sub-agents (Smith, Auditor, Inspector) SHALL operate with the `-y` flag and SHALL pipe all output to structured logs.
 
----
+## 3. VERIFICATION-FIRST DESIGN (RE-5)
 
-## 5. PHASE 2: INDUSTRIAL DESIGN (`forge plan`)
-**Goal:** Decompose Specification into Blueprints (Bxxxx) and Atomic Tasks (Txxx).
-**Interaction Mode:** STRATEGIC (Interactive TTY Dialogue).
+### 3.1 Edge Case Catalog
+- Rejection Resumption: GIVEN an entity in PROPOSED status, WHEN the Director rejects the proposal, THEN the system SHALL immediately respawn the preceding sub-agent for refinement.
+- Sequential Dependency: GIVEN multiple READY tasks, WHEN the Governor initiates the `work` loop, THEN it SHALL process them strictly sequentially to ensure architectural integrity.
+- Crisis Resumption: GIVEN a task in STUCK or DEAD-LETTER status, WHEN the Governor detects the crisis, THEN it SHALL transition the status to READY and spawn the Planner for a Strategic Crisis Dialogue.
 
-| Current State | Sub-Agent | Transition Trigger | Next State | Gate |
-| :--- | :--- | :--- | :--- | :--- |
-| **READY** | Planner | Downward Planning Pass | **PROPOSED** | Stand Down |
-| **PROPOSED** | Governor | Director Approval (Y) | **APPROVED** | Governor HITL Gate |
-| **PROPOSED** | Governor | Director Refinement (N) | **READY** | Immediate Respawn |
+### 3.2 Provable Properties (Invariants)
+- P-1 (Human Sovereignty): No status transition to APPROVED SHALL occur without an explicit Director approval record.
+- P-2 (Persona Singularity): At most one Governor instance SHALL be active per facility at any given time.
+- P-3 (Handover Integrity): The interactive TTY state MUST be preserved across sub-agent handovers.
 
----
+## 4. BOUNDARIES & CONSTRAINTS
 
-## 6. PHASE 3: PRODUCTION LOOP (`forge work`)
-**Goal:** Implement and verify atomic tasks via TDD.
-**Interaction Mode:** PRODUCTION (Background Swarm / Sequential Interactive Gate).
+### 4.1 Out-of-Scope (Non-Goals)
+- Non-Goal: Parallel execution of multiple task implementation pulses (The facility prioritizes sequential integrity).
+- Non-Goal: Automatic recovery from git merge conflicts (Conflicts require manual Director intervention).
+- Non-Goal: Unsupervised "auto-merge" of COMPLETED tasks into the main branch.
 
-| Current State | Sub-Agent | Transition Trigger | Next State | Gate |
-| :--- | :--- | :--- | :--- | :--- |
-| **READY** | Foreman | Implementation Pulse | **IN_PROGRESS** | Automatic |
-| **IN_PROGRESS** | Smith | TDD Cycle (R-G-R) | **IN_PROGRESS** | Automated |
-| **IN_PROGRESS** | Auditor | Compliance Gate | **IN_PROGRESS** | Automated |
-| **IN_PROGRESS** | Chief | Review Pkg Ready | **PROPOSED** | Stand Down |
-| **PROPOSED** | Governor | Director Approval (Y) | **APPROVED** | Governor HITL Gate |
-| **PROPOSED** | Governor | Director Refinement (N) | **READY** | Immediate Continuation |
+### 4.2 Technical Core (Technology Stack)
+- **TTY Management:** `std::io::stdin/stdout` inheritance for sub-processes.
+- **State Persistence:** Registry JSON updates via `AtomicTransaction`.
+- **Signaling:** POSIX signals for graceful sub-agent termination during TTY handovers.
 
-### 6.1 Sequential Integrity
-- Ubiquitous: The Governor SHALL process READY tasks sequentially in the interactive loop.
-- Ubiquitous: The `work` command SHALL terminate upon any task reaching **APPROVED** status to allow for manual integration (`forge merge`).
+### 4.3 Alternative Exploration (Divergent Thinking)
+- **Path A: Full Background Swarm:** Allowing multiple agents to run tasks in parallel and only presenting a final batch for review. 
+    - *Discarded:* Too difficult for a human to govern effectively; leads to "context explosion" and higher risk of architectural drift.
+- **Path B: Sequential Gated Flow (Selected):** One task at a time, with explicit human gates for every transition. 
+    - *Rationale:* Aligns with the "Genetic Code" philosophy—rigorous oversight at the cost of slight latency ensures long-term facility health.
 
----
-
-## 7. PHASE 4: CRISIS MANAGEMENT (STUCK / DEAD-LETTER)
-**Goal:** Resolve implementation blockers via architectural revision.
-**Interaction Mode:** STRATEGIC (Interactive TTY Dialogue).
-
-| Current State | Sub-Agent | Transition Trigger | Next State | Gate |
-| :--- | :--- | :--- | :--- | :--- |
-| **STUCK / DEAD-LETTER** | Governor | Crisis Detection | **READY** | Automatic |
-| **READY** | Planner | Crisis Dialogue | **READY (NEW)** | Stand Down |
-
----
-
-## 8. INTERACTIVE SESSION MANDATES (TTY)
-
-### 8.1 Strategic Sub-Agents (Planner, Analyst)
-- **Mandate:** SHALL NOT use the `-y` flag.
-- **Mandate:** SHALL inherit the Governor's TTY for direct back-and-forth refinement.
-
-### 8.2 Production Sub-Agents (Smith, Auditor, Inspector)
-- **Mandate:** SHALL use the `-y` flag.
-- **Mandate:** SHALL pipe all output to structured logs for the Chief's Review Package.
-
-## 9. GOVERNOR APPROVAL GATE (HITL)
-- **Trigger:** Any entity in **PROPOSED** status.
-- **Action:** Present the `plan_summary` or `ReviewPackage` and wait for (Y/n/s).
-- **Persistence:** Record the approval outcome and Director feedback in the Registry.
+## 5. SUCCESS CRITERIA
+- RE-33 Compliance: 100% of major state transitions are governed by a formal Human Approval Gate.
+- INTERACTION_FIDELITY: Zero "zombie" processes or orphaned TTY sessions during agent handovers.
+- GOVERNANCE_VELOCITY: Total "Exploration Tax" remains below 10% of total pulse turns.

@@ -1,48 +1,58 @@
 # S0004: AGENT AUTONOMY (THE ANVIL)
 
 ## 1. STATEMENT OF INTENT
-- INTENT: Define evolution from external-agent dependency to self-contained manufacturing.
-- SCOPE: Implement The Anvil native Rust-based execution engine.
-- GOAL: Zero-dependency autonomous reasoning and manufacturing.
+- INTENT: Define the evolution from external-agent dependency to self-contained, native manufacturing.
+- SCOPE: Implementation of The Anvil native Rust-based execution engine and a suite of specialized autonomous agents.
+- GOAL: Achieve zero-dependency autonomous reasoning and manufacturing within the Forge facility.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
 ### 2.1 The Anvil Engine (Native Execution)
-- Ubiquitous: The system shall implement a native Anvil Engine within the forge-core crate.
-- Ubiquitous: The system shall provide an Anvil Engine with a stateful tool-calling loop compliant with MCP.
-- Ubiquitous: The system shall provide a unified Persona Runner Interface.
-- Optional: The system shall allow selection between GEMINI and ANVIL execution modes.
-- Ubiquitous: The system shall support multiple LLM providers via standardized SDKs.
-- Ubiquitous: The system shall use config.json to resolve API keys and parameters.
-- Event-driven: When the Anvil Engine is verified, the system shall mark the gemini dependency as DEPRECATED.
-- State-driven: When the facility reaches Masterpiece maturity, the system shall provide a zero-dependency executable.
+- Ubiquitous: The system SHALL implement a native Anvil Engine within the `forge-core` crate.
+- Ubiquitous: The system SHALL provide a stateful tool-calling loop compliant with the Model Context Protocol (MCP).
+- Ubiquitous: The system SHALL provide a unified Persona Runner Interface for all specialized agents.
+- Ubiquitous: The system SHALL support multiple LLM providers via a provider-agnostic abstraction layer.
+- Event-driven: When the Anvil Engine is verified, the system SHALL mark external CLI dependencies as DEPRECATED.
 
 ### 2.2 Specialized Autonomous Agents
-- Ubiquitous: The system shall implement a Facility Agent to manage the baton-passing state machine.
-- Event-driven: When a task reaches APPROVED status, the Integrator Agent shall autonomously merge into main.
-- Ubiquitous: The system shall implement a Janitor routine for workspace and log management.
-- Ubiquitous: The system shall implement an Overseer agent to monitor the Live Unified Stream.
-- Ubiquitous: The system shall implement a Toolsmith agent to author and register new MCP tools.
+- Ubiquitous: The system SHALL implement a Facility Agent to manage the internal state transitions and baton-passing.
+- Event-driven: When a task reaches APPROVED status, the Integrator Agent SHALL autonomously attempt a merge into the main branch.
+- Ubiquitous: The system SHALL implement a Janitor routine for automated workspace sanitization and log rotation.
 
-## 3. VERIFICATION-FIRST DESIGN
+## 3. VERIFICATION-FIRST DESIGN (RE-5)
 
 ### 3.1 Edge Case Catalog
-- Cognitive Collapse: GIVEN the Anvil Engine enters a loop of repetitive tool calls, WHEN the turn limit is reached, THEN the system SHALL detect the stagnation and terminate the pulse.
-- Provider Outage: GIVEN the LLM provider is unavailable, WHEN an agent pulse is initiated, THEN the system SHALL retry with exponential backoff or fail gracefully with a descriptive error.
-- Context Window Overflow: GIVEN a task with a massive codebase, WHEN it exceeds the LLM's context window, THEN the system SHALL employ summarization or task-splitting strategies.
-- Persona Drift: GIVEN a sub-agent pulse, WHEN the conversation history grows large, THEN the system SHALL re-inject the Spec to prevent the agent from deviating from its role.
-- Rate Limit Exhaustion: GIVEN parallel agents are active, WHEN the LLM provider's API limits are hit, THEN the system SHALL implement exponential backoff and request queuing.
-- Tool Call Hallucination: GIVEN an agent attempts to call an unregistered tool, WHEN the request is processed by The Furnace, THEN the system SHALL return a tool-not-found error.
+- Cognitive Stagnation: GIVEN the Anvil Engine enters a loop of repetitive tool calls, WHEN the turn limit is reached, THEN the system SHALL terminate the pulse and record a stagnation error.
+- Context Overflow: GIVEN a task context exceeding the LLM's window, WHEN a pulse is initiated, THEN the system SHALL employ a sliding-window or summarization strategy to maintain coherence.
+- Persona Drift: GIVEN a large conversation history, WHEN the next turn is processed, THEN the system SHALL re-inject the persona specification to ensure role adherence.
+- Tool Call Hallucination: GIVEN an agent attempts to call an unregistered tool, WHEN the request hits the furnace, THEN the system SHALL return a standardized `tool_not_found` error.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Deterministic Reasoning): For a fixed context and seed, the Anvil Engine shall produce consistent tool-calling sequences.
-- P-2 (Traceable Decisioning): Every decision made by the Anvil Engine shall be recorded in the audit.log.
-- P-3 (Resource Boundary): The Anvil Engine shall never allow an agent to exceed its allocated execution time or token limit.
-- P-4 (Spec Compliance): The Anvil Engine shall strictly enforce the tool restrictions and persona constraints defined in the agent's Spec.
-- P-5 (Zero Leakage): No API keys or sensitive provider configuration shall ever be exposed.
+- P-1 (Traceability): Every reasoning step and tool call produced by the Anvil Engine SHALL be persisted in the facility audit logs.
+- P-2 (Containment): The Anvil Engine SHALL NOT allow an agent to execute tools outside its explicitly defined `MANDATED_FORGE_TOOLS` or `SYSTEM_TOOLS`.
+- P-3 (Secrets Protection): API keys and provider credentials SHALL remain isolated in `config.json` and SHALL NOT be exposed in logs or agent prompts.
 
-## 4. SUCCESS CRITERIA
-- Autonomous Implementation: The facility can successfully complete a TDD pulse using only the internal Anvil Engine.
-- Zero External Dependencies: Zero reliance on external binary paths during agent execution.
-- Self-Construction: Successful execution of First Pour using the Anvil engine.
-- Agent Verification: Successful implementation and verification of all specialized agents.
+## 4. BOUNDARIES & CONSTRAINTS
+
+### 4.1 Out-of-Scope (Non-Goals)
+- Non-Goal: Training of custom local Large Language Models (The Anvil is an execution engine, not a training framework).
+- Non-Goal: Real-time multi-agent communication outside the Registry-based baton-passing model.
+- Non-Goal: Replacement of specialized domain compilers (e.g., `rustc`).
+
+### 4.2 Technical Core (Technology Stack)
+- **Engine:** Rust (Async/Tokio).
+- **Communication:** MCP (Model Context Protocol).
+- **Serialization:** `serde_json`.
+- **Client:** `reqwest` for provider API interactions.
+
+### 4.3 Alternative Exploration (Divergent Thinking)
+- **Path A: Direct API Integration (Selected):** Direct implementation of provider REST APIs (OpenAI, Anthropic, Google). 
+    - *Rationale:* Provides maximum control over token usage, context management, and custom tool-calling patterns while minimizing binary size.
+- **Path B: Third-Party SDK Integration (LangChain/LlamaIndex):** Using existing high-level frameworks. 
+    - *Discarded:* Introduces significant dependency bloat and makes it difficult to adhere to the facility's strict "Pure Core" and architectural requirements.
+
+## 5. SUCCESS CRITERIA
+- Self-Manufacturing: The facility successfully completes a TDD pulse using only the native Anvil Engine.
+- Zero External Path Dependency: Elimination of requirements for external binary paths (e.g., `gemini` CLI) during pulse execution.
+- Operational Resilience: 100% recovery rate from provider rate limits via automated jitter and backoff.
+- Performance: Engine overhead (pre-prompting and tool routing) adds < 50ms per turn.

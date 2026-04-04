@@ -9,7 +9,9 @@
     "T04"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall use Unix process groups to ensure recursive termination of all pulse-related processes."
+    "Ubiquitous: The system SHALL use Unix process groups (setpgid) to ensure recursive termination of all pulse-related processes."
   ],
-  "bdd_scenarios": []
+  "bdd_scenarios": [
+    "GIVEN an agent pulse that spawns multiple background child processes, WHEN the pulse is terminated, THEN the system SHALL ensure all processes in the group are killed via SIGKILL."
+  ]
 }

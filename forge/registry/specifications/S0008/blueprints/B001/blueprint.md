@@ -2,36 +2,29 @@
 
 ## 1. OBJECTIVE
 - INTENT: Implement the security requirements defined in S0008 using macOS-native isolation.
-- SCOPE: `sandbox-exec` profile generation and Unix process group management.
-- GOAL: Establish a secure, isolated execution environment for all agent pulses on macOS.
+- GOAL: Establish a zero-overhead execution environment that protects the host system from unauthorized agent activity.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- SANDBOX WRAPPER: A Rust module to generate and apply Seatbelt (`.sb`) profiles.
-- DYNAMIC PROFILES: Templates that whitelist specific Registry and Workspace paths at runtime.
-- NETWORK BLOCKER: Sandbox rules to deny `network-outbound` except for explicitly defined API hosts.
-- PROCESS ORCHESTRATOR: Updated `spawn_agent` logic to use `setpgid` and recursive `kill` signals.
+- **SANDBOX GENERATOR:** A Rust module in `forge-core` that dynamically generates Scheme-based `.sb` profiles tailored to the specific task workspace.
+- **PROCESS ISOLATION:** Integration of `sandbox-exec` into the `spawn_agent` loop, wrapping the Gemini/Anvil process within the kernel Seatbelt.
+- **WHIETLISTING LOGIC:** Automated path resolution to allow read/write access only to the assigned `forge/.runtime/workspaces/<global_id>/` and read-only access to system binaries.
+- **GROUP SIGNALING:** Utilization of Unix Process Groups (`setpgid`) to track all descendant processes and ensure 100% cleanup via group-targeted `SIGKILL`.
 
-### 2.2 Profile Template (Scheme)
-```scheme
-(version 1)
-(deny default)
-(allow file-read* (subpath "/"))
-(allow file-write* (subpath "/path/to/workspace"))
-(allow file-write* (subpath "/path/to/registry"))
-(deny network-outbound)
-(allow network-outbound (remote tcp "*:443")) ; Controlled later
-```
-
-### 2.3 External Dependencies
-- `sandbox-exec`: macOS system utility for applying sandbox profiles.
+### 2.2 Provable Properties (Invariants)
+- P-1 (Path Containment): No sandboxed process SHALL have write access to any directory outside the task workspace root.
+- P-2 (Network Denial): No unauthorized network packets SHALL egress the sandbox boundary (except for whitelisted API endpoints).
+- P-3 (Zero Orphanage): The system SHALL ensure zero surviving subprocesses in the process group after the primary agent pulse exits.
 
 ## 3. BDD SCENARIOS (RE-31)
-- Write Protection: GIVEN a sandboxed agent, WHEN it attempts to write to `/etc/hosts`, THEN macOS SHALL deny the request.
-- Pulse Cleanup: GIVEN an agent that spawns a background thread or process, WHEN the pulse finishes, THEN the system SHALL ensure all related PIDs are terminated.
+
+### 3.1 Edge Case Catalog
+- **Unauthorized System Write:** GIVEN a sandboxed agent pulse, WHEN the agent attempts to modify `/etc/ssh/sshd_config`, THEN the macOS kernel SHALL block the syscall.
+- **Outbound Socket Leak:** GIVEN a sandboxed agent, WHEN it attempts to connect to a non-whitelisted IP address, THEN the connection SHALL be refused.
+- **Background Fork:** GIVEN an agent that spawns multiple background processes, WHEN the pulse finishes, THEN all PIDs in the process group SHALL be immediately reaped.
 
 ## 4. SUCCESS CRITERIA
-- macOS Enforcement: All agent pulses run under `sandbox-exec`.
-- Verified Containment: Automated tests prove file and network restrictions are active.
-
+- RE-19 Compliance: Zero exposure of secrets or unauthorized host paths to agent pulses.
+- Verified Containment: Automated security tests confirm that unauthorized file and network access attempts are correctly intercepted.
+- Efficiency: Sandbox setup and cleanup adds < 100ms to the total pulse duration.

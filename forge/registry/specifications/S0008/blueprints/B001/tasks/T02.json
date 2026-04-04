@@ -11,6 +11,9 @@
     "T04"
   ],
   "ears_requirements": [
-    "Ubiquitous: The system shall execute agent pulses under sandbox-exec using the generated security profiles."
+    "Ubiquitous: The system SHALL execute agent pulses under sandbox-exec using the generated security profiles."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a sandboxed agent, WHEN it attempts to initiate an outbound network connection to an unwhitelisted domain, THEN the connection SHALL be refused by the sandbox."
   ]
 }

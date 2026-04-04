@@ -1032,12 +1032,12 @@
     {
       "id": "S0014",
       "title": "JSON Schema Governance & Patching",
-      "status": "PROPOSED",
+      "status": "APPROVED",
       "blueprints": [
         {
           "id": "B014",
           "title": "JSON Schema & Patching Architecture",
-          "status": "PROPOSED",
+          "status": "APPROVED",
           "tasks": [
             {
               "id": "T01",
