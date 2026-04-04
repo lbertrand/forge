@@ -222,7 +222,10 @@ fn test_sync_with_ears_warnings() -> Result<()> {
     let spec_dir = project_root.join("forge/registry/specifications/S1");
     std::fs::create_dir_all(&spec_dir)?;
     // INVALID EARS: No keyword
-    std::fs::write(spec_dir.join("specification.md"), "# S1\n- Invalid requirement.")?;
+    std::fs::write(
+        spec_dir.join("specification.md"),
+        "# S1\n- Invalid requirement.",
+    )?;
 
     let sync_tool = SyncTool::new(&project_root);
     sync_tool.sync()?; // Should print warnings but return Ok

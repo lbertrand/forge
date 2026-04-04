@@ -398,7 +398,7 @@ async fn test_workspace_helpers() {
 
     let manager = WorkspaceManager::new(&repo_dir);
     assert!(manager.is_inside_work_tree());
-    
+
     // Ensure it's sanitary
     let is_sanitary = manager.is_sanitary().unwrap();
     if !is_sanitary {
@@ -427,7 +427,7 @@ async fn test_prune_worktree_safe_failures() {
 
     // 1. Create worktree on a new branch WITH A NEW COMMIT NOT merged into main
     manager.add_worktree("feature-branch", &wt_path).unwrap();
-    
+
     fs::write(wt_path.join("feature.txt"), "feature").unwrap();
     Command::new("git")
         .arg("-C")
@@ -451,5 +451,9 @@ async fn test_prune_worktree_safe_failures() {
     fs::write(wt_path.join("untracked.txt"), "new").unwrap();
     let res2 = manager.prune_worktree_safe(&wt_path, "feature-branch");
     assert!(res2.is_err());
-    assert!(res2.unwrap_err().to_string().contains("has untracked files"));
+    assert!(
+        res2.unwrap_err()
+            .to_string()
+            .contains("has untracked files")
+    );
 }

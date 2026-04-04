@@ -36,10 +36,7 @@ fn test_compute_project_phase() {
         ProjectPhase::Stabilization
     );
 
-    assert_eq!(
-        StatusEngine::compute_project_phase(&[]),
-        ProjectPhase::Idle
-    );
+    assert_eq!(StatusEngine::compute_project_phase(&[]), ProjectPhase::Idle);
 }
 
 #[test]
@@ -185,13 +182,18 @@ fn test_sort_tasks_with_schedule() {
     let target = vec!["S2-B1-T1".to_string(), "S1-B1-T1".to_string()];
     let schedule = Some(vec!["S1".to_string(), "S2".to_string()]);
 
-    let sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
+    let sorted =
+        DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
     assert_eq!(sorted, vec!["S1-B1-T1".to_string(), "S2-B1-T1".to_string()]);
 
     // Reverse schedule
     let schedule2 = Some(vec!["S2".to_string(), "S1".to_string()]);
-    let sorted2 = DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule2);
-    assert_eq!(sorted2, vec!["S2-B1-T1".to_string(), "S1-B1-T1".to_string()]);
+    let sorted2 =
+        DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule2);
+    assert_eq!(
+        sorted2,
+        vec!["S2-B1-T1".to_string(), "S1-B1-T1".to_string()]
+    );
 }
 
 #[test]
@@ -222,7 +224,10 @@ fn test_sort_tasks_cycle() {
 
 #[test]
 fn test_extract_spec_id() {
-    assert_eq!(DependencyResolver::extract_spec_id("S0001-B001-T01"), "S0001");
+    assert_eq!(
+        DependencyResolver::extract_spec_id("S0001-B001-T01"),
+        "S0001"
+    );
     assert_eq!(DependencyResolver::extract_spec_id("NO-DASH"), "NO");
     assert_eq!(DependencyResolver::extract_spec_id(""), "");
 }

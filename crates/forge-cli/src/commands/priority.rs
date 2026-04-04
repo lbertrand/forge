@@ -289,9 +289,6 @@ mod tests {
 
     #[test]
     fn test_get_eligible_specs_sorting() {
-        let mut manifest = Manifest::default();
-        manifest.production_schedule = Some(vec!["S2".to_string(), "S1".to_string()]);
-
         let s1 = SpecificationEntry {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
@@ -317,7 +314,11 @@ mod tests {
             ..Default::default()
         };
 
-        manifest.specifications = vec![s1, s2, s3];
+        let manifest = Manifest {
+            production_schedule: Some(vec!["S2".to_string(), "S1".to_string()]),
+            specifications: vec![s1, s2, s3],
+            ..Default::default()
+        };
 
         let eligible = get_eligible_specs(&manifest);
         // Should be ordered by schedule: S2, S1, then others (S3)

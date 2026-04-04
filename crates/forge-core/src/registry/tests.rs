@@ -290,7 +290,11 @@ fn test_specification_io() {
     // 4. Read missing spec from manifest
     let res = read_specification(root, "S9999");
     assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("not found in manifest"));
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("not found in manifest")
+    );
 
     // 5. Read spec found in manifest but missing on disk
     let manifest2 = Manifest {
@@ -424,7 +428,10 @@ fn test_task_pulse_patch() {
     // Verify context
     let ctx = p1.context.unwrap();
     assert_eq!(ctx.current_phase, "P2");
-    assert_eq!(ctx.completed_steps, vec!["S1".to_string(), "S3".to_string()]);
+    assert_eq!(
+        ctx.completed_steps,
+        vec!["S1".to_string(), "S3".to_string()]
+    );
     assert_eq!(ctx.planned_steps, vec!["S4".to_string()]);
     assert_eq!(ctx.assigned_role, Some(AgentRole::Smith));
     assert_eq!(ctx.last_error.unwrap().message, "E1");

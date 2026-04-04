@@ -415,7 +415,11 @@ async fn test_merge_missing_dependency() {
 
     let res = run(path);
     assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("depends on missing task"));
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("depends on missing task")
+    );
 }
 
 #[tokio::test]
