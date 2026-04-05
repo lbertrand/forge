@@ -139,10 +139,10 @@ async fn test_check_module_health_success() {
 #[tokio::test]
 async fn test_pulse_state_tools() {
     let temp = tempdir().unwrap();
-    let task_id = "T1";
+    let global_id = "S0001-B001-T1";
 
     let state = json!({
-        "task_id": task_id,
+        "global_id": global_id,
         "state": {
             "context": {
                 "failure_count": 0
@@ -160,7 +160,7 @@ async fn test_pulse_state_tools() {
 
     // Patching: add a step
     let patch = json!({
-        "task_id": task_id,
+        "global_id": global_id,
         "state": {
             "context": {
                 "completed_steps": ["step1"]
@@ -173,7 +173,7 @@ async fn test_pulse_state_tools() {
     // 2. Read pulse state and verify merge
     let res = call_tool(
         "read_pulse_state",
-        &json!({"task_id": task_id}),
+        &json!({"global_id": global_id}),
         temp.path(),
     )
     .await;
@@ -185,7 +185,7 @@ async fn test_pulse_state_tools() {
     // 3. Read missing pulse state
     let res = call_tool(
         "read_pulse_state",
-        &json!({"task_id": "MISSING"}),
+        &json!({"global_id": "MISSING"}),
         temp.path(),
     )
     .await;
@@ -195,7 +195,7 @@ async fn test_pulse_state_tools() {
     // 4. Write invalid pulse state format (state should be an object, not a string)
     let res = call_tool(
         "write_pulse_state",
-        &json!({"task_id": task_id, "state": "invalid"}),
+        &json!({"global_id": global_id, "state": "invalid"}),
         temp.path(),
     )
     .await;
@@ -221,17 +221,22 @@ async fn test_read_audit_log() {
         parameters: json!({}),
         result: json!({}),
         duration_ms: 10,
-        task_id: Some("T1".to_string()),
+        task_id: Some("S0001-B001-T1".to_string()),
         requirement_id: Some("RE-01".to_string()),
     };
     let line = serde_json::to_string(&entry).unwrap() + "\n";
     std::fs::write(audit_dir.join("audit.log"), line).unwrap();
 
-    // 1. Read by task_id
-    let res = call_tool("read_audit_log", &json!({"task_id": "T1"}), temp.path()).await;
+    // 1. Read by global_id
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"global_id": "S0001-B001-T1"}),
+        temp.path(),
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
-    assert!(output.contains("\"task_id\": \"T1\""));
+    assert!(output.contains("\"task_id\": \"S0001-B001-T1\""));
 
     // 2. Read by requirement_id
     let res = call_tool(
@@ -247,7 +252,7 @@ async fn test_read_audit_log() {
     // 3. Read no results
     let res = call_tool(
         "read_audit_log",
-        &json!({"task_id": "MISSING"}),
+        &json!({"global_id": "MISSING"}),
         temp.path(),
     )
     .await;
@@ -258,21 +263,25 @@ async fn test_read_audit_log() {
     let res = call_tool("read_audit_log", &json!({}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
-    assert!(output.contains("\"task_id\": \"T1\""));
+    assert!(output.contains("\"task_id\": \"S0001-B001-T1\""));
 }
 
 #[tokio::test]
 async fn test_read_pulse_state_invalid_json() {
     let temp = tempdir().unwrap();
-    let task_id = "T1";
+    let global_id = "S0001-B001-T1";
     let forge_dir = temp.path().join("forge");
     let pulse_dir = forge_dir.join(".runtime/pulses");
     std::fs::create_dir_all(&pulse_dir).unwrap();
-    std::fs::write(pulse_dir.join(format!("{}.json", task_id)), "INVALID JSON").unwrap();
+    std::fs::write(
+        pulse_dir.join(format!("{}.json", global_id)),
+        "INVALID JSON",
+    )
+    .unwrap();
 
     let res = call_tool(
         "read_pulse_state",
-        &json!({"task_id": task_id}),
+        &json!({"global_id": global_id}),
         temp.path(),
     )
     .await;
@@ -288,7 +297,7 @@ async fn test_read_pulse_state_invalid_json() {
 #[tokio::test]
 async fn test_write_pulse_state_write_fail() {
     let temp = tempdir().unwrap();
-    let task_id = "T1";
+    let global_id = "S0001-B001-T1";
 
     // Create the directory as a file to trigger error
     let forge_dir = temp.path().join("forge");
@@ -297,7 +306,7 @@ async fn test_write_pulse_state_write_fail() {
     std::fs::write(&pulse_dir, "NOT A DIR").unwrap();
 
     let state = json!({
-        "task_id": task_id,
+        "global_id": global_id,
         "state": {
             "context": {
                 "failure_count": 0
@@ -317,10 +326,10 @@ async fn test_write_pulse_state_write_fail() {
 #[tokio::test]
 async fn test_write_pulse_state_metadata_injection() {
     let temp = tempdir().unwrap();
-    let task_id = "T1";
+    let global_id = "S0001-B001-T1";
 
     let state = json!({
-        "task_id": task_id,
+        "global_id": global_id,
         "state": {
             "findings": [{ "details": "f1", "agent": "", "timestamp_secs": 0, "verdict": "SUCCESS" }],
             "memory": [{ "insight": "l1", "agent": "", "timestamp_secs": 0, "category": "technical" }],
@@ -334,7 +343,7 @@ async fn test_write_pulse_state_metadata_injection() {
     // Read it back
     let res = call_tool(
         "read_pulse_state",
-        &json!({"task_id": task_id}),
+        &json!({"global_id": global_id}),
         temp.path(),
     )
     .await;
@@ -400,7 +409,7 @@ async fn test_write_pulse_state_no_agent_env() {
         std::env::remove_var("FORGE_AGENT_ROLE");
     }
     let state = json!({
-        "task_id": "T1",
+        "global_id": "S0001-B001-T1",
         "state": {
             "context": { "failure_count": 0 }
         }

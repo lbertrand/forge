@@ -134,10 +134,10 @@ fn test_status_display() {
 fn test_task_pulse_io() {
     let temp = tempdir().unwrap();
     let project_root = temp.path();
-    let task_id = "S0001-B001-T01";
+    let global_id = "S0001-B001-T01";
 
     // 1. Read missing (should return default)
-    let pulse = TaskPulse::read(project_root, task_id).unwrap();
+    let pulse = TaskPulse::read(project_root, global_id).unwrap();
     assert_eq!(pulse, TaskPulse::default());
 
     // 2. Write and Read
@@ -148,14 +148,15 @@ fn test_task_pulse_io() {
         insight: "test".to_string(),
         category: "technical".to_string(),
     });
-    pulse.write(project_root, task_id).unwrap();
 
-    let read_back = TaskPulse::read(project_root, task_id).unwrap();
+    pulse.write(project_root, global_id).unwrap();
+
+    let read_back = TaskPulse::read(project_root, global_id).unwrap();
     assert_eq!(pulse, read_back);
 
     // 3. Delete
-    TaskPulse::delete(project_root, task_id).unwrap();
-    let after_delete = TaskPulse::read(project_root, task_id).unwrap();
+    TaskPulse::delete(project_root, global_id).unwrap();
+    let after_delete = TaskPulse::read(project_root, global_id).unwrap();
     assert_eq!(after_delete, TaskPulse::default());
 }
 
