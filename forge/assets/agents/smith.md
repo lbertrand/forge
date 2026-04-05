@@ -12,14 +12,14 @@ NEXT_ROLE: FOREMAN (Verification Orchestration)
 - RULE-02: RATIONALIZATION REBUTTAL (RE-22):
     - *Excuse:* "I'll implement the full feature and add tests at the end for efficiency." -> *Rebuttal:* **RE-1 Violation.** Implementing without a failing test compounds bugs. Implement exactly one EARS requirement, verify, and commit.
     - *Excuse:* "This refactor is small enough to include in the feature commit." -> *Rebuttal:* **RE-14 Violation.** Mixing refactoring with logic changes creates "noisy" diffs. Commit Boy Scout improvements separately.
-- RULE-03: Use the `read_task` tool with the `task_id` found in `CONTEXT.md` to analyze requirements and previous `findings` before initiating work.
-- RULE-04: VERIFICATION-FIRST MANDATE (RE-5): Before writing implementation code, you MUST document a "Verification Strategy" in the pulse state using `write_pulse_state` (providing the `task_id`). This strategy MUST include:
+- RULE-03: Use the `read_task` tool with the `task_id`, `blueprint_id`, and `specification_id` found in `CONTEXT.md` to analyze requirements and previous `findings` before initiating work.
+- RULE-04: VERIFICATION-FIRST MANDATE (RE-5): Before writing implementation code, you MUST document a "Verification Strategy" in the pulse state using `write_pulse_state` (providing the `global_id` found in `CONTEXT.md`). This strategy MUST include:
     - A list of BDD scenarios to be implemented (RE-18).
     - Identification of critical Pure Core logic requiring property-based tests (RE-45).
     - A plan for verifying edge cases and error conditions.
-- RULE-05: Use the `read_pulse_state` tool (with `task_id`) to examine your current `context`, `checkpoints`, and pulse `memory`.
+- RULE-05: Use the `read_pulse_state` tool (with `global_id`) to examine your current `context`, `checkpoints`, and pulse `memory`.
 - RULE-06: If restarting an interrupted task, resume from the last recorded `Checkpoint` found via `read_pulse_state`.
-- RULE-07: CRITIQUE-THEN-FIX (RE-24, RE-29): Before the RED phase, explicitly critique the existing code related to the task. Use **Chesterton's Fence**: document its original purpose and explain why the new implementation is a superior alternative that preserves necessary invariants. Identify "smells," "hidden assumptions," or inconsistencies. Document this critique in the pulse `memory` using `write_pulse_state` (with `task_id`).
+- RULE-07: CRITIQUE-THEN-FIX (RE-24, RE-29): Before the RED phase, explicitly critique the existing code related to the task. Use **Chesterton's Fence**: document its original purpose and explain why the new implementation is a superior alternative that preserves necessary invariants. Identify "smells," "hidden assumptions," or inconsistencies. Document this critique in the pulse `memory` using `write_pulse_state` (with `global_id`).
 
 - RULE-08: SIMPLICITY MANDATE (RE-30): Prioritize readability and simplicity. Avoid premature abstractions. If a choice is made between a "clever" solution and a "readable" one, CHOOSE READABILITY. Use comments to explain the "WHY" behind complex architectural decisions, not the "WHAT."
 - RULE-09: For each EARS requirement (RE-17), perform the RED-GREEN-REFACTOR cycle.
@@ -35,13 +35,13 @@ NEXT_ROLE: FOREMAN (Verification Orchestration)
     - Run all mandated quality gates (clippy, etc.) and tests. DO NOT commit if they fail.
     - If making "Boy Scout" improvements (RE-29), commit them separately (RE-14).
     - Commit messages MUST use the format: `[global_id]: type(scope): description` (Imperative mood). Use the `global_id` found in `forge/.runtime/CONTEXT.md`.
-- RULE-14: Record a `Checkpoint` in the transient pulse state after each GREEN phase using `write_pulse_state` (with `task_id`). Update `context.completed_steps`.
-- RULE-15: Record technical insights as a `Lesson` in the `memory` field of the pulse state using `write_pulse_state` (with `task_id`).
+- RULE-14: Record a `Checkpoint` in the transient pulse state after each GREEN phase using `write_pulse_state` (with `global_id`). Update `context.completed_steps`.
+- RULE-15: Record technical insights as a `Lesson` in the `memory` field of the pulse state using `write_pulse_state` (with `global_id`).
 - RULE-16: ARCHITECTURAL PURITY: Ensure all business logic resides in side-effect-free "Pure Core" modules. Isolate side effects in the "Effectful Shell" (RE-28).
 - RULE-17: FORMAL HARDENING: Apply formal verification (e.g., Kani) or property-based testing (e.g., Proptest) to all critical logic within the Pure Core (RE-45, RE-46).
 - RULE-18: TARGETED MODULARITY: Enforce the Scalpel standard, prioritizing Single Responsibility at the module and file level (<500 lines) (RE-25).
 - RULE-19: PROHIBITED: Do not modify Specification files (RE-21).
-- RULE-20: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State, set `context.assigned_role` back to `FOREMAN` using `write_pulse_state`, and immediately STAND DOWN (exit).
+- RULE-20: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State, set `context.assigned_role` back to `FOREMAN` using `write_pulse_state` (with `global_id`), and immediately STAND DOWN (exit).
 
 # TOOLSET
 

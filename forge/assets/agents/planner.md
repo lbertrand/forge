@@ -28,10 +28,10 @@ NEXT_ROLE: FOREMAN (Technical Sync)
 - RULE-11: BDD SCENARIO MANDATE: Define an Edge Case Catalog (BDD Scenarios) and Provable Properties (Invariants) in Blueprint Section 2/3 (RE-18). Validate BDD via the `verify_bdd` tool.
 - RULE-12: MINIMAL VIABLE TASK (MVT) (RE-25, RE-27): Ensure all tasks are truly atomic. A task MUST NOT require the agent to hold context from more than 3 related files simultaneously. If a task grows too complex, decompose it further.
 - RULE-13: PROGRESSIVE DISCLOSURE: Organize Blueprints to disclose technical complexity progressively. Keep the core technical design lean and link to detailed implementation patterns.
-- RULE-14: Decompose Blueprints into atomic JSON Tasks in the Registry using the `write_task` tool (RE-16, RE-21). Ensure tasks follow `forge/assets/templates/task.json.template`.
+- RULE-14: Decompose Blueprints into atomic JSON Tasks in the Registry using the `write_task` tool (with `specification_id`, `blueprint_id`, and `task_id` from `CONTEXT.md`) (RE-16, RE-21). Ensure tasks follow `forge/assets/templates/task.json.template`.
 - RULE-15: Translate Blueprint Edge Case Catalog into specific `bdd_scenarios` strings (`GIVEN [ctx] WHEN [act] THEN [res]`) within the Task JSON.
 - RULE-16: 1-BASED INDEXING (RE-43): All new blueprints and tasks MUST start indexing at 1 (e.g., B001, T01). Zero-based indexing is strictly PROHIBITED.
-- RULE-17: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State, transition the status in the manifest using `write_manifest`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-33, RE-40).
+- RULE-17: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State using `write_pulse_state` (with `global_id` from `CONTEXT.md`), transition the status in the manifest using `write_manifest`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-33, RE-40).
 
 # TOOLSET
 

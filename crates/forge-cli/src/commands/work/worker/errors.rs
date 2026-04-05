@@ -56,9 +56,13 @@ pub async fn handle_task_error(
         ));
 
         // Generate Crisis Dashboard
-        if let Err(e) =
-            generate_crisis_dashboard(paths.cwd, paths.workspace_path, &updated_task, &pulse)
-        {
+        if let Err(e) = generate_crisis_dashboard(
+            paths.cwd,
+            paths.workspace_path,
+            &updated_task,
+            &pulse,
+            paths.global_id,
+        ) {
             eprintln!("Warning: Failed to generate crisis dashboard: {}", e);
         }
 

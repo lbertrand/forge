@@ -34,32 +34,32 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
     let context_file_path = runtime_dir.join("CONTEXT.md");
 
     let mut context_content = format!(
-        "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nglobal_id: {}\nblueprint_id: {}\nspecification_id: {}\n",
-        config.task_id, config.global_id, config.blueprint_id, config.specification_id
+        "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nblueprint_id: {}\nspecification_id: {}\nglobal_id: {}\n",
+        config.task_id, config.blueprint_id, config.specification_id, config.global_id
     );
 
     context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
     if let Some(v_path) = config.vision_path
         && let Ok(rel) = v_path.strip_prefix(project_root)
     {
-        context_content.push_str(&format!("@{}\n", rel.display()));
+        context_content.push_str(&format!("@../../{}\n", rel.display()));
     }
     if let Some(s_path) = config.specification_path
         && let Ok(rel) = s_path.strip_prefix(project_root)
     {
-        context_content.push_str(&format!("@{}\n", rel.display()));
+        context_content.push_str(&format!("@../../{}\n", rel.display()));
     }
     if let Some(bp_path) = config.blueprint_path
         && let Ok(rel) = bp_path.strip_prefix(project_root)
     {
-        context_content.push_str(&format!("@{}\n", rel.display()));
+        context_content.push_str(&format!("@../../{}\n", rel.display()));
     }
 
     if let Some(t_path) = config.task_path
         && let Ok(rel) = t_path.strip_prefix(project_root)
     {
         context_content.push_str(&format!(
-            "\n## Technical Definition (Context Only)\n@{}\n",
+            "\n## Technical Definition (Context Only)\n@../../{}\n",
             rel.display()
         ));
     }

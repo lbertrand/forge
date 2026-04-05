@@ -63,7 +63,6 @@ impl DependencyResolver {
         // Use the production schedule to determine base sorting order
         if let Some(schedule) = schedule {
             target_ids.sort_by(|a, b| {
-                println!("Comparing {} and {}", a, b);
                 let spec_a = Self::extract_spec_id(a);
                 let spec_b = Self::extract_spec_id(b);
 

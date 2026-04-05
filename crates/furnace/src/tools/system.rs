@@ -38,25 +38,25 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "read_pulse_state",
-                "description": "Get the transient operational state for a task (context, checkpoints, memory).",
+                "description": "Get the transient operational state for a task (context, checkpoints, memory). Use global_id (e.g., S0001-B001-T01).",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "task_id": { "type": "string" }
+                        "global_id": { "type": "string" }
                     },
-                    "required": ["task_id"]
+                    "required": ["global_id"]
                 }
             },
             {
                 "name": "write_pulse_state",
-                "description": "Update the transient operational state for a task.",
+                "description": "Update the transient operational state for a task. Use global_id (e.g., S0001-B001-T01).",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "task_id": { "type": "string" },
+                        "global_id": { "type": "string" },
                         "state": { "type": "object" }
                     },
-                    "required": ["task_id", "state"]
+                    "required": ["global_id", "state"]
                 }
             },
             {
@@ -65,7 +65,7 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "task_id": { "type": "string" },
+                        "global_id": { "type": "string" },
                         "requirement_id": { "type": "string" }
                     }
                 }
@@ -114,14 +114,14 @@ pub async fn call_tool(
             }
         }
         "read_pulse_state" => {
-            let task_id = arguments["task_id"].as_str().unwrap_or_default();
-            match registry::TaskPulse::read(project_root, task_id) {
+            let global_id = arguments["global_id"].as_str().unwrap_or_default();
+            match registry::TaskPulse::read(project_root, global_id) {
                 Ok(p) => tool_result(p),
                 Err(e) => tool_error(format!("Failed to read pulse state: {}", e)),
             }
         }
         "write_pulse_state" => {
-            let task_id = arguments["task_id"].as_str().unwrap_or_default();
+            let global_id = arguments["global_id"].as_str().unwrap_or_default();
             let mut incoming: registry::TaskPulse =
                 match serde_json::from_value(arguments["state"].clone()) {
                     Ok(s) => s,
@@ -158,20 +158,21 @@ pub async fn call_tool(
                 }
             }
 
-            let mut current = registry::TaskPulse::read(project_root, task_id).unwrap_or_default();
+            let mut current =
+                registry::TaskPulse::read(project_root, global_id).unwrap_or_default();
             current.patch(incoming);
 
-            match current.write(project_root, task_id) {
+            match current.write(project_root, global_id) {
                 Ok(_) => tool_result("Pulse state patched successfully"),
                 Err(e) => tool_error(format!("Failed to write pulse state: {}", e)),
             }
         }
         "read_audit_log" => {
-            let task_id = arguments["task_id"].as_str().map(String::from);
+            let global_id = arguments["global_id"].as_str().map(String::from);
             let req_id = arguments["requirement_id"].as_str().map(String::from);
 
             let filter = forge_core::pure::audit::AuditFilter {
-                task_id,
+                task_id: global_id,
                 requirement_id: req_id,
             };
 

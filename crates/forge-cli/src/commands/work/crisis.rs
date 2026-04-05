@@ -7,11 +7,12 @@ pub fn generate_crisis_dashboard(
     workspace_path: &Path,
     task: &registry::Task,
     pulse: &registry::TaskPulse,
+    global_id: &str,
 ) -> anyhow::Result<PathBuf> {
     let crisis_dir = project_root.join("forge/.runtime/crisis");
     std::fs::create_dir_all(&crisis_dir)?;
-    let dashboard_path = crisis_dir.join(format!("{}.md", task.id));
-    let mut content = format!("# CRISIS DASHBOARD: TASK {}\n\n", task.id);
+    let dashboard_path = crisis_dir.join(format!("{}.md", global_id));
+    let mut content = format!("# CRISIS DASHBOARD: TASK {}\n\n", global_id);
     let failure_count = pulse.context.as_ref().map(|c| c.failure_count).unwrap_or(0);
 
     content.push_str(&format!(

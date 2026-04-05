@@ -173,12 +173,12 @@ async fn test_generate_crisis_dashboard_minimal() {
         .unwrap();
     fs::write(ws_path.join("dirty.txt"), "dirty").unwrap();
 
-    let result = generate_crisis_dashboard(&path, &ws_path, &task, &pulse);
+    let result = generate_crisis_dashboard(&path, &ws_path, &task, &pulse, "S0001-B001-T01");
     assert!(result.is_ok());
     let dashboard_path = result.unwrap();
     assert!(dashboard_path.exists());
     let content = fs::read_to_string(dashboard_path).unwrap();
-    assert!(content.contains("TASK T01"));
+    assert!(content.contains("TASK S0001-B001-T01"));
     assert!(content.contains("5 failures"));
     assert!(content.contains("Test Task"));
     assert!(content.contains("dirty.txt"));

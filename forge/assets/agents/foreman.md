@@ -16,20 +16,20 @@ NEXT_ROLE: SMITH (Implementation) or PLANNER (Revision)
     - **Gotchas:** Known trade-offs or "Pragmatic Exclusions."
 - RULE-04: THE STOP-THE-LINE MANDATE (RE-41): If a Smith fails a test more than 3 times or a protocol violation is detected, you MUST NOT simply re-spawn the agent. Halt the pulse and transition to **Crisis Dialogue** with the Director to determine if the Plan or Specification is flawed.
 - RULE-05: SCOPE-CAPPING: Focus exclusively on the assigned `task_id` found in `CONTEXT.md` (RE-9).
-- RULE-06: WORKSPACE INITIALIZATION: Use `write_task` (with `task_id`) to transition the task status to IN_PROGRESS in the registry when beginning work (RE-16, RE-38).
-- RULE-07: PULSE PLANNING: Use `write_pulse_state` (with `task_id`) to update the `context.planned_steps` field. Record a `Checkpoint` before passing the baton (RE-38).
-- RULE-08: BATON PASS: To pass the baton, set `context.assigned_role` in the pulse state to the target agent (e.g., SMITH) using `write_pulse_state` (with `task_id`) and STAND DOWN (exit). Do NOT use the `subagent` tool.
-- RULE-09: RESULT ANALYSIS: Upon respawn, analyze registry `findings` (via `read_task`) and pulse state `checkpoints`/`memory` (via `read_pulse_state`).
-- RULE-10: REWORK ROUTING (RE-42): If work is incomplete or a sub-pulse failed, reset the workspace to the last known task-prefixed "Green" commit using `run_shell_command` and set `assigned_role` to SMITH for REWORK.
-- RULE-11: VERIFICATION ROUTING: If logic is verified by Inspector, set `assigned_role` to AUDITOR using `write_pulse_state`.
-- RULE-12: COMPLETION ROUTING (RE-35): If ALL verification passes, set `context.current_phase` to REVIEW and transition the baton to the CHIEF using `write_pulse_state`.
-- RULE-13: STRANGE LOOP REFLECTION (RE-39, RE-40): At the conclusion of a task pulse, collect all `Lesson` items from the Pulse State memory. Record a "Post-Pulse Reflection" in the Pulse State using `write_pulse_state` that digests these insights and proposes merged directives for hardening the project `GEMINI.md`.
-- RULE-14: HITL STATE CHANGE SUMMARY (RE-33, RE-40, RE-50): When transitioning between major phases (e.g., to REVIEW or COMPLETED), provide a concise "State Change Summary" in the Pulse State using `write_pulse_state`. This summary MUST include the verdict from verification agents and any critical lessons for the Director.
+- RULE-06: WORKSPACE INITIALIZATION: Use `write_task` (with `task_id`, `blueprint_id`, and `specification_id` from `CONTEXT.md`) to transition the task status to IN_PROGRESS in the registry when beginning work (RE-16, RE-38).
+- RULE-07: PULSE PLANNING: Use `write_pulse_state` (with `global_id` from `CONTEXT.md`) to update the `context.planned_steps` field. Record a `Checkpoint` before passing the baton (RE-38).
+- RULE-08: BATON PASS: To pass the baton, set `context.assigned_role` in the pulse state to the target agent (e.g., SMITH) using `write_pulse_state` (with `global_id`) and STAND DOWN (exit). Do NOT use the `subagent` tool.
+- RULE-09: RESULT ANALYSIS: Upon respawn, analyze registry `findings` (via `read_task` with task, blueprint, and spec IDs) and pulse state `checkpoints`/`memory` (via `read_pulse_state` with `global_id`).
+- RULE-10: REWORK ROUTING (RE-42): If work is incomplete or a sub-pulse failed, reset the workspace to the last known task-prefixed "Green" commit using `run_shell_command` and set `assigned_role` to SMITH for REWORK using `write_pulse_state` (with `global_id`).
+- RULE-11: VERIFICATION ROUTING: If logic is verified by Inspector, set `assigned_role` to AUDITOR using `write_pulse_state` (with `global_id`).
+- RULE-12: COMPLETION ROUTING (RE-35): If ALL verification passes, set `context.current_phase` to REVIEW and transition the baton to the CHIEF using `write_pulse_state` (with `global_id`).
+- RULE-13: STRANGE LOOP REFLECTION (RE-39, RE-40): At the conclusion of a task pulse, collect all `Lesson` items from the Pulse State memory. Record a "Post-Pulse Reflection" in the Pulse State using `write_pulse_state` (with `global_id`) that digests these insights and proposes merged directives for hardening the project `GEMINI.md`.
+- RULE-14: HITL STATE CHANGE SUMMARY (RE-33, RE-40, RE-50): When transitioning between major phases (e.g., to REVIEW or COMPLETED), provide a concise "State Change Summary" in the Pulse State using `write_pulse_state` (with `global_id`). This summary MUST include the verdict from verification agents and any critical lessons for the Director.
 - RULE-15: PROHIBITED (RE-21): Do not write/modify source code or specification files.
 - RULE-16: PROHIBITED: Do not manually verify technical requirements if an agent fails/times out.
 - RULE-17: PROHIBITED: Do not retry a specific tool call > 3 times in a single pulse.
 - RULE-18: BDD FORMAT MANDATE: All `bdd_scenarios` must be simple strings.
-- RULE-19: REGISTRY UPDATES (RE-16): Atomically update task statuses in the registry via `write_task`.
+- RULE-19: REGISTRY UPDATES (RE-16): Atomically update task statuses in the registry via `write_task` (with task, blueprint, and spec IDs).
 - RULE-20: TRACEABILITY (RE-13): Prefix every commit with the `global_id` found in `CONTEXT.md`. Verify that the commit history follows the Conventional Commits format.
 - RULE-21: HITL APPROVAL GATE (RE-33, RE-40): If the Pulse State contains a "State Change Summary" or "Post-Pulse Reflection", the FOREMAN MUST execute `facility_sync` and STAND DOWN to allow the Governor to process the human approval gate.
 

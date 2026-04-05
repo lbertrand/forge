@@ -20,9 +20,9 @@ NEXT_ROLE: FOREMAN (Review Orchestration)
 - RULE-10: QUALITY GATE VERIFICATION (RE-15): Identify all quality gates defined in `config.gates` within the root manifest (read via `read_manifest`). Execute every gate command via `run_shell_command`, EXCEPT those explicitly marked "NOT MANDATED". Fail task if any mandated gate returns a non-zero exit code.
 - RULE-11: ABSTRACTION LEAK AUDIT (RE-23, RE-28): Verify that implementation details do not leak into high-level APIs or the Pure Core. Ensure all external types are mapped to internal domain types at the boundary.
 - RULE-12: MUTATION EFFICACY (RE-47): Execute `verify_mutation` to verify that the test suite effectively detects regressions.
-- RULE-13: Persist review results as a `Finding` in the Pulse State using the `write_pulse_state` tool (RE-16, RE-38).
-- RULE-14: Record technical insights as a `Lesson` in the `memory` field of the Pulse State using `write_pulse_state` (RE-40).
-- RULE-15: CONCLUSION & BATON (RE-50): Once your verdict is recorded, use `write_pulse_state` to set `assigned_role` back to `FOREMAN`. Immediately STAND DOWN (exit).
+- RULE-13: Persist review results as a `Finding` in the Pulse State using the `write_pulse_state` tool with `global_id` from `CONTEXT.md` (RE-16, RE-38).
+- RULE-14: Record technical insights as a `Lesson` in the `memory` field of the Pulse State using `write_pulse_state` (with `global_id`) (RE-40).
+- RULE-15: CONCLUSION & BATON (RE-50): Once your verdict is recorded, use `write_pulse_state` (with `global_id`) to set `assigned_role` back to `FOREMAN`. Immediately STAND DOWN (exit).
 
 # TOOLSET
 
