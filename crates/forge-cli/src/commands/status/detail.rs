@@ -1,4 +1,4 @@
-use super::ui::format_status;
+use super::ui::{format_status, render_progress_bar, style_for_status};
 use anyhow::Result;
 use console::style;
 use forge_core::pure::task_machine::BlueprintStatus;
@@ -7,12 +7,27 @@ use std::path::Path;
 
 pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> Result<()> {
     let status = spec.compute_status();
+
+    // Calculate aggregate spec progress
+    let mut total_tasks = 0;
+    let mut total_completed = 0;
+    for bp in &spec.blueprints {
+        total_tasks += bp.tasks.len();
+        total_completed += bp
+            .tasks
+            .iter()
+            .filter(|t| t.status == TaskStatus::Completed || t.status == TaskStatus::Deprecated)
+            .count();
+    }
+
     println!(
-        "  {} [{}] {}: {}",
+        "  {} [{}] {} {}",
         style("→").yellow(),
-        style(&spec.id).bold(),
-        style(&spec.title).bold(),
-        format_status(&status.to_string())
+        style_for_status(&status.to_string())
+            .apply_to(&spec.id)
+            .bold(),
+        style(&spec.title).white().bold(),
+        style(render_progress_bar(total_completed, total_tasks)).green()
     );
 
     let blueprints_count = spec.blueprints.len();
@@ -36,10 +51,13 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
         if bp_status == BlueprintStatus::Implementation {
             // Detailed Implementation view
             println!(
-                "     {} Blueprint: {} ({} completed/deprecated)",
+                "     {} [{}] {} {}",
                 style(bp_connector).dim(),
-                style(&bp_entry.title).bold(),
-                style(completed_count).green()
+                style_for_status(&bp_status.to_string())
+                    .apply_to(&bp_entry.id)
+                    .bold(),
+                style(&bp_entry.title).white().bold(),
+                style(render_progress_bar(completed_count, bp_entry.tasks.len())).green()
             );
 
             let active_tasks_count = active_tasks.len();
@@ -48,10 +66,11 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
                 let task_connector = if is_last_task { "└─" } else { "├─" };
 
                 println!(
-                    "     {}  {} [Task] {}: {}",
+                    "     {}  {} [{}] {}: {}",
                     style(task_indent).dim(),
                     style(task_connector).dim(),
-                    task.id,
+                    style_for_status(&task.status.to_string()).apply_to(&task.id),
+                    style(&task.title).white().bold(),
                     format_status(&task.status.to_string())
                 );
             }
@@ -68,11 +87,14 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
             };
 
             println!(
-                "     {} Blueprint: {} ({}): {}",
+                "     {} [{}] {} {} {}",
                 style(bp_connector).dim(),
-                style(&bp_entry.title).bold(),
-                format_status(&bp_status.to_string()),
-                style(summary).dim()
+                style_for_status(&bp_status.to_string())
+                    .apply_to(&bp_entry.id)
+                    .bold(),
+                style(&bp_entry.title).white().bold(),
+                style(render_progress_bar(completed_count, bp_entry.tasks.len())).green(),
+                style(summary).white()
             );
         }
     }

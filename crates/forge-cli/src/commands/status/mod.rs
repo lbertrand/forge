@@ -29,7 +29,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 
     println!(
         "Overall Phase: {}",
-        style(manifest.compute_status()).magenta()
+        ui::format_status(&manifest.compute_status().to_string())
     );
 
     println!(
@@ -37,54 +37,101 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         ui::format_status(&manifest.vision.status.to_string())
     );
 
-    if let Some(focus) = data.production_focus {
+    if let Some(ref focus) = data.production_focus {
         println!("{}", style("Production Focus:").bold().yellow());
-        detail::display_spec_detail(&cwd, &focus)?;
+        detail::display_spec_detail(&cwd, focus)?;
         println!();
     }
 
     if !data.backlog.is_empty() {
-        println!("{}", style("Facility Backlog:").bold().yellow().dim());
-        for spec in data.backlog {
+        println!(
+            "{}",
+            style(format!("Facility Backlog ({}):", data.backlog.len()))
+                .bold()
+                .cyan()
+        );
+        for spec in &data.backlog {
             let status = spec.compute_status();
+
+            let mut total_tasks = 0;
+            let mut total_completed = 0;
+            for bp in &spec.blueprints {
+                total_tasks += bp.tasks.len();
+                total_completed += bp
+                    .tasks
+                    .iter()
+                    .filter(|t| {
+                        t.status == registry::TaskStatus::Completed
+                            || t.status == registry::TaskStatus::Deprecated
+                    })
+                    .count();
+            }
+
+            let progress_str = if total_tasks > 0 && total_completed > 0 {
+                format!(" {}", ui::render_progress_bar(total_completed, total_tasks))
+            } else {
+                "".to_string()
+            };
+
             println!(
-                "  {} [{}] {}: {}",
-                style("→").yellow().dim(),
-                spec.id,
-                style(&spec.title).bold().dim(),
-                ui::format_status(&status.to_string())
+                "  {} [{}] {} {}",
+                style("→").yellow(),
+                ui::style_for_status(&status.to_string()).apply_to(&spec.id),
+                style(&spec.title).white().bold(),
+                style(progress_str).green()
             );
         }
         println!();
     }
 
     if !data.strategic.is_empty() {
-        println!("{}", style("Strategic Backlog:").bold().dim());
-        for spec in data.strategic {
+        println!(
+            "{}",
+            style(format!("Strategic Backlog ({}):", data.strategic.len()))
+                .bold()
+                .magenta()
+        );
+        for spec in &data.strategic {
             let status = spec.compute_status();
+
+            let mut total_tasks = 0;
+            let mut total_completed = 0;
+            for bp in &spec.blueprints {
+                total_tasks += bp.tasks.len();
+                total_completed += bp
+                    .tasks
+                    .iter()
+                    .filter(|t| {
+                        t.status == registry::TaskStatus::Completed
+                            || t.status == registry::TaskStatus::Deprecated
+                    })
+                    .count();
+            }
+
+            let progress_str = if total_tasks > 0 && total_completed > 0 {
+                format!(" {}", ui::render_progress_bar(total_completed, total_tasks))
+            } else {
+                "".to_string()
+            };
+
             println!(
-                "  {} [{}] {}: {}",
-                style("○").dim(),
-                spec.id,
-                style(&spec.title).dim(),
-                ui::format_status(&status.to_string())
+                "  {} [{}] {} {}",
+                style("→").dim(),
+                ui::style_for_status(&status.to_string()).apply_to(&spec.id),
+                style(&spec.title).white(),
+                style(progress_str).green()
             );
         }
         println!();
     }
 
     if !data.completed.is_empty() {
-        println!("{}", style("Facility Archive:").bold().dim());
-        for spec in data.completed {
-            let status = spec.compute_status();
-            println!(
-                "  {} [{}] {}: {}",
-                style("✓").green().dim(),
-                spec.id,
-                style(&spec.title).dim(),
-                ui::format_status(&status.to_string())
-            );
-        }
+        println!(
+            "{} Verified specifications.",
+            style(format!("Facility Archive ({}):", data.completed.len()))
+                .bold()
+                .green()
+        );
         println!();
     }
 
