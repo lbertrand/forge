@@ -60,8 +60,31 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
+                "name": "read_crisis",
+                "description": "Read the crisis report for a task. Use global_id (e.g., S0001-B001-T01).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string" }
+                    },
+                    "required": ["global_id"]
+                }
+            },
+            {
+                "name": "write_crisis",
+                "description": "Write or update a crisis report for a task. Use global_id (e.g., S0001-B001-T01).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string" },
+                        "content": { "type": "string" }
+                    },
+                    "required": ["global_id", "content"]
+                }
+            },
+            {
                 "name": "read_audit_log",
-                "description": "Read and filter the facility audit log.",
+                "description": "Read and filter the facility audit log. Filtering by global_id is recommended.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -114,14 +137,18 @@ pub async fn call_tool(
             }
         }
         "read_pulse_state" => {
-            let global_id = arguments["global_id"].as_str().unwrap_or_default();
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error("Missing required parameter: global_id (Ensure you are not using task_id)");
+            };
             match registry::TaskPulse::read(project_root, global_id) {
                 Ok(p) => tool_result(p),
                 Err(e) => tool_error(format!("Failed to read pulse state: {}", e)),
             }
         }
         "write_pulse_state" => {
-            let global_id = arguments["global_id"].as_str().unwrap_or_default();
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error("Missing required parameter: global_id (Ensure you are not using task_id)");
+            };
             let mut incoming: registry::TaskPulse =
                 match serde_json::from_value(arguments["state"].clone()) {
                     Ok(s) => s,
@@ -165,6 +192,38 @@ pub async fn call_tool(
             match current.write(project_root, global_id) {
                 Ok(_) => tool_result("Pulse state patched successfully"),
                 Err(e) => tool_error(format!("Failed to write pulse state: {}", e)),
+            }
+        }
+        "read_crisis" => {
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error("Missing required parameter: global_id (Ensure you are not using task_id)");
+            };
+            let crisis_path = project_root
+                .join("forge/.runtime/crisis")
+                .join(format!("{}.md", global_id));
+            if !crisis_path.exists() {
+                return tool_error(format!("Crisis report not found for {}", global_id));
+            }
+            match std::fs::read_to_string(&crisis_path) {
+                Ok(content) => tool_result(content),
+                Err(e) => tool_error(format!("Failed to read crisis report: {}", e)),
+            }
+        }
+        "write_crisis" => {
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error("Missing required parameter: global_id (Ensure you are not using task_id)");
+            };
+            let Some(content) = arguments["content"].as_str() else {
+                return tool_error("Missing required parameter: content");
+            };
+            let crisis_dir = project_root.join("forge/.runtime/crisis");
+            if let Err(e) = std::fs::create_dir_all(&crisis_dir) {
+                return tool_error(format!("Failed to create crisis directory: {}", e));
+            }
+            let crisis_path = crisis_dir.join(format!("{}.md", global_id));
+            match std::fs::write(&crisis_path, content) {
+                Ok(_) => tool_result("Crisis report updated successfully"),
+                Err(e) => tool_error(format!("Failed to write crisis report: {}", e)),
             }
         }
         "read_audit_log" => {
