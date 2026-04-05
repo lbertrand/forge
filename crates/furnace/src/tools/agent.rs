@@ -12,11 +12,11 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "spec": { "type": "string" },
-                        "task_id": { "type": "string" },
+                        "global_id": { "type": "string" },
                         "instruction": { "type": "string" },
                         "timeout_minutes": { "type": "integer" }
                     },
-                    "required": ["spec", "task_id"]
+                    "required": ["spec", "global_id"]
                 }
             }
         ]
@@ -31,18 +31,20 @@ pub async fn call_tool(
     match name {
         "subagent" => {
             let spec = arguments["spec"].as_str().unwrap_or_default();
-            let task_id = arguments["task_id"].as_str().unwrap_or("");
+            let global_id = arguments["global_id"].as_str().unwrap_or("");
             let instruction = arguments["instruction"].as_str();
             let timeout_minutes = arguments["timeout_minutes"].as_u64();
 
-            let workspace_path = project_root.join("forge/.runtime/workspaces").join(task_id);
+            let workspace_path = project_root
+                .join("forge/.runtime/workspaces")
+                .join(global_id);
             if !workspace_path.exists() {
                 let _ = std::fs::create_dir_all(&workspace_path);
             }
             match spawn_gemini_subagent(
                 project_root,
                 &workspace_path,
-                task_id,
+                global_id,
                 spec,
                 instruction,
                 timeout_minutes,
@@ -60,7 +62,7 @@ pub async fn call_tool(
 async fn spawn_gemini_subagent(
     project_root: &Path,
     workspace_path: &Path,
-    _task_id: &str,
+    _global_id: &str,
     spec_name: &str,
     _instruction: Option<&str>,
     timeout_minutes: Option<u64>,
