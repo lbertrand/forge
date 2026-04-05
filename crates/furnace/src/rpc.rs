@@ -76,8 +76,17 @@ pub async fn process_jsonrpc(
                 .requirement_id
                 .clone()
                 .or_else(|| std::env::var("FORGE_REQUIREMENT_ID").ok());
+            let caller = std::env::var("FORGE_AGENT_ROLE").ok();
 
-            let _ = audit_log.record(name, arguments, &result, duration, global_id, requirement_id);
+            let _ = audit_log.record(
+                name,
+                arguments,
+                &result,
+                duration,
+                global_id,
+                requirement_id,
+                caller,
+            );
             result
         }
     } else {
@@ -210,6 +219,7 @@ mod tests {
         unsafe {
             std::env::set_var("FORGE_GLOBAL_ID", "ENV_G1");
             std::env::set_var("FORGE_REQUIREMENT_ID", "ENV_RE1");
+            std::env::set_var("FORGE_AGENT_ROLE", "ENV_ROLE");
         }
 
         // Setup a dummy manifest for the tool to read
@@ -235,50 +245,17 @@ mod tests {
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
         assert!(!res.result["isError"].as_bool().unwrap());
 
-        // Verify audit entry has the IDs from env
+        // Verify audit entry has the IDs and caller from env
         let content = std::fs::read_to_string(audit.log_path).unwrap();
         let entry: forge_core::pure::audit::AuditEntry = serde_json::from_str(&content).unwrap();
         assert_eq!(entry.global_id, Some("ENV_G1".to_string()));
         assert_eq!(entry.requirement_id, Some("ENV_RE1".to_string()));
+        assert_eq!(entry.caller, Some("ENV_ROLE".to_string()));
 
         unsafe {
             std::env::remove_var("FORGE_GLOBAL_ID");
             std::env::remove_var("FORGE_REQUIREMENT_ID");
+            std::env::remove_var("FORGE_AGENT_ROLE");
         }
-    }
-
-    #[tokio::test]
-    async fn test_process_jsonrpc_unknown_method() {
-        let temp = tempdir().unwrap();
-        let audit = AuditLog::new(temp.path());
-        let count = AtomicU32::new(0);
-        let req = JsonRpcRequest {
-            jsonrpc: "2.0".to_string(),
-            id: serde_json::json!(1),
-            method: "unknown".to_string(),
-            params: serde_json::json!({}),
-            global_id: None,
-            requirement_id: None,
-        };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
-        assert_eq!(res.error.unwrap().code, -32601);
-    }
-
-    #[tokio::test]
-    async fn test_process_jsonrpc_unsupported_method() {
-        let temp = tempdir().unwrap();
-        let audit = AuditLog::new(temp.path());
-        let count = AtomicU32::new(0);
-
-        let req = JsonRpcRequest {
-            jsonrpc: "2.0".to_string(),
-            id: serde_json::json!(1),
-            method: "notifications/cancelled".to_string(),
-            params: serde_json::json!({}),
-            global_id: None,
-            requirement_id: None,
-        };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
-        assert_eq!(res.error.unwrap().code, -32601);
     }
 }

@@ -326,8 +326,9 @@ fn test_protocol_validator() {
         parameters: serde_json::json!({"command": "cargo test"}),
         result: serde_json::json!({"exit_code": 1}), // RED
         duration_ms: 10,
-        task_id: Some("B0001-T01".to_string()),
+        global_id: Some("B0001-T01".to_string()),
         requirement_id: Some("RE-01".to_string()),
+        caller: None,
     };
     let entry2 = AuditEntry {
         timestamp_secs: 200,
@@ -335,8 +336,9 @@ fn test_protocol_validator() {
         parameters: serde_json::json!({"command": "cargo test"}),
         result: serde_json::json!({"exit_code": 0}), // GREEN
         duration_ms: 10,
-        task_id: Some("B0001-T01".to_string()),
+        global_id: Some("B0001-T01".to_string()),
         requirement_id: Some("RE-01".to_string()),
+        caller: None,
     };
 
     let log_path = audit_dir.join("audit.log");

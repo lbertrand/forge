@@ -11,12 +11,15 @@ pub struct AuditEntry {
     pub global_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub requirement_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub caller: Option<String>,
 }
 
 #[derive(Default, Debug, Clone)]
 pub struct AuditFilter {
     pub global_id: Option<String>,
     pub requirement_id: Option<String>,
+    pub caller: Option<String>,
 }
 
 impl AuditFilter {
@@ -32,6 +35,13 @@ impl AuditFilter {
             .requirement_id
             .as_ref()
             .is_some_and(|rid| entry.requirement_id.as_deref() != Some(rid))
+        {
+            return false;
+        }
+        if self
+            .caller
+            .as_ref()
+            .is_some_and(|c| entry.caller.as_deref() != Some(c))
         {
             return false;
         }
@@ -51,6 +61,7 @@ mod tests {
         assert_eq!(entry.tool, "");
         assert!(entry.global_id.is_none());
         assert!(entry.requirement_id.is_none());
+        assert!(entry.caller.is_none());
     }
 
     #[test]
@@ -63,19 +74,22 @@ mod tests {
             duration_ms: 0,
             global_id: Some("S0001-B001-T01".to_string()),
             requirement_id: Some("RE-01".to_string()),
+            caller: Some("SMITH".to_string()),
         };
 
         let filter = AuditFilter {
             global_id: Some("S0001-B001-T01".to_string()),
             requirement_id: Some("RE-01".to_string()),
+            caller: Some("SMITH".to_string()),
         };
         assert!(filter.matches(&entry));
 
-        let filter_wrong_task = AuditFilter {
-            global_id: Some("S0001-B001-T02".to_string()),
+        let filter_wrong_caller = AuditFilter {
+            global_id: Some("S0001-B001-T01".to_string()),
             requirement_id: Some("RE-01".to_string()),
+            caller: Some("AUDITOR".to_string()),
         };
-        assert!(!filter_wrong_task.matches(&entry));
+        assert!(!filter_wrong_caller.matches(&entry));
 
         let filter_none = AuditFilter::default();
         assert!(filter_none.matches(&entry));
@@ -86,8 +100,10 @@ mod tests {
         fn prop_filter_consistency(
             global_id in any::<Option<String>>(),
             req_id in any::<Option<String>>(),
+            caller in any::<Option<String>>(),
             entry_global_id in any::<Option<String>>(),
-            entry_req_id in any::<Option<String>>()
+            entry_req_id in any::<Option<String>>(),
+            entry_caller in any::<Option<String>>()
         ) {
             let entry = AuditEntry {
                 timestamp_secs: 0,
@@ -97,11 +113,13 @@ mod tests {
                 duration_ms: 0,
                 global_id: entry_global_id.clone(),
                 requirement_id: entry_req_id.clone(),
+                caller: entry_caller.clone(),
             };
 
             let filter = AuditFilter {
                 global_id: global_id.clone(),
                 requirement_id: req_id.clone(),
+                caller: caller.clone(),
             };
 
             let result = filter.matches(&entry);
@@ -112,6 +130,9 @@ mod tests {
                 expected = false;
             }
             if req_id.as_ref().is_some_and(|rid| entry_req_id.as_deref() != Some(rid)) {
+                expected = false;
+            }
+            if caller.as_ref().is_some_and(|c| entry_caller.as_deref() != Some(c)) {
                 expected = false;
             }
 

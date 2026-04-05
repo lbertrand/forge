@@ -215,7 +215,7 @@ async fn test_read_audit_log() {
     let audit_dir = forge_dir.join(".runtime/audit");
     std::fs::create_dir_all(&audit_dir).unwrap();
 
-    let entry = forge_core::audit::AuditEntry {
+    let entry = forge_core::pure::audit::AuditEntry {
         timestamp_secs: 100,
         tool: "test_tool".to_string(),
         parameters: json!({}),
@@ -223,6 +223,7 @@ async fn test_read_audit_log() {
         duration_ms: 10,
         global_id: Some("S0001-B001-T1".to_string()),
         requirement_id: Some("RE-01".to_string()),
+        caller: Some("SMITH".to_string()),
     };
     let line = serde_json::to_string(&entry).unwrap() + "\n";
     std::fs::write(audit_dir.join("audit.log"), line).unwrap();
@@ -241,7 +242,7 @@ async fn test_read_audit_log() {
     // 2. Read by requirement_id
     let res = call_tool(
         "read_audit_log",
-        &json!({"requirementId": "RE-01"}),
+        &json!({"requirement_id": "RE-01"}),
         temp.path(),
     )
     .await;
@@ -249,7 +250,18 @@ async fn test_read_audit_log() {
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("\"requirement_id\": \"RE-01\""));
 
-    // 3. Read no results
+    // 3. Read by caller
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"caller": "SMITH"}),
+        temp.path(),
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+    let output = res["content"][0]["text"].as_str().unwrap();
+    assert!(output.contains("\"caller\": \"SMITH\""));
+
+    // 4. Read no results
     let res = call_tool(
         "read_audit_log",
         &json!({"global_id": "MISSING"}),
@@ -259,7 +271,7 @@ async fn test_read_audit_log() {
     assert!(!res["isError"].as_bool().unwrap());
     assert_eq!(res["content"][0]["text"].as_str().unwrap(), "[]");
 
-    // 4. Read all (no filters)
+    // 5. Read all (no filters)
     let res = call_tool("read_audit_log", &json!({}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();

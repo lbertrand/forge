@@ -84,12 +84,13 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "read_audit_log",
-                "description": "Read and filter the facility audit log. Filtering by global_id is recommended.",
+                "description": "Read and filter the facility audit log. Filtering by global_id or caller is recommended.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "global_id": { "type": "string" },
-                        "requirement_id": { "type": "string" }
+                        "requirement_id": { "type": "string" },
+                        "caller": { "type": "string" }
                     }
                 }
             }
@@ -231,10 +232,12 @@ pub async fn call_tool(
         "read_audit_log" => {
             let global_id = arguments["global_id"].as_str().map(String::from);
             let req_id = arguments["requirement_id"].as_str().map(String::from);
+            let caller = arguments["caller"].as_str().map(String::from);
 
             let filter = forge_core::pure::audit::AuditFilter {
                 global_id,
                 requirement_id: req_id,
+                caller,
             };
 
             let log_path = project_root.join("forge/.runtime/audit/audit.log");
@@ -242,20 +245,14 @@ pub async fn call_tool(
                 return tool_result::<Vec<serde_json::Value>>(vec![]);
             }
 
-            use std::io::{BufRead, BufReader};
-            let file = match std::fs::File::open(&log_path) {
-                Ok(f) => f,
-                Err(e) => return tool_error(format!("Failed to open audit log: {}", e)),
-            };
-
-            let reader = BufReader::new(file);
-            let entries: Vec<_> = reader
+            let entries: Vec<serde_json::Value> = std::fs::read_to_string(log_path)
+                .unwrap_or_default()
                 .lines()
-                .map_while(Result::ok)
                 .filter_map(|line| {
                     serde_json::from_str::<forge_core::pure::audit::AuditEntry>(&line).ok()
                 })
                 .filter(|entry| filter.matches(entry))
+                .map(|entry| serde_json::to_value(entry).unwrap())
                 .collect();
             tool_result(entries)
         }

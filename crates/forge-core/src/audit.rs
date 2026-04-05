@@ -24,6 +24,7 @@ impl AuditLog {
         duration_ms: u64,
         global_id: Option<String>,
         requirement_id: Option<String>,
+        caller: Option<String>,
     ) -> Result<()> {
         if let Some(parent) = self.log_path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -40,6 +41,7 @@ impl AuditLog {
             duration_ms,
             global_id,
             requirement_id,
+            caller,
         };
 
         let mut file = OpenOptions::new()
@@ -150,6 +152,7 @@ mod tests {
                 100,
                 Some("S0001-B001-T01".to_string()),
                 Some("RE-01".to_string()),
+                Some("SMITH".to_string()),
             )
             .unwrap();
 
@@ -160,6 +163,7 @@ mod tests {
         assert_eq!(entry.duration_ms, 100);
         assert_eq!(entry.global_id, Some("S0001-B001-T01".to_string()));
         assert_eq!(entry.requirement_id, Some("RE-01".to_string()));
+        assert_eq!(entry.caller, Some("SMITH".to_string()));
     }
 
     #[test]
@@ -257,6 +261,7 @@ mod tests {
             &serde_json::json!({}),
             &serde_json::json!({}),
             0,
+            None,
             None,
             None,
         );
