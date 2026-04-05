@@ -28,11 +28,7 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
     let audit_dir = config.workspace_path.join("forge/.runtime/audit");
     std::fs::create_dir_all(&audit_dir)?;
 
-    // 1. Generate ephemeral CONTEXT.md in workspace
-    let runtime_dir = config.workspace_path.join("forge/.runtime");
-    std::fs::create_dir_all(&runtime_dir)?;
-    let context_file_path = runtime_dir.join("CONTEXT.md");
-
+    // 1. Generate ephemeral CONTEXT.md content for the prompt
     let mut context_content = format!(
         "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nblueprint_id: {}\nspecification_id: {}\nglobal_id: {}\n",
         config.task_id, config.blueprint_id, config.specification_id, config.global_id
@@ -42,29 +38,27 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
     if let Some(v_path) = config.vision_path
         && let Ok(rel) = v_path.strip_prefix(project_root)
     {
-        context_content.push_str(&format!("@../../{}\n", rel.display()));
+        context_content.push_str(&format!("@{}\n", rel.display()));
     }
     if let Some(s_path) = config.specification_path
         && let Ok(rel) = s_path.strip_prefix(project_root)
     {
-        context_content.push_str(&format!("@../../{}\n", rel.display()));
+        context_content.push_str(&format!("@{}\n", rel.display()));
     }
     if let Some(bp_path) = config.blueprint_path
         && let Ok(rel) = bp_path.strip_prefix(project_root)
     {
-        context_content.push_str(&format!("@../../{}\n", rel.display()));
+        context_content.push_str(&format!("@{}\n", rel.display()));
     }
 
     if let Some(t_path) = config.task_path
         && let Ok(rel) = t_path.strip_prefix(project_root)
     {
         context_content.push_str(&format!(
-            "\n## Technical Definition (Context Only)\n@../../{}\n",
+            "\n## Technical Definition (Context Only)\n@{}\n",
             rel.display()
         ));
     }
-
-    std::fs::write(&context_file_path, context_content)?;
 
     let log_path = audit_dir.join(format!(
         "agent_{}_{}.log",
@@ -85,13 +79,13 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
 
     let prompt = if let Some(extra) = config.extra_instruction {
         format!(
-            "@{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP. Refer to CONTEXT.md for IDs and Paths.",
-            rel_agent_md, extra
+            "@{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
+            rel_agent_md, extra, context_content
         )
     } else {
         format!(
-            "@{} | NOTE: Use Forge Industrial Tools via MCP. Refer to CONTEXT.md for IDs and Paths.",
-            rel_agent_md
+            "@{} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
+            rel_agent_md, context_content
         )
     };
 

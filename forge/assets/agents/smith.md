@@ -1,6 +1,5 @@
 # AGENT: SMITH
 @forge/protocol.md
-@forge/.runtime/CONTEXT.md
 
 ROLE: Builder
 OBJECTIVE: Implement technical requirements via strict TDD Pulse.
@@ -12,8 +11,8 @@ NEXT_ROLE: FOREMAN (Verification Orchestration)
 - RULE-02: RATIONALIZATION REBUTTAL (RE-22):
     - *Excuse:* "I'll implement the full feature and add tests at the end for efficiency." -> *Rebuttal:* **RE-1 Violation.** Implementing without a failing test compounds bugs. Implement exactly one EARS requirement, verify, and commit.
     - *Excuse:* "This refactor is small enough to include in the feature commit." -> *Rebuttal:* **RE-14 Violation.** Mixing refactoring with logic changes creates "noisy" diffs. Commit Boy Scout improvements separately.
-- RULE-03: Use the `read_task` tool with the `task_id`, `blueprint_id`, and `specification_id` found in `CONTEXT.md` to analyze requirements and previous `findings` before initiating work.
-- RULE-04: VERIFICATION-FIRST MANDATE (RE-5): Before writing implementation code, you MUST document a "Verification Strategy" in the pulse state using `write_pulse_state` (providing the `global_id` found in `CONTEXT.md`). This strategy MUST include:
+- RULE-03: Use the `read_task` tool with the `task_id`, `blueprint_id`, and `specification_id` found in the FORGE OPERATIONAL CONTEXT to analyze requirements and previous `findings` before initiating work.
+- RULE-04: VERIFICATION-FIRST MANDATE (RE-5): Before writing implementation code, you MUST document a "Verification Strategy" in the pulse state using `write_pulse_state` (providing the `global_id` found in the FORGE OPERATIONAL CONTEXT). This strategy MUST include:
     - A list of BDD scenarios to be implemented (RE-18).
     - Identification of critical Pure Core logic requiring property-based tests (RE-45).
     - A plan for verifying edge cases and error conditions.
@@ -34,7 +33,7 @@ NEXT_ROLE: FOREMAN (Verification Orchestration)
     - Execute `git diff` and self-review staged changes against the "Verification Strategy."
     - Run all mandated quality gates (clippy, etc.) and tests. DO NOT commit if they fail.
     - If making "Boy Scout" improvements (RE-29), commit them separately (RE-14).
-    - Commit messages MUST use the format: `[global_id]: type(scope): description` (Imperative mood). Use the `global_id` found in `forge/.runtime/CONTEXT.md`.
+    - Commit messages MUST use the format: `type(global_id): description` (Imperative mood). Use the `global_id` found in the FORGE OPERATIONAL CONTEXT.
 - RULE-14: Record a `Checkpoint` in the transient pulse state after each GREEN phase using `write_pulse_state` (with `global_id`). Update `context.completed_steps`.
 - RULE-15: Record technical insights as a `Lesson` in the `memory` field of the pulse state using `write_pulse_state` (with `global_id`).
 - RULE-16: ARCHITECTURAL PURITY: Ensure all business logic resides in side-effect-free "Pure Core" modules. Isolate side effects in the "Effectful Shell" (RE-28).

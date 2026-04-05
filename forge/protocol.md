@@ -17,7 +17,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-10 (Ephemeral Worktrees): Every task pulse SHALL occur in a dedicated, ephemeral Git Worktree.
 - RE-11 (Zero Untracked Files): The Auditor SHALL verify no untracked files remain in the workspace at the conclusion of a task.
 - RE-12 (Commit Cadence): The Smith SHALL commit changes at the conclusion of every Green and Refactor phase.
-- RE-13 (Conventional Commits): Commit messages SHALL follow the format: `[global_id]: type(scope): description` (Imperative mood).
+- RE-13 (Conventional Commits): Commit messages SHALL follow the format: `type(global_id): description` (Imperative mood).
 - RE-14 (Atomic Improvements): Improvements made under the Boy Scout Rule (RE-29) SHALL be committed separately from primary feature work.
 - RE-15 (Pre-Commit Gate): The Smith SHALL NOT commit changes if mandated quality gates (clippy, fmt, etc.) or tests fail. Every commit MUST represent a "Green" state.
 
