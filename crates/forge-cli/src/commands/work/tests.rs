@@ -16,7 +16,7 @@ pub fn setup_test_agents(path: &Path) {
     // Create furnace lock so auto-launch returns immediately in tests
     fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
 
-    let agent_md = "# AGENT: TEST\n@forge/protocol.md\n@forge/.runtime/CONTEXT.md";
+    let agent_md = "# AGENT: TEST\n@forge/protocol.md";
     fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();
     fs::write(agent_dir.join("smith.md"), agent_md).unwrap();
     fs::write(agent_dir.join("inspector.md"), agent_md).unwrap();
@@ -38,9 +38,10 @@ pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
         let script = format!(
             r#"#!/bin/sh
 echo "activity"
-GLOBAL_ID=$(grep "global_id:" forge/.runtime/CONTEXT.md | cut -d' ' -f2)
+# Extract global_id from the command line arguments (-p prompt string)
+GLOBAL_ID=$(echo "$@" | grep -o 'global_id: [A-Z0-9-]*' | cut -d' ' -f2)
 if [ -z "$GLOBAL_ID" ]; then
-  GLOBAL_ID=$(grep "task_id:" forge/.runtime/CONTEXT.md | cut -d' ' -f2)
+  GLOBAL_ID=$(echo "$@" | grep -o 'task_id: [A-Z0-9-]*' | cut -d' ' -f2)
 fi
 
 mkdir -p forge/.runtime/pulses

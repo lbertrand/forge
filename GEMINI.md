@@ -8,7 +8,7 @@
 
 ## FACILITY MANDATES & CONTEXT
 - Absolute Mandates: @forge/protocol.md (The immutable laws and standards of the Forge).
-- Task Briefing: @forge/.runtime/CONTEXT.md (The ephemeral state and task-specific instructions for the current pulse).
+- Task Briefing: The ephemeral state and task-specific instructions are provided directly in the prompt for the current pulse.
 # --- END FORGE BLOCK ---
 
 # --- BEGIN FORGE LESSONS ---

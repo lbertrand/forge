@@ -51,12 +51,10 @@ pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
             r#"#!/bin/sh
 echo "activity"
 # Mock script that is robust for hierarchical structure
-CONTEXT_FILE="forge/.runtime/CONTEXT.md"
 
-if [ -f "$CONTEXT_FILE" ]; then
-  GLOBAL_ID=$(grep "global_id:" "$CONTEXT_FILE" | head -n 1 | cut -d':' -f2 | xargs)
-else
-  # If no context file, try to derive from path (for old tests)
+GLOBAL_ID=$(echo "$@" | grep -o 'global_id: [A-Z0-9-]*' | cut -d' ' -f2)
+if [ -z "$GLOBAL_ID" ]; then
+  # If no global_id in prompt, try to derive from path (for old tests)
   GLOBAL_ID="S0001-B001-T01"
 fi
 
@@ -97,14 +95,6 @@ pub fn setup_furnace_lock(path: &Path) {
 pub fn setup_agent_assets(path: &Path) {
     let agent_dir = path.join("forge/assets/agents");
     fs::create_dir_all(&agent_dir).unwrap();
-    fs::write(
-        agent_dir.join("smith.md"),
-        "# SMITH\n@forge/protocol.md\n@forge/.runtime/CONTEXT.md",
-    )
-    .unwrap();
-    fs::write(
-        agent_dir.join("chief.md"),
-        "# CHIEF\n@forge/protocol.md\n@forge/.runtime/CONTEXT.md",
-    )
-    .unwrap();
+    fs::write(agent_dir.join("smith.md"), "# SMITH\n@forge/protocol.md").unwrap();
+    fs::write(agent_dir.join("chief.md"), "# CHIEF\n@forge/protocol.md").unwrap();
 }

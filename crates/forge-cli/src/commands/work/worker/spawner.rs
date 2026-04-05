@@ -28,7 +28,7 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
     let audit_dir = config.workspace_path.join("forge/.runtime/audit");
     std::fs::create_dir_all(&audit_dir)?;
 
-    // 1. Generate ephemeral CONTEXT.md content for the prompt
+    // 1. Generate ephemeral context content for the prompt
     let mut context_content = format!(
         "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nblueprint_id: {}\nspecification_id: {}\nglobal_id: {}\n",
         config.task_id, config.blueprint_id, config.specification_id, config.global_id

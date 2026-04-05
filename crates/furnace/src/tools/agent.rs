@@ -105,7 +105,7 @@ async fn spawn_gemini_subagent(
     let mut cmd = tokio::process::Command::new(&gemini_bin);
 
     let prompt = format!(
-        "@{} | NOTE: Use Forge Industrial Tools via MCP. Refer to CONTEXT.md for IDs and Paths.",
+        "@{} | NOTE: Use Forge Industrial Tools via MCP. Your FORGE OPERATIONAL CONTEXT has been provided via your system prompt.",
         agent_md_path.display()
     );
 
