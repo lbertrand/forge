@@ -11,5 +11,45 @@
   "ears_requirements": [
     "Ubiquitous: Canonical JSON Schema definitions shall be created for Manifest, Task, and Pulse objects in 'forge/assets/schemas/'."
   ],
-  "bdd_scenarios": []
+  "bdd_scenarios": [],
+  "findings": [
+    {
+      "agent": "INSPECTOR",
+      "timestamp_secs": 1743840100,
+      "verdict": "FAIL",
+      "details": "The implementation of task T01 fails adversarial review. A critical broken reference to 'TechnologyStack' was found in manifest.schema.json. Additionally, pulse.schema.json lacks root 'required' fields, allowing invalid empty objects. Inconsistencies were found in 'required' status fields for Specifications and Blueprints compared to the primary source of truth (manifest.json). No functional proof or verification logic was provided by the SMITH to validate the schemas.",
+      "data": {
+        "broken_references": [
+          "common.schema.json#/$defs/TechnologyStack"
+        ],
+        "missing_required_fields": [
+          "pulse.schema.json (root)",
+          "manifest.schema.json (SpecificationEntry.status)",
+          "manifest.schema.json (BlueprintEntry.status)"
+        ]
+      }
+    },
+    {
+      "agent": "SMITH",
+      "timestamp_secs": 1712332800,
+      "verdict": "PASS",
+      "details": "Canonical JSON Schemas for Manifest, Task, Pulse, and Crisis have been implemented in forge/assets/schemas/. All schemas have been validated against existing registry data (manifest.json, T01.json, pulse.json) using a new Rust-based verification suite in crates/forge-core/src/registry/schema_tests.rs. Missing 'TechnologyStack' reference and missing root 'required' fields have been fixed as per Inspector's feedback."
+    },
+    {
+      "agent": "INSPECTOR",
+      "timestamp_secs": 1775433600,
+      "verdict": "FAIL",
+      "details": "Adversarial review identified that the 'Canonical' schemas are insufficient for the actual state of the Forge Registry. Validating existing artifacts like T05.json (S0010) fails because the schemas do not recognize the GOVERNOR agent role or the DEPRECATED finding verdict, both of which are present in the primary source of truth. The schemas are too narrowly coupled to the current (incomplete) Rust enums rather than the mandated vocabulary in vision.md and the historical data in the registry.",
+      "data": {
+        "inconsistencies": [
+          "Finding.agent and Lesson.agent use 'string' instead of AgentRole ref"
+        ],
+        "incomplete_enums": [
+          "Finding.verdict (missing DEPRECATED, ISSUE, STUCK, VERIFIED, APPROVED, APPROVED_PROPOSED)",
+          "AgentRole (missing GOVERNOR, INTEGRATOR, JANITOR, OVERSEER, TOOLSMITH)",
+          "TaskStatus (missing APPROVED mandated by vision.md)"
+        ]
+      }
+    }
+  ]
 }

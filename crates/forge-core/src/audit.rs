@@ -22,7 +22,7 @@ impl AuditLog {
         parameters: &serde_json::Value,
         result: &serde_json::Value,
         duration_ms: u64,
-        task_id: Option<String>,
+        global_id: Option<String>,
         requirement_id: Option<String>,
     ) -> Result<()> {
         if let Some(parent) = self.log_path.parent() {
@@ -38,7 +38,7 @@ impl AuditLog {
             parameters: parameters.clone(),
             result: result.clone(),
             duration_ms,
-            task_id,
+            global_id,
             requirement_id,
         };
 
@@ -148,7 +148,7 @@ mod tests {
                 &params,
                 &result,
                 100,
-                Some("T1".to_string()),
+                Some("S0001-B001-T01".to_string()),
                 Some("RE-01".to_string()),
             )
             .unwrap();
@@ -158,7 +158,7 @@ mod tests {
         let entry: AuditEntry = serde_json::from_str(&content).unwrap();
         assert_eq!(entry.tool, "test_tool");
         assert_eq!(entry.duration_ms, 100);
-        assert_eq!(entry.task_id, Some("T1".to_string()));
+        assert_eq!(entry.global_id, Some("S0001-B001-T01".to_string()));
         assert_eq!(entry.requirement_id, Some("RE-01".to_string()));
     }
 

@@ -8,23 +8,23 @@ pub struct AuditEntry {
     pub result: serde_json::Value,
     pub duration_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub task_id: Option<String>,
+    pub global_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub requirement_id: Option<String>,
 }
 
 #[derive(Default, Debug, Clone)]
 pub struct AuditFilter {
-    pub task_id: Option<String>,
+    pub global_id: Option<String>,
     pub requirement_id: Option<String>,
 }
 
 impl AuditFilter {
     pub fn matches(&self, entry: &AuditEntry) -> bool {
         if self
-            .task_id
+            .global_id
             .as_ref()
-            .is_some_and(|tid| entry.task_id.as_deref() != Some(tid))
+            .is_some_and(|gid| entry.global_id.as_deref() != Some(gid))
         {
             return false;
         }
@@ -49,7 +49,7 @@ mod tests {
         let entry = AuditEntry::default();
         assert_eq!(entry.timestamp_secs, 0);
         assert_eq!(entry.tool, "");
-        assert!(entry.task_id.is_none());
+        assert!(entry.global_id.is_none());
         assert!(entry.requirement_id.is_none());
     }
 
@@ -61,18 +61,18 @@ mod tests {
             parameters: serde_json::json!({}),
             result: serde_json::json!({}),
             duration_ms: 0,
-            task_id: Some("T1".to_string()),
+            global_id: Some("S0001-B001-T01".to_string()),
             requirement_id: Some("RE-01".to_string()),
         };
 
         let filter = AuditFilter {
-            task_id: Some("T1".to_string()),
+            global_id: Some("S0001-B001-T01".to_string()),
             requirement_id: Some("RE-01".to_string()),
         };
         assert!(filter.matches(&entry));
 
         let filter_wrong_task = AuditFilter {
-            task_id: Some("T2".to_string()),
+            global_id: Some("S0001-B001-T02".to_string()),
             requirement_id: Some("RE-01".to_string()),
         };
         assert!(!filter_wrong_task.matches(&entry));
@@ -84,9 +84,9 @@ mod tests {
     proptest! {
         #[test]
         fn prop_filter_consistency(
-            task_id in any::<Option<String>>(),
+            global_id in any::<Option<String>>(),
             req_id in any::<Option<String>>(),
-            entry_task_id in any::<Option<String>>(),
+            entry_global_id in any::<Option<String>>(),
             entry_req_id in any::<Option<String>>()
         ) {
             let entry = AuditEntry {
@@ -95,12 +95,12 @@ mod tests {
                 parameters: serde_json::json!({}),
                 result: serde_json::json!({}),
                 duration_ms: 0,
-                task_id: entry_task_id.clone(),
+                global_id: entry_global_id.clone(),
                 requirement_id: entry_req_id.clone(),
             };
 
             let filter = AuditFilter {
-                task_id: task_id.clone(),
+                global_id: global_id.clone(),
                 requirement_id: req_id.clone(),
             };
 
@@ -108,7 +108,7 @@ mod tests {
 
             // Manual verification of the logic
             let mut expected = true;
-            if task_id.as_ref().is_some_and(|tid| entry_task_id.as_deref() != Some(tid)) {
+            if global_id.as_ref().is_some_and(|gid| entry_global_id.as_deref() != Some(gid)) {
                 expected = false;
             }
             if req_id.as_ref().is_some_and(|rid| entry_req_id.as_deref() != Some(rid)) {

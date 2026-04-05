@@ -96,9 +96,9 @@ pub struct TaskPulse {
 }
 
 impl TaskPulse {
-    pub fn read(project_root: &Path, task_id: &str) -> Result<Self> {
+    pub fn read(project_root: &Path, global_id: &str) -> Result<Self> {
         let pulse_dir = project_root.join("forge/.runtime/pulses");
-        let json_path = pulse_dir.join(format!("{}.json", task_id));
+        let json_path = pulse_dir.join(format!("{}.json", global_id));
 
         if !json_path.exists() {
             return Ok(Self::default());
@@ -109,11 +109,11 @@ impl TaskPulse {
         Ok(pulse)
     }
 
-    pub fn write(&self, project_root: &Path, task_id: &str) -> Result<()> {
+    pub fn write(&self, project_root: &Path, global_id: &str) -> Result<()> {
         let pulse_dir = project_root.join("forge/.runtime/pulses");
         std::fs::create_dir_all(&pulse_dir)?;
 
-        let json_path = pulse_dir.join(format!("{}.json", task_id));
+        let json_path = pulse_dir.join(format!("{}.json", global_id));
 
         let mut s = serde_json::to_string_pretty(self)?;
         s.push('\n');
@@ -235,9 +235,9 @@ impl TaskPulse {
         }
     }
 
-    pub fn delete(project_root: &Path, task_id: &str) -> Result<()> {
+    pub fn delete(project_root: &Path, global_id: &str) -> Result<()> {
         let pulse_dir = project_root.join("forge/.runtime/pulses");
-        let json_path = pulse_dir.join(format!("{}.json", task_id));
+        let json_path = pulse_dir.join(format!("{}.json", global_id));
 
         if json_path.exists() {
             std::fs::remove_file(json_path)?;

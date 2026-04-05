@@ -8,7 +8,7 @@ pub struct JsonRpcRequest {
     pub id: serde_json::Value,
     pub method: String,
     pub params: serde_json::Value,
-    pub task_id: Option<String>,
+    pub global_id: Option<String>,
     pub requirement_id: Option<String>,
 }
 
@@ -68,16 +68,16 @@ pub async fn process_jsonrpc(
             let result = tool_manager::call_tool(name, arguments, project_root).await;
             let duration = start_time.elapsed().as_millis() as u64;
 
-            let task_id = request
-                .task_id
+            let global_id = request
+                .global_id
                 .clone()
-                .or_else(|| std::env::var("FORGE_TASK_ID").ok());
+                .or_else(|| std::env::var("FORGE_GLOBAL_ID").ok());
             let requirement_id = request
                 .requirement_id
                 .clone()
                 .or_else(|| std::env::var("FORGE_REQUIREMENT_ID").ok());
 
-            let _ = audit_log.record(name, arguments, &result, duration, task_id, requirement_id);
+            let _ = audit_log.record(name, arguments, &result, duration, global_id, requirement_id);
             result
         }
     } else {
@@ -113,7 +113,7 @@ mod tests {
             id: serde_json::json!(1),
             method: "initialize".to_string(),
             params: serde_json::json!({}),
-            task_id: None,
+            global_id: None,
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
@@ -130,7 +130,7 @@ mod tests {
             id: serde_json::json!(1),
             method: "tools/list".to_string(),
             params: serde_json::json!({}),
-            task_id: None,
+            global_id: None,
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
@@ -147,7 +147,7 @@ mod tests {
             id: serde_json::json!(1),
             method: "tools/call".to_string(),
             params: serde_json::json!({"name": "test"}),
-            task_id: None,
+            global_id: None,
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
@@ -182,7 +182,7 @@ mod tests {
                 "name": "read_manifest",
                 "arguments": {}
             }),
-            task_id: Some("T1".to_string()),
+            global_id: Some("S0001-B001-T01".to_string()),
             requirement_id: Some("RE-01".to_string()),
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
@@ -194,10 +194,10 @@ mod tests {
                 .contains("T")
         );
 
-        // Verify audit entry has the task and requirement IDs
+        // Verify audit entry has the global and requirement IDs
         let content = std::fs::read_to_string(audit.log_path).unwrap();
-        let entry: forge_core::audit::AuditEntry = serde_json::from_str(&content).unwrap();
-        assert_eq!(entry.task_id, Some("T1".to_string()));
+        let entry: forge_core::pure::audit::AuditEntry = serde_json::from_str(&content).unwrap();
+        assert_eq!(entry.global_id, Some("S0001-B001-T01".to_string()));
         assert_eq!(entry.requirement_id, Some("RE-01".to_string()));
     }
 
@@ -208,7 +208,7 @@ mod tests {
         let count = AtomicU32::new(0);
 
         unsafe {
-            std::env::set_var("FORGE_TASK_ID", "ENV_T1");
+            std::env::set_var("FORGE_GLOBAL_ID", "ENV_G1");
             std::env::set_var("FORGE_REQUIREMENT_ID", "ENV_RE1");
         }
 
@@ -229,20 +229,20 @@ mod tests {
                 "name": "read_manifest",
                 "arguments": {}
             }),
-            task_id: None,
+            global_id: None,
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
         assert!(!res.result["isError"].as_bool().unwrap());
 
-        // Verify audit entry has the task and requirement IDs from env
+        // Verify audit entry has the IDs from env
         let content = std::fs::read_to_string(audit.log_path).unwrap();
-        let entry: forge_core::audit::AuditEntry = serde_json::from_str(&content).unwrap();
-        assert_eq!(entry.task_id, Some("ENV_T1".to_string()));
+        let entry: forge_core::pure::audit::AuditEntry = serde_json::from_str(&content).unwrap();
+        assert_eq!(entry.global_id, Some("ENV_G1".to_string()));
         assert_eq!(entry.requirement_id, Some("ENV_RE1".to_string()));
 
         unsafe {
-            std::env::remove_var("FORGE_TASK_ID");
+            std::env::remove_var("FORGE_GLOBAL_ID");
             std::env::remove_var("FORGE_REQUIREMENT_ID");
         }
     }
@@ -257,7 +257,7 @@ mod tests {
             id: serde_json::json!(1),
             method: "unknown".to_string(),
             params: serde_json::json!({}),
-            task_id: None,
+            global_id: None,
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
@@ -275,7 +275,7 @@ mod tests {
             id: serde_json::json!(1),
             method: "notifications/cancelled".to_string(),
             params: serde_json::json!({}),
-            task_id: None,
+            global_id: None,
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;

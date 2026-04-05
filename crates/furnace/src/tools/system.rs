@@ -233,7 +233,7 @@ pub async fn call_tool(
             let req_id = arguments["requirement_id"].as_str().map(String::from);
 
             let filter = forge_core::pure::audit::AuditFilter {
-                task_id: global_id,
+                global_id,
                 requirement_id: req_id,
             };
 

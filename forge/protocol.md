@@ -57,7 +57,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-39 (Post-Pulse Reflection): The Foreman SHALL perform a documented 'Post-Pulse Reflection' after every task pulse.
 - RE-40 (The Strange Loop): The Governor SHALL present a **digested** summary of Lessons to the Director. Upon approval, these are hardened into the `FORGE LESSONS` block of `GEMINI.md`.
 - RE-41 (Stop-the-Line Mandate): If a Smith fails a test >3 times or a protocol violation is detected, the Foreman MUST halt the pulse and transition to Crisis Dialogue.
-- RE-42 (Clean Slate Rework): If a task is rejected, the Foreman SHALL reset the workspace to the last known "Green" commit before re-spawning agents.
+- RE-42 (Incremental Rework): If a task is rejected due to a FAIL verdict (Soft Failure), the Foreman SHALL preserve the workspace state to allow for incremental fixes. The workspace SHALL only be reset to the last known "Green" state if the pulse suffered a Hard Failure (crash, timeout, or corruption).
 
 ## 7. IDENTIFIER STANDARDS
 - RE-43 (1-Based Indexing): All hierarchical IDs (Sxxxx, Byyy, Tzz) SHALL start indexing at 1. Zero-based indexing is PROHIBITED.

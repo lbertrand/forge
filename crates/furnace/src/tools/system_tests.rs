@@ -221,7 +221,7 @@ async fn test_read_audit_log() {
         parameters: json!({}),
         result: json!({}),
         duration_ms: 10,
-        task_id: Some("S0001-B001-T1".to_string()),
+        global_id: Some("S0001-B001-T1".to_string()),
         requirement_id: Some("RE-01".to_string()),
     };
     let line = serde_json::to_string(&entry).unwrap() + "\n";
@@ -236,7 +236,7 @@ async fn test_read_audit_log() {
     .await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
-    assert!(output.contains("\"task_id\": \"S0001-B001-T1\""));
+    assert!(output.contains("\"global_id\": \"S0001-B001-T1\""));
 
     // 2. Read by requirement_id
     let res = call_tool(
@@ -263,7 +263,7 @@ async fn test_read_audit_log() {
     let res = call_tool("read_audit_log", &json!({}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
-    assert!(output.contains("\"task_id\": \"S0001-B001-T1\""));
+    assert!(output.contains("\"global_id\": \"S0001-B001-T1\""));
 }
 
 #[tokio::test]
