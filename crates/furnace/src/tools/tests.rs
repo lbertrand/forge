@@ -22,7 +22,6 @@ async fn test_list_tools() {
     assert!(names.contains(&"read_task"));
     assert!(names.contains(&"write_pulse_state"));
     assert!(names.contains(&"verify_ears"));
-    assert!(names.contains(&"subagent"));
     assert!(names.contains(&"add_worktree"));
     assert!(names.contains(&"check_module_health"));
     assert!(names.contains(&"read_audit_log"));

@@ -1,12 +1,8 @@
-pub mod agent;
 pub mod registry;
 pub mod system;
 pub mod verification;
 pub mod workspace;
 
-#[cfg(test)]
-mod agent_tests;
-#[cfg(test)]
 #[cfg(test)]
 mod system_tests;
 #[cfg(test)]
@@ -28,9 +24,6 @@ pub fn list_tools() -> serde_json::Value {
         tools.extend(t);
     }
     if let serde_json::Value::Array(t) = verification::list_tools()["tools"].clone() {
-        tools.extend(t);
-    }
-    if let serde_json::Value::Array(t) = agent::list_tools()["tools"].clone() {
         tools.extend(t);
     }
     if let serde_json::Value::Array(t) = system::list_tools()["tools"].clone() {
@@ -65,9 +58,6 @@ pub async fn call_tool(
         "verify_ears" | "verify_bdd" | "verify_coverage" | "verify_mutation" | "verify_purity"
         | "verify_modularity" => verification::call_tool(name, arguments, project_root).await,
 
-        // Agent Tools
-        "subagent" => agent::call_tool(name, arguments, project_root).await,
-
         // System Tools
         "facility_sync"
         | "facility_set_phase"
@@ -100,5 +90,3 @@ pub fn tool_error(msg: impl Into<String>) -> serde_json::Value {
         "isError": true
     })
 }
-#[cfg(test)]
-mod registry_tests;

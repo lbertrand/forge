@@ -4,7 +4,6 @@ pub mod launcher;
 pub mod pure;
 pub mod registry;
 pub mod sandbox;
-pub mod subagent;
 pub mod sync;
 pub mod test_utils;
 pub mod traceability;
