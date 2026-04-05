@@ -61,8 +61,12 @@ pub async fn call_tool(
 
     match name {
         "add_worktree" => {
-            let branch = arguments["branch"].as_str().unwrap_or_default();
-            let path = arguments["path"].as_str().unwrap_or_default();
+            let Some(branch) = arguments["branch"].as_str() else {
+                return tool_error("Missing required parameter: branch");
+            };
+            let Some(path) = arguments["path"].as_str() else {
+                return tool_error("Missing required parameter: path");
+            };
             match manager.add_worktree(branch, path) {
                 Ok(_) => tool_result(format!(
                     "Worktree added for branch {} at path {}",
@@ -72,15 +76,21 @@ pub async fn call_tool(
             }
         }
         "remove_worktree" => {
-            let path = arguments["path"].as_str().unwrap_or_default();
+            let Some(path) = arguments["path"].as_str() else {
+                return tool_error("Missing required parameter: path");
+            };
             match manager.remove_worktree(path) {
                 Ok(_) => tool_result(format!("Worktree at path {} removed", path)),
                 Err(e) => tool_error(format!("Error removing worktree: {}", e)),
             }
         }
         "prune_worktree" => {
-            let path = arguments["path"].as_str().unwrap_or_default();
-            let main_branch = arguments["mainBranch"].as_str().unwrap_or_default();
+            let Some(path) = arguments["path"].as_str() else {
+                return tool_error("Missing required parameter: path");
+            };
+            let Some(main_branch) = arguments["mainBranch"].as_str() else {
+                return tool_error("Missing required parameter: mainBranch");
+            };
             match manager.prune_worktree_safe(path, main_branch) {
                 Ok(_) => tool_result(format!("Worktree at path {} pruned safely", path)),
                 Err(e) => tool_error(format!("Error pruning worktree: {}", e)),

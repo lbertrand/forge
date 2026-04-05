@@ -131,23 +131,33 @@ pub async fn call_tool(
             }
         }
         "read_specification" => {
-            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
+            let Some(spec_id) = arguments["specification_id"].as_str() else {
+                return tool_error("Missing required parameter: specification_id");
+            };
             match registry::read_specification(project_root, spec_id) {
                 Ok(content) => tool_result(content),
                 Err(e) => tool_error(format!("Error reading spec {}: {}", spec_id, e)),
             }
         }
         "write_specification" => {
-            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
-            let content = arguments["content"].as_str().unwrap_or_default();
+            let Some(spec_id) = arguments["specification_id"].as_str() else {
+                return tool_error("Missing required parameter: specification_id");
+            };
+            let Some(content) = arguments["content"].as_str() else {
+                return tool_error("Missing required parameter: content");
+            };
             match registry::write_specification(project_root, spec_id, content) {
                 Ok(_) => tool_result(format!("Specification {} updated", spec_id)),
                 Err(e) => tool_error(format!("Error writing spec {}: {}", spec_id, e)),
             }
         }
         "read_blueprint" => {
-            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
-            let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
+            let Some(spec_id) = arguments["specification_id"].as_str() else {
+                return tool_error("Missing required parameter: specification_id");
+            };
+            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+                return tool_error("Missing required parameter: blueprint_id");
+            };
             let bp_path = project_root
                 .join("forge/registry/specifications")
                 .join(spec_id)
@@ -160,18 +170,30 @@ pub async fn call_tool(
             }
         }
         "write_blueprint" => {
-            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
-            let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
-            let content = arguments["content"].as_str().unwrap_or_default();
+            let Some(spec_id) = arguments["specification_id"].as_str() else {
+                return tool_error("Missing required parameter: specification_id");
+            };
+            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+                return tool_error("Missing required parameter: blueprint_id");
+            };
+            let Some(content) = arguments["content"].as_str() else {
+                return tool_error("Missing required parameter: content");
+            };
             match registry::write_blueprint(project_root, spec_id, bp_id, content) {
                 Ok(_) => tool_result(format!("Blueprint doc {} updated", bp_id)),
                 Err(e) => tool_error(format!("Error writing blueprint doc {}: {}", bp_id, e)),
             }
         }
         "read_task" => {
-            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
-            let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
-            let task_id = arguments["task_id"].as_str().unwrap_or_default();
+            let Some(spec_id) = arguments["specification_id"].as_str() else {
+                return tool_error("Missing required parameter: specification_id");
+            };
+            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+                return tool_error("Missing required parameter: blueprint_id");
+            };
+            let Some(task_id) = arguments["task_id"].as_str() else {
+                return tool_error("Missing required parameter: task_id");
+            };
             let task_dir = project_root
                 .join("forge/registry/specifications")
                 .join(spec_id)
@@ -186,9 +208,15 @@ pub async fn call_tool(
             }
         }
         "write_task" => {
-            let spec_id = arguments["specification_id"].as_str().unwrap_or_default();
-            let bp_id = arguments["blueprint_id"].as_str().unwrap_or_default();
-            let task_id = arguments["task_id"].as_str().unwrap_or_default();
+            let Some(spec_id) = arguments["specification_id"].as_str() else {
+                return tool_error("Missing required parameter: specification_id");
+            };
+            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+                return tool_error("Missing required parameter: blueprint_id");
+            };
+            let Some(task_id) = arguments["task_id"].as_str() else {
+                return tool_error("Missing required parameter: task_id");
+            };
             let task_dir = project_root
                 .join("forge/registry/specifications")
                 .join(spec_id)

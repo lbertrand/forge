@@ -82,28 +82,38 @@ pub async fn call_tool(
 ) -> serde_json::Value {
     match name {
         "verify_ears" => {
-            let text = arguments["text"].as_str().unwrap_or_default();
+            let Some(text) = arguments["text"].as_str() else {
+                return tool_error("Missing required parameter: text");
+            };
             match SpecificationValidator::verify_ears_requirement(text) {
                 Ok(_) => tool_result("EARS syntax valid"),
                 Err(e) => tool_error(format!("EARS syntax error: {}", e)),
             }
         }
         "verify_bdd" => {
-            let text = arguments["text"].as_str().unwrap_or_default();
+            let Some(text) = arguments["text"].as_str() else {
+                return tool_error("Missing required parameter: text");
+            };
             match SpecificationValidator::verify_bdd_scenario(text) {
                 Ok(_) => tool_result("BDD scenario valid"),
                 Err(e) => tool_error(format!("BDD scenario error: {}", e)),
             }
         }
         "verify_coverage" => {
-            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
+            let Some(path_str) = arguments["path"].as_str() else {
+                return tool_error("Missing required parameter: path");
+            };
+            let path = project_root.join(path_str);
             match CoverageValidator::parse_lcov(&path) {
                 Ok(report) => tool_result(format!("Coverage verified: {}%", report.percentage)),
                 Err(e) => tool_result(format!("Coverage report error: {}", e)),
             }
         }
         "verify_mutation" => {
-            let path = project_root.join(arguments["path"].as_str().unwrap_or_default());
+            let Some(path_str) = arguments["path"].as_str() else {
+                return tool_error("Missing required parameter: path");
+            };
+            let path = project_root.join(path_str);
             match MutationValidator::parse_summary(&path) {
                 Ok(report) => {
                     tool_result(format!("Mutation score verified: {}%", report.percentage))
@@ -116,7 +126,9 @@ pub async fn call_tool(
             Err(e) => tool_error(format!("Purity Violation: {}", e)),
         },
         "verify_modularity" => {
-            let path_str = arguments["path"].as_str().unwrap_or_default();
+            let Some(path_str) = arguments["path"].as_str() else {
+                return tool_error("Missing required parameter: path");
+            };
             let full_path = project_root.join(path_str);
 
             let manifest_path = project_root.join("forge/registry/manifest.json");

@@ -118,7 +118,9 @@ pub async fn call_tool(
             )
         }
         "check_module_health" => {
-            let path_str = arguments["path"].as_str().unwrap_or_default();
+            let Some(path_str) = arguments["path"].as_str() else {
+                return tool_error("Missing required parameter: path");
+            };
             let full_path = project_root.join(path_str);
             if !full_path.exists() {
                 return tool_error("File not found");
