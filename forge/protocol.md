@@ -45,7 +45,7 @@ This document contains the absolute mandates for all agents operating within the
 
 ## 5. GOVERNANCE & SAFETY
 - RE-31 (Secrets Protection): Agents SHALL NOT commit, log, or transmit secrets or sensitive credentials.
-- RE-32 (Dependency Governance): Agents SHALL obtain explicit human approval before adding/updating external libraries.
+- RE-32 (Dependency Governance): Agents SHALL prioritize the standard library and existing dependencies. Adding new libraries REQUIRES human approval; inclusion in an approved Blueprint (Byyy) or Specification (Sxxxx) satisfies this mandate. Agents SHOULD prefer industry-standard libraries for complex domain logic (e.g., parsers, validators) to avoid hand-rolling fragile custom implementations.
 - RE-33 (HITL Approval Gates): Every major state transition (Vision, Plan, or Task Completion) SHALL be governed by a formal Human Approval Gate.
 - RE-34 (Manual Integration): No code SHALL be merged into the `main` branch without manual execution of `forge merge` by the Director.
 - RE-35 (The Quality Gate): The Chief MUST obtain human approval before transitioning a task to APPROVED status.
