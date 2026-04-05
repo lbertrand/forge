@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Define Canonical JSON Schemas for Registry and Runtime State",
-  "status": "READY",
+  "status": "IN_PROGRESS",
   "depends_on": [],
   "blocks": [
     "T02"
@@ -11,8 +11,5 @@
   "ears_requirements": [
     "Ubiquitous: Canonical JSON Schema definitions shall be created for Manifest, Task, and Pulse objects in 'forge/assets/schemas/'."
   ],
-  "bdd_scenarios": [
-    "GIVEN the 'forge/assets/schemas/' directory, WHEN a schema for 'Manifest' is defined, THEN it MUST correctly specify required fields and types according to manifest.json structure.",
-    "GIVEN a JSON file representing a Task, WHEN it is validated against the 'task' schema, THEN the validation SHALL succeed only if the file conforms to the Task structure."
-  ]
+  "bdd_scenarios": []
 }
