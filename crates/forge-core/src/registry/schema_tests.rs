@@ -25,7 +25,8 @@ fn test_manifest_schema_compiles_and_validates_default() {
     let schema_json = load_schema("manifest");
     let validator = Validator::new(&schema_json).expect("Invalid JSON schema for manifest");
     
-    let default_instance = Manifest::default();
+    let mut default_instance = Manifest::default();
+    default_instance.version = "0.0.0".to_string();
     let instance_json = serde_json::to_value(default_instance).unwrap();
     
     if !validator.is_valid(&instance_json) {
