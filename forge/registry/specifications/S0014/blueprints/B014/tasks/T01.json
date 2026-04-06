@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Define Canonical JSON Schemas for Registry and Runtime State",
-  "status": "IN_PROGRESS",
+  "status": "REVIEW",
   "depends_on": [],
   "blocks": [
     "T02"
