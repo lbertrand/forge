@@ -1,6 +1,5 @@
 use anyhow::{Result, anyhow};
 use forge_core::init::{DependencyCheck, bootstrap};
-use forge_core::launcher::ensure_furnace_running_in_dir;
 use std::path::{Path, PathBuf};
 
 pub async fn run(check_deps: fn(&Path) -> Vec<DependencyCheck>, cwd: PathBuf) -> Result<()> {
@@ -25,9 +24,6 @@ pub async fn run(check_deps: fn(&Path) -> Vec<DependencyCheck>, cwd: PathBuf) ->
     // 2. Bootstrap Facility (Source of Truth)
     bootstrap(&cwd)?;
 
-    // 3. Ensure Furnace is ready
-    ensure_furnace_running_in_dir(&cwd).await?;
-
     println!("Forge facility initialized successfully.");
     Ok(())
 }
@@ -48,11 +44,6 @@ mod tests {
     async fn test_init_success() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
-
-        // Mock the lock file so ensure_furnace doesn't try to spawn a real process
-        let forge_dir = path.join("forge");
-        std::fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
-        std::fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
 
         let result = run(mock_check_success, path.clone()).await;
         assert!(result.is_ok());
