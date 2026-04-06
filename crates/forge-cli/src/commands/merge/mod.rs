@@ -183,7 +183,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 
         // Update status
         task.status = TaskStatus::Completed;
-        registry::write_task(&path, &task)?;
+        registry::write_task(&path, &task, Some(&global_id))?;
 
         // Update in-memory map
         if let Some(entry) = all_tasks.get_mut(&global_id) {

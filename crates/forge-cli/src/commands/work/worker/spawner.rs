@@ -405,7 +405,7 @@ pub fn sync_status_from_workspace(
         ws_task.status = forge_core::registry::TaskStatus::Review;
     }
 
-    forge_core::registry::write_task(task_path, &ws_task)?;
+    forge_core::registry::write_task(task_path, &ws_task, Some(global_id))?;
 
     // Sync audit log (append)
     let rel_audit_path = Path::new("forge/.runtime/audit/audit.log");

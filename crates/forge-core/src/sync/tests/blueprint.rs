@@ -24,7 +24,7 @@ fn test_sync_blueprint_task_discovery() -> Result<()> {
         title: "Test Task".to_string(),
         ..Default::default()
     };
-    write_task(&bp_dir.join("tasks/T01.json"), &task)?;
+    write_task(&bp_dir.join("tasks/T01.json"), &task, None)?;
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();

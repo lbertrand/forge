@@ -268,7 +268,7 @@ async fn try_process_ready_task(
         ));
         let mut t = updated_task.clone();
         t.status = TaskStatus::DeadLetter;
-        registry::write_task(paths.task_path, &t)?;
+        registry::write_task(paths.task_path, &t, Some(paths.global_id))?;
     }
 
     let _ = tx.send(format!(

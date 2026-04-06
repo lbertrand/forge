@@ -251,12 +251,7 @@ async fn test_read_audit_log() {
     assert!(output.contains("\"requirement_id\": \"RE-01\""));
 
     // 3. Read by caller
-    let res = call_tool(
-        "read_audit_log",
-        &json!({"caller": "SMITH"}),
-        temp.path(),
-    )
-    .await;
+    let res = call_tool("read_audit_log", &json!({"caller": "SMITH"}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("\"caller\": \"SMITH\""));

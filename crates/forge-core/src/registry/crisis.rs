@@ -1,6 +1,6 @@
-use serde::{Deserialize, Serialize};
 use crate::pure::task_machine::TaskStatus;
 use crate::registry::pulse::ErrorContext;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct DependencyAnalysis {

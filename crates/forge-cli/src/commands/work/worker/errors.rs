@@ -102,7 +102,7 @@ pub async fn handle_task_error(
         ));
     }
 
-    registry::write_task(paths.task_path, &updated_task)?;
+    registry::write_task(paths.task_path, &updated_task, Some(paths.global_id))?;
     pulse.write(paths.cwd, &global_id)?;
     Ok(())
 }

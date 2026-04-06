@@ -30,7 +30,7 @@ async fn test_orchestrator_dead_letter() {
         ..Default::default()
     };
     let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
-    write_task(&task_path, &task).unwrap();
+    write_task(&task_path, &task, None).unwrap();
 
     let mock_gemini = path.join("mock_gemini.sh");
     #[cfg(unix)]
@@ -76,7 +76,7 @@ async fn test_orchestrator_handles_task_error() {
         ..Default::default()
     };
     let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
-    write_task(&task_path, &task).unwrap();
+    write_task(&task_path, &task, None).unwrap();
 
     let mut buffer = Vec::new();
     let result = run_with_writer(path, false, false, 1, 50, &mut buffer).await;
@@ -106,7 +106,7 @@ async fn test_orchestrator_dead_letter_escalation() {
     let b_dir = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&b_dir).unwrap();
     let task_path = b_dir.join("T1.json");
-    write_task(&task_path, &task).unwrap();
+    write_task(&task_path, &task, None).unwrap();
 
     let mut buffer = Vec::new();
     // Should return Ok and stop loop

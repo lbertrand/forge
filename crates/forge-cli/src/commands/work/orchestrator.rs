@@ -102,7 +102,7 @@ pub async fn run_with_writer<W: Write>(
             .map(|id| {
                 let ctx = all_tasks.get_mut(id).unwrap();
                 ctx.task.status = TaskStatus::Ready;
-                let _ = registry::write_task(&ctx.path, &ctx.task);
+                let _ = registry::write_task(&ctx.path, &ctx.task, Some(id));
                 1
             })
             .sum::<u32>();

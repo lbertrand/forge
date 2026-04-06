@@ -9,10 +9,7 @@ impl Arbitrary for DependencyAnalysis {
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // depends_on
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // blocks
         )
-            .prop_map(|(depends_on, blocks)| DependencyAnalysis {
-                depends_on,
-                blocks,
-            })
+            .prop_map(|(depends_on, blocks)| DependencyAnalysis { depends_on, blocks })
             .boxed()
     }
 }
@@ -25,10 +22,12 @@ impl Arbitrary for ImplementationState {
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // untracked_modified_files
             prop::option::of("[a-zA-Z0-9 _.,?!#()+-]*"),   // last_diff
         )
-            .prop_map(|(untracked_modified_files, last_diff)| ImplementationState {
-                untracked_modified_files,
-                last_diff,
-            })
+            .prop_map(
+                |(untracked_modified_files, last_diff)| ImplementationState {
+                    untracked_modified_files,
+                    last_diff,
+                },
+            )
             .boxed()
     }
 }
@@ -43,12 +42,10 @@ impl Arbitrary for VerificationCheck {
             any::<bool>(), // infrastructure_blockers
         )
             .prop_map(
-                |(logic_consistent, ears_satisfiable, infrastructure_blockers)| {
-                    VerificationCheck {
-                        logic_consistent,
-                        ears_satisfiable,
-                        infrastructure_blockers,
-                    }
+                |(logic_consistent, ears_satisfiable, infrastructure_blockers)| VerificationCheck {
+                    logic_consistent,
+                    ears_satisfiable,
+                    infrastructure_blockers,
                 },
             )
             .boxed()
@@ -60,14 +57,14 @@ impl Arbitrary for Crisis {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*",                       // global_id
-            any::<TaskStatus>(),                    // status
-            any::<u32>(),                           // failure_count
-            "[a-zA-Z0-9 _.,?!#()+-]*",              // title
-            any::<DependencyAnalysis>(),            // dependency_analysis
+            "[a-zA-Z0-9_-]*",                                   // global_id
+            any::<TaskStatus>(),                                // status
+            any::<u32>(),                                       // failure_count
+            "[a-zA-Z0-9 _.,?!#()+-]*",                          // title
+            any::<DependencyAnalysis>(),                        // dependency_analysis
             prop::collection::vec(any::<ErrorContext>(), 0..3), // error_history
-            prop::option::of(any::<ImplementationState>()), // implementation_state
-            prop::option::of(any::<VerificationCheck>()),  // verification_check
+            prop::option::of(any::<ImplementationState>()),     // implementation_state
+            prop::option::of(any::<VerificationCheck>()),       // verification_check
         )
             .prop_map(
                 |(

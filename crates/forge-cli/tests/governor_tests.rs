@@ -96,8 +96,8 @@ async fn test_governor_prioritization() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    registry::write_task(&b1_tasks.join("T01.json"), &t1).unwrap();
-    registry::write_task(&b2_tasks.join("T01.json"), &t2).unwrap();
+    registry::write_task(&b1_tasks.join("T01.json"), &t1, None).unwrap();
+    registry::write_task(&b2_tasks.join("T01.json"), &t2, None).unwrap();
 
     // Commit tasks so they are in the worktree
     Command::new("git")

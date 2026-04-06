@@ -18,7 +18,7 @@ async fn test_orchestrator_pulse_cycle() {
         ..Default::default()
     };
     let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
-    write_task(&task_path, &task).unwrap();
+    write_task(&task_path, &task, None).unwrap();
 
     let mut buffer = Vec::new();
     let result = run_with_writer(path, false, false, 1, 50, &mut buffer).await;

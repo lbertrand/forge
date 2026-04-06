@@ -229,9 +229,10 @@ pub async fn call_tool(
                 Ok(t) => t,
                 Err(e) => return tool_error(format!("Invalid task format: {}", e)),
             };
-            match registry::write_task(&path, &task) {
-                Ok(_) => tool_result(format!("Task {} updated", task_id)),
-                Err(e) => tool_error(format!("Error writing task {}: {}", task_id, e)),
+            let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+            match registry::write_task(&path, &task, Some(&global_id)) {
+                Ok(_) => tool_result(format!("Task {} updated", global_id)),
+                Err(e) => tool_error(format!("Error writing task {}: {}", global_id, e)),
             }
         }
         _ => tool_error(format!("Unknown registry tool: {}", name)),

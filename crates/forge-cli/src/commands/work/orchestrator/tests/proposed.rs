@@ -16,7 +16,7 @@ async fn test_orchestrator_handles_proposed_task() {
         ..Default::default()
     };
     let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
-    write_task(&task_path, &task).unwrap();
+    write_task(&task_path, &task, None).unwrap();
 
     let mut buffer = Vec::new();
     // Non-interactive proposed task should just be listed or skipped depending on implementation.

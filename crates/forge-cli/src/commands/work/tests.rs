@@ -128,7 +128,7 @@ async fn test_governor_pulse_integration() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    registry::write_task(&bp_dir.join("tasks/T01.json"), &task).unwrap();
+    registry::write_task(&bp_dir.join("tasks/T01.json"), &task, None).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
     let result = run_with_writer(path.clone(), false, false, 1, 50, &mut buffer).await;

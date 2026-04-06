@@ -70,7 +70,7 @@ pub async fn process_proposed_task_inner(
 
     if response.is_empty() || response == "y" || response == "yes" {
         task.status = TaskStatus::Verified;
-        registry::write_task(paths.task_path, &task)?;
+        registry::write_task(paths.task_path, &task, Some(paths.global_id))?;
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Task APPROVED by Director.",
             timestamp(),
@@ -98,7 +98,7 @@ pub async fn process_proposed_task_inner(
             },
             data: None,
         });
-        registry::write_task(paths.task_path, &task)?;
+        registry::write_task(paths.task_path, &task, Some(paths.global_id))?;
 
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Task REJECTED by Director. Returning to READY.",

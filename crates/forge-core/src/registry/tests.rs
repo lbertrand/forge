@@ -244,14 +244,14 @@ fn test_write_task_commit_logic() {
     };
 
     // 1. Initial write
-    write_task(&path, &t1).unwrap();
+    write_task(&path, &t1, None).unwrap();
 
     // 2. Update with status change (should trigger commit if git found)
     let mut t2 = t1.clone();
     t2.status = TaskStatus::InProgress;
 
     // We don't setup git here to avoid actual commits, but we verify it doesn't crash
-    write_task(&path, &t2).unwrap();
+    write_task(&path, &t2, None).unwrap();
 
     let read_back = read_task(&path).unwrap();
     assert_eq!(read_back.status, TaskStatus::InProgress);

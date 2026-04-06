@@ -25,7 +25,7 @@ fn setup_test_workspace(root: &Path) -> (TaskPulsePaths<'static>, Task, PathBuf)
         status: TaskStatus::Proposed,
         ..Default::default()
     };
-    write_task(&task_path, &task).unwrap();
+    write_task(&task_path, &task, None).unwrap();
 
     let ws_path = root.join(format!("forge/.runtime/workspaces/{}", global_id));
     fs::create_dir_all(&ws_path).unwrap();
@@ -60,7 +60,7 @@ async fn test_process_proposed_task_non_interactive() {
 
     let mut task = task;
     task.status = TaskStatus::Proposed;
-    write_task(&task_path, &task).unwrap();
+    write_task(&task_path, &task, None).unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
 
@@ -83,7 +83,7 @@ async fn test_process_proposed_task_interactive_approve() {
 
     let mut task = task;
     task.status = TaskStatus::Proposed;
-    write_task(&task_path, &task).unwrap();
+    write_task(&task_path, &task, None).unwrap();
 
     let pulse = TaskPulse {
         review: Some(forge_core::registry::ReviewPackage {
@@ -119,7 +119,7 @@ async fn test_process_proposed_task_interactive_reject() {
 
     let mut task = task;
     task.status = TaskStatus::Proposed;
-    write_task(&task_path, &task).unwrap();
+    write_task(&task_path, &task, None).unwrap();
 
     let mut pulse = TaskPulse::default();
     pulse.findings.push(Finding {
@@ -158,7 +158,7 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
 
     let mut task = task;
     task.status = TaskStatus::Proposed;
-    write_task(&task_path, &task).unwrap();
+    write_task(&task_path, &task, None).unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
 

@@ -103,7 +103,7 @@ mod tests {
             ears_requirements: vec!["Requirement1".to_string()],
             ..Default::default()
         };
-        write_task(&task_dir.join(format!("{}.json", task_id)), &task).unwrap();
+        write_task(&task_dir.join(format!("{}.json", task_id)), &task, None).unwrap();
 
         let provider = TraceabilityProvider::new(project_root);
         let reqs = provider.get_requirements(&global_id).unwrap();
@@ -135,7 +135,7 @@ mod tests {
             ears_requirements: vec!["Requirement1".to_string()],
             ..Default::default()
         };
-        write_task(&task_dir.join(format!("{}.json", task_id)), &task).unwrap();
+        write_task(&task_dir.join(format!("{}.json", task_id)), &task, None).unwrap();
 
         let provider = TraceabilityProvider::new(project_root);
         let reqs = provider

@@ -141,7 +141,9 @@ pub async fn call_tool(
         }
         "read_pulse_state" => {
             let Some(global_id) = arguments["global_id"].as_str() else {
-                return tool_error("Missing required parameter: global_id (Ensure you are not using task_id)");
+                return tool_error(
+                    "Missing required parameter: global_id (Ensure you are not using task_id)",
+                );
             };
             match registry::TaskPulse::read(project_root, global_id) {
                 Ok(p) => tool_result(p),
@@ -150,7 +152,9 @@ pub async fn call_tool(
         }
         "write_pulse_state" => {
             let Some(global_id) = arguments["global_id"].as_str() else {
-                return tool_error("Missing required parameter: global_id (Ensure you are not using task_id)");
+                return tool_error(
+                    "Missing required parameter: global_id (Ensure you are not using task_id)",
+                );
             };
             let mut incoming: registry::TaskPulse =
                 match serde_json::from_value(arguments["state"].clone()) {
@@ -199,7 +203,9 @@ pub async fn call_tool(
         }
         "read_crisis" => {
             let Some(global_id) = arguments["global_id"].as_str() else {
-                return tool_error("Missing required parameter: global_id (Ensure you are not using task_id)");
+                return tool_error(
+                    "Missing required parameter: global_id (Ensure you are not using task_id)",
+                );
             };
             let crisis_path = project_root
                 .join("forge/.runtime/crisis")
@@ -214,7 +220,9 @@ pub async fn call_tool(
         }
         "write_crisis" => {
             let Some(global_id) = arguments["global_id"].as_str() else {
-                return tool_error("Missing required parameter: global_id (Ensure you are not using task_id)");
+                return tool_error(
+                    "Missing required parameter: global_id (Ensure you are not using task_id)",
+                );
             };
             let Some(content) = arguments["content"].as_str() else {
                 return tool_error("Missing required parameter: content");
@@ -249,7 +257,7 @@ pub async fn call_tool(
                 .unwrap_or_default()
                 .lines()
                 .filter_map(|line| {
-                    serde_json::from_str::<forge_core::pure::audit::AuditEntry>(&line).ok()
+                    serde_json::from_str::<forge_core::pure::audit::AuditEntry>(line).ok()
                 })
                 .filter(|entry| filter.matches(entry))
                 .map(|entry| serde_json::to_value(entry).unwrap())

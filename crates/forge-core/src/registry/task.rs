@@ -70,7 +70,7 @@ pub fn read_task(path: &Path) -> Result<Task> {
     read_registry(path)
 }
 
-pub fn write_task(path: &Path, task: &Task) -> Result<()> {
+pub fn write_task(path: &Path, task: &Task, global_id: Option<&str>) -> Result<()> {
     let old_task: Option<Task> = read_task(path).ok();
 
     let tx = AtomicTransaction::new(path);
@@ -82,7 +82,8 @@ pub fn write_task(path: &Path, task: &Task) -> Result<()> {
     if let Some(old) = old_task
         && old.status != task.status
     {
-        let message = format!("docs({}): promote to {}", task.id, task.status);
+        let id_for_commit = global_id.unwrap_or(&task.id);
+        let message = format!("docs({}): promote to {}", id_for_commit, task.status);
 
         // Find the actual path that was written to
         let json_path = path.with_extension("json");

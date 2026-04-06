@@ -45,7 +45,7 @@ fn test_sync_hierarchical_model() -> Result<()> {
         status: TaskStatus::Completed,
         ..Default::default()
     };
-    write_task(&tasks_dir.join("T01.json"), &task)?;
+    write_task(&tasks_dir.join("T01.json"), &task, None)?;
 
     std::fs::write(spec_dir.join("specification.md"), "# S0001")?;
     std::fs::write(bp_dir.join("blueprint.md"), "# B001")?;

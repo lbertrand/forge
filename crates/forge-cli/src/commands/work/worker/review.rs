@@ -62,7 +62,11 @@ pub async fn process_review_task(
 
         let current_task = registry::read_task(paths.task_path)?;
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let role = pulse.context.as_ref().and_then(|c| c.assigned_role).unwrap_or(AgentRole::Chief);
+        let role = pulse
+            .context
+            .as_ref()
+            .and_then(|c| c.assigned_role)
+            .unwrap_or(AgentRole::Chief);
 
         if current_task.status != TaskStatus::Review
             && !(current_task.status == TaskStatus::Proposed && role == AgentRole::Foreman)
@@ -99,7 +103,8 @@ pub async fn process_review_task(
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
         if current_task.status != TaskStatus::Review
-            && !(current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman))
+            && !(current_task.status == TaskStatus::Proposed
+                && next_role == Some(AgentRole::Foreman))
         {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Task transitioned to {}. Review pulse complete.",
@@ -207,7 +212,7 @@ async fn try_process_review_task(
         ));
         let mut t = updated_task.clone();
         t.status = TaskStatus::DeadLetter;
-        registry::write_task(paths.task_path, &t)?;
+        registry::write_task(paths.task_path, &t, Some(paths.global_id))?;
     } else {
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Review pulse FINISHED (New Status: {})",
