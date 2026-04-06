@@ -61,16 +61,14 @@ pub async fn process_review_task(
         }
 
         let current_task = registry::read_task(paths.task_path)?;
-        if current_task.status != TaskStatus::Review {
+        let pulse = TaskPulse::read(paths.cwd, &global_id)?;
+        let role = pulse.context.as_ref().and_then(|c| c.assigned_role).unwrap_or(AgentRole::Chief);
+
+        if current_task.status != TaskStatus::Review
+            && !(current_task.status == TaskStatus::Proposed && role == AgentRole::Foreman)
+        {
             break;
         }
-
-        let pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let role = if let Some(context) = &pulse.context {
-            context.assigned_role.unwrap_or(AgentRole::Chief)
-        } else {
-            AgentRole::Chief
-        };
 
         let persona = match role {
             AgentRole::Chief => "chief",
@@ -97,7 +95,12 @@ pub async fn process_review_task(
 
         // Check if task status has transitioned away from review
         let current_task = registry::read_task(paths.task_path)?;
-        if current_task.status != TaskStatus::Review {
+        let pulse = TaskPulse::read(paths.cwd, &global_id)?;
+        let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
+
+        if current_task.status != TaskStatus::Review
+            && !(current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman))
+        {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Task transitioned to {}. Review pulse complete.",
                 timestamp(),

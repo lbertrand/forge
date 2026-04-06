@@ -342,7 +342,7 @@ pub async fn run_with_writer<W: Write>(
             }
         }
 
-        if !continuous {
+        if !continuous && !interactive {
             break;
         }
     }

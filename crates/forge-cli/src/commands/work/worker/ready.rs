@@ -66,7 +66,8 @@ pub async fn process_ready_task(
 
         if current_task.status != TaskStatus::Ready
             && current_task.status != TaskStatus::InProgress
-            && !(current_task.status == TaskStatus::Review && next_role == Some(AgentRole::Chief))
+            && !(current_task.status == TaskStatus::Review
+                && (next_role == Some(AgentRole::Chief) || next_role == Some(AgentRole::Foreman)))
             && !(current_task.status == TaskStatus::Proposed
                 && next_role == Some(AgentRole::Foreman))
         {
@@ -135,7 +136,8 @@ pub async fn process_ready_task(
 
         if current_task.status != TaskStatus::Ready
             && current_task.status != TaskStatus::InProgress
-            && !(current_task.status == TaskStatus::Review && next_role == Some(AgentRole::Chief))
+            && !(current_task.status == TaskStatus::Review
+                && (next_role == Some(AgentRole::Chief) || next_role == Some(AgentRole::Foreman)))
             && !(current_task.status == TaskStatus::Proposed
                 && next_role == Some(AgentRole::Foreman))
         {
