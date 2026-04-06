@@ -18,7 +18,10 @@ impl DependencyResolver {
 
             let mut deps_satisfied = true;
             for dep_id in &task.depends_on {
-                if let Some(dep_task) = all_tasks.get(dep_id) {
+                let resolved_id = Self::resolve_dependency(dep_id, task, all_tasks);
+
+                if let Some(actual_id) = resolved_id {
+                    let dep_task = all_tasks.get(&actual_id).unwrap();
                     if dep_task.status != TaskStatus::Completed
                         && dep_task.status != TaskStatus::Deprecated
                     {
@@ -39,6 +42,25 @@ impl DependencyResolver {
 
         promotable.sort();
         promotable
+    }
+
+    fn resolve_dependency(
+        dep_id: &str,
+        task: &crate::registry::Task,
+        all_tasks: &HashMap<String, crate::registry::Task>,
+    ) -> Option<String> {
+        // 1. Try exact match (Global ID)
+        if all_tasks.contains_key(dep_id) {
+            return Some(dep_id.to_string());
+        }
+
+        // 2. Try constructing Global ID from context
+        let context_global_id = format!("{}-{}-{}", task.specification, task.blueprint, dep_id);
+        if all_tasks.contains_key(&context_global_id) {
+            return Some(context_global_id);
+        }
+
+        None
     }
 
     pub fn sort_tasks_for_execution(
@@ -128,7 +150,20 @@ impl DependencyResolver {
 
         if let Some(task) = all_tasks.get(id) {
             for dep_id in &task.depends_on {
-                Self::visit(dep_id, all_tasks, target_ids, sorted, visited, processing)?;
+                let resolved_id = Self::resolve_dependency(dep_id, task, all_tasks);
+                if let Some(actual_id) = resolved_id {
+                    Self::visit(
+                        &actual_id,
+                        all_tasks,
+                        target_ids,
+                        sorted,
+                        visited,
+                        processing,
+                    )?;
+                } else {
+                    // Dependency missing, but we still try to visit it to see if it's in target_ids
+                    Self::visit(dep_id, all_tasks, target_ids, sorted, visited, processing)?;
+                }
             }
         }
 
