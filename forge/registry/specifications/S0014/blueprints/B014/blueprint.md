@@ -7,7 +7,7 @@
 ## 2. TECHNICAL DESIGN (RE-32)
 
 ### 2.1 Architecture Overview
-- **SCHEMA REGISTRY:** Centralized storage of JSON Schemas in `forge/assets/schemas/` for `manifest`, `task`, `pulse`, and `crisis` entities.
+- **SCHEMA REGISTRY:** Centralized storage of JSON Schemas in `forge/assets/schemas/` for `manifest`, `task`, `pulse`, and `crisis` entities. These schemas SHALL be embedded in the facility binary and distributed during `init` and `update`.
 - **VALIDATION MIDDLEWARE:** A `SchemaValidator` in `forge-core` using the `jsonschema` crate to intercept all `write` and `patch` operations.
 - **FIELD-LEVEL PATCHING:** Specialized implementation for atomic field updates (e.g., `patch_task(status="READY")`) that avoids full-file rewrites and minimizes token context for agents.
 - **SPECULATIVE VALIDATION:** The middleware SHALL apply patches to the in-memory state and validate the **speculative result** against the schema before committing to disk.

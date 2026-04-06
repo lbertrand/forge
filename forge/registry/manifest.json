@@ -1064,6 +1064,11 @@
               "id": "T03",
               "title": "Implement Atomic Partial Updates (Patching) via MCP tools (Custom Field-Level)",
               "status": "PENDING"
+            },
+            {
+              "id": "T04",
+              "title": "Embed and Distribute JSON Schemas via Facility Evolution",
+              "status": "READY"
             }
           ]
         }

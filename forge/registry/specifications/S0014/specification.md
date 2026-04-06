@@ -13,7 +13,8 @@
 
 ### 2.2 Schema Enforcement
 - Event-driven: Before any `write_*` or `patch_*` operation is committed to disk, the system shall validate the speculative result against the canonical JSON Schema definition.
-- Ubiquitous: Canonical JSON Schema definitions for all stateful entities (Manifest, Task, Pulse, Crisis) shall be maintained in `forge/assets/schemas/`.
+- Ubiquitous: Canonical JSON Schema definitions for all stateful entities (Manifest, Task, Pulse, Crisis) shall be maintained in 'forge/assets/schemas/'.
+- Ubiquitous: The facility binary shall embed these canonical schemas and ensure they are distributed to the project's 'forge/assets/schemas/' directory during 'init' and 'update' operations to ensure agent visibility.
 
 ### 2.3 Partial State Updates (Patching)
 - Ubiquitous: The system shall support atomic partial updates (Patches) to all stateful JSON files.
