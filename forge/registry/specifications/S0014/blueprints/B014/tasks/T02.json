@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement Validation Middleware for Full and Patch Writes",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "T01"
   ],
