@@ -79,4 +79,11 @@ proptest! {
         let deserialized: PulseContext = serde_json::from_str(&serialized).unwrap();
         assert_eq!(context, deserialized);
     }
+
+    #[test]
+    fn test_crisis_serialization_roundtrip(crisis in any::<Crisis>()) {
+        let serialized = serde_json::to_string(&crisis).unwrap();
+        let deserialized: Crisis = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(crisis, deserialized);
+    }
 }
