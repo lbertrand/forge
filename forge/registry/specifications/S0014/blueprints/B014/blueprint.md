@@ -23,6 +23,7 @@
 - **Schema Violation:** GIVEN an invalid JSON payload, WHEN a write attempt occurs, THEN the validation gate SHALL reject the operation and return a descriptive schema error.
 - **Invalid Patch Target:** GIVEN a patch request for a non-existent field, WHEN processed, THEN the system SHALL return a `field_not_found` error and preserve the original state.
 - **Type Mismatch:** GIVEN a patch attempt that changes a field type (e.g., string to int), WHEN speculative validation runs, THEN the post-patch state SHALL fail schema check and the transaction SHALL abort.
+- **Agent Tool Usage:** GIVEN a requirement to update a task status or specific field, WHEN an agent executes the update, THEN the agent SHALL use the 'patch_*' tools instead of rewriting the entire JSON to minimize context and ensure atomicity.
 
 ## 4. SUCCESS CRITERIA
 - RE-14 Compliance: 100% of stateful Registry/Runtime files adhere to defined JSON Schemas.

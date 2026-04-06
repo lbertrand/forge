@@ -1,0 +1,17 @@
+{
+  "id": "T05",
+  "blueprint": "B014",
+  "specification": "S0014",
+  "title": "Update Agent Instructions for JSON Patching Tools",
+  "status": "PENDING",
+  "depends_on": [
+    "T03"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: All agent instruction templates (e.g., smith.md, foreman.md) shall be updated to document and mandate the use of 'patch_*' tools for partial updates."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a requirement to update a task status or specific field, WHEN an agent executes the update, THEN the agent SHALL use the 'patch_*' tools instead of rewriting the entire JSON to minimize context and ensure atomicity."
+  ]
+}
