@@ -241,6 +241,7 @@ impl Arbitrary for Task {
                         blueprint,
                         specification,
                         title,
+                        description: None,
                         status,
                         depends_on,
                         blocks,

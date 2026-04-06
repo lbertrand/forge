@@ -1,40 +1,52 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Forge Manifest",
+  "description": "The primary configuration and structure of the facility registry.",
   "type": "object",
+  "additionalProperties": false,
   "required": ["project", "version", "specifications"],
   "properties": {
     "project": {
-      "type": "string"
+      "type": "string",
+      "description": "The name of the project."
     },
     "version": {
-      "type": "string"
+      "type": "string",
+      "description": "Semantic version of the manifest."
     },
     "vision": {
       "type": "object",
+      "description": "The current status of the project's vision phase.",
+      "additionalProperties": false,
       "required": ["status"],
       "properties": {
         "status": {
-          "enum": ["DRAFT", "PROPOSED", "APPROVED"]
+          "enum": ["DRAFT", "PROPOSED", "APPROVED"],
+          "description": "Current status of the vision document."
         }
       }
     },
     "production_schedule": {
       "type": "array",
+      "description": "Ordered sequence of specifications for implementation.",
       "items": { "type": "string" }
     },
     "config": {
       "type": "object",
+      "description": "Global facility configuration settings.",
+      "additionalProperties": false,
       "properties": {
         "gates": {
           "type": "object",
+          "description": "Quality gate definitions.",
           "additionalProperties": {
             "type": "object",
+            "additionalProperties": false,
             "required": ["command"],
             "properties": {
-              "command": { "type": "string" },
-              "threshold": { "type": "number" },
-              "summary_line_pattern": { "type": "string" },
+              "command": { "type": "string", "description": "The shell command to execute." },
+              "threshold": { "type": "number", "description": "Success threshold (e.g., coverage percentage)." },
+              "summary_line_pattern": { "type": "string", "description": "Regex to extract summary results." },
               "dependencies": {
                 "type": "array",
                 "items": {
@@ -55,12 +67,16 @@
         },
         "modularity": {
           "type": "object",
+          "description": "SCALPEL modularity constraints.",
+          "additionalProperties": false,
           "properties": {
-            "max_file_lines": { "type": "integer", "default": 500 }
+            "max_file_lines": { "type": "integer", "default": 500, "description": "Maximum allowed lines per file." }
           }
         },
         "stack": {
           "type": ["object", "null"],
+          "description": "The target technology stack and its dependencies.",
+          "additionalProperties": false,
           "required": ["name", "dependencies"],
           "properties": {
             "name": { "type": "string" },
@@ -83,6 +99,8 @@
         },
         "retention": {
           "type": ["object", "null"],
+          "description": "Data retention policies for the facility.",
+          "additionalProperties": false,
           "required": ["archive_retention_days"],
           "properties": {
             "archive_retention_days": { "type": "integer" }
@@ -90,6 +108,8 @@
         },
         "purity": {
           "type": ["object", "null"],
+          "description": "Pure Core enforcement settings.",
+          "additionalProperties": false,
           "required": ["pure_directories", "forbidden_patterns", "extensions"],
           "properties": {
             "pure_directories": {
@@ -110,11 +130,17 @@
     },
     "specifications": {
       "type": "array",
+      "description": "The list of product specifications.",
       "items": {
         "type": "object",
+        "additionalProperties": false,
         "required": ["id", "title"],
         "properties": {
-          "id": { "type": "string" },
+          "id": { 
+            "type": "string",
+            "pattern": "^S[0-9]{4}$",
+            "description": "Specification ID (e.g., S0001)."
+          },
           "title": { "type": "string" },
           "status": {
             "enum": ["DRAFT", "PROPOSED", "APPROVED", "IMPLEMENTATION", "VERIFIED", "DEPRECATED"]
@@ -123,9 +149,14 @@
             "type": "array",
             "items": {
               "type": "object",
+              "additionalProperties": false,
               "required": ["id", "title"],
               "properties": {
-                "id": { "type": "string" },
+                "id": { 
+                  "type": "string",
+                  "pattern": "^B[0-9]{3}$",
+                  "description": "Blueprint ID (e.g., B001)."
+                },
                 "title": { "type": "string" },
                 "status": {
                   "enum": ["DRAFT", "PROPOSED", "APPROVED", "IMPLEMENTATION", "VERIFIED", "DEPRECATED"]
@@ -134,9 +165,14 @@
                   "type": "array",
                   "items": {
                     "type": "object",
+                    "additionalProperties": false,
                     "required": ["id", "title", "status"],
                     "properties": {
-                      "id": { "type": "string" },
+                      "id": { 
+                        "type": "string",
+                        "pattern": "^T[0-9]{2}[a-z]?$",
+                        "description": "Task ID (e.g., T01 or T04a)."
+                      },
                       "title": { "type": "string" },
                       "status": {
                         "enum": ["PENDING", "PROPOSED", "READY", "IN_PROGRESS", "REVIEW", "VERIFIED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"]

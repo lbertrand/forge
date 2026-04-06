@@ -1,88 +1,110 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Forge Pulse",
+  "description": "Transient operational state for an active task pulse.",
   "type": "object",
+  "additionalProperties": false,
   "properties": {
     "lease": {
       "type": "object",
+      "description": "Task reservation for an agent to prevent concurrent modifications.",
+      "additionalProperties": false,
       "required": ["agent", "expires_at_secs"],
       "properties": {
-        "agent": { "type": "string" },
-        "expires_at_secs": { "type": "integer" }
+        "agent": { "type": "string", "description": "The name of the agent holding the lease." },
+        "expires_at_secs": { "type": "integer", "description": "Lease expiration timestamp." }
       }
     },
     "context": {
       "type": "object",
+      "description": "State tracking for the current agent's progress.",
+      "additionalProperties": false,
       "required": ["current_phase", "completed_steps", "planned_steps", "failure_count"],
       "properties": {
-        "current_phase": { "type": "string" },
+        "current_phase": {
+          "enum": ["BOOTSTRAPPING", "VISION", "PLANNING", "IMPLEMENTATION", "REVIEW", "STABILIZATION", "IDLE"],
+          "description": "The current high-level phase of the task lifecycle."
+        },
         "assigned_role": {
-          "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF"]
+          "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF"],
+          "description": "The specialized role currently executing the pulse."
         },
         "completed_steps": {
           "type": "array",
+          "description": "A record of finished sub-tasks during this pulse.",
           "items": { "type": "string" }
         },
         "last_error": {
           "type": "object",
+          "description": "Details of the most recent failure for diagnostics.",
+          "additionalProperties": false,
           "required": ["agent", "timestamp_secs", "message", "retry_count"],
           "properties": {
             "agent": { "type": "string" },
             "timestamp_secs": { "type": "integer" },
             "message": { "type": "string" },
             "retry_count": { "type": "integer" },
-            "diagnostic_data": {}
+            "diagnostic_data": { "description": "Arbitrary technical details about the error." }
           }
         },
         "planned_steps": {
           "type": "array",
+          "description": "Remaining work items for the current agent.",
           "items": { "type": "string" }
         },
-        "failure_count": { "type": "integer" }
+        "failure_count": { "type": "integer", "description": "Running total of failed attempts for this task." }
       }
     },
     "checkpoints": {
       "type": "array",
+      "description": "Milestones reached within the task pulse.",
       "items": {
         "type": "object",
+        "additionalProperties": false,
         "required": ["timestamp_secs", "phase", "description"],
         "properties": {
           "timestamp_secs": { "type": "integer" },
-          "phase": { "type": "string" },
+          "phase": { "type": "string", "description": "Phase ID (e.g., RED, GREEN, REFACTOR)." },
           "description": { "type": "string" },
-          "data": {}
+          "data": { "description": "Contextual metadata at the time of the checkpoint." }
         }
       }
     },
     "memory": {
       "type": "array",
+      "description": "Insights and lessons learned during execution.",
       "items": {
         "type": "object",
+        "additionalProperties": false,
         "required": ["agent", "timestamp_secs", "insight", "category"],
         "properties": {
           "agent": { "type": "string" },
           "timestamp_secs": { "type": "integer" },
           "insight": { "type": "string" },
-          "category": { "type": "string" }
+          "category": { "enum": ["technical", "procedural", "environment", "architecture"], "description": "Categorization of the insight." }
         }
       }
     },
     "findings": {
       "type": "array",
+      "description": "Evidence gathered during verification phases.",
       "items": {
         "type": "object",
+        "additionalProperties": false,
         "required": ["agent", "timestamp_secs", "verdict", "details"],
         "properties": {
           "agent": { "type": "string" },
           "timestamp_secs": { "type": "integer" },
           "verdict": { "type": "string" },
           "details": { "type": "string" },
-          "data": {}
+          "data": { "description": "Arbitrary metadata associated with the finding." }
         }
       }
     },
     "review": {
       "type": "object",
+      "description": "Chief's review package if task is in REVIEW phase.",
+      "additionalProperties": false,
       "required": ["summary", "traceability", "quality_gates", "verdict"],
       "properties": {
         "summary": { "type": "string" },

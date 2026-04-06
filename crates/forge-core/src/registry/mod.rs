@@ -1,4 +1,5 @@
 pub mod blueprint;
+pub mod crisis;
 pub mod manifest;
 pub mod pulse;
 pub mod specification;
@@ -6,6 +7,7 @@ pub mod task;
 pub mod utils;
 
 pub use self::blueprint::{Blueprint, get_blueprint_data, read_blueprint, write_blueprint};
+pub use self::crisis::{Crisis, DependencyAnalysis, ImplementationState, VerificationCheck};
 pub use self::manifest::{
     BlueprintEntry, FacilityConfig, GateDefinition, Manifest, ModularityConfig, PurityConfig,
     RetentionPolicy, SpecificationEntry, StackDependency, TechnologyStack, read_manifest,

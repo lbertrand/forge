@@ -13,6 +13,8 @@ pub struct Task {
     pub blueprint: String,
     pub specification: String,
     pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     pub status: TaskStatus,
     pub depends_on: Vec<String>,
     pub blocks: Vec<String>,
