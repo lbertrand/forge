@@ -186,7 +186,7 @@ pub async fn run_with_writer<W: Write>(
             break;
         }
 
-        if pulse_count > 0
+        if pulse_count == 0
             && !continuous
             && !handle_interactive_pulse(
                 writer,
