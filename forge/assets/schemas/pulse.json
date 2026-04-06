@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Forge Pulse",
+  "type": "object",
+  "properties": {
+    "lease": {
+      "type": "object",
+      "required": ["agent", "expires_at_secs"],
+      "properties": {
+        "agent": { "type": "string" },
+        "expires_at_secs": { "type": "integer" }
+      }
+    },
+    "context": {
+      "type": "object",
+      "required": ["current_phase", "completed_steps", "planned_steps", "failure_count"],
+      "properties": {
+        "current_phase": { "type": "string" },
+        "assigned_role": {
+          "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF"]
+        },
+        "completed_steps": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "last_error": {
+          "type": "object",
+          "required": ["agent", "timestamp_secs", "message", "retry_count"],
+          "properties": {
+            "agent": { "type": "string" },
+            "timestamp_secs": { "type": "integer" },
+            "message": { "type": "string" },
+            "retry_count": { "type": "integer" },
+            "diagnostic_data": {}
+          }
+        },
+        "planned_steps": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "failure_count": { "type": "integer" }
+      }
+    },
+    "checkpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["timestamp_secs", "phase", "description"],
+        "properties": {
+          "timestamp_secs": { "type": "integer" },
+          "phase": { "type": "string" },
+          "description": { "type": "string" },
+          "data": {}
+        }
+      }
+    },
+    "memory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["agent", "timestamp_secs", "insight", "category"],
+        "properties": {
+          "agent": { "type": "string" },
+          "timestamp_secs": { "type": "integer" },
+          "insight": { "type": "string" },
+          "category": { "type": "string" }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["agent", "timestamp_secs", "verdict", "details"],
+        "properties": {
+          "agent": { "type": "string" },
+          "timestamp_secs": { "type": "integer" },
+          "verdict": { "type": "string" },
+          "details": { "type": "string" },
+          "data": {}
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": ["summary", "traceability", "quality_gates", "verdict"],
+      "properties": {
+        "summary": { "type": "string" },
+        "traceability": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "quality_gates": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "verdict": { "type": "string" }
+      }
+    }
+  }
+}

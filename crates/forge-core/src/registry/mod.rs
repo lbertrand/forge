@@ -21,6 +21,8 @@ pub use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, Ta
 #[cfg(test)]
 mod property_tests;
 #[cfg(test)]
+mod schema_tests;
+#[cfg(test)]
 mod stress_tests;
 #[cfg(test)]
 mod tests;

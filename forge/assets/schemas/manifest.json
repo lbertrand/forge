@@ -1,0 +1,154 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Forge Manifest",
+  "type": "object",
+  "required": ["project", "version", "specifications"],
+  "properties": {
+    "project": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "vision": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "enum": ["DRAFT", "PROPOSED", "APPROVED"]
+        }
+      }
+    },
+    "production_schedule": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "gates": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["command"],
+            "properties": {
+              "command": { "type": "string" },
+              "threshold": { "type": "number" },
+              "summary_line_pattern": { "type": "string" },
+              "dependencies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["name", "cmd"],
+                  "properties": {
+                    "name": { "type": "string" },
+                    "cmd": { "type": "string" },
+                    "args": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "modularity": {
+          "type": "object",
+          "properties": {
+            "max_file_lines": { "type": "integer", "default": 500 }
+          }
+        },
+        "stack": {
+          "type": ["object", "null"],
+          "required": ["name", "dependencies"],
+          "properties": {
+            "name": { "type": "string" },
+            "dependencies": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["name", "cmd"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "cmd": { "type": "string" },
+                  "args": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "retention": {
+          "type": ["object", "null"],
+          "required": ["archive_retention_days"],
+          "properties": {
+            "archive_retention_days": { "type": "integer" }
+          }
+        },
+        "purity": {
+          "type": ["object", "null"],
+          "required": ["pure_directories", "forbidden_patterns", "extensions"],
+          "properties": {
+            "pure_directories": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "forbidden_patterns": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "extensions": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "specifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "status": {
+            "enum": ["DRAFT", "PROPOSED", "APPROVED", "IMPLEMENTATION", "VERIFIED", "DEPRECATED"]
+          },
+          "blueprints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "title"],
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" },
+                "status": {
+                  "enum": ["DRAFT", "PROPOSED", "APPROVED", "IMPLEMENTATION", "VERIFIED", "DEPRECATED"]
+                },
+                "tasks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "title", "status"],
+                    "properties": {
+                      "id": { "type": "string" },
+                      "title": { "type": "string" },
+                      "status": {
+                        "enum": ["PENDING", "PROPOSED", "READY", "IN_PROGRESS", "REVIEW", "VERIFIED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
