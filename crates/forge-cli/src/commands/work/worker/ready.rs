@@ -233,7 +233,13 @@ async fn try_process_ready_task(
         timestamp(),
         paths.global_id
     ));
-    sync_status_from_workspace(paths.cwd, paths.workspace_path, paths.task_path, global_id)?;
+    sync_status_from_workspace(
+        paths.cwd,
+        paths.workspace_path,
+        paths.task_path,
+        global_id,
+        &task,
+    )?;
 
     let updated_task = registry::read_task(paths.task_path)?;
     let updated_pulse = registry::TaskPulse::read(paths.cwd, global_id)?;

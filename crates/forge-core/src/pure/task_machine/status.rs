@@ -17,6 +17,23 @@ pub enum TaskStatus {
     DeadLetter,
 }
 
+impl TaskStatus {
+    pub fn rank(&self) -> i32 {
+        match self {
+            TaskStatus::Pending => 0,
+            TaskStatus::Ready => 1,
+            TaskStatus::InProgress => 2,
+            TaskStatus::Review => 3,
+            TaskStatus::Proposed => 4,
+            TaskStatus::Verified => 5,
+            TaskStatus::Completed => 6,
+            TaskStatus::Stuck => -1,
+            TaskStatus::Deprecated => -2,
+            TaskStatus::DeadLetter => -3,
+        }
+    }
+}
+
 impl std::fmt::Display for TaskStatus {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let s = match self {

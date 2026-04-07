@@ -42,7 +42,7 @@ fn test_sync_status_from_workspace_basic() {
     )
     .unwrap();
 
-    sync_status_from_workspace(root, &ws, &task_path, &global_id).unwrap();
+    sync_status_from_workspace(root, &ws, &task_path, &global_id, &task).unwrap();
 
     let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::Completed);
@@ -91,7 +91,7 @@ fn test_sync_status_promotes_findings() {
     )
     .unwrap();
 
-    sync_status_from_workspace(root, &ws, &task_path, &global_id).unwrap();
+    sync_status_from_workspace(root, &ws, &task_path, &global_id, &task).unwrap();
 
     let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.findings.len(), 1);

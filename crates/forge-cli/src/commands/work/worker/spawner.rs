@@ -329,6 +329,7 @@ pub fn sync_status_from_workspace(
     workspace_path: &Path,
     task_path: &Path,
     global_id: &str,
+    initial_task: &forge_core::registry::Task,
 ) -> Result<()> {
     let rel_task_path = task_path.strip_prefix(project_root)?;
     let ws_task_path = workspace_path.join(rel_task_path);
@@ -359,27 +360,35 @@ pub fn sync_status_from_workspace(
             ws_task.review = Some(review.clone());
         }
 
-        // Promote Task Status: Transition based on current_phase in pulse state
+        // Promote Task Status: Transition based on current_phase in pulse state (if not already terminal)
         if let Some(context) = &ws_pulse.context {
+            let role = context.assigned_role;
             match context.current_phase.to_uppercase().as_str() {
                 "PROPOSED" => {
                     if ws_task.status != forge_core::registry::TaskStatus::Proposed
-                        && ws_task.status != forge_core::registry::TaskStatus::Verified
+                        && ws_task.status.rank() < forge_core::registry::TaskStatus::Proposed.rank()
                     {
                         ws_task.status = forge_core::registry::TaskStatus::Proposed;
                     }
                 }
                 "REVIEW" => {
-                    // Only promote to REVIEW if it's not already PROPOSED or terminal (APPROVED)
-                    if ws_task.status != forge_core::registry::TaskStatus::Review
-                        && ws_task.status != forge_core::registry::TaskStatus::Proposed
-                        && ws_task.status != forge_core::registry::TaskStatus::Verified
+                    if ws_task.status == forge_core::registry::TaskStatus::InProgress
+                        || ws_task.status == forge_core::registry::TaskStatus::Ready
                     {
                         ws_task.status = forge_core::registry::TaskStatus::Review;
                     }
                 }
-                "VERIFICATION" | "IMPLEMENTATION" => {
-                    if ws_task.status == forge_core::registry::TaskStatus::Ready {
+                "VERIFICATION" | "IMPLEMENTATION" | "PLANNING" => {
+                    // If assigned to SMITH or INSPECTOR, allow "downgrade" from REVIEW to READY/IN_PROGRESS
+                    if ws_task.status == forge_core::registry::TaskStatus::Review {
+                        if role == Some(forge_core::registry::AgentRole::Smith) {
+                            ws_task.status = forge_core::registry::TaskStatus::Ready;
+                        } else if role == Some(forge_core::registry::AgentRole::Inspector)
+                            || role == Some(forge_core::registry::AgentRole::Auditor)
+                        {
+                            // Stay in REVIEW but ensure it's not READY
+                        }
+                    } else if ws_task.status == forge_core::registry::TaskStatus::Ready {
                         ws_task.status = forge_core::registry::TaskStatus::InProgress;
                     }
                 }
@@ -390,19 +399,24 @@ pub fn sync_status_from_workspace(
         ws_pulse.write(project_root, global_id)?;
     }
 
-    // CRITICAL: Preserve status if main registry is ahead of workspace view
-    // (e.g. an agent used MCP write_task to set APPROVED, but didn't update local workspace JSON)
-    if main_task.status == forge_core::registry::TaskStatus::Verified {
-        ws_task.status = forge_core::registry::TaskStatus::Verified;
-    } else if main_task.status == forge_core::registry::TaskStatus::Proposed
-        && ws_task.status != forge_core::registry::TaskStatus::Verified
-    {
-        ws_task.status = forge_core::registry::TaskStatus::Proposed;
-    } else if main_task.status == forge_core::registry::TaskStatus::Review
-        && ws_task.status != forge_core::registry::TaskStatus::Proposed
-        && ws_task.status != forge_core::registry::TaskStatus::Verified
-    {
-        ws_task.status = forge_core::registry::TaskStatus::Review;
+    // RESOLVE STATUS CONFLICTS
+    // 1. If agent used MCP tools to update main registry, main_task.status != initial_task.status.
+    // 2. If agent updated workspace file directly, ws_task.status != initial_task.status.
+    
+    if ws_task.status != initial_task.status {
+        // Workspace changed (Agent updated file directly or used workspace-aware tool)
+        // Trust workspace as it contains the agent's intent.
+    } else if main_task.status != initial_task.status {
+        // Main registry changed via MCP, but workspace is stale.
+        // Sync main status TO workspace task so we don't revert it.
+        ws_task.status = main_task.status;
+    } else {
+        // Neither changed status, keep current ws_task.status (which is same as initial)
+    }
+
+    // Final safety: Never allow a stale workspace to revert a terminal state unless explicitly changed by agent
+    if main_task.status.rank() > ws_task.status.rank() && ws_task.status == initial_task.status {
+        ws_task.status = main_task.status;
     }
 
     forge_core::registry::write_task(task_path, &ws_task, Some(global_id))?;

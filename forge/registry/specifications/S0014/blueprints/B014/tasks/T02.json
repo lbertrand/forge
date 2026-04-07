@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement Validation Middleware for Full and Patch Writes",
-  "status": "REVIEW",
+  "status": "READY",
   "depends_on": [
     "T01"
   ],
@@ -14,8 +14,18 @@
     "Ubiquitous: A validation gate shall be implemented in 'forge-core' using the 'jsonschema' crate, enforced during all write operations (Full or Patch).",
     "Ubiquitous: Validation MUST verify the final state against the schema before committing the transaction."
   ],
-  "bdd_scenarios": [],
+  "bdd_scenarios": [
+    "GIVEN an invalid JSON payload, WHEN a write attempt occurs, THEN the validation gate SHALL reject the operation and return a descriptive schema error.",
+    "GIVEN a patch request for a non-existent field, WHEN processed, THEN the system SHALL return a 'field_not_found' error and preserve the original state.",
+    "GIVEN a patch attempt that changes a field type (e.g., string to int), WHEN speculative validation runs, THEN the post-patch state SHALL fail schema check and the transaction SHALL abort."
+  ],
   "findings": [
+    {
+      "agent": "CHIEF",
+      "timestamp_secs": 1775594800,
+      "verdict": "FAIL",
+      "details": "FAIL: Coverage 93.82% (threshold 95%), 2 Clippy errors, and fmt failure. Resolving these quality gaps is required before approval."
+    },
     {
       "agent": "INSPECTOR",
       "timestamp_secs": 1712422000,
@@ -73,6 +83,30 @@
         },
         "coverage_aggregate": 92.12
       }
+    },
+    {
+      "agent": "CHIEF",
+      "timestamp_secs": 1775594800,
+      "verdict": "FAIL",
+      "details": "### CHIEF Review for S0014-B014-T02: FAIL (REWORK MANDATED)\n\n#### Technical Verification\n- **EARS Compliance:** PASS. `SchemaValidator` correctly enforces JSON Schema governance across all write and patch operations in `AtomicTransaction`.\n- **BDD Satisfaction:** PASS. Exhaustive unit tests and property tests verify invalid write rejections, field-level patching, and type mismatch enforcement.\n- **Middleware Design:** PASS. The automatic discovery of schemas based on file paths in `AtomicTransaction` is a robust and scalable architecture.\n\n#### Industrial Quality & Protocol Violations\n- **RE-4 / RE-7 (Coverage):** Aggregate line coverage is **93.82%**, which remains below the mandated **95.0%** threshold for the Effectful Shell. While Registry modules have been significantly improved (near 100%), gaps in `forge-cli` workers and `furnace` tools must be addressed.\n- **RE-15 (Quality Gate):** Mandated quality gate `cargo clippy` failed with **2 errors** in `transaction.rs` (collapsible-if, unnecessary-to-owned).\n- **RE-23 (Process Red Flag):** `cargo fmt` fails with uncommitted formatting changes in `transaction.rs` and `schema.rs`.\n\n#### Cohesion Audit\n- **API Symmetry:** PASS. `patch_*` tools are consistently available for all stateful entities.\n- **Architectural Drift:** None.\n- **Aesthetic Noise:** FAIL due to clippy and fmt issues.\n\n#### Mandate\n- Resolve the 2 Clippy errors in `crates/forge-core/src/transaction.rs`.\n- Run `cargo fmt` to synchronize workspace formatting.\n- Increase aggregate coverage to >= 95.0% by targeting the remaining missed branches in `forge-cli` workers (Ready/Review/Spawner) and `furnace` registry tools.\n",
+      "data": {
+        "clippy": "FAIL (2 errors)",
+        "fmt": "FAIL",
+        "aggregate_coverage": 93.82
+      }
     }
-  ]
+  ],
+  "review": {
+    "summary": "Implementation logic is sound and satisfies all BDD scenarios, but industrial quality gates (95% coverage, clippy, fmt) are not met. Mandating rework.",
+    "traceability": {
+      "S0014-EARS-2.2": "PASS",
+      "S0014-EARS-2.3": "PASS"
+    },
+    "quality_gates": {
+      "clippy": "FAIL",
+      "coverage": "93.82%",
+      "fmt": "FAIL"
+    },
+    "verdict": "FAIL"
+  }
 }
