@@ -1,6 +1,7 @@
 use crate::pure::task_machine::AgentRole;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -115,9 +116,30 @@ impl TaskPulse {
 
         let json_path = pulse_dir.join(format!("{}.json", global_id));
 
-        let mut s = serde_json::to_string_pretty(self)?;
-        s.push('\n');
-        std::fs::write(&json_path, s)?;
+        let tx = crate::transaction::AtomicTransaction::new(&json_path);
+
+        tx.execute(|p: &mut TaskPulse| {
+            *p = self.clone();
+            Ok(())
+        })?;
+
+        Ok(())
+    }
+
+    pub fn write_patch(
+        project_root: &Path,
+        global_id: &str,
+        patch: HashMap<String, serde_json::Value>,
+    ) -> Result<()> {
+        let pulse_dir = project_root.join("forge/.runtime/pulses");
+        std::fs::create_dir_all(&pulse_dir)?;
+
+        let json_path = pulse_dir.join(format!("{}.json", global_id));
+
+        let tx = crate::transaction::AtomicTransaction::new(&json_path);
+
+        tx.execute_patch(patch)?;
+
         Ok(())
     }
 

@@ -153,12 +153,7 @@ impl DependencyResolver {
                 let resolved_id = Self::resolve_dependency(dep_id, task, all_tasks);
                 if let Some(actual_id) = resolved_id {
                     Self::visit(
-                        &actual_id,
-                        all_tasks,
-                        target_ids,
-                        sorted,
-                        visited,
-                        processing,
+                        &actual_id, all_tasks, target_ids, sorted, visited, processing,
                     )?;
                 } else {
                     // Dependency missing, but we still try to visit it to see if it's in target_ids

@@ -6,6 +6,7 @@ use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -66,10 +67,10 @@ impl SpecificationEntry {
             return self.status.unwrap_or(SpecificationStatus::Draft);
         }
 
-        let mut min_status = SpecificationStatus::Verified;
+        let mut min_status = SpecificationStatus::Deprecated;
         for bp in &self.blueprints {
             let status = bp.compute_status();
-            if status.rank() < min_status.rank() {
+            if status.rank() <= min_status.rank() {
                 min_status = match status {
                     BlueprintStatus::Draft => SpecificationStatus::Draft,
                     BlueprintStatus::Proposed => SpecificationStatus::Proposed,
@@ -200,9 +201,19 @@ pub fn read_manifest(path: &Path) -> Result<Manifest> {
 }
 
 pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
     let tx = AtomicTransaction::new(path);
+
     tx.execute(|m: &mut Manifest| {
         *m = manifest.clone();
         Ok(())
     })
+}
+
+pub fn patch_manifest(path: &Path, patch: HashMap<String, serde_json::Value>) -> Result<()> {
+    let tx = AtomicTransaction::new(path);
+
+    tx.execute_patch(patch)
 }

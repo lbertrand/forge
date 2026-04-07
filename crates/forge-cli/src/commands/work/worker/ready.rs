@@ -238,7 +238,7 @@ async fn try_process_ready_task(
         paths.workspace_path,
         paths.task_path,
         global_id,
-        &task,
+        task,
     )?;
 
     let updated_task = registry::read_task(paths.task_path)?;

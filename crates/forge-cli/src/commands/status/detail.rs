@@ -105,10 +105,11 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
 mod tests {
     use super::*;
     use forge_core::registry::SpecificationEntry;
+    use forge_core::registry::manifest::TaskEntry;
     use forge_core::sandbox::Sandbox;
 
     #[test]
-    fn test_display_spec_detail_smoke() {
+    fn test_display_spec_detail_exhaustive() {
         let sandbox = Sandbox::new();
         let path = sandbox.path();
 
@@ -116,7 +117,41 @@ mod tests {
             id: "S1".to_string(),
             title: "S1".to_string(),
             status: None,
-            blueprints: vec![],
+            blueprints: vec![
+                registry::BlueprintEntry {
+                    id: "B1".to_string(),
+                    title: "B1".to_string(),
+                    status: Some(BlueprintStatus::Implementation),
+                    tasks: vec![
+                        TaskEntry {
+                            id: "T1".to_string(),
+                            title: "T1".to_string(),
+                            status: TaskStatus::InProgress,
+                        },
+                        TaskEntry {
+                            id: "T2".to_string(),
+                            title: "T2".to_string(),
+                            status: TaskStatus::Completed,
+                        },
+                    ],
+                },
+                registry::BlueprintEntry {
+                    id: "B2".to_string(),
+                    title: "B2".to_string(),
+                    status: Some(BlueprintStatus::Verified),
+                    tasks: vec![TaskEntry {
+                        id: "T3".to_string(),
+                        title: "T3".to_string(),
+                        status: TaskStatus::Completed,
+                    }],
+                },
+                registry::BlueprintEntry {
+                    id: "B3".to_string(),
+                    title: "B3".to_string(),
+                    status: Some(BlueprintStatus::Draft),
+                    tasks: vec![],
+                },
+            ],
         };
 
         let res = display_spec_detail(&path, &spec);

@@ -1,3 +1,4 @@
+pub mod coverage_ext;
 pub mod errors;
 pub mod proposed;
 pub mod ready;

@@ -5,6 +5,7 @@ use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -71,9 +72,13 @@ pub fn read_task(path: &Path) -> Result<Task> {
 }
 
 pub fn write_task(path: &Path, task: &Task, global_id: Option<&str>) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
     let old_task: Option<Task> = read_task(path).ok();
 
     let tx = AtomicTransaction::new(path);
+
     tx.execute(|t: &mut Task| {
         *t = task.clone();
         Ok(())
@@ -82,20 +87,54 @@ pub fn write_task(path: &Path, task: &Task, global_id: Option<&str>) -> Result<(
     if let Some(old) = old_task
         && old.status != task.status
     {
-        let id_for_commit = global_id.unwrap_or(&task.id);
-        let message = format!("docs({}): promote to {}", id_for_commit, task.status);
+        commit_task_promotion(path, &task.id, task.status, global_id)?;
+    }
 
-        // Find the actual path that was written to
-        let json_path = path.with_extension("json");
-        let actual_path = if json_path.exists() { &json_path } else { path };
+    Ok(())
+}
 
-        // Attempt to commit
-        if let Some(repo_root) = WorkspaceManager::find_git_root_from(actual_path) {
-            let ws = WorkspaceManager::new(&repo_root);
-            // We ignore errors here as per requirement: "gracefully skip commits... or when no changes are detected"
-            let _ = ws.commit_file(actual_path, &message);
+pub fn patch_task(
+    path: &Path,
+    patch: HashMap<String, serde_json::Value>,
+    global_id: Option<&str>,
+) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let old_task: Option<Task> = read_task(path).ok();
+
+    let tx = AtomicTransaction::new(path);
+
+    tx.execute_patch(patch.clone())?;
+
+    if let (Some(old), Some(new_status_val)) = (old_task, patch.get("status")) {
+        let new_status: TaskStatus = serde_json::from_value(new_status_val.clone())?;
+        if old.status != new_status {
+            commit_task_promotion(path, &old.id, new_status, global_id)?;
         }
     }
 
+    Ok(())
+}
+
+fn commit_task_promotion(
+    path: &Path,
+    task_id: &str,
+    status: TaskStatus,
+    global_id: Option<&str>,
+) -> Result<()> {
+    let id_for_commit = global_id.unwrap_or(task_id);
+    let message = format!("docs({}): promote to {}", id_for_commit, status);
+
+    // Find the actual path that was written to
+    let json_path = path.with_extension("json");
+    let actual_path = if json_path.exists() { &json_path } else { path };
+
+    // Attempt to commit
+    if let Some(repo_root) = WorkspaceManager::find_git_root_from(actual_path) {
+        let ws = WorkspaceManager::new(&repo_root);
+        // We ignore errors here as per requirement: "gracefully skip commits... or when no changes are detected"
+        let _ = ws.commit_file(actual_path, &message);
+    }
     Ok(())
 }

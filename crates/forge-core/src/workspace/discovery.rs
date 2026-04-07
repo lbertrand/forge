@@ -5,21 +5,26 @@ pub struct PathDiscovery;
 
 impl PathDiscovery {
     pub fn find_forge_root() -> PathBuf {
+        Self::find_forge_root_opt()
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
+    }
+
+    pub fn find_forge_root_opt() -> Option<PathBuf> {
         let start_path = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-        let mut curr = Some(start_path.as_path());
+        Self::find_forge_root_from(&start_path)
+    }
 
-        while let Some(path) = curr {
-            if path.join("forge").is_dir() {
-                return path.to_path_buf();
+    pub fn find_forge_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {
+        let mut curr = Some(path.as_ref());
+
+        while let Some(p) = curr {
+            if p.join("forge").is_dir() {
+                return Some(p.to_path_buf());
             }
-            curr = path.parent();
+            curr = p.parent();
         }
 
-        if let Some(git_root) = Self::find_git_root_from(&start_path) {
-            return git_root;
-        }
-
-        start_path.to_path_buf()
+        Self::find_git_root_from(path)
     }
 
     pub fn find_git_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {

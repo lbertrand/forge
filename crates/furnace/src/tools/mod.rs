@@ -4,6 +4,8 @@ pub mod verification;
 pub mod workspace;
 
 #[cfg(test)]
+mod registry_tests;
+#[cfg(test)]
 mod system_tests;
 #[cfg(test)]
 mod tests;
@@ -47,7 +49,11 @@ pub async fn call_tool(
         | "read_blueprint"
         | "write_blueprint"
         | "read_task"
-        | "write_task" => registry::call_tool(name, arguments, project_root).await,
+        | "write_task"
+        | "patch_manifest"
+        | "patch_task"
+        | "patch_pulse"
+        | "patch_crisis" => registry::call_tool(name, arguments, project_root).await,
 
         // Workspace Tools
         "add_worktree" | "remove_worktree" | "prune_worktree" | "sanitize" => {

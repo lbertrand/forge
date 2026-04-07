@@ -1,5 +1,6 @@
 use super::*;
 use crate::pure::task_machine::{SpecificationStatus, VisionStatus};
+use tempfile::tempdir;
 
 impl Arbitrary for TaskEntry {
     type Parameters = ();
@@ -267,5 +268,41 @@ impl Arbitrary for crate::registry::Blueprint {
         )
             .prop_map(|(id, title, tasks)| crate::registry::Blueprint { id, title, tasks })
             .boxed()
+    }
+}
+
+proptest! {
+    #[test]
+    fn prop_patch_task_integrity(task in any::<Task>(), new_title in "[a-zA-Z0-9 _-]*") {
+        let temp = tempdir().unwrap();
+        let task_path = temp.path().join("task.json");
+
+        write_task(&task_path, &task, None).unwrap();
+
+        let mut patch = std::collections::HashMap::new();
+        patch.insert("title".to_string(), serde_json::json!(new_title));
+
+        patch_task(&task_path, patch, None).unwrap();
+
+        let updated = read_task(&task_path).unwrap();
+        assert_eq!(updated.title, new_title);
+        assert_eq!(updated.id, task.id);
+    }
+
+    #[test]
+    fn prop_patch_manifest_integrity(manifest in any::<Manifest>(), new_version in "[a-zA-Z0-9._-]*") {
+        let temp = tempdir().unwrap();
+        let manifest_path = temp.path().join("manifest.json");
+
+        write_manifest(&manifest_path, &manifest).unwrap();
+
+        let mut patch = std::collections::HashMap::new();
+        patch.insert("version".to_string(), serde_json::json!(new_version));
+
+        patch_manifest(&manifest_path, patch).unwrap();
+
+        let updated = read_manifest(&manifest_path).unwrap();
+        assert_eq!(updated.version, new_version);
+        assert_eq!(updated.project, manifest.project);
     }
 }

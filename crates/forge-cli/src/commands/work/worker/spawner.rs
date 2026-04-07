@@ -402,7 +402,7 @@ pub fn sync_status_from_workspace(
     // RESOLVE STATUS CONFLICTS
     // 1. If agent used MCP tools to update main registry, main_task.status != initial_task.status.
     // 2. If agent updated workspace file directly, ws_task.status != initial_task.status.
-    
+
     if ws_task.status != initial_task.status {
         // Workspace changed (Agent updated file directly or used workspace-aware tool)
         // Trust workspace as it contains the agent's intent.

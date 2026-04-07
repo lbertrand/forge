@@ -1,5 +1,6 @@
 use super::*;
 use crate::registry::crisis::*;
+use tempfile::tempdir;
 
 impl Arbitrary for DependencyAnalysis {
     type Parameters = ();
@@ -90,5 +91,26 @@ impl Arbitrary for Crisis {
                 },
             )
             .boxed()
+    }
+}
+
+proptest! {
+    #[test]
+    fn prop_patch_crisis_integrity(crisis in any::<Crisis>(), new_title in "[a-zA-Z0-9 _.,?!#()+-]*") {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path();
+
+        // Setup initial crisis
+        write_crisis(project_root, &crisis).unwrap();
+
+        let mut patch = std::collections::HashMap::new();
+        patch.insert("title".to_string(), serde_json::json!(new_title));
+
+        patch_crisis(project_root, &crisis.global_id, patch).unwrap();
+
+        let updated = read_crisis(project_root, &crisis.global_id).unwrap();
+        assert_eq!(updated.title, new_title);
+        // Status should be preserved
+        assert_eq!(updated.status, crisis.status);
     }
 }
