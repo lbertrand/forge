@@ -2,20 +2,26 @@
   "id": "T01",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Implement PROPOSED task status and UI formatting",
+  "title": "Formal Status Cohesion Audit & HITL Flow Design",
   "status": "READY",
   "depends_on": [],
   "blocks": [
-    "T02",
-    "T03"
+    "T02"
   ],
   "ears_requirements": [
-    "Ubiquitous: Add PROPOSED to the TaskStatus enum in forge-core.",
-    "Ubiquitous: Ensure TaskStatus serialization supports PROPOSED status.",
-    "Ubiquitous: Update UI status formatting to include PROPOSED."
+    "Stateful: The PLANNER shall perform a Formal Cohesion Audit to define a unified state machine for all status-related enums (Admin vs Effective status).",
+    "Ubiquitous: The design SHALL distinguish between 'Administrative' (written) and 'Effective' (computed) statuses for all entities.",
+    "Ubiquitous: The 'STUCK' and 'DEAD-LETTER' statuses SHALL be redefined as pulse-driven computed states.",
+    "State-driven: The 'ProjectPhase' global summary SHALL be deprecated in favor of specific Entity Effective Statuses and Pulse 'Activity' types.",
+    "Ubiquitous: The design SHALL include a formal HITL flow for 'PROPOSED' -> 'APPROVED' transitions via the Governor.",
+    "Ubiquitous: The design SHALL define a 'DIRECTOR_REWORK' finding category to ensure traceable and prioritized feedback handovers during HITL rejection.",
+    "Ubiquitous: The design SHALL define a 'RegistrySnapshot' pattern to provide a consistent view of effective statuses during orchestration without persistent disk-based caching."
   ],
   "bdd_scenarios": [
-    "GIVEN a Registry task, WHEN updated to PROPOSED status, THEN it SHALL be persisted correctly.",
-    "GIVEN the TaskStatus enum, WHEN serialized/deserialized, THEN it SHALL include PROPOSED."
-  ]
+    "GIVEN a proposed governance model, WHEN the PLANNER submits the Cohesion Audit, THEN the Director SHALL have the opportunity to approve or refine the state machine.",
+    "GIVEN the approved model, WHEN effective status is computed, THEN it SHALL account for both Admin intent and real-time pulse data.",
+    "GIVEN a Director rejection (N), WHEN feedback is provided, THEN a 'DIRECTOR_REWORK' finding SHALL be created to guide the subsequent agent pulse.",
+    "GIVEN a complex dependency graph, WHEN a RegistrySnapshot is initialized, THEN all effective statuses SHALL be computed correctly from the atomic source files."
+  ],
+  "findings": []
 }

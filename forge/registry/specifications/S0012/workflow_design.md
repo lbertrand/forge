@@ -22,7 +22,7 @@ The facility operates via three high-level loops. Each command manages exactly o
 4.  **Handoff**: `ANALYST` writes/updates the `Sxxxx.md` file, sets status to **PROPOSED** in the Registry, and **AUTONOMOUSLY EXITS** (Stand Down).
 5.  **The Vision Gate (Governor Control)**: Governor reclaims the TTY and blocks:
     *   **Prompt**: `Approve this Specification? (Y/n/s):`
-    *   **Case (Y) - Accept**: Spec transitions to **READY**. **Governor Exits.**
+    *   **Case (Y) - Accept**: Spec transitions to **APPROVED**. **Governor Exits.**
     *   **Case (N) - Refine**: Governor prompts for feedback, records it, and **IMMEDIATELY RE-SPAWNS** `ANALYST`.
     *   **Case (S) - Stand Down**: **Governor Exits.** Spec state is preserved as **PROPOSED**.
 6.  **Next Step**: Human launches `forge plan`.
@@ -33,7 +33,7 @@ The facility operates via three high-level loops. Each command manages exactly o
 **Goal**: Transform a Specification into actionable Blueprints and Tasks.
 
 1.  **Entry**: Human launches `forge plan`. The **Governor** initiates the Planning Phase.
-2.  **Scope Selection**: Governor spawns **PLANNER**. `PLANNER` asks to decompose a new `READY` Spec or revise an existing Blueprint.
+2.  **Scope Selection**: Governor spawns **PLANNER**. `PLANNER` asks to decompose a new **APPROVED** Spec or revise an existing Blueprint.
 3.  **Interaction**: `PLANNER` inherits the TTY for technical decomposition and Task mapping.
 4.  **Handoff**: `PLANNER` writes the `Bxxxx.json` and `Txxx.json` files, sets Blueprint status to **PROPOSED**, and **AUTONOMOUSLY EXITS**.
 5.  **The Planning Gate (Governor Control)**: Governor reclaims the TTY and blocks:
@@ -49,8 +49,8 @@ The facility operates via three high-level loops. Each command manages exactly o
 **Goal**: Autonomous implementation and verification. Managed by the Governor.
 
 ### 4.1 The Pulse Cycle (Foreman Orchestration)
-The Governor processes **READY** tasks **sequentially**. For the active task, it spawns a **FOREMAN**:
-1.  **Preparation**: FOREMAN synchronizes the workspace and sets task to **IN_PROGRESS**.
+The Governor processes **APPROVED** tasks **sequentially** (computing the effective **READY** state based on blockers). For the active task, it spawns a **FOREMAN**:
+1.  **Preparation**: FOREMAN synchronizes the workspace and establishes a pulse lease (Effective status: **IN_PROGRESS**).
 2.  **Implementation Swarm**: FOREMAN sequentially spawns `SMITH` (TDD), `INSPECTOR` (Logic), and `AUDITOR` (Compliance).
 3.  **Autonomous Rework**: If verification fails, FOREMAN re-spawns `SMITH` with findings. Max 3x before **STUCK**.
 4.  **Review**: FOREMAN spawns `CHIEF` to compile the Review Package.
@@ -60,18 +60,18 @@ The Governor processes **READY** tasks **sequentially**. For the active task, it
 The Governor detects the **PROPOSED** task and blocks the loop:
 *   **Prompt**: `Approve task <ID>? (Y/n/s):`
 *   **Case (Y) - Approve**: Task transitions to **APPROVED**. **Governor Exits.** (Mandatory exit for manual `merge`).
-*   **Case (N) - Rework**: Governor prompts for feedback, resets task to **READY**, and **IMMEDIATELY CONTINUES** the loop (dispatches a new FOREMAN).
+*   **Case (N) - Rework**: Governor prompts for feedback, resets task to **APPROVED** (Ready for rework), and **IMMEDIATELY CONTINUES** the loop (dispatches a new FOREMAN).
 *   **Case (S) - Stand Down**: **Governor Exits.** Task state is preserved as **PROPOSED**.
 
 ---
 
 ## 5. Crisis Management Loop (`STUCK / DEAD-LETTER`)
-**Trigger**: Task fails rework loop 3x or is flagged as logically impossible.
+**Trigger**: Task observed as **STUCK** or **DEAD-LETTER** based on pulse data.
 
-1.  **Escalation**: Governor transitions task to **STUCK** or **DEAD-LETTER**.
+1.  **Escalation**: Governor identifies task as **STUCK** or **DEAD-LETTER**.
 2.  **Crisis Session**: Governor initiates an interactive session, spawning **PLANNER**.
 3.  **Interaction**: Director and `PLANNER` inherit the TTY to diagnose and re-architect.
-4.  **Resolution**: `PLANNER` updates Registry, resets task to **READY**, and **STANDS DOWN**.
+4.  **Resolution**: `PLANNER` updates Registry, resets task to **APPROVED**, and **STANDS DOWN**.
 5.  **Resumption**: Governor **IMMEDIATELY CONTINUES** the production loop.
 
 ---

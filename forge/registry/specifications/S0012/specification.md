@@ -26,8 +26,8 @@
 
 ### 3.1 Edge Case Catalog
 - Rejection Resumption: GIVEN an entity in PROPOSED status, WHEN the Director rejects the proposal, THEN the system SHALL immediately respawn the preceding sub-agent for refinement.
-- Sequential Dependency: GIVEN multiple READY tasks, WHEN the Governor initiates the `work` loop, THEN it SHALL process them strictly sequentially to ensure architectural integrity.
-- Crisis Resumption: GIVEN a task in STUCK or DEAD-LETTER status, WHEN the Governor detects the crisis, THEN it SHALL transition the status to READY and spawn the Planner for a Strategic Crisis Dialogue.
+- Sequential Dependency: GIVEN multiple APPROVED tasks, WHEN the Governor initiates the `work` loop, THEN it SHALL compute the effective READY state and process them strictly sequentially to ensure architectural integrity.
+- Crisis Resumption: GIVEN a task observed as STUCK or DEAD-LETTER based on pulse data, WHEN the Governor detects the crisis, THEN it SHALL initiate a Strategic Crisis Dialogue with the Planner.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Human Sovereignty): No status transition to APPROVED SHALL occur without an explicit Director approval record.

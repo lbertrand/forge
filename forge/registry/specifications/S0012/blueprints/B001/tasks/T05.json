@@ -2,20 +2,22 @@
   "id": "T05",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Standardize agent specifications for PROPOSED status and Director Feedback awareness",
+  "title": "Implement persistent interactive loops and scope selection for vision/plan",
   "status": "PENDING",
   "depends_on": [
-    "T03"
+    "T04"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: All strategic agent personas (Analyst, Planner, Chief) SHALL transition tasks to PROPOSED status upon completion.",
-    "Ubiquitous: All strategic agent personas SHALL include a 'plan_summary' or 'ReviewPackage' in the Pulse State for Director review.",
-    "Ubiquitous: All implementation and strategic agents SHALL be updated to explicitly read and prioritize 'DIRECTOR' rework findings from the Registry."
+    "Ubiquitous: The forge vision and forge plan commands SHALL implement persistent interactive loops.",
+    "Ubiquitous: The Governor SHALL present a scope selection menu at the start of vision and planning phases to target specific Specifications or Blueprints.",
+    "Ubiquitous: These commands SHALL only exit upon final Director approval (Y) or manual stand down (s).",
+    "Ubiquitous: Rejection (N) in vision/planning SHALL trigger an immediate respawn of the respective agent with feedback context."
   ],
   "bdd_scenarios": [
-    "GIVEN an Analyst or Planner pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED and a summary SHALL be included in the pulse context.",
-    "GIVEN a Chief pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED.",
-    "GIVEN a task reset to READY by the Director, WHEN an agent is respawned, THEN it SHALL identify the DIRECTOR REWORK finding and prioritize its feedback."
+    "GIVEN a forge vision call, WHEN the Analyst pulse finishes with PROPOSED, THEN the Governor SHALL prompt for Y/n/s.",
+    "GIVEN a forge vision call, WHEN the Director says N, THEN the Governor SHALL immediately respawn the Analyst.",
+    "GIVEN a forge plan call, WHEN the Director says Y, THEN the Blueprint SHALL transition to APPROVED and the command SHALL exit.",
+    "GIVEN a strategic command (vision/plan), WHEN initiated, THEN the Governor SHALL present a scope selection menu (New/Refine/Revise) to the Director."
   ]
 }

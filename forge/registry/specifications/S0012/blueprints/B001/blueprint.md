@@ -9,7 +9,7 @@ Formalize the interaction between autonomous agents, the Facility Governor, and 
 - **GOVERNOR CORE:** Implementation of the main orchestration loop in `crates/forge-cli/src/commands/work/orchestrator.rs`.
 - **PROPOSED STATUS:** Introduce `TaskStatus::Proposed` to the Registry to represent tasks requiring human approval.
 - **TTY HANDOVER:** Enhance `spawn_agent` in `spawner.rs` to support `Stdio::inherit()` for strategic agents (Analyst, Planner), allowing direct interactive dialogue.
-- **SEQUENTIAL EXECUTION:** Modify the Governor to process READY tasks one at a time, terminating upon task approval to allow for manual integration.
+- **SEQUENTIAL EXECUTION:** Modify the Governor to process **APPROVED** tasks one at a time (computing the effective **READY** state based on blockers), terminating upon task approval to allow for manual integration.
 
 ### 2.2 Provable Properties (Invariants)
 - P-1 (Human Sovereignty): No status transition to APPROVED SHALL occur without an explicit Director approval record in the task metadata.
@@ -19,9 +19,9 @@ Formalize the interaction between autonomous agents, the Facility Governor, and 
 ## 3. BDD SCENARIOS (RE-31)
 
 ### 3.1 Edge Case Catalog
-- **Rejection Resumption:** GIVEN a task in PROPOSED status, WHEN the Director rejects the proposal (N), THEN the Governor SHALL immediately respawn the preceding agent with the feedback context.
-- **Sequential Priority:** GIVEN multiple READY tasks, WHEN the Governor initiates the pulse, THEN it SHALL process them strictly sequentially in the order defined by the production schedule.
-- **Crisis Recovery:** GIVEN a task in STUCK status, WHEN the Governor detects the failure, THEN it SHALL transition the task to READY and initiate a Strategic Crisis Dialogue with the Planner.
+- **Rejection Resumption:** GIVEN a task in **PROPOSED** status, WHEN the Director rejects the proposal (N), THEN the Governor SHALL immediately respawn the preceding agent with the feedback context.
+- **Sequential Priority:** GIVEN multiple **APPROVED** tasks, WHEN the Governor initiates the pulse, THEN it SHALL process them strictly sequentially in the order defined by the production schedule.
+- **Crisis Recovery:** GIVEN a task observed as **STUCK** or **DEAD-LETTER**, WHEN the Governor detects the failure, THEN it SHALL transition the task to **APPROVED** and initiate a Strategic Crisis Dialogue with the Planner.
 
 ## 4. SUCCESS CRITERIA
 - RE-33 Compliance: 100% of major state transitions are gated by an explicit human approval.

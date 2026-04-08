@@ -2,19 +2,20 @@
   "id": "T06",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Implement Governor Crisis Escalation and Resumption logic",
+  "title": "Standardize agent specifications for PROPOSED status and Director Feedback awareness",
   "status": "PENDING",
   "depends_on": [
-    "T03"
+    "T04"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The Governor loop SHALL autonomously identify STUCK or DEAD-LETTER tasks.",
-    "Ubiquitous: The Governor SHALL trigger an interactive Crisis Management session (spawning PLANNER) for any task reaching a crisis status.",
-    "Ubiquitous: Upon successful exit of a Crisis Session (task status reset to READY), the Governor SHALL autonomously resume implementation agents."
+    "Ubiquitous: All strategic agent personas (Analyst, Planner, Chief) SHALL transition tasks to PROPOSED status upon completion.",
+    "Ubiquitous: All strategic agent personas SHALL include a 'plan_summary' or 'ReviewPackage' in the Pulse State for Director review.",
+    "Ubiquitous: All implementation and strategic agents SHALL be updated to explicitly read and prioritize 'DIRECTOR' rework findings from the Registry."
   ],
   "bdd_scenarios": [
-    "GIVEN a task in STUCK status, WHEN the Governor pulse identifies it, THEN it SHALL autonomously initiate an interactive PLANNER crisis session.",
-    "GIVEN a resolved crisis (task status reset to READY), WHEN the PLANNER session exits, THEN the Governor SHALL immediately resume the production loop for that task."
+    "GIVEN an Analyst or Planner pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED and a summary SHALL be included in the pulse context.",
+    "GIVEN a Chief pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED.",
+    "GIVEN a task reset to READY by the Director, WHEN an agent is respawned, THEN it SHALL identify the DIRECTOR REWORK finding and prioritize its feedback."
   ]
 }

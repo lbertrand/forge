@@ -2,22 +2,25 @@
   "id": "T04",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Implement persistent interactive loops and scope selection for vision/plan",
+  "title": "Refine forge-cli orchestrator for sequential flow and HITL gates",
   "status": "PENDING",
   "depends_on": [
+    "T03",
     "T03"
   ],
-  "blocks": [],
+  "blocks": [
+    "T04",
+    "T05"
+  ],
   "ears_requirements": [
-    "Ubiquitous: The forge vision and forge plan commands SHALL implement persistent interactive loops.",
-    "Ubiquitous: The Governor SHALL present a scope selection menu at the start of vision and planning phases to target specific Specifications or Blueprints.",
-    "Ubiquitous: These commands SHALL only exit upon final Director approval (Y) or manual stand down (s).",
-    "Ubiquitous: Rejection (N) in vision/planning SHALL trigger an immediate respawn of the respective agent with feedback context."
+    "Ubiquitous: The Governor loop SHALL process tasks sequentially in the interactive loop.",
+    "Ubiquitous: The Governor SHALL detect PROPOSED status and pause for Y/n/s approval gates.",
+    "Ubiquitous: The Governor SHALL terminate the command upon any task reaching APPROVED status.",
+    "Ubiquitous: The Governor SHALL support immediate re-dispatch of implementation agents upon Director rework (N) decision."
   ],
   "bdd_scenarios": [
-    "GIVEN a forge vision call, WHEN the Analyst pulse finishes with PROPOSED, THEN the Governor SHALL prompt for Y/n/s.",
-    "GIVEN a forge vision call, WHEN the Director says N, THEN the Governor SHALL immediately respawn the Analyst.",
-    "GIVEN a forge plan call, WHEN the Director says Y, THEN the Blueprint SHALL transition to APPROVED and the command SHALL exit.",
-    "GIVEN a strategic command (vision/plan), WHEN initiated, THEN the Governor SHALL present a scope selection menu (New/Refine/Revise) to the Director."
+    "GIVEN a task in PROPOSED status, WHEN the Governor pulse identifies it, THEN it SHALL present the review package and prompt for Y/n/s.",
+    "GIVEN a Director approval (Y), WHEN the prompt is answered, THEN the Governor SHALL transition the task to APPROVED and EXIT.",
+    "GIVEN multiple READY tasks, WHEN forge work is run, THEN the Governor SHALL process them sequentially."
   ]
 }

@@ -1,0 +1,23 @@
+{
+  "id": "T08",
+  "blueprint": "B014",
+  "specification": "S0014",
+  "title": "Industrial Hardening: Type-Safe Enums & Schema Sync",
+  "status": "PENDING",
+  "depends_on": [
+    "T02",
+    "T07"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: All fields in 'forge-core' registry structs representing statuses or phases shall be refactored from 'String' to their corresponding Rust 'enum' types.",
+    "Ubiquitous: All Rust enums for statuses and phases shall be strictly synchronized with the canonical JSON schemas.",
+    "Ubiquitous: The validation middleware shall reject any write or patch operation containing enum variants not defined in the schema."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a struct with an invalid phase string, WHEN deserialized from JSON, THEN the operation SHALL fail with a type mismatch error.",
+    "GIVEN a valid Rust enum variant, WHEN written to disk, THEN the resulting JSON SHALL validate against the canonical schema enum.",
+    "GIVEN a patch attempt with a non-existent status variant, WHEN speculative validation runs, THEN the operation SHALL be rejected with a descriptive schema error."
+  ],
+  "findings": []
+}

@@ -2,20 +2,20 @@
   "id": "T02",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Update forge-cli spawner for interactive TTY inheritance",
-  "status": "PENDING",
-  "depends_on": [
-    "T01"
-  ],
+  "title": "Implement PROPOSED task status and UI formatting",
+  "status": "READY",
+  "depends_on": ["T01"],
   "blocks": [
+    "T02",
     "T03"
   ],
   "ears_requirements": [
-    "Ubiquitous: The spawner SHALL support an 'interactive' flag in SpawnConfig.",
-    "Ubiquitous: The command construction SHALL omit -y and use Stdio::inherit() when interactive is true."
+    "Ubiquitous: Add PROPOSED to the TaskStatus enum in forge-core.",
+    "Ubiquitous: Ensure TaskStatus serialization supports PROPOSED status.",
+    "Ubiquitous: Update UI status formatting to include PROPOSED."
   ],
   "bdd_scenarios": [
-    "GIVEN an interactive agent configuration, WHEN spawned, THEN it SHALL inherit the parent TTY and the -y flag SHALL be omitted.",
-    "GIVEN a production agent configuration, WHEN spawned, THEN it SHALL use piped I/O and the -y flag."
+    "GIVEN a Registry task, WHEN updated to PROPOSED status, THEN it SHALL be persisted correctly.",
+    "GIVEN the TaskStatus enum, WHEN serialized/deserialized, THEN it SHALL include PROPOSED."
   ]
 }
