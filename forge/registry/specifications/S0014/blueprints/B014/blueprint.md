@@ -27,8 +27,8 @@
 
 ## 4. TASK SEQUENCE (REVISED)
 - **T01:** (COMPLETED) Define Canonical JSON Schemas for Registry and Runtime State.
-- **T02:** Implement Validation Middleware for Full Writes in forge-core. (Focus on Pure Core coverage).
-- **T03:** Implement Atomic Partial Updates (execute_patch) logic in forge-core. (Infrastructure hardening).
+- **T02:** (APPROVED) Implement Validation Middleware for Full Writes in forge-core.
+- **T03:** Implement Atomic Partial Updates (execute_patch) logic in forge-core.
 - **T04:** Embed and Distribute JSON Schemas via Facility Evolution. (Distribution).
 - **T05:** Implement 'patch_*' MCP tools in the Furnace Toolserver. (Effectful Integration).
 - **T06:** Update Agent Instructions for Patching Tools. (Adoption).
