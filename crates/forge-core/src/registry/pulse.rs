@@ -6,7 +6,9 @@ use std::path::Path;
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct ReviewPackage {
     pub summary: String,
+    #[serde(default)]
     pub traceability: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
     pub quality_gates: std::collections::BTreeMap<String, String>,
     pub verdict: String,
 }
