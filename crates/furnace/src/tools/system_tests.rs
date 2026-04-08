@@ -424,3 +424,166 @@ async fn test_write_pulse_state_no_agent_env() {
     let res = call_tool("write_pulse_state", &state, temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
 }
+
+#[tokio::test]
+async fn test_read_crisis() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let forge_dir = temp.path().join("forge");
+    let crisis_dir = forge_dir.join(".runtime/pulses");
+    std::fs::create_dir_all(&crisis_dir).unwrap();
+
+    let crisis = forge_core::registry::Crisis {
+        global_id: global_id.to_string(),
+        ..Default::default()
+    };
+    std::fs::write(
+        crisis_dir.join(format!("{}-crisis.json", global_id)),
+        serde_json::to_string(&crisis).unwrap(),
+    )
+    .unwrap();
+
+    let res = call_tool("read_crisis", &json!({"global_id": global_id}), temp.path()).await;
+    if res["isError"].as_bool().unwrap() {
+        println!("Error: {}", res["content"][0]["text"]);
+    }
+    assert!(!res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_write_crisis_success() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let crisis = forge_core::registry::Crisis {
+        global_id: global_id.to_string(),
+        ..Default::default()
+    };
+
+    let res = call_tool(
+        "write_crisis",
+        &json!({"global_id": global_id, "crisis": crisis}),
+        temp.path(),
+    )
+    .await;
+    if res["isError"].as_bool().unwrap() {
+        println!("Error: {}", res["content"][0]["text"]);
+    }
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("successfully")
+    );
+}
+
+#[tokio::test]
+async fn test_patch_crisis_success() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+
+    // Create initial crisis
+    let crisis = forge_core::registry::Crisis {
+        global_id: global_id.to_string(),
+        ..Default::default()
+    };
+    let forge_dir = temp.path().join("forge");
+    let crisis_dir = forge_dir.join(".runtime/pulses");
+    std::fs::create_dir_all(&crisis_dir).unwrap();
+    std::fs::write(
+        crisis_dir.join(format!("{}-crisis.json", global_id)),
+        serde_json::to_string(&crisis).unwrap(),
+    )
+    .unwrap();
+
+    let res = call_tool(
+        "patch_crisis",
+        &json!({"global_id": global_id, "patch": {"status": "STUCK"}}),
+        temp.path(),
+    )
+    .await;
+    if res["isError"].as_bool().unwrap() {
+        println!("Error: {}", res["content"][0]["text"]);
+    }
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("patched")
+    );
+}
+
+#[tokio::test]
+async fn test_patch_pulse_and_crisis_success() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+
+    // Pulse
+    let mut pulse = forge_core::registry::TaskPulse::default();
+    pulse.checkpoints.push(forge_core::registry::Checkpoint {
+        phase: "INITIAL".to_string(),
+        description: "initial".to_string(),
+        ..Default::default()
+    });
+    let forge_dir = temp.path().join("forge");
+    let pulse_dir = forge_dir.join(".runtime/pulses");
+    std::fs::create_dir_all(&pulse_dir).unwrap();
+    std::fs::write(
+        pulse_dir.join(format!("{}.json", global_id)),
+        serde_json::to_string(&pulse).unwrap(),
+    )
+    .unwrap();
+
+    let res = call_tool(
+        "patch_pulse_state",
+        &json!({"global_id": global_id, "patch": {"checkpoints": []}}),
+        temp.path(),
+    )
+    .await;
+    if res["isError"].as_bool().unwrap() {
+        println!("Error: {}", res["content"][0]["text"]);
+    }
+    assert!(!res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_invalid_json_formats() {
+    let temp = tempdir().unwrap();
+
+    // Invalid pulse state (not an object)
+    let res = call_tool(
+        "write_pulse_state",
+        &json!({"global_id": "G1", "state": "not-an-object"}),
+        temp.path(),
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+
+    // Invalid patch (not a map)
+    let res = call_tool(
+        "patch_pulse_state",
+        &json!({"global_id": "G1", "patch": "not-a-map"}),
+        temp.path(),
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+
+    // Invalid crisis (not an object)
+    let res = call_tool(
+        "write_crisis",
+        &json!({"global_id": "G1", "crisis": "not-an-object"}),
+        temp.path(),
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+
+    // Invalid crisis patch
+    let res = call_tool(
+        "patch_crisis",
+        &json!({"global_id": "G1", "patch": "not-a-map"}),
+        temp.path(),
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+}

@@ -60,6 +60,18 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
+                "name": "patch_pulse_state",
+                "description": "Perform a granular partial update (Patch) on the pulse state",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string" },
+                        "patch": { "type": "object" }
+                    },
+                    "required": ["global_id", "patch"]
+                }
+            },
+            {
                 "name": "read_crisis",
                 "description": "Read the crisis report for a task. Use global_id (e.g., S0001-B001-T01).",
                 "inputSchema": {
@@ -72,14 +84,26 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "write_crisis",
-                "description": "Write or update a crisis report for a task. Use global_id (e.g., S0001-B001-T01).",
+                "description": "Write a full crisis report for a task.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "global_id": { "type": "string" },
-                        "content": { "type": "string" }
+                        "crisis": { "type": "object" }
                     },
-                    "required": ["global_id", "content"]
+                    "required": ["global_id", "crisis"]
+                }
+            },
+            {
+                "name": "patch_crisis",
+                "description": "Perform a granular partial update (Patch) on the crisis report",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string" },
+                        "patch": { "type": "object" }
+                    },
+                    "required": ["global_id", "patch"]
                 }
             },
             {
@@ -201,20 +225,31 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Failed to write pulse state: {}", e)),
             }
         }
+        "patch_pulse_state" => {
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error(
+                    "Missing required parameter: global_id (Ensure you are not using task_id)",
+                );
+            };
+            let patch: std::collections::HashMap<String, serde_json::Value> =
+                match serde_json::from_value(arguments["patch"].clone()) {
+                    Ok(p) => p,
+                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
+                };
+
+            match registry::TaskPulse::write_patch(project_root, global_id, patch) {
+                Ok(_) => tool_result("Pulse state patched successfully"),
+                Err(e) => tool_error(format!("Failed to patch pulse state: {}", e)),
+            }
+        }
         "read_crisis" => {
             let Some(global_id) = arguments["global_id"].as_str() else {
                 return tool_error(
                     "Missing required parameter: global_id (Ensure you are not using task_id)",
                 );
             };
-            let crisis_path = project_root
-                .join("forge/.runtime/crisis")
-                .join(format!("{}.md", global_id));
-            if !crisis_path.exists() {
-                return tool_error(format!("Crisis report not found for {}", global_id));
-            }
-            match std::fs::read_to_string(&crisis_path) {
-                Ok(content) => tool_result(content),
+            match registry::read_crisis(project_root, global_id) {
+                Ok(c) => tool_result(c),
                 Err(e) => tool_error(format!("Failed to read crisis report: {}", e)),
             }
         }
@@ -224,17 +259,39 @@ pub async fn call_tool(
                     "Missing required parameter: global_id (Ensure you are not using task_id)",
                 );
             };
-            let Some(content) = arguments["content"].as_str() else {
-                return tool_error("Missing required parameter: content");
+            let crisis: registry::Crisis = match serde_json::from_value(arguments["crisis"].clone())
+            {
+                Ok(c) => c,
+                Err(e) => return tool_error(format!("Invalid crisis format: {}", e)),
             };
-            let crisis_dir = project_root.join("forge/.runtime/crisis");
-            if let Err(e) = std::fs::create_dir_all(&crisis_dir) {
-                return tool_error(format!("Failed to create crisis directory: {}", e));
+
+            if global_id != crisis.global_id {
+                return tool_error(format!(
+                    "global_id mismatch: {} vs {}",
+                    global_id, crisis.global_id
+                ));
             }
-            let crisis_path = crisis_dir.join(format!("{}.md", global_id));
-            match std::fs::write(&crisis_path, content) {
+
+            match registry::write_crisis(project_root, &crisis) {
                 Ok(_) => tool_result("Crisis report updated successfully"),
                 Err(e) => tool_error(format!("Failed to write crisis report: {}", e)),
+            }
+        }
+        "patch_crisis" => {
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error(
+                    "Missing required parameter: global_id (Ensure you are not using task_id)",
+                );
+            };
+            let patch: std::collections::HashMap<String, serde_json::Value> =
+                match serde_json::from_value(arguments["patch"].clone()) {
+                    Ok(p) => p,
+                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
+                };
+
+            match registry::patch_crisis(project_root, global_id, patch) {
+                Ok(_) => tool_result("Crisis report patched successfully"),
+                Err(e) => tool_error(format!("Failed to patch crisis report: {}", e)),
             }
         }
         "read_audit_log" => {
