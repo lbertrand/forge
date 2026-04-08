@@ -563,3 +563,16 @@ fn test_read_registry_edge_cases() {
     let res3: anyhow::Result<Task> = read_registry(&root.join("missing"));
     assert!(res3.is_err());
 }
+
+#[test]
+fn test_get_validator_for_path() {
+    let temp = tempdir().unwrap();
+    let forge_dir = temp.path().join("forge");
+    std::fs::create_dir_all(&forge_dir).unwrap();
+
+    let validator = utils::get_validator_for_path(temp.path()).unwrap();
+    assert_eq!(
+        validator.schema_dir(),
+        temp.path().join("forge/assets/schemas")
+    );
+}

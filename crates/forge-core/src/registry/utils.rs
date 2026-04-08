@@ -1,4 +1,6 @@
 use crate::transaction::get_thread_lock;
+use crate::validator::SchemaValidator;
+use crate::workspace::WorkspaceManager;
 use anyhow::Result;
 use serde::de::DeserializeOwned;
 use std::path::Path;
@@ -25,4 +27,9 @@ pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
 
     let _ = file.unlock();
     Ok(value)
+}
+
+pub fn get_validator_for_path(path: &Path) -> Option<SchemaValidator> {
+    let forge_root = WorkspaceManager::find_forge_root_from(path)?;
+    Some(SchemaValidator::for_root(forge_root))
 }

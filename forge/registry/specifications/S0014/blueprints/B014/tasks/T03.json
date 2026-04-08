@@ -5,7 +5,7 @@
   "title": "Implement Atomic Partial Updates (execute_patch) logic in forge-core",
   "status": "PENDING",
   "depends_on": [
-    "T02"
+    "T05"
   ],
   "blocks": [
     "T05"

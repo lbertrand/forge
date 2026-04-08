@@ -42,7 +42,6 @@ impl WorkspaceManager {
 
         if workspace_path.exists() {
             // If it exists, we assume it's already a worktree and just return it.
-            // In a more robust implementation, we might want to check its status.
             return Ok(workspace_path);
         }
 
@@ -93,6 +92,14 @@ impl WorkspaceManager {
 
     pub fn find_forge_root() -> PathBuf {
         PathDiscovery::find_forge_root()
+    }
+
+    pub fn find_forge_root_opt() -> Option<PathBuf> {
+        PathDiscovery::find_forge_root_opt()
+    }
+
+    pub fn find_forge_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {
+        PathDiscovery::find_forge_root_from(path)
     }
 
     pub fn find_git_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {

@@ -364,7 +364,9 @@ async fn test_review_modularity_violation() {
     fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
     // 2. Create a "long" file
-    fs::write(path.join("long.rs"), "line1\nline2\nline3\n").unwrap();
+    let crates_dir = path.join("crates/test/src");
+    fs::create_dir_all(&crates_dir).unwrap();
+    fs::write(crates_dir.join("long.rs"), "line1\nline2\nline3\n").unwrap();
 
     // 3. Git setup
     Command::new("git")
@@ -401,4 +403,23 @@ async fn test_review_modularity_violation() {
 
     let res = run(path).await;
     assert!(res.is_err());
+}
+
+#[test]
+fn test_check_modularity_basic() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let crates_dir = path.join("crates/test_crate/src");
+    fs::create_dir_all(&crates_dir).unwrap();
+    fs::write(crates_dir.join("lib.rs"), "fn test() {}").unwrap();
+
+    let count = modularity::check_modularity(path, 100).unwrap();
+    assert_eq!(count, 1);
+}
+
+#[test]
+fn test_check_modularity_no_crates() {
+    let temp = tempdir().unwrap();
+    let count = modularity::check_modularity(temp.path(), 100).unwrap();
+    assert_eq!(count, 0);
 }

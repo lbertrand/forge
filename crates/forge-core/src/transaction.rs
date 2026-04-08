@@ -1,3 +1,5 @@
+use crate::validator::SchemaValidator;
+use crate::workspace::WorkspaceManager;
 use anyhow::Result;
 use fs2::FileExt;
 use serde::{Serialize, de::DeserializeOwned};
@@ -19,11 +21,35 @@ pub(crate) fn get_thread_lock(path: &Path) -> Arc<Mutex<()>> {
 
 pub struct AtomicTransaction<'a> {
     path: &'a Path,
+    validator: Option<(SchemaValidator, String)>,
 }
 
 impl<'a> AtomicTransaction<'a> {
     pub fn new(path: &'a Path) -> Self {
-        Self { path }
+        let mut tx = Self {
+            path,
+            validator: None,
+        };
+
+        // Automatic discovery of validator and entity type (RE-31)
+        if let Some(entity_type) = SchemaValidator::get_entity_type_for_path(path)
+            && let Some(forge_root) = WorkspaceManager::find_forge_root_from(path)
+        {
+            let validator = SchemaValidator::for_root(forge_root);
+            if validator.has_schema(&entity_type) {
+                tx.validator = Some((validator, entity_type));
+            }
+        }
+
+        tx
+    }
+
+    pub fn with_validation(mut self, validator: &SchemaValidator, entity_type: &str) -> Self {
+        self.validator = Some((
+            SchemaValidator::new(validator.schema_dir()),
+            entity_type.to_string(),
+        ));
+        self
     }
 
     pub fn execute<D, T, F>(&self, f: F) -> Result<T>
@@ -65,6 +91,12 @@ impl<'a> AtomicTransaction<'a> {
 
         let result = f(&mut data)?;
 
+        // Validation Gate (RE-31)
+        if let Some((validator, entity_type)) = &self.validator {
+            let json_value = serde_json::to_value(&data)?;
+            validator.validate(entity_type, &json_value)?;
+        }
+
         file.set_len(0)?;
         let mut f_write = &file;
         f_write.seek(SeekFrom::Start(0))?;
@@ -75,12 +107,73 @@ impl<'a> AtomicTransaction<'a> {
         file.unlock()?;
         Ok(result)
     }
+
+    pub fn execute_patch(&self, patch: HashMap<String, serde_json::Value>) -> Result<()> {
+        let json_path = self.path.with_extension("json");
+
+        let actual_path = if json_path.exists() {
+            json_path
+        } else {
+            self.path.to_path_buf()
+        };
+
+        // Thread-level synchronization using the JSON path as the canonical lock key
+        let lock = get_thread_lock(&self.path.with_extension("json"));
+        let _guard = lock.lock().unwrap();
+
+        // Process-level synchronization
+        #[allow(clippy::suspicious_open_options)]
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .open(&actual_path)?;
+
+        file.lock_exclusive()?;
+
+        let mut content = String::new();
+        let mut f_read = &file;
+        f_read.read_to_string(&mut content)?;
+
+        let mut data: serde_json::Value = if content.trim().is_empty() {
+            serde_json::Value::Object(serde_json::Map::new())
+        } else {
+            serde_json::from_str(&content)?
+        };
+
+        let obj = data
+            .as_object_mut()
+            .ok_or_else(|| anyhow::anyhow!("File is not a JSON object: {:?}", actual_path))?;
+
+        for (key, value) in patch {
+            if !obj.contains_key(&key) {
+                return Err(anyhow::anyhow!("field_not_found: {}", key));
+            }
+            obj.insert(key, value);
+        }
+
+        // Validation Gate (RE-31)
+        if let Some((validator, entity_type)) = &self.validator {
+            validator.validate(entity_type, &data)?;
+        }
+
+        file.set_len(0)?;
+        let mut f_write = &file;
+        f_write.seek(SeekFrom::Start(0))?;
+        serde_json::to_writer_pretty(&mut f_write, &data)?;
+        writeln!(&mut f_write)?;
+        file.sync_all()?;
+
+        file.unlock()?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde::{Deserialize, Serialize};
+    use serde_json::json;
     use tempfile::NamedTempFile;
 
     #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -243,5 +336,175 @@ mod tests {
 
         let content = std::fs::read_to_string(file.path()).unwrap();
         assert!(content.contains("from empty"));
+    }
+
+    #[test]
+    fn test_atomic_transaction_patch_success() {
+        let file = NamedTempFile::new().unwrap();
+        let data = json!({
+            "name": "initial",
+            "count": 10
+        });
+        std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+        let tx = AtomicTransaction::new(file.path());
+        let mut patch = HashMap::new();
+        patch.insert("name".to_string(), json!("updated"));
+
+        tx.execute_patch(patch).unwrap();
+
+        let content = std::fs::read_to_string(file.path()).unwrap();
+        let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+        assert_eq!(updated["name"], "updated");
+        assert_eq!(updated["count"], 10);
+    }
+
+    #[test]
+    fn test_atomic_transaction_patch_non_existent_field() {
+        let file = NamedTempFile::new().unwrap();
+        let data = json!({
+            "name": "initial"
+        });
+        std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+        let tx = AtomicTransaction::new(file.path());
+        let mut patch = HashMap::new();
+        patch.insert("missing".to_string(), json!("oops"));
+
+        let result = tx.execute_patch(patch);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("field_not_found"));
+
+        let content = std::fs::read_to_string(file.path()).unwrap();
+        let current: serde_json::Value = serde_json::from_str(&content).unwrap();
+        assert_eq!(current["name"], "initial");
+        assert!(current.get("missing").is_none());
+    }
+
+    #[test]
+    fn test_atomic_transaction_patch_validation_failure() {
+        use tempfile::tempdir;
+        let temp = tempdir().unwrap();
+        let schema_dir = temp.path().to_path_buf();
+        let schema = serde_json::json!({
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+                "name": { "type": "string", "minLength": 5 }
+            }
+        });
+        std::fs::write(schema_dir.join("test.json"), schema.to_string()).unwrap();
+        let validator = SchemaValidator::new(&schema_dir);
+
+        let file = temp.path().join("data.json");
+        let data = json!({
+            "name": "initial"
+        });
+        std::fs::write(&file, serde_json::to_string(&data).unwrap()).unwrap();
+
+        let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
+        let mut patch = HashMap::new();
+        patch.insert("name".to_string(), json!("bad")); // Too short
+
+        let result = tx.execute_patch(patch);
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Validation failed")
+        );
+
+        let content = std::fs::read_to_string(&file).unwrap();
+        let final_data: serde_json::Value = serde_json::from_str(&content).unwrap();
+        assert_eq!(final_data["name"], "initial");
+    }
+
+    #[test]
+    fn test_atomic_transaction_patch_type_mismatch_validation() {
+        use tempfile::tempdir;
+        let temp = tempdir().unwrap();
+        let schema_dir = temp.path().to_path_buf();
+        let schema = serde_json::json!({
+            "type": "object",
+            "properties": {
+                "count": { "type": "integer" }
+            }
+        });
+        std::fs::write(schema_dir.join("test.json"), schema.to_string()).unwrap();
+        let validator = SchemaValidator::new(&schema_dir);
+
+        let file = temp.path().join("data.json");
+        let data = json!({
+            "count": 10
+        });
+        std::fs::write(&file, serde_json::to_string(&data).unwrap()).unwrap();
+
+        let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
+        let mut patch = HashMap::new();
+        patch.insert("count".to_string(), json!("not an integer"));
+
+        let result = tx.execute_patch(patch);
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Validation failed")
+        );
+
+        let content = std::fs::read_to_string(&file).unwrap();
+        let final_data: serde_json::Value = serde_json::from_str(&content).unwrap();
+        assert_eq!(final_data["count"], 10);
+    }
+
+    #[test]
+    fn test_atomic_transaction_patch_non_object() {
+        let file = NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), "123").unwrap(); // Not an object
+
+        let tx = AtomicTransaction::new(file.path());
+        let mut patch = HashMap::new();
+        patch.insert("name".to_string(), json!("updated"));
+
+        let result = tx.execute_patch(patch);
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("File is not a JSON object")
+        );
+    }
+
+    #[test]
+    fn test_atomic_transaction_validation_failure() {
+        use tempfile::tempdir;
+        let temp = tempdir().unwrap();
+        let schema_dir = temp.path().to_path_buf();
+        let schema = serde_json::json!({
+            "type": "object",
+            "properties": {
+                "name": { "type": "string", "minLength": 5 }
+            }
+        });
+        std::fs::write(schema_dir.join("test.json"), schema.to_string()).unwrap();
+        let validator = SchemaValidator::new(&schema_dir);
+
+        let file = temp.path().join("data.json");
+        let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
+
+        let result = tx.execute(|d: &mut TestData| {
+            d.name = "bad".to_string(); // Too short
+            Ok(())
+        });
+
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Validation failed")
+        );
     }
 }

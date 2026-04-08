@@ -1,5 +1,6 @@
 use crate::tools::{tool_error, tool_result};
 use forge_core::registry;
+use std::collections::HashMap;
 use std::path::Path;
 
 pub fn list_tools() -> serde_json::Value {
@@ -97,6 +98,55 @@ pub fn list_tools() -> serde_json::Value {
                         "task": { "type": "object" }
                     },
                     "required": ["specification_id", "blueprint_id", "task_id", "task"]
+                }
+            },
+            {
+                "name": "patch_manifest",
+                "description": "Patch the root forge facility manifest",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "patch": { "type": "object" }
+                    },
+                    "required": ["patch"]
+                }
+            },
+            {
+                "name": "patch_task",
+                "description": "Patch a specific task document (JSON) by ID",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "specification_id": { "type": "string" },
+                        "blueprint_id": { "type": "string" },
+                        "task_id": { "type": "string" },
+                        "patch": { "type": "object" }
+                    },
+                    "required": ["specification_id", "blueprint_id", "task_id", "patch"]
+                }
+            },
+            {
+                "name": "patch_pulse",
+                "description": "Patch a specific task pulse state",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string" },
+                        "patch": { "type": "object" }
+                    },
+                    "required": ["global_id", "patch"]
+                }
+            },
+            {
+                "name": "patch_crisis",
+                "description": "Patch a specific crisis report",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string" },
+                        "patch": { "type": "object" }
+                    },
+                    "required": ["global_id", "patch"]
                 }
             }
         ]
@@ -233,6 +283,75 @@ pub async fn call_tool(
             match registry::write_task(&path, &task, Some(&global_id)) {
                 Ok(_) => tool_result(format!("Task {} updated", global_id)),
                 Err(e) => tool_error(format!("Error writing task {}: {}", global_id, e)),
+            }
+        }
+        "patch_manifest" => {
+            let path = project_root.join("forge/registry/manifest.json");
+            let patch: HashMap<String, serde_json::Value> =
+                match serde_json::from_value(arguments["patch"].clone()) {
+                    Ok(p) => p,
+                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
+                };
+            match registry::patch_manifest(&path, patch) {
+                Ok(_) => tool_result("Manifest patched"),
+                Err(e) => tool_error(format!("Error patching manifest: {}", e)),
+            }
+        }
+        "patch_task" => {
+            let Some(spec_id) = arguments["specification_id"].as_str() else {
+                return tool_error("Missing required parameter: specification_id");
+            };
+            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+                return tool_error("Missing required parameter: blueprint_id");
+            };
+            let Some(task_id) = arguments["task_id"].as_str() else {
+                return tool_error("Missing required parameter: task_id");
+            };
+            let task_dir = project_root
+                .join("forge/registry/specifications")
+                .join(spec_id)
+                .join("blueprints")
+                .join(bp_id)
+                .join("tasks");
+            let path = task_dir.join(format!("{}.json", task_id));
+
+            let patch: HashMap<String, serde_json::Value> =
+                match serde_json::from_value(arguments["patch"].clone()) {
+                    Ok(p) => p,
+                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
+                };
+            let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+            match registry::patch_task(&path, patch, Some(&global_id)) {
+                Ok(_) => tool_result(format!("Task {} patched", global_id)),
+                Err(e) => tool_error(format!("Error patching task {}: {}", global_id, e)),
+            }
+        }
+        "patch_pulse" => {
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error("Missing required parameter: global_id");
+            };
+            let patch: HashMap<String, serde_json::Value> =
+                match serde_json::from_value(arguments["patch"].clone()) {
+                    Ok(p) => p,
+                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
+                };
+            match registry::TaskPulse::write_patch(project_root, global_id, patch) {
+                Ok(_) => tool_result(format!("Pulse {} patched", global_id)),
+                Err(e) => tool_error(format!("Error patching pulse {}: {}", global_id, e)),
+            }
+        }
+        "patch_crisis" => {
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error("Missing required parameter: global_id");
+            };
+            let patch: HashMap<String, serde_json::Value> =
+                match serde_json::from_value(arguments["patch"].clone()) {
+                    Ok(p) => p,
+                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
+                };
+            match registry::patch_crisis(project_root, global_id, patch) {
+                Ok(_) => tool_result(format!("Crisis report {} patched", global_id)),
+                Err(e) => tool_error(format!("Error patching crisis {}: {}", global_id, e)),
             }
         }
         _ => tool_error(format!("Unknown registry tool: {}", name)),
