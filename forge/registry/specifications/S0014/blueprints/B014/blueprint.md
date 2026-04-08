@@ -25,7 +25,14 @@
 - **Type Mismatch:** GIVEN a patch attempt that changes a field type (e.g., string to int), WHEN speculative validation runs, THEN the post-patch state SHALL fail schema check and the transaction SHALL abort.
 - **Agent Tool Usage:** GIVEN a requirement to update a task status or specific field, WHEN an agent executes the update, THEN the agent SHALL use the 'patch_*' tools instead of rewriting the entire JSON to minimize context and ensure atomicity.
 
-## 4. SUCCESS CRITERIA
+## 4. DECOMPOSITION (RE-27)
+- **T01:** Define Canonical JSON Schemas for Registry and Runtime State (COMPLETED).
+- **T02:** Implement Validation Middleware and State Migration (Full/Patch write enforcement and Crisis JSON migration).
+- **T03:** Implement Atomic Partial Updates (Patching) via MCP tools (Custom Field-Level).
+- **T05:** Industrial Hardening: 95% Global Coverage Restoration and Static Analysis.
+- **T04:** Embed and Distribute JSON Schemas via Facility Evolution.
+
+## 5. SUCCESS CRITERIA
 - RE-14 Compliance: 100% of stateful Registry/Runtime files adhere to defined JSON Schemas.
 - Operational Efficiency: At least 80% of status/metadata updates utilize patching instead of full rewrites.
 - Performance: Speculative validation adds < 20ms to the transaction lifecycle.

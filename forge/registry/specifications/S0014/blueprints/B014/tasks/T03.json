@@ -5,7 +5,7 @@
   "title": "Implement Atomic Partial Updates (Patching) via MCP tools (Custom Field-Level)",
   "status": "PENDING",
   "depends_on": [
-    "T02"
+    "T05"
   ],
   "blocks": [],
   "ears_requirements": [

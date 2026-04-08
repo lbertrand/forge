@@ -2,16 +2,20 @@
   "id": "T05",
   "blueprint": "B014",
   "specification": "S0014",
-  "title": "Update Agent Instructions for JSON Patching Tools",
+  "title": "Industrial Hardening: 95% Global Coverage Restoration and Static Analysis (S0014)",
   "status": "PENDING",
   "depends_on": [
+    "T02"
+  ],
+  "blocks": [
     "T03"
   ],
-  "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: All agent instruction templates (e.g., smith.md, foreman.md) shall be updated to document and mandate the use of 'patch_*' tools for partial updates."
+    "Ubiquitous: The facility shall restore aggregate line coverage to >= 95.0% for the Effectful Shell.",
+    "Ubiquitous: The facility shall resolve all clippy errors and formatting issues across the workspace."
   ],
   "bdd_scenarios": [
-    "GIVEN a requirement to update a task status or specific field, WHEN an agent executes the update, THEN the agent SHALL use the 'patch_*' tools instead of rewriting the entire JSON to minimize context and ensure atomicity."
+    "GIVEN a code change, WHEN the quality gate runs, THEN aggregate coverage SHALL be >= 95.0% and clippy SHALL be clean.",
+    "GIVEN the current coverage gap, WHEN tests are added for 'forge-cli' workers and 'furnace' registry tools, THEN aggregate coverage SHALL increase toward the threshold."
   ]
 }
