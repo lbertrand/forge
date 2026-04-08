@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement Atomic Partial Updates (execute_patch) logic in forge-core",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "T02"
   ],
@@ -17,6 +17,5 @@
   "bdd_scenarios": [
     "GIVEN a JSON file, WHEN execute_patch is called, THEN the system SHALL apply the change to the in-memory state and validate the speculative result before committing to disk.",
     "GIVEN a patch operation targeting a non-existent field, WHEN processed, THEN the system SHALL return a \"field_not_found\" error and preserve the original state."
-  ],
-  "findings": []
+  ]
 }
