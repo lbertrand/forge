@@ -9,7 +9,7 @@
     "T02"
   ],
   "ears_requirements": [
-    "Stateful: The PLANNER shall perform a Formal Cohesion Audit to define a unified state machine for all status-related enums (Admin vs Effective status).",
+    "State-driven: The PLANNER shall perform a Formal Cohesion Audit to define a unified state machine for all status-related enums (Admin vs Effective status).",
     "Ubiquitous: The design SHALL distinguish between 'Administrative' (written) and 'Effective' (computed) statuses for all entities.",
     "Ubiquitous: The 'STUCK' and 'DEAD-LETTER' statuses SHALL be redefined as pulse-driven computed states.",
     "State-driven: The 'ProjectPhase' global summary SHALL be deprecated in favor of specific Entity Effective Statuses and Pulse 'Activity' types.",
