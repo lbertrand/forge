@@ -1056,11 +1056,6 @@
               "status": "COMPLETED"
             },
             {
-              "id": "T02",
-              "title": "Implement Validation Middleware and State Migration (Logic Only)",
-              "status": "READY"
-            },
-            {
               "id": "T03",
               "title": "Implement Atomic Partial Updates (execute_patch) logic in forge-core",
               "status": "PENDING"
