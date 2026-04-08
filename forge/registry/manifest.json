@@ -1057,8 +1057,8 @@
             },
             {
               "id": "T02",
-              "title": "Implement Validation Middleware for Full and Patch Writes",
-              "status": "IN_PROGRESS"
+              "title": "Implement Validation Middleware and State Migration (Logic Only)",
+              "status": "REVIEW"
             },
             {
               "id": "T03",
@@ -1069,6 +1069,11 @@
               "id": "T04",
               "title": "Embed and Distribute JSON Schemas via Facility Evolution",
               "status": "READY"
+            },
+            {
+              "id": "T05",
+              "title": "Industrial Hardening: 95% Global Coverage Restoration and Static Analysis (S0014)",
+              "status": "PENDING"
             }
           ]
         }
