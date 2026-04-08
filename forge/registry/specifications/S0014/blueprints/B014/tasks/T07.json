@@ -1,0 +1,18 @@
+{
+  "id": "T07",
+  "blueprint": "B014",
+  "specification": "S0014",
+  "title": "Migrate Crisis and Pulse Reports to JSON-Exclusive Schema-Governed Format",
+  "status": "PENDING",
+  "depends_on": [
+    "T02"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: All Crisis reports and Pulse reports shall be migrated to JSON and validate against their respective canonical schemas."
+  ],
+  "bdd_scenarios": [
+    "GIVEN an existing Markdown Crisis report, WHEN a new JSON report is written, THEN the old Markdown report SHALL be archived and the new JSON report SHALL validate against its schema."
+  ],
+  "findings": []
+}

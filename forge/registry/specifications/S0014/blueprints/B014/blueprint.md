@@ -1,8 +1,8 @@
-# B014: JSON SCHEMA & PATCHING ARCHITECTURE
+# B014: JSON SCHEMA & PATCHING ARCHITECTURE (REVISED)
 
 ## 1. OBJECTIVE
 - INTENT: Implement JSON Schema governance and atomic partial update mechanisms for the Forge Registry and Runtime state.
-- GOAL: Establish strict schema enforcement and optimize state propagation via field-level patching.
+- GOAL: Establish strict schema enforcement and optimize state propagation via field-level patching while maintaining 95% aggregate coverage across the facility.
 
 ## 2. TECHNICAL DESIGN (RE-32)
 
@@ -25,7 +25,17 @@
 - **Type Mismatch:** GIVEN a patch attempt that changes a field type (e.g., string to int), WHEN speculative validation runs, THEN the post-patch state SHALL fail schema check and the transaction SHALL abort.
 - **Agent Tool Usage:** GIVEN a requirement to update a task status or specific field, WHEN an agent executes the update, THEN the agent SHALL use the 'patch_*' tools instead of rewriting the entire JSON to minimize context and ensure atomicity.
 
-## 4. SUCCESS CRITERIA
+## 4. TASK SEQUENCE (REVISED)
+- **T01:** (COMPLETED) Define Canonical JSON Schemas for Registry and Runtime State.
+- **T02:** Implement Validation Middleware for Full Writes in forge-core. (Focus on Pure Core coverage).
+- **T03:** Implement Atomic Partial Updates (execute_patch) logic in forge-core. (Infrastructure hardening).
+- **T04:** Embed and Distribute JSON Schemas via Facility Evolution. (Distribution).
+- **T05:** Implement 'patch_*' MCP tools in the Furnace Toolserver. (Effectful Integration).
+- **T06:** Update Agent Instructions for Patching Tools. (Adoption).
+- **T07:** Migrate Crisis and Pulse Reports to JSON-Exclusive Schema-Governed Format. (Data Migration).
+
+## 5. SUCCESS CRITERIA
 - RE-14 Compliance: 100% of stateful Registry/Runtime files adhere to defined JSON Schemas.
 - Operational Efficiency: At least 80% of status/metadata updates utilize patching instead of full rewrites.
 - Performance: Speculative validation adds < 20ms to the transaction lifecycle.
+- Industrial Quality: Aggregate line coverage >= 95.0% for the Effectful Shell and 100% for Pure Core.
