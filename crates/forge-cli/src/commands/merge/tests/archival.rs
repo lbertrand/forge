@@ -92,6 +92,16 @@ async fn test_merge_archives_artifacts() {
     assert!(arch_dir.join("audit.log").exists());
     assert!(arch_dir.join("crisis/dashboard.json").exists());
     assert!(arch_dir.join("reflection.md").exists());
+
+    // Verify they are committed
+    let log = Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["log", "-n", "1", "--oneline"])
+        .output()
+        .unwrap();
+    let log_str = String::from_utf8_lossy(&log.stdout);
+    assert!(log_str.contains("archive task logs"));
 }
 
 #[tokio::test]
@@ -288,12 +298,19 @@ async fn test_archival_sweep_comprehensive() {
     let pulse_json = serde_json::to_string_pretty(&pulse).unwrap();
     fs::write(pulse_dir.join("S0001-B1-T1.json"), pulse_json).unwrap();
 
+    // Mock root crisis
+    let root_crisis_dir = path.join("forge/.runtime/crisis");
+    fs::create_dir_all(&root_crisis_dir).unwrap();
+    fs::write(root_crisis_dir.join("S0001-B1-T1.json"), "{}").unwrap();
+
     let res = perform_archival_sweep(path, &task, "S0001-B1-T1");
     assert!(res.is_ok());
 
     let arch_dir = path.join("forge/archives/specifications/S0001/blueprints/B1/tasks/T1");
     assert!(arch_dir.join("audit.log").exists());
     assert!(arch_dir.join("pulse.json").exists());
+    assert!(arch_dir.join("crisis/S0001-B1-T1.json").exists());
+    assert!(!root_crisis_dir.join("S0001-B1-T1.json").exists());
 }
 
 #[test]

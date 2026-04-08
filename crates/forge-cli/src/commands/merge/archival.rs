@@ -1,8 +1,11 @@
 use anyhow::Result;
 use forge_core::registry::{Task, TaskPulse};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-pub fn perform_archival_sweep(cwd: &Path, _task: &Task, global_id: &str) -> Result<()> {
+/// Performs a comprehensive archival sweep for a task, moving logs, pulse states,
+/// and crisis reports into the permanent archive.
+/// Returns the path to the task's archive base directory.
+pub fn perform_archival_sweep(cwd: &Path, _task: &Task, global_id: &str) -> Result<PathBuf> {
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(global_id);
 
     let parts: Vec<&str> = global_id.split('-').collect();
@@ -26,15 +29,24 @@ pub fn perform_archival_sweep(cwd: &Path, _task: &Task, global_id: &str) -> Resu
         std::fs::copy(&audit_log, archive_base.join("audit.log"))?;
     }
 
-    // 2. Archive Crisis Dashboards
-    let crisis_dir = workspace_path.join("forge/.runtime/crisis");
-    if crisis_dir.is_dir() {
-        let archive_crisis = archive_base.join("crisis");
-        std::fs::create_dir_all(&archive_crisis)?;
-        for entry in std::fs::read_dir(crisis_dir)? {
+    // 2. Archive Crisis Reports (Workspace & Root)
+    let archive_crisis = archive_base.join("crisis");
+    std::fs::create_dir_all(&archive_crisis)?;
+
+    // 2a. From workspace
+    let workspace_crisis = workspace_path.join("forge/.runtime/crisis");
+    if workspace_crisis.is_dir() {
+        for entry in std::fs::read_dir(workspace_crisis)? {
             let entry = entry?;
             std::fs::copy(entry.path(), archive_crisis.join(entry.file_name()))?;
         }
+    }
+
+    // 2b. From project root (JSON-Exclusive model)
+    let root_crisis = cwd.join("forge/.runtime/crisis").join(format!("{}.json", global_id));
+    if root_crisis.exists() {
+        std::fs::copy(&root_crisis, archive_crisis.join(format!("{}.json", global_id)))?;
+        let _ = std::fs::remove_file(root_crisis);
     }
 
     // 3. Archive Agent Logs (now in forge/.runtime/audit)
@@ -66,5 +78,5 @@ pub fn perform_archival_sweep(cwd: &Path, _task: &Task, global_id: &str) -> Resu
         let _ = TaskPulse::delete(cwd, global_id);
     }
 
-    Ok(())
+    Ok(archive_base)
 }

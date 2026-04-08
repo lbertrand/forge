@@ -201,17 +201,25 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 
         let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
 
-        // Archival Sweep (Requires global_id for correct archiving)
-        if let Err(e) = perform_archival_sweep(&cwd, &task, &global_id) {
-            eprintln!("Warning: Archival sweep failed for {}: {}", global_id, e);
-        }
-
         // 3. Prune workspace
         if workspace_path.exists() {
             let ws_manager = WorkspaceManager::new(&cwd);
             if let Err(e) = ws_manager.prune_worktree_safe(&workspace_path, &main_branch) {
                 eprintln!("Warning: Failed to prune worktree for {}: {}", global_id, e);
             }
+        }
+
+        // Archival Sweep (Requires global_id for correct archiving)
+        match perform_archival_sweep(&cwd, &task, &global_id) {
+            Ok(archive_base) => {
+                // Commit the archives to the main branch
+                if let Some(repo_root) = WorkspaceManager::find_git_root_from(&archive_base) {
+                    let ws = WorkspaceManager::new(&repo_root);
+                    let commit_msg = format!("chore({}): archive task logs and pulse state", global_id);
+                    let _ = ws.commit_file(&archive_base, &commit_msg);
+                }
+            }
+            Err(e) => eprintln!("Warning: Archival sweep failed for {}: {}", global_id, e),
         }
     }
 
