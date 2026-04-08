@@ -1062,7 +1062,7 @@
             },
             {
               "id": "T02",
-              "title": "Implement Validation Middleware for Full Writes in forge-core",
+              "title": "Implement Validation Middleware and State Migration (Logic Only)",
               "status": "COMPLETED"
             },
             {
@@ -1092,7 +1092,7 @@
             },
             {
               "id": "T08",
-              "title": "Industrial Hardening of Enums and Status Gates",
+              "title": "Industrial Hardening: Type-Safe Enums & Schema Sync",
               "status": "PENDING"
             }
           ]
