@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement Validation Middleware and State Migration (Logic Only)",
-  "status": "PROPOSED",
+  "status": "IN_PROGRESS",
   "depends_on": [
     "T01"
   ],
