@@ -1063,7 +1063,7 @@
             {
               "id": "T02",
               "title": "Implement Validation Middleware for Full Writes in forge-core",
-              "status": "VERIFIED"
+              "status": "COMPLETED"
             },
             {
               "id": "T03",
