@@ -1,0 +1,203 @@
+use crate::validator::SchemaValidator;
+use crate::workspace::WorkspaceManager;
+use anyhow::Result;
+use fs2::FileExt;
+use serde::{Serialize, de::DeserializeOwned};
+use std::collections::HashMap;
+use std::fs::OpenOptions;
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+
+pub(crate) fn get_thread_lock(path: &Path) -> Arc<Mutex<()>> {
+    static LOCKS: OnceLock<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>> = OnceLock::new();
+    let locks = LOCKS.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut locks = locks.lock().unwrap();
+    locks
+        .entry(path.to_path_buf())
+        .or_insert_with(|| Arc::new(Mutex::new(())))
+        .clone()
+}
+
+pub struct AtomicTransaction<'a> {
+    path: &'a Path,
+    validator: Option<(SchemaValidator, String)>,
+}
+
+impl<'a> AtomicTransaction<'a> {
+    pub fn new(path: &'a Path) -> Self {
+        let mut tx = Self {
+            path,
+            validator: None,
+        };
+
+        // Automatic discovery of validator and entity type (RE-31)
+        if let Some(entity_type) = SchemaValidator::get_entity_type_for_path(path)
+            && let Some(forge_root) = WorkspaceManager::find_forge_root_from(path)
+        {
+            let validator = SchemaValidator::for_root(forge_root);
+            if validator.has_schema(&entity_type) {
+                tx.validator = Some((validator, entity_type));
+            }
+        }
+
+        tx
+    }
+
+    pub fn with_validation(mut self, validator: &SchemaValidator, entity_type: &str) -> Self {
+        self.validator = Some((
+            SchemaValidator::new(validator.schema_dir()),
+            entity_type.to_string(),
+        ));
+        self
+    }
+
+    pub fn execute<D, T, F>(&self, f: F) -> Result<T>
+    where
+        D: Serialize + DeserializeOwned + Default,
+        F: FnOnce(&mut D) -> Result<T>,
+    {
+        let json_path = self.path.with_extension("json");
+
+        let actual_path = if json_path.exists() {
+            json_path
+        } else {
+            self.path.to_path_buf()
+        };
+
+        // Thread-level synchronization using the JSON path as the canonical lock key
+        let lock = get_thread_lock(&self.path.with_extension("json"));
+        let _guard = lock.lock().unwrap();
+
+        // Process-level synchronization
+        #[allow(clippy::suspicious_open_options)]
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .open(&actual_path)?;
+
+        file.lock_exclusive()?;
+
+        let mut content = String::new();
+        let mut f_read = &file;
+        f_read.read_to_string(&mut content)?;
+
+        let mut data: D = if content.trim().is_empty() {
+            D::default()
+        } else {
+            serde_json::from_str(&content)?
+        };
+
+        let result = f(&mut data)?;
+
+        // Validation Gate (RE-31)
+        if let Some((validator, entity_type)) = &self.validator {
+            let json_value = serde_json::to_value(&data)?;
+            validator.validate(entity_type, &json_value)?;
+        }
+
+        file.set_len(0)?;
+        let mut f_write = &file;
+        f_write.seek(SeekFrom::Start(0))?;
+        serde_json::to_writer_pretty(&mut f_write, &data)?;
+        writeln!(&mut f_write)?;
+        file.sync_all()?;
+
+        file.unlock()?;
+        Ok(result)
+    }
+
+    pub fn execute_patch(&self, patch: HashMap<String, serde_json::Value>) -> Result<()> {
+        let json_path = self.path.with_extension("json");
+
+        let actual_path = if json_path.exists() {
+            json_path
+        } else {
+            self.path.to_path_buf()
+        };
+
+        // Thread-level synchronization using the JSON path as the canonical lock key
+        let lock = get_thread_lock(&self.path.with_extension("json"));
+        let _guard = lock.lock().unwrap();
+
+        // Process-level synchronization
+        #[allow(clippy::suspicious_open_options)]
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .open(&actual_path)?;
+
+        file.lock_exclusive()?;
+
+        let mut content = String::new();
+        let mut f_read = &file;
+        f_read.read_to_string(&mut content)?;
+
+        let mut data: serde_json::Value = if content.trim().is_empty() {
+            serde_json::Value::Object(serde_json::Map::new())
+        } else {
+            serde_json::from_str(&content)?
+        };
+
+        if !data.is_object() {
+            return Err(anyhow::anyhow!(
+                "File is not a JSON object: {:?}",
+                actual_path
+            ));
+        }
+
+        for (path, value) in patch {
+            Self::apply_nested_patch(&mut data, &path, value)?;
+        }
+
+        // Validation Gate (RE-31)
+        if let Some((validator, entity_type)) = &self.validator {
+            validator.validate(entity_type, &data)?;
+        }
+
+        file.set_len(0)?;
+        let mut f_write = &file;
+        f_write.seek(SeekFrom::Start(0))?;
+        serde_json::to_writer_pretty(&mut f_write, &data)?;
+        writeln!(&mut f_write)?;
+        file.sync_all()?;
+
+        file.unlock()?;
+        Ok(())
+    }
+
+    fn apply_nested_patch(
+        data: &mut serde_json::Value,
+        path: &str,
+        value: serde_json::Value,
+    ) -> Result<()> {
+        let parts: Vec<&str> = path.split('.').collect();
+        let mut current = data;
+
+        for (i, part) in parts.iter().enumerate() {
+            if i == parts.len() - 1 {
+                // Last component: must be an object where we can insert/replace
+                let obj = current
+                    .as_object_mut()
+                    .ok_or_else(|| anyhow::anyhow!("field_not_found: {}", path))?;
+
+                if !obj.contains_key(*part) {
+                    return Err(anyhow::anyhow!("field_not_found: {}", path));
+                }
+                obj.insert(part.to_string(), value);
+                return Ok(());
+            } else {
+                // Intermediate component: must exist and be an object
+                current = current
+                    .get_mut(*part)
+                    .ok_or_else(|| anyhow::anyhow!("field_not_found: {}", path))?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;
