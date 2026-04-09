@@ -215,7 +215,8 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                 // Commit the archives to the main branch
                 if let Some(repo_root) = WorkspaceManager::find_git_root_from(&archive_base) {
                     let ws = WorkspaceManager::new(&repo_root);
-                    let commit_msg = format!("chore({}): archive task logs and pulse state", global_id);
+                    let commit_msg =
+                        format!("chore({}): archive task logs and pulse state", global_id);
                     let _ = ws.commit_file(&archive_base, &commit_msg);
                 }
             }
