@@ -8,6 +8,7 @@ pub async fn process_proposed_task(
     paths: TaskPulsePaths<'_>,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     interactive: bool,
+    _shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     process_proposed_task_inner(
         paths,

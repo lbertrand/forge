@@ -15,6 +15,7 @@ pub async fn escalate_dead_letter<W: Write>(
     vision_path: &Option<PathBuf>,
     specification_id: &str,
     writer: &mut W,
+    shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
     std::fs::create_dir_all(&workspace_path)?;
@@ -49,6 +50,7 @@ pub async fn escalate_dead_letter<W: Write>(
             specification_path: Some(specification_path),
             vision_path: vision_path.as_deref(),
         },
+        shutdown_rx,
     )
     .await?;
 

@@ -60,6 +60,7 @@ async fn test_process_ready_task_basic() {
         tx,
         50,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok(), "Result error: {:?}", res.err());
@@ -128,6 +129,7 @@ async fn test_logical_impossibility_dead_letter() {
         tx,
         50,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -202,6 +204,7 @@ async fn test_process_ready_task_incomplete_bail() {
         tx.clone(),
         50,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());

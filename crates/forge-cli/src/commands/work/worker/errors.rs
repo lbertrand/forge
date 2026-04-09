@@ -10,6 +10,7 @@ pub async fn handle_task_error(
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     agent_name: &str,
     fallback_status: TaskStatus,
+    shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     let mut updated_task = registry::read_task(paths.task_path)?;
     let mut pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
@@ -88,6 +89,7 @@ pub async fn handle_task_error(
                 specification_path: paths.specification_path,
                 vision_path: paths.vision_path,
             },
+            shutdown_rx,
         )
         .await;
     } else {

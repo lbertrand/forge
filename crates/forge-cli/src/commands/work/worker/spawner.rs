@@ -22,7 +22,11 @@ pub struct SpawnConfig<'a> {
     pub vision_path: Option<&'a Path>,
 }
 
-pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result<()> {
+pub async fn spawn_agent(
+    project_root: &Path,
+    config: SpawnConfig<'_>,
+    mut shutdown_rx: tokio::sync::watch::Receiver<bool>,
+) -> Result<()> {
     let agent_tag = config.persona_name.to_uppercase();
 
     let audit_dir = config.workspace_path.join("forge/.runtime/audit");
@@ -162,6 +166,11 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
 
     loop {
         tokio::select! {
+            _ = shutdown_rx.changed() => {
+                if *shutdown_rx.borrow() {
+                    return Err(anyhow::anyhow!("Shutdown requested by user"));
+                }
+            }
             line = stdout_reader.next_line(), if !stdout_done => {
                 match line {
                     Ok(Some(l)) => {
@@ -227,6 +236,11 @@ pub async fn spawn_agent(project_root: &Path, config: SpawnConfig<'_>) -> Result
             status = guard.child.wait() => {
                 let duration = start_instant.elapsed();
                 let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
+                
+                if *shutdown_rx.borrow() {
+                    return Err(anyhow::anyhow!("Shutdown requested by user"));
+                }
+
                 match status {
                     Ok(s) if s.success() => {
                         println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, config.global_id, duration_str);

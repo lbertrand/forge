@@ -19,6 +19,7 @@ pub async fn process_ready_task(
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     max_agents_per_pulse: u32,
     interactive: bool,
+    shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     let spec_id = specification_path
         .as_ref()
@@ -120,10 +121,19 @@ pub async fn process_ready_task(
             persona,
             &global_id,
             spec_id,
+            shutdown_rx.clone(),
         )
         .await
         {
-            handle_task_error(paths, e, &tx, persona, current_task.status).await?;
+            if e.to_string() == "Shutdown requested by user" {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Pulse aborted by user (CTRL-C).",
+                    timestamp(),
+                    paths.global_id
+                ));
+                break;
+            }
+            handle_task_error(paths, e, &tx, persona, current_task.status, shutdown_rx.clone()).await?;
             break;
         }
 
@@ -189,6 +199,7 @@ async fn try_process_ready_task(
     persona: &str,
     global_id: &str,
     spec_id: &str,
+    shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     let phase = if task.status == TaskStatus::Review {
         "Review"
@@ -225,6 +236,7 @@ async fn try_process_ready_task(
             specification_path: paths.specification_path,
             vision_path: paths.vision_path,
         },
+        shutdown_rx,
     )
     .await?;
 

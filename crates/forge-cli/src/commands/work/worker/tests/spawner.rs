@@ -35,6 +35,7 @@ async fn test_spawn_agent_mock() {
             specification_path: None,
             vision_path: None,
         },
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -73,6 +74,7 @@ async fn test_spawn_agent_binary_not_found() {
             specification_path: None,
             vision_path: None,
         },
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_err());
@@ -123,7 +125,7 @@ async fn test_spawn_agent_hard_timeout() {
         vision_path: None,
     };
 
-    let res = spawn_agent(root, config).await;
+    let res = spawn_agent(root, config, tokio::sync::watch::channel(false).1).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("hard timed out"));
 
@@ -162,7 +164,7 @@ async fn test_spawn_agent_config_write_fail() {
         vision_path: None,
     };
 
-    let res = spawn_agent(root, config).await;
+    let res = spawn_agent(root, config, tokio::sync::watch::channel(false).1).await;
     assert!(res.is_err());
 
     unsafe {
@@ -215,7 +217,7 @@ async fn test_spawn_agent_log_heartbeat() {
 
     let heartbeat_log = root.join("heartbeat.log");
     let res = tokio::select! {
-        res = spawn_agent(root, config) => res,
+        res = spawn_agent(root, config, tokio::sync::watch::channel(false).1) => res,
         _ = async {
             tokio::time::sleep(Duration::from_secs(4)).await;
             fs::write(&heartbeat_log, "activity").unwrap();

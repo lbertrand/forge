@@ -61,6 +61,7 @@ async fn test_process_ready_task_max_agents() {
         tx,
         1, // max_agents_per_pulse = 1
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -138,6 +139,7 @@ async fn test_process_ready_task_escalation() {
         tx,
         1,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -215,6 +217,7 @@ async fn test_process_ready_task_assigned_role() {
         tx,
         1,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -268,6 +271,7 @@ async fn test_process_ready_task_stem_splitting() {
         tx,
         1,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -336,6 +340,7 @@ async fn test_process_review_task_logical_impossibility() {
         tx,
         50,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -407,6 +412,7 @@ async fn test_process_ready_task_baton_fail() {
         tx,
         50,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -493,6 +499,7 @@ async fn test_process_ready_task_remains_in_progress() {
         tx,
         50,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -677,6 +684,7 @@ async fn test_process_ready_task_loop_break() {
         tx,
         50,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -921,7 +929,12 @@ async fn test_spawn_agent_env_vars() {
         vision_path: None,
     };
 
-    let res = crate::commands::work::worker::spawner::spawn_agent(&path, config).await;
+    let res = crate::commands::work::worker::spawner::spawn_agent(
+        &path,
+        config,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
     assert!(res.is_ok());
 
     unsafe {

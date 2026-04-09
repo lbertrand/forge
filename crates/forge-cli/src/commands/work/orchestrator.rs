@@ -33,8 +33,25 @@ pub async fn run_with_writer<W: Write>(
     writer: &mut W,
 ) -> Result<()> {
     let mut pulse_count = 0;
+    let (shutdown_tx, mut shutdown_rx) = tokio::sync::watch::channel(false);
+
+    // Spawn a task to listen for CTRL-C and signal shutdown
+    let shutdown_tx_clone = shutdown_tx.clone();
+    tokio::spawn(async move {
+        if tokio::signal::ctrl_c().await.is_ok() {
+            let _ = shutdown_tx_clone.send(true);
+        }
+    });
 
     loop {
+        if *shutdown_rx.borrow() {
+            writeln!(
+                writer,
+                "[{}] [GOVERNOR] [SYSTEM] Shutdown requested by user. Exiting.",
+                timestamp()
+            )?;
+            break;
+        }
         let manifest_path = cwd.join("forge/registry/manifest.json");
 
         if !manifest_path.exists() {
@@ -124,7 +141,7 @@ pub async fn run_with_writer<W: Write>(
                     timestamp(),
                     global_id
                 )?;
-                escalate_dead_letter(
+                if let Err(e) = escalate_dead_letter(
                     &cwd,
                     &ctx.task,
                     &ctx.path,
@@ -133,8 +150,15 @@ pub async fn run_with_writer<W: Write>(
                     &ctx.vision_path,
                     &ctx.specification_id,
                     writer,
+                    shutdown_rx.clone(),
                 )
-                .await?;
+                .await
+                {
+                    if e.to_string() == "Shutdown requested by user" {
+                        return Ok(());
+                    }
+                    return Err(e);
+                }
                 return Ok(());
             }
         }
@@ -219,9 +243,14 @@ pub async fn run_with_writer<W: Write>(
                 let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
 
                 // Monitor messages while waiting for user input
-                let mut process_fut = Box::pin(process_proposed_task(paths, &tx_p, interactive));
+                let mut process_fut = Box::pin(process_proposed_task(paths, &tx_p, interactive, shutdown_rx.clone()));
                 loop {
                     tokio::select! {
+                        _ = shutdown_rx.changed() => {
+                            if *shutdown_rx.borrow() {
+                                return Ok(()); // Shutdown requested
+                            }
+                        }
                         res = &mut process_fut => {
                             res?;
                             // Drain any remaining messages
@@ -270,6 +299,7 @@ pub async fn run_with_writer<W: Write>(
                 let v_path = ctx.vision_path.clone();
                 let cwd = cwd.clone();
                 let tx = tx.clone();
+                let shutdown_rx_clone = shutdown_rx.clone();
                 set.spawn(async move {
                     process_review_task(
                         cwd,
@@ -281,6 +311,7 @@ pub async fn run_with_writer<W: Write>(
                         tx,
                         max_agents_per_pulse,
                         interactive,
+                        shutdown_rx_clone,
                     )
                     .await
                 });
@@ -300,6 +331,7 @@ pub async fn run_with_writer<W: Write>(
                 let v_path = ctx.vision_path.clone();
                 let cwd = cwd.clone();
                 let tx = tx.clone();
+                let shutdown_rx_clone = shutdown_rx.clone();
                 set.spawn(async move {
                     process_ready_task(
                         cwd,
@@ -311,6 +343,7 @@ pub async fn run_with_writer<W: Write>(
                         tx,
                         max_agents_per_pulse,
                         interactive,
+                        shutdown_rx_clone,
                     )
                     .await
                 });
@@ -333,13 +366,24 @@ pub async fn run_with_writer<W: Write>(
                     e
                 )?;
             } else if let Ok(Err(e)) = res {
-                writeln!(
-                    writer,
-                    "[{}] [GOVERNOR] [SYSTEM] Worker error: {}",
-                    timestamp(),
-                    e
-                )?;
+                if e.to_string() != "Shutdown requested by user" {
+                    writeln!(
+                        writer,
+                        "[{}] [GOVERNOR] [SYSTEM] Worker error: {}",
+                        timestamp(),
+                        e
+                    )?;
+                }
             }
+        }
+
+        if *shutdown_rx.borrow() {
+            writeln!(
+                writer,
+                "[{}] [GOVERNOR] [SYSTEM] Shutdown requested by user. Pulse aborted.",
+                timestamp()
+            )?;
+            break;
         }
 
         if !continuous && !interactive {

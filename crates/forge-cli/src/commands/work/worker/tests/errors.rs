@@ -48,6 +48,7 @@ async fn test_handle_task_error_basic() {
         &tx,
         "smith",
         TaskStatus::Ready,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
@@ -112,6 +113,7 @@ async fn test_handle_task_error_dead_letter() {
         &tx,
         "smith",
         TaskStatus::Ready,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());

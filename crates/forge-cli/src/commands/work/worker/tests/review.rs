@@ -60,6 +60,7 @@ async fn test_process_review_task_basic() {
         tx,
         50,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok(), "Result error: {:?}", res.err());
@@ -128,6 +129,7 @@ async fn test_process_review_task_baton_not_passed() {
         tx,
         1,
         false,
+        tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
