@@ -43,9 +43,14 @@ pub fn perform_archival_sweep(cwd: &Path, _task: &Task, global_id: &str) -> Resu
     }
 
     // 2b. From project root (JSON-Exclusive model)
-    let root_crisis = cwd.join("forge/.runtime/crisis").join(format!("{}.json", global_id));
+    let root_crisis = cwd
+        .join("forge/.runtime/crisis")
+        .join(format!("{}.json", global_id));
     if root_crisis.exists() {
-        std::fs::copy(&root_crisis, archive_crisis.join(format!("{}.json", global_id)))?;
+        std::fs::copy(
+            &root_crisis,
+            archive_crisis.join(format!("{}.json", global_id)),
+        )?;
         let _ = std::fs::remove_file(root_crisis);
     }
 

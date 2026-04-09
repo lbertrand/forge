@@ -1,0 +1,417 @@
+use super::*;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use tempfile::NamedTempFile;
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+struct TestData {
+    name: String,
+}
+
+#[test]
+fn test_atomic_transaction_success() {
+    let file = NamedTempFile::new().unwrap();
+    let data = TestData {
+        name: "initial".to_string(),
+    };
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    tx.execute(|d: &mut TestData| {
+        d.name = "updated".to_string();
+        Ok(())
+    })
+    .unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: TestData = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated.name, "updated");
+}
+
+#[test]
+fn test_atomic_transaction_concurrent() {
+    use std::sync::{Arc, Barrier};
+    use std::thread;
+
+    let file = NamedTempFile::new().unwrap();
+    let data = TestData {
+        name: "initial".to_string(),
+    };
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let path = file.path().to_path_buf();
+    let barrier = Arc::new(Barrier::new(2));
+    let b1 = barrier.clone();
+    let b2 = barrier.clone();
+
+    let p1 = path.clone();
+    let handle = thread::spawn(move || {
+        let tx = AtomicTransaction::new(&p1);
+        tx.execute(|m: &mut TestData| {
+            m.name = "Thread 1".to_string();
+            b1.wait(); // Wait for thread 2 to reach the lock
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            Ok(())
+        })
+        .unwrap();
+    });
+
+    b2.wait(); // Wait for thread 1 to have the lock
+    let tx = AtomicTransaction::new(&path);
+    // This should block until thread 1 is done
+    tx.execute(|m: &mut TestData| {
+        assert_eq!(m.name, "Thread 1");
+        m.name = "Thread 2".to_string();
+        Ok(())
+    })
+    .unwrap();
+
+    handle.join().unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let final_data: TestData = serde_json::from_str(&content).unwrap();
+    assert_eq!(final_data.name, "Thread 2");
+}
+
+#[test]
+fn test_atomic_transaction_closure_error() {
+    let file = NamedTempFile::new().unwrap();
+    let data = TestData {
+        name: "initial".to_string(),
+    };
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let result: Result<()> = tx.execute(|m: &mut TestData| {
+        m.name = "Should not be saved".to_string();
+        Err(anyhow::anyhow!("Closure failed"))
+    });
+
+    assert!(result.is_err());
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let final_data: TestData = serde_json::from_str(&content).unwrap();
+    assert_eq!(final_data.name, "initial");
+}
+
+#[test]
+fn test_atomic_transaction_process_locking() {
+    use std::fs::OpenOptions;
+    use std::sync::{Arc, Barrier};
+    use std::thread;
+
+    let file = NamedTempFile::new().unwrap();
+    let data = TestData {
+        name: "initial".to_string(),
+    };
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let path = file.path().to_path_buf();
+    let barrier = Arc::new(Barrier::new(2));
+    let b1 = barrier.clone();
+    let b2 = barrier.clone();
+
+    let p1 = path.clone();
+    let handle = thread::spawn(move || {
+        // Bypass the thread-level lock by opening the file directly
+        let f = OpenOptions::new().read(true).write(true).open(&p1).unwrap();
+        f.lock_exclusive().unwrap();
+
+        b1.wait(); // Signal that we have the file lock
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        // Data shouldn't have changed yet
+        f.unlock().unwrap();
+    });
+
+    b2.wait(); // Wait for thread 1 to have the file lock
+
+    let tx = AtomicTransaction::new(&path);
+    // This should block until thread 1 releases the file lock
+    tx.execute(|m: &mut TestData| {
+        m.name = "Updated by process lock test".to_string();
+        Ok(())
+    })
+    .unwrap();
+
+    handle.join().unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let final_data: TestData = serde_json::from_str(&content).unwrap();
+    assert_eq!(final_data.name, "Updated by process lock test");
+}
+
+#[test]
+fn test_atomic_transaction_corrupt_json() {
+    let file = NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), "INVALID JSON").unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let result = tx.execute(|_: &mut TestData| Ok(()));
+    assert!(result.is_err());
+}
+
+#[test]
+fn test_atomic_transaction_empty_file() {
+    let file = NamedTempFile::new().unwrap();
+    // File is empty
+
+    let tx = AtomicTransaction::new(file.path());
+    tx.execute(|d: &mut TestData| {
+        d.name = "from empty".to_string();
+        Ok(())
+    })
+    .unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    assert!(content.contains("from empty"));
+}
+
+#[test]
+fn test_atomic_transaction_patch_success() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "name": "initial",
+        "count": 10
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let mut patch = HashMap::new();
+    patch.insert("name".to_string(), json!("updated"));
+
+    tx.execute_patch(patch).unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["name"], "updated");
+    assert_eq!(updated["count"], 10);
+}
+
+#[test]
+fn test_atomic_transaction_patch_non_existent_field() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "name": "initial"
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let mut patch = HashMap::new();
+    patch.insert("missing".to_string(), json!("oops"));
+
+    let result = tx.execute_patch(patch);
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("field_not_found"));
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let current: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(current["name"], "initial");
+    assert!(current.get("missing").is_none());
+}
+
+#[test]
+fn test_atomic_transaction_patch_nested_success() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "name": "initial",
+        "context": {
+            "status": "DRAFT",
+            "count": 1
+        }
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let mut patch = HashMap::new();
+    patch.insert("context.status".to_string(), json!("READY"));
+
+    tx.execute_patch(patch).unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["context"]["status"], "READY");
+    assert_eq!(updated["context"]["count"], 1); // sibling preserved
+}
+
+#[test]
+fn test_atomic_transaction_patch_nested_deep_success() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "a": {
+            "b": {
+                "c": 1
+            }
+        }
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let mut patch = HashMap::new();
+    patch.insert("a.b.c".to_string(), json!(2));
+
+    tx.execute_patch(patch).unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["a"]["b"]["c"], 2);
+}
+
+#[test]
+fn test_atomic_transaction_patch_nested_intermediate_not_object() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "a": 1
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let mut patch = HashMap::new();
+    patch.insert("a.b".to_string(), json!(2));
+
+    let result = tx.execute_patch(patch);
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("field_not_found"));
+}
+
+#[test]
+fn test_atomic_transaction_patch_nested_missing_intermediate() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "a": {}
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let mut patch = HashMap::new();
+    patch.insert("a.b.c".to_string(), json!(2));
+
+    let result = tx.execute_patch(patch);
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("field_not_found"));
+}
+
+#[test]
+fn test_atomic_transaction_patch_validation_failure() {
+    use tempfile::tempdir;
+    let temp = tempdir().unwrap();
+    let schema_dir = temp.path().to_path_buf();
+    let schema = serde_json::json!({
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+            "name": { "type": "string", "minLength": 5 }
+        }
+    });
+    std::fs::write(schema_dir.join("test.json"), schema.to_string()).unwrap();
+    let validator = SchemaValidator::new(&schema_dir);
+
+    let file = temp.path().join("data.json");
+    let data = json!({
+        "name": "initial"
+    });
+    std::fs::write(&file, serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
+    let mut patch = HashMap::new();
+    patch.insert("name".to_string(), json!("bad")); // Too short
+
+    let result = tx.execute_patch(patch);
+    assert!(result.is_err());
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Validation failed")
+    );
+
+    let content = std::fs::read_to_string(&file).unwrap();
+    let final_data: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(final_data["name"], "initial");
+}
+
+#[test]
+fn test_atomic_transaction_patch_type_mismatch_validation() {
+    use tempfile::tempdir;
+    let temp = tempdir().unwrap();
+    let schema_dir = temp.path().to_path_buf();
+    let schema = serde_json::json!({
+        "type": "object",
+        "properties": {
+            "count": { "type": "integer" }
+        }
+    });
+    std::fs::write(schema_dir.join("test.json"), schema.to_string()).unwrap();
+    let validator = SchemaValidator::new(&schema_dir);
+
+    let file = temp.path().join("data.json");
+    let data = json!({
+        "count": 10
+    });
+    std::fs::write(&file, serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
+    let mut patch = HashMap::new();
+    patch.insert("count".to_string(), json!("not an integer"));
+
+    let result = tx.execute_patch(patch);
+    assert!(result.is_err());
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Validation failed")
+    );
+
+    let content = std::fs::read_to_string(&file).unwrap();
+    let final_data: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(final_data["count"], 10);
+}
+
+#[test]
+fn test_atomic_transaction_patch_non_object() {
+    let file = NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), "123").unwrap(); // Not an object
+
+    let tx = AtomicTransaction::new(file.path());
+    let mut patch = HashMap::new();
+    patch.insert("name".to_string(), json!("updated"));
+
+    let result = tx.execute_patch(patch);
+    assert!(result.is_err());
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("File is not a JSON object")
+    );
+}
+
+#[test]
+fn test_atomic_transaction_validation_failure() {
+    use tempfile::tempdir;
+    let temp = tempdir().unwrap();
+    let schema_dir = temp.path().to_path_buf();
+    let schema = serde_json::json!({
+        "type": "object",
+        "properties": {
+            "name": { "type": "string", "minLength": 5 }
+        }
+    });
+    std::fs::write(schema_dir.join("test.json"), schema.to_string()).unwrap();
+    let validator = SchemaValidator::new(&schema_dir);
+
+    let file = temp.path().join("data.json");
+    let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
+
+    let result = tx.execute(|d: &mut TestData| {
+        d.name = "bad".to_string(); // Too short
+        Ok(())
+    });
+
+    assert!(result.is_err());
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Validation failed")
+    );
+}
