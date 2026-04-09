@@ -1068,7 +1068,7 @@
             {
               "id": "T03",
               "title": "Implement Atomic Partial Updates (execute_patch) logic in forge-core",
-              "status": "IN_PROGRESS"
+              "status": "REVIEW"
             },
             {
               "id": "T04",
