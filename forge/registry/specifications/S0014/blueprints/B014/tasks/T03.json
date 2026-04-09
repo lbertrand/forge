@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement Atomic Partial Updates (execute_patch) logic in forge-core",
-  "status": "IN_PROGRESS",
+  "status": "REVIEW",
   "depends_on": [
     "T02"
   ],
