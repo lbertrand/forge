@@ -43,3 +43,13 @@
 - Operational Efficiency: At least 80% of status/metadata updates utilize patching instead of full rewrites.
 - Performance: Speculative validation adds < 20ms to the transaction lifecycle.
 - Industrial Quality: Aggregate line coverage >= 95.0% for the Effectful Shell and 100% for Pure Core.
+
+## 6. INDUSTRIAL QUALITY (EXHAUSTIVE PATCHING MANDATE)
+- **Exhaustive Type Coverage:** GIVEN the diverse data structures in the Forge (Manifest, Task, Pulse, Crisis), WHEN implementing and verifying RFC 6902 support, THEN the Smith SHALL ensure exhaustive verification across ALL these types.
+- **Data Shape Verification:** Verification MUST include:
+    - **Scalars:** Replacing strings (status), booleans, and integers.
+    - **Nested Objects:** Updating fields deep within objects (e.g., `config.modularity.max_file_lines`).
+    - **Arrays (Standard):** Replacing entire arrays.
+    - **Arrays (RFC 6902 Append):** Using the `/-` path to append elements without data loss (e.g., `depends_on`, `findings`, `memory`).
+    - **Complex Transactions:** Executing multiple operations in a single patch payload (e.g., `test`, `add`, and `replace`).
+    - **Transactional Integrity:** Verifying that the entire patch fails if any single operation (like `test`) fails or if the final state violates the schema.

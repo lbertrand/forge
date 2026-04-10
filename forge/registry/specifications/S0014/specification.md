@@ -45,14 +45,14 @@
 ### 4.2 Technical Constraints (Technical Core)
 - **Serialization:** `serde_json` (Standard Rust serialization).
 - **Validation:** `jsonschema` (Rust implementation for schema validation).
-- **Patching Strategy:** Targeted field-level updates (Custom implementation optimized for agent-friendly MCP tools).
+- **Patching Strategy:** RFC 6902 (JSON Patch) for granular and standardized state updates.
 - **Concurrency:** `fs2` (File-level advisory locks for cross-process atomicity).
 
 ### 4.3 Alternative Exploration (Divergent Thinking)
 - **Path A: JSON Patch (RFC 6902):** Explored using a standardized array of operations (add, replace, remove). 
-    - *Discarded:* Too complex for LLM agents to generate reliably; increases context usage for simple status updates.
-- **Path B: Custom Field-Level Patching (Selected):** Direct field-level updates via specialized tools (`patch_task`). 
-    - *Rationale:* Minimizes cognitive load for agents and reduces the risk of malformed patch requests while maintaining strict schema enforcement.
+    - *Selected:* Mandated as the standard for all granular updates to ensure compliance and prevent "array-replacement" data loss.
+- **Path B: Custom Field-Level Patching (Deprecated):** Direct field-level updates via dot-notation.
+    - *Rationale:* While simpler, it lacks the ability to perform precise array manipulations (e.g., appends) required by the Forge protocol. Still supported for legacy compatibility but RFC 6902 is preferred.
 
 ## 5. SUCCESS CRITERIA
 - JSON Governance: 100% of Registry and Runtime state files adhere to their respective JSON Schemas.
