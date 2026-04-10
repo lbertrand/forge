@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement \"patch_*\" MCP tools in the Furnace Toolserver",
-  "status": "IN_PROGRESS",
+  "status": "REVIEW",
   "depends_on": [
     "T03"
   ],
