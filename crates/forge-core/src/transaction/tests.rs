@@ -277,7 +277,7 @@ fn test_atomic_transaction_patch_nested_missing_intermediate_success() {
     let patch = json!({"a.b.c": 2});
 
     tx.execute_patch(patch).unwrap();
-    
+
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
     assert_eq!(updated["a"]["b"]["c"], 2);

@@ -119,11 +119,11 @@ pub async fn run_with_writer<W: Write>(
             .map(|id| {
                 let ctx = all_tasks.get_mut(id).unwrap();
                 ctx.task.status = TaskStatus::Ready;
-                
+
                 let patch = serde_json::json!({
                     "status": TaskStatus::Ready
                 });
-                
+
                 let _ = registry::patch_task(&ctx.path, patch, Some(id));
                 1
             })

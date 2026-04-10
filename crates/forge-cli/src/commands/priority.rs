@@ -67,12 +67,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     };
 
     // 3. Apply the new order
-    apply_prioritization(
-        &manifest_path,
-        &eligible_specs,
-        &sorted_indices,
-        &workspace,
-    )?;
+    apply_prioritization(&manifest_path, &eligible_specs, &sorted_indices, &workspace)?;
 
     Ok(())
 }
@@ -252,13 +247,7 @@ mod tests {
         registry::write_manifest(&manifest_path, &manifest).unwrap();
 
         let indices = vec![1, 0]; // Swap order
-        apply_prioritization(
-            &manifest_path,
-            &[s1, s2],
-            &indices,
-            &workspace,
-        )
-        .unwrap();
+        apply_prioritization(&manifest_path, &[s1, s2], &indices, &workspace).unwrap();
 
         let updated = registry::read_manifest(&manifest_path).unwrap();
         assert_eq!(updated.production_schedule.unwrap(), vec!["S2", "S1"]);

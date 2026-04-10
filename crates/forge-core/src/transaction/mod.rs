@@ -155,10 +155,13 @@ impl<'a> AtomicTransaction<'a> {
             }
         } else if let Some(arr) = patch.as_array() {
             // RFC 6902: array of operations (e.g., [{"op": "add", "path": "/...", "value": "..."}])
-            let patch_obj: json_patch::Patch = serde_json::from_value(serde_json::Value::Array(arr.clone()))?;
+            let patch_obj: json_patch::Patch =
+                serde_json::from_value(serde_json::Value::Array(arr.clone()))?;
             json_patch::patch(&mut data, &patch_obj)?;
         } else {
-            return Err(anyhow::anyhow!("Patch must be an object (legacy field-level) or an array (RFC 6902)"));
+            return Err(anyhow::anyhow!(
+                "Patch must be an object (legacy field-level) or an array (RFC 6902)"
+            ));
         }
 
         // Validation Gate (RE-31)
@@ -188,30 +191,43 @@ impl<'a> AtomicTransaction<'a> {
         for (i, part) in parts.iter().enumerate() {
             if i == parts.len() - 1 {
                 // Last component: must be an object where we can insert/replace
-                let obj = current
-                    .as_object_mut()
-                    .ok_or_else(|| anyhow::anyhow!("field_not_found: parent of {} is not an object", path))?;
+                let obj = current.as_object_mut().ok_or_else(|| {
+                    anyhow::anyhow!("field_not_found: parent of {} is not an object", path)
+                })?;
 
-                // We allow inserting new fields if they don't exist, 
+                // We allow inserting new fields if they don't exist,
                 // because they will be validated against the schema anyway.
                 obj.insert(part.to_string(), value);
                 return Ok(());
             } else {
                 // Intermediate component: must be an object, create if missing
                 if current.get(*part).is_none() {
-                    current.as_object_mut()
-                        .ok_or_else(|| anyhow::anyhow!("field_not_found: intermediate component {} of {} is not an object", part, path))?
+                    current
+                        .as_object_mut()
+                        .ok_or_else(|| {
+                            anyhow::anyhow!(
+                                "field_not_found: intermediate component {} of {} is not an object",
+                                part,
+                                path
+                            )
+                        })?
                         .insert(part.to_string(), serde_json::json!({}));
                 }
-                
-                current = current
-                    .get_mut(*part)
-                    .ok_or_else(|| anyhow::anyhow!("field_not_found: intermediate component {} of {} not found after creation", part, path))?;
+
+                current = current.get_mut(*part).ok_or_else(|| {
+                    anyhow::anyhow!(
+                        "field_not_found: intermediate component {} of {} not found after creation",
+                        part,
+                        path
+                    )
+                })?;
             }
         }
         Ok(())
     }
 }
 
+#[cfg(test)]
+mod rfc6902_tests;
 #[cfg(test)]
 mod tests;

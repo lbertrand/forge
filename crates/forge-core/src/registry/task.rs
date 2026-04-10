@@ -92,11 +92,7 @@ pub fn write_task(path: &Path, task: &Task, global_id: Option<&str>) -> Result<(
     Ok(())
 }
 
-pub fn patch_task(
-    path: &Path,
-    patch: serde_json::Value,
-    global_id: Option<&str>,
-) -> Result<()> {
+pub fn patch_task(path: &Path, patch: serde_json::Value, global_id: Option<&str>) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }

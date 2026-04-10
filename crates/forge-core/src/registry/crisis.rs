@@ -67,11 +67,7 @@ pub fn write_crisis(project_root: &Path, crisis: &Crisis) -> Result<()> {
     })
 }
 
-pub fn patch_crisis(
-    project_root: &Path,
-    global_id: &str,
-    patch: serde_json::Value,
-) -> Result<()> {
+pub fn patch_crisis(project_root: &Path, global_id: &str, patch: serde_json::Value) -> Result<()> {
     let crisis_dir = project_root.join("forge/.runtime/pulses");
     std::fs::create_dir_all(&crisis_dir)?;
 

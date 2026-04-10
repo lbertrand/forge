@@ -63,10 +63,7 @@ pub async fn process_review_task(
 
         let current_task = registry::read_task(paths.task_path)?;
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let role = pulse
-            .context
-            .as_ref()
-            .and_then(|c| c.assigned_role);
+        let role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
         // Terminate if task is no longer in REVIEW status
         // EXCEPT if it is PROPOSED and the baton was passed to FOREMAN (legacy support)
@@ -127,7 +124,8 @@ pub async fn process_review_task(
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
         if current_task.status != TaskStatus::Review {
-            if current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman) {
+            if current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman)
+            {
                 // Continue for legacy handover
             } else {
                 let _ = tx.send(format!(

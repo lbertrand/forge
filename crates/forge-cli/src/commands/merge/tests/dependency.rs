@@ -327,8 +327,9 @@ async fn test_merge_missing_dependency() {
     .unwrap();
 
     let res = run(path.clone());
-    assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("missing task"));
+    assert!(res.is_err(), "Expected error but got Ok");
+    let err_msg = res.unwrap_err().to_string();
+    assert!(err_msg.contains("missing task"), "Error message did not contain 'missing task': {}", err_msg);
 }
 
 #[tokio::test]
