@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Update Agent Instructions for JSON Patching Tools",
-  "status": "READY",
+  "status": "IN_PROGRESS",
   "depends_on": [
     "T05"
   ],
@@ -13,6 +13,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a requirement to update a task status or specific field, WHEN an agent executes the update, THEN the agent SHALL use the \"patch_*\" tools instead of rewriting the entire JSON to minimize context and ensure atomicity."
-  ],
-  "findings": []
+  ]
 }
