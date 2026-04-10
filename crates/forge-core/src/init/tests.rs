@@ -248,6 +248,7 @@ fn test_bootstrap_existing_manifest() {
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     let manifest = Manifest {
         project: "EXISTING".to_string(),
+        version: "0.1.0".to_string(),
         ..Default::default()
     };
     fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
@@ -360,6 +361,38 @@ fn test_bootstrap_existing_settings() {
 
     bootstrap(root).unwrap();
     assert!(root.join("forge/registry/manifest.json").exists());
+}
+
+#[test]
+fn test_evolve_creates_schemas() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+
+    bootstrap(path).unwrap();
+
+    let schema_dir = path.join("forge/assets/schemas");
+    assert!(schema_dir.exists());
+    assert!(schema_dir.join("manifest.json").exists());
+    assert!(schema_dir.join("task.json").exists());
+    assert!(schema_dir.join("pulse.json").exists());
+    assert!(schema_dir.join("crisis.json").exists());
+}
+
+#[test]
+fn test_evolve_overwrites_outdated_schemas() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+
+    bootstrap(path).unwrap();
+
+    let task_schema_path = path.join("forge/assets/schemas/task.json");
+    fs::write(&task_schema_path, "OUTDATED").unwrap();
+
+    evolve(path).unwrap();
+
+    let content = fs::read_to_string(task_schema_path).unwrap();
+    assert_ne!(content, "OUTDATED");
+    assert!(content.contains("\"title\": \"Forge Task\""));
 }
 
 #[test]

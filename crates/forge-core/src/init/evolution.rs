@@ -1,4 +1,4 @@
-use crate::init::assets::{AGENTS, CORE_ASSETS, TEMPLATES};
+use crate::init::assets::{AGENTS, CORE_ASSETS, SCHEMAS, TEMPLATES};
 use crate::registry;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
@@ -22,7 +22,14 @@ pub fn evolve(path: &Path) -> Result<()> {
         std::fs::write(asset_path, content)?;
     }
 
-    // 3. Sync Core Assets (protocol.md is a full override, GEMINI.md and .gitignore are patched blocks)
+    // 3. Force update/create schemas (Full Override)
+    let schema_dir = path.join("forge/assets/schemas");
+    std::fs::create_dir_all(&schema_dir)?;
+    for (name, content) in SCHEMAS {
+        std::fs::write(schema_dir.join(name), content)?;
+    }
+
+    // 4. Sync Core Assets (protocol.md is a full override, GEMINI.md and .gitignore are patched blocks)
     for (name, content) in CORE_ASSETS {
         let asset_path = path.join(name);
         if let Some(parent) = asset_path.parent() {
