@@ -1097,8 +1097,8 @@
             },
             {
               "id": "T09",
-              "title": "Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools",
-              "status": "VERIFIED"
+              "title": "Implement and Verify Exhaustive RFC 6902 (JSON Patch) Support in patch_* MCP Tools",
+              "status": "IN_PROGRESS"
             },
             {
               "id": "T10",
