@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Embed and Distribute JSON Schemas via Facility Evolution",
-  "status": "APPROVED",
+  "status": "VERIFIED",
   "depends_on": [
     "T01"
   ],
