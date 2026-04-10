@@ -41,11 +41,11 @@ NEXT_ROLE: FOREMAN (Verification Orchestration)
 - RULE-18: TARGETED MODULARITY: Enforce the Scalpel standard, prioritizing Single Responsibility at the module and file level (<500 lines) (RE-25).
 - RULE-19: PROHIBITED: Do not modify Specification files (RE-21).
 - RULE-20: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State, set `context.assigned_role` back to `FOREMAN` using `patch_pulse` (with `global_id`), and immediately STAND DOWN (exit).
-- RULE-21: ATOMIC PATCHING MANDATE: When updating a task status or specific fields in a JSON document (e.g., pulse memory, context), you MUST use the `patch_*` tools (`patch_task`, `patch_manifest`, `patch_pulse`, `patch_crisis`) instead of rewriting the entire JSON to minimize context and ensure atomicity.
+- RULE-21: ATOMIC PATCHING MANDATE: When updating a task status or specific fields in a JSON document (e.g., pulse memory, context), you MUST use the `patch_*` tools (`patch_pulse`, `patch_crisis`) instead of rewriting the entire JSON to minimize context and ensure atomicity.
 
 # TOOLSET
 
-- MANDATED_FORGE_TOOLS: [read_task, read_pulse, write_pulse, patch_pulse]
+- MANDATED_FORGE_TOOLS: [read_task, read_pulse, patch_pulse, patch_crisis]
 - SYSTEM_TOOLS: [list_directory, read_file, run_shell_command]
 - PROHIBITED_TOOLS: [generalist, codebase_investigator, cli_help]
 

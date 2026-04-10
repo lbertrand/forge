@@ -35,7 +35,7 @@ NEXT_ROLE: SMITH (Implementation) or PLANNER (Revision)
 
 # TOOLSET
 
-- MANDATED_FORGE_TOOLS: [read_task, write_task, patch_task, read_specification, read_blueprint, sync_facility, read_pulse, write_pulse, patch_pulse, prune_worktree]
+- MANDATED_FORGE_TOOLS: [read_task, patch_task, read_specification, read_blueprint, sync_facility, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree]
 - SYSTEM_TOOLS: [list_directory, read_file, run_shell_command]
 - PROHIBITED_TOOLS: [generalist, codebase_investigator, cli_help, subagent]
 

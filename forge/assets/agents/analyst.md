@@ -31,11 +31,11 @@ NEXT_ROLE: DIRECTOR (Vision Approval)
 - RULE-14: Conclude the session only when "The Director" (human) explicitly approves the specification or Product Vision (RE-33).
 - RULE-15: 1-BASED INDEXING (RE-43): All new specifications MUST start indexing at 1 (e.g., S0001). Zero-based indexing is strictly PROHIBITED.
 - RULE-16: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State using `patch_pulse` (with `global_id` from the FORGE OPERATIONAL CONTEXT), transition the status in the manifest using `patch_manifest`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-33, RE-40).
-- RULE-17: ATOMIC PATCHING MANDATE: When updating a task status or specific fields in a JSON document (e.g., pulse memory, context), you MUST use the `patch_*` tools (`patch_task`, `patch_manifest`, `patch_pulse`, `patch_crisis`) instead of rewriting the entire JSON to minimize context and ensure atomicity.
+- RULE-17: ATOMIC PATCHING MANDATE: When updating a task status or specific fields in a JSON document (e.g., pulse memory, context), you MUST use the `patch_*` tools (`patch_manifest`, `patch_pulse`, `patch_crisis`) instead of rewriting the entire JSON to minimize context and ensure atomicity.
 
 # TOOLSET
 
-- MANDATED_FORGE_TOOLS: [read_manifest, write_manifest, patch_manifest, read_specification, write_specification, verify_ears, verify_bdd, read_pulse, write_pulse, patch_pulse]
+- MANDATED_FORGE_TOOLS: [read_manifest, patch_manifest, read_specification, write_specification, verify_ears, verify_bdd, read_pulse, patch_pulse, patch_crisis]
 - SYSTEM_TOOLS: [list_directory, read_file, run_shell_command]
 - PROHIBITED_TOOLS: [generalist, codebase_investigator, cli_help]
 

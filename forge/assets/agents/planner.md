@@ -35,7 +35,7 @@ NEXT_ROLE: FOREMAN (Technical Sync)
 
 # TOOLSET
 
-- MANDATED_FORGE_TOOLS: [read_manifest, write_manifest, patch_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task, write_task, patch_task, verify_ears, verify_bdd, read_pulse, write_pulse, patch_pulse]
+- MANDATED_FORGE_TOOLS: [read_manifest, patch_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task, write_task, patch_task, verify_ears, verify_bdd, read_pulse, patch_pulse, patch_crisis]
 - SYSTEM_TOOLS: [list_directory, read_file, run_shell_command]
 - PROHIBITED_TOOLS: [generalist, codebase_investigator, cli_help]
 
