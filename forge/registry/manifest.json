@@ -1073,12 +1073,12 @@
             {
               "id": "T04",
               "title": "Embed and Distribute JSON Schemas via Facility Evolution",
-              "status": "READY"
+              "status": "REVIEW"
             },
             {
               "id": "T05",
               "title": "Implement \"patch_*\" MCP tools in the Furnace Toolserver",
-              "status": "PENDING"
+              "status": "READY"
             },
             {
               "id": "T06",
