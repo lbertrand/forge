@@ -83,26 +83,27 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     for global_id in sorted_tasks {
         let (mut task, path) = all_tasks.get(&global_id).unwrap().clone();
 
-        // RE-26: Registry Integrity Check
+        // RE-26: Registry Integrity Check (Enforce Local-Only: RE-9, RE-25)
         let mut ready = true;
-        for dep_id in &task.depends_on {
-            // Find global ID that matches the dependency (could be local ID or global ID)
-            let matching_global_ids: Vec<String> = all_tasks
-                .keys()
-                .filter(|k| *k == dep_id || k.ends_with(&format!("-{}", dep_id)))
-                .cloned()
-                .collect();
+        let prefix = if let Some(last_dash) = global_id.rfind('-') {
+            &global_id[..=last_dash]
+        } else {
+            ""
+        };
 
-            if matching_global_ids.is_empty() {
+        for dep_id in &task.depends_on {
+            let resolved_dep_id = format!("{}{}", prefix, dep_id);
+
+            if !all_tasks.contains_key(&resolved_dep_id) {
                 return Err(anyhow!(
-                    "Task {} depends on missing task {}",
+                    "Task {} depends on missing or non-local task {} (Expected: {})",
                     global_id,
-                    dep_id
+                    dep_id,
+                    resolved_dep_id
                 ));
             }
 
-            let resolved_dep_id = &matching_global_ids[0];
-            let (dep_task, _) = all_tasks.get(resolved_dep_id).unwrap();
+            let (dep_task, _) = all_tasks.get(&resolved_dep_id).unwrap();
 
             if dep_task.status != TaskStatus::Completed && dep_task.status != TaskStatus::Deprecated
             {

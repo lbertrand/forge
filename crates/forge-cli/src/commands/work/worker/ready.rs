@@ -113,16 +113,16 @@ pub async fn process_ready_task(
             AgentRole::Smith => "smith",
         };
 
-        if let Err(e) = try_process_ready_task(
+        if let Err(e) = try_process_ready_task(TaskProcessingContext {
             paths,
-            &current_task,
-            &tx,
+            task: &current_task,
+            tx: &tx,
             role,
             persona,
-            &global_id,
+            global_id: &global_id,
             spec_id,
-            shutdown_rx.clone(),
-        )
+            shutdown_rx: shutdown_rx.clone(),
+        })
         .await
         {
             if e.to_string() == "Shutdown requested by user" {
@@ -133,7 +133,15 @@ pub async fn process_ready_task(
                 ));
                 break;
             }
-            handle_task_error(paths, e, &tx, persona, current_task.status, shutdown_rx.clone()).await?;
+            handle_task_error(
+                paths,
+                e,
+                &tx,
+                persona,
+                current_task.status,
+                shutdown_rx.clone(),
+            )
+            .await?;
             break;
         }
 
@@ -191,73 +199,75 @@ pub async fn process_ready_task(
     Ok(())
 }
 
-async fn try_process_ready_task(
-    paths: TaskPulsePaths<'_>,
-    task: &registry::Task,
-    tx: &tokio::sync::mpsc::UnboundedSender<String>,
+struct TaskProcessingContext<'a> {
+    paths: TaskPulsePaths<'a>,
+    task: &'a registry::Task,
+    tx: &'a tokio::sync::mpsc::UnboundedSender<String>,
     role: AgentRole,
-    persona: &str,
-    global_id: &str,
-    spec_id: &str,
+    persona: &'a str,
+    global_id: &'a str,
+    spec_id: &'a str,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
-) -> Result<()> {
-    let phase = if task.status == TaskStatus::Review {
+}
+
+async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
+    let phase = if ctx.task.status == TaskStatus::Review {
         "Review"
     } else {
         "Implementation"
     };
-    let _ = tx.send(format!(
+    let _ = ctx.tx.send(format!(
         "[{}] [GOVERNOR] [{}] {} pulse START",
         timestamp(),
-        paths.global_id,
+        ctx.paths.global_id,
         phase
     ));
 
-    let pulse_timeout = if role == AgentRole::Inspector || role == AgentRole::Auditor {
+    let pulse_timeout = if ctx.role == AgentRole::Inspector || ctx.role == AgentRole::Auditor {
         Some(120)
     } else {
         None
     };
 
     spawn_agent(
-        paths.cwd,
+        ctx.paths.cwd,
         SpawnConfig {
-            workspace_path: paths.workspace_path,
-            task_id: paths.task_id,
-            global_id,
-            specification_id: spec_id,
-            blueprint_id: &task.blueprint,
-            persona_name: persona,
+            workspace_path: ctx.paths.workspace_path,
+            task_id: ctx.paths.task_id,
+            global_id: ctx.global_id,
+            specification_id: ctx.spec_id,
+            blueprint_id: &ctx.task.blueprint,
+            persona_name: ctx.persona,
 
             extra_instruction: None,
             timeout_minutes: pulse_timeout,
-            task_path: Some(paths.task_path),
-            blueprint_path: paths.blueprint_path,
-            specification_path: paths.specification_path,
-            vision_path: paths.vision_path,
+            task_path: Some(ctx.paths.task_path),
+            blueprint_path: ctx.paths.blueprint_path,
+            specification_path: ctx.paths.specification_path,
+            vision_path: ctx.paths.vision_path,
         },
-        shutdown_rx,
+        ctx.shutdown_rx.clone(),
     )
     .await?;
 
-    let _ = tx.send(format!(
+    let _ = ctx.tx.send(format!(
         "[{}] [GOVERNOR] [{}] Synchronizing task state from workspace...",
         timestamp(),
-        paths.global_id
+        ctx.paths.global_id
     ));
     sync_status_from_workspace(
-        paths.cwd,
-        paths.workspace_path,
-        paths.task_path,
-        global_id,
-        task,
+        ctx.paths.cwd,
+        ctx.paths.workspace_path,
+        ctx.paths.task_path,
+        ctx.global_id,
+        ctx.task,
     )?;
 
-    let updated_task = registry::read_task(paths.task_path)?;
-    let updated_pulse = registry::TaskPulse::read(paths.cwd, global_id)?;
+    let updated_task = registry::read_task(ctx.paths.task_path)?;
+    let updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
 
     let baton_passed = if let Some(context) = &updated_pulse.context {
-        context.assigned_role.is_some_and(|r| r != role)
+        context.assigned_role.is_some_and(|r| r != ctx.role)
     } else {
         false
     };
@@ -279,25 +289,25 @@ async fn try_process_ready_task(
         .iter()
         .any(|f| f.verdict == "LOGICALLY_IMPOSSIBLE")
     {
-        let _ = tx.send(format!(
+        let _ = ctx.tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Moving to DEAD-LETTER.",
             timestamp(),
-            paths.global_id
+            ctx.paths.global_id
         ));
         let mut t = updated_task.clone();
         t.status = TaskStatus::DeadLetter;
-        registry::write_task(paths.task_path, &t, Some(paths.global_id))?;
+        registry::write_task(ctx.paths.task_path, &t, Some(ctx.paths.global_id))?;
     }
 
-    let _ = tx.send(format!(
+    let _ = ctx.tx.send(format!(
         "[{}] [GOVERNOR] [{}] {} pulse FINISHED (New Status: {})",
         timestamp(),
-        paths.global_id,
+        ctx.paths.global_id,
         phase,
         updated_task.status
     ));
 
-    updated_pulse.write(paths.cwd, global_id)?;
+    updated_pulse.write(ctx.paths.cwd, ctx.global_id)?;
 
     Ok(())
 }

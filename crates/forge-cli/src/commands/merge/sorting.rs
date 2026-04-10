@@ -43,19 +43,28 @@ fn visit(
     processing.insert(id.to_string());
 
     if let Some((task, _)) = all_tasks.get(id) {
-        for dep_id in &task.depends_on {
-            let matching_global_ids: Vec<String> = all_tasks
-                .keys()
-                .filter(|k| *k == dep_id || k.ends_with(&format!("-{}", dep_id)))
-                .cloned()
-                .collect();
+        // Enforce Local-Only Dependencies (RE-9, RE-25)
+        // Extract the Specification-Blueprint prefix (e.g., S0001-B001-) from the current task's ID
+        let prefix = if let Some(last_dash) = id.rfind('-') {
+            &id[..=last_dash]
+        } else {
+            ""
+        };
 
-            if matching_global_ids.is_empty() {
-                return Err(anyhow!("Task {} depends on missing task {}", id, dep_id));
+        for dep_id in &task.depends_on {
+            let resolved_id = format!("{}{}", prefix, dep_id);
+
+            if !all_tasks.contains_key(&resolved_id) {
+                return Err(anyhow!(
+                    "Task {} depends on missing or non-local task {} (Expected: {})",
+                    id,
+                    dep_id,
+                    resolved_id
+                ));
             }
 
             visit(
-                &matching_global_ids[0],
+                &resolved_id,
                 all_tasks,
                 approved_tasks,
                 sorted_tasks,
@@ -91,12 +100,15 @@ mod tests {
             depends_on: vec!["T1".to_string()],
             ..Default::default()
         };
-        all_tasks.insert("T1".to_string(), (t1, PathBuf::from("T1.json")));
-        all_tasks.insert("T2".to_string(), (t2, PathBuf::from("T2.json")));
+        all_tasks.insert("S0001-B001-T1".to_string(), (t1, PathBuf::from("T1.json")));
+        all_tasks.insert("S0001-B001-T2".to_string(), (t2, PathBuf::from("T2.json")));
 
-        let approved = vec!["T2".to_string(), "T1".to_string()];
+        let approved = vec!["S0001-B001-T2".to_string(), "S0001-B001-T1".to_string()];
         let sorted = sort_approved_tasks(&approved, &all_tasks).unwrap();
-        assert_eq!(sorted, vec!["T1".to_string(), "T2".to_string()]);
+        assert_eq!(
+            sorted,
+            vec!["S0001-B001-T1".to_string(), "S0001-B001-T2".to_string()]
+        );
     }
 
     #[test]
@@ -112,10 +124,10 @@ mod tests {
             depends_on: vec!["T1".to_string()],
             ..Default::default()
         };
-        all_tasks.insert("T1".to_string(), (t1, PathBuf::from("T1.json")));
-        all_tasks.insert("T2".to_string(), (t2, PathBuf::from("T2.json")));
+        all_tasks.insert("S0001-B001-T1".to_string(), (t1, PathBuf::from("T1.json")));
+        all_tasks.insert("S0001-B001-T2".to_string(), (t2, PathBuf::from("T2.json")));
 
-        let approved = vec!["T1".to_string()];
+        let approved = vec!["S0001-B001-T1".to_string()];
         let res = sort_approved_tasks(&approved, &all_tasks);
         assert!(res.is_err());
         assert!(res.unwrap_err().to_string().contains("cycle"));
@@ -129,12 +141,16 @@ mod tests {
             depends_on: vec!["MISSING".to_string()],
             ..Default::default()
         };
-        all_tasks.insert("T1".to_string(), (t1, PathBuf::from("T1.json")));
+        all_tasks.insert("S0001-B001-T1".to_string(), (t1, PathBuf::from("T1.json")));
 
-        let approved = vec!["T1".to_string()];
+        let approved = vec!["S0001-B001-T1".to_string()];
         let res = sort_approved_tasks(&approved, &all_tasks);
         assert!(res.is_err());
-        assert!(res.unwrap_err().to_string().contains("missing task"));
+        assert!(
+            res.unwrap_err()
+                .to_string()
+                .contains("missing or non-local task")
+        );
     }
 
     #[test]
@@ -144,11 +160,11 @@ mod tests {
         let mut visited = HashSet::new();
         let mut processing = HashSet::new();
 
-        visited.insert("T1".to_string());
+        visited.insert("S0001-B001-T1".to_string());
 
         // Should return early and Ok
         let res = visit(
-            "T1",
+            "S0001-B001-T1",
             &all_tasks,
             &[],
             &mut sorted,

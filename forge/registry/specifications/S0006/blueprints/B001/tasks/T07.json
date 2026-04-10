@@ -4,9 +4,7 @@
   "specification": "S0006",
   "title": "Enforce Context Isolation in Subagent Tooling",
   "status": "COMPLETED",
-  "depends_on": [
-    "T04c"
-  ],
+  "depends_on": [],
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure that reviewing sub-agents (Inspector/Auditor) receive a fresh context window containing only the Specification and implementation diff (RE-28)."

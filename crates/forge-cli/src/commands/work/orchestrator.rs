@@ -243,7 +243,12 @@ pub async fn run_with_writer<W: Write>(
                 let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
 
                 // Monitor messages while waiting for user input
-                let mut process_fut = Box::pin(process_proposed_task(paths, &tx_p, interactive, shutdown_rx.clone()));
+                let mut process_fut = Box::pin(process_proposed_task(
+                    paths,
+                    &tx_p,
+                    interactive,
+                    shutdown_rx.clone(),
+                ));
                 loop {
                     tokio::select! {
                         _ = shutdown_rx.changed() => {
@@ -365,15 +370,13 @@ pub async fn run_with_writer<W: Write>(
                     timestamp(),
                     e
                 )?;
-            } else if let Ok(Err(e)) = res {
-                if e.to_string() != "Shutdown requested by user" {
-                    writeln!(
-                        writer,
-                        "[{}] [GOVERNOR] [SYSTEM] Worker error: {}",
-                        timestamp(),
-                        e
-                    )?;
-                }
+            } else if let Ok(Err(e)) = res && e.to_string() != "Shutdown requested by user" {
+                writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [SYSTEM] Worker error: {}",
+                    timestamp(),
+                    e
+                )?;
             }
         }
 

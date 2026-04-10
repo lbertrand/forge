@@ -236,7 +236,7 @@ pub async fn spawn_agent(
             status = guard.child.wait() => {
                 let duration = start_instant.elapsed();
                 let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
-                
+
                 if *shutdown_rx.borrow() {
                     return Err(anyhow::anyhow!("Shutdown requested by user"));
                 }
