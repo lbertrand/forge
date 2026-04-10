@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement \"patch_*\" MCP tools in the Furnace Toolserver",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [
     "T03"
   ],
@@ -17,6 +17,5 @@
   "bdd_scenarios": [
     "GIVEN a Task JSON file, WHEN \"patch_task\" is called to update the status, THEN the system SHALL apply the change to the in-memory state and validate the speculative result before committing to disk.",
     "GIVEN a patch operation that would result in a schema violation, WHEN speculative validation runs, THEN the transaction SHALL be aborted and the original state preserved."
-  ],
-  "findings": []
+  ]
 }
