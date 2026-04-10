@@ -1083,7 +1083,7 @@
             {
               "id": "T06",
               "title": "Update Agent Instructions for JSON Patching Tools",
-              "status": "VERIFIED"
+              "status": "COMPLETED"
             },
             {
               "id": "T07",
@@ -1103,8 +1103,7 @@
             {
               "id": "T10",
               "title": "Update Agent Instructions for RFC 6902 (JSON Patch) Standards",
-              "status": "READY",
-              "depends_on": ["T09"]
+              "status": "READY"
             }
           ]
         }
