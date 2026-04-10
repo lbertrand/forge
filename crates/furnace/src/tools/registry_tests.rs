@@ -555,44 +555,6 @@ async fn test_patch_tools_success() {
 }
 
 #[tokio::test]
-async fn test_patch_pulse_and_crisis_success() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-
-    // 1. patch_pulse
-    let pulse_dir = root.join("forge/.runtime/pulses");
-    fs::create_dir_all(&pulse_dir).unwrap();
-    let pulse_path = pulse_dir.join("S1-B1-T1.json");
-    fs::write(&pulse_path, r#"{"context":{"current_phase":"TEST","completed_steps":[],"planned_steps":[],"failure_count":0}}"#).unwrap();
-
-    let res = call_tool(
-        "patch_pulse",
-        &json!({
-            "global_id": "S1-B1-T1",
-            "patch": {"context": {"current_phase": "UPDATED"}}
-        }),
-        root,
-    )
-    .await;
-    assert!(!res["isError"].as_bool().unwrap());
-
-    // 2. patch_crisis
-    let crisis_path = pulse_dir.join("S1-B1-T1-crisis.json");
-    fs::write(&crisis_path, r#"{"global_id":"S1-B1-T1","status":"READY","failure_count":0,"title":"T","dependency_analysis":{"depends_on":[],"blocks":[]},"error_history":[]}"#).unwrap();
-
-    let res = call_tool(
-        "patch_crisis",
-        &json!({
-            "global_id": "S1-B1-T1",
-            "patch": {"title": "Updated"}
-        }),
-        root,
-    )
-    .await;
-    assert!(!res["isError"].as_bool().unwrap());
-}
-
-#[tokio::test]
 async fn test_patch_tools_missing_params() {
     let temp = tempdir().unwrap();
     let root = temp.path();
@@ -608,10 +570,6 @@ async fn test_patch_tools_missing_params() {
             "patch_task",
             json!({"specification_id": "S1", "blueprint_id": "B1", "task_id": "T1"}),
         ),
-        ("patch_pulse", json!({})),
-        ("patch_pulse", json!({"global_id": "G1"})),
-        ("patch_crisis", json!({})),
-        ("patch_crisis", json!({"global_id": "G1"})),
     ];
 
     for (tool, params) in cases {

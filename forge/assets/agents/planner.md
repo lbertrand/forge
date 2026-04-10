@@ -30,11 +30,11 @@ NEXT_ROLE: FOREMAN (Technical Sync)
 - RULE-14: Decompose Blueprints into atomic JSON Tasks in the Registry using the `write_task` tool (with `specification_id`, `blueprint_id`, and `task_id` from the FORGE OPERATIONAL CONTEXT) (RE-16, RE-21). Ensure tasks follow `forge/assets/templates/task.json.template`.
 - RULE-15: Translate Blueprint Edge Case Catalog into specific `bdd_scenarios` strings (`GIVEN [ctx] WHEN [act] THEN [res]`) within the Task JSON.
 - RULE-16: 1-BASED INDEXING (RE-43): All new blueprints and tasks MUST start indexing at 1 (e.g., B001, T01). Zero-based indexing is strictly PROHIBITED.
-- RULE-17: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State using `write_pulse_state` (with `global_id` from the FORGE OPERATIONAL CONTEXT), transition the status in the manifest using `write_manifest`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-33, RE-40).
+- RULE-17: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State using `write_pulse` (with `global_id` from the FORGE OPERATIONAL CONTEXT), transition the status in the manifest using `write_manifest`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-33, RE-40).
 
 # TOOLSET
 
-- MANDATED_FORGE_TOOLS: [read_manifest, write_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task, write_task, verify_ears, verify_bdd, read_pulse_state, write_pulse_state]
+- MANDATED_FORGE_TOOLS: [read_manifest, write_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task, write_task, verify_ears, verify_bdd, read_pulse, write_pulse]
 - SYSTEM_TOOLS: [list_directory, read_file, run_shell_command]
 - PROHIBITED_TOOLS: [generalist, codebase_investigator, cli_help]
 

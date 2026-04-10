@@ -124,30 +124,6 @@ pub fn list_tools() -> serde_json::Value {
                     },
                     "required": ["specification_id", "blueprint_id", "task_id", "patch"]
                 }
-            },
-            {
-                "name": "patch_pulse",
-                "description": "Patch a specific task pulse state",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "global_id": { "type": "string" },
-                        "patch": { "type": "object" }
-                    },
-                    "required": ["global_id", "patch"]
-                }
-            },
-            {
-                "name": "patch_crisis",
-                "description": "Patch a specific crisis report",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "global_id": { "type": "string" },
-                        "patch": { "type": "object" }
-                    },
-                    "required": ["global_id", "patch"]
-                }
             }
         ]
     })
@@ -324,34 +300,6 @@ pub async fn call_tool(
             match registry::patch_task(&path, patch, Some(&global_id)) {
                 Ok(_) => tool_result(format!("Task {} patched", global_id)),
                 Err(e) => tool_error(format!("Error patching task {}: {}", global_id, e)),
-            }
-        }
-        "patch_pulse" => {
-            let Some(global_id) = arguments["global_id"].as_str() else {
-                return tool_error("Missing required parameter: global_id");
-            };
-            let patch: HashMap<String, serde_json::Value> =
-                match serde_json::from_value(arguments["patch"].clone()) {
-                    Ok(p) => p,
-                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
-                };
-            match registry::TaskPulse::write_patch(project_root, global_id, patch) {
-                Ok(_) => tool_result(format!("Pulse {} patched", global_id)),
-                Err(e) => tool_error(format!("Error patching pulse {}: {}", global_id, e)),
-            }
-        }
-        "patch_crisis" => {
-            let Some(global_id) = arguments["global_id"].as_str() else {
-                return tool_error("Missing required parameter: global_id");
-            };
-            let patch: HashMap<String, serde_json::Value> =
-                match serde_json::from_value(arguments["patch"].clone()) {
-                    Ok(p) => p,
-                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
-                };
-            match registry::patch_crisis(project_root, global_id, patch) {
-                Ok(_) => tool_result(format!("Crisis report {} patched", global_id)),
-                Err(e) => tool_error(format!("Error patching crisis {}: {}", global_id, e)),
             }
         }
         _ => tool_error(format!("Unknown registry tool: {}", name)),

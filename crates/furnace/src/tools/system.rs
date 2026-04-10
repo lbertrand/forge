@@ -7,7 +7,7 @@ pub fn list_tools() -> serde_json::Value {
     serde_json::json!({
         "tools": [
             {
-                "name": "facility_sync",
+                "name": "sync_facility",
                 "description": "Synchronize entire facility registry",
                 "inputSchema": {
                     "type": "object",
@@ -15,7 +15,7 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "facility_set_phase",
+                "name": "set_facility_phase",
                 "description": "Set the global project phase",
                 "inputSchema": {
                     "type": "object",
@@ -26,7 +26,7 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "check_module_health",
+                "name": "verify_module_health",
                 "description": "Provide detailed health and cognitive stats for a Rust file.",
                 "inputSchema": {
                     "type": "object",
@@ -37,7 +37,7 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "read_pulse_state",
+                "name": "read_pulse",
                 "description": "Get the transient operational state for a task (context, checkpoints, memory). Use global_id (e.g., S0001-B001-T01).",
                 "inputSchema": {
                     "type": "object",
@@ -48,7 +48,7 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "write_pulse_state",
+                "name": "write_pulse",
                 "description": "Update the transient operational state for a task. Use global_id (e.g., S0001-B001-T01).",
                 "inputSchema": {
                     "type": "object",
@@ -60,7 +60,7 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "patch_pulse_state",
+                "name": "patch_pulse",
                 "description": "Perform a granular partial update (Patch) on the pulse state",
                 "inputSchema": {
                     "type": "object",
@@ -128,21 +128,21 @@ pub async fn call_tool(
     project_root: &Path,
 ) -> serde_json::Value {
     match name {
-        "facility_sync" => {
+        "sync_facility" => {
             let sync_tool = SyncTool::new(project_root);
             match sync_tool.sync() {
                 Ok(_) => tool_result("Facility synchronization complete"),
                 Err(e) => tool_error(format!("Synchronization failure: {}", e)),
             }
         }
-        "facility_set_phase" => {
+        "set_facility_phase" => {
             // Project phase is now derived from Registry State (Single Truth model).
             // This tool remains for backward compatibility but performs no manual updates.
             tool_result(
                 "Project phase is derived automatically from Registry state. Manual override disabled.",
             )
         }
-        "check_module_health" => {
+        "verify_module_health" => {
             let Some(path_str) = arguments["path"].as_str() else {
                 return tool_error("Missing required parameter: path");
             };
@@ -163,7 +163,7 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Modularity analysis failure: {}", e)),
             }
         }
-        "read_pulse_state" => {
+        "read_pulse" => {
             let Some(global_id) = arguments["global_id"].as_str() else {
                 return tool_error(
                     "Missing required parameter: global_id (Ensure you are not using task_id)",
@@ -174,7 +174,7 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Failed to read pulse state: {}", e)),
             }
         }
-        "write_pulse_state" => {
+        "write_pulse" => {
             let Some(global_id) = arguments["global_id"].as_str() else {
                 return tool_error(
                     "Missing required parameter: global_id (Ensure you are not using task_id)",
@@ -225,7 +225,7 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Failed to write pulse state: {}", e)),
             }
         }
-        "patch_pulse_state" => {
+        "patch_pulse" => {
             let Some(global_id) = arguments["global_id"].as_str() else {
                 return tool_error(
                     "Missing required parameter: global_id (Ensure you are not using task_id)",

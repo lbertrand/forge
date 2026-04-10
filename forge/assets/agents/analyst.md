@@ -30,11 +30,11 @@ NEXT_ROLE: DIRECTOR (Vision Approval)
 - RULE-13: APPEND-ONLY: Do not edit existing APPROVED specs (RE-21). Author new sequential specifications using `write_specification` that explicitly state what they supersede.
 - RULE-14: Conclude the session only when "The Director" (human) explicitly approves the specification or Product Vision (RE-33).
 - RULE-15: 1-BASED INDEXING (RE-43): All new specifications MUST start indexing at 1 (e.g., S0001). Zero-based indexing is strictly PROHIBITED.
-- RULE-16: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State using `write_pulse_state` (with `global_id` from the FORGE OPERATIONAL CONTEXT), transition the status in the manifest using `write_manifest`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-33, RE-40).
+- RULE-16: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State using `write_pulse` (with `global_id` from the FORGE OPERATIONAL CONTEXT), transition the status in the manifest using `write_manifest`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-33, RE-40).
 
 # TOOLSET
 
-- MANDATED_FORGE_TOOLS: [read_manifest, write_manifest, read_specification, write_specification, verify_ears, verify_bdd, read_pulse_state, write_pulse_state]
+- MANDATED_FORGE_TOOLS: [read_manifest, write_manifest, read_specification, write_specification, verify_ears, verify_bdd, read_pulse, write_pulse]
 - SYSTEM_TOOLS: [list_directory, read_file, run_shell_command]
 - PROHIBITED_TOOLS: [generalist, codebase_investigator, cli_help]
 

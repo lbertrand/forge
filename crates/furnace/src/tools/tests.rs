@@ -20,10 +20,10 @@ async fn test_list_tools() {
         .collect();
 
     assert!(names.contains(&"read_task"));
-    assert!(names.contains(&"write_pulse_state"));
+    assert!(names.contains(&"write_pulse"));
     assert!(names.contains(&"verify_ears"));
     assert!(names.contains(&"add_worktree"));
-    assert!(names.contains(&"check_module_health"));
+    assert!(names.contains(&"verify_module_health"));
     assert!(names.contains(&"read_audit_log"));
 }
 
@@ -47,7 +47,7 @@ async fn test_module_health_tool() {
     std::fs::write(&file_path, "fn main() {}\nstruct Test {}").unwrap();
 
     let res = call_tool(
-        "check_module_health",
+        "verify_module_health",
         &json!({"path": "test.rs"}),
         temp.path(),
     )
