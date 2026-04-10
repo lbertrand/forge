@@ -370,7 +370,9 @@ pub async fn run_with_writer<W: Write>(
                     timestamp(),
                     e
                 )?;
-            } else if let Ok(Err(e)) = res && e.to_string() != "Shutdown requested by user" {
+            } else if let Ok(Err(e)) = res
+                && e.to_string() != "Shutdown requested by user"
+            {
                 writeln!(
                     writer,
                     "[{}] [GOVERNOR] [SYSTEM] Worker error: {}",
