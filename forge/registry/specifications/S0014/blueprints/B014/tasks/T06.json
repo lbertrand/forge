@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Update Agent Instructions for JSON Patching Tools",
-  "status": "REVIEW",
+  "status": "READY",
   "depends_on": [
     "T05"
   ],
@@ -14,5 +14,12 @@
   "bdd_scenarios": [
     "GIVEN a requirement to update a task status or specific field, WHEN an agent executes the update, THEN the agent SHALL use the \"patch_*\" tools instead of rewriting the entire JSON to minimize context and ensure atomicity."
   ],
-  "findings": []
+  "findings": [
+    {
+      "timestamp_secs": 1712800000,
+      "agent": "CHIEF",
+      "details": "### CHIEF Review Verdict: FAIL (REWORK MANDATED)\n\n#### Documentation Issues\n- **Dangerous Instruction:** The newly added `ATOMIC PATCHING MANDATE` does not specify the use of dot-notation for nested fields. This leads to accidental data loss as `patch_*` tools replace top-level keys rather than performing deep merges. Example: `patch: { context: { ... } }` wipes out existing sibling fields in `context`.\n- **Mandate:** Update all agent templates to explicitly document dot-notation for all nested state updates (e.g., `\"context.assigned_role\"`).\n\n#### Systemic Issues\n- **Stale Furnace Code:** The `furnace` server is currently running a version of `forge-core` that does not support adding new fields via `patch_*` tools (returning `field_not_found`). This prevents recording `findings` or `review` objects in pulses if they don't already exist.\n- **Protocol Violation (RE-40):** The Post-Pulse Reflection is missing from the pulse state (likely due to destructive patching).\n\n#### Rework Instructions\n1. Refine the `ATOMIC PATCHING MANDATE` in all agent files to include dot-notation examples.\n2. Ensure `MANDATED_FORGE_TOOLS` are correctly tailored (e.g., Foreman needs `patch_task`, but Smith does not).\n3. Record a high-quality Post-Pulse Reflection before re-submitting for review.",
+      "verdict": "FAIL"
+    }
+  ]
 }
