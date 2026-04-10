@@ -22,7 +22,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
         ));
     }
 
-    let mut manifest = registry::read_manifest(&manifest_path)?;
+    let manifest = registry::read_manifest(&manifest_path)?;
 
     // 1. Get eligible specifications
     let eligible_specs = get_eligible_specs(&manifest);
@@ -69,7 +69,6 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
     // 3. Apply the new order
     apply_prioritization(
         &manifest_path,
-        &mut manifest,
         &eligible_specs,
         &sorted_indices,
         &workspace,
@@ -80,7 +79,6 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
 
 pub fn apply_prioritization(
     manifest_path: &Path,
-    manifest: &mut registry::Manifest,
     eligible_specs: &[registry::SpecificationEntry],
     sorted_indices: &[usize],
     workspace: &WorkspaceManager,
@@ -104,8 +102,9 @@ pub fn apply_prioritization(
         );
     }
 
-    manifest.production_schedule = Some(new_schedule);
-    registry::write_manifest(manifest_path, manifest)?;
+    let mut patch = std::collections::HashMap::new();
+    patch.insert("production_schedule".to_string(), serde_json::to_value(new_schedule).unwrap());
+    registry::patch_manifest(manifest_path, patch)?;
 
     println!();
     println!(
@@ -254,7 +253,6 @@ mod tests {
         let indices = vec![1, 0]; // Swap order
         apply_prioritization(
             &manifest_path,
-            &mut manifest,
             &[s1, s2],
             &indices,
             &workspace,
