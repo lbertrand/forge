@@ -674,6 +674,37 @@ async fn test_patch_manifest_schema_violation() {
 }
 
 #[tokio::test]
+async fn test_patch_task_rfc6902_success() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join("T1.json");
+    fs::write(&task_path, r#"{"id":"T1","blueprint":"B1","specification":"S1","title":"T","status":"READY","depends_on":["T01"],"blocks":[],"ears_requirements":[]}"#).unwrap();
+
+    let res = call_tool(
+        "patch_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "patch": [
+                { "op": "add", "path": "/depends_on/-", "value": "T02" }
+            ]
+        }),
+        root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+    
+    let content = fs::read_to_string(&task_path).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["depends_on"], json!(["T01", "T02"]));
+}
+
+#[tokio::test]
 async fn test_patch_task_field_not_found_success() {
     let temp = tempdir().unwrap();
     let root = temp.path();

@@ -175,8 +175,7 @@ fn test_atomic_transaction_patch_success() {
     std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
     let tx = AtomicTransaction::new(file.path());
-    let mut patch = HashMap::new();
-    patch.insert("name".to_string(), json!("updated"));
+    let patch = json!({"name": "updated"});
 
     tx.execute_patch(patch).unwrap();
 
@@ -195,8 +194,7 @@ fn test_atomic_transaction_patch_non_existent_field_success() {
     std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
     let tx = AtomicTransaction::new(file.path());
-    let mut patch = HashMap::new();
-    patch.insert("missing".to_string(), json!("new_field"));
+    let patch = json!({"missing": "new_field"});
 
     tx.execute_patch(patch).unwrap();
 
@@ -219,8 +217,7 @@ fn test_atomic_transaction_patch_nested_success() {
     std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
     let tx = AtomicTransaction::new(file.path());
-    let mut patch = HashMap::new();
-    patch.insert("context.status".to_string(), json!("READY"));
+    let patch = json!({"context.status": "READY"});
 
     tx.execute_patch(patch).unwrap();
 
@@ -243,8 +240,7 @@ fn test_atomic_transaction_patch_nested_deep_success() {
     std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
     let tx = AtomicTransaction::new(file.path());
-    let mut patch = HashMap::new();
-    patch.insert("a.b.c".to_string(), json!(2));
+    let patch = json!({"a.b.c": 2});
 
     tx.execute_patch(patch).unwrap();
 
@@ -262,8 +258,7 @@ fn test_atomic_transaction_patch_nested_intermediate_not_object() {
     std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
     let tx = AtomicTransaction::new(file.path());
-    let mut patch = HashMap::new();
-    patch.insert("a.b".to_string(), json!(2));
+    let patch = json!({"a.b": 2});
 
     let result = tx.execute_patch(patch);
     assert!(result.is_err());
@@ -279,8 +274,7 @@ fn test_atomic_transaction_patch_nested_missing_intermediate_success() {
     std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
     let tx = AtomicTransaction::new(file.path());
-    let mut patch = HashMap::new();
-    patch.insert("a.b.c".to_string(), json!(2));
+    let patch = json!({"a.b.c": 2});
 
     tx.execute_patch(patch).unwrap();
     
@@ -296,8 +290,7 @@ fn test_atomic_transaction_patch_nested_create_missing_intermediate() {
     std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
 
     let tx = AtomicTransaction::new(file.path());
-    let mut patch = HashMap::new();
-    patch.insert("a.b.c".to_string(), json!(2));
+    let patch = json!({"a.b.c": 2});
 
     let result = tx.execute_patch(patch);
     assert!(result.is_ok(), "Error: {:?}", result.err());
@@ -329,8 +322,7 @@ fn test_atomic_transaction_patch_validation_failure() {
     std::fs::write(&file, serde_json::to_string(&data).unwrap()).unwrap();
 
     let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
-    let mut patch = HashMap::new();
-    patch.insert("name".to_string(), json!("bad")); // Too short
+    let patch = json!({"name": "bad"}); // Too short
 
     let result = tx.execute_patch(patch);
     assert!(result.is_err());
@@ -367,8 +359,7 @@ fn test_atomic_transaction_patch_type_mismatch_validation() {
     std::fs::write(&file, serde_json::to_string(&data).unwrap()).unwrap();
 
     let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
-    let mut patch = HashMap::new();
-    patch.insert("count".to_string(), json!("not an integer"));
+    let patch = json!({"count": "not an integer"});
 
     let result = tx.execute_patch(patch);
     assert!(result.is_err());
@@ -390,8 +381,7 @@ fn test_atomic_transaction_patch_non_object() {
     std::fs::write(file.path(), "123").unwrap(); // Not an object
 
     let tx = AtomicTransaction::new(file.path());
-    let mut patch = HashMap::new();
-    patch.insert("name".to_string(), json!("updated"));
+    let patch = json!({"name": "updated"});
 
     let result = tx.execute_patch(patch);
     assert!(result.is_err());
@@ -401,6 +391,26 @@ fn test_atomic_transaction_patch_non_object() {
             .to_string()
             .contains("File is not a JSON object")
     );
+}
+
+#[test]
+fn test_atomic_transaction_patch_rfc6902_success() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "depends_on": ["T01", "T02"]
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let patch = json!([
+        { "op": "add", "path": "/depends_on/-", "value": "T03" }
+    ]);
+
+    tx.execute_patch(patch).unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["depends_on"], json!(["T01", "T02", "T03"]));
 }
 
 #[test]

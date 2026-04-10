@@ -102,8 +102,9 @@ pub fn apply_prioritization(
         );
     }
 
-    let mut patch = std::collections::HashMap::new();
-    patch.insert("production_schedule".to_string(), serde_json::to_value(new_schedule).unwrap());
+    let patch = serde_json::json!({
+        "production_schedule": new_schedule
+    });
     registry::patch_manifest(manifest_path, patch)?;
 
     println!();

@@ -279,8 +279,7 @@ proptest! {
 
         write_task(&task_path, &task, None).unwrap();
 
-        let mut patch = std::collections::HashMap::new();
-        patch.insert("title".to_string(), serde_json::json!(new_title));
+        let patch = serde_json::json!({"title": new_title});
 
         patch_task(&task_path, patch, None).unwrap();
 
@@ -296,8 +295,7 @@ proptest! {
 
         write_manifest(&manifest_path, &manifest).unwrap();
 
-        let mut patch = std::collections::HashMap::new();
-        patch.insert("version".to_string(), serde_json::json!(new_version));
+        let patch = serde_json::json!({"version": new_version});
 
         patch_manifest(&manifest_path, patch).unwrap();
 

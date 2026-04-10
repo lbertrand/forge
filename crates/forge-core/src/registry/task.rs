@@ -5,7 +5,6 @@ use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -95,7 +94,7 @@ pub fn write_task(path: &Path, task: &Task, global_id: Option<&str>) -> Result<(
 
 pub fn patch_task(
     path: &Path,
-    patch: HashMap<String, serde_json::Value>,
+    patch: serde_json::Value,
     global_id: Option<&str>,
 ) -> Result<()> {
     if let Some(parent) = path.parent() {
@@ -107,10 +106,24 @@ pub fn patch_task(
 
     tx.execute_patch(patch.clone())?;
 
-    if let (Some(old), Some(new_status_val)) = (old_task, patch.get("status")) {
-        let new_status: TaskStatus = serde_json::from_value(new_status_val.clone())?;
-        if old.status != new_status {
-            commit_task_promotion(path, &old.id, new_status, global_id)?;
+    // Attempt to detect status promotion for commit message (RE-31)
+    if let Some(old) = old_task {
+        let new_status = if let Some(status_val) = patch.get("status") {
+            // Case 1: Simple object patch {"status": "READY"}
+            serde_json::from_value::<TaskStatus>(status_val.clone()).ok()
+        } else if let Some(ops) = patch.as_array() {
+            // Case 2: RFC 6902 patch [{"op": "replace", "path": "/status", "value": "READY"}]
+            ops.iter()
+                .find(|op| op["path"] == "/status" && (op["op"] == "replace" || op["op"] == "add"))
+                .and_then(|op| serde_json::from_value::<TaskStatus>(op["value"].clone()).ok())
+        } else {
+            None
+        };
+
+        if let Some(status) = new_status
+            && old.status != status
+        {
+            commit_task_promotion(path, &old.id, status, global_id)?;
         }
     }
 

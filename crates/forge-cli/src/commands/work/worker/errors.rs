@@ -2,7 +2,6 @@ use crate::commands::work::crisis::generate_crisis_dashboard;
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, spawn_agent};
 use anyhow::Result;
-use std::collections::HashMap;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 
 pub async fn handle_task_error(
@@ -47,7 +46,6 @@ pub async fn handle_task_error(
     pulse.context = Some(context);
     pulse.write(paths.cwd, &global_id)?;
 
-    let mut patch = HashMap::new();
     let final_status = if failure_count >= 5 {
         // RE-38: Crisis Escalation
         let _ = tx.send(format!(
@@ -106,7 +104,9 @@ pub async fn handle_task_error(
         fallback_status
     };
 
-    patch.insert("status".to_string(), serde_json::to_value(final_status).unwrap());
+    let patch = serde_json::json!({
+        "status": final_status
+    });
     registry::patch_task(paths.task_path, patch, Some(paths.global_id))?;
     pulse.write(paths.cwd, &global_id)?;
     Ok(())

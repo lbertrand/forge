@@ -1,7 +1,6 @@
 use crate::pure::task_machine::AgentRole;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -134,7 +133,7 @@ impl TaskPulse {
     pub fn write_patch(
         project_root: &Path,
         global_id: &str,
-        patch: HashMap<String, serde_json::Value>,
+        patch: serde_json::Value,
     ) -> Result<()> {
         let pulse_dir = project_root.join("forge/.runtime/pulses");
         std::fs::create_dir_all(&pulse_dir)?;

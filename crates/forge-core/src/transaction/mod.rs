@@ -108,7 +108,7 @@ impl<'a> AtomicTransaction<'a> {
         Ok(result)
     }
 
-    pub fn execute_patch(&self, patch: HashMap<String, serde_json::Value>) -> Result<()> {
+    pub fn execute_patch(&self, patch: serde_json::Value) -> Result<()> {
         let json_path = self.path.with_extension("json");
 
         let actual_path = if json_path.exists() {
@@ -148,8 +148,17 @@ impl<'a> AtomicTransaction<'a> {
             ));
         }
 
-        for (path, value) in patch {
-            Self::apply_nested_patch(&mut data, &path, value)?;
+        if let Some(obj) = patch.as_object() {
+            // Backward compatibility: field-level patch (e.g., {"context.status": "READY"})
+            for (path, value) in obj {
+                Self::apply_nested_patch(&mut data, path, value.clone())?;
+            }
+        } else if let Some(arr) = patch.as_array() {
+            // RFC 6902: array of operations (e.g., [{"op": "add", "path": "/...", "value": "..."}])
+            let patch_obj: json_patch::Patch = serde_json::from_value(serde_json::Value::Array(arr.clone()))?;
+            json_patch::patch(&mut data, &patch_obj)?;
+        } else {
+            return Err(anyhow::anyhow!("Patch must be an object (legacy field-level) or an array (RFC 6902)"));
         }
 
         // Validation Gate (RE-31)

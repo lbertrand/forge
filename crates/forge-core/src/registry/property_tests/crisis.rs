@@ -103,8 +103,7 @@ proptest! {
         // Setup initial crisis
         write_crisis(project_root, &crisis).unwrap();
 
-        let mut patch = std::collections::HashMap::new();
-        patch.insert("title".to_string(), serde_json::json!(new_title));
+        let patch = serde_json::json!({"title": new_title});
 
         patch_crisis(project_root, &crisis.global_id, patch).unwrap();
 

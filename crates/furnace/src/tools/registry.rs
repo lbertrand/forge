@@ -1,6 +1,5 @@
 use crate::tools::{tool_error, tool_result};
 use forge_core::registry;
-use std::collections::HashMap;
 use std::path::Path;
 
 pub fn list_tools() -> serde_json::Value {
@@ -263,11 +262,7 @@ pub async fn call_tool(
         }
         "patch_manifest" => {
             let path = project_root.join("forge/registry/manifest.json");
-            let patch: HashMap<String, serde_json::Value> =
-                match serde_json::from_value(arguments["patch"].clone()) {
-                    Ok(p) => p,
-                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
-                };
+            let patch = arguments["patch"].clone();
             match registry::patch_manifest(&path, patch) {
                 Ok(_) => tool_result("Manifest patched"),
                 Err(e) => tool_error(format!("Error patching manifest: {}", e)),
@@ -291,11 +286,7 @@ pub async fn call_tool(
                 .join("tasks");
             let path = task_dir.join(format!("{}.json", task_id));
 
-            let patch: HashMap<String, serde_json::Value> =
-                match serde_json::from_value(arguments["patch"].clone()) {
-                    Ok(p) => p,
-                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
-                };
+            let patch = arguments["patch"].clone();
             let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
             match registry::patch_task(&path, patch, Some(&global_id)) {
                 Ok(_) => tool_result(format!("Task {} patched", global_id)),
