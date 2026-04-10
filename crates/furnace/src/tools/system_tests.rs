@@ -16,7 +16,7 @@ async fn test_facility_set_phase() {
     std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
     let res = call_tool(
-        "facility_set_phase",
+        "set_facility_phase",
         &json!({"phase": "PLANNING"}),
         temp.path(),
     )
@@ -41,7 +41,7 @@ async fn test_facility_sync_routing() {
     )
     .unwrap();
 
-    let res = call_tool("facility_sync", &json!({}), temp.path()).await;
+    let res = call_tool("sync_facility", &json!({}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -55,7 +55,7 @@ async fn test_facility_sync_routing() {
 async fn test_check_module_health_not_found() {
     let temp = tempdir().unwrap();
     let res = call_tool(
-        "check_module_health",
+        "verify_module_health",
         &json!({"path": "missing.rs"}),
         temp.path(),
     )
@@ -87,7 +87,7 @@ async fn test_facility_set_phase_no_op() {
     let temp = tempdir().unwrap();
 
     let res = call_tool(
-        "facility_set_phase",
+        "set_facility_phase",
         &json!({"phase": "PLANNING"}),
         temp.path(),
     )
@@ -126,7 +126,7 @@ async fn test_check_module_health_success() {
     .unwrap();
 
     let res = call_tool(
-        "check_module_health",
+        "verify_module_health",
         &json!({"path": "test.rs"}),
         temp.path(),
     )
@@ -149,7 +149,7 @@ async fn test_pulse_state_tools() {
             }
         }
     });
-    let res = call_tool("write_pulse_state", &state, temp.path()).await;
+    let res = call_tool("write_pulse", &state, temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -167,34 +167,24 @@ async fn test_pulse_state_tools() {
             }
         }
     });
-    let res = call_tool("write_pulse_state", &patch, temp.path()).await;
+    let res = call_tool("write_pulse", &patch, temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
 
     // 2. Read pulse state and verify merge
-    let res = call_tool(
-        "read_pulse_state",
-        &json!({"global_id": global_id}),
-        temp.path(),
-    )
-    .await;
+    let res = call_tool("read_pulse", &json!({"global_id": global_id}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("failure_count"));
     assert!(output.contains("step1"));
 
     // 3. Read missing pulse state
-    let res = call_tool(
-        "read_pulse_state",
-        &json!({"global_id": "MISSING"}),
-        temp.path(),
-    )
-    .await;
+    let res = call_tool("read_pulse", &json!({"global_id": "MISSING"}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(res["content"][0]["text"].as_str().unwrap().contains("{}")); // Default TaskPulse serializes to {}
 
     // 4. Write invalid pulse state format (state should be an object, not a string)
     let res = call_tool(
-        "write_pulse_state",
+        "write_pulse",
         &json!({"global_id": global_id, "state": "invalid"}),
         temp.path(),
     )
@@ -286,12 +276,7 @@ async fn test_read_pulse_state_invalid_json() {
     )
     .unwrap();
 
-    let res = call_tool(
-        "read_pulse_state",
-        &json!({"global_id": global_id}),
-        temp.path(),
-    )
-    .await;
+    let res = call_tool("read_pulse", &json!({"global_id": global_id}), temp.path()).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -320,7 +305,7 @@ async fn test_write_pulse_state_write_fail() {
             }
         }
     });
-    let res = call_tool("write_pulse_state", &state, temp.path()).await;
+    let res = call_tool("write_pulse", &state, temp.path()).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -344,16 +329,11 @@ async fn test_write_pulse_state_metadata_injection() {
         }
     });
 
-    let res = call_tool("write_pulse_state", &state, temp.path()).await;
+    let res = call_tool("write_pulse", &state, temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
 
     // Read it back
-    let res = call_tool(
-        "read_pulse_state",
-        &json!({"global_id": global_id}),
-        temp.path(),
-    )
-    .await;
+    let res = call_tool("read_pulse", &json!({"global_id": global_id}), temp.path()).await;
     let pulse_str = res["content"][0]["text"].as_str().unwrap();
     let pulse: forge_core::registry::TaskPulse = serde_json::from_str(pulse_str).unwrap();
 
@@ -393,7 +373,7 @@ async fn test_check_module_health_violation() {
     .unwrap();
 
     let res = call_tool(
-        "check_module_health",
+        "verify_module_health",
         &json!({"path": "test.rs"}),
         temp.path(),
     )
@@ -421,7 +401,7 @@ async fn test_write_pulse_state_no_agent_env() {
             "context": { "failure_count": 0 }
         }
     });
-    let res = call_tool("write_pulse_state", &state, temp.path()).await;
+    let res = call_tool("write_pulse", &state, temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());
 }
 
@@ -536,7 +516,7 @@ async fn test_patch_pulse_and_crisis_success() {
     .unwrap();
 
     let res = call_tool(
-        "patch_pulse_state",
+        "patch_pulse",
         &json!({"global_id": global_id, "patch": {"checkpoints": []}}),
         temp.path(),
     )
@@ -553,7 +533,7 @@ async fn test_invalid_json_formats() {
 
     // Invalid pulse state (not an object)
     let res = call_tool(
-        "write_pulse_state",
+        "write_pulse",
         &json!({"global_id": "G1", "state": "not-an-object"}),
         temp.path(),
     )
@@ -562,7 +542,7 @@ async fn test_invalid_json_formats() {
 
     // Invalid patch (not a map)
     let res = call_tool(
-        "patch_pulse_state",
+        "patch_pulse",
         &json!({"global_id": "G1", "patch": "not-a-map"}),
         temp.path(),
     )

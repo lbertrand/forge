@@ -62,3 +62,22 @@ pub const TEMPLATES: &[(&str, &str)] = &[
         include_str!("../../../../forge/assets/templates/task.json.template"),
     ),
 ];
+
+pub const SCHEMAS: &[(&str, &str)] = &[
+    (
+        "crisis.json",
+        include_str!("../../../../forge/assets/schemas/crisis.json"),
+    ),
+    (
+        "manifest.json",
+        include_str!("../../../../forge/assets/schemas/manifest.json"),
+    ),
+    (
+        "pulse.json",
+        include_str!("../../../../forge/assets/schemas/pulse.json"),
+    ),
+    (
+        "task.json",
+        include_str!("../../../../forge/assets/schemas/task.json"),
+    ),
+];

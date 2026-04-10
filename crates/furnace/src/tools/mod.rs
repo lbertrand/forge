@@ -51,9 +51,7 @@ pub async fn call_tool(
         | "read_task"
         | "write_task"
         | "patch_manifest"
-        | "patch_task"
-        | "patch_pulse"
-        | "patch_crisis" => registry::call_tool(name, arguments, project_root).await,
+        | "patch_task" => registry::call_tool(name, arguments, project_root).await,
 
         // Workspace Tools
         "add_worktree" | "remove_worktree" | "prune_worktree" | "sanitize" => {
@@ -65,11 +63,15 @@ pub async fn call_tool(
         | "verify_modularity" => verification::call_tool(name, arguments, project_root).await,
 
         // System Tools
-        "facility_sync"
-        | "facility_set_phase"
-        | "check_module_health"
-        | "read_pulse_state"
-        | "write_pulse_state"
+        "sync_facility"
+        | "set_facility_phase"
+        | "verify_module_health"
+        | "read_pulse"
+        | "write_pulse"
+        | "patch_pulse"
+        | "read_crisis"
+        | "write_crisis"
+        | "patch_crisis"
         | "read_audit_log" => system::call_tool(name, arguments, project_root).await,
 
         _ => tool_error(format!("Unknown tool: {}", name)),
