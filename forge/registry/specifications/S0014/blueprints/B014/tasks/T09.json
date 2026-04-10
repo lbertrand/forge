@@ -12,8 +12,8 @@
   ],
   "ears_requirements": [
     "Ubiquitous: The patch_* MCP tools SHALL support JSON Patch (RFC 6902) operations (add, remove, replace, move, copy, test) to enable granular and standardized state updates.",
-    "State-driven: WHEN a patch payload is received as an array of operations (RFC 6902), THEN the tool SHALL apply the operations to the target document and validate the final state against the canonical schema.",
-    "Unwanted-behavior: IF a patch operation fails (e.g., path not found, test operation fails), THEN the entire transaction SHALL abort and the disk state SHALL remain unchanged."
+    "Event-driven: WHEN a patch payload is received as an array of operations (RFC 6902), THEN the tool SHALL apply the operations to the target document and validate the final state against the canonical schema.",
+    "Unwanted: IF a patch operation fails (e.g., path not found, test operation fails), THEN the entire transaction SHALL abort and the disk state SHALL remain unchanged."
   ],
   "bdd_scenarios": [
     "GIVEN a task with existing dependencies [\"T01\", \"T02\"], WHEN a JSON Patch 'add' operation with path '/depends_on/-' is executed, THEN the task's dependencies should be [\"T01\", \"T02\", \"T03\"] and remain valid against the schema.",
