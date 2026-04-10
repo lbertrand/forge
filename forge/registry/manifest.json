@@ -1083,7 +1083,7 @@
             {
               "id": "T06",
               "title": "Update Agent Instructions for JSON Patching Tools",
-              "status": "PENDING"
+              "status": "COMPLETED"
             },
             {
               "id": "T07",
@@ -1094,6 +1094,17 @@
               "id": "T08",
               "title": "Industrial Hardening: Type-Safe Enums & Schema Sync",
               "status": "PENDING"
+            },
+            {
+              "id": "T09",
+              "title": "Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools",
+              "status": "READY"
+            },
+            {
+              "id": "T10",
+              "title": "Update Agent Instructions for RFC 6902 (JSON Patch) Standards",
+              "status": "READY",
+              "depends_on": ["T09"]
             }
           ]
         }

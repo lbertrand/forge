@@ -23,16 +23,20 @@
 - **Schema Violation:** GIVEN an invalid JSON payload, WHEN a write attempt occurs, THEN the validation gate SHALL reject the operation and return a descriptive schema error.
 - **Invalid Patch Target:** GIVEN a patch request for a non-existent field, WHEN processed, THEN the system SHALL return a `field_not_found` error and preserve the original state.
 - **Type Mismatch:** GIVEN a patch attempt that changes a field type (e.g., string to int), WHEN speculative validation runs, THEN the post-patch state SHALL fail schema check and the transaction SHALL abort.
-- **Agent Tool Usage:** GIVEN a requirement to update a task status or specific field, WHEN an agent executes the update, THEN the agent SHALL use the 'patch_*' tools instead of rewriting the entire JSON to minimize context and ensure atomicity.
+- **Array Append:** GIVEN a JSON Patch 'add' operation with a path ending in '/-' (e.g., '/tasks/-'), WHEN processed, THEN the system SHALL append the value to the array instead of replacing it, following RFC 6902.
+- **Agent Tool Usage:** GIVEN a requirement to update a task status or specific field, WHEN an agent executes the update, THEN the agent SHALL use the 'patch_*' tools with RFC 6902 operations instead of rewriting the entire JSON to minimize context and ensure atomicity.
 
 ## 4. TASK SEQUENCE (REVISED)
 - **T01:** (COMPLETED) Define Canonical JSON Schemas for Registry and Runtime State.
-- **T02:** (APPROVED) Implement Validation Middleware for Full Writes in forge-core.
-- **T03:** Implement Atomic Partial Updates (execute_patch) logic in forge-core.
-- **T04:** Embed and Distribute JSON Schemas via Facility Evolution. (Distribution).
-- **T05:** Implement 'patch_*' MCP tools in the Furnace Toolserver. (Effectful Integration).
-- **T06:** Update Agent Instructions for Patching Tools. (Adoption).
-- **T07:** Migrate Crisis and Pulse Reports to JSON-Exclusive Schema-Governed Format. (Data Migration).
+- **T02:** (COMPLETED) Implement Validation Middleware for Full Writes in forge-core.
+- **T03:** (COMPLETED) Implement Atomic Partial Updates (execute_patch) logic in forge-core.
+- **T04:** (COMPLETED) Embed and Distribute JSON Schemas via Facility Evolution.
+- **T05:** (COMPLETED) Implement 'patch_*' MCP tools in the Furnace Toolserver.
+- **T06:** (COMPLETED) Update Agent Instructions for Patching Tools.
+- **T07:** Migrate Crisis and Pulse Reports to JSON-Exclusive Schema-Governed Format.
+- **T08:** Industrial Hardening: Type-Safe Enums & Schema Sync.
+- **T09:** Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools.
+- **T10:** Update Agent Instructions for RFC 6902 (JSON Patch) Standards.
 
 ## 5. SUCCESS CRITERIA
 - RE-14 Compliance: 100% of stateful Registry/Runtime files adhere to defined JSON Schemas.

@@ -1,0 +1,27 @@
+{
+  "id": "T10",
+  "blueprint": "B014",
+  "specification": "S0014",
+  "title": "Update Agent Instructions for RFC 6902 (JSON Patch) Standards",
+  "status": "READY",
+  "depends_on": [
+    "T09"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: All agent instruction templates (e.g., smith.md, foreman.md) SHALL be updated to document and mandate the use of RFC 6902 JSON Patch operations for partial updates.",
+    "State-driven: The documentation SHALL explicitly demonstrate how to append to arrays using the '/-' path syntax to avoid full-file rewrites."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a requirement to update a task status or append a dependency, WHEN an agent refers to its instructions, THEN it SHALL find clear examples of RFC 6902 'replace' and 'add' operations."
+  ],
+  "findings": [],
+  "review": {
+    "summary": "Pending update of agent instructions to reflect RFC 6902 standards.",
+    "traceability": {
+      "RE-21": "Ensure agent instructions reflect the latest architectural mandates."
+    },
+    "quality_gates": {},
+    "verdict": "PENDING"
+  }
+}
