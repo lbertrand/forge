@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools",
-  "status": "READY",
+  "status": "REVIEW",
   "depends_on": [
     "T05"
   ],
@@ -20,7 +20,6 @@
     "GIVEN a task with status 'IN_PROGRESS', WHEN a JSON Patch 'replace' operation with path '/status' to 'REVIEW' is executed, THEN the task's status should update and remain valid against the schema.",
     "GIVEN an invalid JSON Patch operation (e.g., removing a required field), WHEN executed, THEN the tool SHALL return a schema validation error and preserve the original state."
   ],
-  "findings": [],
   "review": {
     "summary": "Pending implementation of RFC 6902 JSON Patch support in AtomicTransaction.",
     "traceability": {
