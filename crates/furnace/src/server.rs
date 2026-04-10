@@ -17,7 +17,7 @@ pub async fn run_server(addr: String, state: AppState) -> anyhow::Result<()> {
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
-    println!("The Furnace active on {}", addr);
+    eprintln!("The Furnace active on {}", addr);
     axum::serve(listener, app).await?;
     Ok(())
 }

@@ -36,7 +36,7 @@ impl SyncTool {
         let manifest_path = self.project_root.join("forge/registry/manifest.json");
         let manifest = read_manifest(&manifest_path)?;
 
-        println!(
+        eprintln!(
             "{}",
             style("Initiating Facility Synchronization...")
                 .bold()
@@ -49,7 +49,7 @@ impl SyncTool {
                 &self.project_root.join("forge"),
                 retention.archive_retention_days,
             )
-            .map_err(|e| println!("Warning: Failed to prune archives: {}", e))
+            .map_err(|e| eprintln!("Warning: Failed to prune archives: {}", e))
             .ok();
         }
 
@@ -71,7 +71,7 @@ impl SyncTool {
                 // Update the task ledger in the manifest
                 if blueprint.tasks != discovered_tasks {
                     blueprint.tasks = discovered_tasks;
-                    println!(
+                    eprintln!(
                         "  {} Updated task ledger for blueprint: {}/{}",
                         style("→").yellow(),
                         spec.id,
@@ -95,7 +95,7 @@ impl SyncTool {
             let original_count = schedule.len();
             schedule.retain(|spec_id| active_spec_ids.contains(spec_id));
             if schedule.len() != original_count {
-                println!(
+                eprintln!(
                     "  {} Pruned {} inactive specifications from production schedule.",
                     style("→").yellow(),
                     original_count - schedule.len()
@@ -108,7 +108,7 @@ impl SyncTool {
         crate::registry::write_manifest(&manifest_path, &new_manifest)?;
 
         if sync_count > 0 {
-            println!(
+            eprintln!(
                 "{}",
                 style(format!(
                     "✔ Successfully synchronized {} Registry artifacts.",
@@ -122,34 +122,34 @@ impl SyncTool {
                 .workspace
                 .commit_all("chore: synchronize Registry task ledger and schedule")
             {
-                println!(
+                eprintln!(
                     "  {} Failed to auto-commit sync changes: {}",
                     style("⚠").red(),
                     e
                 );
             } else {
-                println!(
+                eprintln!(
                     "  {} Registry changes committed to history.",
                     style("✓").green().dim()
                 );
             }
         } else {
-            println!("{}", style("✔ Registry is already in sync.").green().dim());
+            eprintln!("{}", style("✔ Registry is already in sync.").green().dim());
         }
 
         // 5. Report Compliance warnings
         if !global_report.ears_warnings.is_empty() {
-            println!(
+            eprintln!(
                 "\n{}",
                 style("EARS Syntax Compliance Report:").bold().yellow()
             );
             for warning in &global_report.ears_warnings {
-                println!("  - {}", warning);
+                eprintln!("  - {}", warning);
             }
         }
 
         if !global_report.is_empty() {
-            println!();
+            eprintln!();
         }
 
         Ok(())

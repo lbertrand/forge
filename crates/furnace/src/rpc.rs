@@ -16,7 +16,8 @@ pub struct JsonRpcRequest {
 pub struct JsonRpcResponse {
     pub jsonrpc: String,
     pub id: serde_json::Value,
-    pub result: serde_json::Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<JsonRpcError>,
 }
@@ -34,8 +35,10 @@ pub async fn process_jsonrpc(
     tool_call_count: &std::sync::atomic::AtomicU32,
 ) -> JsonRpcResponse {
     let mut error = None;
-    let result = if request.method == "initialize" {
-        serde_json::json!({
+    let mut result = None;
+
+    if request.method == "initialize" {
+        result = Some(serde_json::json!({
             "protocolVersion": "2024-11-05",
             "capabilities": {
                 "tools": {
@@ -46,26 +49,24 @@ pub async fn process_jsonrpc(
                 "name": "furnace",
                 "version": "0.1.0"
             }
-        })
+        }));
     } else if request.method == "tools/list" {
         // Reset the safety valve counter for each new agent discovery session
         tool_call_count.store(0, std::sync::atomic::Ordering::SeqCst);
-        tool_manager::list_tools()
+        result = Some(tool_manager::list_tools());
     } else if request.method == "tools/call" {
         let count = tool_call_count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         if count >= 1000 {
-            serde_json::json!({
-                "error": {
-                    "code": -32000,
-                    "message": format!("Safety Valve Triggered: Task pulse exceeded the limit of 1000 tool calls. Possible infinite loop detected.")
-                }
-            })
+            error = Some(JsonRpcError {
+                code: -32000,
+                message: "Safety Valve Triggered: Task pulse exceeded the limit of 1000 tool calls. Possible infinite loop detected.".to_string(),
+            });
         } else {
             let name = request.params["name"].as_str().unwrap_or_default();
             let arguments = &request.params["arguments"];
 
             let start_time = std::time::Instant::now();
-            let result = tool_manager::call_tool(name, arguments, project_root).await;
+            let res = tool_manager::call_tool(name, arguments, project_root).await;
             let duration = start_time.elapsed().as_millis() as u64;
 
             let global_id = request
@@ -81,20 +82,19 @@ pub async fn process_jsonrpc(
             let _ = audit_log.record(
                 name,
                 arguments,
-                &result,
+                &res,
                 duration,
                 global_id,
                 requirement_id,
                 caller,
             );
-            result
+            result = Some(res);
         }
     } else {
         error = Some(JsonRpcError {
             code: -32601,
             message: format!("Method not found: {}", request.method),
         });
-        serde_json::json!({})
     };
 
     JsonRpcResponse {
@@ -126,7 +126,7 @@ mod tests {
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
-        assert_eq!(res.result["serverInfo"]["name"], "furnace");
+        assert_eq!(res.result.unwrap()["serverInfo"]["name"], "furnace");
     }
 
     #[tokio::test]
@@ -143,7 +143,7 @@ mod tests {
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
-        assert!(res.result["tools"].is_array());
+        assert!(res.result.unwrap()["tools"].is_array());
     }
 
     #[tokio::test]
@@ -161,9 +161,7 @@ mod tests {
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
         assert!(
-            res.result["error"]["message"]
-                .as_str()
-                .unwrap()
+            res.error.unwrap().message
                 .contains("Safety Valve")
         );
     }
@@ -195,9 +193,10 @@ mod tests {
             requirement_id: Some("RE-01".to_string()),
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
-        assert!(!res.result["isError"].as_bool().unwrap());
+        let result = res.result.unwrap();
+        assert!(!result["isError"].as_bool().unwrap());
         assert!(
-            res.result["content"][0]["text"]
+            result["content"][0]["text"]
                 .as_str()
                 .unwrap()
                 .contains("T")
@@ -243,7 +242,7 @@ mod tests {
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
-        assert!(!res.result["isError"].as_bool().unwrap());
+        assert!(!res.result.unwrap()["isError"].as_bool().unwrap());
 
         // Verify audit entry has the IDs and caller from env
         let content = std::fs::read_to_string(audit.log_path).unwrap();
