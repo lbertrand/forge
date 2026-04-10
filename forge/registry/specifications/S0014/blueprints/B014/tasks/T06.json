@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Update Agent Instructions for JSON Patching Tools",
-  "status": "READY",
+  "status": "IN_PROGRESS",
   "depends_on": [
     "T05"
   ],
@@ -16,10 +16,10 @@
   ],
   "findings": [
     {
-      "timestamp_secs": 1712800000,
       "agent": "CHIEF",
-      "details": "### CHIEF Review Verdict: FAIL (REWORK MANDATED)\n\n#### Documentation Issues\n- **Dangerous Instruction:** The newly added `ATOMIC PATCHING MANDATE` does not specify the use of dot-notation for nested fields. This leads to accidental data loss as `patch_*` tools replace top-level keys rather than performing deep merges. Example: `patch: { context: { ... } }` wipes out existing sibling fields in `context`.\n- **Mandate:** Update all agent templates to explicitly document dot-notation for all nested state updates (e.g., `\"context.assigned_role\"`).\n\n#### Systemic Issues\n- **Stale Furnace Code:** The `furnace` server is currently running a version of `forge-core` that does not support adding new fields via `patch_*` tools (returning `field_not_found`). This prevents recording `findings` or `review` objects in pulses if they don't already exist.\n- **Protocol Violation (RE-40):** The Post-Pulse Reflection is missing from the pulse state (likely due to destructive patching).\n\n#### Rework Instructions\n1. Refine the `ATOMIC PATCHING MANDATE` in all agent files to include dot-notation examples.\n2. Ensure `MANDATED_FORGE_TOOLS` are correctly tailored (e.g., Foreman needs `patch_task`, but Smith does not).\n3. Record a high-quality Post-Pulse Reflection before re-submitting for review.",
-      "verdict": "FAIL"
+      "verdict": "FAIL",
+      "timestamp_secs": 1712803600,
+      "details": "### CHIEF Review Verdict: FAIL (REWORK MANDATED)\n\n#### Protocol & Status Violations\n- **Task Status Mismatch (RE-16, RE-38):** The task status in the Registry is `READY`, while the Pulse State claims `REVIEW`. The Foreman failed to transition the task status to `REVIEW` before handing off to the Chief.\n- **Missing Reflection (RE-40):** The mandatory `Post-Pulse Reflection` is missing from the pulse state.\n\n#### Documentation Failures (RE-21)\n- **Mandate Refinement Ignored:** The previous rework mandate for `ATOMIC PATCHING MANDATE` was ignored. All agent files (`analyst.md` through `smith.md`) are missing dot-notation examples and array replacement warnings.\n- **Expected Wording:** The mandate MUST be refined to:\n  > **ATOMIC PATCHING MANDATE (RE-21):** When updating a JSON document, you MUST use the `patch_*` tools instead of full-file rewrites. For nested fields, use dot-notation (e.g., `context.status: \"REVIEW\"`). **WARNING:** Patching an array field (e.g., `memory`, `findings`) REPLACES the entire array; you cannot append via patching.\n\n#### Systemic Verification\n- The `MANDATED_FORGE_TOOLS` tailoring appears correct across agents.\n- The `review` field issue remains unverified due to the above failures.\n\n#### Rework Mandate\n1. Update ALL agent instruction templates with the refined `ATOMIC PATCHING MANDATE` wording provided above.\n2. Transition task status to `IN_PROGRESS` and then to `REVIEW` correctly.\n3. Record a high-quality `Post-Pulse Reflection` in the pulse state.\n4. Set `assigned_role` to `SMITH` for these corrections."
     }
   ]
 }
