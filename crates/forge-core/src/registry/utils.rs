@@ -23,6 +23,10 @@ pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
     let content = std::fs::read_to_string(&actual_path)?;
     let trimmed_content = content.trim();
 
+    if trimmed_content.is_empty() {
+        return Err(anyhow::anyhow!("File is empty: {:?}", actual_path));
+    }
+
     let value = serde_json::from_str(trimmed_content)?;
 
     let _ = file.unlock();

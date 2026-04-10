@@ -108,6 +108,9 @@ impl TaskPulse {
         }
 
         let content = std::fs::read_to_string(&json_path)?;
+        if content.trim().is_empty() {
+            return Ok(Self::default());
+        }
         let pulse = serde_json::from_str(&content)?;
         Ok(pulse)
     }
