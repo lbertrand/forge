@@ -105,7 +105,12 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "patch": { "type": "object" }
+                        "patch": {
+                            "anyOf": [
+                                { "type": "object" },
+                                { "type": "array" }
+                            ]
+                        }
                     },
                     "required": ["patch"]
                 }
@@ -119,7 +124,12 @@ pub fn list_tools() -> serde_json::Value {
                         "specification_id": { "type": "string" },
                         "blueprint_id": { "type": "string" },
                         "task_id": { "type": "string" },
-                        "patch": { "type": "object" }
+                        "patch": {
+                            "anyOf": [
+                                { "type": "object" },
+                                { "type": "array" }
+                            ]
+                        }
                     },
                     "required": ["specification_id", "blueprint_id", "task_id", "patch"]
                 }

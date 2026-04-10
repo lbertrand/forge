@@ -66,7 +66,12 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "global_id": { "type": "string" },
-                        "patch": { "type": "object" }
+                        "patch": {
+                            "anyOf": [
+                                { "type": "object" },
+                                { "type": "array" }
+                            ]
+                        }
                     },
                     "required": ["global_id", "patch"]
                 }
@@ -101,7 +106,12 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "global_id": { "type": "string" },
-                        "patch": { "type": "object" }
+                        "patch": {
+                            "anyOf": [
+                                { "type": "object" },
+                                { "type": "array" }
+                            ]
+                        }
                     },
                     "required": ["global_id", "patch"]
                 }
