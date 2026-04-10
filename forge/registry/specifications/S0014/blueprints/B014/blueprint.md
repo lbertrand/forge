@@ -32,7 +32,7 @@
 - **T03:** (COMPLETED) Implement Atomic Partial Updates (execute_patch) logic in forge-core.
 - **T04:** (COMPLETED) Embed and Distribute JSON Schemas via Facility Evolution.
 - **T05:** (COMPLETED) Implement 'patch_*' MCP tools in the Furnace Toolserver.
-- **T06:** (COMPLETED) Update Agent Instructions for Patching Tools.
+- **T06:** (VERIFIED) Update Agent Instructions for Patching Tools.
 - **T07:** Migrate Crisis and Pulse Reports to JSON-Exclusive Schema-Governed Format.
 - **T08:** Industrial Hardening: Type-Safe Enums & Schema Sync.
 - **T09:** Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools.
