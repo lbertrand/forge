@@ -152,11 +152,7 @@ mod tests {
         let approved = vec!["S0001-B001-T1".to_string()];
         let res = sort_approved_tasks(&approved, &all_tasks);
         assert!(res.is_err());
-        assert!(
-            res.unwrap_err()
-                .to_string()
-                .contains("missing task")
-        );
+        assert!(res.unwrap_err().to_string().contains("missing task"));
     }
 
     #[test]

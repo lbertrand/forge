@@ -68,65 +68,65 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     all_tasks.insert(global_id, (task, path));
                 }
             }
-            }
-            }
+        }
+    }
 
-            // Refresh approved_tasks list from the collected map
-            for (global_id, (task, _)) in &all_tasks {
-            if task.status == TaskStatus::Verified {
+    // Refresh approved_tasks list from the collected map
+    for (global_id, (task, _)) in &all_tasks {
+        if task.status == TaskStatus::Verified {
             approved_tasks.push(global_id.clone());
-            }
-            }
+        }
+    }
 
-            if approved_tasks.is_empty() {
-            println!("No APPROVED tasks ready for merge.");
-            return Ok(());
-            }
+    if approved_tasks.is_empty() {
+        println!("No APPROVED tasks ready for merge.");
+        return Ok(());
+    }
 
-            // 2. Sort approved tasks by dependencies (Note: dependencies should ideally be global_ids now?)
-            // For now we assume they are global_ids or we might need mapping.
-            let sorted_tasks = sort_approved_tasks(&approved_tasks, &all_tasks)?;
+    // 2. Sort approved tasks by dependencies (Note: dependencies should ideally be global_ids now?)
+    // For now we assume they are global_ids or we might need mapping.
+    let sorted_tasks = sort_approved_tasks(&approved_tasks, &all_tasks)?;
 
-            for global_id in sorted_tasks {
-            let (mut task, path) = all_tasks.get(&global_id).unwrap().clone();
+    for global_id in sorted_tasks {
+        let (mut task, path) = all_tasks.get(&global_id).unwrap().clone();
 
-            // RE-26: Registry Integrity Check (Enforce Local-Only: RE-9, RE-25)
-            let mut ready = true;
-            let prefix = if let Some(last_dash) = global_id.rfind('-') {
+        // RE-26: Registry Integrity Check (Enforce Local-Only: RE-9, RE-25)
+        let mut ready = true;
+        let prefix = if let Some(last_dash) = global_id.rfind('-') {
             &global_id[..=last_dash]
-            } else {
+        } else {
             ""
+        };
+
+        for dep_id in &task.depends_on {
+            // Resolve local vs global task IDs (RE-31)
+            let resolved_dep_id = if dep_id.chars().filter(|&c| c == '-').count() >= 2 {
+                dep_id.to_string()
+            } else {
+                format!("{}{}", prefix, dep_id)
             };
 
-            for dep_id in &task.depends_on {
-                // Resolve local vs global task IDs (RE-31)
-                let resolved_dep_id = if dep_id.chars().filter(|&c| c == '-').count() >= 2 {
-                    dep_id.to_string()
-                } else {
-                    format!("{}{}", prefix, dep_id)
-                };
-
-                if !all_tasks.contains_key(&resolved_dep_id) {
-                    return Err(anyhow!(
-                        "Task {} depends on missing task {} (Expected: {})",
-                        global_id,
-                        dep_id,
-                        resolved_dep_id
-                    ));
-                }
-
-                let (dep_task, _) = all_tasks.get(&resolved_dep_id).unwrap();
-
-                if dep_task.status != TaskStatus::Completed && dep_task.status != TaskStatus::Deprecated
-                {
-                    println!(
-                        "Skipping {}: dependency {} is not COMPLETED (status: {})",
-                        global_id, dep_id, dep_task.status
-                    );
-                    ready = false;
-                    break;
-                }
+            if !all_tasks.contains_key(&resolved_dep_id) {
+                return Err(anyhow!(
+                    "Task {} depends on missing task {} (Expected: {})",
+                    global_id,
+                    dep_id,
+                    resolved_dep_id
+                ));
             }
+
+            let (dep_task, _) = all_tasks.get(&resolved_dep_id).unwrap();
+
+            if dep_task.status != TaskStatus::Completed && dep_task.status != TaskStatus::Deprecated
+            {
+                println!(
+                    "Skipping {}: dependency {} is not COMPLETED (status: {})",
+                    global_id, dep_id, dep_task.status
+                );
+                ready = false;
+                break;
+            }
+        }
         if !ready {
             continue;
         }
