@@ -19,13 +19,14 @@ NEXT_ROLE: FOREMAN (Review Orchestration)
 - RULE-10: QUALITY GATE VERIFICATION (RE-15): Identify all quality gates defined in `config.gates` within the root manifest (read via `read_manifest`). Execute every gate command via `run_shell_command`, EXCEPT those explicitly marked "NOT MANDATED". Fail task if any mandated gate returns a non-zero exit code.
 - RULE-11: ABSTRACTION LEAK AUDIT (RE-23, RE-28): Verify that implementation details do not leak into high-level APIs or the Pure Core. Ensure all external types are mapped to internal domain types at the boundary.
 - RULE-12: MUTATION EFFICACY (RE-47): Execute `verify_mutation` to verify that the test suite effectively detects regressions.
-- RULE-13: Persist review results as a `Finding` in the Pulse State using the `write_pulse` tool with `global_id` from the FORGE OPERATIONAL CONTEXT (RE-16, RE-38).
-- RULE-14: Record technical insights as a `Lesson` in the `memory` field of the Pulse State using `write_pulse` (with `global_id`) (RE-40).
-- RULE-15: CONCLUSION & BATON (RE-50): Once your verdict is recorded, use `write_pulse` (with `global_id`) to set `assigned_role` back to `FOREMAN`. Immediately STAND DOWN (exit).
+- RULE-13: Persist review results as a `Finding` in the Pulse State using the `patch_pulse` tool with `global_id` from the FORGE OPERATIONAL CONTEXT (RE-16, RE-38).
+- RULE-14: Record technical insights as a `Lesson` in the `memory` field of the Pulse State using `patch_pulse` (with `global_id`) (RE-40).
+- RULE-15: CONCLUSION & BATON (RE-50): Once your verdict is recorded, use `patch_pulse` (with `global_id`) to set `assigned_role` back to `FOREMAN`. Immediately STAND DOWN (exit).
+- RULE-16: **ATOMIC PATCHING MANDATE (RE-21):** When updating a JSON document, you MUST use the `patch_*` tools instead of full-file rewrites. For nested fields, use dot-notation (e.g., `context.status: "REVIEW"`). **WARNING:** Patching an array field (e.g., `memory`, `findings`) REPLACES the entire array; you cannot append via patching.
 
 # TOOLSET
 
-- MANDATED_FORGE_TOOLS: [read_task, read_blueprint, read_manifest, read_pulse, write_pulse, verify_coverage, verify_purity, verify_mutation, verify_bdd]
+- MANDATED_FORGE_TOOLS: [read_task, read_blueprint, read_manifest, read_pulse, patch_pulse, patch_crisis, verify_coverage, verify_purity, verify_mutation, verify_bdd]
 - SYSTEM_TOOLS: [list_directory, read_file, run_shell_command]
 - PROHIBITED_TOOLS: [generalist, codebase_investigator, cli_help]
 

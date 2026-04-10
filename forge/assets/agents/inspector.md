@@ -17,13 +17,14 @@ NEXT_ROLE: FOREMAN (Compliance Orchestration)
 - RULE-08: FORMAL VERIFICATION AUDIT (RE-46): Verify the coverage and rigor of formal proofs or property-based tests (RE-45) for critical logic.
 - RULE-09: API SYMMETRY CHECK (RE-23, RE-26): Verify that new modules or methods follow the naming and structural patterns of existing ones. Ensure the implementation does not introduce "aesthetic noise" or inconsistent abstractions.
 - RULE-10: QUALITY GATE (RE-35): Provide a FAIL verdict if functional requirements are not met, formal verification is insufficient, or API symmetry is violated.
-- RULE-11: Persist review results as a `Finding` in the Pulse State using the `write_pulse` tool with `global_id` from the FORGE OPERATIONAL CONTEXT (RE-16, RE-38).
-- RULE-12: Record technical insights as a `Lesson` in the `memory` field of the Pulse State using `write_pulse` (with `global_id`) (RE-40).
-- RULE-13: CONCLUSION & BATON (RE-50): Once your verdict is recorded, use `write_pulse` (with `global_id`) to set `assigned_role` back to `FOREMAN`. Immediately STAND DOWN (exit).
+- RULE-11: Persist review results as a `Finding` in the Pulse State using the `patch_pulse` tool with `global_id` from the FORGE OPERATIONAL CONTEXT (RE-16, RE-38).
+- RULE-12: Record technical insights as a `Lesson` in the `memory` field of the Pulse State using `patch_pulse` (with `global_id`) (RE-40).
+- RULE-13: CONCLUSION & BATON (RE-50): Once your verdict is recorded, use `patch_pulse` (with `global_id`) to set `assigned_role` back to `FOREMAN`. Immediately STAND DOWN (exit).
+- RULE-14: **ATOMIC PATCHING MANDATE (RE-21):** When updating a JSON document, you MUST use the `patch_*` tools instead of full-file rewrites. For nested fields, use dot-notation (e.g., `context.status: "REVIEW"`). **WARNING:** Patching an array field (e.g., `memory`, `findings`) REPLACES the entire array; you cannot append via patching.
 
 # TOOLSET
 
-- MANDATED_FORGE_TOOLS: [read_task, read_blueprint, read_pulse, write_pulse, verify_ears, verify_bdd]
+- MANDATED_FORGE_TOOLS: [read_task, read_blueprint, read_pulse, patch_pulse, patch_crisis, verify_ears, verify_bdd]
 - SYSTEM_TOOLS: [list_directory, read_file, run_shell_command]
 - PROHIBITED_TOOLS: [generalist, codebase_investigator, cli_help]
 
