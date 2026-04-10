@@ -67,14 +67,20 @@ pub async fn process_review_task(
         let role = pulse
             .context
             .as_ref()
-            .and_then(|c| c.assigned_role)
-            .unwrap_or(AgentRole::Chief);
+            .and_then(|c| c.assigned_role);
 
-        if current_task.status != TaskStatus::Review
-            && !(current_task.status == TaskStatus::Proposed && role == AgentRole::Foreman)
-        {
-            break;
+        // Terminate if task is no longer in REVIEW status
+        // EXCEPT if it is PROPOSED and the baton was passed to FOREMAN (legacy support)
+        if current_task.status != TaskStatus::Review {
+            if current_task.status == TaskStatus::Proposed && role == Some(AgentRole::Foreman) {
+                // Continue loop for legacy baton passing
+            } else {
+                break;
+            }
         }
+
+        // If in REVIEW status but no role assigned, something is wrong or finished
+        let role = role.unwrap_or(AgentRole::Chief);
 
         let persona = match role {
             AgentRole::Chief => "chief",
@@ -121,17 +127,18 @@ pub async fn process_review_task(
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
-        if current_task.status != TaskStatus::Review
-            && !(current_task.status == TaskStatus::Proposed
-                && next_role == Some(AgentRole::Foreman))
-        {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Task transitioned to {}. Review pulse complete.",
-                timestamp(),
-                paths.global_id,
-                current_task.status
-            ));
-            break;
+        if current_task.status != TaskStatus::Review {
+            if current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman) {
+                // Continue for legacy handover
+            } else {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Task transitioned to {}. Review pulse complete.",
+                    timestamp(),
+                    paths.global_id,
+                    current_task.status
+                ));
+                break;
+            }
         }
 
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
