@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Embed and Distribute JSON Schemas via Facility Evolution",
-  "status": "READY",
+  "status": "REVIEW",
   "depends_on": [
     "T01"
   ],
@@ -15,5 +15,16 @@
   "bdd_scenarios": [
     "GIVEN a new Forge project, WHEN 'forge init' is executed, THEN the canonical JSON schemas SHALL be created in 'forge/assets/schemas/'.",
     "GIVEN an existing Forge project, WHEN 'forge update' is executed, THEN the project's JSON schemas SHALL be synchronized with the latest versions embedded in the binary."
+  ],
+  "findings": [
+    {
+      "agent": "SMITH",
+      "timestamp_secs": 1712745710,
+      "verdict": "PASS",
+      "details": "All 203 forge-core tests passed. Schema distribution is verified and correctly activates validation in the project workspace.",
+      "data": {
+        "passed_tests": 203
+      }
+    }
   ]
 }
