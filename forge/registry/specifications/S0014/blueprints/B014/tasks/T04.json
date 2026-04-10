@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Embed and Distribute JSON Schemas via Facility Evolution",
-  "status": "REVIEW",
+  "status": "PROPOSED",
   "depends_on": [
     "T01"
   ],
@@ -24,6 +24,15 @@
       "details": "All 203 forge-core tests passed. Schema distribution is verified and correctly activates validation in the project workspace.",
       "data": {
         "passed_tests": 203
+      }
+    },
+    {
+      "agent": "FOREMAN",
+      "timestamp_secs": 1712745910,
+      "verdict": "PASS",
+      "details": "All 15 forge-cli integration tests passed. Verification of schema distribution confirmed via test_evolve_creates_schemas.",
+      "data": {
+        "cli_tests": 15
       }
     }
   ]
