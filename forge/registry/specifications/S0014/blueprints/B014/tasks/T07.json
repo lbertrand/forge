@@ -3,9 +3,11 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Migrate Crisis and Pulse Reports to JSON-Exclusive Schema-Governed Format",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
-    "T02"
+    "T02",
+    "T09",
+    "T10"
   ],
   "blocks": [],
   "ears_requirements": [

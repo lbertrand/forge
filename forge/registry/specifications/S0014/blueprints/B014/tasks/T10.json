@@ -3,11 +3,13 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Update Agent Instructions for RFC 6902 (JSON Patch) Standards",
-  "status": "READY",
+  "status": "PENDING",
   "depends_on": [
     "T09"
   ],
-  "blocks": [],
+  "blocks": [
+    "T07"
+  ],
   "ears_requirements": [
     "Ubiquitous: All agent instruction templates (e.g., smith.md, foreman.md) SHALL be updated to document and mandate the use of RFC 6902 JSON Patch operations for partial updates.",
     "State-driven: The documentation SHALL explicitly demonstrate how to append to arrays using the '/-' path syntax to avoid full-file rewrites."

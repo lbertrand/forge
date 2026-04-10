@@ -8,7 +8,7 @@
     "T05"
   ],
   "blocks": [
-    "T06"
+    "T07"
   ],
   "ears_requirements": [
     "Ubiquitous: The patch_* MCP tools SHALL support JSON Patch (RFC 6902) operations (add, remove, replace, move, copy, test) to enable granular and standardized state updates.",
