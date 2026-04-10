@@ -3,7 +3,7 @@
   "blueprint": "B001",
   "specification": "S0012",
   "title": "Formal Status Cohesion Audit & HITL Flow Design",
-  "status": "REVIEW",
+  "status": "IN_PROGRESS",
   "depends_on": [],
   "blocks": [
     "T02"
@@ -28,7 +28,27 @@
       "agent": "PLANNER",
       "timestamp_secs": 1775856519,
       "verdict": "PASS",
-      "details": "FORMAL COHESION AUDIT COMPLETE:\n- Defined 'Administrative Status' vs 'Effective Status'.\n- Statuses 'STUCK' and 'DEAD-LETTER' are now pulse-driven computed states.\n- 'ProjectPhase' is deprecated in favor of granular entity status aggregation.\n- Documented HITL flow for 'PROPOSED' -> 'APPROVED' transitions.\n- Defined 'DIRECTOR_REWORK' finding for rejection feedback.\n- Proposed 'RegistrySnapshot' for efficient orchestration.\nDetailed design in: forge/registry/specifications/S0012/workflow_design.md"
+      "details": "FORMAL COHESION AUDIT COMPLETE:\\n- Defined 'Administrative Status' vs 'Effective Status'.\\n- Statuses 'STUCK' and 'DEAD-LETTER' are now pulse-driven computed states.\\n- 'ProjectPhase' is deprecated in favor of granular entity status aggregation.\\n- Documented HITL flow for 'PROPOSED' -> 'APPROVED' transitions.\\n- Defined 'DIRECTOR_REWORK' finding for rejection feedback.\\n- Proposed 'RegistrySnapshot' for efficient orchestration.\\nDetailed design in: forge/registry/specifications/S0012/workflow_design.md"
+    },
+    {
+      "agent": "CHIEF",
+      "timestamp_secs": 1775856900,
+      "verdict": "REWORK",
+      "details": "REVIEW VERDICT: REWORK MANDATED.\n\nPROS:\n- The 'Formal Cohesion Audit' in 'workflow_design.md' is logically sound and addresses all EARS requirements.\n- Status bifurcation (Admin vs Effective) is a robust architectural decision.\n- RegistrySnapshot pattern is appropriate for performance.\n\nCONS (PROCESS RED FLAGS):\n- Missing INSPECTOR and AUDITOR findings: The pulse state lacks verification from the mandated adversarial roles (RE-3, RE-6).\n- Low-Value Reflection: The FOREMAN's memory entry is purely procedural and lacks the technical/procedural patterns required by RE-39 and RULE-06.\n- Design Omission: The RegistrySnapshot design lacks a clear invalidation/refresh strategy following sub-agent pulse completion (when the registry state may have changed).\n\nNEXT STEPS:\n1. FOREMAN must ensure INSPECTOR and AUDITOR pulses are completed and their findings are recorded.\n2. FOREMAN must provide a high-quality Post-Pulse Reflection.\n3. PLANNER should refine the RegistrySnapshot pattern to include state invalidation logic."
     }
-  ]
+  ],
+  "review": {
+    "summary": "REWORK MANDATED. Design is sound, but process gates (INSPECTOR/AUDITOR) were skipped, FOREMAN reflection is low-value, and the RegistrySnapshot design needs invalidation logic.",
+    "traceability": {
+      "S0012-EARS-2.1": "Handover protocol defined in workflow_design.md.",
+      "S0012-EARS-2.2": "Sequential flow and termination logic defined.",
+      "S0012-EARS-2.3": "TTY inheritance logic mapped to implementation tasks."
+    },
+    "quality_gates": {
+      "architectural_purity": "PASS (Clear bifurcation of status types)",
+      "protocol_compliance": "FAIL (Missing INSPECTOR/AUDITOR findings)",
+      "strange_loop": "FAIL (Low-value FOREMAN reflection)"
+    },
+    "verdict": "REWORK"
+  }
 }
