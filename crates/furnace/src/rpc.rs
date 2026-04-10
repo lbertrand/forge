@@ -160,10 +160,7 @@ mod tests {
             requirement_id: None,
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
-        assert!(
-            res.error.unwrap().message
-                .contains("Safety Valve")
-        );
+        assert!(res.error.unwrap().message.contains("Safety Valve"));
     }
 
     #[tokio::test]
@@ -195,12 +192,7 @@ mod tests {
         let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
         let result = res.result.unwrap();
         assert!(!result["isError"].as_bool().unwrap());
-        assert!(
-            result["content"][0]["text"]
-                .as_str()
-                .unwrap()
-                .contains("T")
-        );
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("T"));
 
         // Verify audit entry has the global and requirement IDs
         let content = std::fs::read_to_string(audit.log_path).unwrap();
