@@ -3,7 +3,7 @@
   "blueprint": "B001",
   "specification": "S0012",
   "title": "Formal Status Cohesion Audit & HITL Flow Design",
-  "status": "PROPOSED",
+  "status": "READY",
   "depends_on": [],
   "blocks": [
     "T02"
@@ -29,6 +29,12 @@
       "timestamp_secs": 1775857000,
       "verdict": "PASS",
       "details": "FORMAL COHESION AUDIT COMPLETE (Refined):\n- Status bifurcation (Admin vs Effective) implemented.\n- 'STUCK' and 'DEAD-LETTER' as computed states.\n- 'ProjectPhase' deprecated.\n- RegistrySnapshot pattern defined with explicit invalidation logic (addressing CHIEF rework).\n- Detailed design in: forge/registry/specifications/S0012/cohesion_audit.md"
+    },
+    {
+      "agent": "DIRECTOR",
+      "timestamp_secs": 1775857153,
+      "verdict": "REWORK",
+      "details": "Director rejected proposal without specific comments."
     }
   ],
   "review": {
