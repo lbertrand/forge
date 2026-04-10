@@ -2,6 +2,7 @@ use crate::commands::work::crisis::generate_crisis_dashboard;
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, spawn_agent};
 use anyhow::Result;
+use std::collections::HashMap;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 
 pub async fn handle_task_error(
@@ -12,7 +13,7 @@ pub async fn handle_task_error(
     fallback_status: TaskStatus,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
-    let mut updated_task = registry::read_task(paths.task_path)?;
+    let updated_task = registry::read_task(paths.task_path)?;
     let mut pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
 
     let spec_id = paths
@@ -46,9 +47,9 @@ pub async fn handle_task_error(
     pulse.context = Some(context);
     pulse.write(paths.cwd, &global_id)?;
 
-    if failure_count >= 5 {
+    let mut patch = HashMap::new();
+    let final_status = if failure_count >= 5 {
         // RE-38: Crisis Escalation
-        updated_task.status = TaskStatus::DeadLetter;
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] CRITICAL FAILURE ({}). Moving to DEAD-LETTER.",
             timestamp(),
@@ -92,8 +93,8 @@ pub async fn handle_task_error(
             shutdown_rx,
         )
         .await;
+        TaskStatus::DeadLetter
     } else {
-        updated_task.status = fallback_status;
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent Error: {}. Task returning to {} (Failure #{}).",
             timestamp(),
@@ -102,9 +103,11 @@ pub async fn handle_task_error(
             fallback_status,
             failure_count
         ));
-    }
+        fallback_status
+    };
 
-    registry::write_task(paths.task_path, &updated_task, Some(paths.global_id))?;
+    patch.insert("status".to_string(), serde_json::to_value(final_status).unwrap());
+    registry::patch_task(paths.task_path, patch, Some(paths.global_id))?;
     pulse.write(paths.cwd, &global_id)?;
     Ok(())
 }

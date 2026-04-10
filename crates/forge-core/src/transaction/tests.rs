@@ -187,7 +187,7 @@ fn test_atomic_transaction_patch_success() {
 }
 
 #[test]
-fn test_atomic_transaction_patch_non_existent_field() {
+fn test_atomic_transaction_patch_non_existent_field_success() {
     let file = NamedTempFile::new().unwrap();
     let data = json!({
         "name": "initial"
@@ -196,16 +196,14 @@ fn test_atomic_transaction_patch_non_existent_field() {
 
     let tx = AtomicTransaction::new(file.path());
     let mut patch = HashMap::new();
-    patch.insert("missing".to_string(), json!("oops"));
+    patch.insert("missing".to_string(), json!("new_field"));
 
-    let result = tx.execute_patch(patch);
-    assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("field_not_found"));
+    tx.execute_patch(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let current: serde_json::Value = serde_json::from_str(&content).unwrap();
     assert_eq!(current["name"], "initial");
-    assert!(current.get("missing").is_none());
+    assert_eq!(current["missing"], "new_field");
 }
 
 #[test]
@@ -273,7 +271,7 @@ fn test_atomic_transaction_patch_nested_intermediate_not_object() {
 }
 
 #[test]
-fn test_atomic_transaction_patch_nested_missing_intermediate() {
+fn test_atomic_transaction_patch_nested_missing_intermediate_success() {
     let file = NamedTempFile::new().unwrap();
     let data = json!({
         "a": {}
@@ -284,9 +282,29 @@ fn test_atomic_transaction_patch_nested_missing_intermediate() {
     let mut patch = HashMap::new();
     patch.insert("a.b.c".to_string(), json!(2));
 
+    tx.execute_patch(patch).unwrap();
+    
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["a"]["b"]["c"], 2);
+}
+
+#[test]
+fn test_atomic_transaction_patch_nested_create_missing_intermediate() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({});
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let mut patch = HashMap::new();
+    patch.insert("a.b.c".to_string(), json!(2));
+
     let result = tx.execute_patch(patch);
-    assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("field_not_found"));
+    assert!(result.is_ok(), "Error: {:?}", result.err());
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["a"]["b"]["c"], 2);
 }
 
 #[test]

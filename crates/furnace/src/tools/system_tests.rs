@@ -1,6 +1,7 @@
 use crate::tools::system::call_tool;
 use forge_core::registry::Manifest;
 use serde_json::json;
+use std::fs;
 use tempfile::tempdir;
 
 #[tokio::test]
@@ -563,6 +564,147 @@ async fn test_invalid_json_formats() {
         "patch_crisis",
         &json!({"global_id": "G1", "patch": "not-a-map"}),
         temp.path(),
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_patch_pulse_schema_violation() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let global_id = "S0001-B001-T1";
+
+    // 1. Create pulse JSON
+    let forge_dir = root.join("forge");
+    let pulse_dir = forge_dir.join(".runtime/pulses");
+    std::fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse_path = pulse_dir.join(format!("{}.json", global_id));
+    std::fs::write(&pulse_path, r#"{"context":{"current_phase":"BOOTSTRAPPING","failure_count":0}}"#).unwrap();
+
+    // 2. Create schema in forge/assets/schemas/pulse.json
+    let schema_dir = root.join("forge/assets/schemas");
+    fs::create_dir_all(&schema_dir).unwrap();
+    let pulse_schema = json!({
+        "type": "object",
+        "properties": {
+            "context": {
+                "type": "object",
+                "properties": {
+                    "failure_count": { "type": "integer", "minimum": 0 }
+                }
+            }
+        }
+    });
+    fs::write(schema_dir.join("pulse.json"), pulse_schema.to_string()).unwrap();
+
+    // 3. Attempt invalid patch (failure_count as string)
+    let res = call_tool(
+        "patch_pulse",
+        &json!({
+            "global_id": global_id,
+            "patch": {"context.failure_count": "many"}
+        }),
+        root,
+    )
+    .await;
+
+    // 4. Verify failure
+    assert!(res["isError"].as_bool().unwrap(), "Patch should have failed due to schema violation");
+    let error_msg = res["content"][0]["text"].as_str().unwrap();
+    assert!(error_msg.contains("Validation failed for pulse"), "Error message should contain validation failure: {}", error_msg);
+    assert!(error_msg.contains("\"many\" is not of type \"integer\""), "Error message should mention the type mismatch: {}", error_msg);
+
+    // 5. Verify file remains unchanged
+    let final_content = std::fs::read_to_string(&pulse_path).unwrap();
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["context"]["failure_count"], 0);
+}
+
+#[tokio::test]
+async fn test_patch_crisis_schema_violation() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let global_id = "S0001-B001-T1";
+
+    // 1. Create crisis JSON
+    let forge_dir = root.join("forge");
+    let pulse_dir = forge_dir.join(".runtime/pulses");
+    std::fs::create_dir_all(&pulse_dir).unwrap();
+    let crisis_path = pulse_dir.join(format!("{}-crisis.json", global_id));
+    std::fs::write(&crisis_path, r#"{"global_id":"S0001-B001-T1","status":"READY"}"#).unwrap();
+
+    // 2. Create schema in forge/assets/schemas/crisis.json
+    let schema_dir = root.join("forge/assets/schemas");
+    fs::create_dir_all(&schema_dir).unwrap();
+    let crisis_schema = json!({
+        "type": "object",
+        "properties": {
+            "status": { "type": "string", "enum": ["READY", "STUCK", "DEAD-LETTER"] }
+        }
+    });
+    fs::write(schema_dir.join("crisis.json"), crisis_schema.to_string()).unwrap();
+
+    // 3. Attempt invalid patch (status as integer)
+    let res = call_tool(
+        "patch_crisis",
+        &json!({
+            "global_id": global_id,
+            "patch": {"status": 999}
+        }),
+        root,
+    )
+    .await;
+
+    // 4. Verify failure
+    assert!(res["isError"].as_bool().unwrap());
+    let error_msg = res["content"][0]["text"].as_str().unwrap();
+    assert!(error_msg.contains("Validation failed for crisis"));
+    assert!(error_msg.contains("999 is not of type \"string\""));
+}
+
+#[tokio::test]
+async fn test_patch_pulse_missing_params() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    // 1. Missing patch
+    let res = call_tool(
+        "patch_pulse",
+        &json!({"global_id": "G1"}),
+        root,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+
+    // 2. Missing global_id
+    let res = call_tool(
+        "patch_pulse",
+        &json!({"patch": {"status": "READY"}}),
+        root,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_patch_crisis_missing_params() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    // 1. Missing patch
+    let res = call_tool(
+        "patch_crisis",
+        &json!({"global_id": "G1"}),
+        root,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+
+    // 2. Missing global_id
+    let res = call_tool(
+        "patch_crisis",
+        &json!({"patch": {"status": "READY"}}),
+        root,
     )
     .await;
     assert!(res["isError"].as_bool().unwrap());

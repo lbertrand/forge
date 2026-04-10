@@ -3,6 +3,7 @@ use crate::commands::work::worker::{
     SpawnConfig, TaskPulsePaths, handle_task_error, spawn_agent, sync_status_from_workspace,
 };
 use anyhow::Result;
+use std::collections::HashMap;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
 use std::path::PathBuf;
 
@@ -238,9 +239,9 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
             timestamp(),
             ctx.paths.global_id
         ));
-        let mut t = updated_task.clone();
-        t.status = TaskStatus::DeadLetter;
-        registry::write_task(ctx.paths.task_path, &t, Some(ctx.paths.global_id))?;
+        let mut patch = HashMap::new();
+        patch.insert("status".to_string(), serde_json::to_value(TaskStatus::DeadLetter)?);
+        registry::patch_task(ctx.paths.task_path, patch, Some(ctx.paths.global_id))?;
     } else {
         let _ = ctx.tx.send(format!(
             "[{}] [GOVERNOR] [{}] Review pulse FINISHED (New Status: {})",
