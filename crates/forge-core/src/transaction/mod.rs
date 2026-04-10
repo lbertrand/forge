@@ -188,10 +188,16 @@ impl<'a> AtomicTransaction<'a> {
                 obj.insert(part.to_string(), value);
                 return Ok(());
             } else {
-                // Intermediate component: must exist and be an object
+                // Intermediate component: must be an object, create if missing
+                if current.get(*part).is_none() {
+                    current.as_object_mut()
+                        .ok_or_else(|| anyhow::anyhow!("field_not_found: intermediate component {} of {} is not an object", part, path))?
+                        .insert(part.to_string(), serde_json::json!({}));
+                }
+                
                 current = current
                     .get_mut(*part)
-                    .ok_or_else(|| anyhow::anyhow!("field_not_found: intermediate component {} of {} not found", part, path))?;
+                    .ok_or_else(|| anyhow::anyhow!("field_not_found: intermediate component {} of {} not found after creation", part, path))?;
             }
         }
         Ok(())

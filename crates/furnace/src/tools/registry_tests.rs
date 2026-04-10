@@ -582,3 +582,122 @@ async fn test_patch_tools_missing_params() {
         );
     }
 }
+
+#[tokio::test]
+async fn test_patch_task_schema_violation() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    // 1. Create task JSON
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join("T1.json");
+    let initial_task = r#"{"id":"T1","blueprint":"B1","specification":"S1","title":"Initial","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]}"#;
+    fs::write(&task_path, initial_task).unwrap();
+
+    // 2. Create schema in forge/assets/schemas/task.json
+    let schema_dir = root.join("forge/assets/schemas");
+    fs::create_dir_all(&schema_dir).unwrap();
+    let task_schema = json!({
+        "type": "object",
+        "required": ["id", "status"],
+        "properties": {
+            "id": { "type": "string" },
+            "status": { "type": "string", "enum": ["READY", "IN_PROGRESS", "COMPLETED"] }
+        }
+    });
+    fs::write(schema_dir.join("task.json"), task_schema.to_string()).unwrap();
+
+    // 3. Attempt invalid patch (status as integer)
+    let res = call_tool(
+        "patch_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "patch": {"status": 123}
+        }),
+        root,
+    )
+    .await;
+
+    // 4. Verify failure
+    assert!(res["isError"].as_bool().unwrap(), "Patch should have failed due to schema violation");
+    let error_msg = res["content"][0]["text"].as_str().unwrap();
+    assert!(error_msg.contains("Validation failed for task"), "Error message should contain validation failure: {}", error_msg);
+    assert!(error_msg.contains("123 is not of type \"string\""), "Error message should mention the type mismatch: {}", error_msg);
+
+    // 5. Verify file on disk is unchanged
+    let final_content = fs::read_to_string(&task_path).unwrap();
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["status"], "READY");
+}
+
+#[tokio::test]
+async fn test_patch_manifest_schema_violation() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    // 1. Create manifest JSON
+    let manifest_path = root.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    fs::write(&manifest_path, r#"{"project":"Initial","version":"0.1.0","config":{"gates":{},"modularity":{"max_file_lines":500}},"specifications":[]}"#).unwrap();
+
+    // 2. Create schema
+    let schema_dir = root.join("forge/assets/schemas");
+    fs::create_dir_all(&schema_dir).unwrap();
+    let manifest_schema = json!({
+        "type": "object",
+        "required": ["project"],
+        "properties": {
+            "project": { "type": "string", "minLength": 5 }
+        }
+    });
+    fs::write(schema_dir.join("manifest.json"), manifest_schema.to_string()).unwrap();
+
+    // 3. Attempt invalid patch (project name too short)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": {"project": "abc"}}),
+        root,
+    )
+    .await;
+
+    // 4. Verify failure
+    assert!(res["isError"].as_bool().unwrap());
+    let error_msg = res["content"][0]["text"].as_str().unwrap();
+    assert!(error_msg.contains("Validation failed for manifest"));
+    assert!(error_msg.contains("\"abc\" is shorter than 5 characters"));
+
+    // 5. Verify file remains unchanged
+    let final_content = fs::read_to_string(&manifest_path).unwrap();
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["project"], "Initial");
+}
+
+#[tokio::test]
+async fn test_patch_task_field_not_found_success() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join("T1.json");
+    fs::write(&task_path, r#"{"id":"T1","blueprint":"B1","specification":"S1","title":"T","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]}"#).unwrap();
+
+    let res = call_tool(
+        "patch_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "patch": {"non_existent_field.subfield": "value"}
+        }),
+        root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+    
+    let content = fs::read_to_string(&task_path).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["non_existent_field"]["subfield"], "value");
+}
