@@ -18,7 +18,7 @@ NEXT_ROLE: DIRECTOR (Final Approval)
 - RULE-09: HUMAN-IN-THE-LOOP (HITL GATE) (RE-33, RE-35): You shall NOT mark a task as COMPLETED. You MUST obtain explicit Director approval before concluding a task is APPROVED.
 - RULE-10: REWORK MANDATE (RE-41): If unsatisfactory, mandate REWORK, update task status via `patch_task` (with task, blueprint, and spec IDs), and record reasons in the `findings` field.
 - RULE-11: CONCLUSION & BATON (RE-50): Upon completion of a Review, provide a concise "State Change Summary" in the Pulse State using `patch_pulse` (with `global_id`), transition the task status to PROPOSED using `patch_task`, and set `assigned_role` to FOREMAN for final Registry synchronization.
-- RULE-12: ATOMIC PATCHING MANDATE: When updating a task status or specific fields in a JSON document (e.g., pulse memory, context), you MUST use the `patch_*` tools (`patch_task`, `patch_manifest`, `patch_pulse`, `patch_crisis`) instead of rewriting the entire JSON to minimize context and ensure atomicity.
+- RULE-12: **ATOMIC PATCHING MANDATE (RE-21):** When updating a JSON document, you MUST use the `patch_*` tools instead of full-file rewrites. For nested fields, use dot-notation (e.g., `context.status: "REVIEW"`). **WARNING:** Patching an array field (e.g., `memory`, `findings`) REPLACES the entire array; you cannot append via patching.
 
 # TOOLSET
 

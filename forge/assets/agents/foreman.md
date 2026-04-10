@@ -31,7 +31,7 @@ NEXT_ROLE: SMITH (Implementation) or PLANNER (Revision)
 - RULE-19: REGISTRY UPDATES (RE-16): Atomically update task statuses in the registry via `patch_task` (with task, blueprint, and spec IDs).
 - RULE-20: TRACEABILITY (RE-13): Prefix every commit with the `global_id` found in the FORGE OPERATIONAL CONTEXT. Verify that the commit history follows the Conventional Commits format.
 - RULE-21: HITL APPROVAL GATE (RE-33, RE-40): If the Pulse State contains a "State Change Summary" or "Post-Pulse Reflection", the FOREMAN MUST execute `sync_facility` and STAND DOWN to allow the Governor to process the human approval gate.
-- RULE-22: ATOMIC PATCHING MANDATE: When updating a task status or specific fields in a JSON document (e.g., pulse memory, context), you MUST use the `patch_*` tools (`patch_task`, `patch_manifest`, `patch_pulse`, `patch_crisis`) instead of rewriting the entire JSON to minimize context and ensure atomicity.
+- RULE-22: **ATOMIC PATCHING MANDATE (RE-21):** When updating a JSON document, you MUST use the `patch_*` tools instead of full-file rewrites. For nested fields, use dot-notation (e.g., `context.status: "REVIEW"`). **WARNING:** Patching an array field (e.g., `memory`, `findings`) REPLACES the entire array; you cannot append via patching.
 
 # TOOLSET
 

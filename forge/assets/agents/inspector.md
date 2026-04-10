@@ -20,7 +20,7 @@ NEXT_ROLE: FOREMAN (Compliance Orchestration)
 - RULE-11: Persist review results as a `Finding` in the Pulse State using the `patch_pulse` tool with `global_id` from the FORGE OPERATIONAL CONTEXT (RE-16, RE-38).
 - RULE-12: Record technical insights as a `Lesson` in the `memory` field of the Pulse State using `patch_pulse` (with `global_id`) (RE-40).
 - RULE-13: CONCLUSION & BATON (RE-50): Once your verdict is recorded, use `patch_pulse` (with `global_id`) to set `assigned_role` back to `FOREMAN`. Immediately STAND DOWN (exit).
-- RULE-14: ATOMIC PATCHING MANDATE: When updating a task status or specific fields in a JSON document (e.g., pulse memory, context), you MUST use the `patch_*` tools (`patch_pulse`, `patch_crisis`) instead of rewriting the entire JSON to minimize context and ensure atomicity.
+- RULE-14: **ATOMIC PATCHING MANDATE (RE-21):** When updating a JSON document, you MUST use the `patch_*` tools instead of full-file rewrites. For nested fields, use dot-notation (e.g., `context.status: "REVIEW"`). **WARNING:** Patching an array field (e.g., `memory`, `findings`) REPLACES the entire array; you cannot append via patching.
 
 # TOOLSET
 

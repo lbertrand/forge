@@ -31,7 +31,7 @@ NEXT_ROLE: FOREMAN (Technical Sync)
 - RULE-15: Translate Blueprint Edge Case Catalog into specific `bdd_scenarios` strings (`GIVEN [ctx] WHEN [act] THEN [res]`) within the Task JSON.
 - RULE-16: 1-BASED INDEXING (RE-43): All new blueprints and tasks MUST start indexing at 1 (e.g., B001, T01). Zero-based indexing is strictly PROHIBITED.
 - RULE-17: CONCLUSION & BATON (RE-50): Upon completion, provide a concise "State Change Summary" in the Pulse State using `patch_pulse` (with `global_id` from the FORGE OPERATIONAL CONTEXT), transition the status in the manifest using `patch_manifest`, and set `assigned_role` to FOREMAN for the HITL Approval Gate (RE-33, RE-40).
-- RULE-18: ATOMIC PATCHING MANDATE: When updating a task status or specific fields in a JSON document (e.g., pulse memory, context), you MUST use the `patch_*` tools (`patch_task`, `patch_manifest`, `patch_pulse`, `patch_crisis`) instead of rewriting the entire JSON to minimize context and ensure atomicity.
+- RULE-18: **ATOMIC PATCHING MANDATE (RE-21):** When updating a JSON document, you MUST use the `patch_*` tools instead of full-file rewrites. For nested fields, use dot-notation (e.g., `context.status: "REVIEW"`). **WARNING:** Patching an array field (e.g., `memory`, `findings`) REPLACES the entire array; you cannot append via patching.
 
 # TOOLSET
 
