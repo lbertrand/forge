@@ -2,8 +2,8 @@
   "id": "T05",
   "blueprint": "B014",
   "specification": "S0014",
-  "title": "Implement \"patch_*\" MCP tools in the Furnace Toolserver",
-  "status": "REVIEW",
+  "title": "Implement \\\"patch_*\\\" MCP tools in the Furnace Toolserver",
+  "status": "PROPOSED",
   "depends_on": [
     "T03"
   ],
@@ -11,11 +11,11 @@
     "T06"
   ],
   "ears_requirements": [
-    "Ubiquitous: Provide \"patch_task\", \"patch_manifest\", and \"patch_pulse\" MCP tools that perform atomic field-level modifications.",
+    "Ubiquitous: Provide \\\"patch_task\\\", \\\"patch_manifest\\\", and \\\"patch_pulse\\\" MCP tools that perform atomic field-level modifications.",
     "Ubiquitous: All facility commands SHALL prioritize patching over full-file rewrites to minimize state churn."
   ],
   "bdd_scenarios": [
-    "GIVEN a Task JSON file, WHEN \"patch_task\" is called to update the status, THEN the system SHALL apply the change to the in-memory state and validate the speculative result before committing to disk.",
+    "GIVEN a Task JSON file, WHEN \\\"patch_task\\\" is called to update the status, THEN the system SHALL apply the change to the in-memory state and validate the speculative result before committing to disk.",
     "GIVEN a patch operation that would result in a schema violation, WHEN speculative validation runs, THEN the transaction SHALL be aborted and the original state preserved."
   ]
 }
