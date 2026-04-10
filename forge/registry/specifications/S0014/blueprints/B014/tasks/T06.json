@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Update Agent Instructions for JSON Patching Tools",
-  "status": "IN_PROGRESS",
+  "status": "REVIEW",
   "depends_on": [
     "T05"
   ],
