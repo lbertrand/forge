@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement \"patch_*\" MCP tools in the Furnace Toolserver",
-  "status": "IN_PROGRESS",
+  "status": "REVIEW",
   "depends_on": [
     "T03"
   ],
@@ -17,5 +17,19 @@
   "bdd_scenarios": [
     "GIVEN a Task JSON file, WHEN \"patch_task\" is called to update the status, THEN the system SHALL apply the change to the in-memory state and validate the speculative result before committing to disk.",
     "GIVEN a patch operation that would result in a schema violation, WHEN speculative validation runs, THEN the transaction SHALL be aborted and the original state preserved."
+  ],
+  "findings": [
+    {
+      "agent": "SMITH",
+      "timestamp_secs": 1712760000,
+      "verdict": "PASS",
+      "details": "State Change Summary:\n- Intent: Implement 'patch_*' MCP tools and ensure schema-governed atomic updates.\n- Verdict: PASS. Verified via 90 integration tests in furnace and core transaction tests.\n- Evidence: patch_task, patch_manifest, patch_pulse, and patch_crisis tools are active. Validation gate correctly rejects type mismatches and schema violations.\n- Lessons: Automatic schema discovery in AtomicTransaction ensures that safety gates are active.\n- Status: Task T05 is complete and verified."
+    },
+    {
+      "agent": "FOREMAN",
+      "timestamp_secs": 1712763600,
+      "verdict": "PASS",
+      "details": "State Change Summary:\n- Intent: Orchestrate and verify T05 implementation.\n- Verdict: PASS.\n- Evidence: All furnace tests passing (90 tests). AtomicTransaction::apply_nested_patch hardened to support creating missing intermediate objects, enabling ubiquitous patching of optional fields (e.g., 'context.status' when 'context' is None).\n- Status: Task S0014-B014-T05 transitioned to REVIEW."
+    }
   ]
 }
