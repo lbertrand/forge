@@ -2,7 +2,7 @@
   "id": "T04",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Implement append_finding and append_audit tools, simplify pulse state",
+  "title": "Implement append_finding and append_audit tools, simplify pulse state, single runtime location",
   "status": "PENDING",
   "depends_on": [
     "T01",
@@ -13,19 +13,23 @@
     "T05"
   ],
   "ears_requirements": [
-    "Ubiquitous: The Furnace SHALL expose an append_finding tool that atomically appends a finding entry to a task's findings array without requiring the agent to read-modify-write.",
+    "Ubiquitous: The Furnace SHALL expose an append_finding tool that atomically appends a finding entry to the append-only audit log for the task.",
     "Ubiquitous: The append_finding tool SHALL accept specification_id, blueprint_id, task_id, agent, verdict, and details parameters.",
     "Ubiquitous: The Furnace SHALL expose an append_audit tool that appends a structured entry to the append-only audit log file.",
     "Ubiquitous: The pulse state schema SHALL be reduced to coordination-only fields: assigned_role, failure_count, rework_count, and current_phase.",
     "Ubiquitous: failure_count SHALL increment on Smith test failure, Inspector FAIL, or Auditor FAIL; at 3 the Governor transitions the task to STUCK.",
     "Ubiquitous: rework_count SHALL increment on Director N (rework) at the HITL gate; at 3 the Governor transitions the task to STUCK instead of READY.",
-    "Ubiquitous: The memory, findings, and checkpoints fields SHALL be removed from the pulse schema.",
-    "Ubiquitous: Pulse state files SHALL be ephemeral; all durable state SHALL reside in task files and audit logs."
+    "Ubiquitous: The memory, findings, checkpoints, and review fields SHALL be removed from the pulse schema.",
+    "Ubiquitous: Pulse state files SHALL reside exclusively in the main repository's `forge/.runtime/pulses/` — NOT in the worktree. The Furnace SHALL resolve all pulse paths relative to the main repo root (FORGE_ROOT env var), regardless of which worktree the agent is running in.",
+    "Ubiquitous: Worktrees SHALL NOT contain a `forge/.runtime/` directory. The `.gitignore` in worktrees SHALL exclude any `.runtime/` path.",
+    "Ubiquitous: The `sync_status_from_workspace` function SHALL be removed entirely — there is nothing to sync since pulse state lives in the main repo and task files are immutable.",
+    "Ubiquitous: Audit logs SHALL reside in the main repository's `forge/.runtime/audit/` — agents append to them directly via the Furnace, no sync needed."
   ],
   "bdd_scenarios": [
-    "GIVEN a task with 2 existing findings WHEN append_finding is called THEN the task has 3 findings and the existing 2 are unchanged.",
-    "GIVEN an empty audit log WHEN append_audit is called THEN the log contains exactly one entry.",
-    "GIVEN a pulse state with only assigned_role, failure_count, and rework_count WHEN patch_pulse is called with assigned_role=SMITH THEN only assigned_role is updated.",
-    "GIVEN a pulse state file is deleted WHEN the Governor restarts THEN it creates a fresh pulse and resumes from registry state."
+    "GIVEN a Smith agent running in a worktree WHEN it calls patch_pulse THEN the pulse file is written to the main repo's forge/.runtime/pulses/, not the worktree.",
+    "GIVEN an empty audit log WHEN append_audit is called from a worktree agent THEN the entry is written to the main repo's forge/.runtime/audit/, not the worktree.",
+    "GIVEN a pulse state file is deleted WHEN the Governor restarts THEN it creates a fresh pulse and resumes from the task file definition.",
+    "GIVEN forge work is killed mid-pulse WHEN forge work restarts THEN it reads the pulse from the main repo's .runtime/pulses/ and resumes without any sync step.",
+    "GIVEN a worktree directory WHEN it is inspected THEN it contains no forge/.runtime/ directory."
   ]
 }

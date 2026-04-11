@@ -55,13 +55,15 @@
 - Ubiquitous: Task status SHALL be authoritative only in the individual task JSON files (`Txxx.json`); the manifest task ledger SHALL store only `{id, title}` without status.
 - Ubiquitous: The `read_manifest` tool SHALL return computed effective statuses inline so agents see a consistent view.
 
-### 2.5 Simplified Pulse State (RE-38)
-- Ubiquitous: The pulse state schema SHALL be reduced to coordination-only fields: `assigned_role`, `failure_count`, `rework_count`, and `current_phase` (RE-38: Baton Persistence — hand-offs are still persisted, but only the coordination-critical fields).
+### 2.5 Simplified Pulse State — Single Location (RE-38)
+- Ubiquitous: The pulse state schema SHALL be reduced to coordination-only fields: `assigned_role`, `failure_count`, `rework_count`, and `current_phase` (RE-38).
   - `failure_count`: increments on Smith test failure, Inspector FAIL, or Auditor FAIL. Triggers STUCK at ≥ 3.
   - `rework_count`: increments on Director N (rework) at the HITL gate. Triggers STUCK at ≥ 3.
-- Ubiquitous: Agent memory, findings, and checkpoints SHALL be written to append-only audit files via a new `append_audit` tool, eliminating the "array patch replaces entire array" failure mode.
-- Ubiquitous: The `append_finding` tool SHALL atomically append a finding entry to the task JSON's `findings` array without requiring the agent to read-modify-write the full array.
-- Ubiquitous: Pulse state files SHALL be ephemeral and deletable without data loss; all durable state SHALL reside in task files and audit logs.
+- Ubiquitous: Pulse state files SHALL reside exclusively in the main repository's `forge/.runtime/pulses/` — NOT in worktrees. The Furnace resolves all pulse paths relative to `FORGE_ROOT` (main repo), regardless of which worktree the agent runs in.
+- Ubiquitous: Worktrees SHALL NOT contain a `forge/.runtime/` directory — no runtime state lives in the worktree.
+- Ubiquitous: The `sync_status_from_workspace` function SHALL be removed — there is nothing to sync since pulse state lives in the main repo and task files are immutable.
+- Ubiquitous: Findings and audit entries SHALL be written to the main repo's `forge/.runtime/audit/` via `append_finding` and `append_audit` tools — no sync needed.
+- Ubiquitous: Pulse state files are ephemeral and deletable without data loss — all durable state is in the audit log.
 
 ### 2.6 Referential Integrity
 - Ubiquitous: The `write_task` tool SHALL validate that all `depends_on` references point to existing task IDs within the same blueprint.

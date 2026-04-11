@@ -33,7 +33,7 @@ The implementation is organized into three layers:
 - Pulse state stripped to `{assigned_role, failure_count, rework_count, current_phase}` (RE-38: Baton Persistence — minimal but sufficient).
   - `failure_count`: increments on Smith/Inspector/Auditor failure → STUCK at ≥ 3.
   - `rework_count`: increments on Director N at HITL gate → STUCK at ≥ 3 (bounded rework loop).
-- `sync_status_from_workspace` simplified: no more three-way merge logic; task file is authoritative (RE-16: Registry Primacy).
+- `sync_status_from_workspace` removed entirely — pulse state lives in the main repo, task files are immutable, nothing to sync (RE-16: Registry Primacy).
 - HITL gate flow: PROPOSED detection → Director prompt → `transition_task(PROPOSED → APPROVED)` or `transition_task(PROPOSED → READY)` (rework_count < 3) or `transition_task(PROPOSED → STUCK)` (rework_count ≥ 3) (RE-34, RE-35).
 - Governor re-entrant loop with crash recovery (RE-37: Continuous Re-Scan).
 - Stop-the-Line: IN_PROGRESS → STUCK after 3 failures (RE-41).

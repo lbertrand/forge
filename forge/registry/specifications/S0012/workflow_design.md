@@ -22,14 +22,17 @@ Every agent operates inside three enforcement boundaries checked by the Furnace 
 - Manifest task ledger: `{id, title}` only — no status field.
 - `sync`: read-only reporter, not a reconciler.
 
-### 1.3 Minimal Pulse State
+### 1.3 Minimal Pulse State — Single Location
 ```
 assigned_role    — who goes next
-failure_count    — Smith test failures (→ STUCK after 3)
+failure_count    — Smith/Inspector/Auditor failures (→ STUCK after 3)
 rework_count     — Director rework cycles (→ STUCK after 3)
 current_phase    — Governor context
 ```
-All durable data goes to append-only audit files via `append_finding` / `append_audit`.
+Pulse files live **only** in the main repo's `forge/.runtime/pulses/` — never in worktrees.
+The Furnace resolves pulse paths via `FORGE_ROOT` env var (main repo root), regardless of which worktree the agent runs in.
+Worktrees contain **source code only** — no `forge/.runtime/` directory.
+`sync_status_from_workspace` is eliminated — nothing to sync.
 
 ---
 
