@@ -3,7 +3,7 @@
   "blueprint": "B001",
   "specification": "S0012",
   "title": "Implement transition_task tool with hardcoded state machine",
-  "status": "READY",
+  "status": "IN_PROGRESS",
   "depends_on": [],
   "blocks": [
     "T03",
