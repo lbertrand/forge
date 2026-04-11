@@ -552,7 +552,7 @@
             },
             {
               "id": "T10",
-              "title": "Implement Agent-led HITL Approval Gate (DEPRECATED: Superseded by S0012)",
+              "title": "Implement Agent-led HITL Approval Gate (DEPRECATED: Superseded by S0012 transition_task HITL gate)",
               "status": "DEPRECATED"
             },
             {
@@ -621,7 +621,7 @@
             },
             {
               "id": "T08",
-              "title": "Implement Role-Specific Polling Domains (DEPRECATED: Superseded by S0012)",
+              "title": "Implement Role-Specific Polling Domains (DEPRECATED: Superseded by S0012 role-gated access control)",
               "status": "DEPRECATED"
             },
             {
@@ -1098,7 +1098,7 @@
             {
               "id": "T09",
               "title": "Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools",
-              "status": "READY"
+              "status": "DEAD-LETTER"
             },
             {
               "id": "T10",
