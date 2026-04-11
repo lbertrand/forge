@@ -1,0 +1,25 @@
+{
+  "title": "Forge Findings Log Entry",
+  "description": "A single NDJSON line in forge/.runtime/tasks/<global_id>/findings.log",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ts", "agent", "verdict", "details"],
+  "properties": {
+    "ts": {
+      "type": "integer",
+      "description": "Unix timestamp (seconds)."
+    },
+    "agent": {
+      "enum": ["SMITH", "INSPECTOR", "AUDITOR", "FOREMAN", "CHIEF", "PLANNER", "ANALYST", "GOVERNOR", "DIRECTOR"],
+      "description": "Role that produced this finding."
+    },
+    "verdict": {
+      "enum": ["PASS", "FAIL", "REWORK"],
+      "description": "Outcome of the agent review."
+    },
+    "details": {
+      "type": "string",
+      "description": "Human-readable summary of the finding."
+    }
+  }
+}

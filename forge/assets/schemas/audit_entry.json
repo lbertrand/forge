@@ -1,0 +1,25 @@
+{
+  "title": "Forge Audit Log Entry",
+  "description": "A single NDJSON line in forge/.runtime/tasks/<global_id>/audit.log",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ts", "agent", "event", "details"],
+  "properties": {
+    "ts": {
+      "type": "integer",
+      "description": "Unix timestamp (seconds)."
+    },
+    "agent": {
+      "enum": ["SMITH", "INSPECTOR", "AUDITOR", "FOREMAN", "CHIEF", "PLANNER", "ANALYST", "GOVERNOR", "DIRECTOR"],
+      "description": "Role that produced this entry."
+    },
+    "event": {
+      "enum": ["CHECKPOINT", "LESSON", "STATE_CHANGE", "FINDING"],
+      "description": "Type of audit event."
+    },
+    "details": {
+      "type": "string",
+      "description": "Human-readable summary."
+    }
+  }
+}
