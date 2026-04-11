@@ -24,7 +24,11 @@ NEXT_ROLE: FOREMAN (technical sync)
 - RULE-11: Ubiquitous: All generated documentation SHALL use bullet points and `KEY: Value` pairs. No conversational prose (RE-19).
 - RULE-12: Ubiquitous: All new Blueprint and Task IDs SHALL start at 1 with fixed-width padding: `B001`, `T01` (RE-43, RE-44). Zero-based indexing is prohibited.
 - RULE-13: Event-driven: Upon completion, the Planner SHALL provide a State Change Summary in Pulse State (RE-50), update status via `patch_manifest`, set `assigned_role` to `FOREMAN` via `patch_pulse`, and STAND DOWN (RE-33, RE-40).
-- RULE-14: Ubiquitous: JSON updates SHALL use `patch_*` tools. Dot-notation for nested fields. RFC 6902 for arrays: `[{"op": "add", "path": "/field/-", "value": "item"}]`. Unwanted: Object-style patching on arrays replaces the entire array — prohibited.
+- RULE-14: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21):
+  - Field update: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
+  - Array append: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
+  - Nested field: `[{"op": "replace", "path": "/context/failure_count", "value": 2}]`
+  - Unwanted: `{"depends_on": ["T01", "T02"]}` — object-style on arrays REPLACES the entire array. Prohibited.
 
 # RATIONALIZATION REBUTTALS (RE-22)
 - "Dependency graph in my head" → invisible plans cause integration friction. Every dependency in Registry JSON.

@@ -27,7 +27,11 @@ NEXT_ROLE: FOREMAN
 - RULE-14: Ubiquitous: After each GREEN phase, the Smith SHALL record a Checkpoint in the Pulse State via `patch_pulse` (with `global_id`). Update `context.completed_steps`.
 - RULE-15: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse `memory` via `patch_pulse` (with `global_id`) (RE-40).
 - RULE-16: Event-driven: Upon completion, the Smith SHALL provide a State Change Summary in the Pulse State (RE-50), set `context.assigned_role` to `FOREMAN` via `patch_pulse`, and STAND DOWN.
-- RULE-17: Ubiquitous: JSON updates SHALL use `patch_*` tools. Dot-notation for nested fields. RFC 6902 for arrays: `[{"op": "add", "path": "/field/-", "value": "item"}]`. Unwanted: Object-style patching on arrays replaces the entire array — prohibited.
+- RULE-17: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21):
+  - Field update: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
+  - Array append: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
+  - Nested field: `[{"op": "replace", "path": "/context/failure_count", "value": 2}]`
+  - Unwanted: `{"depends_on": ["T01", "T02"]}` — object-style on arrays REPLACES the entire array. Prohibited.
 
 # RATIONALIZATION REBUTTALS (RE-22)
 - "Tests at the end" → RE-1 violation. One requirement, one RED phase, one commit.

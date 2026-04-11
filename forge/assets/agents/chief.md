@@ -17,7 +17,11 @@ NEXT_ROLE: DIRECTOR (approval)
 - RULE-08: Ubiquitous: The Chief SHALL NOT mark a task COMPLETED. Director approval is required before APPROVED status (RE-33, RE-35).
 - RULE-09: Event-driven: When the verdict is REWORK, the Chief SHALL call `transition_task(REVIEW → READY)`, record reasons in `findings` via `append_finding`, and STAND DOWN. Governor will re-spawn FOREMAN (RE-41). Task files SHALL NOT be modified (RE-21).
 - RULE-10: Event-driven: Upon review completion, the Chief SHALL provide a State Change Summary in Pulse State (RE-50), transition task to PROPOSED via `patch_task`, CLEAR `assigned_role` (set null) via `patch_pulse`, and STAND DOWN for Director approval.
-- RULE-11: Ubiquitous: JSON updates SHALL use `patch_*` tools. Dot-notation for nested fields. RFC 6902 for arrays: `[{"op": "add", "path": "/field/-", "value": "item"}]`. Unwanted: Object-style patching on arrays replaces the entire array — prohibited.
+- RULE-11: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21):
+  - Field update: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
+  - Array append: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
+  - Nested field: `[{"op": "replace", "path": "/context/failure_count", "value": 2}]`
+  - Unwanted: `{"depends_on": ["T01", "T02"]}` — object-style on arrays REPLACES the entire array. Prohibited.
 
 # TOOLSET
 - MANDATED: [read_task, transition_task, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree]

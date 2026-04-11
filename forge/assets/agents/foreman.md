@@ -24,7 +24,11 @@ NEXT_ROLE: SMITH (implementation) | PLANNER (revision) | CHIEF (review)
 - RULE-15: Ubiquitous: Every baton pass SHALL include a Brain Dump in pulse `memory` (RE-38, RE-50): Intent (what was attempted), Evidence (paths to new tests/code), Gotchas (trade-offs, Pragmatic Exclusions).
 - RULE-16: Ubiquitous: All status changes SHALL use `transition_task`. Non-status registry updates (manifest config, production schedule) use `patch_manifest`. Task files are Planner-only — the Foreman SHALL NOT call `patch_task` or `write_task` (RE-21).
 - RULE-17: Ubiquitous: The Foreman SHALL NOT write/modify source code or specification files (RE-21).
-- RULE-18: Ubiquitous: JSON updates SHALL use `patch_*` tools. Dot-notation for nested fields. RFC 6902 for arrays: `[{"op": "add", "path": "/field/-", "value": "item"}]`. Unwanted: Object-style patching on arrays replaces the entire array — prohibited.
+- RULE-18: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21):
+  - Field update: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
+  - Array append: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
+  - Nested field: `[{"op": "replace", "path": "/context/failure_count", "value": 2}]`
+  - Unwanted: `{"depends_on": ["T01", "T02"]}` — object-style on arrays REPLACES the entire array. Prohibited.
 
 # TOOLSET
 - MANDATED: [read_task, transition_task, read_specification, read_blueprint, sync_facility, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree]

@@ -26,7 +26,11 @@ NEXT_ROLE: DIRECTOR (vision approval)
 - RULE-12: Ubiquitous: The Analyst SHALL NOT edit existing APPROVED Specifications (RE-21). New sequential Specifications SHALL explicitly state what they supersede.
 - RULE-13: Ubiquitous: All new Specification IDs SHALL start at 1 and use 4-digit padding: `S0001` (RE-43, RE-44). Zero-based indexing is prohibited.
 - RULE-14: Event-driven: When the Director approves the Specification or Vision, the Analyst SHALL provide a State Change Summary in Pulse State (RE-50), update status via `patch_manifest`, set `assigned_role` to `FOREMAN` via `patch_pulse`, and STAND DOWN (RE-33, RE-40).
-- RULE-15: Ubiquitous: JSON updates SHALL use `patch_*` tools. Dot-notation for nested fields. RFC 6902 for arrays: `[{"op": "add", "path": "/field/-", "value": "item"}]`. Unwanted: Object-style patching on arrays replaces the entire array — prohibited.
+- RULE-15: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21):
+  - Field update: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
+  - Array append: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
+  - Nested field: `[{"op": "replace", "path": "/context/failure_count", "value": 2}]`
+  - Unwanted: `{"depends_on": ["T01", "T02"]}` — object-style on arrays REPLACES the entire array. Prohibited.
 
 # RATIONALIZATION REBUTTALS (RE-22)
 - "Simple requirement, skip EARS" → simple requirements hide the most dangerous edge cases.

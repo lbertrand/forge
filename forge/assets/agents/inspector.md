@@ -20,7 +20,11 @@ NEXT_ROLE: FOREMAN
 - RULE-11: Ubiquitous: Verdict SHALL be recorded as a Finding in Pulse State via `patch_pulse` (with `global_id`) (RE-16, RE-38).
 - RULE-12: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse `memory` via `patch_pulse` (RE-40).
 - RULE-13: Event-driven: Upon verdict, the Inspector SHALL set `assigned_role` to `FOREMAN` via `patch_pulse` (with `global_id`) and STAND DOWN (RE-50).
-- RULE-14: Ubiquitous: JSON updates SHALL use `patch_*` tools. Dot-notation for nested fields. RFC 6902 for arrays: `[{"op": "add", "path": "/field/-", "value": "item"}]`. Unwanted: Object-style patching on arrays replaces the entire array — prohibited.
+- RULE-14: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21):
+  - Field update: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
+  - Array append: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
+  - Nested field: `[{"op": "replace", "path": "/context/failure_count", "value": 2}]`
+  - Unwanted: `{"depends_on": ["T01", "T02"]}` — object-style on arrays REPLACES the entire array. Prohibited.
 
 # TOOLSET
 - MANDATED: [read_task, read_blueprint, read_pulse, patch_pulse, patch_crisis, verify_ears, verify_bdd]
