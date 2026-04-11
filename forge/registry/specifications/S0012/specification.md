@@ -58,11 +58,12 @@
 ### 2.5 Centralized Runtime State — Per-Task Directory (RE-38)
 - Ubiquitous: ALL runtime state for a task SHALL reside in `forge/.runtime/tasks/<global_id>/` in the main repository.
 - Ubiquitous: Directory contents:
-  - `pulse.json` — coordination state (assigned_role, failure_count, rework_count, current_phase)
-  - `audit.log` — MCP tool call trace (existing format: tool, parameters, result, duration_ms, global_id, requirement_id, caller). Preserved as-is for traceability (RE-13).
-  - `findings.log` — structured agent records. NDJSON format: `{"ts":<unix_secs>,"agent":"<ROLE>","type":"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE","verdict":"PASS|FAIL|REWORK","details":"<summary>"}`. Covers review verdicts (Inspector/Auditor/Chief) and lifecycle records (Foreman/Smith checkpoints, lessons, state changes).
-  - `crisis.json` — crisis context (present only when STUCK/DEAD-LETTER)
-  - `agent_<role>_<timestamp>.log` — raw agent execution output from spawner
+  - `pulse.json` — coordination state (assigned_role, failure_count, rework_count, current_phase). **JSON** — mutable, schema-validated, atomic read-modify-write.
+  - `crisis.json` — crisis context (STUCK/DEAD-LETTER only). **JSON** — mutable, schema-validated.
+  - `audit.log` — MCP tool call trace (tool, parameters, result, duration_ms, global_id, requirement_id, caller). **NDJSON** — append-only, one record per line, never modified.
+  - `findings.log` — structured agent records (verdicts, checkpoints, lessons, state changes). **NDJSON** — append-only, one record per line, never modified.
+  - `agent_<role>_<timestamp>.log` — raw agent execution output from spawner. **Plain text** — append-only.
+- Ubiquitous: The format split is intentional and non-negotiable: `.json` files are mutable state (read-modify-write, schema-validated). `.log` files are append-only (single `writeln!`, no schema validation on write, unbounded growth). These cannot be unified without losing either atomicity or append safety.
 - Ubiquitous: Worktrees SHALL contain source code only — no `forge/.runtime/` directory in worktrees.
 - Ubiquitous: The Furnace and spawner SHALL resolve all runtime paths relative to `FORGE_ROOT` + `global_id`, regardless of which worktree the agent runs in.
 - Ubiquitous: Two tasks running in parallel write to separate `<global_id>/` directories — zero clash by design.
