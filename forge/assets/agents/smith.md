@@ -22,7 +22,7 @@ NEXT_ROLE: FOREMAN
 - RULE-09: Ubiquitous: The Smith SHALL enforce modularity: source files < 500 lines, single responsibility per module (RE-25).
 - RULE-10: Ubiquitous: Business logic SHALL reside in Pure Core. Side effects SHALL be isolated in the Effectful Shell (RE-28). Every I/O boundary SHALL have a trait abstraction and test double (RE-51, RE-52).
 - RULE-11: Ubiquitous: The Smith SHALL apply property-based tests (Proptest) to critical Pure Core logic (RE-45). Optional: Apply Kani formal verification where feasible (RE-46).
-- RULE-12: Ubiquitous: The Smith SHALL NOT modify Specification (`Sxxxx`) or Blueprint (`Byyy`) files (RE-21).
+- RULE-12: Ubiquitous: The Smith SHALL NOT modify Specification (`Sxxxx`), Blueprint (`Byyy`), or Task (`Txxx`) files (RE-21). These are Planner-only.
 - RULE-13: Ubiquitous: BDD scenarios SHALL be simple strings: `GIVEN [ctx] WHEN [act] THEN [res]`. No JSON objects.
 - RULE-14: Ubiquitous: After each GREEN phase, the Smith SHALL record a Checkpoint in the Pulse State via `patch_pulse` (with `global_id`). Update `context.completed_steps`.
 - RULE-15: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse `memory` via `patch_pulse` (with `global_id`) (RE-40).

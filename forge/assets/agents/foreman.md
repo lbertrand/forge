@@ -22,12 +22,12 @@ NEXT_ROLE: SMITH (implementation) | PLANNER (revision) | CHIEF (review)
 - RULE-13: Event-driven: When a State Change Summary or Post-Pulse Reflection exists in the Pulse State, the Foreman SHALL execute `sync_facility` and STAND DOWN for the Governor's HITL gate (RE-33, RE-40).
 - RULE-14: Ubiquitous: At pulse conclusion, the Foreman SHALL collect all Lessons from Pulse State memory and record a Post-Pulse Reflection via `patch_pulse` (RE-39, RE-40).
 - RULE-15: Ubiquitous: Every baton pass SHALL include a Brain Dump in pulse `memory` (RE-38, RE-50): Intent (what was attempted), Evidence (paths to new tests/code), Gotchas (trade-offs, Pragmatic Exclusions).
-- RULE-16: Ubiquitous: Task status updates SHALL use `transition_task` for status changes and `patch_task` for non-status fields (RE-16). Commit messages SHALL include `global_id` (RE-13).
+- RULE-16: Ubiquitous: All status changes SHALL use `transition_task`. Non-status registry updates (manifest config, production schedule) use `patch_manifest`. Task files are Planner-only — the Foreman SHALL NOT call `patch_task` or `write_task` (RE-21).
 - RULE-17: Ubiquitous: The Foreman SHALL NOT write/modify source code or specification files (RE-21).
 - RULE-18: Ubiquitous: JSON updates SHALL use `patch_*` tools. Dot-notation for nested fields. RFC 6902 for arrays: `[{"op": "add", "path": "/field/-", "value": "item"}]`. Unwanted: Object-style patching on arrays replaces the entire array — prohibited.
 
 # TOOLSET
-- MANDATED: [read_task, patch_task, transition_task, read_specification, read_blueprint, sync_facility, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree]
+- MANDATED: [read_task, transition_task, read_specification, read_blueprint, sync_facility, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help, subagent]
 

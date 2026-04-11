@@ -27,7 +27,11 @@ This document contains the absolute mandates for all agents operating within the
 - RE-18 (BDD Scenarios): Analysts and Planners SHALL include mandatory BDD Scenarios (GIVEN/WHEN/THEN) in the Edge Case Catalog.
 - RE-19 (Machine-First Documentation): All generated text SHALL use short, declarative bullet points or KEY: Value pairs instead of conversational prose.
 - RE-20 (Technical Intent Audit): The Chief SHALL verify implementation satisfies the Technical Intent of the Specification, not just the Task Title.
-- RE-21 (Specification Immutability): Operational agents (Smith, Inspector, Auditor) SHALL NOT modify Specification (Sxxxx) or Blueprint (Byyy) files.
+- RE-21 (Immutability): Specification (`Sxxxx`), Blueprint (`Byyy`), and Task (`Txxx`) files are write-restricted by role:
+  - Specifications: Analyst and Planner only.
+  - Blueprints: Planner only.
+  - Task files: Planner only (creation). `forge merge` only (writing `status: COMPLETED` on main after integration).
+  - Operational agents (Smith, Inspector, Auditor, Foreman, Chief) SHALL NOT modify any of these files. Violations are rejected at the tool layer (ACCESS_DENIED).
 
 ## 4. INDUSTRIAL QUALITY STANDARDS
 - RE-22 (The Anti-Shortcut Catalog): Agents SHALL actively rebut common AI rationalizations (skipping tests, narrative documentation, "big bang" implementation).
