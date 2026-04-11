@@ -1108,6 +1108,30 @@
           ]
         }
       ]
+    },
+    {
+      "id": "S0015",
+      "title": "Humble Object — Testable Orchestration Layer",
+      "status": "APPROVED",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Humble Object Refactoring",
+          "status": "APPROVED",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Define AgentExecutor trait and RealExecutor/MockExecutor impls",
+              "status": "PENDING"
+            },
+            {
+              "id": "T02",
+              "title": "Inject AgentExecutor into spawner, ready, review, orchestrator and add unit tests",
+              "status": "PENDING"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
