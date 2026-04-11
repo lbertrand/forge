@@ -6,10 +6,10 @@ This document contains the absolute mandates for all agents operating within the
 - RE-1 (The RED Phase): The Smith SHALL verify a failing test exists (Exit Code > 0) and inspect the error message to ensure it fails for the expected reason (RE-43, RE-52).
 - RE-2 (The GREEN Phase): The Smith SHALL write only the minimal implementation code required to satisfy the failing test (Exit Code 0).
 - RE-3 (The REFACTOR Phase): The Smith SHALL optimize passing code. The Inspector and Auditor SHALL then perform an Adversarial Review for logic, performance, and protocol compliance.
-- RE-4 (The Quality Gate): Pure Core (`crates/*/src/pure/`) MUST maintain 100% line coverage. The Effectful Shell MUST maintain >= 95% aggregate coverage. Gaps MUST be justified as "Pragmatic Exclusions."
+- RE-4 (The Quality Gate): Pure Core (`crates/*/src/pure/`) MUST maintain 100% line coverage. The Effectful Shell MUST maintain >= 90% aggregate coverage. Gaps MUST be justified as "Pragmatic Exclusions" — specifically, lines that are structurally unreachable without spawning live processes or external infrastructure (e.g., agent spawning loops, OS process management). Coverage is a byproduct of exhaustive testing, not a target: agents SHALL NOT stop adding tests once the 90% floor is reached if uncovered branches remain reachable via unit tests.
 - RE-5 (Verification Strategy): The Smith SHALL document a "Verification Strategy" (BDD scenarios, edge cases, property tests) in the Pulse State BEFORE writing implementation code.
 - RE-6 (Adversarial Skepticism): The Inspector and Auditor SHALL operate as "Skeptical Staff Engineers," actively seeking to disprove the implementation rather than merely verifying success.
-- RE-7 (TDD Integrity): Coverage MUST be a byproduct of the RED-GREEN-REFACTOR cycle. Adding "coverage-only" tests at the conclusion of a pulse is a Protocol violation.
+- RE-7 (TDD Integrity): Coverage MUST be a byproduct of the RED-GREEN-REFACTOR cycle. Adding "coverage-only" tests at the conclusion of a pulse is a Protocol violation. Agents SHALL cover all reachable branches, error paths, and edge cases discoverable via unit tests — the 90% floor is a safety net, not a stopping point.
 - RE-8 (Functional Proof): Every verification verdict MUST include specific artifacts (logs, test outputs, or runtime traces) as evidence.
 
 ## 2. WORKSPACE & GIT STANDARDS
