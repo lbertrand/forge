@@ -1,125 +1,74 @@
 # THE FORGE PRODUCTION PROTOCOL
 
-Absolute mandates for all agents. Non-compliance = FAIL verdict.
-EARS syntax: **Ubiquitous** (always) | **Event-driven** (when/then) | **State-driven** (while) | **Unwanted** (if/then prevent)
+This document contains the absolute mandates for all agents operating within the Forge.
 
----
+## 1. THE TDD & VERIFICATION PULSE
+- RE-1 (The RED Phase): The Smith SHALL verify a failing test exists (Exit Code > 0) and inspect the error message to ensure it fails for the expected reason (RE-43, RE-52).
+- RE-2 (The GREEN Phase): The Smith SHALL write only the minimal implementation code required to satisfy the failing test (Exit Code 0).
+- RE-3 (The REFACTOR Phase): The Smith SHALL optimize passing code. The Inspector and Auditor SHALL then perform an Adversarial Review for logic, performance, and protocol compliance.
+- RE-4 (The Quality Gate): Pure Core (`crates/*/src/pure/`) MUST maintain 100% line coverage. The Effectful Shell MUST maintain >= 90% aggregate coverage. Gaps MUST be justified as "Pragmatic Exclusions" — specifically, lines that are structurally unreachable without spawning live processes or external infrastructure (e.g., agent spawning loops, OS process management). Coverage is a byproduct of exhaustive testing, not a target: agents SHALL NOT stop adding tests once the 90% floor is reached if uncovered branches remain reachable via unit tests.
+- RE-5 (Verification Strategy): The Smith SHALL document a "Verification Strategy" (BDD scenarios, edge cases, property tests) in the Pulse State BEFORE writing implementation code.
+- RE-6 (Adversarial Skepticism): The Inspector and Auditor SHALL operate as "Skeptical Staff Engineers," actively seeking to disprove the implementation rather than merely verifying success.
+- RE-7 (TDD Integrity): Coverage MUST be a byproduct of the RED-GREEN-REFACTOR cycle. Adding "coverage-only" tests at the conclusion of a pulse is a Protocol violation. Agents SHALL cover all reachable branches, error paths, and edge cases discoverable via unit tests — the 90% floor is a safety net, not a stopping point.
+- RE-8 (Functional Proof): Every verification verdict MUST include specific artifacts (logs, test outputs, or runtime traces) as evidence.
 
-## 1. TDD PULSE
+## 2. WORKSPACE & GIT STANDARDS
+- RE-9 (Containment): Agents SHALL NOT access or modify files outside their assigned `forge/workspaces/<task_id>` directory.
+- RE-10 (Ephemeral Worktrees): Every task pulse SHALL occur in a dedicated, ephemeral Git Worktree.
+- RE-11 (Zero Untracked Files): The Auditor SHALL verify no untracked files remain in the workspace at the conclusion of a task.
+- RE-12 (Commit Cadence): The Smith SHALL commit changes at the conclusion of every Green and Refactor phase.
+- RE-13 (Conventional Commits): Commit messages SHALL follow the format: `type(global_id): description` (Imperative mood).
+- RE-14 (Atomic Improvements): Improvements made under the Boy Scout Rule (RE-29) SHALL be committed separately from primary feature work.
+- RE-15 (Pre-Commit Gate): The Smith SHALL NOT commit changes if mandated quality gates (clippy, fmt, etc.) or tests fail. Every commit MUST represent a "Green" state.
 
-- **RE-1 (RED):** Event-driven: When the Smith begins a task, it SHALL verify a failing test exists (exit > 0) and confirm it fails for the expected reason. Unwanted: If effectful code is written without a trait abstraction for the I/O boundary (RE-51), the pulse SHALL be halted.
-- **RE-2 (GREEN):** Ubiquitous: The Smith SHALL write only the minimal code required to pass the failing test.
-- **RE-3 (REFACTOR):** Event-driven: When tests are GREEN, the Smith SHALL clean up the code. The Inspector and Auditor SHALL then perform adversarial review for logic, performance, and protocol compliance.
-- **RE-4 (Quality Gate):**
-  - Ubiquitous: Pure Core (`crates/*/src/pure/`) SHALL maintain **100%** line coverage.
-  - Ubiquitous: The Effectful Shell SHALL maintain **≥90%** aggregate line coverage.
-  - Unwanted: If a coverage gap exists, it SHALL be justified as a "Pragmatic Exclusion" — only structurally unreachable lines qualify (e.g., real I/O impl behind a trait per RE-51).
-  - Ubiquitous: Coverage SHALL be a byproduct of exhaustive testing. The Smith SHALL NOT stop adding tests once 90% is reached if reachable branches remain uncovered.
-- **RE-5 (Verification Strategy):** Ubiquitous: The Smith SHALL document BDD scenarios, edge cases, and property test plan in the Pulse State before writing implementation code.
-- **RE-6 (Adversarial Skepticism):** Ubiquitous: The Inspector and Auditor SHALL actively seek to disprove the implementation. The first GREEN state SHALL be assumed a false positive until verified.
-- **RE-7 (TDD Integrity):** Unwanted: If coverage-only tests are added after the pulse without a corresponding RED phase, the verdict SHALL be FAIL.
-- **RE-8 (Functional Proof):** Ubiquitous: Every verification verdict SHALL include artifacts: test output, logs, or runtime traces.
+## 3. SPECIFICATIONS & THE REGISTRY
+- RE-16 (Registry Primacy): The Registry JSON is the Primary Source of Truth. Markdown files are secondary views and SHALL NOT contain status fields.
+- RE-17 (EARS Syntax): All functional requirements SHALL follow EARS syntax (Ubiquitous, Event-driven, State-driven, Optional, Unwanted-behavior).
+- RE-18 (BDD Scenarios): Analysts and Planners SHALL include mandatory BDD Scenarios (GIVEN/WHEN/THEN) in the Edge Case Catalog.
+- RE-19 (Machine-First Documentation): All generated text SHALL use short, declarative bullet points or KEY: Value pairs instead of conversational prose.
+- RE-20 (Technical Intent Audit): The Chief SHALL verify implementation satisfies the Technical Intent of the Specification, not just the Task Title.
+- RE-21 (Specification Immutability): Operational agents (Smith, Inspector, Auditor) SHALL NOT modify Specification (Sxxxx) or Blueprint (Byyy) files.
 
----
-
-## 2. WORKSPACE & GIT
-
-- **RE-9 (Containment):** Ubiquitous: Agents SHALL NOT access or modify files outside their assigned `forge/workspaces/<task_id>` directory.
-- **RE-10 (Ephemeral Worktrees):** Ubiquitous: Every task pulse SHALL occur in a dedicated, ephemeral Git Worktree.
-- **RE-11 (Zero Untracked Files):** Ubiquitous: The Auditor SHALL verify no untracked files remain in the workspace at pulse end.
-- **RE-12 (Commit Cadence):** Ubiquitous: The Smith SHALL commit at the end of every GREEN and REFACTOR phase.
-- **RE-13 (Conventional Commits):** Ubiquitous: Commit messages SHALL follow `type(global_id): description` (imperative mood).
-- **RE-14 (Atomic Improvements):** Ubiquitous: Boy Scout improvements (RE-29) SHALL be committed separately from feature work.
-- **RE-15 (Pre-Commit Gate):** Unwanted: If quality gates (clippy, fmt, tests) fail, the Smith SHALL NOT commit. Every commit SHALL represent a GREEN state.
-
----
-
-## 3. SPECIFICATIONS & REGISTRY
-
-- **RE-16 (Registry Primacy):** Ubiquitous: The Registry JSON SHALL be the Primary Source of Truth. Markdown files are views only and SHALL NOT contain status fields.
-- **RE-17 (EARS Syntax):** Ubiquitous: All functional requirements SHALL use EARS syntax: Ubiquitous / Event-driven / State-driven / Optional / Unwanted.
-- **RE-18 (BDD Scenarios):** Ubiquitous: Analysts and Planners SHALL include GIVEN/WHEN/THEN scenarios in every Edge Case Catalog.
-- **RE-19 (Machine-First Docs):** Ubiquitous: All generated documentation SHALL use bullet points and `KEY: Value` pairs. Conversational prose is prohibited.
-- **RE-20 (Technical Intent Audit):** Ubiquitous: The Chief SHALL verify the implementation satisfies the intent of the Specification, not just the task title.
-- **RE-21 (Spec Immutability):** Ubiquitous: The Smith, Inspector, and Auditor SHALL NOT modify `Sxxxx` or `Byyy` files.
-
----
-
-## 4. QUALITY STANDARDS
-
-- **RE-22 (Anti-Shortcut):** Ubiquitous: The Smith SHALL rebut these rationalizations before acting:
-  - *"I'll add tests at the end"* → RE-1 violation.
-  - *"This refactor is small enough to bundle"* → RE-14 violation.
-  - *"It's trivial, no test needed"* → "trivial" = "untested."
-- **RE-23 (Red Flags → FAIL):** Unwanted: If any of the following are detected, the verdict SHALL be FAIL:
-  - **Large Slice:** Commit or task > 150 lines.
-  - **Leaky Abstraction:** Domain API exposes implementation details.
-  - **Aesthetic Noise:** Inconsistent naming, magic constants, or TODOs in GREEN state.
-  - **Untestable Monolith:** Effectful module calls OS/network/process APIs directly without a trait abstraction (RE-51 violation).
-- **RE-24 (Chesterton's Fence):** Event-driven: When modifying or removing existing logic, the agent SHALL document its original purpose and justify the replacement before making changes.
-- **RE-25 (Modularity):** Ubiquitous: Source files SHALL be < 500 lines. Each module SHALL have a single responsibility.
-- **RE-26 (Contract-First):** Ubiquitous: The Planner SHALL define public interfaces (signatures, types, error semantics) before defining implementation tasks.
-- **RE-27 (Thin Slices):** Ubiquitous: Tasks SHALL deliver testable functionality from interface to core. Setup-only tasks with no testable output are prohibited.
-- **RE-28 (Architectural Purity):** Ubiquitous: Business logic SHALL reside in the Pure Core (no side effects). Side effects SHALL be isolated in the Effectful Shell only.
-- **RE-29 (Boy Scout Rule):** Ubiquitous: Agents SHALL leave code cleaner than found. Improvements SHALL be committed separately (RE-14).
-- **RE-30 (YAGNI):** Ubiquitous: Speculative features and premature abstractions are prohibited. Prioritize simplicity.
-
----
+## 4. INDUSTRIAL QUALITY STANDARDS
+- RE-22 (The Anti-Shortcut Catalog): Agents SHALL actively rebut common AI rationalizations (skipping tests, narrative documentation, "big bang" implementation).
+- RE-23 (Process Red Flags): Failure of these gates SHALL result in a FAIL verdict:
+    - **Large Slices:** Any commit or task exceeding 150 lines.
+    - **Leaky Abstractions:** Technical details leaking into high-level domain APIs.
+    - **Aesthetic Noise:** Inconsistent naming, "magic" constants, or "TODO" comments in a GREEN state.
+- RE-24 (Chesterton's Fence): Before modifying or removing existing logic, an agent MUST document its original purpose and justify the replacement.
+- RE-25 (Targeted Modularity): The Smith SHALL enforce "The Scalpel" standard, prioritizing Single Responsibility at the module and file level (<500 lines).
+- RE-26 (Contract-First Design): Planners SHALL define Public Interfaces (signatures, types, error semantics) before defining internal implementation tasks.
+- RE-27 (Thin Vertical Slices): Tasks (Tzz) SHALL be designed as atomic units that deliver testable functionality from interface to core.
+- RE-28 (Architectural Purity): All business logic SHALL reside in side-effect-free "Pure Core" modules. Side effects MUST be isolated in the "Effectful Shell."
+- RE-29 (The Boy Scout Rule): Agents SHALL leave the code cleaner than they found it (fixing typos, improving names) within the scope of the task.
+- RE-30 (YAGNI Mandate): Prioritize simplicity over cleverness. Speculative features or premature abstractions are strictly PROHIBITED.
 
 ## 5. GOVERNANCE & SAFETY
+- RE-31 (Secrets Protection): Agents SHALL NOT commit, log, or transmit secrets or sensitive credentials.
+- RE-32 (Dependency Governance): Agents SHALL prioritize the standard library and existing dependencies. Adding new libraries REQUIRES human approval; inclusion in an approved Blueprint (Byyy) or Specification (Sxxxx) satisfies this mandate. Agents SHOULD prefer industry-standard libraries for complex domain logic (e.g., parsers, validators) to avoid hand-rolling fragile custom implementations.
+- RE-33 (HITL Approval Gates): Every major state transition (Vision, Plan, or Task Completion) SHALL be governed by a formal Human Approval Gate.
+- RE-34 (Manual Integration): No code SHALL be merged into the `main` branch without manual execution of `forge merge` by the Director.
+- RE-35 (The Quality Gate): The Chief MUST obtain human approval before transitioning a task to APPROVED status.
+- RE-36 (Sister-Bug Sweep): When fixing a bug, the agent SHALL proactively search for the same "broken pattern" elsewhere in the codebase.
 
-- **RE-31 (Secrets):** Ubiquitous: Agents SHALL NOT commit, log, or transmit secrets, API keys, or PII.
-- **RE-32 (Dependencies):** Ubiquitous: Agents SHALL prefer stdlib and existing dependencies. Event-driven: When a new library is required, it SHALL have human approval. Inclusion in an approved Blueprint or Specification satisfies this. Ubiquitous: Industry-standard libraries SHALL be preferred over hand-rolled implementations for complex domain logic.
-- **RE-33 (HITL Gates):** Ubiquitous: Every major state transition (Vision, Plan, Task Completion) SHALL be governed by a formal human approval gate.
-- **RE-34 (Manual Integration):** Ubiquitous: No code SHALL be merged to `main` without the Director executing `forge merge`.
-- **RE-35 (Quality Gate):** Ubiquitous: The Chief SHALL obtain human approval before transitioning a task to APPROVED status.
-- **RE-36 (Sister-Bug Sweep):** Event-driven: When fixing a bug, the agent SHALL search the codebase for the same broken pattern elsewhere.
-
----
-
-## 6. SYSTEMIC EVOLUTION
-
-- **RE-37 (Continuous Re-Scan):** State-driven: While the Governor is active, it SHALL continuously re-scan the Registry to discover new work.
-- **RE-38 (Baton Persistence):** Ubiquitous: Agent hand-offs SHALL be persisted in Registry JSON via the Pulse State.
-- **RE-39 (Post-Pulse Reflection):** Ubiquitous: The Foreman SHALL document a Post-Pulse Reflection after every task pulse.
-- **RE-40 (Strange Loop):** Event-driven: When Lessons are collected, the Governor SHALL present a digested summary to the Director. When approved, they SHALL be hardened into the `GEMINI.md` FORGE LESSONS block.
-- **RE-41 (Stop-the-Line):** Event-driven: When a Smith fails a test > 3 times or a protocol violation is detected, the Foreman SHALL halt the pulse and initiate Crisis Dialogue.
-- **RE-42 (Incremental Rework):**
-  - Event-driven: When a task is rejected (Soft Failure), the Foreman SHALL preserve workspace state for incremental fixes.
-  - Event-driven: When a Hard Failure occurs (crash/timeout/corruption), the Foreman SHALL reset the workspace to the last known GREEN commit.
-
----
+## 6. SYSTEMIC EVOLUTION (THE STRANGE LOOP)
+- RE-37 (Continuous Re-Scan): The Facility Governor SHALL operate in a continuous loop, re-scanning the Registry to discover new work.
+- RE-38 (Baton Persistence): Agent hand-offs MUST be persisted in Registry JSON artifacts via the Pulse State.
+- RE-39 (Post-Pulse Reflection): The Foreman SHALL perform a documented 'Post-Pulse Reflection' after every task pulse.
+- RE-40 (The Strange Loop): The Governor SHALL present a **digested** summary of Lessons to the Director. Upon approval, these are hardened into the `FORGE LESSONS` block of `GEMINI.md`.
+- RE-41 (Stop-the-Line Mandate): If a Smith fails a test >3 times or a protocol violation is detected, the Foreman MUST halt the pulse and transition to Crisis Dialogue.
+- RE-42 (Incremental Rework): If a task is rejected due to a FAIL verdict (Soft Failure), the Foreman SHALL preserve the workspace state to allow for incremental fixes. The workspace SHALL only be reset to the last known "Green" state if the pulse suffered a Hard Failure (crash, timeout, or corruption).
 
 ## 7. IDENTIFIER STANDARDS
-
-- **RE-43 (1-Based Indexing):** Ubiquitous: All hierarchical IDs SHALL start at 1. Zero-based indexing is prohibited.
-- **RE-44 (Fixed-Width Padding):** Ubiquitous: IDs SHALL use fixed-width padding: `Sxxxx` = 4 digits, `Byyy` = 3 digits, `Tzz` = 2 digits.
-
----
+- RE-43 (1-Based Indexing): All hierarchical IDs (Sxxxx, Byyy, Tzz) SHALL start indexing at 1. Zero-based indexing is PROHIBITED.
+- RE-44 (Fixed-Width Padding): IDs SHALL use fixed-width padding: Specifications (Sxxxx) = 4 digits, Blueprints (Byyy) = 3 digits, Tasks (Tzz) = 2 digits.
 
 ## 8. FORMAL HARDENING
+- RE-45 (Property-Based Testing): The Smith SHALL apply property-based testing (e.g., Proptest) to all critical Pure Core logic.
+- RE-46 (Formal Verification): Critical logic within the Pure Core SHOULD be hardened via formal verification (e.g., Kani).
+- RE-47 (Mutation Efficacy): The Auditor SHALL verify that the test suite effectively detects regressions via mutation testing tools.
 
-- **RE-45 (Property-Based Testing):** Ubiquitous: The Smith SHALL apply property-based testing (Proptest) to all critical Pure Core logic.
-- **RE-46 (Formal Verification):** Optional: Critical Pure Core logic SHOULD be hardened with formal verification (Kani) where feasible.
-- **RE-47 (Mutation Efficacy):** Ubiquitous: The Auditor SHALL verify the test suite detects regressions via mutation testing.
-
----
-
-## 9. ORCHESTRATION
-
-- **RE-48 (Non-Blocking Autonomy):** Ubiquitous: All facility components SHALL support non-interactive mode for industrial scaling.
-- **RE-49 (Context Packing):** Ubiquitous: The Foreman SHALL prune context to high-signal only before spawning agents. Bloat is prohibited.
-- **RE-50 (State Change Summary):** Ubiquitous: Every agent concluding a pulse SHALL provide a concise State Change Summary in the Pulse State.
-
----
-
-## 10. EFFECTFUL SHELL DESIGN
-
-- **RE-51 (Humble Object Boundary):** Ubiquitous: Every structurally untestable I/O boundary (OS process spawning, network calls, filesystem access outside the registry) SHALL be extracted into a trait with:
-  - A **real implementation** — the sole Pragmatic Exclusion from coverage requirements.
-  - A **test double** (mock/stub) — used in all unit tests.
-  - Ubiquitous: All surrounding logic SHALL depend on the trait, not the real implementation.
-  - Unwanted: If a function cannot be unit-tested, it SHALL be decomposed until only the irreducible I/O boundary remains untestable.
-- **RE-52 (Testability-First Design):**
-  - Ubiquitous: The Planner SHALL identify the I/O boundary and mandate a trait abstraction in the Blueprint Technical Design for any task involving I/O or process management.
-  - Ubiquitous: The Smith SHALL verify the test double exists before the GREEN phase is considered complete. A new effectful module without a corresponding test double = incomplete task.
+## 9. ORCHESTRATION LAYER
+- RE-48 (Non-Blocking Autonomy): All facility components SHALL support non-interactive mode for industrial scaling.
+- RE-49 (Context Packing): The Foreman SHALL prune the context window to provide agents with "High-Signal" context without bloat.
+- RE-50 (State Change Summary): Every agent concluding a pulse SHALL provide a concise "State Change Summary" in the Pulse State for the HITL Gate.
