@@ -30,7 +30,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-21 (Immutability): Specification (`Sxxxx`), Blueprint (`Byyy`), and Task (`Txxx`) files are write-restricted by role:
   - Specifications: Analyst and Planner only.
   - Blueprints: Planner only.
-  - Task files: Planner only (creation). `forge merge` only (writing `status: COMPLETED` on main after integration).
+  - Task files: Planner only (creation). Immutable after creation — no agent or tool modifies them during or after implementation.
   - Operational agents (Smith, Inspector, Auditor, Foreman, Chief) SHALL NOT modify any of these files. Violations are rejected at the tool layer (ACCESS_DENIED).
 
 ## 4. INDUSTRIAL QUALITY STANDARDS

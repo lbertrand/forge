@@ -78,12 +78,13 @@
 - Ubiquitous: No code SHALL be merged into the main branch without manual execution of `forge merge` by the Director (RE-34: Manual Integration).
 
 ### 2.9 Immutable Task Files (Merge Conflict Elimination)
-- Ubiquitous: Task JSON files (`Txxx.json`) SHALL be immutable after Planner creation — no agent SHALL modify them during implementation (RE-21).
-- Ubiquitous: The `status` field SHALL be removed from task JSON files; status SHALL be authoritative only in the pulse state (gitignored) and computed on read.
-- Ubiquitous: The `findings` and `review` fields SHALL be removed from task JSON files; findings go to append-only audit logs (gitignored), review package lives in pulse state.
-- Ubiquitous: `forge merge` SHALL be the sole writer to task JSON files post-creation — writing only `status: COMPLETED` and a review summary on the main branch.
+- Ubiquitous: Task JSON files (`Txxx.json`) SHALL be immutable after Planner creation — no agent or tool SHALL modify them during or after implementation (RE-21).
+- Ubiquitous: The `status`, `findings`, and `review` fields SHALL be removed from task JSON files entirely; task files contain only definition data (id, title, ears_requirements, bdd_scenarios, depends_on, blocks).
+- Ubiquitous: Task status SHALL be authoritative only in the pulse state (gitignored) and computed on read — never persisted in the task file.
+- Ubiquitous: Findings SHALL be written to append-only audit logs (gitignored); review package SHALL live in the pulse state.
+- Ubiquitous: `forge merge` SHALL NOT modify task JSON files — it merges code branches and archives pulse state only.
 - Ubiquitous: `write_task` and `patch_task` SHALL be restricted to PLANNER role only; all other agents receive ACCESS_DENIED.
-- Unwanted: If a task file is modified in a worktree branch, the merge SHALL fail with a protocol violation — task files must not diverge between worktree and main.
+- Unwanted: If a task file is modified in a worktree branch, the merge SHALL fail with a protocol violation.
 
 ### 2.8 Idempotent Recovery (RE-37, RE-41, RE-42)
 - Ubiquitous: Every tool call SHALL be atomic; a crash between two tool calls SHALL leave the registry in a valid, recoverable state.
