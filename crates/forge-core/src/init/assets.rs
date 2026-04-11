@@ -65,6 +65,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
         include_str!("../../../../forge/assets/schemas/crisis.json"),
     ),
     (
+        "finding.json",
+        include_str!("../../../../forge/assets/schemas/finding.json"),
+    ),
+    (
         "manifest.json",
         include_str!("../../../../forge/assets/schemas/manifest.json"),
     ),
