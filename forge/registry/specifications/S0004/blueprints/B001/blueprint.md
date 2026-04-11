@@ -12,7 +12,11 @@
 - **COGNITIVE LAUNCHERS:** Refactoring of all facility subcommands (`vision`, `plan`, `work`, `sync`, `merge`) into thin wrappers that ignite cognitive agents.
 - **MCP ORCHESTRATION:** A stateful tool-routing layer that maps agent requests to registered Furnace MCP tools.
 
-### 2.2 Provable Properties (Invariants)
+### 2.2 I/O Boundary & Trait Abstractions (RE-51, RE-52)
+- LLM provider HTTP calls: Trait: `LlmProvider` | Real impl: `providers/` | Test double: `MockLlmProvider`
+- Agent process spawning: Trait: `AgentExecutor` | Real impl: `executor.rs` | Test double: `MockAgentExecutor`
+
+### 2.3 Provable Properties (Invariants)
 - P-1 (Tool Containment): The Anvil Engine SHALL NOT allow an agent to call any tool not explicitly listed in its persona specification.
 - P-2 (Decision Traceability): Every internal reasoning turn and resulting tool call MUST be recorded in the facility audit trail.
 - P-3 (Secrets Isolation): Provider API keys SHALL be resolved at runtime from `config.json` and never persisted in agent histories or logs.

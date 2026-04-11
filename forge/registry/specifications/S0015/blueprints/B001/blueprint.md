@@ -5,7 +5,7 @@ Extract `tokio::process::Command` spawning into a single `AgentExecutor` trait/i
 
 ## 2. TECHNICAL DESIGN (RE-28)
 
-### 2.1 New File: `executor.rs`
+### 2.1 New File: `executor.rs` — I/O Boundary (RE-51, RE-52)
 ```rust
 // forge-cli/src/commands/work/worker/executor.rs
 #[async_trait]

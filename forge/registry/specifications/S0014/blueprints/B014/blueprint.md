@@ -12,7 +12,11 @@
 - **FIELD-LEVEL PATCHING:** Specialized implementation for atomic field updates (e.g., `patch_task(status="READY")`) that avoids full-file rewrites and minimizes token context for agents.
 - **SPECULATIVE VALIDATION:** The middleware SHALL apply patches to the in-memory state and validate the **speculative result** against the schema before committing to disk.
 
-### 2.2 Provable Properties (Invariants)
+### 2.3 I/O Boundary & Trait Abstractions (RE-51, RE-52)
+- Filesystem read/write for JSON files: handled by `AtomicTransaction` (already uses file locking). No additional trait needed — `AtomicTransaction` is the boundary.
+- All validation logic is pure (no I/O boundary).
+
+### 2.4 Provable Properties (Invariants)
 - P-1 (State Integrity): The physical Registry files SHALL ALWAYS validate against their canonical schemas.
 - P-2 (Atomic Patching): Patch operations SHALL be all-or-nothing; if validation fails, the disk state remains unchanged.
 - P-3 (Concurrency Safety): File-level advisory locks SHALL be acquired during the speculative validation phase to prevent race conditions.

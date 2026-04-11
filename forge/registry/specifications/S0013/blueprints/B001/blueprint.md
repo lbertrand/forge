@@ -14,7 +14,12 @@
 - **COVERAGE_MAPPING:** A `CoverageMapper` to translate LCOV/JSON ranges into Tree-Sitter node IDs.
 - **DATABASE_LOCALITY:** Each environment (Main Repo or Worktree) SHALL maintain its own `forge/.runtime/graph.db`.
 
-### 2.2 Provable Properties (Invariants)
+### 2.2 I/O Boundary & Trait Abstractions (RE-51, RE-52)
+- SQLite database access: Trait: `GraphStore` | Real impl: `sqlite_store.rs` | Test double: `MockGraphStore`
+- Filesystem file reading for Tree-Sitter parsing: Trait: `SourceReader` | Real impl: `fs_reader.rs` | Test double: `MockSourceReader`
+- LCOV file ingestion: Trait: `CoverageReader` | Real impl: `lcov_reader.rs` | Test double: `MockCoverageReader`
+
+### 2.3 Provable Properties (Invariants)
 - P-1 (Environment Isolation): Graph queries SHALL only return data from the local `forge/.runtime/graph.db` of the current workspace.
 - P-2 (Synchronization Consistency): The graph database SHALL match the source code state after a successful `graph_sync`.
 - P-3 (Offline Privacy): Semantic search MUST use local models (no external API calls for embedding generation).

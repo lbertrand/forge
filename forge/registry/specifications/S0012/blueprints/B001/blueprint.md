@@ -36,7 +36,11 @@ The implementation is organized into three layers:
 - Stop-the-Line: IN_PROGRESS → STUCK after 3 failures (RE-41).
 - Production agents operate non-interactively (RE-48: Non-Blocking Autonomy).
 
-### 2.2 State Machine Definition
+### 2.2 I/O Boundary & Trait Abstractions (RE-51, RE-52)
+- Agent process spawning (`tokio::process::Command`): Trait: `AgentExecutor` | Real impl: `executor.rs` | Test double: `MockAgentExecutor` — defined in S0015.
+- All other layers (transition_task, role gates, scope gates) are pure logic with no I/O boundary.
+
+### 2.3 State Machine Definition
 
 ```
 PENDING ──[Governor: deps satisfied]──→ READY

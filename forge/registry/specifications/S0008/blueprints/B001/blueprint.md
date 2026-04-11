@@ -12,7 +12,11 @@
 - **WHIETLISTING LOGIC:** Automated path resolution to allow read/write access only to the assigned `forge/.runtime/workspaces/<global_id>/` and read-only access to system binaries.
 - **GROUP SIGNALING:** Utilization of Unix Process Groups (`setpgid`) to track all descendant processes and ensure 100% cleanup via group-targeted `SIGKILL`.
 
-### 2.2 Provable Properties (Invariants)
+### 2.2 I/O Boundary & Trait Abstractions (RE-51, RE-52)
+- `sandbox-exec` process spawning: Trait: `SandboxExecutor` | Real impl: `sandbox_exec.rs` | Test double: `MockSandboxExecutor`
+- Unix process group signaling (`setpgid`, `kill`): Trait: `ProcessGroup` | Real impl: `process_group.rs` | Test double: `MockProcessGroup`
+
+### 2.3 Provable Properties (Invariants)
 - P-1 (Path Containment): No sandboxed process SHALL have write access to any directory outside the task workspace root.
 - P-2 (Network Denial): No unauthorized network packets SHALL egress the sandbox boundary (except for whitelisted API endpoints).
 - P-3 (Zero Orphanage): The system SHALL ensure zero surviving subprocesses in the process group after the primary agent pulse exits.
