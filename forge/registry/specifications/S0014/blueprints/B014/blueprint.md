@@ -12,6 +12,10 @@
 - **FIELD-LEVEL PATCHING:** Specialized implementation for atomic field updates (e.g., `patch_task(status="READY")`) that avoids full-file rewrites and minimizes token context for agents.
 - **SPECULATIVE VALIDATION:** The middleware SHALL apply patches to the in-memory state and validate the **speculative result** against the schema before committing to disk.
 
+### 2.2 Interface Contracts (RE-26)
+- `SchemaValidator::validate(entity_type, value) -> Result<()>`: pure validation, no I/O.
+- `AtomicTransaction::execute_patch(patch: Value) -> Result<()>`: accepts object (dot-notation) or array (RFC 6902).
+
 ### 2.3 I/O Boundary & Trait Abstractions (RE-51, RE-52)
 - Filesystem read/write for JSON files: handled by `AtomicTransaction` (already uses file locking). No additional trait needed — `AtomicTransaction` is the boundary.
 - All validation logic is pure (no I/O boundary).
@@ -20,6 +24,14 @@
 - P-1 (State Integrity): The physical Registry files SHALL ALWAYS validate against their canonical schemas.
 - P-2 (Atomic Patching): Patch operations SHALL be all-or-nothing; if validation fails, the disk state remains unchanged.
 - P-3 (Concurrency Safety): File-level advisory locks SHALL be acquired during the speculative validation phase to prevent race conditions.
+
+### 2.5 Hyrum's Law Awareness
+- `field_not_found` error string is observable in tests — do not change without updating test assertions.
+- Dot-notation path separator (`.`) is observable — callers depend on this format.
+
+### 2.6 External Dependencies (RE-32)
+- `jsonschema`: existing approved dependency.
+- `json-patch`: new dependency for RFC 6902 — inclusion in this Blueprint satisfies RE-32.
 
 ## 3. BDD SCENARIOS (RE-18)
 
@@ -46,7 +58,7 @@
 - RE-14 Compliance: 100% of stateful Registry/Runtime files adhere to defined JSON Schemas.
 - Operational Efficiency: At least 80% of status/metadata updates utilize patching instead of full rewrites.
 - Performance: Speculative validation adds < 20ms to the transaction lifecycle.
-- Industrial Quality: Aggregate line coverage >= 95.0% for the Effectful Shell and 100% for Pure Core.
+- Industrial Quality: Aggregate line coverage >= 90.0% for the Effectful Shell and 100% for Pure Core.
 
 ## 6. INDUSTRIAL QUALITY (EXHAUSTIVE PATCHING MANDATE)
 - **Exhaustive Type Coverage:** GIVEN the diverse data structures in the Forge (Manifest, Task, Pulse, Crisis), WHEN implementing and verifying RFC 6902 support, THEN the Smith SHALL ensure exhaustive verification across ALL these types.

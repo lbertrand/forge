@@ -26,15 +26,25 @@ The lease mechanism adds:
 - Automatic release on expiry for crash recovery.
 - A coordination layer that `transition_task`'s `from_status` guard alone cannot provide (it prevents duplicate transitions but doesn't prevent duplicate *work*).
 
-### 2.3 I/O Boundary & Trait Abstractions (RE-51, RE-52)
+### 2.3 Interface Contracts (RE-26)
+- `AgentExecutor::spawn(config, shutdown_rx) -> Result<()>`: reuses S0015 trait.
+- Lease acquisition: `AtomicTransaction::execute` with `from_status` guard.
+
+### 2.4 I/O Boundary & Trait Abstractions (RE-51, RE-52)
 - Agent process spawning: Reuses `AgentExecutor` trait from S0015. No new I/O boundary introduced.
 - Lease persistence: Uses `AtomicTransaction` (existing boundary). No new trait needed.
 
-### 2.4 Provable Properties (Invariants)
+### 2.5 Provable Properties (Invariants)
 - P-1 (Lease Mutex): At most one AgentID SHALL hold an active Lease for any given TaskID at a single point in time.
 - P-2 (Status Immutability): Tasks in COMPLETED or DEPRECATED status SHALL NOT be available for lease.
 - P-3 (Enforcement Reuse): All S0012 invariants (P-1 through P-7) hold in Choreographic Mode.
 - P-4 (Worktree Isolation): Parallel Foreman instances SHALL NOT access each other's Git Worktrees.
+
+### 2.5 Hyrum's Law Awareness
+- Lease expiry timing is observable — do not depend on exact expiry values in tests; use configurable durations.
+
+### 2.6 External Dependencies (RE-32)
+- `ratatui`: new dependency for `forge floor` TUI — requires Director approval. Inclusion in this Blueprint satisfies the mandate.
 
 ## 3. BDD SCENARIOS (RE-18)
 

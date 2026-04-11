@@ -108,6 +108,10 @@
 - The existing `patch_task` status writes SHALL be redirected to `transition_task` with a deprecation warning period of zero (hard cutover).
 - Existing task files with self-referencing blocks or duplicate dependencies SHALL be cleaned up as a prerequisite task.
 
+### 4.3 Alternative Exploration
+- Path A: Soft enforcement (log violations, don't reject) — Discarded: agents ignore warnings; hard rejection is the only reliable enforcement.
+- Path B: Hard tool-layer enforcement (Selected) — Rationale: invalid states become mechanically impossible; no reliance on prompt compliance.
+
 ## 5. SUCCESS CRITERIA
 - Transition Enforcement: 100% of status changes go through `transition_task` with valid from/to pairs.
 - Role Enforcement: 0% of tool calls succeed outside the role access matrix.

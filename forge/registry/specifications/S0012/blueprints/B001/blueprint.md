@@ -56,7 +56,7 @@ Any ──[Governor]──→ DEPRECATED
 Any ──[Governor]──→ DEAD-LETTER
 ```
 
-### 2.3 Role Access Matrix
+### 2.4 Role Access Matrix
 
 | Tool | SMITH | INSPECTOR | AUDITOR | FOREMAN | CHIEF | PLANNER | ANALYST | GOVERNOR |
 |------|-------|-----------|---------|---------|-------|---------|---------|----------|
@@ -78,7 +78,7 @@ Any ──[Governor]──→ DEAD-LETTER
 
 *Foreman: only IN_PROGRESS→REVIEW, READY→IN_PROGRESS. Chief: only REVIEW→PROPOSED.
 
-### 2.4 Provable Properties (Invariants)
+### 2.5 Provable Properties (Invariants)
 - P-1 (Transition Integrity): No task status change occurs outside `transition_task`.
 - P-2 (Human Sovereignty): PROPOSED → APPROVED requires Director approval record.
 - P-3 (Role Isolation): Tool calls outside the access matrix are rejected.
@@ -86,6 +86,12 @@ Any ──[Governor]──→ DEAD-LETTER
 - P-5 (Concurrency Safety): Concurrent transitions are serialized via file lock + from_status guard.
 - P-6 (Recoverability): Registry is valid after any single tool call.
 - P-7 (Referential Integrity): No dangling dependencies or self-references.
+
+### 2.6 Hyrum's Law Awareness
+- `transition_task` error codes (INVALID_TRANSITION, STATUS_MISMATCH, ACCESS_DENIED, SCOPE_VIOLATION) are observable API — do not change string values without a migration.
+
+### 2.7 External Dependencies (RE-32)
+- No new dependencies. All layers use existing `forge-core`, `forge-cli`, `furnace` crates.
 
 ## 3. BDD SCENARIOS
 

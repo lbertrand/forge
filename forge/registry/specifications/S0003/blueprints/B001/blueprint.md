@@ -12,14 +12,24 @@
 - **CRISIS STATE MACHINE:** Centralized handling of STUCK and DEAD-LETTER statuses, ensuring that failures trigger a strategic architectural review instead of infinite retry loops.
 - **DASHBOARD GENERATION:** A diagnostic capture layer that aggregates agent logs and pulse state into a Crisis Dashboard Failure Report for the Planner.
 
-### 2.2 I/O Boundary & Trait Abstractions (RE-51, RE-52)
+### 2.2 Interface Contracts (RE-26)
+- `forge merge` engine: accepts `Vec<GlobalId>` in dependency order, returns `Result<()>`.
+- Crisis Dashboard: accepts `Task` + audit log path, returns structured `Crisis` JSON.
+
+### 2.3 I/O Boundary & Trait Abstractions (RE-51, RE-52)
 - `git2` / shell `Command` for merge operations: Trait: `GitIntegrator` | Real impl: `git_ops.rs` | Test double: `MockGitIntegrator`
 - Filesystem archival: Trait: `Archiver` | Real impl: `archival.rs` | Test double: `MockArchiver`
 
-### 2.3 Provable Properties (Invariants)
+### 2.4 Provable Properties (Invariants)
 - P-1 (Integration Order): No task SHALL be merged into the main branch until 100% of its dependencies are already COMPLETED.
 - P-2 (Archival Guarantee): Every pulse history and agent log associated with a merged task MUST be archived to the specification's archive folder.
 - P-3 (Pruning Safety): The system SHALL NOT prune a worktree that contains untracked files or uncommitted changes.
+
+### 2.5 Hyrum's Law Awareness
+- `AtomicTransaction` file-locking behavior is an observable side effect — do not depend on lock timing in tests.
+
+### 2.6 External Dependencies (RE-32)
+- `git2`: existing approved dependency.
 
 ## 3. BDD SCENARIOS (RE-18)
 

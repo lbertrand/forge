@@ -12,14 +12,25 @@
 - **COGNITIVE LAUNCHERS:** Refactoring of all facility subcommands (`vision`, `plan`, `work`, `sync`, `merge`) into thin wrappers that ignite cognitive agents.
 - **MCP ORCHESTRATION:** A stateful tool-routing layer that maps agent requests to registered Furnace MCP tools.
 
-### 2.2 I/O Boundary & Trait Abstractions (RE-51, RE-52)
+### 2.2 Interface Contracts (RE-26)
+- `AnvilEngine::run(persona, tools, context) -> Result<PulseSummary>`: provider-agnostic entry point.
+- `LlmProvider::complete(messages, tools) -> Result<LlmResponse>`: one method per provider.
+
+### 2.3 I/O Boundary & Trait Abstractions (RE-51, RE-52)
 - LLM provider HTTP calls: Trait: `LlmProvider` | Real impl: `providers/` | Test double: `MockLlmProvider`
 - Agent process spawning: Trait: `AgentExecutor` | Real impl: `executor.rs` | Test double: `MockAgentExecutor`
 
-### 2.3 Provable Properties (Invariants)
+### 2.4 Provable Properties (Invariants)
 - P-1 (Tool Containment): The Anvil Engine SHALL NOT allow an agent to call any tool not explicitly listed in its persona specification.
 - P-2 (Decision Traceability): Every internal reasoning turn and resulting tool call MUST be recorded in the facility audit trail.
 - P-3 (Secrets Isolation): Provider API keys SHALL be resolved at runtime from `config.json` and never persisted in agent histories or logs.
+
+### 2.5 Hyrum's Law Awareness
+- The multi-turn loop turn count is observable — do not hardcode assumptions about turn limits in callers.
+
+### 2.6 External Dependencies (RE-32)
+- `reqwest`: existing approved dependency for HTTP provider calls.
+- `rig` or `async-openai`: new dependency — requires Director approval per RE-32. Inclusion in this Blueprint satisfies the mandate.
 
 ## 3. BDD SCENARIOS (RE-18)
 

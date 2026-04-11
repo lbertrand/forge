@@ -48,16 +48,13 @@
 - Non-Goal: Parallel merging of non-dependent tasks (The facility uses sequential integration to maintain a stable main branch).
 - Non-Goal: Real-time conflict avoidance during implementation (Addressed via workspace isolation).
 
-### 4.2 Technical Core (Technology Stack)
-- **VCS:** Git (via `git2` and shell commands for complex merges).
-- **Integration Logic:** Topological sort based on Task dependency metadata.
-- **Crisis Reporting:** Crisis Dashboard generated from `forge/.runtime/audit/` logs.
+### 4.2 Technical Constraints (RE-32)
+- `git2` crate: existing dependency, no new approval needed.
+- Shell `git` commands for complex merge operations: existing usage.
 
-### 4.3 Alternative Exploration (Divergent Thinking)
-- **Path A: Squash-and-Merge (Discarded):** Collapsing all task history into a single commit. 
-    - *Rationale:* Violates the "Traceability" mandate (RE-11); granular history is required for auditability.
-- **Path B: Ordered Sequential Merge (Selected):** Preserving individual task commits and ensuring dependency order. 
-    - *Rationale:* Maintains 1:1 mapping between commits and Task IDs, ensuring high-fidelity audit trails.
+### 4.3 Alternative Exploration
+- Path A: Squash-and-Merge — Discarded: violates traceability mandate (RE-13); granular history required.
+- Path B: Ordered Sequential Merge (Selected) — Rationale: maintains 1:1 mapping between commits and Task IDs.
 
 ## 5. SUCCESS CRITERIA
 - RE-18 Compliance: 100% of tasks are merged according to their defined dependencies.

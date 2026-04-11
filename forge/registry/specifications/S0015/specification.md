@@ -41,6 +41,10 @@
 - Non-Goal: Changing the orchestration logic itself — this is a pure structural refactoring.
 - Non-Goal: Mocking the Furnace MCP server — only process spawning is extracted.
 
+### 4.2 Alternative Exploration
+- Path A: Full process mocking via `std::process::Command` override — Discarded: requires unsafe global state, fragile.
+- Path B: Humble Object trait injection (Selected) — Rationale: clean, idiomatic Rust, zero unsafe code, test doubles are first-class.
+
 ## 5. SUCCESS CRITERIA
 - Coverage: Effectful shell aggregate ≥97% after refactoring.
 - Zero Regressions: All existing tests continue to pass.
