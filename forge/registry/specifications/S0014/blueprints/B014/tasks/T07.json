@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Migrate Crisis and Pulse State to Schema-Governed JSON in per-task runtime directory",
-  "status": "PENDING",
+  "status": "DEPRECATED",
   "depends_on": [
     "T02",
     "T09",

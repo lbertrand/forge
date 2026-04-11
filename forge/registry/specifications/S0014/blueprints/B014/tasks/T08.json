@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Industrial Hardening: Type-Safe Enums & Schema Sync",
-  "status": "PENDING",
+  "status": "DEPRECATED",
   "depends_on": [
     "T02",
     "T07"

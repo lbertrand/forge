@@ -1093,12 +1093,12 @@
             {
               "id": "T07",
               "title": "Migrate Crisis and Pulse State to Schema-Governed JSON in per-task runtime directory",
-              "status": "PENDING"
+              "status": "DEPRECATED"
             },
             {
               "id": "T08",
               "title": "Industrial Hardening: Type-Safe Enums & Schema Sync",
-              "status": "PENDING"
+              "status": "DEPRECATED"
             },
             {
               "id": "T09",
