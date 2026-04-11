@@ -3,9 +3,11 @@
   "blueprint": "B001",
   "specification": "S0015",
   "title": "Define AgentExecutor trait and RealExecutor/MockExecutor impls",
-  "status": "PENDING",
+  "status": "READY",
   "depends_on": [],
-  "blocks": ["T02"],
+  "blocks": [
+    "T02"
+  ],
   "ears_requirements": [
     "Ubiquitous: The system SHALL define an `AgentExecutor` trait in `forge-cli/src/commands/work/worker/executor.rs` with method `async fn spawn(config, shutdown_rx) -> Result<()>`.",
     "Ubiquitous: `RealExecutor` SHALL implement `AgentExecutor` using `tokio::process::Command` and SHALL be the only location in the codebase that spawns agent processes.",
