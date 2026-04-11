@@ -443,3 +443,41 @@ fn test_atomic_transaction_validation_failure() {
             .contains("Validation failed")
     );
 }
+
+#[test]
+fn test_atomic_transaction_patch_last_component_not_object() {
+    // Tests the error path where the last component's parent is not an object
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "a": [1, 2, 3]
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    // "a" is an array, not an object — trying to set "a.key" should fail
+    let patch = json!({"a.key": "value"});
+
+    let result = tx.execute_patch(patch);
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("field_not_found"));
+}
+
+#[test]
+fn test_atomic_transaction_patch_invalid_format() {
+    // Tests the error path where patch is neither object nor array
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({"name": "test"});
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let patch = serde_json::Value::String("invalid".to_string());
+
+    let result = tx.execute_patch(patch);
+    assert!(result.is_err());
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Patch must be an object")
+    );
+}

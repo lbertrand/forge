@@ -231,3 +231,54 @@ fn test_extract_spec_id() {
     assert_eq!(DependencyResolver::extract_spec_id("NO-DASH"), "NO");
     assert_eq!(DependencyResolver::extract_spec_id(""), "");
 }
+
+#[test]
+fn test_identify_promotable_tasks_with_deprecated_dependency() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert(
+        "T1".to_string(),
+        Task {
+            id: "T1".to_string(),
+            status: TaskStatus::Deprecated,
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T2".to_string(),
+        Task {
+            id: "T2".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        },
+    );
+    let promotable = DependencyResolver::identify_promotable_tasks(&all_tasks);
+    assert_eq!(promotable, vec!["T2".to_string()]);
+}
+
+#[test]
+fn test_sort_tasks_with_missing_dependency() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert(
+        "T1".to_string(),
+        Task {
+            id: "T1".to_string(),
+            depends_on: vec!["T_MISSING".to_string()],
+            ..Default::default()
+        },
+    );
+    let target = vec!["T1".to_string(), "T_MISSING".to_string()];
+    let sorted = DependencyResolver::sort_tasks_for_execution(&target, &all_tasks);
+    assert_eq!(sorted, vec!["T_MISSING".to_string(), "T1".to_string()]);
+}
+
+#[test]
+fn test_sort_tasks_with_schedule_not_in_schedule() {
+    let all_tasks = HashMap::new();
+    // No tasks needed for this test since we are just sorting by IDs without resolving dependencies
+    let schedule = Some(vec!["S0001".to_string()]);
+    let target = vec!["S0002-B001-T02".to_string(), "S0002-B001-T01".to_string()];
+    let sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
+    // Both not in schedule, so they should be sorted alphabetically
+    assert_eq!(sorted, vec!["S0002-B001-T01".to_string(), "S0002-B001-T02".to_string()]);
+}
