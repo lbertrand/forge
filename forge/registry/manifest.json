@@ -1006,6 +1006,11 @@
               "id": "T07",
               "title": "Update agent specs, clean existing data, and verify end-to-end enforcement",
               "status": "PENDING"
+            },
+            {
+              "id": "T08",
+              "title": "Make task JSON files immutable — remove status and findings, eliminate merge conflicts",
+              "status": "PENDING"
             }
           ]
         }

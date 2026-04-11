@@ -1,0 +1,26 @@
+{
+  "id": "T08",
+  "blueprint": "B001",
+  "specification": "S0012",
+  "title": "Make task JSON files immutable — remove status and findings, eliminate merge conflicts",
+  "status": "PENDING",
+  "depends_on": [
+    "T05"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: Task JSON files (Txxx.json) SHALL be immutable after creation by the Planner — no agent SHALL modify them during implementation.",
+    "Ubiquitous: The `status` field SHALL be removed from task JSON files; task status SHALL be authoritative only in the pulse state (gitignored) and computed on read by the Governor.",
+    "Ubiquitous: The `findings` and `review` fields SHALL be removed from task JSON files; findings SHALL be written to append-only audit logs (gitignored) and the review package SHALL live in the pulse state.",
+    "Ubiquitous: The `forge merge` command SHALL write the final task status (COMPLETED) and review summary to the task JSON file on main as the sole post-merge write — this is the only time a task file is modified after Planner creation.",
+    "Ubiquitous: The `write_task` and `patch_task` MCP tools SHALL be restricted to PLANNER role only (RE-21, RE-52); all other agents SHALL receive SCOPE_VIOLATION if they attempt to write to a task file.",
+    "Ubiquitous: The task JSON schema SHALL be updated to make `status`, `findings`, and `review` optional fields, present only on COMPLETED tasks written by forge merge."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a task file created by the Planner WHEN a Smith agent attempts to patch_task THEN the Furnace returns ACCESS_DENIED (Smith cannot write task files).",
+    "GIVEN a worktree branch and main both containing the same task file WHEN forge merge runs THEN no merge conflict occurs because the task file was not modified in the worktree.",
+    "GIVEN a COMPLETED task after forge merge WHEN the task file is read THEN it contains status=COMPLETED and a review summary written by forge merge.",
+    "GIVEN an active pulse WHEN the Foreman records a finding THEN it is written to the append-only audit log, not to the task JSON file.",
+    "GIVEN the Governor needs to know task status WHEN it reads the registry THEN status is computed from the pulse state, not read from the task JSON file."
+  ]
+}

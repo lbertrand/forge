@@ -77,6 +77,14 @@
 - Ubiquitous: Production sub-agents (Smith, Auditor, Inspector) SHALL operate non-interactively with piped I/O (RE-48: Non-Blocking Autonomy).
 - Ubiquitous: No code SHALL be merged into the main branch without manual execution of `forge merge` by the Director (RE-34: Manual Integration).
 
+### 2.9 Immutable Task Files (Merge Conflict Elimination)
+- Ubiquitous: Task JSON files (`Txxx.json`) SHALL be immutable after Planner creation — no agent SHALL modify them during implementation (RE-21).
+- Ubiquitous: The `status` field SHALL be removed from task JSON files; status SHALL be authoritative only in the pulse state (gitignored) and computed on read.
+- Ubiquitous: The `findings` and `review` fields SHALL be removed from task JSON files; findings go to append-only audit logs (gitignored), review package lives in pulse state.
+- Ubiquitous: `forge merge` SHALL be the sole writer to task JSON files post-creation — writing only `status: COMPLETED` and a review summary on the main branch.
+- Ubiquitous: `write_task` and `patch_task` SHALL be restricted to PLANNER role only; all other agents receive ACCESS_DENIED.
+- Unwanted: If a task file is modified in a worktree branch, the merge SHALL fail with a protocol violation — task files must not diverge between worktree and main.
+
 ### 2.8 Idempotent Recovery (RE-37, RE-41, RE-42)
 - Ubiquitous: Every tool call SHALL be atomic; a crash between two tool calls SHALL leave the registry in a valid, recoverable state.
 - Ubiquitous: The Governor SHALL be re-entrant; restarting `forge work` after a crash SHALL resume from the current registry state without manual intervention (RE-37: Continuous Re-Scan).
@@ -94,6 +102,8 @@
 - Self-Reference: GIVEN a task definition where `blocks` contains its own ID, WHEN `write_task` is called, THEN the Furnace SHALL reject with "SELF_REFERENCE".
 - Crash Recovery: GIVEN a Governor crash after spawning a Smith but before syncing status, WHEN `forge work` is restarted, THEN the Governor SHALL detect the IN_PROGRESS task and resume orchestration.
 - Rejection Resumption: GIVEN a task in PROPOSED status, WHEN the Director rejects (N), THEN the Governor SHALL transition to READY and respawn the preceding agent with feedback.
+- Immutable Task File: GIVEN a Smith agent in a worktree, WHEN it calls `patch_task` on its assigned task, THEN the Furnace SHALL reject with "ACCESS_DENIED" — task files are Planner-only.
+- Zero Merge Conflict: GIVEN a worktree branch where agents only wrote to pulse state and audit logs, WHEN `forge merge` runs, THEN no merge conflict occurs on task JSON files.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Transition Integrity): No task status change SHALL occur outside the `transition_task` tool.

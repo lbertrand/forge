@@ -17,6 +17,7 @@ The implementation is organized into three layers:
 - New `append_audit` tool for append-only audit log writes.
 - Removal of `write_manifest` tool; `patch_manifest` restricted to `config.*` and `production_schedule` paths only.
 - `patch_task` and `write_task` modified to reject writes to the `status` field (enforced at the tool layer).
+- `write_task` and `patch_task` restricted to PLANNER role only — all other agents receive ACCESS_DENIED (task files are immutable after Planner creation).
 
 **Layer 2: Registry Simplification (forge-core)**
 - Remove `status` from `BlueprintEntry` and `SpecificationEntry` in manifest.json; compute on read via `StatusEngine` (RE-16: Registry Primacy).
@@ -72,7 +73,7 @@ Any ──[Governor]────────────────────
 | patch_manifest | | | | | | ✓ | ✓ | ✓ |
 | read_task | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | write_task | | | | | | ✓ | | |
-| patch_task | | | | ✓ | ✓ | ✓ | | |
+| patch_task | | | | | | ✓ | | |
 | transition_task | | | | ✓* | ✓* | | | ✓ |
 | append_finding | | ✓ | ✓ | ✓ | ✓ | | | |
 | append_audit | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
