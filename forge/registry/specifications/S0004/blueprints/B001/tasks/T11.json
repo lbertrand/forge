@@ -2,7 +2,7 @@
   "id": "T11",
   "blueprint": "B001",
   "specification": "S0004",
-  "title": "Implement Autonomous Conflict Resolution (RE-32)",
+  "title": "Implement Autonomous Conflict Resolution (RE-36)",
   "status": "READY",
   "depends_on": [
     "T08",

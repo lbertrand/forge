@@ -4,7 +4,7 @@
 - INTENT: Implement JSON Schema governance and atomic partial update mechanisms for the Forge Registry and Runtime state.
 - GOAL: Establish strict schema enforcement and optimize state propagation via field-level patching while maintaining 95% aggregate coverage across the facility.
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. TECHNICAL DESIGN
 
 ### 2.1 Architecture Overview
 - **SCHEMA REGISTRY:** Centralized storage of JSON Schemas in `forge/assets/schemas/` for `manifest`, `task`, `pulse`, and `crisis` entities. These schemas SHALL be embedded in the facility binary and distributed during `init` and `update`.
@@ -17,7 +17,7 @@
 - P-2 (Atomic Patching): Patch operations SHALL be all-or-nothing; if validation fails, the disk state remains unchanged.
 - P-3 (Concurrency Safety): File-level advisory locks SHALL be acquired during the speculative validation phase to prevent race conditions.
 
-## 3. BDD SCENARIOS (RE-31)
+## 3. BDD SCENARIOS (RE-18)
 
 ### 3.1 Edge Case Catalog
 - **Schema Violation:** GIVEN an invalid JSON payload, WHEN a write attempt occurs, THEN the validation gate SHALL reject the operation and return a descriptive schema error.

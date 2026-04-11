@@ -5,7 +5,7 @@
 - SCOPE: Update Manifest data structures and Governor task selection logic.
 - GOAL: Allow the Director to control the order of Specification execution via `manifest.json`.
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. TECHNICAL DESIGN
 
 ### 2.1 Architecture Overview
 - DATA MODEL: Update `Manifest` struct in `crates/forge-core/src/registry/manifest.rs` to include `pub production_schedule: Option<Vec<String>>`.
@@ -20,7 +20,7 @@
 ### 2.3 External Dependencies
 - None.
 
-## 3. BDD SCENARIOS (RE-31)
+## 3. BDD SCENARIOS (RE-18)
 - Prioritized Execution: GIVEN a manifest with `production_schedule: ["S0011"]`, WHEN `forge work` is run, THEN only tasks from `S0011` should be processed if they are READY.
 - Fallback Ordering: GIVEN an empty `production_schedule`, WHEN `forge status` is run, THEN specifications should be listed in their default (alphabetical) order.
 

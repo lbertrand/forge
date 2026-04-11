@@ -5,7 +5,7 @@
 - SCOPE: Integration of `toon-format`, one-off conversion of Registry JSON files, and updating core commands to exclusively use TOON.
 - GOAL: Optimize the Registry for LLM efficiency while maintaining human readability.
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. TECHNICAL DESIGN
 
 ### 2.1 Architecture Overview
 - TOON INTEGRATION: Add `toon-format` and `serde` to the workspace.
@@ -21,7 +21,7 @@
 - toon-format: Core TOON serialization/deserialization.
 - serde: Universal data model for Rust structures.
 
-## 3. BDD SCENARIOS (RE-31)
+## 3. BDD SCENARIOS (RE-18)
 - Transition Success: GIVEN a project with a JSON Registry, WHEN the transition utility is run, THEN all `.json` files are replaced with valid `.toon` files and the project remains functional.
 - Deserialization Integrity: GIVEN a complex TOON task file, WHEN it is loaded by the Foreman, THEN all fields (ears_requirements, status, dependencies) are correctly populated.
 

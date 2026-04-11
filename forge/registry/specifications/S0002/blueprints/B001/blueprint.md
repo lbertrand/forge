@@ -5,7 +5,7 @@
 - SCOPE: Establish specialized agent specs and delegation logic for autonomous manufacturing.
 - GOAL: Codify personas and toolsets in support of Specification S0005.
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. TECHNICAL DESIGN
 
 ### 2.1 Architecture Overview
 - MODEL: Multi-agent orchestration with Foreman delegation.
@@ -26,7 +26,7 @@
 - llvm-cov: Coverage enforcement tool.
 - cargo mutants: Mutation testing tool.
 
-## 3. BDD SCENARIOS (RE-31)
+## 3. BDD SCENARIOS (RE-18)
 - Context Isolation: GIVEN Inspector sub-agent spawned, WHEN context window assembled, THEN history SHALL strictly exclude Smith conversation.
 - Impurity Detection: GIVEN module in pure core, WHEN Auditor executes purity scan, THEN presence of side-effecting symbols SHALL trigger violation.
 - Resource Starvation: GIVEN sub-agent execution exceeds timeout, WHEN Foreman monitors process, THEN Foreman SHALL forcibly terminate pulse.

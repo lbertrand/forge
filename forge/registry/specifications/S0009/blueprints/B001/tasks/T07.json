@@ -9,7 +9,7 @@
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall ensure the Planner decomposes Blueprints into Tasks whose implementation adheres to SCALPEL standards, with the modular structure explicitly defined in the Technical Design section (RE-32/RE-35)."
+    "Ubiquitous: The system shall ensure the Planner decomposes Blueprints into Tasks whose implementation adheres to SCALPEL standards, with the modular structure explicitly defined in the Technical Design section (RE-25, RE-35)."
   ],
   "bdd_scenarios": [
     "GIVEN the Planner agent specification WHEN the specification is updated for modular design THEN the Planner shall decompose Blueprints into Tasks adhering to SCALPEL standards."

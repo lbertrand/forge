@@ -5,7 +5,7 @@
 - SCOPE: Refactor monolithic source files and establish automated verification tools.
 - GOAL: Ensure development remains within cognitive capacity thresholds.
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. TECHNICAL DESIGN
 
 ### 2.1 Architecture Overview
 - PROTOCOL: Enforce SCALPEL standards lifecycle-wide.
@@ -22,7 +22,7 @@
 ### 2.3 External Dependencies
 - None
 
-## 3. BDD SCENARIOS (RE-31)
+## 3. BDD SCENARIOS (RE-18)
 - Threshold Violation: GIVEN source file exceeding threshold, WHEN review executed, THEN ModularityValidator SHALL fail quality gate.
 - Refactor Integrity: GIVEN refactored modular component, WHEN tests executed, THEN aggregate coverage SHALL be >95%.
 

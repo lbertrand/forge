@@ -5,7 +5,7 @@
 - SCOPE: Provide CLI entry point, background MCP server (The Furnace), and atomic registry operations.
 - GOAL: Establish Rust-based multi-crate workspace and initial command suite.
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. TECHNICAL DESIGN
 
 ### 2.1 Architecture Overview
 - DELIVERY: Modular CLI in `crates/forge-cli/src/` and background MCP server in `crates/furnace/src/`.
@@ -35,7 +35,7 @@ struct AtomicTransaction<T> {
 - serde: Registry JSON serialization.
 - fs2: Process-level file locking.
 
-## 3. BDD SCENARIOS (RE-31)
+## 3. BDD SCENARIOS (RE-18)
 - Lock Contention: GIVEN second agent requests Registry lock, WHEN first agent holds it, THEN second agent SHALL wait or timeout.
 - Process Termination: GIVEN parent CLI process terminates, WHEN Furnace is running, THEN Furnace SHALL exit gracefully.
 - Access Restriction: GIVEN Smith agent in task workspace, WHEN registry access is requested, THEN system SHALL return permission error.
