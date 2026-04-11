@@ -29,9 +29,11 @@ The implementation is organized into three layers:
 **Layer 3: Orchestration Hardening (forge-cli)**
 - Governor uses `transition_task` exclusively for all status changes (RE-33: HITL Approval Gates).
 - Spawner injects `FORGE_AGENT_ROLE` and `FORGE_TASK_SCOPE` environment variables (RE-9: Containment).
-- Pulse state stripped to `{assigned_role, failure_count, current_phase}` (RE-38: Baton Persistence — minimal but sufficient).
+- Pulse state stripped to `{assigned_role, failure_count, rework_count, current_phase}` (RE-38: Baton Persistence — minimal but sufficient).
+  - `failure_count`: increments on Smith/Inspector/Auditor failure → STUCK at ≥ 3.
+  - `rework_count`: increments on Director N at HITL gate → STUCK at ≥ 3 (bounded rework loop).
 - `sync_status_from_workspace` simplified: no more three-way merge logic; task file is authoritative (RE-16: Registry Primacy).
-- HITL gate flow: PROPOSED detection → Director prompt → `transition_task(PROPOSED → APPROVED)` or `transition_task(PROPOSED → READY)` (RE-34, RE-35).
+- HITL gate flow: PROPOSED detection → Director prompt → `transition_task(PROPOSED → APPROVED)` or `transition_task(PROPOSED → READY)` (rework_count < 3) or `transition_task(PROPOSED → STUCK)` (rework_count ≥ 3) (RE-34, RE-35).
 - Governor re-entrant loop with crash recovery (RE-37: Continuous Re-Scan).
 - Stop-the-Line: IN_PROGRESS → STUCK after 3 failures (RE-41).
 - Production agents operate non-interactively (RE-48: Non-Blocking Autonomy).
@@ -43,17 +45,23 @@ The implementation is organized into three layers:
 ### 2.3 State Machine Definition
 
 ```
-PENDING ──[Governor: deps satisfied]──→ READY
-READY ──[Foreman: work begins]──→ IN_PROGRESS
-IN_PROGRESS ──[Foreman: work complete]──→ REVIEW
-REVIEW ──[Chief: review complete]──→ PROPOSED
-PROPOSED ──[Governor: Director approves]──→ APPROVED
-PROPOSED ──[Governor: Director reworks]──→ READY
-APPROVED ──[Governor: merge complete]──→ COMPLETED
-IN_PROGRESS ──[Governor: 3 failures]──→ STUCK
-STUCK ──[Governor: crisis resolved]──→ READY
-Any ──[Governor]──→ DEPRECATED
-Any ──[Governor]──→ DEAD-LETTER
+PENDING ──[Governor: deps satisfied]────────────→ READY
+READY ──[Foreman: work begins]──────────────────→ IN_PROGRESS
+IN_PROGRESS ──[Foreman: Auditor PASS]───────────→ REVIEW
+IN_PROGRESS ──[Governor: failure_count ≥ 3]─────→ STUCK
+REVIEW ──[Chief: PASS]──────────────────────────→ PROPOSED
+REVIEW ──[Chief: REWORK]────────────────────────→ READY
+PROPOSED ──[Governor: Director Y]───────────────→ APPROVED
+PROPOSED ──[Governor: Director N, rework_count < 3]→ READY
+PROPOSED ──[Governor: Director N, rework_count ≥ 3]→ STUCK
+PROPOSED ──[Governor: Director S]───────────────→ PROPOSED (command exits)
+APPROVED ──[forge merge]────────────────────────→ COMPLETED
+STUCK ──[Governor: Planner resolves]────────────→ READY
+STUCK ──[Governor: Planner → impossible]────────→ DEAD-LETTER
+DEAD-LETTER ──[Governor: Blueprint revised]─────→ PENDING (new task)
+DEAD-LETTER ──[Governor: task abandoned]────────→ DEPRECATED
+Any ──[Governor]────────────────────────────────→ DEPRECATED
+Any ──[Governor]────────────────────────────────→ DEAD-LETTER
 ```
 
 ### 2.4 Role Access Matrix
@@ -76,7 +84,7 @@ Any ──[Governor]──→ DEAD-LETTER
 | write_blueprint | | | | | | ✓ | | |
 | sync_facility | | | | ✓ | | | | ✓ |
 
-*Foreman: only IN_PROGRESS→REVIEW, READY→IN_PROGRESS. Chief: only REVIEW→PROPOSED.
+*Foreman: only IN_PROGRESS→REVIEW, READY→IN_PROGRESS. Chief: only REVIEW→PROPOSED, REVIEW→READY.
 
 ### 2.5 Provable Properties (Invariants)
 - P-1 (Transition Integrity): No task status change occurs outside `transition_task`.

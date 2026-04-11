@@ -13,11 +13,17 @@
 - Ubiquitous: The system SHALL define the following legal task status transitions:
   - PENDING → READY (Governor only, via dependency resolution)
   - READY → IN_PROGRESS (Foreman only)
-  - IN_PROGRESS → REVIEW (Foreman only)
-  - REVIEW → PROPOSED (Chief only)
+  - IN_PROGRESS → REVIEW (Foreman only, after Auditor PASS)
+  - IN_PROGRESS → STUCK (Governor only, after failure_count ≥ 3)
+  - REVIEW → PROPOSED (Chief only, PASS verdict)
+  - REVIEW → READY (Chief only, REWORK verdict)
   - PROPOSED → APPROVED (Governor only, requires Director approval record)
-  - PROPOSED → READY (Governor only, Director rework)
-  - IN_PROGRESS → STUCK (Governor only, after 3 failures)
+  - PROPOSED → READY (Governor only, Director rework, rework_count < 3)
+  - PROPOSED → STUCK (Governor only, Director rework, rework_count ≥ 3)
+  - STUCK → READY (Governor only, after Planner resolves)
+  - STUCK → DEAD-LETTER (Governor only, after Planner determines task is impossible)
+  - DEAD-LETTER → DEPRECATED (Governor only, task abandoned)
+  - APPROVED → COMPLETED (forge merge only)
   - Any → DEPRECATED (Governor only)
   - Any → DEAD-LETTER (Governor only)
 - Ubiquitous: The `patch_task` and `write_task` MCP tools SHALL be prohibited from modifying the `status` field directly; all status changes MUST go through `transition_task`.
@@ -50,7 +56,9 @@
 - Ubiquitous: The `read_manifest` tool SHALL return computed effective statuses inline so agents see a consistent view.
 
 ### 2.5 Simplified Pulse State (RE-38)
-- Ubiquitous: The pulse state schema SHALL be reduced to coordination-only fields: `assigned_role`, `failure_count`, and `current_phase` (RE-38: Baton Persistence — hand-offs are still persisted, but only the coordination-critical fields).
+- Ubiquitous: The pulse state schema SHALL be reduced to coordination-only fields: `assigned_role`, `failure_count`, `rework_count`, and `current_phase` (RE-38: Baton Persistence — hand-offs are still persisted, but only the coordination-critical fields).
+  - `failure_count`: increments on Smith test failure, Inspector FAIL, or Auditor FAIL. Triggers STUCK at ≥ 3.
+  - `rework_count`: increments on Director N (rework) at the HITL gate. Triggers STUCK at ≥ 3.
 - Ubiquitous: Agent memory, findings, and checkpoints SHALL be written to append-only audit files via a new `append_audit` tool, eliminating the "array patch replaces entire array" failure mode.
 - Ubiquitous: The `append_finding` tool SHALL atomically append a finding entry to the task JSON's `findings` array without requiring the agent to read-modify-write the full array.
 - Ubiquitous: Pulse state files SHALL be ephemeral and deletable without data loss; all durable state SHALL reside in task files and audit logs.

@@ -16,14 +16,16 @@
     "Ubiquitous: The Furnace SHALL expose an append_finding tool that atomically appends a finding entry to a task's findings array without requiring the agent to read-modify-write.",
     "Ubiquitous: The append_finding tool SHALL accept specification_id, blueprint_id, task_id, agent, verdict, and details parameters.",
     "Ubiquitous: The Furnace SHALL expose an append_audit tool that appends a structured entry to the append-only audit log file.",
-    "Ubiquitous: The pulse state schema SHALL be reduced to coordination-only fields: assigned_role, failure_count, and current_phase.",
+    "Ubiquitous: The pulse state schema SHALL be reduced to coordination-only fields: assigned_role, failure_count, rework_count, and current_phase.",
+    "Ubiquitous: failure_count SHALL increment on Smith test failure, Inspector FAIL, or Auditor FAIL; at 3 the Governor transitions the task to STUCK.",
+    "Ubiquitous: rework_count SHALL increment on Director N (rework) at the HITL gate; at 3 the Governor transitions the task to STUCK instead of READY.",
     "Ubiquitous: The memory, findings, and checkpoints fields SHALL be removed from the pulse schema.",
     "Ubiquitous: Pulse state files SHALL be ephemeral; all durable state SHALL reside in task files and audit logs."
   ],
   "bdd_scenarios": [
     "GIVEN a task with 2 existing findings WHEN append_finding is called THEN the task has 3 findings and the existing 2 are unchanged.",
     "GIVEN an empty audit log WHEN append_audit is called THEN the log contains exactly one entry.",
-    "GIVEN a pulse state with only assigned_role and failure_count WHEN patch_pulse is called with assigned_role=SMITH THEN only assigned_role is updated.",
+    "GIVEN a pulse state with only assigned_role, failure_count, and rework_count WHEN patch_pulse is called with assigned_role=SMITH THEN only assigned_role is updated.",
     "GIVEN a pulse state file is deleted WHEN the Governor restarts THEN it creates a fresh pulse and resumes from registry state."
   ]
 }

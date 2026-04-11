@@ -1,100 +1,177 @@
-# Forge Industrial Workflow: Operational Design (v10)
+# Forge Industrial Workflow: Operational Design (v11)
 
-This document is the definitive master manual for the Forge facility's loops and state transitions. The key change from v9 is that **correctness is enforced at the tool layer**, not by agent prompt compliance.
+This document is the definitive master manual for the Forge facility's loops and state transitions.
+Key principle: **every path must either move forward or have a bounded escape hatch — no infinite loops.**
+
+---
 
 ## 1. Enforcement Architecture
 
 ### 1.1 The Three Walls
-Every agent operates inside three enforcement boundaries, all checked by the Furnace MCP server before any tool call executes:
+Every agent operates inside three enforcement boundaries checked by the Furnace before any tool call:
 
 | Wall | Mechanism | Error |
 |------|-----------|-------|
-| **State Machine** | `transition_task` validates from→to pairs against hardcoded rules | INVALID_TRANSITION |
-| **Role Gate** | `FORGE_AGENT_ROLE` env var checked against access matrix | ACCESS_DENIED |
-| **Scope Gate** | `FORGE_TASK_SCOPE` env var checked against target task ID | SCOPE_VIOLATION |
+| State Machine | `transition_task` validates from→to pairs | INVALID_TRANSITION |
+| Role Gate | `FORGE_AGENT_ROLE` env var vs access matrix | ACCESS_DENIED |
+| Scope Gate | `FORGE_TASK_SCOPE` env var vs target task ID | SCOPE_VIOLATION |
 
-An agent that tries to violate any wall gets a clear error and the operation is rejected. No state corruption occurs.
+### 1.2 Single Source of Truth
+- Task status: `Txxx.json` files only.
+- Blueprint/Spec status: computed on read via `StatusEngine`.
+- Manifest task ledger: `{id, title}` only — no status field.
+- `sync`: read-only reporter, not a reconciler.
 
-### 1.2 Status is Single-Source
-- Task status lives **only** in `Txxx.json` files.
-- Blueprint and Specification statuses are **computed on read** via `StatusEngine`.
-- The manifest task ledger stores only `{id, title}` — no status field.
-- `sync` is a read-only reporter, not a reconciler.
+### 1.3 Minimal Pulse State
+```
+assigned_role    — who goes next
+failure_count    — Smith test failures (→ STUCK after 3)
+rework_count     — Director rework cycles (→ STUCK after 3)
+current_phase    — Governor context
+```
+All durable data goes to append-only audit files via `append_finding` / `append_audit`.
 
-### 1.3 Pulse State is Minimal
-The pulse JSON contains only:
-- `assigned_role` — who goes next
-- `failure_count` — for escalation decisions
-- `current_phase` — for Governor context
+---
 
-All durable data (findings, memory, checkpoints) goes to append-only audit files and task findings arrays via `append_finding` and `append_audit` tools.
+## 2. Complete State Machine
 
-## 2. Primary Entry Points (Governor Orchestration)
+```
+PENDING ──[Governor: deps satisfied]────────────→ READY
+READY ──[Foreman: work begins]──────────────────→ IN_PROGRESS
+IN_PROGRESS ──[Foreman: Auditor PASS]───────────→ REVIEW
+IN_PROGRESS ──[Governor: failure_count ≥ 3]─────→ STUCK
+REVIEW ──[Chief: PASS]──────────────────────────→ PROPOSED
+REVIEW ──[Chief: REWORK]────────────────────────→ READY        ← Chief rework path
+PROPOSED ──[Governor: Director Y]───────────────→ APPROVED
+PROPOSED ──[Governor: Director N, rework_count < 3]→ READY     ← bounded rework
+PROPOSED ──[Governor: Director N, rework_count ≥ 3]→ STUCK     ← escape hatch
+PROPOSED ──[Governor: Director S]───────────────→ PROPOSED     (command exits, preserved)
+APPROVED ──[forge merge]────────────────────────→ COMPLETED
+STUCK ──[Governor: Planner resolves]────────────→ READY
+STUCK ──[Governor: Planner → impossible]────────→ DEAD-LETTER
+DEAD-LETTER ──[Governor: Blueprint revised]─────→ PENDING      ← new task created
+DEAD-LETTER ──[Governor: task abandoned]────────→ DEPRECATED
+Any ──[Governor]────────────────────────────────→ DEPRECATED
+Any ──[Governor]────────────────────────────────→ DEAD-LETTER
+```
 
-| Command | Governor Phase | Active Sub-Agent | Mode | Exit Condition |
-|---------|---------------|-----------------|------|----------------|
+**All loops are bounded:**
+- Smith failures: `failure_count` → STUCK after 3 (RE-41)
+- Director reworks: `rework_count` → STUCK after 3 (new)
+- Chief reworks: `REVIEW → READY` (bounded by Smith failure_count)
+- STUCK: always exits to READY, DEAD-LETTER, or DEPRECATED
+- DEAD-LETTER: always exits to PENDING (new task), DEPRECATED, or stays (awaiting Blueprint revision)
+
+---
+
+## 3. Primary Entry Points
+
+| Command | Phase | Active Agent | Mode | Exit Condition |
+|---------|-------|-------------|------|----------------|
 | `forge vision` | VISION | ANALYST | Strategic (TTY inherit) | Director Y or s |
 | `forge plan` | PLANNING | PLANNER | Strategic (TTY inherit) | Director Y or s |
 | `forge work` | PRODUCTION | FOREMAN | Production (piped I/O) | Task APPROVED, Idle, or s |
 
-## 3. The Production Pulse (`forge work`)
+---
 
-### 3.1 Governor Loop
-1. Read registry, compute effective READY tasks via `DependencyResolver`.
+## 4. The Production Pulse (`forge work`)
+
+### 4.1 Governor Loop
+1. Read registry. Compute READY tasks via `DependencyResolver`.
 2. For each READY task (sequential, priority-ordered):
-   a. Call `transition_task(PENDING → READY)` if promoted by dependency resolution.
-   b. Spawn FOREMAN with `FORGE_AGENT_ROLE=FOREMAN` and `FORGE_TASK_SCOPE=<global_id>`.
+   - Call `transition_task(PENDING → READY)` if promoted by dependency resolution.
+   - Spawn FOREMAN with `FORGE_AGENT_ROLE=FOREMAN`, `FORGE_TASK_SCOPE=<global_id>`.
 3. After FOREMAN exits, check task status:
-   - **PROPOSED** → Present HITL gate (Y/n/s)
-   - **STUCK** → Spawn PLANNER for crisis session
-   - **IN_PROGRESS** → Re-spawn FOREMAN (incomplete pulse)
+   - **PROPOSED** → Present HITL gate (§4.3)
+   - **STUCK** → Spawn PLANNER for crisis session (§4.5)
+   - **IN_PROGRESS** → Re-spawn FOREMAN (incomplete pulse, crash recovery)
+   - **DEAD-LETTER** → Spawn PLANNER for Blueprint revision (§4.6)
 
-### 3.2 Foreman Pulse
-1. `transition_task(READY → IN_PROGRESS)` — claims the task.
-2. Spawn SMITH (non-interactive, piped I/O).
-3. On SMITH completion, spawn INSPECTOR.
-4. On INSPECTOR pass, spawn AUDITOR.
-5. On AUDITOR pass, `transition_task(IN_PROGRESS → REVIEW)`.
-6. Spawn CHIEF for review package.
-7. CHIEF calls `transition_task(REVIEW → PROPOSED)`.
-8. FOREMAN exits. Governor detects PROPOSED.
+### 4.2 Foreman Pulse
+```
+transition_task(READY → IN_PROGRESS)
+  → Spawn SMITH
+    → SMITH PASS: Spawn INSPECTOR
+      → INSPECTOR PASS: Spawn AUDITOR
+        → AUDITOR PASS: transition_task(IN_PROGRESS → REVIEW)
+          → Spawn CHIEF
+            → CHIEF PASS: transition_task(REVIEW → PROPOSED) → FOREMAN exits
+            → CHIEF REWORK: transition_task(REVIEW → READY) → FOREMAN exits
+                            [Governor re-spawns FOREMAN; rework_count unchanged]
+        → AUDITOR FAIL: failure_count++ → re-spawn SMITH (if < 3) or → STUCK
+      → INSPECTOR FAIL: failure_count++ → re-spawn SMITH (if < 3) or → STUCK
+    → SMITH FAIL: failure_count++ → re-spawn SMITH (if < 3) or → STUCK
+```
 
-### 3.3 HITL Gate
-- **Y (Approve):** Governor calls `transition_task(PROPOSED → APPROVED)`. Command exits for manual `forge merge`.
-- **N (Rework):** Governor calls `transition_task(PROPOSED → READY)` with feedback. Respawns FOREMAN.
-- **S (Stand Down):** Governor exits. Task stays PROPOSED.
+**failure_count increments on:** Smith test failure, Inspector FAIL, Auditor FAIL.
+**After 3 failures:** `transition_task(IN_PROGRESS → STUCK)`. Governor spawns PLANNER.
 
-### 3.4 Crash Recovery
-If the Governor crashes at any point:
-- Task status reflects the last successful `transition_task` call.
-- Restarting `forge work` reads current registry state and resumes.
-- The `from_status` guard prevents duplicate transitions.
+### 4.3 HITL Gate (PROPOSED)
+- **Y (Approve):** `transition_task(PROPOSED → APPROVED)`. Governor exits. Director runs `forge merge`.
+- **N (Rework, rework_count < 3):** `rework_count++`. `transition_task(PROPOSED → READY)`. Governor re-spawns FOREMAN with Director feedback in pulse context.
+- **N (Rework, rework_count ≥ 3):** `transition_task(PROPOSED → STUCK)`. Governor spawns PLANNER — the task needs architectural review, not another implementation attempt.
+- **S (Stand Down):** Governor exits. Task stays PROPOSED. Resume with `forge work`.
+
+### 4.4 Crash Recovery
+- Task status = last successful `transition_task` call.
+- Restart `forge work` → Governor reads current status and resumes.
+- `from_status` guard prevents duplicate transitions.
 - No manual registry repair needed.
 
-## 4. State Machine
+### 4.5 Crisis Management (STUCK)
+1. Governor detects STUCK (`failure_count ≥ 3` or `rework_count ≥ 3`).
+2. Spawn PLANNER with TTY inheritance.
+3. PLANNER diagnoses: implementation problem or specification problem?
+   - **Implementation problem:** PLANNER updates task `ears_requirements` / `bdd_scenarios`. `transition_task(STUCK → READY)`. Reset `failure_count = 0`, `rework_count = 0`. Governor resumes.
+   - **Logically impossible:** PLANNER flags task. `transition_task(STUCK → DEAD-LETTER)`. Governor proceeds to §4.6.
 
-```
-PENDING ──[Governor: deps satisfied]──→ READY
-READY ──[Foreman: work begins]──→ IN_PROGRESS
-IN_PROGRESS ──[Foreman: work complete]──→ REVIEW
-REVIEW ──[Chief: review complete]──→ PROPOSED
-PROPOSED ──[Governor: Director approves]──→ APPROVED
-PROPOSED ──[Governor: Director reworks]──→ READY
-APPROVED ──[Governor: merge complete]──→ COMPLETED
-IN_PROGRESS ──[Governor: 3 failures]──→ STUCK
-STUCK ──[Governor: crisis resolved]──→ READY
-Any ──[Governor]──→ DEPRECATED
-Any ──[Governor]──→ DEAD-LETTER
-```
+### 4.6 Dead-Letter Resolution
+1. Governor detects DEAD-LETTER.
+2. Spawn PLANNER with TTY inheritance.
+3. PLANNER and Director decide:
+   - **Blueprint revision:** PLANNER creates replacement task(s) in Registry. Original task stays DEAD-LETTER (immutable). New tasks start at PENDING.
+   - **Abandon:** `transition_task(DEAD-LETTER → DEPRECATED)`. Governor skips task.
 
-## 5. Crisis Management
-- **Trigger:** Governor detects STUCK (failure_count ≥ 3) or DEAD-LETTER finding.
-- **Action:** Spawn PLANNER with TTY inheritance for interactive crisis session.
-- **Resolution:** PLANNER updates task definition. Governor calls `transition_task(STUCK → READY)`.
-- **Resumption:** Governor continues production loop.
+---
+
+## 5. Strategic Phases
+
+### 5.1 forge vision
+1. Governor spawns ANALYST (TTY inherit).
+2. ANALYST elicits requirements, writes Specification, sets status PROPOSED.
+3. ANALYST exits. Governor presents: `Approve this Specification? (Y/n/s)`
+   - **Y:** `patch_manifest` → status APPROVED. Governor exits.
+   - **N:** Governor records feedback, re-spawns ANALYST. *(No rework counter — Director is actively engaged.)*
+   - **S:** Governor exits. Spec stays PROPOSED.
+
+### 5.2 forge plan
+1. Governor spawns PLANNER (TTY inherit).
+2. PLANNER decomposes Spec into Blueprint + Tasks, sets Blueprint status PROPOSED.
+3. PLANNER exits. Governor presents: `Approve this Blueprint? (Y/n/s)`
+   - **Y:** Blueprint → APPROVED. Tasks → PENDING. Governor exits.
+   - **N:** Governor records feedback, re-spawns PLANNER.
+   - **S:** Governor exits. Blueprint stays PROPOSED.
+
+---
 
 ## 6. Integration (`forge merge`)
-1. Human launches `forge merge`.
+1. Director runs `forge merge`.
 2. CLI merges APPROVED branches into main in dependency order.
 3. For each merged task: `transition_task(APPROVED → COMPLETED)`.
-4. Archives pulse states and prunes worktrees.
+4. Archives pulse states. Prunes worktrees.
+
+---
+
+## 7. Loop Analysis — All Paths Are Bounded
+
+| Loop | Escape Hatch | Bound |
+|------|-------------|-------|
+| Smith fails test | `failure_count` → STUCK | 3 failures |
+| Inspector/Auditor FAIL | `failure_count` → STUCK | 3 failures |
+| Chief REWORK | `failure_count` via Smith re-runs | 3 failures |
+| Director reworks (N) | `rework_count` → STUCK | 3 reworks |
+| STUCK | Planner resolves → READY or DEAD-LETTER | 1 Planner session |
+| DEAD-LETTER | Planner creates new task or DEPRECATED | 1 Planner session |
+| Vision/Plan rejection | Director actively engaged, no auto-loop | Human-bounded |
+
+**No infinite loops exist.** Every cycle has a counter that escalates to a human-reviewed state (STUCK → Planner → Director) or a terminal state (DEPRECATED, DEAD-LETTER).
