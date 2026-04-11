@@ -13,6 +13,7 @@ impl proptest::arbitrary::Arbitrary for AgentRole {
             Just(AgentRole::Analyst),
             Just(AgentRole::Planner),
             Just(AgentRole::Chief),
+            Just(AgentRole::Governor),
         ]
         .boxed()
     }
@@ -27,7 +28,9 @@ impl Arbitrary for TaskStatus {
             Just(TaskStatus::Ready),
             Just(TaskStatus::InProgress),
             Just(TaskStatus::Review),
-            Just(TaskStatus::Verified),
+            Just(TaskStatus::Proposed),
+            Just(TaskStatus::Approved),
+            Just(TaskStatus::Approved),
             Just(TaskStatus::Completed),
             Just(TaskStatus::Stuck),
             Just(TaskStatus::Deprecated),

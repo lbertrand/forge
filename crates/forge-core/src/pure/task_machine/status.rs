@@ -10,7 +10,6 @@ pub enum TaskStatus {
     Review,
     Proposed,
     Approved,
-    Verified, // Legacy/Internal?
     Completed,
     Stuck,
     Deprecated,
@@ -27,7 +26,6 @@ impl TaskStatus {
             TaskStatus::Review => 3,
             TaskStatus::Proposed => 4,
             TaskStatus::Approved => 5,
-            TaskStatus::Verified => 6,
             TaskStatus::Completed => 7,
             TaskStatus::Stuck => -1,
             TaskStatus::Deprecated => -2,
@@ -45,7 +43,6 @@ impl std::fmt::Display for TaskStatus {
             TaskStatus::Review => "REVIEW",
             TaskStatus::Proposed => "PROPOSED",
             TaskStatus::Approved => "APPROVED",
-            TaskStatus::Verified => "VERIFIED",
             TaskStatus::Completed => "COMPLETED",
             TaskStatus::Stuck => "STUCK",
             TaskStatus::Deprecated => "DEPRECATED",

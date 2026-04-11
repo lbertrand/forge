@@ -779,7 +779,7 @@ async fn test_sync_status_verified_preservation() {
     // Main task is already VERIFIED on disk
     let main_task = Task {
         id: task_id.to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(&task_path, serde_json::to_string(&main_task).unwrap()).unwrap();
@@ -817,7 +817,7 @@ async fn test_sync_status_verified_preservation() {
     .unwrap();
 
     let synced: Task = serde_json::from_str(&fs::read_to_string(&task_path).unwrap()).unwrap();
-    assert_eq!(synced.status, TaskStatus::Verified);
+    assert_eq!(synced.status, TaskStatus::Approved);
 }
 
 #[tokio::test]

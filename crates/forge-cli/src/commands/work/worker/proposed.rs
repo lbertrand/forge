@@ -70,7 +70,7 @@ pub async fn process_proposed_task_inner(
     let response = inputs.next().unwrap_or_default().trim().to_lowercase();
 
     if response.is_empty() || response == "y" || response == "yes" {
-        task.status = TaskStatus::Verified;
+        task.status = TaskStatus::Approved;
         registry::write_task(paths.task_path, &task, Some(paths.global_id))?;
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Task APPROVED by Director.",

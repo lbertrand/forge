@@ -71,6 +71,8 @@ pub struct PulseContext {
     pub planned_steps: Vec<String>,
     #[serde(default)]
     pub failure_count: u32,
+    #[serde(default)]
+    pub rework_count: u32,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -174,6 +176,7 @@ impl TaskPulse {
                 current_context.last_error = other_context.last_error;
             }
             current_context.failure_count = other_context.failure_count;
+            current_context.rework_count = other_context.rework_count;
         }
         // Always deduplicate completed_steps
         let mut unique_steps = Vec::new();
@@ -386,6 +389,7 @@ mod tests {
             context: Some(PulseContext {
                 current_phase: "PLANNING".to_string(),
                 failure_count: 0,
+                rework_count: 0,
                 ..Default::default()
             }),
             ..Default::default()
@@ -394,6 +398,7 @@ mod tests {
             context: Some(PulseContext {
                 current_phase: "IMPLEMENTATION".to_string(),
                 failure_count: 1,
+                rework_count: 1,
                 ..Default::default()
             }),
             ..Default::default()
@@ -402,6 +407,7 @@ mod tests {
         let ctx = base.context.unwrap();
         assert_eq!(ctx.current_phase, "IMPLEMENTATION");
         assert_eq!(ctx.failure_count, 1);
+        assert_eq!(ctx.rework_count, 1);
     }
 
     #[test]

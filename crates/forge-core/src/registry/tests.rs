@@ -390,6 +390,7 @@ fn test_task_pulse_patch() {
                 ..Default::default()
             }),
             failure_count: 5,
+            ..Default::default()
         }),
         checkpoints: vec![
             Checkpoint {

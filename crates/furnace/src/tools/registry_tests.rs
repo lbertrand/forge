@@ -137,10 +137,12 @@ async fn test_transition_task_success() {
     .await;
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("transitioned from READY to IN_PROGRESS"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("transitioned from READY to IN_PROGRESS")
+    );
 
     // Verify task file updated
     let updated_task_str = fs::read_to_string(task_dir.join("T01.json")).unwrap();
@@ -182,10 +184,12 @@ async fn test_transition_task_invalid_transition() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("INVALID_TRANSITION"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("INVALID_TRANSITION")
+    );
 }
 
 #[tokio::test]
@@ -222,10 +226,12 @@ async fn test_transition_task_status_mismatch() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("STATUS_MISMATCH"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("STATUS_MISMATCH")
+    );
 }
 
 #[tokio::test]
@@ -262,14 +268,16 @@ async fn test_transition_task_role_violation() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("INVALID_TRANSITION"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("INVALID_TRANSITION")
+    );
 }
 
 #[tokio::test]
-async fn test_transition_task_governor_escape_hatch() {
+async fn test_transition_task_approved() {
     let temp = tempdir().unwrap();
     let task_dir = temp
         .path()
@@ -280,7 +288,7 @@ async fn test_transition_task_governor_escape_hatch() {
         "blueprint": "B001",
         "specification": "S0001",
         "title": "T01",
-        "status": "IN_PROGRESS",
+        "status": "PROPOSED",
         "depends_on": [],
         "blocks": [],
         "ears_requirements": []
@@ -293,8 +301,8 @@ async fn test_transition_task_governor_escape_hatch() {
             "specification_id": "S0001",
             "blueprint_id": "B001",
             "task_id": "T01",
-            "from_status": "IN_PROGRESS",
-            "to_status": "DEAD-LETTER",
+            "from_status": "PROPOSED",
+            "to_status": "APPROVED",
             "role": "GOVERNOR"
         }),
         temp.path(),
@@ -302,10 +310,17 @@ async fn test_transition_task_governor_escape_hatch() {
     .await;
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
-    assert!(res["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("transitioned from IN_PROGRESS to DEAD-LETTER"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("transitioned from PROPOSED to APPROVED")
+    );
+
+    // Verify task file updated
+    let updated_task_str = fs::read_to_string(task_dir.join("T01.json")).unwrap();
+    let updated_task: serde_json::Value = serde_json::from_str(&updated_task_str).unwrap();
+    assert_eq!(updated_task["status"], "APPROVED");
 }
 
 #[tokio::test]
@@ -1022,4 +1037,296 @@ async fn test_patch_task_field_not_found_success() {
     let content = fs::read_to_string(&task_path).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
     assert_eq!(updated["non_existent_field"]["subfield"], "value");
+}
+
+fn setup_task(temp: &tempfile::TempDir, status: &str) {
+    let task_dir = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task = json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T01",
+        "status": status,
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+}
+
+#[tokio::test]
+async fn test_transition_ready_to_inprogress_foreman() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "READY");
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "READY",
+            "to_status": "IN_PROGRESS",
+            "role": "FOREMAN"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+}
+
+#[tokio::test]
+async fn test_transition_ready_to_inprogress_no_role_fails() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "READY");
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "READY",
+            "to_status": "IN_PROGRESS"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("INVALID_TRANSITION")
+    );
+}
+
+#[tokio::test]
+async fn test_transition_inprogress_to_review_foreman() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "IN_PROGRESS");
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "IN_PROGRESS",
+            "to_status": "REVIEW",
+            "role": "FOREMAN"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_transition_review_to_proposed_chief() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "REVIEW");
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "REVIEW",
+            "to_status": "PROPOSED",
+            "role": "CHIEF"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_transition_proposed_to_approved_governor() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "PROPOSED");
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "PROPOSED",
+            "to_status": "APPROVED",
+            "role": "GOVERNOR"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_transition_any_to_dead_letter_governor() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "IN_PROGRESS");
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "IN_PROGRESS",
+            "to_status": "DEAD-LETTER",
+            "role": "GOVERNOR"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_transition_any_to_deprecated_governor() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "READY");
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "READY",
+            "to_status": "DEPRECATED",
+            "role": "GOVERNOR"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_transition_task_concurrency() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "IN_PROGRESS");
+
+    let root = temp.path().to_path_buf();
+    let mut handles = vec![];
+
+    for _ in 0..10 {
+        let root = root.clone();
+        handles.push(tokio::spawn(async move {
+            call_tool(
+                "transition_task",
+                &json!({
+                    "specification_id": "S0001",
+                    "blueprint_id": "B001",
+                    "task_id": "T01",
+                    "from_status": "IN_PROGRESS",
+                    "to_status": "REVIEW",
+                    "role": "FOREMAN"
+                }),
+                &root,
+            )
+            .await
+        }));
+    }
+
+    let mut success_count = 0;
+    let mut mismatch_count = 0;
+
+    for handle in handles {
+        let res = handle.await.unwrap();
+        if !res["isError"].as_bool().unwrap() {
+            success_count += 1;
+        } else {
+            let error_msg = res["content"][0]["text"].as_str().unwrap();
+            if error_msg.contains("STATUS_MISMATCH") {
+                mismatch_count += 1;
+            }
+        }
+    }
+
+    assert_eq!(success_count, 1, "Exactly one transition should succeed");
+    assert_eq!(
+        mismatch_count, 9,
+        "Remaining transitions should fail with STATUS_MISMATCH"
+    );
+
+    // Verify task is actually in REVIEW
+    let task_path = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    let content = fs::read_to_string(task_path).unwrap();
+    let task: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(task["status"], "REVIEW");
+}
+
+#[tokio::test]
+async fn test_transition_review_to_ready_chief() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "REVIEW");
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "REVIEW",
+            "to_status": "READY",
+            "role": "CHIEF"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+
+    // Verify task is actually in READY
+    let task_path = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    let content = fs::read_to_string(task_path).unwrap();
+    let task: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(task["status"], "READY");
+}
+
+#[tokio::test]
+async fn test_transition_proposed_to_stuck_governor() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "PROPOSED");
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "PROPOSED",
+            "to_status": "STUCK",
+            "role": "GOVERNOR"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+
+    // Verify task is actually in STUCK
+    let task_path = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    let content = fs::read_to_string(task_path).unwrap();
+    let task: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(task["status"], "STUCK");
 }

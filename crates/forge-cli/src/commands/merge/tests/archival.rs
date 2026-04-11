@@ -24,7 +24,7 @@ async fn test_merge_archives_artifacts() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
@@ -127,7 +127,7 @@ async fn test_merge_prunes_worktree() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
@@ -204,7 +204,7 @@ async fn test_merge_prune_failure_warning() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
@@ -267,7 +267,7 @@ async fn test_archival_sweep_comprehensive() {
     let task = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
 

@@ -26,13 +26,13 @@ async fn test_merge_order_dependencies() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     let t2 = Task {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         depends_on: vec!["S1-B1-T1".to_string()],
         ..Default::default()
     };
@@ -130,7 +130,7 @@ async fn test_merge_dependency_not_completed() {
     let t2 = Task {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         depends_on: vec!["S1-B1-T1".to_string()],
         ..Default::default()
     };
@@ -178,7 +178,7 @@ async fn test_merge_dependency_not_completed() {
     // T2 should still be Approved (skipped)
     let t2_up: Task =
         serde_json::from_str(&fs::read_to_string(b_dir.join("T2.json")).unwrap()).unwrap();
-    assert_eq!(t2_up.status, TaskStatus::Verified);
+    assert_eq!(t2_up.status, TaskStatus::Approved);
 }
 
 #[tokio::test]
@@ -212,7 +212,7 @@ async fn test_merge_deprecated_dependency() {
     let t2 = Task {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         depends_on: vec!["S1-B1-T1".to_string()],
         ..Default::default()
     };
@@ -299,7 +299,7 @@ async fn test_merge_missing_dependency() {
     let t2 = Task {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         depends_on: vec!["S1-B1-MISSING".to_string()],
         ..Default::default()
     };
@@ -360,14 +360,14 @@ async fn test_merge_cycle_detection() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         depends_on: vec!["S1-B1-T2".to_string()],
         ..Default::default()
     };
     let t2 = Task {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         depends_on: vec!["S1-B1-T1".to_string()],
         ..Default::default()
     };
@@ -416,14 +416,14 @@ async fn test_merge_cycle_detection_logic() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         depends_on: vec!["S1-B1-T2".to_string()],
         ..Default::default()
     };
     let t2 = Task {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         depends_on: vec!["S1-B1-T1".to_string()],
         ..Default::default()
     };

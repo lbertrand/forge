@@ -111,6 +111,7 @@ pub async fn process_ready_task(
             AgentRole::Planner => "planner",
             AgentRole::Chief => "chief",
             AgentRole::Smith => "smith",
+            AgentRole::Governor => "governor",
         };
 
         if let Err(e) = try_process_ready_task(TaskProcessingContext {

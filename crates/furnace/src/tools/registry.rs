@@ -339,7 +339,9 @@ pub async fn call_tool(
             let from_status: registry::TaskStatus =
                 match serde_json::from_value(serde_json::json!(from_status_str)) {
                     Ok(s) => s,
-                    Err(_) => return tool_error(format!("Invalid from_status: {}", from_status_str)),
+                    Err(_) => {
+                        return tool_error(format!("Invalid from_status: {}", from_status_str));
+                    }
                 };
             let to_status: registry::TaskStatus =
                 match serde_json::from_value(serde_json::json!(to_status_str)) {
@@ -347,15 +349,15 @@ pub async fn call_tool(
                     Err(_) => return tool_error(format!("Invalid to_status: {}", to_status_str)),
                 };
 
-            let role: Option<registry::AgentRole> = if let Some(role_str) = arguments["role"].as_str()
-            {
-                match serde_json::from_value(serde_json::json!(role_str)) {
-                    Ok(r) => Some(r),
-                    Err(_) => return tool_error(format!("Invalid role: {}", role_str)),
-                }
-            } else {
-                None
-            };
+            let role: Option<registry::AgentRole> =
+                if let Some(role_str) = arguments["role"].as_str() {
+                    match serde_json::from_value(serde_json::json!(role_str)) {
+                        Ok(r) => Some(r),
+                        Err(_) => return tool_error(format!("Invalid role: {}", role_str)),
+                    }
+                } else {
+                    None
+                };
 
             let task_dir = project_root
                 .join("forge/registry/specifications")

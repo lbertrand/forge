@@ -228,7 +228,7 @@ async fn test_merge_git_failure_not_conflict() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
@@ -318,7 +318,7 @@ async fn test_merge_deprecated_dependency() {
     let t2 = Task {
         id: "T2".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         depends_on: vec!["T1".to_string()],
         ..Default::default()
     };
@@ -387,7 +387,7 @@ async fn test_merge_missing_dependency() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         depends_on: vec!["MISSING".to_string()],
         ..Default::default()
     };
@@ -438,7 +438,7 @@ async fn test_merge_idempotency() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
@@ -517,7 +517,7 @@ async fn test_merge_with_workspace_pruning() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();

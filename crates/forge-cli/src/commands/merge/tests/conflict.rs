@@ -33,7 +33,7 @@ async fn test_merge_conflict() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
@@ -98,7 +98,7 @@ async fn test_merge_conflict() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
@@ -166,7 +166,7 @@ async fn test_merge_conflict_manual_resolution() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
@@ -230,7 +230,7 @@ async fn test_merge_conflict_manual_resolution() {
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
