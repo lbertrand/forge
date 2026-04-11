@@ -150,7 +150,12 @@ mod tests {
         let provider = TraceabilityProvider::new(temp.path());
         let result = provider.get_task("INVALID");
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Invalid Global Task ID format"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Invalid Global Task ID format")
+        );
     }
 
     #[test]
@@ -168,7 +173,12 @@ mod tests {
         let provider = TraceabilityProvider::new(temp.path());
         let result = provider.trace_commit("fix: some bug without task id");
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("No valid Global Task ID"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No valid Global Task ID")
+        );
     }
 
     #[test]

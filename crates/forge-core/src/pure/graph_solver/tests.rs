@@ -278,7 +278,11 @@ fn test_sort_tasks_with_schedule_not_in_schedule() {
     // No tasks needed for this test since we are just sorting by IDs without resolving dependencies
     let schedule = Some(vec!["S0001".to_string()]);
     let target = vec!["S0002-B001-T02".to_string(), "S0002-B001-T01".to_string()];
-    let sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
+    let sorted =
+        DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
     // Both not in schedule, so they should be sorted alphabetically
-    assert_eq!(sorted, vec!["S0002-B001-T01".to_string(), "S0002-B001-T02".to_string()]);
+    assert_eq!(
+        sorted,
+        vec!["S0002-B001-T01".to_string(), "S0002-B001-T02".to_string()]
+    );
 }

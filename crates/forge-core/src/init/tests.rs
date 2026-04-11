@@ -404,8 +404,13 @@ fn test_evolve_missing_project_root() {
 
 #[test]
 fn test_extract_block_with_markers() {
-    let content = "before\n# --- BEGIN FORGE BLOCK ---\ninner content\n# --- END FORGE BLOCK ---\nafter";
-    let result = extract_block(content, "# --- BEGIN FORGE BLOCK ---", "# --- END FORGE BLOCK ---");
+    let content =
+        "before\n# --- BEGIN FORGE BLOCK ---\ninner content\n# --- END FORGE BLOCK ---\nafter";
+    let result = extract_block(
+        content,
+        "# --- BEGIN FORGE BLOCK ---",
+        "# --- END FORGE BLOCK ---",
+    );
     assert_eq!(result, "inner content");
 }
 

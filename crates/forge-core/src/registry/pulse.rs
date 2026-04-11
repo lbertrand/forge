@@ -343,7 +343,9 @@ mod tests {
         let temp = tempdir().unwrap();
         let pulse = TaskPulse::default();
         pulse.write(temp.path(), "S0001-B001-T01").unwrap();
-        let pulse_path = temp.path().join("forge/.runtime/pulses/S0001-B001-T01.json");
+        let pulse_path = temp
+            .path()
+            .join("forge/.runtime/pulses/S0001-B001-T01.json");
         assert!(pulse_path.exists());
         TaskPulse::delete(temp.path(), "S0001-B001-T01").unwrap();
         assert!(!pulse_path.exists());
