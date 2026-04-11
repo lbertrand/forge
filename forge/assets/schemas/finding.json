@@ -1,5 +1,5 @@
 {
-  "title": "Forge Findings Log Entry",
+  "title": "Forge Finding Log Entry",
   "description": "A single NDJSON line in forge/.runtime/tasks/<global_id>/findings.log",
   "type": "object",
   "additionalProperties": false,
@@ -10,8 +10,8 @@
       "description": "Unix timestamp (seconds)."
     },
     "agent": {
-      "enum": ["SMITH", "INSPECTOR", "AUDITOR", "FOREMAN", "CHIEF", "PLANNER", "ANALYST", "GOVERNOR", "DIRECTOR"],
-      "description": "Role that produced this finding."
+      "enum": ["INSPECTOR", "AUDITOR", "CHIEF", "DIRECTOR"],
+      "description": "Role that produced this finding — only review agents write findings."
     },
     "verdict": {
       "enum": ["PASS", "FAIL", "REWORK"],
@@ -19,7 +19,7 @@
     },
     "details": {
       "type": "string",
-      "description": "Human-readable summary of the finding."
+      "description": "Human-readable summary of the finding with evidence."
     }
   }
 }

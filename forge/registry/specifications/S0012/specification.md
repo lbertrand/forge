@@ -60,7 +60,7 @@
 - Ubiquitous: Directory contents:
   - `pulse.json` — coordination state (assigned_role, failure_count, rework_count, current_phase)
   - `findings.log` — append-only findings from Inspector/Auditor/Chief. NDJSON format: `{"ts":<unix_secs>,"agent":"<ROLE>","verdict":"PASS|FAIL|REWORK","details":"<summary>"}` one entry per line.
-  - `audit.log` — general append-only audit trail. NDJSON format: `{"ts":<unix_secs>,"agent":"<ROLE>","event":"CHECKPOINT|LESSON|STATE_CHANGE|FINDING","details":"<summary>"}` one entry per line.
+  - `audit.log` — general append-only audit trail. NDJSON format: `{"ts":<unix_secs>,"agent":"<ROLE>","event":"CHECKPOINT|LESSON|STATE_CHANGE","details":"<summary>"}` one entry per line.
   - `crisis.json` — crisis context (present only when STUCK/DEAD-LETTER)
   - `agent_<role>_<timestamp>.log` — raw agent execution logs from spawner
 - Ubiquitous: Worktrees SHALL contain source code only — no `forge/.runtime/` directory in worktrees.

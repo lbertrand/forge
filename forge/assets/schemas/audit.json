@@ -14,8 +14,8 @@
       "description": "Role that produced this entry."
     },
     "event": {
-      "enum": ["CHECKPOINT", "LESSON", "STATE_CHANGE", "FINDING"],
-      "description": "Type of audit event."
+      "enum": ["CHECKPOINT", "LESSON", "STATE_CHANGE"],
+      "description": "Type of audit event. CHECKPOINT: milestone reached. LESSON: technical insight. STATE_CHANGE: role/phase transition."
     },
     "details": {
       "type": "string",
