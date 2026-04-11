@@ -28,7 +28,7 @@
 - State-driven: While the Governor is active and no READY or REVIEW tasks are found, the system SHALL enter a Facility Heartbeat state.
 - Event-driven: When the Governor updates a task status in the Registry JSON, the system SHALL automatically commit the change to Git.
 
-## 3. VERIFICATION-FIRST DESIGN (RE-5)
+## 3. VERIFICATION-FIRST DESIGN (RE-18)
 
 ### 3.1 Edge Case Catalog
 - State Drift: GIVEN a partial merge failure, WHEN a merge operation succeeds for source code but fails for Registry JSON, THEN the system SHALL halt and mandate manual reconciliation to prevent state drift.

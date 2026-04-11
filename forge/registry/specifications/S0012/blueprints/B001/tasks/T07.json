@@ -2,19 +2,23 @@
   "id": "T07",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Implement Governor Crisis Escalation and Resumption logic",
+  "title": "Update agent specs, clean existing data, and verify end-to-end enforcement",
   "status": "PENDING",
   "depends_on": [
-    "T04"
+    "T06"
   ],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The Governor loop SHALL autonomously identify STUCK or DEAD-LETTER tasks.",
-    "Ubiquitous: The Governor SHALL trigger an interactive Crisis Management session (spawning PLANNER) for any task reaching a crisis status.",
-    "Ubiquitous: Upon successful exit of a Crisis Session (task status reset to READY), the Governor SHALL autonomously resume implementation agents."
+    "Ubiquitous: All agent specification files in forge/assets/agents/ SHALL be updated to reference the new tools (transition_task, append_finding, append_audit) and remove references to deprecated patterns (direct status patching, write_manifest).",
+    "Ubiquitous: Existing task files with self-referencing blocks or duplicate dependencies SHALL be cleaned up.",
+    "Ubiquitous: The manifest.json SHALL be migrated to remove stored blueprint and specification status fields.",
+    "Ubiquitous: An end-to-end integration test SHALL verify the full enforcement chain: role gating, scope isolation, transition validation, and crash recovery.",
+    "Ubiquitous: Property-based tests SHALL verify that no sequence of valid transition_task calls can produce an invalid task status (RE-45: Property-Based Testing)."
   ],
   "bdd_scenarios": [
-    "GIVEN a task in STUCK status, WHEN the Governor pulse identifies it, THEN it SHALL autonomously initiate an interactive PLANNER crisis session.",
-    "GIVEN a resolved crisis (task status reset to READY), WHEN the PLANNER session exits, THEN the Governor SHALL immediately resume the production loop for that task."
+    "GIVEN the updated agent specs WHEN a Smith agent is spawned THEN its TOOLSET section references append_audit instead of patch_pulse for memory/findings.",
+    "GIVEN the migrated manifest WHEN read_manifest is called THEN no stored status fields exist for blueprints or specifications.",
+    "GIVEN a full pulse cycle (READY → IN_PROGRESS → REVIEW → PROPOSED → APPROVED) WHEN executed via the Governor THEN every transition goes through transition_task and the audit log records each one.",
+    "GIVEN an arbitrary sequence of valid transitions WHEN applied via proptest THEN the resulting task status is always reachable from the initial status via the state machine."
   ]
 }

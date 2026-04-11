@@ -2,53 +2,24 @@
   "id": "T01",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Formal Status Cohesion Audit & HITL Flow Design",
+  "title": "Implement transition_task tool with hardcoded state machine",
   "status": "READY",
   "depends_on": [],
   "blocks": [
-    "T02"
+    "T03",
+    "T04"
   ],
   "ears_requirements": [
-    "State-driven: The PLANNER shall perform a Formal Cohesion Audit to define a unified state machine for all status-related enums (Admin vs Effective status).",
-    "Ubiquitous: The design SHALL distinguish between 'Administrative' (written) and 'Effective' (computed) statuses for all entities.",
-    "Ubiquitous: The 'STUCK' and 'DEAD-LETTER' statuses SHALL be redefined as pulse-driven computed states.",
-    "State-driven: The 'ProjectPhase' global summary SHALL be deprecated in favor of specific Entity Effective Statuses and Pulse 'Activity' types.",
-    "Ubiquitous: The design SHALL include a formal HITL flow for 'PROPOSED' -> 'APPROVED' transitions via the Governor.",
-    "Ubiquitous: The design SHALL define a 'DIRECTOR_REWORK' finding category to ensure traceable and prioritized feedback handovers during HITL rejection.",
-    "Ubiquitous: The design SHALL define a 'RegistrySnapshot' pattern to provide a consistent view of effective statuses during orchestration without persistent disk-based caching."
+    "Ubiquitous: The Furnace SHALL expose a `transition_task` MCP tool that accepts `specification_id`, `blueprint_id`, `task_id`, `from_status`, and `to_status` parameters.",
+    "Ubiquitous: The `transition_task` tool SHALL validate the transition against a hardcoded state machine and reject invalid transitions with an INVALID_TRANSITION error.",
+    "Ubiquitous: The `transition_task` tool SHALL read the current task status and reject the call if it does not match `from_status` (STATUS_MISMATCH error).",
+    "Ubiquitous: The `transition_task` tool SHALL use the existing AtomicTransaction file-locking mechanism to serialize concurrent calls.",
+    "Ubiquitous: The `transition_task` tool SHALL also accept an optional `role` parameter to enforce role-specific transition constraints (e.g., only Foreman can do READY→IN_PROGRESS)."
   ],
   "bdd_scenarios": [
-    "GIVEN a proposed governance model, WHEN the PLANNER submits the Cohesion Audit, THEN the Director SHALL have the opportunity to approve or refine the state machine.",
-    "GIVEN the approved model, WHEN effective status is computed, THEN it SHALL account for both Admin intent and real-time pulse data.",
-    "GIVEN a Director rejection (N), WHEN feedback is provided, THEN a 'DIRECTOR_REWORK' finding SHALL be created to guide the subsequent agent pulse.",
-    "GIVEN a complex dependency graph, WHEN a RegistrySnapshot is initialized, THEN all effective statuses SHALL be computed correctly from the atomic source files."
-  ],
-  "findings": [
-    {
-      "agent": "PLANNER",
-      "timestamp_secs": 1775857000,
-      "verdict": "PASS",
-      "details": "FORMAL COHESION AUDIT COMPLETE (Refined):\n- Status bifurcation (Admin vs Effective) implemented.\n- 'STUCK' and 'DEAD-LETTER' as computed states.\n- 'ProjectPhase' deprecated.\n- RegistrySnapshot pattern defined with explicit invalidation logic (addressing CHIEF rework).\n- Detailed design in: forge/registry/specifications/S0012/cohesion_audit.md"
-    },
-    {
-      "agent": "DIRECTOR",
-      "timestamp_secs": 1775857153,
-      "verdict": "REWORK",
-      "details": "Director rejected proposal without specific comments."
-    }
-  ],
-  "review": {
-    "summary": "REWORK MANDATED. Design is sound, but process gates (INSPECTOR/AUDITOR) were skipped, FOREMAN reflection is low-value, and the RegistrySnapshot design needs invalidation logic.",
-    "traceability": {
-      "S0012-EARS-2.1": "Handover protocol defined in workflow_design.md.",
-      "S0012-EARS-2.2": "Sequential flow and termination logic defined.",
-      "S0012-EARS-2.3": "TTY inheritance logic mapped to implementation tasks."
-    },
-    "quality_gates": {
-      "architectural_purity": "PASS (Clear bifurcation of status types)",
-      "protocol_compliance": "FAIL (Missing INSPECTOR/AUDITOR findings)",
-      "strange_loop": "FAIL (Low-value FOREMAN reflection)"
-    },
-    "verdict": "REWORK"
-  }
+    "GIVEN a task in READY status WHEN transition_task(from=READY, to=IN_PROGRESS, role=FOREMAN) is called THEN the task status is updated to IN_PROGRESS.",
+    "GIVEN a task in READY status WHEN transition_task(from=READY, to=COMPLETED) is called THEN the tool returns INVALID_TRANSITION.",
+    "GIVEN a task in IN_PROGRESS status WHEN transition_task(from=READY, to=REVIEW) is called THEN the tool returns STATUS_MISMATCH.",
+    "GIVEN two concurrent calls transition_task(from=IN_PROGRESS, to=REVIEW) WHEN both execute THEN exactly one succeeds and the other returns STATUS_MISMATCH."
+  ]
 }

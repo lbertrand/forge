@@ -12,5 +12,9 @@
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide an MCP-compliant tool to manage the facility production schedule."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a production schedule with 5 specifications WHEN facility_manage_priority is called to reorder THEN the manifest production_schedule SHALL reflect the new order.",
+    "GIVEN an invalid specification ID WHEN facility_manage_priority is called THEN the tool SHALL return an error without modifying the schedule."
   ]
 }

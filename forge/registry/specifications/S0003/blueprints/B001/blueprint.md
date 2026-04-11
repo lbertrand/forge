@@ -4,7 +4,7 @@
 - INTENT: Define the finalization and escalation layers of the Forge facility to ensure stable growth.
 - GOAL: Formalize the protocols for integrating approved code and provide structured recovery for implementation blockers.
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. TECHNICAL DESIGN (RE-34)
 
 ### 2.1 Architecture Overview
 - **SEQUENTIAL INTEGRATION:** Implementation of the `forge merge` engine that uses topological analysis to integrate tasks in strict dependency order.
@@ -17,7 +17,7 @@
 - P-2 (Archival Guarantee): Every pulse history and agent log associated with a merged task MUST be archived to the specification's archive folder.
 - P-3 (Pruning Safety): The system SHALL NOT prune a worktree that contains untracked files or uncommitted changes.
 
-## 3. BDD SCENARIOS (RE-31)
+## 3. BDD SCENARIOS (RE-18)
 
 ### 3.1 Edge Case Catalog
 - **Partial Integration Failure:** GIVEN a multi-task merge operation, WHEN one task fails to merge due to a code conflict, THEN the system SHALL halt and prevent subsequent dependent tasks from merging.

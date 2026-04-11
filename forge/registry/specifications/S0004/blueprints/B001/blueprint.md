@@ -4,7 +4,7 @@
 - INTENT: Transition the facility from external CLI dependencies to a native, self-contained manufacturing engine.
 - GOAL: Achieve zero-dependency autonomous reasoning using direct LLM provider API integration.
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. TECHNICAL DESIGN (RE-48)
 
 ### 2.1 Architecture Overview
 - **THE ANVIL ENGINE:** A native Rust execution loop in `forge-core` that manages multi-turn reasoning and tool orchestration.
@@ -17,7 +17,7 @@
 - P-2 (Decision Traceability): Every internal reasoning turn and resulting tool call MUST be recorded in the facility audit trail.
 - P-3 (Secrets Isolation): Provider API keys SHALL be resolved at runtime from `config.json` and never persisted in agent histories or logs.
 
-## 3. BDD SCENARIOS (RE-31)
+## 3. BDD SCENARIOS (RE-18)
 
 ### 3.1 Edge Case Catalog
 - **Cognitive Stagnation:** GIVEN an agent that enters a repetitive tool-calling loop, WHEN the maximum turn limit is exceeded, THEN the Anvil Engine SHALL terminate the pulse.

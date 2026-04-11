@@ -5,7 +5,7 @@
 - SCOPE: Polyglot Tree-Sitter extraction, SQLite relational graph, local vector embeddings, LCOV/JSON ingestion, and MCP tool integration.
 - GOAL: Allow agents to "teleport" to relevant symbols using relational and semantic queries.
 
-## 2. TECHNICAL DESIGN (RE-32)
+## 2. TECHNICAL DESIGN (RE-49)
 
 ### 2.1 Architecture Overview
 - **CORE_ENGINE:** Implement `ForgeGraph` using `tree-sitter` for polyglot structural analysis (Rust, TS, Python, Java).
@@ -19,7 +19,7 @@
 - P-2 (Synchronization Consistency): The graph database SHALL match the source code state after a successful `graph_sync`.
 - P-3 (Offline Privacy): Semantic search MUST use local models (no external API calls for embedding generation).
 
-## 3. BDD SCENARIOS (RE-31)
+## 3. BDD SCENARIOS (RE-18)
 
 ### 3.1 Edge Case Catalog
 - **Workspace Isolation:** GIVEN Task T01 and Task T02 worktrees are active, WHEN Agent T01 queries symbols, THEN ForgeGraph SHALL NOT return changes from Task T02.
@@ -27,6 +27,6 @@
 - **Dirty File Recovery:** GIVEN a file modified during a pulse, WHEN `graph_sync` is executed, THEN the graph SHALL incrementally update only the affected symbols.
 
 ## 4. SUCCESS CRITERIA
-- RE-13 Compliance: 100% of symbols extracted from Rust and Java source verified.
+- RE-49 Compliance: 100% of symbols extracted from Rust and Java source verified.
 - Discovery Velocity: Smith agents spend < 1 turn identifying missing coverage paths.
 - Performance: `graph_sync` for 100k LOC completes in < 5 seconds.

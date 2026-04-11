@@ -5,7 +5,7 @@
   "title": "Implement Facility Heartbeat (Idle Polling)",
   "status": "READY",
   "depends_on": [
-    "T08"
+    "T07"
   ],
   "blocks": [],
   "ears_requirements": [

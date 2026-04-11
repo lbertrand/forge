@@ -5,7 +5,7 @@
   "title": "Refactor forge merge to Integrator Launcher",
   "status": "PENDING",
   "depends_on": [
-    "T25"
+    "T13"
   ],
   "blocks": [],
   "ears_requirements": [

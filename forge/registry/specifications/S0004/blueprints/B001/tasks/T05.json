@@ -5,7 +5,7 @@
   "title": "Refactor forge review to Agent Launcher",
   "status": "PENDING",
   "depends_on": [
-    "T18"
+    "T13"
   ],
   "blocks": [],
   "ears_requirements": [

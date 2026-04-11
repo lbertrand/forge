@@ -5,10 +5,8 @@
   "title": "Agentize the Facility Governor",
   "status": "PENDING",
   "depends_on": [
-    "T02",
     "T13",
-    "T18",
-    "T20"
+    "T12"
   ],
   "blocks": [],
   "ears_requirements": [

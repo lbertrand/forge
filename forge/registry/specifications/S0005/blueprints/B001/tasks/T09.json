@@ -6,8 +6,7 @@
   "status": "PENDING",
   "depends_on": [
     "T01",
-    "T07",
-    "T08"
+    "T07"
   ],
   "blocks": [],
   "ears_requirements": [

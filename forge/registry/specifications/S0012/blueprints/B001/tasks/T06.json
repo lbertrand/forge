@@ -2,20 +2,31 @@
   "id": "T06",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Standardize agent specifications for PROPOSED status and Director Feedback awareness",
+  "title": "Harden orchestrator: inject role/scope env vars, use transition_task, HITL gate flow",
   "status": "PENDING",
   "depends_on": [
-    "T04"
+    "T05"
   ],
-  "blocks": [],
+  "blocks": [
+    "T07"
+  ],
   "ears_requirements": [
-    "Ubiquitous: All strategic agent personas (Analyst, Planner, Chief) SHALL transition tasks to PROPOSED status upon completion.",
-    "Ubiquitous: All strategic agent personas SHALL include a 'plan_summary' or 'ReviewPackage' in the Pulse State for Director review.",
-    "Ubiquitous: All implementation and strategic agents SHALL be updated to explicitly read and prioritize 'DIRECTOR' rework findings from the Registry."
+    "Ubiquitous: The spawner SHALL inject FORGE_AGENT_ROLE and FORGE_TASK_SCOPE environment variables into every spawned agent process (RE-9: Containment).",
+    "Ubiquitous: The Governor orchestrator SHALL use transition_task exclusively for all status changes, replacing direct patch_task status writes (RE-33: HITL Approval Gates).",
+    "Ubiquitous: The Governor SHALL detect PROPOSED tasks and present a HITL gate (Y/n/s) to the Director (RE-35: The Quality Gate).",
+    "Event-driven: When the Director approves (Y), the Governor SHALL call transition_task(PROPOSED → APPROVED) and exit (RE-34: Manual Integration — command exits for manual forge merge).",
+    "Event-driven: When the Director reworks (N), the Governor SHALL call transition_task(PROPOSED → READY) and respawn the Foreman with feedback context.",
+    "Event-driven: When the Director stands down (s), the Governor SHALL exit preserving PROPOSED status.",
+    "Ubiquitous: The Governor SHALL be re-entrant; restarting forge work SHALL resume from current registry state (RE-37: Continuous Re-Scan).",
+    "Ubiquitous: Strategic sub-agents (Planner, Analyst) SHALL inherit the Governor's TTY for interactive dialogue.",
+    "Ubiquitous: Production sub-agents (Smith, Auditor, Inspector) SHALL operate non-interactively with piped I/O (RE-48: Non-Blocking Autonomy)."
   ],
   "bdd_scenarios": [
-    "GIVEN an Analyst or Planner pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED and a summary SHALL be included in the pulse context.",
-    "GIVEN a Chief pulse, WHEN finished, THEN the task status SHALL be transitioned to PROPOSED.",
-    "GIVEN a task reset to READY by the Director, WHEN an agent is respawned, THEN it SHALL identify the DIRECTOR REWORK finding and prioritize its feedback."
+    "GIVEN a spawned Smith agent WHEN its environment is inspected THEN FORGE_AGENT_ROLE=SMITH and FORGE_TASK_SCOPE=<global_id> are set.",
+    "GIVEN a task in PROPOSED status WHEN the Governor detects it THEN it presents the review package and prompts Y/n/s.",
+    "GIVEN Director approves (Y) WHEN the Governor processes the approval THEN transition_task(PROPOSED → APPROVED) is called and the command exits.",
+    "GIVEN Director reworks (N) WHEN the Governor processes the rejection THEN transition_task(PROPOSED → READY) is called and a Foreman is respawned.",
+    "GIVEN forge work is killed mid-pulse WHEN forge work is restarted THEN the Governor resumes from the current task statuses without manual registry repair.",
+    "GIVEN a Planner agent is spawned WHEN the TTY is checked THEN it inherits stdin/stdout from the Governor."
   ]
 }

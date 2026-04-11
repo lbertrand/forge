@@ -2,25 +2,28 @@
   "id": "T04",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Refine forge-cli orchestrator for sequential flow and HITL gates",
+  "title": "Implement append_finding and append_audit tools, simplify pulse state",
   "status": "PENDING",
   "depends_on": [
-    "T03",
+    "T01",
+    "T02",
     "T03"
   ],
   "blocks": [
-    "T04",
     "T05"
   ],
   "ears_requirements": [
-    "Ubiquitous: The Governor loop SHALL process tasks sequentially in the interactive loop.",
-    "Ubiquitous: The Governor SHALL detect PROPOSED status and pause for Y/n/s approval gates.",
-    "Ubiquitous: The Governor SHALL terminate the command upon any task reaching APPROVED status.",
-    "Ubiquitous: The Governor SHALL support immediate re-dispatch of implementation agents upon Director rework (N) decision."
+    "Ubiquitous: The Furnace SHALL expose an append_finding tool that atomically appends a finding entry to a task's findings array without requiring the agent to read-modify-write.",
+    "Ubiquitous: The append_finding tool SHALL accept specification_id, blueprint_id, task_id, agent, verdict, and details parameters.",
+    "Ubiquitous: The Furnace SHALL expose an append_audit tool that appends a structured entry to the append-only audit log file.",
+    "Ubiquitous: The pulse state schema SHALL be reduced to coordination-only fields: assigned_role, failure_count, and current_phase.",
+    "Ubiquitous: The memory, findings, and checkpoints fields SHALL be removed from the pulse schema.",
+    "Ubiquitous: Pulse state files SHALL be ephemeral; all durable state SHALL reside in task files and audit logs."
   ],
   "bdd_scenarios": [
-    "GIVEN a task in PROPOSED status, WHEN the Governor pulse identifies it, THEN it SHALL present the review package and prompt for Y/n/s.",
-    "GIVEN a Director approval (Y), WHEN the prompt is answered, THEN the Governor SHALL transition the task to APPROVED and EXIT.",
-    "GIVEN multiple READY tasks, WHEN forge work is run, THEN the Governor SHALL process them sequentially."
+    "GIVEN a task with 2 existing findings WHEN append_finding is called THEN the task has 3 findings and the existing 2 are unchanged.",
+    "GIVEN an empty audit log WHEN append_audit is called THEN the log contains exactly one entry.",
+    "GIVEN a pulse state with only assigned_role and failure_count WHEN patch_pulse is called with assigned_role=SMITH THEN only assigned_role is updated.",
+    "GIVEN a pulse state file is deleted WHEN the Governor restarts THEN it creates a fresh pulse and resumes from registry state."
   ]
 }

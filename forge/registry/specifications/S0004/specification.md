@@ -19,7 +19,7 @@
 - Event-driven: When a task reaches APPROVED status, the Integrator Agent SHALL autonomously attempt a merge into the main branch.
 - Ubiquitous: The system SHALL implement a Janitor routine for automated workspace sanitization and log rotation.
 
-## 3. VERIFICATION-FIRST DESIGN (RE-5)
+## 3. VERIFICATION-FIRST DESIGN (RE-18)
 
 ### 3.1 Edge Case Catalog
 - Cognitive Stagnation: GIVEN the Anvil Engine enters a loop of repetitive tool calls, WHEN the turn limit is reached, THEN the system SHALL terminate the pulse and record a stagnation error.

@@ -2,22 +2,28 @@
   "id": "T05",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Implement persistent interactive loops and scope selection for vision/plan",
+  "title": "Compute blueprint/spec status on read, remove stored status from manifest, remove write_manifest",
   "status": "PENDING",
   "depends_on": [
     "T04"
   ],
-  "blocks": [],
+  "blocks": [
+    "T06"
+  ],
   "ears_requirements": [
-    "Ubiquitous: The forge vision and forge plan commands SHALL implement persistent interactive loops.",
-    "Ubiquitous: The Governor SHALL present a scope selection menu at the start of vision and planning phases to target specific Specifications or Blueprints.",
-    "Ubiquitous: These commands SHALL only exit upon final Director approval (Y) or manual stand down (s).",
-    "Ubiquitous: Rejection (N) in vision/planning SHALL trigger an immediate respawn of the respective agent with feedback context."
+    "Ubiquitous: The read_manifest tool SHALL return computed effective statuses for blueprints and specifications inline, derived from task file statuses via StatusEngine (RE-16: Registry Primacy).",
+    "Ubiquitous: The status field SHALL be removed from BlueprintEntry and SpecificationEntry in the manifest JSON on disk.",
+    "Ubiquitous: The manifest task ledger entries SHALL store only id and title; status SHALL be read from the authoritative task JSON files.",
+    "Ubiquitous: The write_manifest MCP tool SHALL be removed from the Furnace toolset entirely.",
+    "Ubiquitous: The patch_manifest tool SHALL reject patches targeting specification or blueprint status fields.",
+    "Ubiquitous: The sync command SHALL become a read-only consistency reporter that validates task file existence and referential integrity without modifying the manifest hierarchy.",
+    "Ubiquitous: The sync_status_from_workspace function SHALL be simplified to remove three-way merge logic; the task JSON file SHALL be the single authoritative source (RE-16: Registry Primacy)."
   ],
   "bdd_scenarios": [
-    "GIVEN a forge vision call, WHEN the Analyst pulse finishes with PROPOSED, THEN the Governor SHALL prompt for Y/n/s.",
-    "GIVEN a forge vision call, WHEN the Director says N, THEN the Governor SHALL immediately respawn the Analyst.",
-    "GIVEN a forge plan call, WHEN the Director says Y, THEN the Blueprint SHALL transition to APPROVED and the command SHALL exit.",
-    "GIVEN a strategic command (vision/plan), WHEN initiated, THEN the Governor SHALL present a scope selection menu (New/Refine/Revise) to the Director."
+    "GIVEN a manifest with 3 specs WHEN read_manifest is called THEN each spec and blueprint includes a computed effective_status field.",
+    "GIVEN all tasks in a blueprint are COMPLETED WHEN read_manifest is called THEN the blueprint effective_status is VERIFIED.",
+    "GIVEN an agent calls write_manifest THEN the Furnace returns TOOL_REMOVED.",
+    "GIVEN an agent calls patch_manifest with a path targeting specifications[0].status THEN the Furnace returns RESTRICTED_PATH.",
+    "GIVEN a Governor crash after a Smith pulse WHEN forge work restarts THEN the task status reflects the last successful transition_task call without manual repair."
   ]
 }

@@ -20,7 +20,7 @@
 - Ubiquitous: The system SHALL use Unix process groups to ensure recursive termination of all child processes spawned during a pulse.
 - Optional: The system SHALL support basic CPU and memory limits to prevent agent-driven resource exhaustion.
 
-## 3. VERIFICATION-FIRST DESIGN (RE-5)
+## 3. VERIFICATION-FIRST DESIGN (RE-18)
 
 ### 3.1 Edge Case Catalog
 - Unauthorized Write: GIVEN an agent pulse, WHEN the agent attempts to write to a path outside its workspace, THEN the macOS kernel SHALL block the operation.

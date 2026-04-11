@@ -2,14 +2,12 @@
   "id": "T10",
   "blueprint": "B001",
   "specification": "S0004",
-  "title": "Implement Agent-led HITL Approval Gate",
-  "status": "READY",
+  "title": "Implement Agent-led HITL Approval Gate (DEPRECATED: Superseded by S0012 transition_task HITL gate)",
+  "status": "DEPRECATED",
   "depends_on": [
     "T08"
   ],
-  "blocks": [
-    "T05"
-  ],
+  "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a 'facility_request_approval' tool that allows an agent to suspend a pulse and wait for a Director's signal.",
     "Ubiquitous: The system shall provide a mechanism for the Director to signal approval or provide feedback to a suspended agent pulse via the CLI."

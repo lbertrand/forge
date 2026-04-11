@@ -413,8 +413,8 @@
             },
             {
               "id": "T07",
-              "title": "Implement Project Phase transition tool",
-              "status": "READY"
+              "title": "Implement Project Phase transition tool (DEPRECATED: Superseded by S0012 computed status)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T08",
@@ -552,8 +552,8 @@
             },
             {
               "id": "T10",
-              "title": "Implement Agent-led HITL Approval Gate",
-              "status": "READY"
+              "title": "Implement Agent-led HITL Approval Gate (DEPRECATED: Superseded by S0012)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T11",
@@ -621,8 +621,8 @@
             },
             {
               "id": "T08",
-              "title": "Implement Role-Specific Polling Domains",
-              "status": "PENDING"
+              "title": "Implement Role-Specific Polling Domains (DEPRECATED: Superseded by S0012)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T09",
@@ -969,42 +969,42 @@
       "blueprints": [
         {
           "id": "B001",
-          "title": "Flow Engine",
+          "title": "Tool-Enforced Industrial Flow",
           "status": "APPROVED",
           "tasks": [
             {
               "id": "T01",
-              "title": "Formal Status Cohesion Audit & HITL Flow Design",
+              "title": "Implement transition_task tool with hardcoded state machine",
               "status": "READY"
             },
             {
               "id": "T02",
-              "title": "Implement PROPOSED task status and UI formatting",
+              "title": "Implement role-gated access control middleware in the Furnace",
               "status": "READY"
             },
             {
               "id": "T03",
-              "title": "Update forge-cli spawner for interactive TTY inheritance",
+              "title": "Implement scope-gated isolation and lock status field out of patch_task/write_task",
               "status": "PENDING"
             },
             {
               "id": "T04",
-              "title": "Refine forge-cli orchestrator for sequential flow and HITL gates",
+              "title": "Implement append_finding and append_audit tools, simplify pulse state",
               "status": "PENDING"
             },
             {
               "id": "T05",
-              "title": "Implement persistent interactive loops and scope selection for vision/plan",
+              "title": "Compute blueprint/spec status on read, remove stored status from manifest, remove write_manifest",
               "status": "PENDING"
             },
             {
               "id": "T06",
-              "title": "Standardize agent specifications for PROPOSED status and Director Feedback awareness",
+              "title": "Harden orchestrator: inject role/scope env vars, use transition_task, HITL gate flow",
               "status": "PENDING"
             },
             {
               "id": "T07",
-              "title": "Implement Governor Crisis Escalation and Resumption logic",
+              "title": "Update agent specs, clean existing data, and verify end-to-end enforcement",
               "status": "PENDING"
             }
           ]
@@ -1098,7 +1098,7 @@
             {
               "id": "T09",
               "title": "Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools",
-              "status": "VERIFIED"
+              "status": "READY"
             },
             {
               "id": "T10",

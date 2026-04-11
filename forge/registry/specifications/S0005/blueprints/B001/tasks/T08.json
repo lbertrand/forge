@@ -2,8 +2,8 @@
   "id": "T08",
   "blueprint": "B001",
   "specification": "S0005",
-  "title": "Implement Role-Specific Polling Domains",
-  "status": "PENDING",
+  "title": "Implement Role-Specific Polling Domains (DEPRECATED: Superseded by S0012 role-gated access control)",
+  "status": "DEPRECATED",
   "depends_on": [
     "T07"
   ],

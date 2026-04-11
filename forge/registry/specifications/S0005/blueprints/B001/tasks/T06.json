@@ -5,7 +5,7 @@
   "title": "Implement autonomous Governor activation trigger",
   "status": "PENDING",
   "depends_on": [
-    "T07a"
+    "T07"
   ],
   "blocks": [],
   "ears_requirements": [
