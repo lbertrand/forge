@@ -55,15 +55,19 @@
 - Ubiquitous: Task status SHALL be authoritative only in the individual task JSON files (`Txxx.json`); the manifest task ledger SHALL store only `{id, title}` without status.
 - Ubiquitous: The `read_manifest` tool SHALL return computed effective statuses inline so agents see a consistent view.
 
-### 2.5 Simplified Pulse State — Single Location (RE-38)
-- Ubiquitous: The pulse state schema SHALL be reduced to coordination-only fields: `assigned_role`, `failure_count`, `rework_count`, and `current_phase` (RE-38).
-  - `failure_count`: increments on Smith test failure, Inspector FAIL, or Auditor FAIL. Triggers STUCK at ≥ 3.
-  - `rework_count`: increments on Director N (rework) at the HITL gate. Triggers STUCK at ≥ 3.
-- Ubiquitous: Pulse state files SHALL reside exclusively in the main repository's `forge/.runtime/pulses/` — NOT in worktrees. The Furnace resolves all pulse paths relative to `FORGE_ROOT` (main repo), regardless of which worktree the agent runs in.
-- Ubiquitous: Worktrees SHALL NOT contain a `forge/.runtime/` directory — no runtime state lives in the worktree.
-- Ubiquitous: The `sync_status_from_workspace` function SHALL be removed — there is nothing to sync since pulse state lives in the main repo and task files are immutable.
-- Ubiquitous: Findings and audit entries SHALL be written to the main repo's `forge/.runtime/audit/` via `append_finding` and `append_audit` tools — no sync needed.
-- Ubiquitous: Pulse state files are ephemeral and deletable without data loss — all durable state is in the audit log.
+### 2.5 Centralized Runtime State — Per-Task Directory (RE-38)
+- Ubiquitous: ALL runtime state for a task SHALL reside in `forge/.runtime/tasks/<global_id>/` in the main repository.
+- Ubiquitous: Directory contents:
+  - `pulse.json` — coordination state (assigned_role, failure_count, rework_count, current_phase)
+  - `findings.log` — append-only findings from Inspector/Auditor/Chief
+  - `audit.log` — general append-only audit trail
+  - `crisis.json` — crisis context (present only when STUCK/DEAD-LETTER)
+  - `agent_<role>_<timestamp>.log` — agent execution logs from spawner
+- Ubiquitous: Worktrees SHALL contain source code only — no `forge/.runtime/` directory in worktrees.
+- Ubiquitous: The Furnace and spawner SHALL resolve all runtime paths relative to `FORGE_ROOT` + `global_id`, regardless of which worktree the agent runs in.
+- Ubiquitous: Two tasks running in parallel write to separate `<global_id>/` directories — zero clash by design.
+- Ubiquitous: `sync_status_from_workspace` SHALL be removed entirely — nothing to sync.
+- Ubiquitous: `forge merge` archival SHALL move `forge/.runtime/tasks/<global_id>/` to `forge/archives/<global_id>/` atomically.
 
 ### 2.6 Referential Integrity
 - Ubiquitous: The `write_task` tool SHALL validate that all `depends_on` references point to existing task IDs within the same blueprint.

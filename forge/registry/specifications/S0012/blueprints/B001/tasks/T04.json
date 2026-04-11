@@ -2,7 +2,7 @@
   "id": "T04",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Implement append_finding and append_audit tools, simplify pulse state, single runtime location",
+  "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ — eliminate worktree sync",
   "status": "PENDING",
   "depends_on": [
     "T01",
@@ -13,23 +13,27 @@
     "T05"
   ],
   "ears_requirements": [
-    "Ubiquitous: The Furnace SHALL expose an append_finding tool that atomically appends a finding entry to the append-only audit log for the task.",
-    "Ubiquitous: The append_finding tool SHALL accept specification_id, blueprint_id, task_id, agent, verdict, and details parameters.",
-    "Ubiquitous: The Furnace SHALL expose an append_audit tool that appends a structured entry to the append-only audit log file.",
-    "Ubiquitous: The pulse state schema SHALL be reduced to coordination-only fields: assigned_role, failure_count, rework_count, and current_phase.",
+    "Ubiquitous: ALL runtime state for a task SHALL reside in `forge/.runtime/tasks/<global_id>/` in the main repository — this directory is the single source of truth for all task execution state.",
+    "Ubiquitous: The directory structure SHALL be: `pulse.json` (coordination), `findings.log` (append-only findings), `audit.log` (general audit trail), `crisis.json` (crisis context, optional), `agent_<role>_<timestamp>.log` (agent execution logs).",
+    "Ubiquitous: Worktrees SHALL contain source code only — no `forge/.runtime/` directory SHALL be created in a worktree.",
+    "Ubiquitous: The Furnace and spawner SHALL resolve all runtime paths relative to `FORGE_ROOT` (main repo root) + `global_id`, regardless of which worktree the agent runs in.",
+    "Ubiquitous: The pulse state schema SHALL contain only: assigned_role, failure_count, rework_count, current_phase.",
     "Ubiquitous: failure_count SHALL increment on Smith test failure, Inspector FAIL, or Auditor FAIL; at 3 the Governor transitions the task to STUCK.",
     "Ubiquitous: rework_count SHALL increment on Director N (rework) at the HITL gate; at 3 the Governor transitions the task to STUCK instead of READY.",
-    "Ubiquitous: The memory, findings, checkpoints, and review fields SHALL be removed from the pulse schema.",
-    "Ubiquitous: Pulse state files SHALL reside exclusively in the main repository's `forge/.runtime/pulses/` — NOT in the worktree. The Furnace SHALL resolve all pulse paths relative to the main repo root (FORGE_ROOT env var), regardless of which worktree the agent is running in.",
-    "Ubiquitous: Worktrees SHALL NOT contain a `forge/.runtime/` directory. The `.gitignore` in worktrees SHALL exclude any `.runtime/` path.",
-    "Ubiquitous: The `sync_status_from_workspace` function SHALL be removed entirely — there is nothing to sync since pulse state lives in the main repo and task files are immutable.",
-    "Ubiquitous: Audit logs SHALL reside in the main repository's `forge/.runtime/audit/` — agents append to them directly via the Furnace, no sync needed."
+    "Ubiquitous: The Furnace SHALL expose an append_finding tool that atomically appends to `forge/.runtime/tasks/<global_id>/findings.log`.",
+    "Ubiquitous: The Furnace SHALL expose an append_audit tool that atomically appends to `forge/.runtime/tasks/<global_id>/audit.log`.",
+    "Ubiquitous: Agent execution logs SHALL be written to `forge/.runtime/tasks/<global_id>/agent_<role>_<timestamp>.log` by the spawner using `FORGE_ROOT` + `global_id`.",
+    "Ubiquitous: Crisis files SHALL be written to `forge/.runtime/tasks/<global_id>/crisis.json` — same single-location rule.",
+    "Ubiquitous: The `sync_status_from_workspace` function SHALL be removed entirely — nothing to sync.",
+    "Ubiquitous: `forge merge` archival SHALL move `forge/.runtime/tasks/<global_id>/` to `forge/archives/<global_id>/` atomically — no worktree traversal needed.",
+    "Ubiquitous: The memory, findings, checkpoints, and review fields SHALL be removed from the pulse schema — these live in the task runtime directory."
   ],
   "bdd_scenarios": [
-    "GIVEN a Smith agent running in a worktree WHEN it calls patch_pulse THEN the pulse file is written to the main repo's forge/.runtime/pulses/, not the worktree.",
-    "GIVEN an empty audit log WHEN append_audit is called from a worktree agent THEN the entry is written to the main repo's forge/.runtime/audit/, not the worktree.",
-    "GIVEN a pulse state file is deleted WHEN the Governor restarts THEN it creates a fresh pulse and resumes from the task file definition.",
-    "GIVEN forge work is killed mid-pulse WHEN forge work restarts THEN it reads the pulse from the main repo's .runtime/pulses/ and resumes without any sync step.",
-    "GIVEN a worktree directory WHEN it is inspected THEN it contains no forge/.runtime/ directory."
+    "GIVEN a Smith agent running in worktree S0014-B014-T09 WHEN it calls patch_pulse THEN pulse.json is written to forge/.runtime/tasks/S0014-B014-T09/pulse.json in the main repo.",
+    "GIVEN two tasks S0003-B001-T07 and S0014-B014-T09 running in parallel WHEN both agents write audit logs THEN they write to separate directories with no clash.",
+    "GIVEN a task reaching STUCK status WHEN the Foreman writes crisis context THEN it is written to forge/.runtime/tasks/<global_id>/crisis.json in the main repo.",
+    "GIVEN forge work is killed mid-pulse WHEN forge work restarts THEN it reads pulse.json from forge/.runtime/tasks/<global_id>/ and resumes without any sync step.",
+    "GIVEN a worktree directory WHEN it is inspected THEN it contains no forge/.runtime/ directory.",
+    "GIVEN forge merge runs after task integration WHEN archival executes THEN forge/.runtime/tasks/<global_id>/ is moved to forge/archives/<global_id>/ atomically."
   ]
 }
