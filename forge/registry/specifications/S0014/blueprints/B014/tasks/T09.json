@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools",
-  "status": "IN_PROGRESS",
+  "status": "DEAD-LETTER",
   "depends_on": [
     "T05"
   ],
@@ -19,6 +19,14 @@
     "GIVEN a task with existing dependencies [\"T01\", \"T02\"], WHEN a JSON Patch 'add' operation with path '/depends_on/-' is executed, THEN the task's dependencies should be [\"T01\", \"T02\", \"T03\"] and remain valid against the schema.",
     "GIVEN a task with status 'IN_PROGRESS', WHEN a JSON Patch 'replace' operation with path '/status' to 'REVIEW' is executed, THEN the task's status should update and remain valid against the schema.",
     "GIVEN an invalid JSON Patch operation (e.g., removing a required field), WHEN executed, THEN the tool SHALL return a schema validation error and preserve the original state."
+  ],
+  "findings": [
+    {
+      "agent": "AUDITOR",
+      "timestamp_secs": 1775847000,
+      "verdict": "FAIL",
+      "details": "Tiered coverage threshold not met. Required: >= 95%, Actual: 92.94%."
+    }
   ],
   "review": {
     "summary": "Task T09 completed. RFC 6902 JSON Patch support implemented across forge-core and furnace. merge command regressions in forge-cli fixed and verified. All 433 workspace tests are green. Task status promoted to VERIFIED.",
