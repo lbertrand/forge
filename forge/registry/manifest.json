@@ -1092,7 +1092,7 @@
             },
             {
               "id": "T07",
-              "title": "Migrate Crisis and Pulse Reports to JSON-Exclusive Schema-Governed Format",
+              "title": "Migrate Crisis and Pulse State to Schema-Governed JSON in per-task runtime directory",
               "status": "PENDING"
             },
             {
