@@ -1010,6 +1010,11 @@
               "id": "T08",
               "title": "Make task JSON files immutable — remove status and findings, eliminate merge conflicts",
               "status": "PENDING"
+            },
+            {
+              "id": "T09",
+              "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task",
+              "status": "PENDING"
             }
           ]
         }
