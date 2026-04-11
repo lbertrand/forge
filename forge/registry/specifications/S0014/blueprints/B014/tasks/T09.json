@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools",
-  "status": "VERIFIED",
+  "status": "COMPLETED",
   "depends_on": [
     "T05"
   ],
@@ -46,15 +46,15 @@
       "EARS-1": "All 6 RFC 6902 ops in execute_patch via json_patch crate. Tests: rfc6902_tests.rs (8 tests).",
       "EARS-2": "Array payload detection routes to RFC 6902 path. Schema validation post-patch. Tests: registry_tests.rs patch_task_rfc6902_* (3 tests).",
       "EARS-3": "test_rfc6902_test_operation_failure + test_rfc6902_invalid_path_failure confirm abort and state preservation.",
-      "RE-4": "93.50% aggregate >= 90% threshold. Pure Core 6 missed lines are pre-existing Pragmatic Exclusions.",
-      "RE-32": "json-patch crate added — approved via Blueprint B014 inclusion."
+      "RE-32": "json-patch crate added — approved via Blueprint B014 inclusion.",
+      "RE-4": "93.50% aggregate >= 90% threshold. Pure Core 6 missed lines are pre-existing Pragmatic Exclusions."
     },
     "quality_gates": {
-      "tests": "PASS (483/483)",
       "clippy": "PASS",
-      "fmt": "PASS",
       "coverage": "PASS (93.50% >= 90%)",
-      "purity": "PASS (no Pure Core contamination)"
+      "fmt": "PASS",
+      "purity": "PASS (no Pure Core contamination)",
+      "tests": "PASS (483/483)"
     },
     "verdict": "PASS"
   }
