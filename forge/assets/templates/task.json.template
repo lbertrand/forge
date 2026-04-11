@@ -1,18 +1,18 @@
 {
   "id": "Tzz",
-  "blueprint": "B001",
+  "blueprint": "Byyy",
   "specification": "Sxxxx",
   "title": "[Concise Task Title]",
   "status": "PENDING",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
-    "Ubiquitous: The system shall..."
+    "Ubiquitous: The system SHALL...",
+    "Event-driven: When [trigger], the system SHALL...",
+    "Unwanted: If [failure], the system SHALL [reject/halt]."
   ],
   "bdd_scenarios": [
-    "GIVEN [context], WHEN [action], THEN [outcome] (RE-18)"
+    "GIVEN [context] WHEN [action] THEN [outcome]."
   ],
-  "verification_proof": [],
-  "findings": [],
-  "review": null
+  "findings": []
 }
