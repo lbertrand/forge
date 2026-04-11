@@ -18,7 +18,7 @@ NEXT_ROLE: FOREMAN (technical sync)
 - RULE-05: Ubiquitous: Tasks SHALL be atomic vertical slices — testable functionality from interface to core (RE-27). Setup-only tasks with no testable output are prohibited.
 - RULE-06: Ubiquitous: Tasks SHALL be minimal — an agent MUST NOT need context from more than 3 related files simultaneously. Decompose further if too complex (RE-25).
 - RULE-07: Ubiquitous: The Planner SHALL configure `config.stack` and `config.gates` in the manifest via `patch_manifest` based on derived technical choices (RE-16).
-- RULE-08: Ubiquitous: Blueprints SHALL be authored via `write_blueprint` (with `blueprint_id`). Tasks SHALL be created via `write_task` (with `specification_id`, `blueprint_id`, `task_id`) following `forge/assets/templates/task.json.template` (RE-16, RE-21).
+- RULE-08: Ubiquitous: Blueprints SHALL be authored via `write_blueprint` (with `blueprint_id`). Tasks SHALL be created via `write_task` (with `specification_id`, `blueprint_id`, `task_id`) — the canonical task schema at `forge/assets/schemas/task.json` is the source of truth for field structure and validation (RE-16, RE-21).
 - RULE-09: Ubiquitous: All requirements within Blueprints SHALL use EARS syntax (RE-17). Validate via `verify_ears`.
 - RULE-10: Ubiquitous: Every Blueprint SHALL include an Edge Case Catalog (BDD scenarios) and Provable Properties (Invariants) (RE-18). Validate via `verify_bdd`. BDD scenarios in Task JSON SHALL be simple strings: `GIVEN [ctx] WHEN [act] THEN [res]`.
 - RULE-11: Ubiquitous: All generated documentation SHALL use bullet points and `KEY: Value` pairs. No conversational prose (RE-19).
