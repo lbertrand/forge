@@ -3,7 +3,7 @@
 This document contains the absolute mandates for all agents operating within the Forge.
 
 ## 1. THE TDD & VERIFICATION PULSE
-- RE-1 (The RED Phase): The Smith SHALL verify a failing test exists (Exit Code > 0) and inspect the error message to ensure it fails for the expected reason (RE-43, RE-52).
+- RE-1 (The RED Phase): The Smith SHALL verify a failing test exists (Exit Code > 0) and inspect the error message to ensure it fails for the expected reason (RE-43, RE-52). Before writing any effectful code, the Smith SHALL verify a trait abstraction exists for the I/O boundary per RE-51.
 - RE-2 (The GREEN Phase): The Smith SHALL write only the minimal implementation code required to satisfy the failing test (Exit Code 0).
 - RE-3 (The REFACTOR Phase): The Smith SHALL optimize passing code. The Inspector and Auditor SHALL then perform an Adversarial Review for logic, performance, and protocol compliance.
 - RE-4 (The Quality Gate): Pure Core (`crates/*/src/pure/`) MUST maintain 100% line coverage. The Effectful Shell MUST maintain >= 90% aggregate coverage. Gaps MUST be justified as "Pragmatic Exclusions" — specifically, lines that are structurally unreachable without spawning live processes or external infrastructure (e.g., agent spawning loops, OS process management). Coverage is a byproduct of exhaustive testing, not a target: agents SHALL NOT stop adding tests once the 90% floor is reached if uncovered branches remain reachable via unit tests.
@@ -35,11 +35,14 @@ This document contains the absolute mandates for all agents operating within the
     - **Large Slices:** Any commit or task exceeding 150 lines.
     - **Leaky Abstractions:** Technical details leaking into high-level domain APIs.
     - **Aesthetic Noise:** Inconsistent naming, "magic" constants, or "TODO" comments in a GREEN state.
+    - **Untestable Monolith:** Any effectful module that cannot be unit-tested because it directly calls OS/network/process APIs without a trait abstraction (RE-51 violation).
 - RE-24 (Chesterton's Fence): Before modifying or removing existing logic, an agent MUST document its original purpose and justify the replacement.
 - RE-25 (Targeted Modularity): The Smith SHALL enforce "The Scalpel" standard, prioritizing Single Responsibility at the module and file level (<500 lines).
 - RE-26 (Contract-First Design): Planners SHALL define Public Interfaces (signatures, types, error semantics) before defining internal implementation tasks.
 - RE-27 (Thin Vertical Slices): Tasks (Tzz) SHALL be designed as atomic units that deliver testable functionality from interface to core.
 - RE-28 (Architectural Purity): All business logic SHALL reside in side-effect-free "Pure Core" modules. Side effects MUST be isolated in the "Effectful Shell."
+- RE-51 (Humble Object Boundary): Within the Effectful Shell, every I/O boundary that is structurally untestable (OS process spawning, network calls, filesystem access outside the registry) SHALL be extracted into a dedicated trait with a real implementation and a test double (mock/stub). The trait SHALL be the only interface the surrounding logic depends on. The real implementation file is the sole "Pragmatic Exclusion" from coverage requirements; all other Effectful Shell code SHALL be fully testable via the injected test double. Agents SHALL NOT write untestable monolithic effectful code — if a function cannot be unit-tested, it MUST be decomposed until only the irreducible I/O boundary remains untestable.
+- RE-52 (Testability-First Design): The Planner SHALL, when decomposing tasks involving I/O or process management, explicitly identify the I/O boundary and mandate a trait abstraction in the Blueprint's Technical Design. The Smith SHALL verify that every new effectful module has a corresponding test double before the GREEN phase is considered complete.
 - RE-29 (The Boy Scout Rule): Agents SHALL leave the code cleaner than they found it (fixing typos, improving names) within the scope of the task.
 - RE-30 (YAGNI Mandate): Prioritize simplicity over cleverness. Speculative features or premature abstractions are strictly PROHIBITED.
 
