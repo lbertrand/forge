@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools",
-  "status": "APPROVED",
+  "status": "VERIFIED",
   "depends_on": [
     "T05"
   ],
