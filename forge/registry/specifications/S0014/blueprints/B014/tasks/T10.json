@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Update Agent Instructions for RFC 6902 (JSON Patch) Standards",
-  "status": "PROPOSED",
+  "status": "VERIFIED",
   "depends_on": [
     "T09"
   ],
