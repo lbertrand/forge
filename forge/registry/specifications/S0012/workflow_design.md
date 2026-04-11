@@ -28,8 +28,8 @@ forge/.runtime/
   tasks/
     <global_id>/              ← one directory per task, zero clash in parallel
       pulse.json              ← coordination (assigned_role, failure_count, rework_count, current_phase)
-      findings.log            ← append-only findings (Inspector/Auditor/Chief)
-      audit.log               ← general append-only audit trail
+      audit.log               ← MCP tool call trace (existing format, moved here from global audit.log)
+      findings.log            ← structured agent records: VERDICT/CHECKPOINT/LESSON/STATE_CHANGE (NDJSON)
       crisis.json             ← crisis context (STUCK/DEAD-LETTER only)
       agent_smith_<ts>.log    ← agent execution logs
       agent_foreman_<ts>.log

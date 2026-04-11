@@ -59,10 +59,10 @@
 - Ubiquitous: ALL runtime state for a task SHALL reside in `forge/.runtime/tasks/<global_id>/` in the main repository.
 - Ubiquitous: Directory contents:
   - `pulse.json` — coordination state (assigned_role, failure_count, rework_count, current_phase)
-  - `findings.log` — append-only findings from Inspector/Auditor/Chief. NDJSON format: `{"ts":<unix_secs>,"agent":"<ROLE>","verdict":"PASS|FAIL|REWORK","details":"<summary>"}` one entry per line.
-  - `audit.log` — general append-only audit trail. NDJSON format: `{"ts":<unix_secs>,"agent":"<ROLE>","event":"CHECKPOINT|LESSON|STATE_CHANGE","details":"<summary>"}` one entry per line.
+  - `audit.log` — MCP tool call trace (existing format: tool, parameters, result, duration_ms, global_id, requirement_id, caller). Preserved as-is for traceability (RE-13).
+  - `findings.log` — structured agent records. NDJSON format: `{"ts":<unix_secs>,"agent":"<ROLE>","type":"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE","verdict":"PASS|FAIL|REWORK","details":"<summary>"}`. Covers review verdicts (Inspector/Auditor/Chief) and lifecycle records (Foreman/Smith checkpoints, lessons, state changes).
   - `crisis.json` — crisis context (present only when STUCK/DEAD-LETTER)
-  - `agent_<role>_<timestamp>.log` — raw agent execution logs from spawner
+  - `agent_<role>_<timestamp>.log` — raw agent execution output from spawner
 - Ubiquitous: Worktrees SHALL contain source code only — no `forge/.runtime/` directory in worktrees.
 - Ubiquitous: The Furnace and spawner SHALL resolve all runtime paths relative to `FORGE_ROOT` + `global_id`, regardless of which worktree the agent runs in.
 - Ubiquitous: Two tasks running in parallel write to separate `<global_id>/` directories — zero clash by design.
