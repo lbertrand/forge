@@ -20,7 +20,7 @@ pub use self::pulse::{
     Checkpoint, ErrorContext, Finding, Lease, Lesson, PulseContext, ReviewPackage, TaskPulse,
 };
 pub use self::specification::{read_specification, write_specification};
-pub use self::task::{Task, patch_task, read_task, write_task};
+pub use self::task::{Task, patch_task, read_task, transition_task, write_task};
 pub use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, TaskStatus};
 
 #[cfg(test)]

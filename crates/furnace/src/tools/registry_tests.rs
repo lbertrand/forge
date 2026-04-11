@@ -104,6 +104,211 @@ async fn test_read_task() {
 }
 
 #[tokio::test]
+async fn test_transition_task_success() {
+    let temp = tempdir().unwrap();
+    let task_dir = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task = json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T01",
+        "status": "READY",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "READY",
+            "to_status": "IN_PROGRESS",
+            "role": "FOREMAN"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+    assert!(res["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("transitioned from READY to IN_PROGRESS"));
+
+    // Verify task file updated
+    let updated_task_str = fs::read_to_string(task_dir.join("T01.json")).unwrap();
+    let updated_task: serde_json::Value = serde_json::from_str(&updated_task_str).unwrap();
+    assert_eq!(updated_task["status"], "IN_PROGRESS");
+}
+
+#[tokio::test]
+async fn test_transition_task_invalid_transition() {
+    let temp = tempdir().unwrap();
+    let task_dir = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task = json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T01",
+        "status": "READY",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "READY",
+            "to_status": "COMPLETED",
+            "role": "FOREMAN"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("INVALID_TRANSITION"));
+}
+
+#[tokio::test]
+async fn test_transition_task_status_mismatch() {
+    let temp = tempdir().unwrap();
+    let task_dir = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task = json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T01",
+        "status": "IN_PROGRESS",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "READY",
+            "to_status": "IN_PROGRESS",
+            "role": "FOREMAN"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("STATUS_MISMATCH"));
+}
+
+#[tokio::test]
+async fn test_transition_task_role_violation() {
+    let temp = tempdir().unwrap();
+    let task_dir = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task = json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T01",
+        "status": "READY",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "READY",
+            "to_status": "IN_PROGRESS",
+            "role": "SMITH" // Smith cannot transition
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("INVALID_TRANSITION"));
+}
+
+#[tokio::test]
+async fn test_transition_task_governor_escape_hatch() {
+    let temp = tempdir().unwrap();
+    let task_dir = temp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task = json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T01",
+        "status": "IN_PROGRESS",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "IN_PROGRESS",
+            "to_status": "DEAD-LETTER",
+            "role": "GOVERNOR"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+    assert!(res["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("transitioned from IN_PROGRESS to DEAD-LETTER"));
+}
+
+#[tokio::test]
 async fn test_write_task_preserves_format() {
     let temp = tempdir().unwrap();
     let task_dir = temp

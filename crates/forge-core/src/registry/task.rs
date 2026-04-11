@@ -1,4 +1,4 @@
-use crate::pure::task_machine::TaskStatus;
+use crate::pure::task_machine::{AgentRole, TaskStatus};
 use crate::registry::pulse::{Finding, Lease, ReviewPackage, TaskPulse};
 use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
@@ -64,6 +64,34 @@ impl Task {
     pub fn release_lease(&mut self, pulse: &mut TaskPulse) {
         pulse.lease = None;
     }
+}
+
+pub fn transition_task(
+    path: &Path,
+    from_status: TaskStatus,
+    to_status: TaskStatus,
+    role: Option<AgentRole>,
+    global_id: Option<&str>,
+) -> Result<()> {
+    use crate::pure::task_machine::TaskMachine;
+
+    if !TaskMachine::is_transition_legal(from_status, to_status, role) {
+        return Err(anyhow::anyhow!("INVALID_TRANSITION"));
+    }
+
+    let tx = AtomicTransaction::new(path);
+
+    tx.execute(|t: &mut Task| {
+        if t.status != from_status {
+            return Err(anyhow::anyhow!("STATUS_MISMATCH"));
+        }
+        t.status = to_status;
+        Ok(())
+    })?;
+
+    commit_task_promotion(path, global_id.unwrap_or("task"), to_status, global_id)?;
+
+    Ok(())
 }
 
 pub fn read_task(path: &Path) -> Result<Task> {
