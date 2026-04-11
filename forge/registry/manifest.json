@@ -989,7 +989,7 @@
             },
             {
               "id": "T04",
-              "title": "Implement append_finding and append_audit tools, simplify pulse state",
+              "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ — eliminate worktree sync",
               "status": "PENDING"
             },
             {
