@@ -3,7 +3,7 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Update Agent Instructions for RFC 6902 (JSON Patch) Standards",
-  "status": "VERIFIED",
+  "status": "COMPLETED",
   "depends_on": [
     "T09"
   ],
@@ -40,14 +40,14 @@
   "review": {
     "summary": "All 7 agent instruction files updated with RFC 6902 mandate. Both 'replace' and 'add' operations demonstrated with concrete examples. Object-style array patching explicitly prohibited with a bad example. Build passes.",
     "traceability": {
+      "BDD": "Both replace and add examples present in every agent file.",
       "EARS-1": "RFC 6902 mandate added to Smith RULE-17, Foreman RULE-18, Inspector RULE-14, Auditor RULE-16, Chief RULE-11, Analyst RULE-15, Planner RULE-14.",
-      "EARS-2": "Array append via '/-' path shown in every agent: [{\"op\":\"add\",\"path\":\"/depends_on/-\",\"value\":\"T03\"}]",
-      "BDD": "Both replace and add examples present in every agent file."
+      "EARS-2": "Array append via '/-' path shown in every agent: [{\"op\":\"add\",\"path\":\"/depends_on/-\",\"value\":\"T03\"}]"
     },
     "quality_gates": {
       "build": "PASS (forge-cli compiles with embedded agent files)",
-      "syntax": "PASS (all 7 agent files valid markdown)",
-      "rfc6902_examples": "PASS (replace, add/-, nested replace all valid operations)"
+      "rfc6902_examples": "PASS (replace, add/-, nested replace all valid operations)",
+      "syntax": "PASS (all 7 agent files valid markdown)"
     },
     "verdict": "PASS"
   }
