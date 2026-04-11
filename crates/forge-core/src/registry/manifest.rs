@@ -6,7 +6,6 @@ use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -212,7 +211,7 @@ pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
     })
 }
 
-pub fn patch_manifest(path: &Path, patch: HashMap<String, serde_json::Value>) -> Result<()> {
+pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
     let tx = AtomicTransaction::new(path);
 
     tx.execute_patch(patch)

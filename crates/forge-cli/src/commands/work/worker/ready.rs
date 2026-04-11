@@ -3,7 +3,6 @@ use crate::commands::work::worker::{
     SpawnConfig, TaskPulsePaths, handle_task_error, spawn_agent, sync_status_from_workspace,
 };
 use anyhow::Result;
-use std::collections::HashMap;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
 use std::path::PathBuf;
 
@@ -295,8 +294,9 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
             timestamp(),
             ctx.paths.global_id
         ));
-        let mut patch = HashMap::new();
-        patch.insert("status".to_string(), serde_json::to_value(TaskStatus::DeadLetter)?);
+        let patch = serde_json::json!({
+            "status": TaskStatus::DeadLetter
+        });
         registry::patch_task(ctx.paths.task_path, patch, Some(ctx.paths.global_id))?;
     }
 

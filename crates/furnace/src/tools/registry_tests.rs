@@ -622,14 +622,28 @@ async fn test_patch_task_schema_violation() {
     .await;
 
     // 4. Verify failure
-    assert!(res["isError"].as_bool().unwrap(), "Patch should have failed due to schema violation");
+    assert!(
+        res["isError"].as_bool().unwrap(),
+        "Patch should have failed due to schema violation"
+    );
     let error_msg = res["content"][0]["text"].as_str().unwrap();
-    assert!(error_msg.contains("Validation failed for task"), "Error message should contain validation failure: {}", error_msg);
-    assert!(error_msg.contains("123 is not of type \"string\""), "Error message should mention the type mismatch: {}", error_msg);
+    assert!(
+        error_msg.contains("Validation failed for task"),
+        "Error message should contain validation failure: {}",
+        error_msg
+    );
+    assert!(
+        error_msg.contains("123 is not of type \"string\""),
+        "Error message should mention the type mismatch: {}",
+        error_msg
+    );
 
     // 5. Verify file on disk is unchanged
     let final_content = fs::read_to_string(&task_path).unwrap();
-    assert_eq!(serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["status"], "READY");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["status"],
+        "READY"
+    );
 }
 
 #[tokio::test]
@@ -652,7 +666,11 @@ async fn test_patch_manifest_schema_violation() {
             "project": { "type": "string", "minLength": 5 }
         }
     });
-    fs::write(schema_dir.join("manifest.json"), manifest_schema.to_string()).unwrap();
+    fs::write(
+        schema_dir.join("manifest.json"),
+        manifest_schema.to_string(),
+    )
+    .unwrap();
 
     // 3. Attempt invalid patch (project name too short)
     let res = call_tool(
@@ -670,7 +688,106 @@ async fn test_patch_manifest_schema_violation() {
 
     // 5. Verify file remains unchanged
     let final_content = fs::read_to_string(&manifest_path).unwrap();
-    assert_eq!(serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["project"], "Initial");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["project"],
+        "Initial"
+    );
+}
+
+#[tokio::test]
+async fn test_patch_task_rfc6902_success() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join("T1.json");
+    fs::write(&task_path, r#"{"id":"T1","blueprint":"B1","specification":"S1","title":"T","status":"READY","depends_on":["T01"],"blocks":[],"ears_requirements":[]}"#).unwrap();
+
+    let res = call_tool(
+        "patch_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "patch": [
+                { "op": "add", "path": "/depends_on/-", "value": "T02" }
+            ]
+        }),
+        root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+
+    let content = fs::read_to_string(&task_path).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["depends_on"], json!(["T01", "T02"]));
+}
+
+#[tokio::test]
+async fn test_patch_task_rfc6902_status_promotion() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join("T1.json");
+    fs::write(&task_path, r#"{"id":"T1","blueprint":"B1","specification":"S1","title":"T","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]}"#).unwrap();
+
+    // We don't easily verify the git commit here in this test,
+    // but we can verify the status is updated correctly.
+    let res = call_tool(
+        "patch_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "patch": [
+                { "op": "replace", "path": "/status", "value": "IN_PROGRESS" }
+            ]
+        }),
+        root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+
+    let content = fs::read_to_string(&task_path).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["status"], "IN_PROGRESS");
+}
+
+#[tokio::test]
+async fn test_patch_task_rfc6902_test_failure() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join("T1.json");
+    fs::write(&task_path, r#"{"id":"T1","blueprint":"B1","specification":"S1","title":"T","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]}"#).unwrap();
+
+    let res = call_tool(
+        "patch_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "patch": [
+                { "op": "test", "path": "/status", "value": "WRONG" },
+                { "op": "replace", "path": "/status", "value": "IN_PROGRESS" }
+            ]
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+
+    let content = fs::read_to_string(&task_path).unwrap();
+    let current: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(current["status"], "READY");
 }
 
 #[tokio::test]
@@ -696,7 +813,7 @@ async fn test_patch_task_field_not_found_success() {
     .await;
 
     assert!(!res["isError"].as_bool().unwrap());
-    
+
     let content = fs::read_to_string(&task_path).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
     assert_eq!(updated["non_existent_field"]["subfield"], "value");

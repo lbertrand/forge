@@ -66,7 +66,12 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "global_id": { "type": "string" },
-                        "patch": { "type": "object" }
+                        "patch": {
+                            "anyOf": [
+                                { "type": "object" },
+                                { "type": "array" }
+                            ]
+                        }
                     },
                     "required": ["global_id", "patch"]
                 }
@@ -101,7 +106,12 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "global_id": { "type": "string" },
-                        "patch": { "type": "object" }
+                        "patch": {
+                            "anyOf": [
+                                { "type": "object" },
+                                { "type": "array" }
+                            ]
+                        }
                     },
                     "required": ["global_id", "patch"]
                 }
@@ -231,11 +241,7 @@ pub async fn call_tool(
                     "Missing required parameter: global_id (Ensure you are not using task_id)",
                 );
             };
-            let patch: std::collections::HashMap<String, serde_json::Value> =
-                match serde_json::from_value(arguments["patch"].clone()) {
-                    Ok(p) => p,
-                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
-                };
+            let patch = arguments["patch"].clone();
 
             match registry::TaskPulse::write_patch(project_root, global_id, patch) {
                 Ok(_) => tool_result("Pulse state patched successfully"),
@@ -283,11 +289,7 @@ pub async fn call_tool(
                     "Missing required parameter: global_id (Ensure you are not using task_id)",
                 );
             };
-            let patch: std::collections::HashMap<String, serde_json::Value> =
-                match serde_json::from_value(arguments["patch"].clone()) {
-                    Ok(p) => p,
-                    Err(e) => return tool_error(format!("Invalid patch format: {}", e)),
-                };
+            let patch = arguments["patch"].clone();
 
             match registry::patch_crisis(project_root, global_id, patch) {
                 Ok(_) => tool_result("Crisis report patched successfully"),

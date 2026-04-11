@@ -1,7 +1,6 @@
 use crate::pure::task_machine::AgentRole;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -134,7 +133,7 @@ impl TaskPulse {
     pub fn write_patch(
         project_root: &Path,
         global_id: &str,
-        patch: HashMap<String, serde_json::Value>,
+        patch: serde_json::Value,
     ) -> Result<()> {
         let pulse_dir = project_root.join("forge/.runtime/pulses");
         std::fs::create_dir_all(&pulse_dir)?;
@@ -270,5 +269,271 @@ impl TaskPulse {
             std::fs::remove_file(json_path)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    fn make_finding(agent: &str, verdict: &str, details: &str) -> Finding {
+        Finding {
+            agent: agent.to_string(),
+            verdict: verdict.to_string(),
+            details: details.to_string(),
+            ..Default::default()
+        }
+    }
+
+    fn make_lesson(agent: &str, insight: &str, category: &str) -> Lesson {
+        Lesson {
+            agent: agent.to_string(),
+            insight: insight.to_string(),
+            category: category.to_string(),
+            ..Default::default()
+        }
+    }
+
+    fn make_checkpoint(phase: &str, description: &str) -> Checkpoint {
+        Checkpoint {
+            phase: phase.to_string(),
+            description: description.to_string(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn test_read_returns_default_when_file_missing() {
+        let temp = tempdir().unwrap();
+        let pulse = TaskPulse::read(temp.path(), "S0001-B001-T01").unwrap();
+        assert_eq!(pulse, TaskPulse::default());
+    }
+
+    #[test]
+    fn test_read_returns_default_when_file_empty() {
+        let temp = tempdir().unwrap();
+        let pulse_dir = temp.path().join("forge/.runtime/pulses");
+        std::fs::create_dir_all(&pulse_dir).unwrap();
+        std::fs::write(pulse_dir.join("S0001-B001-T01.json"), "").unwrap();
+        let pulse = TaskPulse::read(temp.path(), "S0001-B001-T01").unwrap();
+        assert_eq!(pulse, TaskPulse::default());
+    }
+
+    #[test]
+    fn test_write_and_read_roundtrip() {
+        let temp = tempdir().unwrap();
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                current_phase: "IMPLEMENTATION".to_string(),
+                failure_count: 2,
+                ..Default::default()
+            }),
+            findings: vec![make_finding("AUDITOR", "FAIL", "coverage low")],
+            ..Default::default()
+        };
+        pulse.write(temp.path(), "S0001-B001-T01").unwrap();
+        let read_back = TaskPulse::read(temp.path(), "S0001-B001-T01").unwrap();
+        assert_eq!(read_back.context.unwrap().failure_count, 2);
+        assert_eq!(read_back.findings[0].verdict, "FAIL");
+    }
+
+    #[test]
+    fn test_delete_removes_file() {
+        let temp = tempdir().unwrap();
+        let pulse = TaskPulse::default();
+        pulse.write(temp.path(), "S0001-B001-T01").unwrap();
+        let pulse_path = temp
+            .path()
+            .join("forge/.runtime/pulses/S0001-B001-T01.json");
+        assert!(pulse_path.exists());
+        TaskPulse::delete(temp.path(), "S0001-B001-T01").unwrap();
+        assert!(!pulse_path.exists());
+    }
+
+    #[test]
+    fn test_delete_nonexistent_is_ok() {
+        let temp = tempdir().unwrap();
+        let result = TaskPulse::delete(temp.path(), "S0001-B001-T99");
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_write_patch_rfc6902() {
+        let temp = tempdir().unwrap();
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                current_phase: "IMPLEMENTATION".to_string(),
+                failure_count: 1,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(temp.path(), "S0001-B001-T01").unwrap();
+
+        let patch = serde_json::json!([
+            { "op": "replace", "path": "/context/failure_count", "value": 3 }
+        ]);
+        TaskPulse::write_patch(temp.path(), "S0001-B001-T01", patch).unwrap();
+
+        let updated = TaskPulse::read(temp.path(), "S0001-B001-T01").unwrap();
+        assert_eq!(updated.context.unwrap().failure_count, 3);
+    }
+
+    #[test]
+    fn test_patch_merges_context_phase() {
+        let mut base = TaskPulse {
+            context: Some(PulseContext {
+                current_phase: "PLANNING".to_string(),
+                failure_count: 0,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let other = TaskPulse {
+            context: Some(PulseContext {
+                current_phase: "IMPLEMENTATION".to_string(),
+                failure_count: 1,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        base.patch(other);
+        let ctx = base.context.unwrap();
+        assert_eq!(ctx.current_phase, "IMPLEMENTATION");
+        assert_eq!(ctx.failure_count, 1);
+    }
+
+    #[test]
+    fn test_patch_deduplicates_findings() {
+        let f = make_finding("AUDITOR", "FAIL", "coverage low");
+        let mut base = TaskPulse {
+            findings: vec![f.clone()],
+            ..Default::default()
+        };
+        let other = TaskPulse {
+            findings: vec![f.clone()],
+            ..Default::default()
+        };
+        base.patch(other);
+        assert_eq!(base.findings.len(), 1);
+    }
+
+    #[test]
+    fn test_patch_deduplicates_memory() {
+        let l = make_lesson("SMITH", "insight text", "technical");
+        let mut base = TaskPulse {
+            memory: vec![l.clone()],
+            ..Default::default()
+        };
+        let other = TaskPulse {
+            memory: vec![l.clone()],
+            ..Default::default()
+        };
+        base.patch(other);
+        assert_eq!(base.memory.len(), 1);
+    }
+
+    #[test]
+    fn test_patch_deduplicates_checkpoints() {
+        let cp = make_checkpoint("RED", "wrote failing test");
+        let mut base = TaskPulse {
+            checkpoints: vec![cp.clone()],
+            ..Default::default()
+        };
+        let other = TaskPulse {
+            checkpoints: vec![cp.clone()],
+            ..Default::default()
+        };
+        base.patch(other);
+        assert_eq!(base.checkpoints.len(), 1);
+    }
+
+    #[test]
+    fn test_patch_merges_new_findings() {
+        let f1 = make_finding("INSPECTOR", "PASS", "logic ok");
+        let f2 = make_finding("AUDITOR", "FAIL", "coverage low");
+        let mut base = TaskPulse {
+            findings: vec![f1.clone()],
+            ..Default::default()
+        };
+        let other = TaskPulse {
+            findings: vec![f2.clone()],
+            ..Default::default()
+        };
+        base.patch(other);
+        assert_eq!(base.findings.len(), 2);
+    }
+
+    #[test]
+    fn test_patch_merges_completed_steps_dedup() {
+        let mut base = TaskPulse {
+            context: Some(PulseContext {
+                completed_steps: vec!["step1".to_string(), "step2".to_string()],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let other = TaskPulse {
+            context: Some(PulseContext {
+                completed_steps: vec!["step2".to_string(), "step3".to_string()],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        base.patch(other);
+        let steps = base.context.unwrap().completed_steps;
+        assert_eq!(steps.len(), 3);
+        assert!(steps.contains(&"step1".to_string()));
+        assert!(steps.contains(&"step2".to_string()));
+        assert!(steps.contains(&"step3".to_string()));
+    }
+
+    #[test]
+    fn test_patch_updates_review() {
+        let mut base = TaskPulse::default();
+        let review = ReviewPackage {
+            summary: "All good".to_string(),
+            verdict: "PASS".to_string(),
+            ..Default::default()
+        };
+        let other = TaskPulse {
+            review: Some(review.clone()),
+            ..Default::default()
+        };
+        base.patch(other);
+        assert_eq!(base.review.unwrap().verdict, "PASS");
+    }
+
+    #[test]
+    fn test_patch_updates_lease() {
+        let mut base = TaskPulse::default();
+        let lease = Lease {
+            agent: "FOREMAN".to_string(),
+            expires_at_secs: 9999,
+        };
+        let other = TaskPulse {
+            lease: Some(lease),
+            ..Default::default()
+        };
+        base.patch(other);
+        assert_eq!(base.lease.unwrap().agent, "FOREMAN");
+    }
+
+    #[test]
+    fn test_patch_no_context_preserves_base() {
+        let mut base = TaskPulse {
+            context: Some(PulseContext {
+                current_phase: "REVIEW".to_string(),
+                failure_count: 2,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let other = TaskPulse::default(); // no context
+        base.patch(other);
+        let ctx = base.context.unwrap();
+        assert_eq!(ctx.current_phase, "REVIEW");
+        assert_eq!(ctx.failure_count, 2);
     }
 }

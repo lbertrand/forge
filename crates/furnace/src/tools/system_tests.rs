@@ -529,6 +529,68 @@ async fn test_patch_pulse_and_crisis_success() {
 }
 
 #[tokio::test]
+async fn test_patch_pulse_rfc6902_success() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let global_id = "S0001-B001-T1";
+
+    let forge_dir = root.join("forge");
+    let pulse_dir = forge_dir.join(".runtime/pulses");
+    std::fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse_path = pulse_dir.join(format!("{}.json", global_id));
+    std::fs::write(&pulse_path, r#"{"context":{"current_phase":"BOOTSTRAPPING","completed_steps":[],"planned_steps":[],"failure_count":0}}"#).unwrap();
+
+    let res = call_tool(
+        "patch_pulse",
+        &json!({
+            "global_id": global_id,
+            "patch": [
+                { "op": "add", "path": "/context/completed_steps/-", "value": "step1" }
+            ]
+        }),
+        root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+
+    let content = std::fs::read_to_string(&pulse_path).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["context"]["completed_steps"], json!(["step1"]));
+}
+
+#[tokio::test]
+async fn test_patch_crisis_rfc6902_success() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let global_id = "S0001-B001-T1";
+
+    let forge_dir = root.join("forge");
+    let pulse_dir = forge_dir.join(".runtime/pulses");
+    std::fs::create_dir_all(&pulse_dir).unwrap();
+    let crisis_path = pulse_dir.join(format!("{}-crisis.json", global_id));
+    std::fs::write(&crisis_path, r#"{"global_id":"S0001-B001-T1","status":"READY","title":"T","failure_count":0,"dependency_analysis":{"depends_on":[],"blocks":[]},"error_history":[]}"#).unwrap();
+
+    let res = call_tool(
+        "patch_crisis",
+        &json!({
+            "global_id": global_id,
+            "patch": [
+                { "op": "replace", "path": "/status", "value": "STUCK" }
+            ]
+        }),
+        root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+
+    let content = std::fs::read_to_string(&crisis_path).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["status"], "STUCK");
+}
+
+#[tokio::test]
 async fn test_invalid_json_formats() {
     let temp = tempdir().unwrap();
 
@@ -580,7 +642,11 @@ async fn test_patch_pulse_schema_violation() {
     let pulse_dir = forge_dir.join(".runtime/pulses");
     std::fs::create_dir_all(&pulse_dir).unwrap();
     let pulse_path = pulse_dir.join(format!("{}.json", global_id));
-    std::fs::write(&pulse_path, r#"{"context":{"current_phase":"BOOTSTRAPPING","failure_count":0}}"#).unwrap();
+    std::fs::write(
+        &pulse_path,
+        r#"{"context":{"current_phase":"BOOTSTRAPPING","failure_count":0}}"#,
+    )
+    .unwrap();
 
     // 2. Create schema in forge/assets/schemas/pulse.json
     let schema_dir = root.join("forge/assets/schemas");
@@ -610,14 +676,28 @@ async fn test_patch_pulse_schema_violation() {
     .await;
 
     // 4. Verify failure
-    assert!(res["isError"].as_bool().unwrap(), "Patch should have failed due to schema violation");
+    assert!(
+        res["isError"].as_bool().unwrap(),
+        "Patch should have failed due to schema violation"
+    );
     let error_msg = res["content"][0]["text"].as_str().unwrap();
-    assert!(error_msg.contains("Validation failed for pulse"), "Error message should contain validation failure: {}", error_msg);
-    assert!(error_msg.contains("\"many\" is not of type \"integer\""), "Error message should mention the type mismatch: {}", error_msg);
+    assert!(
+        error_msg.contains("Validation failed for pulse"),
+        "Error message should contain validation failure: {}",
+        error_msg
+    );
+    assert!(
+        error_msg.contains("\"many\" is not of type \"integer\""),
+        "Error message should mention the type mismatch: {}",
+        error_msg
+    );
 
     // 5. Verify file remains unchanged
     let final_content = std::fs::read_to_string(&pulse_path).unwrap();
-    assert_eq!(serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["context"]["failure_count"], 0);
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["context"]["failure_count"],
+        0
+    );
 }
 
 #[tokio::test]
@@ -631,7 +711,11 @@ async fn test_patch_crisis_schema_violation() {
     let pulse_dir = forge_dir.join(".runtime/pulses");
     std::fs::create_dir_all(&pulse_dir).unwrap();
     let crisis_path = pulse_dir.join(format!("{}-crisis.json", global_id));
-    std::fs::write(&crisis_path, r#"{"global_id":"S0001-B001-T1","status":"READY"}"#).unwrap();
+    std::fs::write(
+        &crisis_path,
+        r#"{"global_id":"S0001-B001-T1","status":"READY"}"#,
+    )
+    .unwrap();
 
     // 2. Create schema in forge/assets/schemas/crisis.json
     let schema_dir = root.join("forge/assets/schemas");
@@ -668,21 +752,11 @@ async fn test_patch_pulse_missing_params() {
     let root = temp.path();
 
     // 1. Missing patch
-    let res = call_tool(
-        "patch_pulse",
-        &json!({"global_id": "G1"}),
-        root,
-    )
-    .await;
+    let res = call_tool("patch_pulse", &json!({"global_id": "G1"}), root).await;
     assert!(res["isError"].as_bool().unwrap());
 
     // 2. Missing global_id
-    let res = call_tool(
-        "patch_pulse",
-        &json!({"patch": {"status": "READY"}}),
-        root,
-    )
-    .await;
+    let res = call_tool("patch_pulse", &json!({"patch": {"status": "READY"}}), root).await;
     assert!(res["isError"].as_bool().unwrap());
 }
 
@@ -692,20 +766,10 @@ async fn test_patch_crisis_missing_params() {
     let root = temp.path();
 
     // 1. Missing patch
-    let res = call_tool(
-        "patch_crisis",
-        &json!({"global_id": "G1"}),
-        root,
-    )
-    .await;
+    let res = call_tool("patch_crisis", &json!({"global_id": "G1"}), root).await;
     assert!(res["isError"].as_bool().unwrap());
 
     // 2. Missing global_id
-    let res = call_tool(
-        "patch_crisis",
-        &json!({"patch": {"status": "READY"}}),
-        root,
-    )
-    .await;
+    let res = call_tool("patch_crisis", &json!({"patch": {"status": "READY"}}), root).await;
     assert!(res["isError"].as_bool().unwrap());
 }

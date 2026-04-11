@@ -122,13 +122,11 @@ impl DependencyResolver {
     }
 
     pub(crate) fn extract_spec_id(global_task_id: &str) -> String {
-        // Global Task IDs follow "Sxxxx-Byyy-Tzz" pattern.
-        // The first part is the Sxxxx spec ID.
-        let parts: Vec<&str> = global_task_id.split('-').collect();
-        if !parts.is_empty() {
-            return parts[0].to_string();
-        }
-        global_task_id.to_string()
+        global_task_id
+            .split('-')
+            .next()
+            .unwrap_or(global_task_id)
+            .to_string()
     }
 
     fn visit(

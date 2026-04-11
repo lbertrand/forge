@@ -56,6 +56,11 @@ fn test_project_phase_variants() {
 
 #[test]
 fn test_rankings() {
+    assert_eq!(TaskStatus::Completed.rank(), 6);
+    assert_eq!(TaskStatus::Stuck.rank(), -1);
+    assert_eq!(TaskStatus::Deprecated.rank(), -2);
+    assert_eq!(TaskStatus::DeadLetter.rank(), -3);
+
     assert_eq!(BlueprintStatus::Draft.rank(), 0);
     assert_eq!(BlueprintStatus::Proposed.rank(), 1);
     assert_eq!(BlueprintStatus::Approved.rank(), 2);

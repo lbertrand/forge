@@ -52,11 +52,17 @@ fn visit(
         };
 
         for dep_id in &task.depends_on {
-            let resolved_id = format!("{}{}", prefix, dep_id);
+            // If the dependency is already a global ID (contains at least two dashes), use it as is.
+            // Otherwise, treat it as a local task ID and prefix it with the current spec/blueprint.
+            let resolved_id = if dep_id.chars().filter(|&c| c == '-').count() >= 2 {
+                dep_id.to_string()
+            } else {
+                format!("{}{}", prefix, dep_id)
+            };
 
             if !all_tasks.contains_key(&resolved_id) {
                 return Err(anyhow!(
-                    "Task {} depends on missing or non-local task {} (Expected: {})",
+                    "Task {} depends on missing task {} (Expected: {})",
                     id,
                     dep_id,
                     resolved_id
@@ -146,11 +152,7 @@ mod tests {
         let approved = vec!["S0001-B001-T1".to_string()];
         let res = sort_approved_tasks(&approved, &all_tasks);
         assert!(res.is_err());
-        assert!(
-            res.unwrap_err()
-                .to_string()
-                .contains("missing or non-local task")
-        );
+        assert!(res.unwrap_err().to_string().contains("missing task"));
     }
 
     #[test]

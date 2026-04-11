@@ -3,7 +3,6 @@ use crate::commands::work::worker::{
     SpawnConfig, TaskPulsePaths, handle_task_error, spawn_agent, sync_status_from_workspace,
 };
 use anyhow::Result;
-use std::collections::HashMap;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
 use std::path::PathBuf;
 
@@ -64,10 +63,7 @@ pub async fn process_review_task(
 
         let current_task = registry::read_task(paths.task_path)?;
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let role = pulse
-            .context
-            .as_ref()
-            .and_then(|c| c.assigned_role);
+        let role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
         // Terminate if task is no longer in REVIEW status
         // EXCEPT if it is PROPOSED and the baton was passed to FOREMAN (legacy support)
@@ -128,7 +124,8 @@ pub async fn process_review_task(
         let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
         if current_task.status != TaskStatus::Review {
-            if current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman) {
+            if current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman)
+            {
                 // Continue for legacy handover
             } else {
                 let _ = tx.send(format!(
@@ -246,8 +243,9 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
             timestamp(),
             ctx.paths.global_id
         ));
-        let mut patch = HashMap::new();
-        patch.insert("status".to_string(), serde_json::to_value(TaskStatus::DeadLetter)?);
+        let patch = serde_json::json!({
+            "status": TaskStatus::DeadLetter
+        });
         registry::patch_task(ctx.paths.task_path, patch, Some(ctx.paths.global_id))?;
     } else {
         let _ = ctx.tx.send(format!(

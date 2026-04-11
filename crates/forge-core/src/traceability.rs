@@ -143,4 +143,53 @@ mod tests {
             .unwrap();
         assert_eq!(reqs[0], "Requirement1");
     }
+
+    #[test]
+    fn test_get_task_invalid_id_format() {
+        let temp = tempdir().unwrap();
+        let provider = TraceabilityProvider::new(temp.path());
+        let result = provider.get_task("INVALID");
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Invalid Global Task ID format")
+        );
+    }
+
+    #[test]
+    fn test_get_task_not_found() {
+        let temp = tempdir().unwrap();
+        let provider = TraceabilityProvider::new(temp.path());
+        let result = provider.get_task("S0001-B001-T99");
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("not found"));
+    }
+
+    #[test]
+    fn test_trace_commit_no_global_id() {
+        let temp = tempdir().unwrap();
+        let provider = TraceabilityProvider::new(temp.path());
+        let result = provider.trace_commit("fix: some bug without task id");
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No valid Global Task ID")
+        );
+    }
+
+    #[test]
+    fn test_extract_global_id_found() {
+        let result = extract_global_id("feat(S0001-B001-T01): implement thing");
+        assert_eq!(result, Some("S0001-B001-T01".to_string()));
+    }
+
+    #[test]
+    fn test_extract_global_id_not_found() {
+        let result = extract_global_id("fix: no task id here");
+        assert!(result.is_none());
+    }
 }

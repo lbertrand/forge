@@ -52,10 +52,17 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.is_file()
-                    && path.extension().and_then(|s| s.to_str()) == Some("json")
-                    && let Ok(task) = registry::read_task(&path)
-                {
+                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
+                    let task = match registry::read_task(&path) {
+                        Ok(task) => task,
+                        Err(e) => {
+                            return Err(anyhow!(
+                                "Critical: Failed to read task at {:?}: {}",
+                                path,
+                                e
+                            ));
+                        }
+                    };
                     let task_id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
                     let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
                     all_tasks.insert(global_id, (task, path));
@@ -92,11 +99,16 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         };
 
         for dep_id in &task.depends_on {
-            let resolved_dep_id = format!("{}{}", prefix, dep_id);
+            // Resolve local vs global task IDs (RE-31)
+            let resolved_dep_id = if dep_id.chars().filter(|&c| c == '-').count() >= 2 {
+                dep_id.to_string()
+            } else {
+                format!("{}{}", prefix, dep_id)
+            };
 
             if !all_tasks.contains_key(&resolved_dep_id) {
                 return Err(anyhow!(
-                    "Task {} depends on missing or non-local task {} (Expected: {})",
+                    "Task {} depends on missing task {} (Expected: {})",
                     global_id,
                     dep_id,
                     resolved_dep_id
@@ -115,7 +127,6 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                 break;
             }
         }
-
         if !ready {
             continue;
         }
