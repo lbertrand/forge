@@ -83,7 +83,6 @@ fn test_read_task_success() {
         "blueprint": "B001",
         "specification": "S0001",
         "title": "Test Task",
-        "status": "PENDING",
         "depends_on": [],
         "blocks": ["T02"],
         "ears_requirements": ["The system shall work."]
@@ -94,7 +93,6 @@ fn test_read_task_success() {
     assert_eq!(task.id, "T01");
     assert_eq!(task.blueprint, "B001");
     assert_eq!(task.specification, "S0001");
-    assert_eq!(task.status, TaskStatus::Pending);
     assert_eq!(task.blocks, vec!["T02"]);
 }
 
@@ -233,28 +231,20 @@ fn test_task_leasing() {
 }
 
 #[test]
-fn test_write_task_commit_logic() {
+fn test_write_task_success() {
     let temp = tempdir().unwrap();
     let path = temp.path().join("T1.json");
 
     let t1 = Task {
         id: "T1".to_string(),
-        status: TaskStatus::Ready,
         ..Default::default()
     };
 
     // 1. Initial write
     write_task(&path, &t1, None).unwrap();
 
-    // 2. Update with status change (should trigger commit if git found)
-    let mut t2 = t1.clone();
-    t2.status = TaskStatus::InProgress;
-
-    // We don't setup git here to avoid actual commits, but we verify it doesn't crash
-    write_task(&path, &t2, None).unwrap();
-
     let read_back = read_task(&path).unwrap();
-    assert_eq!(read_back.status, TaskStatus::InProgress);
+    assert_eq!(read_back.id, "T1");
 }
 
 #[test]
@@ -350,6 +340,7 @@ fn test_task_pulse_patch() {
             expires_at_secs: 10,
         }),
         context: Some(PulseContext {
+            status: TaskStatus::Ready,
             current_phase: "P1".to_string(),
             completed_steps: vec!["S1".to_string()],
             planned_steps: vec!["S2".to_string()],
@@ -373,6 +364,7 @@ fn test_task_pulse_patch() {
             ..Default::default()
         }],
         review: None,
+        ..Default::default()
     };
 
     let p2 = TaskPulse {
@@ -381,6 +373,7 @@ fn test_task_pulse_patch() {
             expires_at_secs: 20,
         }),
         context: Some(PulseContext {
+            status: TaskStatus::InProgress,
             current_phase: "P2".to_string(),
             completed_steps: vec!["S1".to_string(), "S3".to_string()],
             planned_steps: vec!["S4".to_string()],
@@ -420,6 +413,7 @@ fn test_task_pulse_patch() {
             verdict: "PASS".to_string(),
             ..Default::default()
         }),
+        ..Default::default()
     };
 
     p1.patch(p2);
@@ -429,6 +423,7 @@ fn test_task_pulse_patch() {
 
     // Verify context
     let ctx = p1.context.unwrap();
+    assert_eq!(ctx.status, TaskStatus::InProgress);
     assert_eq!(ctx.current_phase, "P2");
     assert_eq!(
         ctx.completed_steps,

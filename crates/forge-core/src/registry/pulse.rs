@@ -60,6 +60,8 @@ pub struct ErrorContext {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct PulseContext {
     #[serde(default)]
+    pub status: crate::pure::task_machine::TaskStatus,
+    #[serde(default)]
     pub current_phase: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub assigned_role: Option<AgentRole>,
@@ -157,6 +159,7 @@ impl TaskPulse {
 
         let mut current_context = self.context.take().unwrap_or_default();
         if let Some(other_context) = other.context {
+            current_context.status = other_context.status;
             if !other_context.current_phase.is_empty() {
                 current_context.current_phase = other_context.current_phase;
             }

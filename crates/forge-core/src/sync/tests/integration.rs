@@ -38,13 +38,13 @@ fn test_sync_hierarchical_model() -> Result<()> {
     let tasks_dir = bp_dir.join("tasks");
     std::fs::create_dir_all(&tasks_dir)?;
 
-    let task = Task {
+    let mut task = Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
         specification: "S0001".to_string(),
-        status: TaskStatus::Completed,
         ..Default::default()
     };
+    task.status = TaskStatus::Completed;
     write_task(&tasks_dir.join("T01.json"), &task, None)?;
 
     std::fs::write(spec_dir.join("specification.md"), "# S0001")?;
