@@ -4,6 +4,22 @@ use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, spawn_agent};
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 
+/// Transient errors that should NOT increment failure_count.
+/// These are infrastructure/quota issues, not implementation failures.
+fn is_transient_error(error: &anyhow::Error) -> bool {
+    let msg = error.to_string().to_lowercase();
+    msg.contains("rate limit")
+        || msg.contains("quota")
+        || msg.contains("429")
+        || msg.contains("gaxioserror")
+        || msg.contains("silence timeout")
+        || msg.contains("hard timed out")
+        || msg.contains("resource exhausted")
+        || msg.contains("service unavailable")
+        || msg.contains("503")
+        || msg.contains("502")
+}
+
 pub async fn handle_task_error(
     paths: TaskPulsePaths<'_>,
     error: anyhow::Error,
@@ -28,9 +44,13 @@ pub async fn handle_task_error(
         .unwrap_or("UNKNOWN");
     let global_id = format!("{}-{}-{}", spec_id, updated_task.blueprint, updated_task.id);
 
-    // Record error in pulse state
+    let transient = is_transient_error(&error);
+
+    // Record error in pulse state — only increment failure_count for real failures
     let mut context = pulse.context.unwrap_or_default();
-    context.failure_count += 1;
+    if !transient {
+        context.failure_count += 1;
+    }
     context.last_error = Some(registry::ErrorContext {
         agent: agent_name.to_string(),
         message: error.to_string(),
@@ -45,6 +65,25 @@ pub async fn handle_task_error(
     let failure_count = context.failure_count;
     pulse.context = Some(context);
     pulse.write(paths.cwd, &global_id)?;
+
+    if transient {
+        // Transient error: backoff and yield — do NOT increment failure_count
+        let backoff_secs = std::env::var("FORGE_TRANSIENT_BACKOFF_SECS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(60u64);
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Transient error ({}). Backing off {}s before retry. failure_count unchanged ({}).",
+            timestamp(),
+            paths.global_id,
+            error,
+            backoff_secs,
+            failure_count
+        ));
+        tokio::time::sleep(std::time::Duration::from_secs(backoff_secs)).await;
+        // Return task to its current status — no status change
+        return Ok(());
+    }
 
     let final_status = if failure_count >= 5 {
         // RE-38: Crisis Escalation
