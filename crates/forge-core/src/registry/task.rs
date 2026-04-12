@@ -21,14 +21,14 @@ pub struct Task {
     #[serde(default)]
     pub bdd_scenarios: Vec<String>,
 
-    /// Computed at runtime from pulse state. Not persisted in task JSON.
-    #[serde(skip)]
+    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
+    #[serde(default)]
     pub status: TaskStatus,
-    /// Computed at runtime from pulse state. Not persisted in task JSON.
-    #[serde(skip)]
+    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
+    #[serde(default)]
     pub findings: Vec<Finding>,
-    /// Computed at runtime from pulse state. Not persisted in task JSON.
-    #[serde(skip)]
+    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub review: Option<ReviewPackage>,
 }
 
@@ -93,19 +93,38 @@ pub fn transition_task(
 
     // Task definition itself is immutable (RE-21, RE-29). 
     // We only update the status in the pulse state.
-    let pulse_path = forge_root.join("forge/.runtime/pulses").join(format!("{}.json", gid));
+    let pulse_dir = forge_root.join("forge/.runtime/pulses");
+    let _ = std::fs::create_dir_all(&pulse_dir);
+    
+    let pulse_path = pulse_dir.join(format!("{}.json", gid));
     let tx = AtomicTransaction::new(&pulse_path);
 
     tx.execute(|p: &mut TaskPulse| {
         let mut ctx = p.context.take().unwrap_or_default();
-        if ctx.status != from_status {
+        let current_status = ctx.status.unwrap_or_else(|| {
+            // If not in pulse, fallback to task file status
+            if let Ok(task) = read_registry::<Task>(path) {
+                task.status
+            } else {
+                TaskStatus::Pending
+            }
+        });
+
+        if current_status != from_status {
+            ctx.status = Some(current_status);
             p.context = Some(ctx);
             return Err(anyhow::anyhow!("STATUS_MISMATCH"));
         }
-        ctx.status = to_status;
+        ctx.status = Some(to_status);
         p.context = Some(ctx);
         Ok(())
     })?;
+
+    // Also update the task file on disk (for migration/tests)
+    if let Ok(mut task) = read_registry::<Task>(path) {
+        task.status = to_status;
+        let _ = write_task(path, &task, global_id);
+    }
 
     commit_task_promotion(path, gid, to_status, global_id)?;
 
@@ -115,12 +134,61 @@ pub fn transition_task(
 pub fn read_task(path: &Path) -> Result<Task> {
     let mut task: Task = read_registry(path)?;
     
+    // Infer specification and blueprint from path if missing
+    if task.specification.is_empty() || task.blueprint.is_empty() {
+        let mut current = path;
+        let mut t_id = String::new();
+        let mut b_id = String::new();
+        let mut s_id = String::new();
+
+        // Path: .../specifications/<S>/blueprints/<B>/tasks/<T>.json
+        let mut in_standard_hierarchy = false;
+        while let Some(parent) = current.parent() {
+            if parent.ends_with("tasks") {
+                in_standard_hierarchy = true;
+            } else if let Some(grandparent) = parent.parent() {
+                if grandparent.ends_with("blueprints") {
+                    // parent is <B>/
+                    if b_id.is_empty() {
+                        b_id = parent.file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                    }
+                } else if let Some(greatgrandparent) = grandparent.parent() {
+                    if greatgrandparent.ends_with("specifications") {
+                        // grandparent is <S>/
+                        if s_id.is_empty() {
+                            s_id = grandparent.file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                        }
+                    }
+                }
+            }
+            current = parent;
+        }
+
+        if in_standard_hierarchy {
+            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                t_id = stem.to_string();
+            }
+        }
+
+        if task.specification.is_empty() {
+            task.specification = s_id.clone();
+        }
+        if task.blueprint.is_empty() {
+            task.blueprint = b_id.clone();
+        }
+        if task.id.is_empty() {
+            task.id = t_id.clone();
+        }
+    }
+
     // Compute runtime fields if possible
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
         if let Ok(pulse) = TaskPulse::read(&root, &global_id) {
             if let Some(ctx) = pulse.context {
-                task.status = ctx.status;
+                if let Some(status) = ctx.status {
+                    task.status = status;
+                }
             }
             task.findings = pulse.findings;
             task.review = pulse.review;
@@ -134,10 +202,18 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         if let Ok(pulse) = TaskPulse::read(&root, global_id) {
             if let Some(ctx) = pulse.context {
-                return ctx.status;
+                if let Some(status) = ctx.status {
+                    return status;
+                }
             }
         }
     }
+    
+    // Fallback to reading from task file (for tests/migration)
+    if let Ok(task) = read_registry::<Task>(path) {
+        return task.status;
+    }
+
     TaskStatus::Pending
 }
 

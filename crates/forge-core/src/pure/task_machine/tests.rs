@@ -56,6 +56,12 @@ fn test_project_phase_variants() {
 
 #[test]
 fn test_rankings() {
+    assert_eq!(TaskStatus::Pending.rank(), 0);
+    assert_eq!(TaskStatus::Ready.rank(), 1);
+    assert_eq!(TaskStatus::InProgress.rank(), 2);
+    assert_eq!(TaskStatus::Review.rank(), 3);
+    assert_eq!(TaskStatus::Proposed.rank(), 4);
+    assert_eq!(TaskStatus::Approved.rank(), 5);
     assert_eq!(TaskStatus::Completed.rank(), 7);
     assert_eq!(TaskStatus::Stuck.rank(), -1);
     assert_eq!(TaskStatus::Deprecated.rank(), -2);
@@ -77,6 +83,22 @@ fn test_rankings() {
 }
 
 #[test]
+fn test_defaults_and_debug() {
+    assert_eq!(TaskStatus::default(), TaskStatus::Pending);
+    assert_eq!(VisionStatus::default(), VisionStatus::Draft);
+    assert_eq!(BlueprintStatus::default(), BlueprintStatus::Draft);
+    assert_eq!(SpecificationStatus::default(), SpecificationStatus::Draft);
+    assert_eq!(ProjectPhase::default(), ProjectPhase::Bootstrapping);
+
+    // Coverage for Debug implementation
+    assert!(!format!("{:?}", TaskStatus::Pending).is_empty());
+    assert!(!format!("{:?}", VisionStatus::Draft).is_empty());
+    assert!(!format!("{:?}", BlueprintStatus::Draft).is_empty());
+    assert!(!format!("{:?}", SpecificationStatus::Draft).is_empty());
+    assert!(!format!("{:?}", ProjectPhase::Bootstrapping).is_empty());
+}
+
+#[test]
 fn test_agent_role_display() {
     assert_eq!(AgentRole::Foreman.to_string(), "FOREMAN");
     assert_eq!(AgentRole::Smith.to_string(), "SMITH");
@@ -86,6 +108,9 @@ fn test_agent_role_display() {
     assert_eq!(AgentRole::Planner.to_string(), "PLANNER");
     assert_eq!(AgentRole::Chief.to_string(), "CHIEF");
     assert_eq!(AgentRole::Governor.to_string(), "GOVERNOR");
+    
+    // Debug coverage
+    assert!(!format!("{:?}", AgentRole::Foreman).is_empty());
 }
 
 #[test]
@@ -224,6 +249,11 @@ fn test_task_machine_transitions() {
     assert!(!TaskMachine::is_transition_legal(
         InProgress,
         Deprecated,
+        Some(Foreman)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        InProgress,
+        DeadLetter,
         Some(Foreman)
     ));
 

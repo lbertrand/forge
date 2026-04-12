@@ -340,7 +340,7 @@ fn test_task_pulse_patch() {
             expires_at_secs: 10,
         }),
         context: Some(PulseContext {
-            status: TaskStatus::Ready,
+            status: Some(TaskStatus::Ready),
             current_phase: "P1".to_string(),
             completed_steps: vec!["S1".to_string()],
             planned_steps: vec!["S2".to_string()],
@@ -373,7 +373,7 @@ fn test_task_pulse_patch() {
             expires_at_secs: 20,
         }),
         context: Some(PulseContext {
-            status: TaskStatus::InProgress,
+            status: Some(TaskStatus::InProgress),
             current_phase: "P2".to_string(),
             completed_steps: vec!["S1".to_string(), "S3".to_string()],
             planned_steps: vec!["S4".to_string()],
@@ -423,7 +423,7 @@ fn test_task_pulse_patch() {
 
     // Verify context
     let ctx = p1.context.unwrap();
-    assert_eq!(ctx.status, TaskStatus::InProgress);
+    assert_eq!(ctx.status, Some(TaskStatus::InProgress));
     assert_eq!(ctx.current_phase, "P2");
     assert_eq!(
         ctx.completed_steps,

@@ -134,6 +134,7 @@ mod tests {
                             status: TaskStatus::Completed,
                         },
                     ],
+                    ..Default::default()
                 },
                 registry::BlueprintEntry {
                     id: "B2".to_string(),
@@ -144,14 +145,17 @@ mod tests {
                         title: "T3".to_string(),
                         status: TaskStatus::Completed,
                     }],
+                    ..Default::default()
                 },
                 registry::BlueprintEntry {
                     id: "B3".to_string(),
                     title: "B3".to_string(),
                     status: Some(BlueprintStatus::Draft),
                     tasks: vec![],
+                    ..Default::default()
                 },
             ],
+            ..Default::default()
         };
 
         let res = display_spec_detail(&path, &spec);

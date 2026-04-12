@@ -59,6 +59,7 @@ async fn test_governor_prioritization() {
                     status: Some(BlueprintStatus::Approved),
                     ..Default::default()
                 }],
+                ..Default::default()
             },
             registry::SpecificationEntry {
                 status: None,
@@ -70,6 +71,7 @@ async fn test_governor_prioritization() {
                     status: Some(BlueprintStatus::Approved),
                     ..Default::default()
                 }],
+                ..Default::default()
             },
         ],
         ..Default::default()

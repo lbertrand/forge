@@ -76,6 +76,7 @@ async fn test_merge_order_dependencies() {
                 status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }],
@@ -161,6 +162,7 @@ async fn test_merge_dependency_not_completed() {
                 status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }],
@@ -256,6 +258,7 @@ async fn test_merge_deprecated_dependency() {
                 status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }],
@@ -315,6 +318,7 @@ async fn test_merge_missing_dependency() {
                 status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }],
@@ -385,6 +389,7 @@ async fn test_merge_cycle_detection() {
                 status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }],

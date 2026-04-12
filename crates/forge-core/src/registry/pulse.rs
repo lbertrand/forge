@@ -59,8 +59,8 @@ pub struct ErrorContext {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct PulseContext {
-    #[serde(default)]
-    pub status: crate::pure::task_machine::TaskStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<crate::pure::task_machine::TaskStatus>,
     #[serde(default)]
     pub current_phase: String,
     #[serde(skip_serializing_if = "Option::is_none")]

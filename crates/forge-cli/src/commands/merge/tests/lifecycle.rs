@@ -38,6 +38,7 @@ async fn test_merge_skips_blueprint_without_tasks_dir() {
                 status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }],
@@ -92,6 +93,7 @@ async fn test_merge_review_task() {
                 status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }],
@@ -272,6 +274,7 @@ async fn test_merge_git_failure_not_conflict() {
                 status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }],

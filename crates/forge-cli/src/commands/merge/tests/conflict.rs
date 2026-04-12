@@ -113,6 +113,7 @@ async fn test_merge_conflict() {
                 status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }],
@@ -245,6 +246,7 @@ async fn test_merge_conflict_manual_resolution() {
                 status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }],

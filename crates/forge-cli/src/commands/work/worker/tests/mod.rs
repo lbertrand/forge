@@ -62,13 +62,35 @@ fi
 mkdir -p forge/.runtime/pulses
 
 if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
-  printf '{{"context":{{"assigned_role":"FOREMAN","current_phase":"COMPLETED","failure_count":0,"completed_steps":[],"planned_steps":[]}},"findings":[{{\"agent\":\"test\",\"verdict\":\"LOGICALLY_IMPOSSIBLE\",\"details\":\"test\",\"timestamp_secs\":0}}],"memory":[],"checkpoints":[]}}' > "forge/.runtime/pulses/$GLOBAL_ID.json"
+  printf '{{"context":{{"status":"IN_PROGRESS","assigned_role":"FOREMAN","current_phase":"IMPLEMENTATION","failure_count":0,"completed_steps":[],"planned_steps":[]}},"findings":[{{\"agent\":\"test\",\"verdict\":\"LOGICALLY_IMPOSSIBLE\",\"details\":\"test\",\"timestamp_secs\":0}}],"memory":[],"checkpoints":[]}}' > "forge/.runtime/pulses/$GLOBAL_ID.json"
 elif [ -f "MOCK_BATON_FAIL" ]; then
   # No baton pass (role remains current)
-  printf "{{\n  \"context\": {{\n    \"assigned_role\": \"$FORGE_AGENT_ROLE\",\n    \"current_phase\": \"IMPLEMENTATION\",\n    \"failure_count\": 0,\n    \"completed_steps\": [],\n    \"planned_steps\": []\n  }},\n  \"findings\": [],\n  \"memory\": [],\n  \"checkpoints\": []\n}}" > "forge/.runtime/pulses/$GLOBAL_ID.json"
+  if [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
+    STATUS="REVIEW"
+  else
+    STATUS="IN_PROGRESS"
+  fi
+  printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"assigned_role\": \"$FORGE_AGENT_ROLE\",\n    \"current_phase\": \"IMPLEMENTATION\",\n    \"failure_count\": 0,\n    \"completed_steps\": [],\n    \"planned_steps\": []\n  }},\n  \"findings\": [],\n  \"memory\": [],\n  \"checkpoints\": []\n}}" > "forge/.runtime/pulses/$GLOBAL_ID.json"
 else
-  # Success pass
-  printf '{{"context":{{"assigned_role":"FOREMAN","current_phase":"COMPLETED","failure_count":0,"completed_steps":[],"planned_steps":[]}},"findings":[],"memory":[],"checkpoints":[]}}' > "forge/.runtime/pulses/$GLOBAL_ID.json"
+  # Success pass - move to REVIEW phase if we were in IMPLEMENTATION
+  if [ "$FORGE_AGENT_ROLE" = "SMITH" ]; then
+    PHASE="REVIEW"
+    STATUS="IN_PROGRESS"
+    ROLE="FOREMAN"
+  elif [ "$FORGE_AGENT_ROLE" = "FOREMAN" ]; then
+    PHASE="REVIEW"
+    STATUS="REVIEW"
+    ROLE="CHIEF"
+  elif [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
+    PHASE="REVIEW"
+    STATUS="PROPOSED"
+    ROLE="FOREMAN"
+  else
+    PHASE="IMPLEMENTATION"
+    STATUS="IN_PROGRESS"
+    ROLE="FOREMAN"
+  fi
+  printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"assigned_role\": \"$ROLE\",\n    \"current_phase\": \"$PHASE\",\n    \"failure_count\": 0,\n    \"completed_steps\": [],\n    \"planned_steps\": []\n  }},\n  \"findings\": [],\n  \"memory\": [],\n  \"checkpoints\": []\n}}" > "forge/.runtime/pulses/$GLOBAL_ID.json"
 fi
 
 echo "pulse COMPLETED"

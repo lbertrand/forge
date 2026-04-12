@@ -27,7 +27,9 @@ async fn test_orchestrator_proposed_task_loop() {
                     title: "T1".to_string(),
                     status: TaskStatus::Proposed,
                 }],
+                ..Default::default()
             }],
+            ..Default::default()
         }],
         ..Default::default()
     };

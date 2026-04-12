@@ -27,6 +27,7 @@ fn test_get_dashboard_data_basic() {
                     status: Some(BlueprintStatus::Approved),
                     ..Default::default()
                 }],
+                ..Default::default()
             },
             SpecificationEntry {
                 status: None,
@@ -38,12 +39,14 @@ fn test_get_dashboard_data_basic() {
                     status: Some(BlueprintStatus::Approved),
                     ..Default::default()
                 }],
+                ..Default::default()
             },
             SpecificationEntry {
                 status: None,
                 id: "S3".to_string(),
                 title: "Strategic".to_string(),
                 blueprints: vec![],
+                ..Default::default()
             },
         ],
         ..Default::default()
@@ -170,6 +173,7 @@ fn test_get_dashboard_data_complex() {
                     status: Some(BlueprintStatus::Implementation),
                     ..Default::default()
                 }],
+                ..Default::default()
             },
             SpecificationEntry {
                 status: None,
@@ -180,6 +184,7 @@ fn test_get_dashboard_data_complex() {
                     status: Some(BlueprintStatus::Approved),
                     ..Default::default()
                 }],
+                ..Default::default()
             },
             SpecificationEntry {
                 status: None,
@@ -190,6 +195,7 @@ fn test_get_dashboard_data_complex() {
                     status: Some(BlueprintStatus::Verified),
                     ..Default::default()
                 }],
+                ..Default::default()
             },
             SpecificationEntry {
                 status: None,
@@ -200,6 +206,7 @@ fn test_get_dashboard_data_complex() {
                     status: Some(BlueprintStatus::Deprecated),
                     ..Default::default()
                 }],
+                ..Default::default()
             },
         ],
         ..Default::default()
@@ -234,6 +241,7 @@ fn test_display_spec_detail_mock() {
             }],
             ..Default::default()
         }],
+        ..Default::default()
     };
 
     let res = display_spec_detail(path, &spec);

@@ -360,7 +360,7 @@ pub fn sync_status_from_workspace(
     let pulse_json = workspace_path.join(format!("forge/.runtime/pulses/{}.json", global_id));
 
     if pulse_json.exists() {
-        let ws_pulse = forge_core::registry::TaskPulse::read(workspace_path, global_id)?;
+        let mut ws_pulse = forge_core::registry::TaskPulse::read(workspace_path, global_id)?;
 
         // Promote Findings: Append new findings from pulse to task if not already present
         for finding in &ws_pulse.findings {
@@ -374,40 +374,49 @@ pub fn sync_status_from_workspace(
             ws_task.review = Some(review.clone());
         }
 
-        // Promote Task Status: Transition based on current_phase in pulse state (if not already terminal)
-        if let Some(context) = &ws_pulse.context {
-            let role = context.assigned_role;
-            match context.current_phase.to_uppercase().as_str() {
-                "PROPOSED" => {
-                    if ws_task.status != forge_core::registry::TaskStatus::Proposed
-                        && ws_task.status.rank() < forge_core::registry::TaskStatus::Proposed.rank()
-                    {
-                        ws_task.status = forge_core::registry::TaskStatus::Proposed;
-                    }
+        // Promote Task Status: Transition based on pulse state
+        if let Some(context) = &mut ws_pulse.context {
+            if let Some(status) = context.status {
+                // If pulse has explicit status, use it
+                if status.rank() >= ws_task.status.rank() {
+                    ws_task.status = status;
                 }
-                "REVIEW" => {
-                    if ws_task.status == forge_core::registry::TaskStatus::InProgress
-                        || ws_task.status == forge_core::registry::TaskStatus::Ready
-                    {
-                        ws_task.status = forge_core::registry::TaskStatus::Review;
-                    }
-                }
-                "VERIFICATION" | "IMPLEMENTATION" | "PLANNING" => {
-                    // If assigned to SMITH or INSPECTOR, allow "downgrade" from REVIEW to READY/IN_PROGRESS
-                    if ws_task.status == forge_core::registry::TaskStatus::Review {
-                        if role == Some(forge_core::registry::AgentRole::Smith) {
-                            ws_task.status = forge_core::registry::TaskStatus::Ready;
-                        } else if role == Some(forge_core::registry::AgentRole::Inspector)
-                            || role == Some(forge_core::registry::AgentRole::Auditor)
+            } else {
+                // Fallback to phase-based inference
+                let role = context.assigned_role;
+                match context.current_phase.to_uppercase().as_str() {
+                    "PROPOSED" => {
+                        if ws_task.status != forge_core::registry::TaskStatus::Proposed
+                            && ws_task.status.rank() < forge_core::registry::TaskStatus::Proposed.rank()
                         {
-                            // Stay in REVIEW but ensure it's not READY
+                            ws_task.status = forge_core::registry::TaskStatus::Proposed;
                         }
-                    } else if ws_task.status == forge_core::registry::TaskStatus::Ready {
-                        ws_task.status = forge_core::registry::TaskStatus::InProgress;
                     }
+                    "REVIEW" => {
+                        if ws_task.status == forge_core::registry::TaskStatus::InProgress
+                            || ws_task.status == forge_core::registry::TaskStatus::Ready
+                            || ws_task.status == forge_core::registry::TaskStatus::Pending
+                        {
+                            ws_task.status = forge_core::registry::TaskStatus::Review;
+                        }
+                    }
+                    "VERIFICATION" | "IMPLEMENTATION" | "PLANNING" => {
+                        // If assigned to SMITH or INSPECTOR, allow "downgrade" from REVIEW to READY/IN_PROGRESS
+                        if ws_task.status == forge_core::registry::TaskStatus::Review {
+                            if role == Some(forge_core::registry::AgentRole::Smith) {
+                                ws_task.status = forge_core::registry::TaskStatus::Ready;
+                            }
+                        } else if ws_task.status == forge_core::registry::TaskStatus::Ready
+                            || ws_task.status == forge_core::registry::TaskStatus::Pending
+                        {
+                            ws_task.status = forge_core::registry::TaskStatus::InProgress;
+                        }
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
+            // Update pulse context status to match the promoted task status
+            context.status = Some(ws_task.status);
         }
 
         ws_pulse.write(project_root, global_id)?;
@@ -429,8 +438,30 @@ pub fn sync_status_from_workspace(
     }
 
     // Final safety: Never allow a stale workspace to revert a terminal state unless explicitly changed by agent
-    if main_task.status.rank() > ws_task.status.rank() && ws_task.status == initial_task.status {
-        ws_task.status = main_task.status;
+    // Also, never allow reverting a terminal state back to an active state.
+    let mut main_wins = false;
+    if main_task.status.rank() > ws_task.status.rank() {
+        use forge_core::pure::task_machine::TaskStatus;
+        let is_terminal = matches!(main_task.status, TaskStatus::Completed | TaskStatus::DeadLetter | TaskStatus::Deprecated);
+        let was_active = matches!(ws_task.status, TaskStatus::Pending | TaskStatus::Ready | TaskStatus::InProgress | TaskStatus::Review | TaskStatus::Proposed | TaskStatus::Approved | TaskStatus::Stuck);
+        
+        if is_terminal && was_active {
+            ws_task.status = main_task.status;
+            main_wins = true;
+        } else if ws_task.status == initial_task.status {
+            ws_task.status = main_task.status;
+            main_wins = true;
+        }
+    }
+
+    if main_wins {
+        // If main repo status won, we MUST update the pulse file too before writing back
+        if let Ok(mut pulse) = forge_core::registry::TaskPulse::read(project_root, global_id) {
+            if let Some(ctx) = &mut pulse.context {
+                ctx.status = Some(ws_task.status);
+                let _ = pulse.write(project_root, global_id);
+            }
+        }
     }
 
     forge_core::registry::write_task(task_path, &ws_task, Some(global_id))?;

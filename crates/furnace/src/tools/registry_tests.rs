@@ -35,6 +35,7 @@ async fn test_read_specification() {
             title: "T".to_string(),
             status: None,
             blueprints: vec![],
+            ..Default::default()
         }],
         ..Default::default()
     };
@@ -76,22 +77,7 @@ async fn test_read_blueprint_doc() {
 #[tokio::test]
 async fn test_read_task() {
     let temp = tempdir().unwrap();
-    let task_dir = temp
-        .path()
-        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
-    std::fs::create_dir_all(&task_dir).unwrap();
-    let task = json!({
-        "id": "T01",
-        "blueprint": "B001",
-        "specification": "S0001",
-        "title": "T01",
-        "status": "READY",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": []
-    });
-
-    std::fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+    setup_task(&temp, "READY");
 
     let res = call_tool(
         "read_task",
@@ -100,27 +86,16 @@ async fn test_read_task() {
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("T01"));
+    let text = res["content"][0]["text"].as_str().unwrap();
+    let task: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(task["id"], "T01");
+    assert_eq!(task["status"], "READY");
 }
 
 #[tokio::test]
 async fn test_transition_task_success() {
     let temp = tempdir().unwrap();
-    let task_dir = temp
-        .path()
-        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
-    fs::create_dir_all(&task_dir).unwrap();
-    let task = json!({
-        "id": "T01",
-        "blueprint": "B001",
-        "specification": "S0001",
-        "title": "T01",
-        "status": "READY",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": []
-    });
-    fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+    setup_task(&temp, "READY");
 
     let res = call_tool(
         "transition_task",
@@ -144,10 +119,20 @@ async fn test_transition_task_success() {
             .contains("transitioned from READY to IN_PROGRESS")
     );
 
-    // Verify task file updated
-    let updated_task_str = fs::read_to_string(task_dir.join("T01.json")).unwrap();
-    let updated_task: serde_json::Value = serde_json::from_str(&updated_task_str).unwrap();
-    assert_eq!(updated_task["status"], "IN_PROGRESS");
+    // Verify status via read_task
+    let read_res = call_tool(
+        "read_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01"
+        }),
+        temp.path(),
+    )
+    .await;
+    let task_text = read_res["content"][0]["text"].as_str().unwrap();
+    let task: serde_json::Value = serde_json::from_str(task_text).unwrap();
+    assert_eq!(task["status"], "IN_PROGRESS");
 }
 
 #[tokio::test]
@@ -195,21 +180,7 @@ async fn test_transition_task_invalid_transition() {
 #[tokio::test]
 async fn test_transition_task_status_mismatch() {
     let temp = tempdir().unwrap();
-    let task_dir = temp
-        .path()
-        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
-    fs::create_dir_all(&task_dir).unwrap();
-    let task = json!({
-        "id": "T01",
-        "blueprint": "B001",
-        "specification": "S0001",
-        "title": "T01",
-        "status": "IN_PROGRESS",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": []
-    });
-    fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+    setup_task(&temp, "IN_PROGRESS");
 
     let res = call_tool(
         "transition_task",
@@ -225,7 +196,7 @@ async fn test_transition_task_status_mismatch() {
     )
     .await;
 
-    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["isError"].as_bool().unwrap(), "Should be error, got: {:?}", res);
     assert!(
         res["content"][0]["text"]
             .as_str()
@@ -279,21 +250,7 @@ async fn test_transition_task_role_violation() {
 #[tokio::test]
 async fn test_transition_task_approved() {
     let temp = tempdir().unwrap();
-    let task_dir = temp
-        .path()
-        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
-    fs::create_dir_all(&task_dir).unwrap();
-    let task = json!({
-        "id": "T01",
-        "blueprint": "B001",
-        "specification": "S0001",
-        "title": "T01",
-        "status": "PROPOSED",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": []
-    });
-    fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+    setup_task(&temp, "PROPOSED");
 
     let res = call_tool(
         "transition_task",
@@ -317,10 +274,20 @@ async fn test_transition_task_approved() {
             .contains("transitioned from PROPOSED to APPROVED")
     );
 
-    // Verify task file updated
-    let updated_task_str = fs::read_to_string(task_dir.join("T01.json")).unwrap();
-    let updated_task: serde_json::Value = serde_json::from_str(&updated_task_str).unwrap();
-    assert_eq!(updated_task["status"], "APPROVED");
+    // Verify status via read_task
+    let read_res = call_tool(
+        "read_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01"
+        }),
+        temp.path(),
+    )
+    .await;
+    let text = read_res["content"][0]["text"].as_str().unwrap();
+    let task: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(task["status"], "APPROVED");
 }
 
 #[tokio::test]
@@ -828,14 +795,14 @@ async fn test_patch_task_schema_violation() {
     });
     fs::write(schema_dir.join("task.json"), task_schema.to_string()).unwrap();
 
-    // 3. Attempt invalid patch (status as integer)
+    // 3. Attempt invalid patch (id as integer)
     let res = call_tool(
         "patch_task",
         &json!({
             "specification_id": "S1",
             "blueprint_id": "B1",
             "task_id": "T1",
-            "patch": {"status": 123}
+            "patch": {"id": 123}
         }),
         root,
     )
@@ -946,7 +913,7 @@ async fn test_patch_task_rfc6902_success() {
 }
 
 #[tokio::test]
-async fn test_patch_task_rfc6902_status_promotion() {
+async fn test_patch_task_rfc6902_status_promotion_fails() {
     let temp = tempdir().unwrap();
     let root = temp.path();
 
@@ -955,8 +922,7 @@ async fn test_patch_task_rfc6902_status_promotion() {
     let task_path = task_dir.join("T1.json");
     fs::write(&task_path, r#"{"id":"T1","blueprint":"B1","specification":"S1","title":"T","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]}"#).unwrap();
 
-    // We don't easily verify the git commit here in this test,
-    // but we can verify the status is updated correctly.
+    // Direct status modification via patch_task is prohibited
     let res = call_tool(
         "patch_task",
         &json!({
@@ -971,11 +937,8 @@ async fn test_patch_task_rfc6902_status_promotion() {
     )
     .await;
 
-    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
-
-    let content = fs::read_to_string(&task_path).unwrap();
-    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
-    assert_eq!(updated["status"], "IN_PROGRESS");
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));
 }
 
 #[tokio::test]
@@ -1049,12 +1012,34 @@ fn setup_task(temp: &tempfile::TempDir, status: &str) {
         "blueprint": "B001",
         "specification": "S0001",
         "title": "T01",
-        "status": status,
         "depends_on": [],
         "blocks": [],
         "ears_requirements": []
     });
     fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
+
+    // Write initial status to pulse
+    let pulse_dir = temp.path().join("forge/.runtime/pulses");
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let status_enum = match status {
+        "READY" => forge_core::registry::TaskStatus::Ready,
+        "IN_PROGRESS" => forge_core::registry::TaskStatus::InProgress,
+        "REVIEW" => forge_core::registry::TaskStatus::Review,
+        "PROPOSED" => forge_core::registry::TaskStatus::Proposed,
+        _ => forge_core::registry::TaskStatus::Pending,
+    };
+    let pulse = forge_core::registry::TaskPulse {
+        context: Some(forge_core::registry::PulseContext {
+            status: Some(status_enum),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    fs::write(
+        pulse_dir.join("S0001-B001-T01.json"),
+        serde_json::to_string(&pulse).unwrap(),
+    )
+    .unwrap();
 }
 
 #[tokio::test]
@@ -1077,6 +1062,21 @@ async fn test_transition_ready_to_inprogress_foreman() {
     .await;
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+
+    // Verify status via read_task
+    let read_res = call_tool(
+        "read_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01"
+        }),
+        temp.path(),
+    )
+    .await;
+    let task_text = read_res["content"][0]["text"].as_str().unwrap();
+    let task: serde_json::Value = serde_json::from_str(task_text).unwrap();
+    assert_eq!(task["status"], "IN_PROGRESS");
 }
 
 #[tokio::test]
@@ -1264,10 +1264,19 @@ async fn test_transition_task_concurrency() {
         "Remaining transitions should fail with STATUS_MISMATCH"
     );
 
-    // Verify task is actually in REVIEW
-    let task_path = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
-    let content = fs::read_to_string(task_path).unwrap();
-    let task: serde_json::Value = serde_json::from_str(&content).unwrap();
+    // Verify status via read_task
+    let res = call_tool(
+        "read_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01"
+        }),
+        &root,
+    )
+    .await;
+    let text = res["content"][0]["text"].as_str().unwrap();
+    let task: serde_json::Value = serde_json::from_str(text).unwrap();
     assert_eq!(task["status"], "REVIEW");
 }
 
@@ -1292,12 +1301,19 @@ async fn test_transition_review_to_ready_chief() {
 
     assert!(!res["isError"].as_bool().unwrap());
 
-    // Verify task is actually in READY
-    let task_path = temp
-        .path()
-        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
-    let content = fs::read_to_string(task_path).unwrap();
-    let task: serde_json::Value = serde_json::from_str(&content).unwrap();
+    // Verify status via read_task
+    let res = call_tool(
+        "read_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01"
+        }),
+        temp.path(),
+    )
+    .await;
+    let text = res["content"][0]["text"].as_str().unwrap();
+    let task: serde_json::Value = serde_json::from_str(text).unwrap();
     assert_eq!(task["status"], "READY");
 }
 
@@ -1322,11 +1338,18 @@ async fn test_transition_proposed_to_stuck_governor() {
 
     assert!(!res["isError"].as_bool().unwrap());
 
-    // Verify task is actually in STUCK
-    let task_path = temp
-        .path()
-        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
-    let content = fs::read_to_string(task_path).unwrap();
-    let task: serde_json::Value = serde_json::from_str(&content).unwrap();
+    // Verify status via read_task
+    let res = call_tool(
+        "read_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01"
+        }),
+        temp.path(),
+    )
+    .await;
+    let text = res["content"][0]["text"].as_str().unwrap();
+    let task: serde_json::Value = serde_json::from_str(text).unwrap();
     assert_eq!(task["status"], "STUCK");
 }

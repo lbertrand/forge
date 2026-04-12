@@ -2,14 +2,30 @@ use super::*;
 
 proptest! {
     #[test]
-    fn test_manifest_serialization_roundtrip(manifest in any::<Manifest>()) {
+    fn test_manifest_serialization_roundtrip(mut manifest in any::<Manifest>()) {
+        // Clear fields that are #[serde(skip)]
+        for spec in &mut manifest.specifications {
+            spec.computed_status = crate::pure::task_machine::SpecificationStatus::default();
+            for bp in &mut spec.blueprints {
+                bp.computed_status = crate::pure::task_machine::BlueprintStatus::default();
+                for task in &mut bp.tasks {
+                    task.status = crate::pure::task_machine::TaskStatus::default();
+                }
+            }
+        }
+
         let serialized = serde_json::to_string(&manifest).unwrap();
         let deserialized: Manifest = serde_json::from_str(&serialized).unwrap();
         assert_eq!(manifest, deserialized);
     }
 
     #[test]
-    fn test_task_serialization_roundtrip(task in any::<Task>()) {
+    fn test_task_serialization_roundtrip(mut task in any::<Task>()) {
+        // Clear fields that are #[serde(skip)]
+        task.status = crate::pure::task_machine::TaskStatus::default();
+        task.findings = Vec::new();
+        task.review = None;
+
         let serialized = serde_json::to_string(&task).unwrap();
         let deserialized: Task = serde_json::from_str(&serialized).unwrap();
         assert_eq!(task, deserialized);

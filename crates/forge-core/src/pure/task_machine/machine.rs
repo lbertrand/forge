@@ -6,6 +6,10 @@ pub struct TaskMachine;
 impl TaskMachine {
     /// Validates if a transition from `from` to `to` by `role` is legal.
     pub fn is_transition_legal(from: TaskStatus, to: TaskStatus, role: Option<AgentRole>) -> bool {
+        if from == to {
+            return true;
+        }
+
         // Any status can go to DEPRECATED or DEAD-LETTER if Governor
         if matches!(to, TaskStatus::Deprecated | TaskStatus::DeadLetter)
             && matches!(role, Some(AgentRole::Governor))
@@ -22,20 +26,19 @@ impl TaskMachine {
             (TaskStatus::InProgress, TaskStatus::Stuck) => {
                 matches!(role, Some(AgentRole::Governor))
             }
+            (TaskStatus::InProgress, TaskStatus::Ready) => {
+                matches!(role, Some(AgentRole::Governor))
+            }
             (TaskStatus::Review, TaskStatus::Proposed) => matches!(role, Some(AgentRole::Chief)),
-            (TaskStatus::Review, TaskStatus::Ready) => matches!(role, Some(AgentRole::Chief)),
+            (TaskStatus::Review, TaskStatus::Ready) => {
+                matches!(role, Some(AgentRole::Chief) | Some(AgentRole::Governor))
+            }
             (TaskStatus::Proposed, TaskStatus::Approved) => {
                 matches!(role, Some(AgentRole::Governor))
             }
             (TaskStatus::Proposed, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::Proposed, TaskStatus::Stuck) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::Stuck, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
-            (TaskStatus::Stuck, TaskStatus::DeadLetter) => {
-                matches!(role, Some(AgentRole::Governor))
-            }
-            (TaskStatus::DeadLetter, TaskStatus::Deprecated) => {
-                matches!(role, Some(AgentRole::Governor))
-            }
             (TaskStatus::Approved, TaskStatus::Completed) => true, // Allowed for forge merge (assumed)
             _ => false,
         }

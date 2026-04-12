@@ -5,7 +5,7 @@ use crate::registry::task::{Task, get_task_status};
 use std::fs;
 use tempfile::tempdir;
 
-fn setup_test_env(temp: &tempfile::TempDir, global_id: &str) -> std::path::PathBuf {
+fn setup_test_env(temp: &tempfile::TempDir, _global_id: &str) -> std::path::PathBuf {
     let root = temp.path();
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
@@ -33,7 +33,7 @@ fn test_transition_task_success() {
     // Initialize pulse with READY status
     let mut pulse = TaskPulse::default();
     pulse.context = Some(PulseContext {
-        status: TaskStatus::Ready,
+        status: Some(TaskStatus::Ready),
         ..Default::default()
     });
     pulse.write(temp.path(), global_id).unwrap();
@@ -60,7 +60,7 @@ fn test_transition_task_invalid_transition() {
 
     let mut pulse = TaskPulse::default();
     pulse.context = Some(PulseContext {
-        status: TaskStatus::Ready,
+        status: Some(TaskStatus::Ready),
         ..Default::default()
     });
     pulse.write(temp.path(), global_id).unwrap();
@@ -89,7 +89,7 @@ fn test_transition_task_status_mismatch() {
 
     let mut pulse = TaskPulse::default();
     pulse.context = Some(PulseContext {
-        status: TaskStatus::InProgress,
+        status: Some(TaskStatus::InProgress),
         ..Default::default()
     });
     pulse.write(temp.path(), global_id).unwrap();
@@ -118,7 +118,7 @@ fn test_transition_task_role_enforcement() {
 
     let mut pulse = TaskPulse::default();
     pulse.context = Some(PulseContext {
-        status: TaskStatus::Ready,
+        status: Some(TaskStatus::Ready),
         ..Default::default()
     });
     pulse.write(temp.path(), global_id).unwrap();
@@ -147,7 +147,7 @@ fn test_transition_task_atomic_locking() {
 
     let mut pulse = TaskPulse::default();
     pulse.context = Some(PulseContext {
-        status: TaskStatus::Ready,
+        status: Some(TaskStatus::Ready),
         ..Default::default()
     });
     pulse.write(temp.path(), global_id).unwrap();

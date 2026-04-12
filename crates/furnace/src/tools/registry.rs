@@ -164,7 +164,35 @@ pub async fn call_tool(
             let path = project_root.join("forge/registry/manifest.json");
 
             match registry::read_manifest(&path) {
-                Ok(m) => tool_result(serde_json::to_string_pretty(&m).unwrap()),
+                Ok(m) => {
+                    let mut val = serde_json::to_value(&m).unwrap();
+                    // Inject computed statuses that are marked as #[serde(skip)]
+                    if let Some(specs) = val.get_mut("specifications").and_then(|s| s.as_array_mut()) {
+                        for (i, spec_entry) in m.specifications.iter().enumerate() {
+                            let spec_val = &mut specs[i];
+                            spec_val["computed_status"] =
+                                serde_json::to_value(spec_entry.computed_status).unwrap();
+                            if let Some(blueprints) =
+                                spec_val.get_mut("blueprints").and_then(|b| b.as_array_mut())
+                            {
+                                for (j, bp_entry) in spec_entry.blueprints.iter().enumerate() {
+                                    let bp_val = &mut blueprints[j];
+                                    bp_val["computed_status"] =
+                                        serde_json::to_value(bp_entry.computed_status).unwrap();
+                                    if let Some(tasks) =
+                                        bp_val.get_mut("tasks").and_then(|t| t.as_array_mut())
+                                    {
+                                        for (k, task_entry) in bp_entry.tasks.iter().enumerate() {
+                                            tasks[k]["status"] =
+                                                serde_json::to_value(task_entry.status).unwrap();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    tool_result(serde_json::to_string_pretty(&val).unwrap())
+                }
                 Err(e) => tool_error(format!("Error reading manifest: {}", e)),
             }
         }
@@ -254,7 +282,14 @@ pub async fn call_tool(
             let path = task_dir.join(format!("{}.json", task_id));
 
             match registry::read_task(&path) {
-                Ok(t) => tool_result(serde_json::to_string_pretty(&t).unwrap()),
+                Ok(t) => {
+                    let mut val = serde_json::to_value(&t).unwrap();
+                    // Inject runtime fields that are marked as #[serde(skip)]
+                    val["status"] = serde_json::to_value(t.status).unwrap();
+                    val["findings"] = serde_json::to_value(&t.findings).unwrap();
+                    val["review"] = serde_json::to_value(&t.review).unwrap();
+                    tool_result(serde_json::to_string_pretty(&val).unwrap())
+                }
                 Err(e) => tool_error(format!("Error reading task {}: {}", task_id, e)),
             }
         }

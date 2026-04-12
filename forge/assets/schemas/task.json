@@ -4,7 +4,7 @@
   "description": "A specific, atomic unit of work within a blueprint.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "blueprint", "specification", "title", "status", "depends_on", "blocks", "ears_requirements"],
+  "required": ["id", "blueprint", "specification", "title", "depends_on", "blocks", "ears_requirements"],
   "properties": {
     "id": { 
       "type": "string",

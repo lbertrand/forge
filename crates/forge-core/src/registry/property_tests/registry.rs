@@ -31,6 +31,7 @@ impl Arbitrary for BlueprintEntry {
                 title,
                 status,
                 tasks,
+                ..Default::default()
             })
             .boxed()
     }
@@ -167,6 +168,7 @@ impl Arbitrary for SpecificationEntry {
                 title,
                 status,
                 blueprints,
+                ..Default::default()
             })
             .boxed()
     }

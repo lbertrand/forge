@@ -295,18 +295,26 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
             timestamp(),
             ctx.paths.global_id
         ));
-        let patch = serde_json::json!({
-            "status": TaskStatus::DeadLetter
-        });
-        registry::patch_task(ctx.paths.task_path, patch, Some(ctx.paths.global_id))?;
+        
+        registry::transition_task(
+            ctx.paths.task_path,
+            updated_task.status,
+            TaskStatus::DeadLetter,
+            Some(AgentRole::Governor),
+            Some(ctx.paths.global_id),
+        )?;
     }
+
+    // Re-read pulse before final write to ensure we don't overwrite status changes
+    // made by transition_task or other tools.
+    let updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
 
     let _ = ctx.tx.send(format!(
         "[{}] [GOVERNOR] [{}] {} pulse FINISHED (New Status: {})",
         timestamp(),
         ctx.paths.global_id,
         phase,
-        updated_task.status
+        registry::read_task(ctx.paths.task_path)?.status
     ));
 
     updated_pulse.write(ctx.paths.cwd, ctx.global_id)?;

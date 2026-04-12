@@ -121,7 +121,7 @@ impl Arbitrary for PulseContext {
                     rework_count,
                 )| {
                     PulseContext {
-                        status,
+                        status: Some(status),
                         current_phase: current_phase.to_string(),
                         assigned_role: Some(assigned_role),
                         completed_steps,

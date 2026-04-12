@@ -134,7 +134,8 @@ async fn test_logical_impossibility_dead_letter() {
     .await;
     assert!(res.is_ok());
 
-    let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
+    let content = fs::read_to_string(&task_path).unwrap();
+    let updated: Task = serde_json::from_str(&content).unwrap();
     assert_eq!(updated.status, TaskStatus::DeadLetter);
 
     unsafe {

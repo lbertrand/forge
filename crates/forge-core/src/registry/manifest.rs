@@ -15,8 +15,8 @@ pub struct TaskEntry {
     pub id: String,
     pub title: String,
     
-    /// Computed at runtime from pulse state. Not persisted in manifest.
-    #[serde(skip)]
+    /// Computed at runtime from pulse state. Not persisted in manifest (eventually).
+    #[serde(default)]
     pub status: TaskStatus,
 }
 
