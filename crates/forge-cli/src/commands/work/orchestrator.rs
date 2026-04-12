@@ -417,7 +417,7 @@ pub(crate) fn handle_interactive_pulse<W: Write, R: BufRead>(
         return Ok(true);
     }
 
-    writeln!(writer, "\n--- Next Pulse Plan ---")?;
+    writeln!(writer, "\nProceed with pulse? (Y/n): ")?;
     for id in proposed {
         writeln!(writer, "  [PROPOSED] {}", id)?;
     }
@@ -427,7 +427,7 @@ pub(crate) fn handle_interactive_pulse<W: Write, R: BufRead>(
     for id in ready {
         writeln!(writer, "  [READY]    {}", id)?;
     }
-    write!(writer, "\nProceed with pulse? (Y/n): ")?;
+    write!(writer, "Y/n: ")?;
     writer.flush()?;
 
     let mut response = String::new();

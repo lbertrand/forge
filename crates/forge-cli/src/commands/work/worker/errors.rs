@@ -12,12 +12,54 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
         || msg.contains("quota")
         || msg.contains("429")
         || msg.contains("gaxioserror")
+        || msg.contains("terminalquotaerror")
+        || msg.contains("quota_exhausted")
         || msg.contains("silence timeout")
         || msg.contains("hard timed out")
         || msg.contains("resource exhausted")
         || msg.contains("service unavailable")
         || msg.contains("503")
         || msg.contains("502")
+}
+
+/// Check the most recent agent log file in the workspace for transient error patterns.
+/// The agent process exits with status 1 on quota errors, so the error string
+/// passed to handle_task_error is just "exit status: 1" — we need to check the log.
+fn log_contains_transient_error(workspace_path: &std::path::Path) -> bool {
+    let audit_dir = workspace_path.join("forge/.runtime/audit");
+    if !audit_dir.exists() {
+        return false;
+    }
+    // Find the most recently modified agent log
+    let most_recent = std::fs::read_dir(&audit_dir)
+        .ok()
+        .and_then(|entries| {
+            entries
+                .filter_map(|e| e.ok())
+                .filter(|e| {
+                    e.path()
+                        .extension()
+                        .and_then(|s| s.to_str())
+                        == Some("log")
+                })
+                .max_by_key(|e| {
+                    e.metadata()
+                        .and_then(|m| m.modified())
+                        .unwrap_or(std::time::UNIX_EPOCH)
+                })
+        });
+
+    if let Some(entry) = most_recent {
+        if let Ok(content) = std::fs::read_to_string(entry.path()) {
+            let lower = content.to_lowercase();
+            return lower.contains("terminalquotaerror")
+                || lower.contains("quota_exhausted")
+                || lower.contains("you have exhausted your capacity")
+                || lower.contains("rate limit")
+                || lower.contains("resource exhausted");
+        }
+    }
+    false
 }
 
 pub async fn handle_task_error(
@@ -44,7 +86,7 @@ pub async fn handle_task_error(
         .unwrap_or("UNKNOWN");
     let global_id = format!("{}-{}-{}", spec_id, updated_task.blueprint, updated_task.id);
 
-    let transient = is_transient_error(&error);
+    let transient = is_transient_error(&error) || log_contains_transient_error(paths.workspace_path);
 
     // Record error in pulse state — only increment failure_count for real failures
     let mut context = pulse.context.unwrap_or_default();
@@ -67,21 +109,37 @@ pub async fn handle_task_error(
     pulse.write(paths.cwd, &global_id)?;
 
     if transient {
-        // Transient error: backoff and yield — do NOT increment failure_count
+        // Check if this is a hard quota exhaustion (hours, not minutes)
+        let hard_quota = {
+            let msg = error.to_string().to_lowercase();
+            msg.contains("quota_exhausted") || msg.contains("terminalquotaerror") || msg.contains("exhausted your capacity")
+        } || {
+            if let Some(entry) = std::fs::read_dir(paths.workspace_path.join("forge/.runtime/audit")).ok()
+                .and_then(|e| e.filter_map(|f| f.ok()).max_by_key(|f| f.metadata().and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH)))
+            {
+                std::fs::read_to_string(entry.path()).unwrap_or_default().to_lowercase().contains("exhausted your capacity")
+            } else { false }
+        };
+
+        if hard_quota {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] QUOTA EXHAUSTED — stopping facility. Retry when quota resets.",
+                timestamp(), paths.global_id
+            ));
+            // Return error to propagate shutdown up to the Governor loop
+            return Err(anyhow::anyhow!("Quota exhausted — facility stopped. Restart forge work when quota resets."));
+        }
+
+        // Soft transient (timeout, 503, etc): backoff and retry
         let backoff_secs = std::env::var("FORGE_TRANSIENT_BACKOFF_SECS")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(60u64);
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Transient error ({}). Backing off {}s before retry. failure_count unchanged ({}).",
-            timestamp(),
-            paths.global_id,
-            error,
-            backoff_secs,
-            failure_count
+            timestamp(), paths.global_id, error, backoff_secs, failure_count
         ));
         tokio::time::sleep(std::time::Duration::from_secs(backoff_secs)).await;
-        // Return task to its current status — no status change
         return Ok(());
     }
 
