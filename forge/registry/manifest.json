@@ -974,7 +974,7 @@
             {
               "id": "T01",
               "title": "Implement transition_task tool with hardcoded state machine",
-              "status": "READY"
+              "status": "DEAD-LETTER"
             },
             {
               "id": "T02",
