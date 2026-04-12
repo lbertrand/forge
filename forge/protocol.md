@@ -39,6 +39,8 @@ This document contains the absolute mandates for all agents operating within the
     - **Large Slices:** Any commit or task exceeding 150 lines.
     - **Leaky Abstractions:** Technical details leaking into high-level domain APIs.
     - **Aesthetic Noise:** Inconsistent naming, "magic" constants, or "TODO" comments in a GREEN state.
+    - **Untestable Monolith:** Effectful module calls OS/network/process APIs directly without a trait abstraction (RE-51 violation).
+    - **Foreman Writing Code:** Foreman agent modifies source files (`.rs`, `.ts`, `.py`, etc.) instead of routing to SMITH (RE-21 violation).
 - RE-24 (Chesterton's Fence): Before modifying or removing existing logic, an agent MUST document its original purpose and justify the replacement.
 - RE-25 (Targeted Modularity): The Smith SHALL enforce "The Scalpel" standard, prioritizing Single Responsibility at the module and file level (<500 lines).
 - RE-26 (Contract-First Design): Planners SHALL define Public Interfaces (signatures, types, error semantics) before defining internal implementation tasks.
