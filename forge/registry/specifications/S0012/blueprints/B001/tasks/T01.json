@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0012",
   "title": "Implement transition_task tool with hardcoded state machine",
-  "status": "IN_PROGRESS",
   "depends_on": [],
   "blocks": [
     "T03",
@@ -25,5 +24,7 @@
     "GIVEN a task in PROPOSED status WHEN transition_task(from=PROPOSED, to=STUCK, role=GOVERNOR) is called THEN the task status is updated to STUCK (rework_count ≥ 3 escape hatch).",
     "GIVEN a task in STUCK status WHEN transition_task(from=STUCK, to=DEAD-LETTER, role=GOVERNOR) is called THEN the task status is updated to DEAD-LETTER.",
     "GIVEN a task in DEAD-LETTER status WHEN transition_task(from=DEAD-LETTER, to=DEPRECATED, role=GOVERNOR) is called THEN the task status is updated to DEPRECATED."
-  ]
+  ],
+  "status": "REVIEW",
+  "findings": []
 }
