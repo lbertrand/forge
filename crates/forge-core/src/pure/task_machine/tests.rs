@@ -156,6 +156,18 @@ fn test_task_machine_transitions() {
         Some(Governor)
     ));
 
+    // IN_PROGRESS -> READY (Governor only - Recovery)
+    assert!(TaskMachine::is_transition_legal(
+        InProgress,
+        Ready,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        InProgress,
+        Ready,
+        Some(Foreman)
+    ));
+
     // IN_PROGRESS -> STUCK (Governor only)
     assert!(TaskMachine::is_transition_legal(
         InProgress,
@@ -180,8 +192,9 @@ fn test_task_machine_transitions() {
         Some(Foreman)
     ));
 
-    // REVIEW -> READY (Chief only - Rework)
+    // REVIEW -> READY (Chief and Governor)
     assert!(TaskMachine::is_transition_legal(Review, Ready, Some(Chief)));
+    assert!(TaskMachine::is_transition_legal(Review, Ready, Some(Governor)));
     assert!(!TaskMachine::is_transition_legal(
         Review,
         Ready,
@@ -257,11 +270,23 @@ fn test_task_machine_transitions() {
         Some(Foreman)
     ));
 
-    // APPROVED -> COMPLETED (Role-agnostic for now, but usually forge merge)
-    assert!(TaskMachine::is_transition_legal(Approved, Completed, None));
+    // APPROVED -> COMPLETED (Governor only, usually forge merge)
+    assert!(!TaskMachine::is_transition_legal(Approved, Completed, None));
     assert!(TaskMachine::is_transition_legal(
         Approved,
         Completed,
         Some(Governor)
     ));
+    assert!(!TaskMachine::is_transition_legal(Approved, Completed, Some(Smith)));
+
+    // Test some clearly illegal ones
+    assert!(!TaskMachine::is_transition_legal(Pending, Completed, Some(Governor)));
+    assert!(!TaskMachine::is_transition_legal(Ready, Proposed, Some(Foreman)));
+    assert!(!TaskMachine::is_transition_legal(Review, InProgress, Some(Chief)));
+    
+    // Test illegal with None role
+    assert!(!TaskMachine::is_transition_legal(Pending, Ready, None));
+    assert!(!TaskMachine::is_transition_legal(Ready, InProgress, None));
+    assert!(!TaskMachine::is_transition_legal(InProgress, Review, None));
+    assert!(!TaskMachine::is_transition_legal(Review, Proposed, None));
 }

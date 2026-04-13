@@ -182,3 +182,181 @@ fn test_transition_task_atomic_locking() {
     let status = get_task_status(&task_path, global_id);
     assert_eq!(status, TaskStatus::InProgress);
 }
+
+#[test]
+fn test_transition_task_review_paths() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_test_env(&temp, global_id);
+
+    // IN_PROGRESS -> REVIEW (Foreman)
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    });
+    pulse.write(temp.path(), global_id).unwrap();
+
+    transition_task(
+        &task_path,
+        TaskStatus::InProgress,
+        TaskStatus::Review,
+        Some(AgentRole::Foreman),
+        Some(global_id),
+    ).unwrap();
+
+    // REVIEW -> PROPOSED (Chief)
+    transition_task(
+        &task_path,
+        TaskStatus::Review,
+        TaskStatus::Proposed,
+        Some(AgentRole::Chief),
+        Some(global_id),
+    ).unwrap();
+    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Proposed);
+
+    // REVIEW -> READY (Chief Rework)
+    let mut pulse = TaskPulse::read(temp.path(), global_id).unwrap();
+    let mut ctx = pulse.context.unwrap();
+    ctx.status = Some(TaskStatus::Review);
+    pulse.context = Some(ctx);
+    pulse.write(temp.path(), global_id).unwrap();
+
+    transition_task(
+        &task_path,
+        TaskStatus::Review,
+        TaskStatus::Ready,
+        Some(AgentRole::Chief),
+        Some(global_id),
+    ).unwrap();
+    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Ready);
+}
+
+#[test]
+fn test_transition_task_governor_escape_hatches() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_test_env(&temp, global_id);
+
+    // PROPOSED -> STUCK
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(PulseContext {
+        status: Some(TaskStatus::Proposed),
+        ..Default::default()
+    });
+    pulse.write(temp.path(), global_id).unwrap();
+
+    transition_task(
+        &task_path,
+        TaskStatus::Proposed,
+        TaskStatus::Stuck,
+        Some(AgentRole::Governor),
+        Some(global_id),
+    ).unwrap();
+    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Stuck);
+
+    // STUCK -> DEAD-LETTER
+    transition_task(
+        &task_path,
+        TaskStatus::Stuck,
+        TaskStatus::DeadLetter,
+        Some(AgentRole::Governor),
+        Some(global_id),
+    ).unwrap();
+    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::DeadLetter);
+
+    // DEAD-LETTER -> DEPRECATED
+    transition_task(
+        &task_path,
+        TaskStatus::DeadLetter,
+        TaskStatus::Deprecated,
+        Some(AgentRole::Governor),
+        Some(global_id),
+    ).unwrap();
+    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Deprecated);
+}
+
+#[test]
+fn test_transition_task_pending_to_ready_dependency_enforcement() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&tasks_dir).unwrap();
+
+    let t1_path = tasks_dir.join("T1.json");
+    let t2_path = tasks_dir.join("T2.json");
+
+    let t1 = Task {
+        id: "T1".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        status: TaskStatus::InProgress, // Not COMPLETED
+        ..Default::default()
+    };
+    let t2 = Task {
+        id: "T2".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        depends_on: vec!["T1".to_string()],
+        status: TaskStatus::Pending,
+        ..Default::default()
+    };
+
+    fs::write(&t1_path, serde_json::to_string(&t1).unwrap()).unwrap();
+    fs::write(&t2_path, serde_json::to_string(&t2).unwrap()).unwrap();
+
+    // Attempt T2 PENDING -> READY
+    let res = transition_task(
+        &t2_path,
+        TaskStatus::Pending,
+        TaskStatus::Ready,
+        Some(AgentRole::Governor),
+        Some("S0001-B001-T2"),
+    );
+
+    assert!(res.is_err(), "PENDING -> READY should fail if dependency is not COMPLETED");
+    assert!(res.unwrap_err().to_string().contains("is not COMPLETED"));
+
+    // Now set T1 to COMPLETED
+    let mut t1_completed = t1.clone();
+    t1_completed.status = TaskStatus::Completed;
+    fs::write(&t1_path, serde_json::to_string(&t1_completed).unwrap()).unwrap();
+
+    // Retry T2 PENDING -> READY
+    transition_task(
+        &t2_path,
+        TaskStatus::Pending,
+        TaskStatus::Ready,
+        Some(AgentRole::Governor),
+        Some("S0001-B001-T2"),
+    )
+    .unwrap();
+
+    assert_eq!(get_task_status(&t2_path, "S0001-B001-T2"), TaskStatus::Ready);
+}
+
+#[test]
+fn test_transition_task_completed_is_terminal() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_test_env(&temp, global_id);
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(PulseContext {
+        status: Some(TaskStatus::Completed),
+        ..Default::default()
+    });
+    pulse.write(temp.path(), global_id).unwrap();
+
+    // COMPLETED -> READY (Should be illegal even for Governor)
+    let res = transition_task(
+        &task_path,
+        TaskStatus::Completed,
+        TaskStatus::Ready,
+        Some(AgentRole::Governor),
+        Some(global_id),
+    );
+
+    assert!(res.is_err());
+    assert_eq!(res.unwrap_err().to_string(), "INVALID_TRANSITION");
+}

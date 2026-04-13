@@ -10,9 +10,9 @@ impl TaskMachine {
             return true;
         }
 
-        // Any status can go to DEPRECATED or DEAD-LETTER if Governor
-        if matches!(to, TaskStatus::Deprecated | TaskStatus::DeadLetter)
-            && matches!(role, Some(AgentRole::Governor))
+        // Governor escape hatches
+        if matches!(role, Some(AgentRole::Governor))
+            && matches!(to, TaskStatus::Deprecated | TaskStatus::DeadLetter)
         {
             return true;
         }
@@ -20,18 +20,12 @@ impl TaskMachine {
         match (from, to) {
             (TaskStatus::Pending, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::Ready, TaskStatus::InProgress) => matches!(role, Some(AgentRole::Foreman)),
-            (TaskStatus::InProgress, TaskStatus::Review) => {
-                matches!(role, Some(AgentRole::Foreman))
-            }
-            (TaskStatus::InProgress, TaskStatus::Stuck) => {
-                matches!(role, Some(AgentRole::Governor))
-            }
-            (TaskStatus::InProgress, TaskStatus::Ready) => {
-                matches!(role, Some(AgentRole::Governor))
-            }
+            (TaskStatus::InProgress, TaskStatus::Review) => matches!(role, Some(AgentRole::Foreman)),
+            (TaskStatus::InProgress, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
+            (TaskStatus::InProgress, TaskStatus::Stuck) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::Review, TaskStatus::Proposed) => matches!(role, Some(AgentRole::Chief)),
             (TaskStatus::Review, TaskStatus::Ready) => {
-                matches!(role, Some(AgentRole::Chief) | Some(AgentRole::Governor))
+                matches!(role, Some(AgentRole::Chief)) || matches!(role, Some(AgentRole::Governor))
             }
             (TaskStatus::Proposed, TaskStatus::Approved) => {
                 matches!(role, Some(AgentRole::Governor))
@@ -39,7 +33,9 @@ impl TaskMachine {
             (TaskStatus::Proposed, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::Proposed, TaskStatus::Stuck) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::Stuck, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
-            (TaskStatus::Approved, TaskStatus::Completed) => true, // Allowed for forge merge (assumed)
+            (TaskStatus::Approved, TaskStatus::Completed) => {
+                matches!(role, Some(AgentRole::Governor))
+            }
             _ => false,
         }
     }

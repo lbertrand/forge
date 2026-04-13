@@ -269,13 +269,9 @@ async fn test_read_pulse_state_invalid_json() {
     let temp = tempdir().unwrap();
     let global_id = "S0001-B001-T1";
     let forge_dir = temp.path().join("forge");
-    let pulse_dir = forge_dir.join(".runtime/pulses");
-    std::fs::create_dir_all(&pulse_dir).unwrap();
-    std::fs::write(
-        pulse_dir.join(format!("{}.json", global_id)),
-        "INVALID JSON",
-    )
-    .unwrap();
+    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    std::fs::create_dir_all(&task_dir).unwrap();
+    std::fs::write(task_dir.join("pulse.json"), "INVALID JSON").unwrap();
 
     let res = call_tool("read_pulse", &json!({"global_id": global_id}), temp.path()).await;
     assert!(res["isError"].as_bool().unwrap());
@@ -294,9 +290,9 @@ async fn test_write_pulse_state_write_fail() {
 
     // Create the directory as a file to trigger error
     let forge_dir = temp.path().join("forge");
-    let pulse_dir = forge_dir.join(".runtime/pulses");
-    std::fs::create_dir_all(pulse_dir.parent().unwrap()).unwrap();
-    std::fs::write(&pulse_dir, "NOT A DIR").unwrap();
+    let tasks_dir = forge_dir.join(".runtime/tasks");
+    std::fs::create_dir_all(tasks_dir.parent().unwrap()).unwrap();
+    std::fs::write(&tasks_dir, "NOT A DIR").unwrap();
 
     let state = json!({
         "global_id": global_id,
@@ -411,15 +407,15 @@ async fn test_read_crisis() {
     let temp = tempdir().unwrap();
     let global_id = "S0001-B001-T1";
     let forge_dir = temp.path().join("forge");
-    let crisis_dir = forge_dir.join(".runtime/pulses");
-    std::fs::create_dir_all(&crisis_dir).unwrap();
+    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    std::fs::create_dir_all(&task_dir).unwrap();
 
     let crisis = forge_core::registry::Crisis {
         global_id: global_id.to_string(),
         ..Default::default()
     };
     std::fs::write(
-        crisis_dir.join(format!("{}-crisis.json", global_id)),
+        task_dir.join("crisis.json"),
         serde_json::to_string(&crisis).unwrap(),
     )
     .unwrap();
@@ -469,10 +465,10 @@ async fn test_patch_crisis_success() {
         ..Default::default()
     };
     let forge_dir = temp.path().join("forge");
-    let crisis_dir = forge_dir.join(".runtime/pulses");
-    std::fs::create_dir_all(&crisis_dir).unwrap();
+    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    std::fs::create_dir_all(&task_dir).unwrap();
     std::fs::write(
-        crisis_dir.join(format!("{}-crisis.json", global_id)),
+        task_dir.join("crisis.json"),
         serde_json::to_string(&crisis).unwrap(),
     )
     .unwrap();
@@ -508,10 +504,10 @@ async fn test_patch_pulse_and_crisis_success() {
         ..Default::default()
     });
     let forge_dir = temp.path().join("forge");
-    let pulse_dir = forge_dir.join(".runtime/pulses");
-    std::fs::create_dir_all(&pulse_dir).unwrap();
+    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    std::fs::create_dir_all(&task_dir).unwrap();
     std::fs::write(
-        pulse_dir.join(format!("{}.json", global_id)),
+        task_dir.join("pulse.json"),
         serde_json::to_string(&pulse).unwrap(),
     )
     .unwrap();
@@ -535,9 +531,9 @@ async fn test_patch_pulse_rfc6902_success() {
     let global_id = "S0001-B001-T1";
 
     let forge_dir = root.join("forge");
-    let pulse_dir = forge_dir.join(".runtime/pulses");
-    std::fs::create_dir_all(&pulse_dir).unwrap();
-    let pulse_path = pulse_dir.join(format!("{}.json", global_id));
+    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    std::fs::create_dir_all(&task_dir).unwrap();
+    let pulse_path = task_dir.join("pulse.json");
     std::fs::write(&pulse_path, r#"{"context":{"current_phase":"BOOTSTRAPPING","completed_steps":[],"planned_steps":[],"failure_count":0}}"#).unwrap();
 
     let res = call_tool(
@@ -566,9 +562,9 @@ async fn test_patch_crisis_rfc6902_success() {
     let global_id = "S0001-B001-T1";
 
     let forge_dir = root.join("forge");
-    let pulse_dir = forge_dir.join(".runtime/pulses");
-    std::fs::create_dir_all(&pulse_dir).unwrap();
-    let crisis_path = pulse_dir.join(format!("{}-crisis.json", global_id));
+    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    std::fs::create_dir_all(&task_dir).unwrap();
+    let crisis_path = task_dir.join("crisis.json");
     std::fs::write(&crisis_path, r#"{"global_id":"S0001-B001-T1","status":"READY","title":"T","failure_count":0,"dependency_analysis":{"depends_on":[],"blocks":[]},"error_history":[]}"#).unwrap();
 
     let res = call_tool(

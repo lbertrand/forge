@@ -40,8 +40,8 @@ pub struct Crisis {
 }
 
 pub fn read_crisis(project_root: &Path, global_id: &str) -> Result<Crisis> {
-    let crisis_dir = project_root.join("forge/.runtime/pulses");
-    let json_path = crisis_dir.join(format!("{}-crisis.json", global_id));
+    let task_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+    let json_path = task_dir.join("crisis.json");
 
     if !json_path.exists() {
         return Ok(Crisis {
@@ -54,10 +54,10 @@ pub fn read_crisis(project_root: &Path, global_id: &str) -> Result<Crisis> {
 }
 
 pub fn write_crisis(project_root: &Path, crisis: &Crisis) -> Result<()> {
-    let crisis_dir = project_root.join("forge/.runtime/pulses");
-    std::fs::create_dir_all(&crisis_dir)?;
+    let task_dir = project_root.join("forge/.runtime/tasks").join(&crisis.global_id);
+    std::fs::create_dir_all(&task_dir)?;
 
-    let json_path = crisis_dir.join(format!("{}-crisis.json", crisis.global_id));
+    let json_path = task_dir.join("crisis.json");
 
     let tx = AtomicTransaction::new(&json_path);
 
@@ -68,10 +68,10 @@ pub fn write_crisis(project_root: &Path, crisis: &Crisis) -> Result<()> {
 }
 
 pub fn patch_crisis(project_root: &Path, global_id: &str, patch: serde_json::Value) -> Result<()> {
-    let crisis_dir = project_root.join("forge/.runtime/pulses");
-    std::fs::create_dir_all(&crisis_dir)?;
+    let task_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+    std::fs::create_dir_all(&task_dir)?;
 
-    let json_path = crisis_dir.join(format!("{}-crisis.json", global_id));
+    let json_path = task_dir.join("crisis.json");
 
     let tx = AtomicTransaction::new(&json_path);
 

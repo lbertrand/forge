@@ -1019,13 +1019,18 @@ fn setup_task(temp: &tempfile::TempDir, status: &str) {
     fs::write(task_dir.join("T01.json"), task.to_string()).unwrap();
 
     // Write initial status to pulse
-    let pulse_dir = temp.path().join("forge/.runtime/pulses");
+    let pulse_dir = temp.path().join("forge/.runtime/tasks/S0001-B001-T01");
     fs::create_dir_all(&pulse_dir).unwrap();
     let status_enum = match status {
         "READY" => forge_core::registry::TaskStatus::Ready,
         "IN_PROGRESS" => forge_core::registry::TaskStatus::InProgress,
         "REVIEW" => forge_core::registry::TaskStatus::Review,
         "PROPOSED" => forge_core::registry::TaskStatus::Proposed,
+        "APPROVED" => forge_core::registry::TaskStatus::Approved,
+        "COMPLETED" => forge_core::registry::TaskStatus::Completed,
+        "STUCK" => forge_core::registry::TaskStatus::Stuck,
+        "DEPRECATED" => forge_core::registry::TaskStatus::Deprecated,
+        "DEAD-LETTER" => forge_core::registry::TaskStatus::DeadLetter,
         _ => forge_core::registry::TaskStatus::Pending,
     };
     let pulse = forge_core::registry::TaskPulse {
@@ -1036,7 +1041,7 @@ fn setup_task(temp: &tempfile::TempDir, status: &str) {
         ..Default::default()
     };
     fs::write(
-        pulse_dir.join("S0001-B001-T01.json"),
+        pulse_dir.join("pulse.json"),
         serde_json::to_string(&pulse).unwrap(),
     )
     .unwrap();
@@ -1353,3 +1358,270 @@ async fn test_transition_proposed_to_stuck_governor() {
     let task: serde_json::Value = serde_json::from_str(text).unwrap();
     assert_eq!(task["status"], "STUCK");
 }
+
+#[tokio::test]
+async fn test_transition_stuck_to_dead_letter_governor() {
+    let temp = tempdir().unwrap();
+    setup_task(&temp, "STUCK");
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "STUCK",
+            "to_status": "DEAD-LETTER",
+            "role": "GOVERNOR"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_transition_dead_letter_to_deprecated_governor() {
+    let temp = tempdir().unwrap();
+    setup_task_pulse(temp.path(), "S0001-B001-T01", forge_core::registry::TaskStatus::DeadLetter);
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "DEAD-LETTER",
+            "to_status": "DEPRECATED",
+            "role": "GOVERNOR"
+        }),
+        temp.path(),
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+}
+
+
+#[tokio::test]
+async fn test_transition_pending_to_ready_dependency_fails() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let task_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+
+    // T02 depends on T01
+    let t01 = json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T01",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    let t02 = json!({
+        "id": "T02",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T02",
+        "depends_on": ["T01"],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    fs::write(task_dir.join("T01.json"), t01.to_string()).unwrap();
+    fs::write(task_dir.join("T02.json"), t02.to_string()).unwrap();
+
+    // Initial pulse for T01: READY (not COMPLETED)
+    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Ready);
+    // Initial pulse for T02: PENDING
+    setup_task_pulse(root, "S0001-B001-T02", forge_core::registry::TaskStatus::Pending);
+
+    // Attempt T02 PENDING -> READY
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T02",
+            "from_status": "PENDING",
+            "to_status": "READY",
+            "role": "GOVERNOR"
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("INVALID_TRANSITION")
+    );
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Dependency T01 is not COMPLETED")
+    );
+}
+
+#[tokio::test]
+async fn test_transition_pending_to_ready_dependency_success() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let task_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+
+    // T02 depends on T01
+    let t01 = json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T01",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    let t02 = json!({
+        "id": "T02",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T02",
+        "depends_on": ["T01"],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    fs::write(task_dir.join("T01.json"), t01.to_string()).unwrap();
+    fs::write(task_dir.join("T02.json"), t02.to_string()).unwrap();
+
+    // Initial pulse for T01: COMPLETED
+    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Completed);
+    // Initial pulse for T02: PENDING
+    setup_task_pulse(root, "S0001-B001-T02", forge_core::registry::TaskStatus::Pending);
+
+    // Attempt T02 PENDING -> READY
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T02",
+            "from_status": "PENDING",
+            "to_status": "READY",
+            "role": "GOVERNOR"
+        }),
+        root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+}
+
+#[tokio::test]
+async fn test_transition_stuck_to_ready_governor() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Stuck);
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "STUCK",
+            "to_status": "READY",
+            "role": "GOVERNOR"
+        }),
+        root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+}
+
+#[tokio::test]
+async fn test_transition_approved_to_completed_governor() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Approved);
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "APPROVED",
+            "to_status": "COMPLETED",
+            "role": "GOVERNOR"
+        }),
+        root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+}
+
+#[tokio::test]
+async fn test_transition_approved_to_completed_no_role_fails() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Approved);
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "APPROVED",
+            "to_status": "COMPLETED"
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("INVALID_TRANSITION"));
+}
+
+fn setup_task_pulse(root: &std::path::Path, global_id: &str, status: forge_core::registry::TaskStatus) {
+    let parts: Vec<&str> = global_id.split('-').collect();
+    if parts.len() >= 3 {
+        let task_dir = root.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", parts[0], parts[1]));
+        fs::create_dir_all(&task_dir).unwrap();
+        let task_path = task_dir.join(format!("{}.json", parts[2]));
+        if !task_path.exists() {
+            let task = json!({
+                "id": parts[2],
+                "blueprint": parts[1],
+                "specification": parts[0],
+                "title": parts[2],
+                "depends_on": [],
+                "blocks": [],
+                "ears_requirements": []
+            });
+            fs::write(task_path, task.to_string()).unwrap();
+        }
+    }
+
+    let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse = forge_core::registry::TaskPulse {
+        context: Some(forge_core::registry::PulseContext {
+            status: Some(status),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    fs::write(
+        pulse_dir.join("pulse.json"),
+        serde_json::to_string(&pulse).unwrap(),
+    )
+    .unwrap();
+}
+

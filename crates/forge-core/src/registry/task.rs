@@ -83,9 +83,31 @@ pub fn transition_task(
         return Err(anyhow::anyhow!("INVALID_TRANSITION"));
     }
 
+    if !path.exists() {
+        return Err(anyhow::anyhow!("Task file not found at {:?}", path));
+    }
+
     let Some(gid) = global_id else {
         return Err(anyhow::anyhow!("global_id is required for transition_task"));
     };
+
+    // Verify dependency constraints for PENDING -> READY (S0012 2.6)
+    if from_status == TaskStatus::Pending && to_status == TaskStatus::Ready {
+        if let Ok(task) = read_registry::<Task>(path) {
+            for dep_id in &task.depends_on {
+                let dep_path = path.with_file_name(format!("{}.json", dep_id));
+                // Extract spec and blueprint from gid (gid format: Sxxx-Byyy-Tzz)
+                let parts: Vec<&str> = gid.split('-').collect();
+                if parts.len() >= 2 {
+                    let dep_gid = format!("{}-{}-{}", parts[0], parts[1], dep_id);
+                    let dep_status = get_task_status(&dep_path, &dep_gid);
+                    if dep_status != TaskStatus::Completed {
+                        return Err(anyhow::anyhow!("INVALID_TRANSITION: Dependency {} is not COMPLETED (current: {})", dep_id, dep_status));
+                    }
+                }
+            }
+        }
+    }
 
     let Some(forge_root) = WorkspaceManager::find_forge_root_from(path) else {
         return Err(anyhow::anyhow!("Could not find forge root for path {:?}", path));
@@ -93,10 +115,10 @@ pub fn transition_task(
 
     // Task definition itself is immutable (RE-21, RE-29). 
     // We only update the status in the pulse state.
-    let pulse_dir = forge_root.join("forge/.runtime/pulses");
+    let pulse_dir = forge_root.join("forge/.runtime/tasks").join(gid);
     let _ = std::fs::create_dir_all(&pulse_dir);
     
-    let pulse_path = pulse_dir.join(format!("{}.json", gid));
+    let pulse_path = pulse_dir.join("pulse.json");
     let tx = AtomicTransaction::new(&pulse_path);
 
     tx.execute(|p: &mut TaskPulse| {

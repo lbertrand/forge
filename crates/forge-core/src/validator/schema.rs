@@ -37,9 +37,9 @@ impl SchemaValidator {
 
         let path_str = path.to_str()?;
 
-        // Task detection: either /tasks/ directory or filename matching T[0-9]+.json
+        // Task detection: either in /registry/specifications/.../tasks/ or matching T[0-9]+.json
         if filename.ends_with(".json")
-            && (path_str.contains("/tasks/")
+            && (path_str.contains("/registry/specifications/") && path_str.contains("/tasks/")
                 || (filename.starts_with('T')
                     && filename[1..filename.len() - 5]
                         .chars()
@@ -56,10 +56,10 @@ impl SchemaValidator {
             return Some("specification".to_string());
         }
 
-        if path_str.contains("/.runtime/pulses/") {
-            if filename.ends_with("-crisis.json") {
+        if path_str.contains(".runtime/pulses/") || path_str.contains(".runtime/tasks/") {
+            if filename.ends_with("-crisis.json") || filename == "crisis.json" {
                 return Some("crisis".to_string());
-            } else if filename.ends_with(".json") {
+            } else if filename.ends_with(".json") || filename == "pulse.json" {
                 return Some("pulse".to_string());
             }
         }

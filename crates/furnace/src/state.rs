@@ -27,7 +27,9 @@ impl AppState {
 
 impl Default for AppState {
     fn default() -> Self {
-        let project_root = forge_core::workspace::WorkspaceManager::find_forge_root();
+        let project_root = std::env::var("FORGE_ROOT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| forge_core::workspace::WorkspaceManager::find_forge_root());
         let forge_dir = project_root.join("forge");
         Self {
             sessions: Arc::new(RwLock::new(HashMap::new())),

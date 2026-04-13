@@ -103,8 +103,8 @@ pub struct TaskPulse {
 
 impl TaskPulse {
     pub fn read(project_root: &Path, global_id: &str) -> Result<Self> {
-        let pulse_dir = project_root.join("forge/.runtime/pulses");
-        let json_path = pulse_dir.join(format!("{}.json", global_id));
+        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let json_path = pulse_dir.join("pulse.json");
 
         if !json_path.exists() {
             return Ok(Self::default());
@@ -119,10 +119,10 @@ impl TaskPulse {
     }
 
     pub fn write(&self, project_root: &Path, global_id: &str) -> Result<()> {
-        let pulse_dir = project_root.join("forge/.runtime/pulses");
+        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
         std::fs::create_dir_all(&pulse_dir)?;
 
-        let json_path = pulse_dir.join(format!("{}.json", global_id));
+        let json_path = pulse_dir.join("pulse.json");
 
         let tx = crate::transaction::AtomicTransaction::new(&json_path);
 
@@ -139,10 +139,10 @@ impl TaskPulse {
         global_id: &str,
         patch: serde_json::Value,
     ) -> Result<()> {
-        let pulse_dir = project_root.join("forge/.runtime/pulses");
+        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
         std::fs::create_dir_all(&pulse_dir)?;
 
-        let json_path = pulse_dir.join(format!("{}.json", global_id));
+        let json_path = pulse_dir.join("pulse.json");
 
         let tx = crate::transaction::AtomicTransaction::new(&json_path);
 
@@ -268,8 +268,8 @@ impl TaskPulse {
     }
 
     pub fn delete(project_root: &Path, global_id: &str) -> Result<()> {
-        let pulse_dir = project_root.join("forge/.runtime/pulses");
-        let json_path = pulse_dir.join(format!("{}.json", global_id));
+        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let json_path = pulse_dir.join("pulse.json");
 
         if json_path.exists() {
             std::fs::remove_file(json_path)?;
@@ -319,9 +319,9 @@ mod tests {
     #[test]
     fn test_read_returns_default_when_file_empty() {
         let temp = tempdir().unwrap();
-        let pulse_dir = temp.path().join("forge/.runtime/pulses");
+        let pulse_dir = temp.path().join("forge/.runtime/tasks/S0001-B001-T01");
         std::fs::create_dir_all(&pulse_dir).unwrap();
-        std::fs::write(pulse_dir.join("S0001-B001-T01.json"), "").unwrap();
+        std::fs::write(pulse_dir.join("pulse.json"), "").unwrap();
         let pulse = TaskPulse::read(temp.path(), "S0001-B001-T01").unwrap();
         assert_eq!(pulse, TaskPulse::default());
     }
@@ -351,7 +351,7 @@ mod tests {
         pulse.write(temp.path(), "S0001-B001-T01").unwrap();
         let pulse_path = temp
             .path()
-            .join("forge/.runtime/pulses/S0001-B001-T01.json");
+            .join("forge/.runtime/tasks/S0001-B001-T01/pulse.json");
         assert!(pulse_path.exists());
         TaskPulse::delete(temp.path(), "S0001-B001-T01").unwrap();
         assert!(!pulse_path.exists());
