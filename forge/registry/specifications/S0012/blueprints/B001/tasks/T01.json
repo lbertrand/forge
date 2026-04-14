@@ -25,6 +25,6 @@
     "GIVEN a task in STUCK status WHEN transition_task(from=STUCK, to=DEAD-LETTER, role=GOVERNOR) is called THEN the task status is updated to DEAD-LETTER.",
     "GIVEN a task in DEAD-LETTER status WHEN transition_task(from=DEAD-LETTER, to=DEPRECATED, role=GOVERNOR) is called THEN the task status is updated to DEPRECATED."
   ],
-  "status": "READY",
+  "status": "PROPOSED",
   "findings": []
 }
