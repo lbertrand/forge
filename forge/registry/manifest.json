@@ -979,7 +979,7 @@
             {
               "id": "T02",
               "title": "Implement role-gated access control middleware in the Furnace",
-              "status": "READY"
+              "status": "COMPLETED"
             },
             {
               "id": "T03",
@@ -1015,6 +1015,11 @@
               "id": "T09",
               "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task",
               "status": "PENDING"
+            },
+            {
+              "id": "T10",
+              "title": "Implement Facility Schema Resilience & Recovery Protocol",
+              "status": "READY"
             }
           ]
         }

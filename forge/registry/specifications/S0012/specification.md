@@ -20,7 +20,9 @@
   - PROPOSED → APPROVED (Governor only, requires Director approval record)
   - PROPOSED → READY (Governor only, Director rework, rework_count < 3)
   - PROPOSED → STUCK (Governor only, Director rework, rework_count ≥ 3)
+  - PROPOSED → IN_PROGRESS (Governor only, recovery transition)
   - STUCK → READY (Governor only, after Planner resolves)
+  - STUCK → IN_PROGRESS (Governor only, recovery transition)
   - STUCK → DEAD-LETTER (Governor only, after Planner determines task is impossible)
   - DEAD-LETTER → DEPRECATED (Governor only, task abandoned)
   - APPROVED → COMPLETED (forge merge only)
@@ -40,7 +42,7 @@
   - CHIEF: [read_task, read_pulse, patch_pulse, transition_task, append_finding, read_specification, read_blueprint, append_audit] + system tools
   - PLANNER: [read_task, read_pulse, patch_pulse, write_task, write_blueprint, write_specification, patch_manifest, read_specification, read_blueprint, append_audit] + system tools
   - ANALYST: [read_task, read_pulse, patch_pulse, write_specification, patch_manifest, read_specification, read_blueprint, append_audit] + system tools
-  - GOVERNOR: [read_manifest, patch_manifest, transition_task, read_task, read_pulse, sync_facility] + system tools
+  - GOVERNOR: [read_manifest, patch_manifest, transition_task, read_task, read_pulse, write_pulse, patch_pulse, sync_facility] + system tools
 - Event-driven: When an agent calls a tool not in its permitted set, the Furnace SHALL return an error: "ACCESS_DENIED: Role {ROLE} is not permitted to call {TOOL}."
 
 ### 2.3 Scope-Gated Isolation (RE-9)
@@ -99,6 +101,12 @@
 - Ubiquitous: The `from_status` guard on `transition_task` SHALL prevent duplicate transitions on re-entry.
 - Ubiquitous: The `transition_task` tool SHALL enforce the Stop-the-Line mandate: IN_PROGRESS → STUCK after 3 failures (RE-41).
 - Ubiquitous: Soft Failures (rejected verdicts) SHALL preserve workspace state for incremental fixes; Hard Failures (crash, timeout) SHALL reset to last known Green state (RE-42: Incremental Rework).
+
+### 2.10 Resilience & Forward Compatibility
+- Ubiquitous: The facility SHALL implement a "Resilience Protocol" for all transient state (`pulse.json`, `crisis.json`).
+- Ubiquitous: Transient schemas SHALL set `"additionalProperties": true` to allow for incremental feature evolution without blocking the Governor's synchronization loop.
+- Ubiquitous: The Governor SHALL implement "Lax Validation" during synchronization; it SHALL successfully parse pulses containing unknown fields, preserving them during write-back without failing the pulse.
+- Ubiquitous: Validation errors in transient state SHALL NOT result in a Hard Failure (HALT) unless the `context` field is missing or corrupted beyond recovery.
 
 ## 3. VERIFICATION-FIRST DESIGN (RE-18)
 

@@ -17,13 +17,13 @@
     "Ubiquitous: The write_manifest MCP tool SHALL be removed from the Furnace toolset entirely.",
     "Ubiquitous: The patch_manifest tool SHALL reject patches targeting specification or blueprint status fields.",
     "Ubiquitous: The sync command SHALL become a read-only consistency reporter that validates task file existence and referential integrity without modifying the manifest hierarchy.",
-    "Ubiquitous: The sync_status_from_workspace function SHALL be simplified to remove three-way merge logic; the task JSON file SHALL be the single authoritative source (RE-16: Registry Primacy)."
+    "Ubiquitous: The StatusEngine SHALL use the per-task pulse state (`pulse.json`) as the primary authority for task status, falling back to the task JSON file only if the pulse is missing."
   ],
   "bdd_scenarios": [
     "GIVEN a manifest with 3 specs WHEN read_manifest is called THEN each spec and blueprint includes a computed effective_status field.",
     "GIVEN all tasks in a blueprint are COMPLETED WHEN read_manifest is called THEN the blueprint effective_status is VERIFIED.",
     "GIVEN an agent calls write_manifest THEN the Furnace returns TOOL_REMOVED.",
     "GIVEN an agent calls patch_manifest with a path targeting specifications[0].status THEN the Furnace returns RESTRICTED_PATH.",
-    "GIVEN a Governor crash after a Smith pulse WHEN forge work restarts THEN the task status reflects the last successful transition_task call without manual repair."
+    "GIVEN a pulse.json exists for a task with status READY but the task JSON says Pending WHEN StatusEngine reads the status THEN it returns READY (Pulse Primacy)."
   ]
 }

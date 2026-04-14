@@ -29,7 +29,8 @@
     "Ubiquitous: Crisis files SHALL be written to `forge/.runtime/tasks/<global_id>/crisis.json` — same single-location rule.",
     "Ubiquitous: The `sync_status_from_workspace` function SHALL be removed entirely — nothing to sync.",
     "Ubiquitous: `forge merge` archival SHALL move `forge/.runtime/tasks/<global_id>/` to `forge/archives/<global_id>/` atomically — no worktree traversal needed.",
-    "Ubiquitous: The memory, findings, checkpoints, and review fields SHALL be removed from the pulse schema — these live in the task runtime directory."
+    "Ubiquitous: The memory, findings, checkpoints, and review fields SHALL be removed from the pulse schema — these live in the task runtime directory.",
+    "Ubiquitous: The Governor's synchronization loop SHALL implement \"Lax Validation\" for transient state (`pulse.json`, `crisis.json`). It SHALL successfully parse pulses containing unknown fields, preserving them during write-back without failing the pulse."
   ],
   "bdd_scenarios": [
     "GIVEN a Smith agent running in worktree S0014-B014-T09 WHEN it calls patch_pulse THEN pulse.json is written to forge/.runtime/tasks/S0014-B014-T09/pulse.json in the main repo.",
@@ -38,6 +39,7 @@
     "GIVEN a task reaching STUCK status WHEN the Foreman writes crisis context THEN it is written to forge/.runtime/tasks/<global_id>/crisis.json in the main repo.",
     "GIVEN forge work is killed mid-pulse WHEN forge work restarts THEN it reads pulse.json from forge/.runtime/tasks/<global_id>/ and resumes without any sync step.",
     "GIVEN a worktree directory WHEN it is inspected THEN it contains no forge/.runtime/ directory.",
-    "GIVEN forge merge runs after task integration WHEN archival executes THEN forge/.runtime/tasks/<global_id>/ is moved to forge/archives/<global_id>/ atomically."
+    "GIVEN forge merge runs after task integration WHEN archival executes THEN forge/.runtime/tasks/<global_id>/ is moved to forge/archives/<global_id>/ atomically.",
+    "GIVEN a pulse.json with an unknown field 'traceability' WHEN the Governor synchronizes THEN the field is preserved in the write-back and synchronization succeeds (Lax Validation)."
   ]
 }

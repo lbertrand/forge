@@ -32,13 +32,14 @@ The implementation is organized into three layers:
 - Spawner injects `FORGE_AGENT_ROLE` and `FORGE_TASK_SCOPE` environment variables (RE-9: Containment).
 - Pulse state stripped to `{assigned_role, failure_count, rework_count, current_phase}` (RE-38: Baton Persistence — minimal but sufficient).
   - `failure_count`: increments on Smith/Inspector/Auditor failure → STUCK at ≥ 3.
-  - `rework_count`: increments on Director N at HITL gate → STUCK at ≥ 3 (bounded rework loop).
+  - `rework_count`: increments on Director Y at HITL gate → STUCK at ≥ 3 (bounded rework loop).
 - All runtime state centralized under `forge/.runtime/tasks/<global_id>/` in main repo — pulse.json, findings.log, audit.log, crisis.json, agent logs. Furnace uses `FORGE_ROOT` + `global_id` to resolve paths. Zero clash when multiple tasks run in parallel.
 - Worktrees contain source code only — no `forge/.runtime/` directory created in worktrees.
 - HITL gate flow: PROPOSED detection → Director prompt → `transition_task(PROPOSED → APPROVED)` or `transition_task(PROPOSED → READY)` (rework_count < 3) or `transition_task(PROPOSED → STUCK)` (rework_count ≥ 3) (RE-34, RE-35).
 - Governor re-entrant loop with crash recovery (RE-37: Continuous Re-Scan).
 - Stop-the-Line: IN_PROGRESS → STUCK after 3 failures (RE-41).
 - Production agents operate non-interactively (RE-48: Non-Blocking Autonomy).
+- **Lax Validation:** Governor synchronization loop SHALL implement "Lax Validation" for transient state (`pulse.json`, `crisis.json`). It SHALL successfully parse pulses containing unknown fields, preserving them during write-back without failing the pulse.
 
 ### 2.2 I/O Boundary & Trait Abstractions (RE-51, RE-52)
 - Agent process spawning (`tokio::process::Command`): Trait: `AgentExecutor` | Real impl: `executor.rs` | Test double: `MockAgentExecutor` — defined in S0015.
@@ -56,9 +57,10 @@ REVIEW ──[Chief: REWORK]─────────────────�
 PROPOSED ──[Governor: Director Y]───────────────→ APPROVED
 PROPOSED ──[Governor: Director N, rework_count < 3]→ READY
 PROPOSED ──[Governor: Director N, rework_count ≥ 3]→ STUCK
-PROPOSED ──[Governor: Director S]───────────────→ PROPOSED (command exits)
+PROPOSED ──[Governor: Recovery transition]──────→ IN_PROGRESS
 APPROVED ──[forge merge]────────────────────────→ COMPLETED
 STUCK ──[Governor: Planner resolves]────────────→ READY
+STUCK ──[Governor: Recovery transition]─────────→ IN_PROGRESS
 STUCK ──[Governor: Planner → impossible]────────→ DEAD-LETTER
 DEAD-LETTER ──[Governor: Blueprint revised]─────→ PENDING (new task)
 DEAD-LETTER ──[Governor: task abandoned]────────→ DEPRECATED
@@ -79,7 +81,8 @@ Any ──[Governor]────────────────────
 | append_finding | | ✓ | ✓ | ✓ | ✓ | | | |
 | append_audit | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
 | read_pulse | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| patch_pulse | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| write_pulse | | | | | | | | ✓ |
+| patch_pulse | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | read_specification | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | write_specification | | | | | | ✓ | ✓ | |
 | read_blueprint | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

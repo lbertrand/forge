@@ -1,0 +1,26 @@
+{
+  "id": "T10",
+  "blueprint": "B001",
+  "specification": "S0012",
+  "title": "Implement Facility Schema Resilience & Recovery Protocol",
+  "status": "READY",
+  "depends_on": [
+    "T01",
+    "T02"
+  ],
+  "blocks": [],
+  "ears_requirements": [
+    "Ubiquitous: The `SchemaValidator` SHALL support a 'Lax Mode' for transient entities in the `.runtime/` namespace.",
+    "Ubiquitous: Transient schemas (`pulse.json`, `crisis.json`) SHALL set `\"additionalProperties\": true` by default to allow for incremental feature evolution.",
+    "Ubiquitous: Registry schemas (`manifest.json`, `Txxx.json`, `Sxxxx.md`) SHALL maintain `\"additionalProperties\": false` to preserve strict structural integrity.",
+    "Ubiquitous: The `AtomicTransaction` SHALL be updated to use 'Lax Mode' when a file is detected as a transient entity.",
+    "Ubiquitous: The Forge Protocol SHALL be updated (RE-31) to formalize the 'Expand and Contract' pattern for schema evolution.",
+    "Ubiquitous: The `transition_task` tool SHALL permit 'Recovery Transitions' for the GOVERNOR and FOREMAN roles (e.g., PROPOSED -> IN_PROGRESS, STUCK -> IN_PROGRESS)."
+  ],
+  "bdd_scenarios": [
+    "GIVEN a pulse.json with an unknown field WHEN validated in Lax Mode THEN the validation succeeds.",
+    "GIVEN a manifest.json with an unknown field WHEN validated THEN the validation fails (Strict Mode preserved).",
+    "GIVEN a task in PROPOSED status WHEN the Governor calls transition_task(PROPOSED -> IN_PROGRESS) THEN the transition succeeds.",
+    "GIVEN a task in STUCK status WHEN the Governor calls transition_task(STUCK -> IN_PROGRESS) THEN the transition succeeds."
+  ]
+}

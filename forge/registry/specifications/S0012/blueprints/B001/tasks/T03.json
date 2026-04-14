@@ -4,7 +4,8 @@
   "specification": "S0012",
   "title": "Implement scope-gated isolation and lock status field out of patch_task/write_task",
   "depends_on": [
-    "T01"
+    "T01",
+    "T02"
   ],
   "blocks": [
     "T04"
@@ -15,16 +16,17 @@
     "Ubiquitous: Scope enforcement SHALL apply to patch_task, write_task, transition_task, patch_pulse, and append_finding.",
     "Optional: The GOVERNOR role SHALL be exempt from scope restrictions.",
     "Ubiquitous: The patch_task and write_task tools SHALL reject any attempt to modify the status field directly, returning STATUS_FIELD_LOCKED with guidance to use transition_task instead.",
-    "Ubiquitous: The write_task tool SHALL validate referential integrity: depends_on references must exist within the same blueprint, blocks must not contain the task's own ID, and duplicate dependencies SHALL be rejected."
+    "Ubiquitous: The write_task tool SHALL validate referential integrity: depends_on references must exist within the same blueprint, blocks must not contain the task's own ID, and duplicate dependencies SHALL be rejected.",
+    "Ubiquitous: The write_task and patch_task tools SHALL be restricted to the PLANNER role only (RE-21: Task Immutability) — all other roles SHALL receive ACCESS_DENIED."
   ],
   "bdd_scenarios": [
     "GIVEN FORGE_TASK_SCOPE=S0003-B001-T07 WHEN the agent calls patch_task targeting S0014-B014-T09 THEN the Furnace returns SCOPE_VIOLATION.",
     "GIVEN FORGE_TASK_SCOPE=S0003-B001-T07 WHEN the agent calls patch_task targeting S0003-B001-T07 THEN the call is permitted.",
     "GIVEN FORGE_AGENT_ROLE=GOVERNOR WHEN it calls patch_task on any task THEN scope check is bypassed.",
     "GIVEN any agent WHEN it calls patch_task with {status: COMPLETED} THEN the Furnace returns STATUS_FIELD_LOCKED.",
+    "GIVEN a SMITH agent WHEN it calls write_task THEN the Furnace returns ACCESS_DENIED (Task Immutability).",
     "GIVEN a task definition with blocks containing its own ID WHEN write_task is called THEN the Furnace returns SELF_REFERENCE.",
     "GIVEN a task definition with depends_on referencing a non-existent task WHEN write_task is called THEN the Furnace returns DANGLING_REFERENCE."
   ],
-  "status": "READY",
-  "findings": []
+  "status": "READY"
 }
