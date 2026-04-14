@@ -28,6 +28,6 @@
     "GIVEN a task definition with blocks containing its own ID WHEN write_task is called THEN the Furnace returns SELF_REFERENCE.",
     "GIVEN a task definition with depends_on referencing a non-existent task WHEN write_task is called THEN the Furnace returns DANGLING_REFERENCE."
   ],
-  "status": "READY",
+  "status": "IN_PROGRESS",
   "findings": []
 }
