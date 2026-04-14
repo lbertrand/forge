@@ -179,7 +179,7 @@
                       },
                       "title": { "type": "string" },
                       "status": {
-                        "enum": ["PENDING", "PROPOSED", "READY", "IN_PROGRESS", "REVIEW", "VERIFIED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"]
+                        "enum": ["PENDING", "PROPOSED", "READY", "IN_PROGRESS", "REVIEW", "APPROVED", "VERIFIED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"]
                       }
                     }
                   }

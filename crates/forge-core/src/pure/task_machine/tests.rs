@@ -137,9 +137,16 @@ fn test_agent_role_permissions() {
 
     // PLANNER permissions
     assert!(Planner.is_tool_permitted("write_task"));
+    assert!(Planner.is_tool_permitted("patch_task"));
     assert!(Planner.is_tool_permitted("write_blueprint"));
     assert!(Planner.is_tool_permitted("write_specification"));
     assert!(Planner.is_tool_permitted("patch_manifest"));
+    assert!(Planner.is_tool_permitted("read_task"));
+    assert!(Planner.is_tool_permitted("read_pulse"));
+    assert!(Planner.is_tool_permitted("patch_pulse"));
+    assert!(Planner.is_tool_permitted("read_specification"));
+    assert!(Planner.is_tool_permitted("read_blueprint"));
+    assert!(Planner.is_tool_permitted("append_audit"));
     assert!(!Planner.is_tool_permitted("transition_task"));
 
     // GOVERNOR permissions

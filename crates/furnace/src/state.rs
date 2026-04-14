@@ -1,4 +1,5 @@
 use axum::response::sse::Event;
+use forge_core::pure::task_machine::role::AgentRole;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -11,6 +12,23 @@ pub struct AppState {
     pub project_root: PathBuf,
     pub audit_log: Arc<forge_core::audit::AuditLog>,
     pub tool_call_count: Arc<std::sync::atomic::AtomicU32>,
+    pub role: Option<AgentRole>,
+}
+
+fn get_role_from_env() -> Option<AgentRole> {
+    std::env::var("FORGE_AGENT_ROLE").ok().and_then(|s| {
+        match s.to_uppercase().as_str() {
+            "FOREMAN" => Some(AgentRole::Foreman),
+            "SMITH" => Some(AgentRole::Smith),
+            "INSPECTOR" => Some(AgentRole::Inspector),
+            "AUDITOR" => Some(AgentRole::Auditor),
+            "ANALYST" => Some(AgentRole::Analyst),
+            "PLANNER" => Some(AgentRole::Planner),
+            "CHIEF" => Some(AgentRole::Chief),
+            "GOVERNOR" => Some(AgentRole::Governor),
+            _ => None,
+        }
+    })
 }
 
 impl AppState {
@@ -21,6 +39,7 @@ impl AppState {
             project_root,
             audit_log: Arc::new(forge_core::audit::AuditLog::new(&forge_dir)),
             tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
+            role: get_role_from_env(),
         }
     }
 }
@@ -36,6 +55,7 @@ impl Default for AppState {
             project_root,
             audit_log: Arc::new(forge_core::audit::AuditLog::new(&forge_dir)),
             tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
+            role: get_role_from_env(),
         }
     }
 }

@@ -1,4 +1,5 @@
 use crate::tool_manager;
+use forge_core::pure::task_machine::role::AgentRole;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -33,6 +34,7 @@ pub async fn process_jsonrpc(
     project_root: &Path,
     audit_log: &forge_core::audit::AuditLog,
     tool_call_count: &std::sync::atomic::AtomicU32,
+    role: Option<AgentRole>,
 ) -> JsonRpcResponse {
     let mut error = None;
     let mut result = None;
@@ -53,7 +55,7 @@ pub async fn process_jsonrpc(
     } else if request.method == "tools/list" {
         // Reset the safety valve counter for each new agent discovery session
         tool_call_count.store(0, std::sync::atomic::Ordering::SeqCst);
-        result = Some(tool_manager::list_tools());
+        result = Some(tool_manager::list_tools(role));
     } else if request.method == "tools/call" {
         let count = tool_call_count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         if count >= 1000 {
@@ -66,7 +68,7 @@ pub async fn process_jsonrpc(
             let arguments = &request.params["arguments"];
 
             let start_time = std::time::Instant::now();
-            let res = tool_manager::call_tool(name, arguments, project_root).await;
+            let res = tool_manager::call_tool(name, arguments, project_root, role).await;
             let duration = start_time.elapsed().as_millis() as u64;
 
             let global_id = request
@@ -77,7 +79,7 @@ pub async fn process_jsonrpc(
                 .requirement_id
                 .clone()
                 .or_else(|| std::env::var("FORGE_REQUIREMENT_ID").ok());
-            let caller = std::env::var("FORGE_AGENT_ROLE").ok();
+            let caller = role.map(|r| r.to_string());
 
             let _ = audit_log.record(
                 name,
@@ -125,7 +127,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, None).await;
         assert_eq!(res.result.unwrap()["serverInfo"]["name"], "furnace");
     }
 
@@ -142,7 +144,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, None).await;
         assert!(res.result.unwrap()["tools"].is_array());
     }
 
@@ -159,7 +161,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, None).await;
         assert!(res.error.unwrap().message.contains("Safety Valve"));
     }
 
@@ -189,7 +191,7 @@ mod tests {
             global_id: Some("S0001-B001-T01".to_string()),
             requirement_id: Some("RE-01".to_string()),
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, None).await;
         let result = res.result.unwrap();
         assert!(!result["isError"].as_bool().unwrap());
         assert!(result["content"][0]["text"].as_str().unwrap().contains("T"));
@@ -210,7 +212,7 @@ mod tests {
         unsafe {
             std::env::set_var("FORGE_GLOBAL_ID", "ENV_G1");
             std::env::set_var("FORGE_REQUIREMENT_ID", "ENV_RE1");
-            std::env::set_var("FORGE_AGENT_ROLE", "ENV_ROLE");
+            std::env::set_var("FORGE_AGENT_ROLE", "GOVERNOR");
         }
 
         // Setup a dummy manifest for the tool to read
@@ -233,7 +235,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, Some(AgentRole::Governor)).await;
         assert!(!res.result.unwrap()["isError"].as_bool().unwrap());
 
         // Verify audit entry has the IDs and caller from env
@@ -241,7 +243,7 @@ mod tests {
         let entry: forge_core::pure::audit::AuditEntry = serde_json::from_str(&content).unwrap();
         assert_eq!(entry.global_id, Some("ENV_G1".to_string()));
         assert_eq!(entry.requirement_id, Some("ENV_RE1".to_string()));
-        assert_eq!(entry.caller, Some("ENV_ROLE".to_string()));
+        assert_eq!(entry.caller, Some("GOVERNOR".to_string()));
 
         unsafe {
             std::env::remove_var("FORGE_GLOBAL_ID");
@@ -251,14 +253,29 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_process_jsonrpc_role_denied() {
+    async fn test_process_jsonrpc_unknown_method() {
         let temp = tempdir().unwrap();
         let audit = AuditLog::new(temp.path());
         let count = AtomicU32::new(0);
 
-        unsafe {
-            std::env::set_var("FORGE_AGENT_ROLE", "SMITH");
-        }
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "unknown_method".to_string(),
+            params: serde_json::json!({}),
+            global_id: None,
+            requirement_id: None,
+        };
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, None).await;
+        assert!(res.error.is_some());
+        assert_eq!(res.error.unwrap().message, "Method not found: unknown_method");
+    }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_role_denied() {
+        let temp = tempdir().unwrap();
+        let audit = AuditLog::new(temp.path());
+        let count = AtomicU32::new(0);
 
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
@@ -271,13 +288,11 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, Some(AgentRole::Smith)).await;
         let result = res.result.unwrap();
         assert!(result["isError"].as_bool().unwrap());
         assert!(result["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));
-
-        unsafe {
-            std::env::remove_var("FORGE_AGENT_ROLE");
-        }
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("Role SMITH"));
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("write_task"));
     }
 }
