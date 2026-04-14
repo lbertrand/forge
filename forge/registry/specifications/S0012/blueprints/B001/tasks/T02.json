@@ -21,7 +21,7 @@
     "GIVEN FORGE_AGENT_ROLE=INSPECTOR WHEN the agent calls append_finding THEN the call is permitted.",
     "GIVEN FORGE_AGENT_ROLE=SMITH WHEN the agent calls patch_task THEN the Furnace returns ACCESS_DENIED."
   ],
-  "status": "PROPOSED",
+  "status": "APPROVED",
   "findings": [
     {
       "agent": "SMITH",
