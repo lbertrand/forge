@@ -14,17 +14,6 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "write_manifest",
-                "description": "Write the root forge facility manifest",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "manifest": { "type": "object" }
-                    },
-                    "required": ["manifest"]
-                }
-            },
-            {
                 "name": "read_specification",
                 "description": "Read a semantic Specification document (Markdown) by ID",
                 "inputSchema": {
@@ -194,19 +183,6 @@ pub async fn call_tool(
                     tool_result(serde_json::to_string_pretty(&val).unwrap())
                 }
                 Err(e) => tool_error(format!("Error reading manifest: {}", e)),
-            }
-        }
-        "write_manifest" => {
-            let path = project_root.join("forge/registry/manifest.json");
-
-            let manifest: registry::Manifest =
-                match serde_json::from_value(arguments["manifest"].clone()) {
-                    Ok(m) => m,
-                    Err(e) => return tool_error(format!("Invalid manifest format: {}", e)),
-                };
-            match registry::write_manifest(&path, &manifest) {
-                Ok(_) => tool_result("Manifest updated"),
-                Err(e) => tool_error(format!("Error writing manifest: {}", e)),
             }
         }
         "read_specification" => {

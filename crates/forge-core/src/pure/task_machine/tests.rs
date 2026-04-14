@@ -114,6 +114,50 @@ fn test_agent_role_display() {
 }
 
 #[test]
+fn test_agent_role_permissions() {
+    use AgentRole::*;
+
+    // SMITH permissions
+    assert!(Smith.is_tool_permitted("read_task"));
+    assert!(Smith.is_tool_permitted("read_pulse"));
+    assert!(Smith.is_tool_permitted("patch_pulse"));
+    assert!(Smith.is_tool_permitted("read_specification"));
+    assert!(Smith.is_tool_permitted("read_blueprint"));
+    assert!(Smith.is_tool_permitted("append_audit"));
+    assert!(Smith.is_tool_permitted("list_directory")); // System tool
+    assert!(!Smith.is_tool_permitted("write_task"));
+    assert!(!Smith.is_tool_permitted("transition_task"));
+
+    // FOREMAN permissions
+    assert!(Foreman.is_tool_permitted("read_task"));
+    assert!(Foreman.is_tool_permitted("transition_task"));
+    assert!(Foreman.is_tool_permitted("append_finding"));
+    assert!(Foreman.is_tool_permitted("sync_facility"));
+    assert!(!Foreman.is_tool_permitted("write_task"));
+
+    // PLANNER permissions
+    assert!(Planner.is_tool_permitted("write_task"));
+    assert!(Planner.is_tool_permitted("patch_task"));
+    assert!(Planner.is_tool_permitted("write_blueprint"));
+    assert!(Planner.is_tool_permitted("write_specification"));
+    assert!(Planner.is_tool_permitted("patch_manifest"));
+    assert!(Planner.is_tool_permitted("read_task"));
+    assert!(Planner.is_tool_permitted("read_pulse"));
+    assert!(Planner.is_tool_permitted("patch_pulse"));
+    assert!(Planner.is_tool_permitted("read_specification"));
+    assert!(Planner.is_tool_permitted("read_blueprint"));
+    assert!(Planner.is_tool_permitted("append_audit"));
+    assert!(!Planner.is_tool_permitted("transition_task"));
+
+    // GOVERNOR permissions
+    assert!(Governor.is_tool_permitted("read_manifest"));
+    assert!(Governor.is_tool_permitted("patch_manifest"));
+    assert!(Governor.is_tool_permitted("transition_task"));
+    assert!(Governor.is_tool_permitted("sync_facility"));
+    assert!(!Governor.is_tool_permitted("write_task"));
+}
+
+#[test]
 fn test_task_machine_transitions() {
     use AgentRole::*;
     use TaskStatus::*;

@@ -371,29 +371,6 @@ async fn test_read_manifest_fail() {
 }
 
 #[tokio::test]
-async fn test_write_manifest_fail() {
-    let temp = tempdir().unwrap();
-    // Create a file where the directory should be to trigger an IO error
-    std::fs::create_dir_all(temp.path().join("forge")).unwrap();
-    std::fs::write(temp.path().join("forge/registry"), "").unwrap();
-
-    let manifest = Manifest::default();
-    let res = call_tool(
-        "write_manifest",
-        &json!({"manifest": manifest}),
-        temp.path(),
-    )
-    .await;
-    assert!(res["isError"].as_bool().unwrap());
-    assert!(
-        res["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("Error writing manifest")
-    );
-}
-
-#[tokio::test]
 async fn test_read_specification_fail() {
     let temp = tempdir().unwrap();
     let res = call_tool(
@@ -681,26 +658,6 @@ async fn test_write_blueprint_fail_io() {
             .unwrap()
             .contains("Error writing blueprint")
     );
-}
-
-#[tokio::test]
-async fn test_write_manifest_success() {
-    let temp = tempdir().unwrap();
-    let manifest = Manifest {
-        project: "Test".to_string(),
-        ..Default::default()
-    };
-    let res = call_tool(
-        "write_manifest",
-        &json!({"manifest": manifest}),
-        temp.path(),
-    )
-    .await;
-    if res["isError"].as_bool().unwrap() {
-        println!("Error output: {}", res["content"][0]["text"]);
-    }
-    assert!(!res["isError"].as_bool().unwrap());
-    assert!(temp.path().join("forge/registry/manifest.json").exists());
 }
 
 #[tokio::test]
