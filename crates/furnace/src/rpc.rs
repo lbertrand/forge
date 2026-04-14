@@ -249,4 +249,35 @@ mod tests {
             std::env::remove_var("FORGE_AGENT_ROLE");
         }
     }
+
+    #[tokio::test]
+    async fn test_process_jsonrpc_role_denied() {
+        let temp = tempdir().unwrap();
+        let audit = AuditLog::new(temp.path());
+        let count = AtomicU32::new(0);
+
+        unsafe {
+            std::env::set_var("FORGE_AGENT_ROLE", "SMITH");
+        }
+
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/call".to_string(),
+            params: serde_json::json!({
+                "name": "write_task",
+                "arguments": {}
+            }),
+            global_id: None,
+            requirement_id: None,
+        };
+        let res = process_jsonrpc(req, temp.path(), &audit, &count).await;
+        let result = res.result.unwrap();
+        assert!(result["isError"].as_bool().unwrap());
+        assert!(result["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));
+
+        unsafe {
+            std::env::remove_var("FORGE_AGENT_ROLE");
+        }
+    }
 }
