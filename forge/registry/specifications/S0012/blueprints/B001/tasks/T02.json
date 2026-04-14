@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0012",
   "title": "Implement role-gated access control middleware in the Furnace",
-  "status": "READY",
   "depends_on": [],
   "blocks": [
     "T04"
@@ -21,5 +20,7 @@
     "GIVEN FORGE_AGENT_ROLE is unset WHEN any tool is called THEN the call is permitted (backward compat).",
     "GIVEN FORGE_AGENT_ROLE=INSPECTOR WHEN the agent calls append_finding THEN the call is permitted.",
     "GIVEN FORGE_AGENT_ROLE=SMITH WHEN the agent calls patch_task THEN the Furnace returns ACCESS_DENIED."
-  ]
+  ],
+  "status": "IN_PROGRESS",
+  "findings": []
 }
