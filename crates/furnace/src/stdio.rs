@@ -21,7 +21,7 @@ where
     while let Ok(Some(l)) = lines.next_line().await {
         if let Ok(request) = serde_json::from_str::<JsonRpcRequest>(&l) {
             let response =
-                process_jsonrpc(request, &project_root, &audit_log, &tool_call_count, state.role).await;
+                process_jsonrpc(request, &project_root, &audit_log, &tool_call_count, state.role, state.scope.clone()).await;
             let response_json = serde_json::to_string(&response).unwrap();
             println!("{}", response_json);
         }

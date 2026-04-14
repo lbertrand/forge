@@ -35,6 +35,7 @@ pub async fn process_jsonrpc(
     audit_log: &forge_core::audit::AuditLog,
     tool_call_count: &std::sync::atomic::AtomicU32,
     role: Option<AgentRole>,
+    scope: Option<String>,
 ) -> JsonRpcResponse {
     let mut error = None;
     let mut result = None;
@@ -68,7 +69,7 @@ pub async fn process_jsonrpc(
             let arguments = &request.params["arguments"];
 
             let start_time = std::time::Instant::now();
-            let res = tool_manager::call_tool(name, arguments, project_root, role).await;
+            let res = tool_manager::call_tool(name, arguments, project_root, role, scope).await;
             let duration = start_time.elapsed().as_millis() as u64;
 
             let global_id = request
@@ -127,7 +128,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, None).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
         assert_eq!(res.result.unwrap()["serverInfo"]["name"], "furnace");
     }
 
@@ -144,7 +145,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, None).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
         assert!(res.result.unwrap()["tools"].is_array());
     }
 
@@ -161,7 +162,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, None).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
         assert!(res.error.unwrap().message.contains("Safety Valve"));
     }
 
@@ -191,7 +192,7 @@ mod tests {
             global_id: Some("S0001-B001-T01".to_string()),
             requirement_id: Some("RE-01".to_string()),
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, None).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
         let result = res.result.unwrap();
         assert!(!result["isError"].as_bool().unwrap());
         assert!(result["content"][0]["text"].as_str().unwrap().contains("T"));
@@ -235,7 +236,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, Some(AgentRole::Governor)).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, Some(AgentRole::Governor), None).await;
         assert!(!res.result.unwrap()["isError"].as_bool().unwrap());
 
         // Verify audit entry has the IDs and caller from env
@@ -266,7 +267,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, None).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
         assert!(res.error.is_some());
         assert_eq!(res.error.unwrap().message, "Method not found: unknown_method");
     }
@@ -288,7 +289,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, Some(AgentRole::Smith)).await;
+        let res = process_jsonrpc(req, temp.path(), &audit, &count, Some(AgentRole::Smith), None).await;
         let result = res.result.unwrap();
         assert!(result["isError"].as_bool().unwrap());
         assert!(result["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));

@@ -573,6 +573,41 @@ async fn test_registry_tool_missing_params() {
 }
 
 #[tokio::test]
+async fn test_write_task_status_lock() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join("T1.json");
+
+    let res = call_tool(
+        "write_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "task": {
+                "id": "T1",
+                "blueprint": "B1",
+                "specification": "S1",
+                "title": "T",
+                "status": "COMPLETED",
+                "depends_on": [],
+                "blocks": [],
+                "ears_requirements": []
+            }
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("STATUS_FIELD_LOCKED"));
+    assert!(!task_path.exists());
+}
+
+#[tokio::test]
 async fn test_write_task_fail_io() {
     let temp = tempdir().unwrap();
     let task = Task {
@@ -895,7 +930,130 @@ async fn test_patch_task_rfc6902_status_promotion_fails() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("STATUS_FIELD_LOCKED"));
+}
+
+#[tokio::test]
+async fn test_patch_task_status_lock_object() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join("T1.json");
+    fs::write(&task_path, r#"{"id":"T1","blueprint":"B1","specification":"S1","title":"T","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]}"#).unwrap();
+
+    let res = call_tool(
+        "patch_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "patch": {"status": "IN_PROGRESS"}
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("STATUS_FIELD_LOCKED"));
+}
+
+#[tokio::test]
+async fn test_write_task_self_reference() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+
+    let res = call_tool(
+        "write_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "task": {
+                "id": "T1",
+                "blueprint": "B1",
+                "specification": "S1",
+                "title": "T",
+                "depends_on": [],
+                "blocks": ["T1"],
+                "ears_requirements": []
+            }
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("SELF_REFERENCE"));
+}
+
+#[tokio::test]
+async fn test_write_task_duplicate_dependency() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    fs::write(task_dir.join("T0.json"), "{}").unwrap();
+
+    let res = call_tool(
+        "write_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "task": {
+                "id": "T1",
+                "blueprint": "B1",
+                "specification": "S1",
+                "title": "T",
+                "depends_on": ["T0", "T0"],
+                "blocks": [],
+                "ears_requirements": []
+            }
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("DUPLICATE_DEPENDENCY"));
+}
+
+#[tokio::test]
+async fn test_write_task_dangling_reference() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+
+    let res = call_tool(
+        "write_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "task": {
+                "id": "T1",
+                "blueprint": "B1",
+                "specification": "S1",
+                "title": "T",
+                "depends_on": ["MISSING"],
+                "blocks": [],
+                "ears_requirements": []
+            }
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("DANGLING_REFERENCE"));
 }
 
 #[tokio::test]
@@ -924,10 +1082,7 @@ async fn test_patch_task_rfc6902_test_failure() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-
-    let content = fs::read_to_string(&task_path).unwrap();
-    let current: serde_json::Value = serde_json::from_str(&content).unwrap();
-    assert_eq!(current["status"], "READY");
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("STATUS_FIELD_LOCKED"));
 }
 
 #[tokio::test]

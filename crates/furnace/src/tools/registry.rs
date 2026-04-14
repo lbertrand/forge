@@ -287,7 +287,12 @@ pub async fn call_tool(
                 .join("tasks");
             let path = task_dir.join(format!("{}.json", task_id));
 
-            let task: registry::Task = match serde_json::from_value(arguments["task"].clone()) {
+            let task_val = arguments["task"].clone();
+            if task_val.get("status").is_some() {
+                return tool_error("STATUS_FIELD_LOCKED: status modification prohibited in write_task. Use transition_task instead.");
+            }
+
+            let task: registry::Task = match serde_json::from_value(task_val) {
                 Ok(t) => t,
                 Err(e) => return tool_error(format!("Invalid task format: {}", e)),
             };

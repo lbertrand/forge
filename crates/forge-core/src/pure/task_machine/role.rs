@@ -18,9 +18,6 @@ impl AgentRole {
         // System tools and verification tools are generally permitted for all roles
         match tool_name {
             "read_manifest"
-            | "read_specification"
-            | "read_blueprint"
-            | "read_task"
             | "list_directory"
             | "read_file"
             | "grep_search"
@@ -39,7 +36,6 @@ impl AgentRole {
             | "verify_modularity"
             | "verify_module_health"
             | "read_audit_log"
-            | "read_pulse"
             | "read_crisis"
             | "set_facility_phase" => return true,
             _ => {}
@@ -48,23 +44,32 @@ impl AgentRole {
         match self {
             AgentRole::Smith => matches!(
                 tool_name,
-                "patch_pulse"
-                    | "write_pulse"
+                "read_task"
+                    | "read_pulse"
+                    | "patch_pulse"
+                    | "read_specification"
+                    | "read_blueprint"
                     | "append_audit"
             ),
             AgentRole::Inspector | AgentRole::Auditor => matches!(
                 tool_name,
-                "patch_pulse"
-                    | "write_pulse"
+                "read_task"
+                    | "read_pulse"
+                    | "patch_pulse"
                     | "append_finding"
+                    | "read_specification"
+                    | "read_blueprint"
                     | "append_audit"
             ),
             AgentRole::Foreman => matches!(
                 tool_name,
-                "patch_pulse"
-                    | "write_pulse"
+                "read_task"
+                    | "read_pulse"
+                    | "patch_pulse"
                     | "transition_task"
                     | "append_finding"
+                    | "read_specification"
+                    | "read_blueprint"
                     | "sync_facility"
                     | "append_audit"
                     | "add_worktree"
@@ -76,35 +81,49 @@ impl AgentRole {
             ),
             AgentRole::Chief => matches!(
                 tool_name,
-                "patch_pulse"
-                    | "write_pulse"
+                "read_task"
+                    | "read_pulse"
+                    | "patch_pulse"
                     | "transition_task"
                     | "append_finding"
+                    | "read_specification"
+                    | "read_blueprint"
                     | "append_audit"
             ),
             AgentRole::Planner => matches!(
                 tool_name,
-                "patch_task"
+                "read_task"
+                    | "read_pulse"
                     | "patch_pulse"
-                    | "write_pulse"
                     | "write_task"
+                    | "patch_task"
                     | "write_blueprint"
                     | "write_specification"
                     | "patch_manifest"
+                    | "read_specification"
+                    | "read_blueprint"
                     | "append_audit"
             ),
             AgentRole::Analyst => matches!(
                 tool_name,
-                "patch_pulse"
-                    | "write_pulse"
+                "read_task"
+                    | "read_pulse"
+                    | "patch_pulse"
                     | "write_specification"
                     | "patch_manifest"
+                    | "read_specification"
+                    | "read_blueprint"
                     | "append_audit"
             ),
             AgentRole::Governor => matches!(
                 tool_name,
-                "patch_manifest"
+                "read_manifest"
+                    | "patch_manifest"
                     | "transition_task"
+                    | "read_task"
+                    | "read_pulse"
+                    | "write_pulse"
+                    | "patch_pulse"
                     | "sync_facility"
                     | "add_worktree"
                     | "remove_worktree"
@@ -126,7 +145,6 @@ mod tests {
         let role = AgentRole::Smith;
         
         // Permitted
-        assert!(role.is_tool_permitted("read_manifest"));
         assert!(role.is_tool_permitted("read_task"));
         assert!(role.is_tool_permitted("read_pulse"));
         assert!(role.is_tool_permitted("patch_pulse"));
@@ -140,6 +158,7 @@ mod tests {
         assert!(role.is_tool_permitted("verify_ears"));
         
         // Denied
+        assert!(!role.is_tool_permitted("read_manifest"));
         assert!(!role.is_tool_permitted("write_manifest"));
         assert!(!role.is_tool_permitted("write_task"));
         assert!(!role.is_tool_permitted("patch_task"));
@@ -163,6 +182,7 @@ mod tests {
         assert!(role.is_tool_permitted("patch_crisis"));
         
         // Denied
+        assert!(!role.is_tool_permitted("read_manifest"));
         assert!(!role.is_tool_permitted("write_manifest"));
         assert!(!role.is_tool_permitted("write_task"));
         assert!(!role.is_tool_permitted("patch_task"));
@@ -205,6 +225,7 @@ mod tests {
         assert!(role.is_tool_permitted("patch_manifest"));
         
         // Denied
+        assert!(!role.is_tool_permitted("read_manifest"));
         assert!(!role.is_tool_permitted("transition_task"));
         assert!(!role.is_tool_permitted("append_finding"));
     }
@@ -219,6 +240,7 @@ mod tests {
         assert!(role.is_tool_permitted("read_specification"));
         
         // Denied
+        assert!(!role.is_tool_permitted("read_manifest"));
         assert!(!role.is_tool_permitted("write_task"));
         assert!(!role.is_tool_permitted("transition_task"));
     }
@@ -234,6 +256,7 @@ mod tests {
         assert!(role.is_tool_permitted("append_audit"));
         
         // Denied
+        assert!(!role.is_tool_permitted("read_manifest"));
         assert!(!role.is_tool_permitted("write_manifest"));
         assert!(!role.is_tool_permitted("write_task"));
         assert!(!role.is_tool_permitted("patch_task"));
@@ -250,6 +273,7 @@ mod tests {
             assert!(role.is_tool_permitted("patch_pulse"));
             
             // Denied
+            assert!(!role.is_tool_permitted("read_manifest"));
             assert!(!role.is_tool_permitted("write_manifest"));
             assert!(!role.is_tool_permitted("write_task"));
             assert!(!role.is_tool_permitted("patch_task"));

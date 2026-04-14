@@ -21,14 +21,14 @@ pub struct Task {
     #[serde(default)]
     pub bdd_scenarios: Vec<String>,
 
-    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
-    #[serde(default)]
+    /// Computed at runtime from pulse state. Not persisted in task JSON.
+    #[serde(skip)]
     pub status: TaskStatus,
-    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
-    #[serde(default)]
+    /// Computed at runtime from pulse state. Not persisted in task JSON.
+    #[serde(skip)]
     pub findings: Vec<Finding>,
-    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Computed at runtime from pulse state. Not persisted in task JSON.
+    #[serde(skip)]
     pub review: Option<ReviewPackage>,
 }
 
@@ -253,6 +253,28 @@ pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<
         std::fs::create_dir_all(parent)?;
     }
 
+    // Referential Integrity (S0012 2.6, T03)
+    if task.blocks.contains(&task.id) {
+        return Err(anyhow::anyhow!("SELF_REFERENCE"));
+    }
+
+    let mut deps = task.depends_on.clone();
+    deps.sort();
+    let original_len = deps.len();
+    deps.dedup();
+    if deps.len() != original_len {
+        return Err(anyhow::anyhow!("DUPLICATE_DEPENDENCY"));
+    }
+
+    if let Some(parent) = path.parent() {
+        for dep_id in &task.depends_on {
+            let dep_path = parent.join(format!("{}.json", dep_id));
+            if !dep_path.exists() {
+                return Err(anyhow::anyhow!("DANGLING_REFERENCE"));
+            }
+        }
+    }
+
     let tx = AtomicTransaction::new(path);
 
     tx.execute(|t: &mut Task| {
@@ -270,14 +292,15 @@ pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str
 
     let tx = AtomicTransaction::new(path);
 
-    // Reject status patches via patch_task (RE-2.1)
+    // Reject status patches via patch_task (RE-2.1, T03)
+    let status_locked_msg = "STATUS_FIELD_LOCKED: status modification prohibited in patch_task. Use transition_task instead.";
     if let Some(obj) = patch.as_object() {
         if obj.contains_key("status") {
-             return Err(anyhow::anyhow!("ACCESS_DENIED: status modification prohibited in patch_task"));
+             return Err(anyhow::anyhow!(status_locked_msg));
         }
     } else if let Some(arr) = patch.as_array() {
         if arr.iter().any(|op| op["path"] == "/status") {
-             return Err(anyhow::anyhow!("ACCESS_DENIED: status modification prohibited in patch_task"));
+             return Err(anyhow::anyhow!(status_locked_msg));
         }
     }
 

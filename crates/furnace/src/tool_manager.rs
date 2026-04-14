@@ -24,6 +24,7 @@ pub async fn call_tool(
     arguments: &serde_json::Value,
     project_root: &Path,
     role: Option<AgentRole>,
+    scope: Option<String>,
 ) -> serde_json::Value {
     if let Some(role) = role {
         if !role.is_tool_permitted(name) {
@@ -31,6 +32,45 @@ pub async fn call_tool(
                 "ACCESS_DENIED: Role {} is not permitted to call {}.",
                 role, name
             ));
+        }
+
+        // Scope enforcement (RE-9)
+        // Applies to: patch_task, write_task, transition_task, patch_pulse, append_finding
+        // GOVERNOR is exempt
+        if role != AgentRole::Governor
+            && matches!(
+                name,
+                "patch_task"
+                    | "write_task"
+                    | "transition_task"
+                    | "patch_pulse"
+                    | "append_finding"
+            )
+        {
+            if let Some(scope) = scope {
+                let target_global_id = if matches!(name, "patch_pulse" | "append_finding") {
+                    arguments["global_id"].as_str().map(|s| s.to_string())
+                } else {
+                    let target_spec = arguments["specification_id"].as_str();
+                    let target_bp = arguments["blueprint_id"].as_str();
+                    let target_task = arguments["task_id"].as_str();
+
+                    if let (Some(ts), Some(tb), Some(tt)) = (target_spec, target_bp, target_task) {
+                        Some(format!("{}-{}-{}", ts, tb, tt))
+                    } else {
+                        None
+                    }
+                };
+
+                if let Some(target) = target_global_id {
+                    if target != scope {
+                        return tools::tool_error(format!(
+                            "SCOPE_VIOLATION: Agent scoped to {} cannot modify {}.",
+                            scope, target
+                        ));
+                    }
+                }
+            }
         }
     }
 
@@ -47,7 +87,7 @@ mod tests {
         let temp = tempdir().unwrap();
         let args = serde_json::json!({});
         // read_manifest is permitted for everyone if no role
-        let res = call_tool("read_manifest", &args, temp.path(), None).await;
+        let res = call_tool("read_manifest", &args, temp.path(), None, None).await;
         // It might fail because files don't exist, but it shouldn't be ACCESS_DENIED
         let res_str = serde_json::to_string(&res).unwrap();
         assert!(!res_str.contains("ACCESS_DENIED"));
@@ -57,7 +97,7 @@ mod tests {
     async fn test_call_tool_with_role_permitted() {
         let temp = tempdir().unwrap();
         let args = serde_json::json!({});
-        let res = call_tool("read_task", &args, temp.path(), Some(AgentRole::Smith)).await;
+        let res = call_tool("read_task", &args, temp.path(), Some(AgentRole::Smith), None).await;
         let res_str = serde_json::to_string(&res).unwrap();
         assert!(!res_str.contains("ACCESS_DENIED"));
     }
@@ -66,10 +106,229 @@ mod tests {
     async fn test_call_tool_with_role_denied() {
         let temp = tempdir().unwrap();
         let args = serde_json::json!({});
-        let res = call_tool("write_manifest", &args, temp.path(), Some(AgentRole::Smith)).await;
+        let res =
+            call_tool("patch_manifest", &args, temp.path(), Some(AgentRole::Smith), None).await;
         let res_str = serde_json::to_string(&res).unwrap();
         assert!(res_str.contains("ACCESS_DENIED"));
-        assert!(res_str.contains("Role SMITH is not permitted to call write_manifest"));
+        assert!(res_str.contains("Role SMITH is not permitted to call patch_manifest"));
+    }
+
+    #[tokio::test]
+    async fn test_call_tool_scope_violation() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "specification_id": "S0014",
+            "blueprint_id": "B014",
+            "task_id": "T09"
+        });
+        let scope = Some("S0003-B001-T07".to_string());
+        let res = call_tool(
+            "patch_task",
+            &args,
+            temp.path(),
+            Some(AgentRole::Planner),
+            scope,
+        )
+        .await;
+        let res_str = serde_json::to_string(&res).unwrap();
+        assert!(res_str.contains("SCOPE_VIOLATION"));
+        assert!(res_str.contains("Agent scoped to S0003-B001-T07 cannot modify S0014-B014-T09"));
+    }
+
+    #[tokio::test]
+    async fn test_call_tool_scope_permitted() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "specification_id": "S0003",
+            "blueprint_id": "B001",
+            "task_id": "T07"
+        });
+        let scope = Some("S0003-B001-T07".to_string());
+        // Setup dummy file to avoid "File not found" error during call_tool
+        let task_dir = temp
+            .path()
+            .join("forge/registry/specifications/S0003/blueprints/B001/tasks");
+        std::fs::create_dir_all(&task_dir).unwrap();
+        std::fs::write(task_dir.join("T07.json"), "{}").unwrap();
+
+        let res = call_tool(
+            "read_task",
+            &args,
+            temp.path(),
+            Some(AgentRole::Foreman),
+            scope,
+        )
+        .await;
+        let res_str = serde_json::to_string(&res).unwrap();
+        assert!(!res_str.contains("SCOPE_VIOLATION"));
+    }
+
+    #[tokio::test]
+    async fn test_call_tool_governor_scope_bypass() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "specification_id": "S0014",
+            "blueprint_id": "B014",
+            "task_id": "T09",
+            "from_status": "READY",
+            "to_status": "IN_PROGRESS"
+        });
+        let scope = Some("S0003-B001-T07".to_string());
+        
+        // Setup dummy file
+        let task_dir = temp
+            .path()
+            .join("forge/registry/specifications/S0014/blueprints/B014/tasks");
+        std::fs::create_dir_all(&task_dir).unwrap();
+        std::fs::write(task_dir.join("T09.json"), "{\"status\":\"READY\"}").unwrap();
+
+        let res = call_tool(
+            "transition_task",
+            &args,
+            temp.path(),
+            Some(AgentRole::Governor),
+            scope,
+        )
+        .await;
+        let res_str = serde_json::to_string(&res).unwrap();
+        assert!(!res_str.contains("SCOPE_VIOLATION"));
+    }
+
+    #[tokio::test]
+    async fn test_call_tool_transition_task_scope_violation() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "specification_id": "S0014",
+            "blueprint_id": "B014",
+            "task_id": "T09",
+            "from_status": "READY",
+            "to_status": "IN_PROGRESS"
+        });
+        let scope = Some("S0003-B001-T07".to_string());
+
+        let res = call_tool(
+            "transition_task",
+            &args,
+            temp.path(),
+            Some(AgentRole::Foreman),
+            scope,
+        )
+        .await;
+        let res_str = serde_json::to_string(&res).unwrap();
+        assert!(res_str.contains("SCOPE_VIOLATION"));
+    }
+
+    #[tokio::test]
+    async fn test_call_tool_patch_pulse_scope_violation() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "global_id": "S0014-B014-T09",
+            "patch": {"context": {"failure_count": 1}}
+        });
+        let scope = Some("S0003-B001-T07".to_string());
+
+        let res = call_tool(
+            "patch_pulse",
+            &args,
+            temp.path(),
+            Some(AgentRole::Smith),
+            scope,
+        )
+        .await;
+        let res_str = serde_json::to_string(&res).unwrap();
+        assert!(res_str.contains("SCOPE_VIOLATION"));
+    }
+
+    #[tokio::test]
+    async fn test_call_tool_append_finding_scope_violation() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "global_id": "S0014-B014-T09",
+            "agent": "INSPECTOR",
+            "type": "CHECKPOINT",
+            "details": "test"
+        });
+        let scope = Some("S0003-B001-T07".to_string());
+
+        let res = call_tool(
+            "append_finding",
+            &args,
+            temp.path(),
+            Some(AgentRole::Inspector),
+            scope,
+        )
+        .await;
+        let res_str = serde_json::to_string(&res).unwrap();
+        assert!(res_str.contains("SCOPE_VIOLATION"));
+    }
+
+    #[tokio::test]
+    async fn test_call_tool_write_task_role_restriction() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "task": {"id": "T1"}
+        });
+        
+        // Smith should be denied
+        let res = call_tool(
+            "write_task",
+            &args,
+            temp.path(),
+            Some(AgentRole::Smith),
+            None,
+        )
+        .await;
+        let res_str = serde_json::to_string(&res).unwrap();
+        assert!(res_str.contains("ACCESS_DENIED"));
+    }
+
+    #[tokio::test]
+    async fn test_call_tool_patch_task_role_restriction() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "patch": {"title": "New"}
+        });
+        
+        // Foreman should be denied
+        let res = call_tool(
+            "patch_task",
+            &args,
+            temp.path(),
+            Some(AgentRole::Foreman),
+            None,
+        )
+        .await;
+        let res_str = serde_json::to_string(&res).unwrap();
+        assert!(res_str.contains("ACCESS_DENIED"));
+    }
+
+    #[tokio::test]
+    async fn test_call_tool_write_task_scope_violation() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "specification_id": "S0014",
+            "blueprint_id": "B014",
+            "task_id": "T09",
+            "task": {"id": "T09"}
+        });
+        let scope = Some("S0003-B001-T07".to_string());
+
+        let res = call_tool(
+            "write_task",
+            &args,
+            temp.path(),
+            Some(AgentRole::Planner),
+            scope,
+        )
+        .await;
+        let res_str = serde_json::to_string(&res).unwrap();
+        assert!(res_str.contains("SCOPE_VIOLATION"));
     }
 
     #[test]
@@ -84,13 +343,13 @@ mod tests {
 
         assert!(smith_count < all_count);
         
-        // Verify write_manifest is NOT in Smith's list
-        let has_write_manifest = smith_tools["tools"]
+        // Verify patch_manifest is NOT in Smith's list
+        let has_patch_manifest = smith_tools["tools"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|t| t["name"] == "write_manifest");
-        assert!(!has_write_manifest);
+            .any(|t| t["name"] == "patch_manifest");
+        assert!(!has_patch_manifest);
 
         // Verify read_task IS in Smith's list
         let has_read_task = smith_tools["tools"]
