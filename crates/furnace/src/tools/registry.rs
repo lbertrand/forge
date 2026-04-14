@@ -329,6 +329,24 @@ pub async fn call_tool(
             let path = task_dir.join(format!("{}.json", task_id));
 
             let patch = arguments["patch"].clone();
+
+            // Status lock check (S0012 2.1, T03)
+            let status_locked_msg = "STATUS_FIELD_LOCKED: status modification prohibited in patch_task. Use transition_task instead.";
+            if let Some(obj) = patch.as_object() {
+                if obj.contains_key("status") {
+                    return tool_error(status_locked_msg);
+                }
+            } else if let Some(arr) = patch.as_array() {
+                if arr.iter().any(|op| {
+                    op["path"]
+                        .as_str()
+                        .map(|p| p == "/status" || p.starts_with("/status/"))
+                        .unwrap_or(false)
+                }) {
+                    return tool_error(status_locked_msg);
+                }
+            }
+
             let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
             match registry::patch_task(&path, patch, Some(&global_id)) {
                 Ok(_) => tool_result(format!("Task {} patched", global_id)),

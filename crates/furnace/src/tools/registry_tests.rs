@@ -334,14 +334,61 @@ async fn test_write_task_preserves_format() {
 async fn test_invalid_json_formats() {
     let temp = tempdir().unwrap();
 
-    // Invalid manifest
+    // Invalid task read (missing params)
     let res = call_tool(
-        "write_manifest",
-        &json!({"manifest": {"invalid": "format"}}),
+        "read_task",
+        &json!({"specification_id": 123}), // Should be string
         temp.path(),
     )
     .await;
     assert!(res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_patch_manifest_restriction() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let manifest_path = root.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    fs::write(&manifest_path, r#"{"project":"Test","version":"0.1.0","config":{},"specifications":[]}"#).unwrap();
+
+    // 1. Patch config (permitted)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": {"config": {"modularity": {"max_file_lines": 100}}}}),
+        root,
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+
+    // 2. Patch production_schedule (permitted)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": {"production_schedule": ["T1"]}}),
+        root,
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+
+    // 3. Patch project (denied)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": {"project": "New Name"}}),
+        root,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));
+
+    // 4. JSON Patch on specifications (denied)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": [{"op": "add", "path": "/specifications/-", "value": {"id": "S1"}}]}),
+        root,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));
 }
 
 #[tokio::test]
@@ -700,18 +747,18 @@ async fn test_patch_tools_success() {
     let temp = tempdir().unwrap();
     let root = temp.path();
 
-    // 1. patch_manifest
+    // 1. patch_manifest (permitted path)
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     fs::write(&manifest_path, r#"{"project":"Initial","version":"0.1.0","config":{"gates":{},"modularity":{"max_file_lines":500}},"specifications":[]}"#).unwrap();
 
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": {"project": "Updated"}}),
+        &json!({"patch": {"config": {"modularity": {"max_file_lines": 600}}}}),
         root,
     )
     .await;
-    assert!(!res["isError"].as_bool().unwrap());
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 
     // 2. patch_task
     let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
@@ -840,9 +887,18 @@ async fn test_patch_manifest_schema_violation() {
     fs::create_dir_all(&schema_dir).unwrap();
     let manifest_schema = json!({
         "type": "object",
-        "required": ["project"],
         "properties": {
-            "project": { "type": "string", "minLength": 5 }
+            "config": {
+                "type": "object",
+                "properties": {
+                    "modularity": {
+                        "type": "object",
+                        "properties": {
+                            "max_file_lines": { "type": "integer", "minimum": 100 }
+                        }
+                    }
+                }
+            }
         }
     });
     fs::write(
@@ -851,25 +907,25 @@ async fn test_patch_manifest_schema_violation() {
     )
     .unwrap();
 
-    // 3. Attempt invalid patch (project name too short)
+    // 3. Attempt invalid patch (max_file_lines too small)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": {"project": "abc"}}),
+        &json!({"patch": {"config": {"modularity": {"max_file_lines": 50}}}}),
         root,
     )
     .await;
 
     // 4. Verify failure
-    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["isError"].as_bool().unwrap(), "Error: {:?}", res);
     let error_msg = res["content"][0]["text"].as_str().unwrap();
     assert!(error_msg.contains("Validation failed for manifest"));
-    assert!(error_msg.contains("\"abc\" is shorter than 5 characters"));
+    assert!(error_msg.contains("is less than the minimum of 100"));
 
     // 5. Verify file remains unchanged
     let final_content = fs::read_to_string(&manifest_path).unwrap();
     assert_eq!(
-        serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["project"],
-        "Initial"
+        serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["config"]["modularity"]["max_file_lines"],
+        500
     );
 }
 

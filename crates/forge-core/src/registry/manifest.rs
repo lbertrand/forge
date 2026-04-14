@@ -252,6 +252,26 @@ pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
 }
 
 pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
+    // Restriction: only config.* and production_schedule (S0012 2.1, B001 2.1)
+    let restricted_msg = "ACCESS_DENIED: patch_manifest is restricted to config and production_schedule paths only.";
+    if let Some(obj) = patch.as_object() {
+        for key in obj.keys() {
+            if key != "config" && key != "production_schedule" {
+                return Err(anyhow::anyhow!(restricted_msg));
+            }
+        }
+    } else if let Some(arr) = patch.as_array() {
+        for op in arr {
+            if let Some(path_str) = op["path"].as_str() {
+                let is_config = path_str == "/config" || path_str.starts_with("/config/");
+                let is_schedule = path_str == "/production_schedule" || path_str.starts_with("/production_schedule/");
+                if !is_config && !is_schedule {
+                    return Err(anyhow::anyhow!(restricted_msg));
+                }
+            }
+        }
+    }
+
     let tx = AtomicTransaction::new(path);
 
     tx.execute_patch(patch)
