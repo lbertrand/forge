@@ -221,6 +221,15 @@ pub fn read_task(path: &Path) -> Result<Task> {
 }
 
 pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
+    // 1. Check if task file has a terminal status (COMPLETED, DEPRECATED, DEAD-LETTER)
+    // These are authoritative and pulse state is just leftovers.
+    if let Ok(task) = read_registry::<Task>(path) {
+        if task.status.is_terminal() {
+            return task.status;
+        }
+    }
+
+    // 2. Otherwise, check pulse state for active/proposed/approved status
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         if let Ok(pulse) = TaskPulse::read(&root, global_id) {
             if let Some(ctx) = pulse.context {
@@ -230,8 +239,8 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
             }
         }
     }
-    
-    // Fallback to reading from task file (for tests/migration)
+
+    // 3. Fallback to task file status for non-terminal states
     if let Ok(task) = read_registry::<Task>(path) {
         return task.status;
     }

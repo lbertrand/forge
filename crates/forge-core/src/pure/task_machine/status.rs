@@ -32,6 +32,13 @@ impl TaskStatus {
             TaskStatus::DeadLetter => -3,
         }
     }
+
+    pub fn is_terminal(&self) -> bool {
+        matches!(
+            self,
+            TaskStatus::Completed | TaskStatus::Deprecated | TaskStatus::DeadLetter
+        )
+    }
 }
 
 impl std::fmt::Display for TaskStatus {

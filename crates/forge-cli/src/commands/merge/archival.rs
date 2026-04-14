@@ -75,8 +75,9 @@ pub fn perform_archival_sweep(cwd: &Path, _task: &Task, global_id: &str) -> Resu
 
     // 5. Archive final pulse state itself for full traceability
     let pulse_json = cwd
-        .join("forge/.runtime/pulses")
-        .join(format!("{}.json", global_id));
+        .join("forge/.runtime/tasks")
+        .join(global_id)
+        .join("pulse.json");
 
     if pulse_json.exists() {
         std::fs::copy(&pulse_json, archive_base.join("pulse.json"))?;
