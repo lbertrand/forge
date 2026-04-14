@@ -974,17 +974,18 @@
             {
               "id": "T01",
               "title": "Implement transition_task tool with hardcoded state machine",
-              "status": "APPROVED"
+              "status": "COMPLETED"
             },
             {
               "id": "T02",
               "title": "Implement role-gated access control middleware in the Furnace",
-              "status": "COMPLETED"
-            },
+              "status": "APPROVED"
+            }
+,
             {
               "id": "T03",
               "title": "Implement scope-gated isolation and lock status field out of patch_task/write_task",
-              "status": "PENDING"
+              "status": "READY"
             },
             {
               "id": "T04",
