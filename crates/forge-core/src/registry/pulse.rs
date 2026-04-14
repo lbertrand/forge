@@ -59,6 +59,8 @@ pub struct ErrorContext {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct PulseContext {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<crate::pure::task_machine::TaskStatus>,
     #[serde(default)]
     pub current_phase: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -71,6 +73,8 @@ pub struct PulseContext {
     pub planned_steps: Vec<String>,
     #[serde(default)]
     pub failure_count: u32,
+    #[serde(default)]
+    pub rework_count: u32,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -99,8 +103,8 @@ pub struct TaskPulse {
 
 impl TaskPulse {
     pub fn read(project_root: &Path, global_id: &str) -> Result<Self> {
-        let pulse_dir = project_root.join("forge/.runtime/pulses");
-        let json_path = pulse_dir.join(format!("{}.json", global_id));
+        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let json_path = pulse_dir.join("pulse.json");
 
         if !json_path.exists() {
             return Ok(Self::default());
@@ -115,10 +119,10 @@ impl TaskPulse {
     }
 
     pub fn write(&self, project_root: &Path, global_id: &str) -> Result<()> {
-        let pulse_dir = project_root.join("forge/.runtime/pulses");
+        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
         std::fs::create_dir_all(&pulse_dir)?;
 
-        let json_path = pulse_dir.join(format!("{}.json", global_id));
+        let json_path = pulse_dir.join("pulse.json");
 
         let tx = crate::transaction::AtomicTransaction::new(&json_path);
 
@@ -135,10 +139,10 @@ impl TaskPulse {
         global_id: &str,
         patch: serde_json::Value,
     ) -> Result<()> {
-        let pulse_dir = project_root.join("forge/.runtime/pulses");
+        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
         std::fs::create_dir_all(&pulse_dir)?;
 
-        let json_path = pulse_dir.join(format!("{}.json", global_id));
+        let json_path = pulse_dir.join("pulse.json");
 
         let tx = crate::transaction::AtomicTransaction::new(&json_path);
 
@@ -155,6 +159,7 @@ impl TaskPulse {
 
         let mut current_context = self.context.take().unwrap_or_default();
         if let Some(other_context) = other.context {
+            current_context.status = other_context.status;
             if !other_context.current_phase.is_empty() {
                 current_context.current_phase = other_context.current_phase;
             }
@@ -174,6 +179,7 @@ impl TaskPulse {
                 current_context.last_error = other_context.last_error;
             }
             current_context.failure_count = other_context.failure_count;
+            current_context.rework_count = other_context.rework_count;
         }
         // Always deduplicate completed_steps
         let mut unique_steps = Vec::new();
@@ -262,8 +268,8 @@ impl TaskPulse {
     }
 
     pub fn delete(project_root: &Path, global_id: &str) -> Result<()> {
-        let pulse_dir = project_root.join("forge/.runtime/pulses");
-        let json_path = pulse_dir.join(format!("{}.json", global_id));
+        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let json_path = pulse_dir.join("pulse.json");
 
         if json_path.exists() {
             std::fs::remove_file(json_path)?;
@@ -313,9 +319,9 @@ mod tests {
     #[test]
     fn test_read_returns_default_when_file_empty() {
         let temp = tempdir().unwrap();
-        let pulse_dir = temp.path().join("forge/.runtime/pulses");
+        let pulse_dir = temp.path().join("forge/.runtime/tasks/S0001-B001-T01");
         std::fs::create_dir_all(&pulse_dir).unwrap();
-        std::fs::write(pulse_dir.join("S0001-B001-T01.json"), "").unwrap();
+        std::fs::write(pulse_dir.join("pulse.json"), "").unwrap();
         let pulse = TaskPulse::read(temp.path(), "S0001-B001-T01").unwrap();
         assert_eq!(pulse, TaskPulse::default());
     }
@@ -345,7 +351,7 @@ mod tests {
         pulse.write(temp.path(), "S0001-B001-T01").unwrap();
         let pulse_path = temp
             .path()
-            .join("forge/.runtime/pulses/S0001-B001-T01.json");
+            .join("forge/.runtime/tasks/S0001-B001-T01/pulse.json");
         assert!(pulse_path.exists());
         TaskPulse::delete(temp.path(), "S0001-B001-T01").unwrap();
         assert!(!pulse_path.exists());
@@ -386,6 +392,7 @@ mod tests {
             context: Some(PulseContext {
                 current_phase: "PLANNING".to_string(),
                 failure_count: 0,
+                rework_count: 0,
                 ..Default::default()
             }),
             ..Default::default()
@@ -394,6 +401,7 @@ mod tests {
             context: Some(PulseContext {
                 current_phase: "IMPLEMENTATION".to_string(),
                 failure_count: 1,
+                rework_count: 1,
                 ..Default::default()
             }),
             ..Default::default()
@@ -402,6 +410,7 @@ mod tests {
         let ctx = base.context.unwrap();
         assert_eq!(ctx.current_phase, "IMPLEMENTATION");
         assert_eq!(ctx.failure_count, 1);
+        assert_eq!(ctx.rework_count, 1);
     }
 
     #[test]

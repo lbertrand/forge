@@ -110,7 +110,7 @@ async fn test_process_ready_task_escalation() {
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     // Setup pulse state with high failure count to trigger Inspector
-    let pulse_dir = path.join("forge/.runtime/pulses");
+    let pulse_dir = path.join("forge/.runtime/tasks").join(global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = TaskPulse {
         context: Some(PulseContext {
@@ -120,7 +120,7 @@ async fn test_process_ready_task_escalation() {
         ..Default::default()
     };
     fs::write(
-        pulse_dir.join(format!("{}.json", global_id)),
+        pulse_dir.join("pulse.json"),
         serde_json::to_string(&pulse).unwrap(),
     )
     .unwrap();
@@ -188,17 +188,18 @@ async fn test_process_ready_task_assigned_role() {
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     // Setup pulse state with explicitly assigned role
-    let pulse_dir = path.join("forge/.runtime/pulses");
+    let pulse_dir = path.join("forge/.runtime/tasks").join(global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = TaskPulse {
         context: Some(PulseContext {
-            assigned_role: Some(AgentRole::Foreman),
+            failure_count: 0,
+            assigned_role: Some(AgentRole::Smith),
             ..Default::default()
         }),
         ..Default::default()
     };
     fs::write(
-        pulse_dir.join(format!("{}.json", global_id)),
+        pulse_dir.join("pulse.json"),
         serde_json::to_string(&pulse).unwrap(),
     )
     .unwrap();
@@ -470,17 +471,18 @@ async fn test_process_ready_task_remains_in_progress() {
     .unwrap();
 
     // Still pass baton in pulse context to see if it catches the IN_PROGRESS status
-    let pulse_dir = path.join("forge/.runtime/pulses");
+    let pulse_dir = path.join("forge/.runtime/tasks").join(global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = TaskPulse {
         context: Some(PulseContext {
-            assigned_role: Some(AgentRole::Foreman),
+            failure_count: 0,
+            assigned_role: Some(AgentRole::Smith),
             ..Default::default()
         }),
         ..Default::default()
     };
     fs::write(
-        pulse_dir.join(format!("{}.json", global_id)),
+        pulse_dir.join("pulse.json"),
         serde_json::to_string(&pulse).unwrap(),
     )
     .unwrap();
@@ -611,7 +613,7 @@ async fn test_sync_status_complex_transitions() {
     let ws_task = initial_task.clone();
     fs::write(&ws_task_path, serde_json::to_string(&ws_task).unwrap()).unwrap();
 
-    let pulse_dir = ws_path.join("forge/.runtime/pulses");
+    let pulse_dir = path.join("forge/.runtime/tasks").join(&global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = TaskPulse {
         context: Some(PulseContext {
@@ -621,7 +623,7 @@ async fn test_sync_status_complex_transitions() {
         ..Default::default()
     };
     fs::write(
-        pulse_dir.join(format!("{}.json", global_id)),
+        pulse_dir.join("pulse.json"),
         serde_json::to_string(&pulse).unwrap(),
     )
     .unwrap();
@@ -731,7 +733,7 @@ async fn test_sync_status_more_branches() {
     ws_task.status = TaskStatus::Ready;
     fs::write(&ws_task_path, serde_json::to_string(&ws_task).unwrap()).unwrap();
 
-    let pulse_dir = ws_path.join("forge/.runtime/pulses");
+    let pulse_dir = path.join("forge/.runtime/tasks").join(&global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = TaskPulse {
         context: Some(PulseContext {
@@ -741,7 +743,7 @@ async fn test_sync_status_more_branches() {
         ..Default::default()
     };
     fs::write(
-        pulse_dir.join(format!("{}.json", global_id)),
+        pulse_dir.join("pulse.json"),
         serde_json::to_string(&pulse).unwrap(),
     )
     .unwrap();
@@ -779,7 +781,7 @@ async fn test_sync_status_verified_preservation() {
     // Main task is already VERIFIED on disk
     let main_task = Task {
         id: task_id.to_string(),
-        status: TaskStatus::Verified,
+        status: TaskStatus::Approved,
         ..Default::default()
     };
     fs::write(&task_path, serde_json::to_string(&main_task).unwrap()).unwrap();
@@ -817,7 +819,7 @@ async fn test_sync_status_verified_preservation() {
     .unwrap();
 
     let synced: Task = serde_json::from_str(&fs::read_to_string(&task_path).unwrap()).unwrap();
-    assert_eq!(synced.status, TaskStatus::Verified);
+    assert_eq!(synced.status, TaskStatus::Approved);
 }
 
 #[tokio::test]
@@ -877,7 +879,7 @@ async fn test_sync_status_audit_and_crisis() {
     .unwrap();
 
     // Check project audit log
-    let project_audit_path = path.join("forge/.runtime/audit/audit.log");
+    let project_audit_path = path.join("forge/.runtime/tasks").join(&global_id).join("audit.log");
     assert!(project_audit_path.exists());
     assert_eq!(
         fs::read_to_string(project_audit_path).unwrap(),
@@ -886,8 +888,9 @@ async fn test_sync_status_audit_and_crisis() {
 
     // Check project crisis dashboard
     let project_crisis_path = path
-        .join("forge/.runtime/crisis")
-        .join(format!("{}.md", global_id));
+        .join("forge/.runtime/tasks")
+        .join(&global_id)
+        .join("crisis.json");
     assert!(project_crisis_path.exists());
     assert_eq!(
         fs::read_to_string(project_crisis_path).unwrap(),

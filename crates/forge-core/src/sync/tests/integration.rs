@@ -28,6 +28,7 @@ fn test_sync_hierarchical_model() -> Result<()> {
                 status: Some(BlueprintStatus::Approved),
                 ..Default::default()
             }],
+            ..Default::default()
         }],
         ..Default::default()
     };
@@ -38,14 +39,24 @@ fn test_sync_hierarchical_model() -> Result<()> {
     let tasks_dir = bp_dir.join("tasks");
     std::fs::create_dir_all(&tasks_dir)?;
 
-    let task = Task {
+    let mut task = Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
         specification: "S0001".to_string(),
-        status: TaskStatus::Completed,
         ..Default::default()
     };
+    task.status = TaskStatus::Completed;
     write_task(&tasks_dir.join("T01.json"), &task, None)?;
+
+    // Write TaskPulse to ensure status is correctly picked up (RE-2.4, RE-2.9)
+    let pulse = crate::registry::TaskPulse {
+        context: Some(crate::registry::PulseContext {
+            status: Some(TaskStatus::Completed),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    pulse.write(&project_root, "S0001-B001-T01")?;
 
     std::fs::write(spec_dir.join("specification.md"), "# S0001")?;
     std::fs::write(bp_dir.join("blueprint.md"), "# B001")?;

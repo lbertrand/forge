@@ -31,6 +31,7 @@ pub fn setup_test_hierarchy(path: &Path) {
                 status: Some(BlueprintStatus::Approved),
                 ..Default::default()
             }],
+            ..Default::default()
         }],
         ..Default::default()
     };

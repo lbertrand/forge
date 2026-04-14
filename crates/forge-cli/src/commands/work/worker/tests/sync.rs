@@ -68,16 +68,16 @@ fn test_sync_status_promotes_findings() {
     let task = Task::default();
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
-    // Pulse with findings in workspace
-    let ws_pulse_dir = ws.join("forge/.runtime/pulses");
-    fs::create_dir_all(&ws_pulse_dir).unwrap();
+    // Pulse with findings in central repo (S0012)
+    let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);
+    fs::create_dir_all(&pulse_dir).unwrap();
     let mut pulse = TaskPulse::default();
     pulse.findings.push(Finding {
         agent: "smith".to_string(),
         verdict: "SUCCESS".to_string(),
         ..Default::default()
     });
-    pulse.write(&ws, &global_id).unwrap();
+    pulse.write(root, &global_id).unwrap();
 
     // Mock workspace task file
     let ws_task_dir = ws.join(format!(

@@ -7,7 +7,7 @@ fn test_status_display() {
     assert_eq!(TaskStatus::Ready.to_string(), "READY");
     assert_eq!(TaskStatus::InProgress.to_string(), "IN_PROGRESS");
     assert_eq!(TaskStatus::Review.to_string(), "REVIEW");
-    assert_eq!(TaskStatus::Verified.to_string(), "VERIFIED");
+    assert_eq!(TaskStatus::Approved.to_string(), "APPROVED");
     assert_eq!(TaskStatus::Completed.to_string(), "COMPLETED");
     assert_eq!(TaskStatus::Stuck.to_string(), "STUCK");
     assert_eq!(TaskStatus::Deprecated.to_string(), "DEPRECATED");
@@ -56,7 +56,13 @@ fn test_project_phase_variants() {
 
 #[test]
 fn test_rankings() {
-    assert_eq!(TaskStatus::Completed.rank(), 6);
+    assert_eq!(TaskStatus::Pending.rank(), 0);
+    assert_eq!(TaskStatus::Ready.rank(), 1);
+    assert_eq!(TaskStatus::InProgress.rank(), 2);
+    assert_eq!(TaskStatus::Review.rank(), 3);
+    assert_eq!(TaskStatus::Proposed.rank(), 4);
+    assert_eq!(TaskStatus::Approved.rank(), 5);
+    assert_eq!(TaskStatus::Completed.rank(), 7);
     assert_eq!(TaskStatus::Stuck.rank(), -1);
     assert_eq!(TaskStatus::Deprecated.rank(), -2);
     assert_eq!(TaskStatus::DeadLetter.rank(), -3);
@@ -77,6 +83,22 @@ fn test_rankings() {
 }
 
 #[test]
+fn test_defaults_and_debug() {
+    assert_eq!(TaskStatus::default(), TaskStatus::Pending);
+    assert_eq!(VisionStatus::default(), VisionStatus::Draft);
+    assert_eq!(BlueprintStatus::default(), BlueprintStatus::Draft);
+    assert_eq!(SpecificationStatus::default(), SpecificationStatus::Draft);
+    assert_eq!(ProjectPhase::default(), ProjectPhase::Bootstrapping);
+
+    // Coverage for Debug implementation
+    assert!(!format!("{:?}", TaskStatus::Pending).is_empty());
+    assert!(!format!("{:?}", VisionStatus::Draft).is_empty());
+    assert!(!format!("{:?}", BlueprintStatus::Draft).is_empty());
+    assert!(!format!("{:?}", SpecificationStatus::Draft).is_empty());
+    assert!(!format!("{:?}", ProjectPhase::Bootstrapping).is_empty());
+}
+
+#[test]
 fn test_agent_role_display() {
     assert_eq!(AgentRole::Foreman.to_string(), "FOREMAN");
     assert_eq!(AgentRole::Smith.to_string(), "SMITH");
@@ -85,4 +107,186 @@ fn test_agent_role_display() {
     assert_eq!(AgentRole::Analyst.to_string(), "ANALYST");
     assert_eq!(AgentRole::Planner.to_string(), "PLANNER");
     assert_eq!(AgentRole::Chief.to_string(), "CHIEF");
+    assert_eq!(AgentRole::Governor.to_string(), "GOVERNOR");
+    
+    // Debug coverage
+    assert!(!format!("{:?}", AgentRole::Foreman).is_empty());
+}
+
+#[test]
+fn test_task_machine_transitions() {
+    use AgentRole::*;
+    use TaskStatus::*;
+
+    // PENDING -> READY (Governor only)
+    assert!(TaskMachine::is_transition_legal(
+        Pending,
+        Ready,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        Pending,
+        Ready,
+        Some(Foreman)
+    ));
+    assert!(!TaskMachine::is_transition_legal(Pending, Ready, None));
+
+    // READY -> IN_PROGRESS (Foreman only)
+    assert!(TaskMachine::is_transition_legal(
+        Ready,
+        InProgress,
+        Some(Foreman)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        Ready,
+        InProgress,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(Ready, InProgress, None));
+
+    // IN_PROGRESS -> REVIEW (Foreman only)
+    assert!(TaskMachine::is_transition_legal(
+        InProgress,
+        Review,
+        Some(Foreman)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        InProgress,
+        Review,
+        Some(Governor)
+    ));
+
+    // IN_PROGRESS -> READY (Governor only - Recovery)
+    assert!(TaskMachine::is_transition_legal(
+        InProgress,
+        Ready,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        InProgress,
+        Ready,
+        Some(Foreman)
+    ));
+
+    // IN_PROGRESS -> STUCK (Governor only)
+    assert!(TaskMachine::is_transition_legal(
+        InProgress,
+        Stuck,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        InProgress,
+        Stuck,
+        Some(Foreman)
+    ));
+
+    // REVIEW -> PROPOSED (Chief only)
+    assert!(TaskMachine::is_transition_legal(
+        Review,
+        Proposed,
+        Some(Chief)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        Review,
+        Proposed,
+        Some(Foreman)
+    ));
+
+    // REVIEW -> READY (Chief and Governor)
+    assert!(TaskMachine::is_transition_legal(Review, Ready, Some(Chief)));
+    assert!(TaskMachine::is_transition_legal(Review, Ready, Some(Governor)));
+    assert!(!TaskMachine::is_transition_legal(
+        Review,
+        Ready,
+        Some(Foreman)
+    ));
+
+    // PROPOSED -> APPROVED (Governor only)
+    assert!(TaskMachine::is_transition_legal(
+        Proposed,
+        Approved,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        Proposed,
+        Approved,
+        Some(Chief)
+    ));
+
+    // PROPOSED -> READY (Governor only - Rework)
+    assert!(TaskMachine::is_transition_legal(
+        Proposed,
+        Ready,
+        Some(Governor)
+    ));
+
+    // PROPOSED -> STUCK (Governor only)
+    assert!(TaskMachine::is_transition_legal(
+        Proposed,
+        Stuck,
+        Some(Governor)
+    ));
+
+    // STUCK -> READY (Governor only)
+    assert!(TaskMachine::is_transition_legal(
+        Stuck,
+        Ready,
+        Some(Governor)
+    ));
+
+    // STUCK -> DEAD-LETTER (Governor only)
+    assert!(TaskMachine::is_transition_legal(
+        Stuck,
+        DeadLetter,
+        Some(Governor)
+    ));
+
+    // DEAD-LETTER -> DEPRECATED (Governor only)
+    assert!(TaskMachine::is_transition_legal(
+        DeadLetter,
+        Deprecated,
+        Some(Governor)
+    ));
+
+    // Any -> DEPRECATED/DEAD-LETTER (Governor only)
+    assert!(TaskMachine::is_transition_legal(
+        Pending,
+        Deprecated,
+        Some(Governor)
+    ));
+    assert!(TaskMachine::is_transition_legal(
+        InProgress,
+        DeadLetter,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        InProgress,
+        Deprecated,
+        Some(Foreman)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        InProgress,
+        DeadLetter,
+        Some(Foreman)
+    ));
+
+    // APPROVED -> COMPLETED (Governor only, usually forge merge)
+    assert!(!TaskMachine::is_transition_legal(Approved, Completed, None));
+    assert!(TaskMachine::is_transition_legal(
+        Approved,
+        Completed,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(Approved, Completed, Some(Smith)));
+
+    // Test some clearly illegal ones
+    assert!(!TaskMachine::is_transition_legal(Pending, Completed, Some(Governor)));
+    assert!(!TaskMachine::is_transition_legal(Ready, Proposed, Some(Foreman)));
+    assert!(!TaskMachine::is_transition_legal(Review, InProgress, Some(Chief)));
+    
+    // Test illegal with None role
+    assert!(!TaskMachine::is_transition_legal(Pending, Ready, None));
+    assert!(!TaskMachine::is_transition_legal(Ready, InProgress, None));
+    assert!(!TaskMachine::is_transition_legal(InProgress, Review, None));
+    assert!(!TaskMachine::is_transition_legal(Review, Proposed, None));
 }

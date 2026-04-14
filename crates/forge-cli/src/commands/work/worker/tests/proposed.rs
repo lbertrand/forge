@@ -104,7 +104,7 @@ async fn test_process_proposed_task_interactive_approve() {
     assert!(res.is_ok());
 
     let updated_task = forge_core::registry::read_task(&task_path).unwrap();
-    assert_eq!(updated_task.status, TaskStatus::Verified);
+    assert_eq!(updated_task.status, TaskStatus::Approved);
 
     let msg = rx.recv().await.unwrap();
     assert!(msg.contains("Task APPROVED by Director."));

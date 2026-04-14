@@ -31,6 +31,7 @@ impl Arbitrary for BlueprintEntry {
                 title,
                 status,
                 tasks,
+                ..Default::default()
             })
             .boxed()
     }
@@ -167,6 +168,7 @@ impl Arbitrary for SpecificationEntry {
                 title,
                 status,
                 blueprints,
+                ..Default::default()
             })
             .boxed()
     }
@@ -237,20 +239,22 @@ impl Arbitrary for Task {
                     ears_requirements,
                     findings,
                 )| {
-                    Task {
+                    let mut task = Task {
                         id,
                         blueprint,
                         specification,
                         title,
                         description: None,
-                        status,
                         depends_on,
                         blocks,
                         ears_requirements,
                         bdd_scenarios: Vec::new(),
-                        findings,
-                        review: None,
-                    }
+                        ..Default::default()
+                    };
+                    task.status = status;
+                    task.findings = findings;
+                    task.review = None;
+                    task
                 },
             )
             .boxed()

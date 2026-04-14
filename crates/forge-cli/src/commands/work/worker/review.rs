@@ -243,24 +243,31 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
             timestamp(),
             ctx.paths.global_id
         ));
-        let patch = serde_json::json!({
-            "status": TaskStatus::DeadLetter
-        });
-        registry::patch_task(ctx.paths.task_path, patch, Some(ctx.paths.global_id))?;
+        
+        registry::transition_task(
+            ctx.paths.task_path,
+            updated_task.status,
+            TaskStatus::DeadLetter,
+            Some(AgentRole::Governor),
+            Some(ctx.paths.global_id),
+        )?;
     } else {
-        let _ = ctx.tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Review pulse FINISHED (New Status: {})",
-            timestamp(),
-            ctx.paths.global_id,
-            updated_task.status
-        ));
-
         if updated_task.status == TaskStatus::Review && !baton_passed {
             anyhow::bail!(
                 "Review pulse finished but baton was not passed (Task remains in REVIEW)."
             );
         }
     }
+
+    // Re-read pulse before final write to ensure we don't overwrite status changes
+    let updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
+
+    let _ = ctx.tx.send(format!(
+        "[{}] [GOVERNOR] [{}] Review pulse FINISHED (New Status: {})",
+        timestamp(),
+        ctx.paths.global_id,
+        registry::read_task(ctx.paths.task_path)?.status
+    ));
 
     updated_pulse.write(ctx.paths.cwd, ctx.global_id)?;
 

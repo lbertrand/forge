@@ -1,7 +1,9 @@
+pub mod machine;
 pub mod phase;
 pub mod role;
 pub mod status;
 
+pub use self::machine::TaskMachine;
 pub use self::phase::ProjectPhase;
 pub use self::role::AgentRole;
 pub use self::status::{BlueprintStatus, SpecificationStatus, TaskStatus, VisionStatus};

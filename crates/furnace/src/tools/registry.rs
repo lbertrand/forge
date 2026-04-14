@@ -133,6 +133,22 @@ pub fn list_tools() -> serde_json::Value {
                     },
                     "required": ["specification_id", "blueprint_id", "task_id", "patch"]
                 }
+            },
+            {
+                "name": "transition_task",
+                "description": "Transition a task to a new status",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "specification_id": { "type": "string" },
+                        "blueprint_id": { "type": "string" },
+                        "task_id": { "type": "string" },
+                        "from_status": { "type": "string" },
+                        "to_status": { "type": "string" },
+                        "role": { "type": "string" }
+                    },
+                    "required": ["specification_id", "blueprint_id", "task_id", "from_status", "to_status"]
+                }
             }
         ]
     })
@@ -148,7 +164,35 @@ pub async fn call_tool(
             let path = project_root.join("forge/registry/manifest.json");
 
             match registry::read_manifest(&path) {
-                Ok(m) => tool_result(serde_json::to_string_pretty(&m).unwrap()),
+                Ok(m) => {
+                    let mut val = serde_json::to_value(&m).unwrap();
+                    // Inject computed statuses that are marked as #[serde(skip)]
+                    if let Some(specs) = val.get_mut("specifications").and_then(|s| s.as_array_mut()) {
+                        for (i, spec_entry) in m.specifications.iter().enumerate() {
+                            let spec_val = &mut specs[i];
+                            spec_val["computed_status"] =
+                                serde_json::to_value(spec_entry.computed_status).unwrap();
+                            if let Some(blueprints) =
+                                spec_val.get_mut("blueprints").and_then(|b| b.as_array_mut())
+                            {
+                                for (j, bp_entry) in spec_entry.blueprints.iter().enumerate() {
+                                    let bp_val = &mut blueprints[j];
+                                    bp_val["computed_status"] =
+                                        serde_json::to_value(bp_entry.computed_status).unwrap();
+                                    if let Some(tasks) =
+                                        bp_val.get_mut("tasks").and_then(|t| t.as_array_mut())
+                                    {
+                                        for (k, task_entry) in bp_entry.tasks.iter().enumerate() {
+                                            tasks[k]["status"] =
+                                                serde_json::to_value(task_entry.status).unwrap();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    tool_result(serde_json::to_string_pretty(&val).unwrap())
+                }
                 Err(e) => tool_error(format!("Error reading manifest: {}", e)),
             }
         }
@@ -238,7 +282,14 @@ pub async fn call_tool(
             let path = task_dir.join(format!("{}.json", task_id));
 
             match registry::read_task(&path) {
-                Ok(t) => tool_result(serde_json::to_string_pretty(&t).unwrap()),
+                Ok(t) => {
+                    let mut val = serde_json::to_value(&t).unwrap();
+                    // Inject runtime fields that are marked as #[serde(skip)]
+                    val["status"] = serde_json::to_value(t.status).unwrap();
+                    val["findings"] = serde_json::to_value(&t.findings).unwrap();
+                    val["review"] = serde_json::to_value(&t.review).unwrap();
+                    tool_result(serde_json::to_string_pretty(&val).unwrap())
+                }
                 Err(e) => tool_error(format!("Error reading task {}: {}", task_id, e)),
             }
         }
@@ -301,6 +352,63 @@ pub async fn call_tool(
             match registry::patch_task(&path, patch, Some(&global_id)) {
                 Ok(_) => tool_result(format!("Task {} patched", global_id)),
                 Err(e) => tool_error(format!("Error patching task {}: {}", global_id, e)),
+            }
+        }
+        "transition_task" => {
+            let Some(spec_id) = arguments["specification_id"].as_str() else {
+                return tool_error("Missing required parameter: specification_id");
+            };
+            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+                return tool_error("Missing required parameter: blueprint_id");
+            };
+            let Some(task_id) = arguments["task_id"].as_str() else {
+                return tool_error("Missing required parameter: task_id");
+            };
+            let Some(from_status_str) = arguments["from_status"].as_str() else {
+                return tool_error("Missing required parameter: from_status");
+            };
+            let Some(to_status_str) = arguments["to_status"].as_str() else {
+                return tool_error("Missing required parameter: to_status");
+            };
+
+            let from_status: registry::TaskStatus =
+                match serde_json::from_value(serde_json::json!(from_status_str)) {
+                    Ok(s) => s,
+                    Err(_) => {
+                        return tool_error(format!("Invalid from_status: {}", from_status_str));
+                    }
+                };
+            let to_status: registry::TaskStatus =
+                match serde_json::from_value(serde_json::json!(to_status_str)) {
+                    Ok(s) => s,
+                    Err(_) => return tool_error(format!("Invalid to_status: {}", to_status_str)),
+                };
+
+            let role: Option<registry::AgentRole> =
+                if let Some(role_str) = arguments["role"].as_str() {
+                    match serde_json::from_value(serde_json::json!(role_str)) {
+                        Ok(r) => Some(r),
+                        Err(_) => return tool_error(format!("Invalid role: {}", role_str)),
+                    }
+                } else {
+                    None
+                };
+
+            let task_dir = project_root
+                .join("forge/registry/specifications")
+                .join(spec_id)
+                .join("blueprints")
+                .join(bp_id)
+                .join("tasks");
+            let path = task_dir.join(format!("{}.json", task_id));
+
+            let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+            match registry::transition_task(&path, from_status, to_status, role, Some(&global_id)) {
+                Ok(_) => tool_result(format!(
+                    "Task {} transitioned from {} to {}",
+                    global_id, from_status, to_status
+                )),
+                Err(e) => tool_error(format!("Error transitioning task {}: {}", global_id, e)),
             }
         }
         _ => tool_error(format!("Unknown registry tool: {}", name)),

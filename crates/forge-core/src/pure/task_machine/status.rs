@@ -5,11 +5,11 @@ use serde::{Deserialize, Serialize};
 pub enum TaskStatus {
     #[default]
     Pending,
-    Proposed,
     Ready,
     InProgress,
     Review,
-    Verified,
+    Proposed,
+    Approved,
     Completed,
     Stuck,
     Deprecated,
@@ -25,8 +25,8 @@ impl TaskStatus {
             TaskStatus::InProgress => 2,
             TaskStatus::Review => 3,
             TaskStatus::Proposed => 4,
-            TaskStatus::Verified => 5,
-            TaskStatus::Completed => 6,
+            TaskStatus::Approved => 5,
+            TaskStatus::Completed => 7,
             TaskStatus::Stuck => -1,
             TaskStatus::Deprecated => -2,
             TaskStatus::DeadLetter => -3,
@@ -38,11 +38,11 @@ impl std::fmt::Display for TaskStatus {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let s = match self {
             TaskStatus::Pending => "PENDING",
-            TaskStatus::Proposed => "PROPOSED",
             TaskStatus::Ready => "READY",
             TaskStatus::InProgress => "IN_PROGRESS",
             TaskStatus::Review => "REVIEW",
-            TaskStatus::Verified => "VERIFIED",
+            TaskStatus::Proposed => "PROPOSED",
+            TaskStatus::Approved => "APPROVED",
             TaskStatus::Completed => "COMPLETED",
             TaskStatus::Stuck => "STUCK",
             TaskStatus::Deprecated => "DEPRECATED",

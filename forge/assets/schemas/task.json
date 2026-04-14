@@ -4,7 +4,7 @@
   "description": "A specific, atomic unit of work within a blueprint.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "blueprint", "specification", "title", "status", "depends_on", "blocks", "ears_requirements"],
+  "required": ["id", "blueprint", "specification", "title", "depends_on", "blocks", "ears_requirements"],
   "properties": {
     "id": { 
       "type": "string",
@@ -24,7 +24,7 @@
     "title": { "type": "string" },
     "description": { "type": "string", "description": "Optional detailed narrative for the task." },
     "status": {
-      "enum": ["PENDING", "PROPOSED", "READY", "IN_PROGRESS", "REVIEW", "VERIFIED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"],
+      "enum": ["PENDING", "PROPOSED", "APPROVED", "READY", "IN_PROGRESS", "REVIEW", "VERIFIED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"],
       "description": "Current lifecycle status of the task."
     },
     "depends_on": {

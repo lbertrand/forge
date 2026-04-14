@@ -174,6 +174,64 @@ fn test_identify_promotable_tasks_missing() {
 }
 
 #[test]
+fn test_identify_promotable_tasks_unsatisfied() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert(
+        "T1".to_string(),
+        Task {
+            id: "T1".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        },
+    );
+    all_tasks.insert(
+        "T2".to_string(),
+        Task {
+            id: "T2".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec!["T1".to_string()],
+            ..Default::default()
+        },
+    );
+
+    let promotable = DependencyResolver::identify_promotable_tasks(&all_tasks);
+    assert!(promotable.is_empty());
+}
+
+#[test]
+fn test_resolve_dependency_relative() {
+    let mut all_tasks = HashMap::new();
+    let spec = "S1";
+    let bp = "B1";
+    let t1_id = format!("{}-{}-T1", spec, bp);
+    let t2_id = format!("{}-{}-T2", spec, bp);
+
+    all_tasks.insert(
+        t1_id.clone(),
+        Task {
+            id: "T1".to_string(),
+            blueprint: bp.to_string(),
+            specification: spec.to_string(),
+            status: TaskStatus::Completed,
+            ..Default::default()
+        },
+    );
+
+    let t2 = Task {
+        id: "T2".to_string(),
+        blueprint: bp.to_string(),
+        specification: spec.to_string(),
+        status: TaskStatus::Pending,
+        depends_on: vec!["T1".to_string()], // Relative ID
+        ..Default::default()
+    };
+    all_tasks.insert(t2_id.clone(), t2.clone());
+
+    let promotable = DependencyResolver::identify_promotable_tasks(&all_tasks);
+    assert!(promotable.contains(&t2_id));
+}
+
+#[test]
 fn test_sort_tasks_with_schedule() {
     let mut all_tasks = HashMap::new();
     all_tasks.insert("S1-B1-T1".to_string(), Task::default());

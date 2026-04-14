@@ -1,5 +1,5 @@
-use crate::pure::task_machine::TaskStatus;
-use crate::registry::pulse::{Finding, Lease, ReviewPackage, TaskPulse};
+use crate::pure::task_machine::{AgentRole, TaskStatus};
+use crate::registry::pulse::{Finding, ReviewPackage, TaskPulse};
 use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
@@ -15,16 +15,20 @@ pub struct Task {
     pub title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    pub status: TaskStatus,
     pub depends_on: Vec<String>,
     pub blocks: Vec<String>,
     pub ears_requirements: Vec<String>,
     #[serde(default)]
     pub bdd_scenarios: Vec<String>,
 
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
+    #[serde(default)]
+    pub status: TaskStatus,
+    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
+    #[serde(default)]
     pub findings: Vec<Finding>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub review: Option<ReviewPackage>,
 }
 
@@ -66,15 +70,179 @@ impl Task {
     }
 }
 
-pub fn read_task(path: &Path) -> Result<Task> {
-    read_registry(path)
+pub fn transition_task(
+    path: &Path,
+    from_status: TaskStatus,
+    to_status: TaskStatus,
+    role: Option<AgentRole>,
+    global_id: Option<&str>,
+) -> Result<()> {
+    use crate::pure::task_machine::TaskMachine;
+
+    if !TaskMachine::is_transition_legal(from_status, to_status, role) {
+        return Err(anyhow::anyhow!("INVALID_TRANSITION"));
+    }
+
+    if !path.exists() {
+        return Err(anyhow::anyhow!("Task file not found at {:?}", path));
+    }
+
+    let Some(gid) = global_id else {
+        return Err(anyhow::anyhow!("global_id is required for transition_task"));
+    };
+
+    // Verify dependency constraints for PENDING -> READY (S0012 2.6)
+    if from_status == TaskStatus::Pending && to_status == TaskStatus::Ready {
+        if let Ok(task) = read_registry::<Task>(path) {
+            for dep_id in &task.depends_on {
+                let dep_path = path.with_file_name(format!("{}.json", dep_id));
+                // Extract spec and blueprint from gid (gid format: Sxxx-Byyy-Tzz)
+                let parts: Vec<&str> = gid.split('-').collect();
+                if parts.len() >= 2 {
+                    let dep_gid = format!("{}-{}-{}", parts[0], parts[1], dep_id);
+                    let dep_status = get_task_status(&dep_path, &dep_gid);
+                    if dep_status != TaskStatus::Completed {
+                        return Err(anyhow::anyhow!("INVALID_TRANSITION: Dependency {} is not COMPLETED (current: {})", dep_id, dep_status));
+                    }
+                }
+            }
+        }
+    }
+
+    let Some(forge_root) = WorkspaceManager::find_forge_root_from(path) else {
+        return Err(anyhow::anyhow!("Could not find forge root for path {:?}", path));
+    };
+
+    // Task definition itself is immutable (RE-21, RE-29). 
+    // We only update the status in the pulse state.
+    let pulse_dir = forge_root.join("forge/.runtime/tasks").join(gid);
+    let _ = std::fs::create_dir_all(&pulse_dir);
+    
+    let pulse_path = pulse_dir.join("pulse.json");
+    let tx = AtomicTransaction::new(&pulse_path);
+
+    tx.execute(|p: &mut TaskPulse| {
+        let mut ctx = p.context.take().unwrap_or_default();
+        let current_status = ctx.status.unwrap_or_else(|| {
+            // If not in pulse, fallback to task file status
+            if let Ok(task) = read_registry::<Task>(path) {
+                task.status
+            } else {
+                TaskStatus::Pending
+            }
+        });
+
+        if current_status != from_status {
+            ctx.status = Some(current_status);
+            p.context = Some(ctx);
+            return Err(anyhow::anyhow!("STATUS_MISMATCH"));
+        }
+        ctx.status = Some(to_status);
+        p.context = Some(ctx);
+        Ok(())
+    })?;
+
+    // Also update the task file on disk (for migration/tests)
+    if let Ok(mut task) = read_registry::<Task>(path) {
+        task.status = to_status;
+        let _ = write_task(path, &task, global_id);
+    }
+
+    commit_task_promotion(path, gid, to_status, global_id)?;
+
+    Ok(())
 }
 
-pub fn write_task(path: &Path, task: &Task, global_id: Option<&str>) -> Result<()> {
+pub fn read_task(path: &Path) -> Result<Task> {
+    let mut task: Task = read_registry(path)?;
+    
+    // Infer specification and blueprint from path if missing
+    if task.specification.is_empty() || task.blueprint.is_empty() {
+        let mut current = path;
+        let mut t_id = String::new();
+        let mut b_id = String::new();
+        let mut s_id = String::new();
+
+        // Path: .../specifications/<S>/blueprints/<B>/tasks/<T>.json
+        let mut in_standard_hierarchy = false;
+        while let Some(parent) = current.parent() {
+            if parent.ends_with("tasks") {
+                in_standard_hierarchy = true;
+            } else if let Some(grandparent) = parent.parent() {
+                if grandparent.ends_with("blueprints") {
+                    // parent is <B>/
+                    if b_id.is_empty() {
+                        b_id = parent.file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                    }
+                } else if let Some(greatgrandparent) = grandparent.parent() {
+                    if greatgrandparent.ends_with("specifications") {
+                        // grandparent is <S>/
+                        if s_id.is_empty() {
+                            s_id = grandparent.file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                        }
+                    }
+                }
+            }
+            current = parent;
+        }
+
+        if in_standard_hierarchy {
+            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                t_id = stem.to_string();
+            }
+        }
+
+        if task.specification.is_empty() {
+            task.specification = s_id.clone();
+        }
+        if task.blueprint.is_empty() {
+            task.blueprint = b_id.clone();
+        }
+        if task.id.is_empty() {
+            task.id = t_id.clone();
+        }
+    }
+
+    // Compute runtime fields if possible
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+        let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
+        if let Ok(pulse) = TaskPulse::read(&root, &global_id) {
+            if let Some(ctx) = pulse.context {
+                if let Some(status) = ctx.status {
+                    task.status = status;
+                }
+            }
+            task.findings = pulse.findings;
+            task.review = pulse.review;
+        }
+    }
+
+    Ok(task)
+}
+
+pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+        if let Ok(pulse) = TaskPulse::read(&root, global_id) {
+            if let Some(ctx) = pulse.context {
+                if let Some(status) = ctx.status {
+                    return status;
+                }
+            }
+        }
+    }
+    
+    // Fallback to reading from task file (for tests/migration)
+    if let Ok(task) = read_registry::<Task>(path) {
+        return task.status;
+    }
+
+    TaskStatus::Pending
+}
+
+pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let old_task: Option<Task> = read_task(path).ok();
 
     let tx = AtomicTransaction::new(path);
 
@@ -83,45 +251,28 @@ pub fn write_task(path: &Path, task: &Task, global_id: Option<&str>) -> Result<(
         Ok(())
     })?;
 
-    if let Some(old) = old_task
-        && old.status != task.status
-    {
-        commit_task_promotion(path, &task.id, task.status, global_id)?;
-    }
-
     Ok(())
 }
 
-pub fn patch_task(path: &Path, patch: serde_json::Value, global_id: Option<&str>) -> Result<()> {
+pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str>) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let old_task: Option<Task> = read_task(path).ok();
 
     let tx = AtomicTransaction::new(path);
 
-    tx.execute_patch(patch.clone())?;
-
-    // Attempt to detect status promotion for commit message (RE-31)
-    if let Some(old) = old_task {
-        let new_status = if let Some(status_val) = patch.get("status") {
-            // Case 1: Simple object patch {"status": "READY"}
-            serde_json::from_value::<TaskStatus>(status_val.clone()).ok()
-        } else if let Some(ops) = patch.as_array() {
-            // Case 2: RFC 6902 patch [{"op": "replace", "path": "/status", "value": "READY"}]
-            ops.iter()
-                .find(|op| op["path"] == "/status" && (op["op"] == "replace" || op["op"] == "add"))
-                .and_then(|op| serde_json::from_value::<TaskStatus>(op["value"].clone()).ok())
-        } else {
-            None
-        };
-
-        if let Some(status) = new_status
-            && old.status != status
-        {
-            commit_task_promotion(path, &old.id, status, global_id)?;
+    // Reject status patches via patch_task (RE-2.1)
+    if let Some(obj) = patch.as_object() {
+        if obj.contains_key("status") {
+             return Err(anyhow::anyhow!("ACCESS_DENIED: status modification prohibited in patch_task"));
+        }
+    } else if let Some(arr) = patch.as_array() {
+        if arr.iter().any(|op| op["path"] == "/status") {
+             return Err(anyhow::anyhow!("ACCESS_DENIED: status modification prohibited in patch_task"));
         }
     }
+
+    tx.execute_patch(patch)?;
 
     Ok(())
 }
@@ -147,3 +298,5 @@ fn commit_task_promotion(
     }
     Ok(())
 }
+
+use crate::registry::pulse::Lease;

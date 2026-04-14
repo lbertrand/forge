@@ -118,14 +118,19 @@ pub async fn run_with_writer<W: Write>(
             .iter()
             .map(|id| {
                 let ctx = all_tasks.get_mut(id).unwrap();
-                ctx.task.status = TaskStatus::Ready;
-
-                let patch = serde_json::json!({
-                    "status": TaskStatus::Ready
-                });
-
-                let _ = registry::patch_task(&ctx.path, patch, Some(id));
-                1
+                match registry::transition_task(
+                    &ctx.path,
+                    TaskStatus::Pending,
+                    TaskStatus::Ready,
+                    Some(registry::AgentRole::Governor),
+                    Some(id),
+                ) {
+                    Ok(_) => {
+                        ctx.task.status = TaskStatus::Ready;
+                        1
+                    }
+                    Err(_) => 0,
+                }
             })
             .sum::<u32>();
 

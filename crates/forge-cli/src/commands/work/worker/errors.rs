@@ -201,10 +201,13 @@ pub async fn handle_task_error(
         fallback_status
     };
 
-    let patch = serde_json::json!({
-        "status": final_status
-    });
-    registry::patch_task(paths.task_path, patch, Some(paths.global_id))?;
+    registry::transition_task(
+        paths.task_path,
+        updated_task.status,
+        final_status,
+        Some(registry::AgentRole::Governor),
+        Some(paths.global_id),
+    )?;
     pulse.write(paths.cwd, &global_id)?;
     Ok(())
 }

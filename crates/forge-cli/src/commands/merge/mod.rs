@@ -73,7 +73,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 
     // Refresh approved_tasks list from the collected map
     for (global_id, (task, _)) in &all_tasks {
-        if task.status == TaskStatus::Verified {
+        if task.status == TaskStatus::Approved {
             approved_tasks.push(global_id.clone());
         }
     }

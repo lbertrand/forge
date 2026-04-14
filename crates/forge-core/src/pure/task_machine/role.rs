@@ -10,6 +10,7 @@ pub enum AgentRole {
     Analyst,
     Planner,
     Chief,
+    Governor,
 }
 
 impl std::fmt::Display for AgentRole {
@@ -22,6 +23,7 @@ impl std::fmt::Display for AgentRole {
             AgentRole::Analyst => "ANALYST",
             AgentRole::Planner => "PLANNER",
             AgentRole::Chief => "CHIEF",
+            AgentRole::Governor => "GOVERNOR",
         };
         write!(f, "{}", s)
     }

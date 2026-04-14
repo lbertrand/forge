@@ -41,7 +41,7 @@ pub async fn process_proposed_task_inner(
     }
 
     let pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
-    let mut task = registry::read_task(paths.task_path)?;
+    let task = registry::read_task(paths.task_path)?;
 
     writeln!(writer, "\n--- HITL APPROVAL GATE: {} ---", paths.global_id)?;
     writeln!(writer, "Title: {}", task.title)?;
@@ -70,8 +70,14 @@ pub async fn process_proposed_task_inner(
     let response = inputs.next().unwrap_or_default().trim().to_lowercase();
 
     if response.is_empty() || response == "y" || response == "yes" {
-        task.status = TaskStatus::Verified;
-        registry::write_task(paths.task_path, &task, Some(paths.global_id))?;
+        registry::transition_task(
+            paths.task_path,
+            task.status,
+            TaskStatus::Approved,
+            Some(registry::AgentRole::Governor),
+            Some(paths.global_id),
+        )?;
+
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Task APPROVED by Director.",
             timestamp(),
@@ -83,23 +89,40 @@ pub async fn process_proposed_task_inner(
         let feedback = inputs.next().unwrap_or_default();
         let feedback = feedback.trim();
 
-        // Mandate rework
-        task.status = TaskStatus::Ready;
-        task.findings.push(registry::Finding {
+        let details = if feedback.is_empty() {
+            "Director rejected proposal without specific comments.".to_string()
+        } else {
+            feedback.to_string()
+        };
+
+        // Mandate rework via transition_task
+        registry::transition_task(
+            paths.task_path,
+            task.status,
+            TaskStatus::Ready,
+            Some(registry::AgentRole::Governor),
+            Some(paths.global_id),
+        )?;
+
+        // Update pulse with feedback finding
+        let mut pulse = registry::TaskPulse::read(paths.cwd, paths.global_id)?;
+        pulse.findings.push(registry::Finding {
             agent: "DIRECTOR".to_string(),
             timestamp_secs: std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default()
                 .as_secs(),
             verdict: "REWORK".to_string(),
-            details: if feedback.is_empty() {
-                "Director rejected proposal without specific comments.".to_string()
-            } else {
-                feedback.to_string()
-            },
+            details,
             data: None,
         });
-        registry::write_task(paths.task_path, &task, Some(paths.global_id))?;
+        
+        // Also set assigned_role to FOREMAN for rework
+        if let Some(ctx) = &mut pulse.context {
+            ctx.assigned_role = Some(registry::AgentRole::Foreman);
+        }
+        
+        pulse.write(paths.cwd, paths.global_id)?;
 
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Task REJECTED by Director. Returning to READY.",

@@ -102,21 +102,34 @@ impl Arbitrary for PulseContext {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
+            any::<TaskStatus>(),
             any::<ProjectPhase>(),
             any::<AgentRole>(),
             prop::collection::vec("[a-zA-Z0-9 _.,?!#()+-]*", 0..5), // completed_steps
             prop::collection::vec("[a-zA-Z0-9 _.,?!#()+-]*", 0..5), // planned_steps
             any::<u32>(),                                           // failure_count
+            any::<u32>(),                                           // rework_count
         )
             .prop_map(
-                |(current_phase, assigned_role, completed_steps, planned_steps, failure_count)| {
+                |(
+                    status,
+                    current_phase,
+                    assigned_role,
+                    completed_steps,
+                    planned_steps,
+                    failure_count,
+                    rework_count,
+                )| {
                     PulseContext {
+                        status: Some(status),
                         current_phase: current_phase.to_string(),
                         assigned_role: Some(assigned_role),
                         completed_steps,
                         planned_steps,
                         failure_count,
+                        rework_count,
                         last_error: None,
+                        ..Default::default()
                     }
                 },
             )
@@ -137,6 +150,7 @@ impl Arbitrary for ReviewPackage {
                 traceability: std::collections::BTreeMap::new(),
                 quality_gates: std::collections::BTreeMap::new(),
                 verdict,
+                ..Default::default()
             })
             .boxed()
     }
@@ -158,6 +172,7 @@ impl Arbitrary for TaskPulse {
                 memory: Vec::new(),
                 findings: Vec::new(),
                 review: None,
+                ..Default::default()
             })
             .boxed()
     }

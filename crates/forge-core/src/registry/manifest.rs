@@ -2,8 +2,10 @@ use crate::pure::graph_solver::StatusEngine;
 use crate::pure::task_machine::{
     BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus, VisionStatus,
 };
+use crate::registry::task::get_task_status;
 use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
+use crate::workspace::WorkspaceManager;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -12,6 +14,9 @@ use std::path::Path;
 pub struct TaskEntry {
     pub id: String,
     pub title: String,
+    
+    /// Computed at runtime from pulse state. Not persisted in manifest (eventually).
+    #[serde(default)]
     pub status: TaskStatus,
 }
 
@@ -23,6 +28,10 @@ pub struct BlueprintEntry {
     pub status: Option<BlueprintStatus>,
     #[serde(default)]
     pub tasks: Vec<TaskEntry>,
+
+    /// Computed at runtime from constituent tasks. Not persisted in manifest.
+    #[serde(skip)]
+    pub computed_status: BlueprintStatus,
 }
 
 impl BlueprintEntry {
@@ -51,6 +60,10 @@ pub struct SpecificationEntry {
     pub status: Option<SpecificationStatus>,
     #[serde(default)]
     pub blueprints: Vec<BlueprintEntry>,
+
+    /// Computed at runtime from constituent blueprints. Not persisted in manifest.
+    #[serde(skip)]
+    pub computed_status: SpecificationStatus,
 }
 
 impl SpecificationEntry {
@@ -193,10 +206,37 @@ impl Manifest {
 
         StatusEngine::compute_project_phase(&statuses)
     }
+
+    pub fn populate_computed_statuses(&mut self, project_root: &Path) {
+        for spec in &mut self.specifications {
+            for bp in &mut spec.blueprints {
+                for task_entry in &mut bp.tasks {
+                    let global_id = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);
+                    let task_path = project_root
+                        .join("forge/registry/specifications")
+                        .join(&spec.id)
+                        .join("blueprints")
+                        .join(&bp.id)
+                        .join("tasks")
+                        .join(format!("{}.json", task_entry.id));
+                    
+                    task_entry.status = get_task_status(&task_path, &global_id);
+                }
+                bp.computed_status = bp.compute_status();
+            }
+            spec.computed_status = spec.compute_status();
+        }
+    }
 }
 
 pub fn read_manifest(path: &Path) -> Result<Manifest> {
-    read_registry(path)
+    let mut manifest: Manifest = read_registry(path)?;
+    
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+        manifest.populate_computed_statuses(&root);
+    }
+    
+    Ok(manifest)
 }
 
 pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
