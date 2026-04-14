@@ -277,7 +277,7 @@ pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str
     Ok(())
 }
 
-fn commit_task_promotion(
+pub fn commit_task_promotion(
     path: &Path,
     task_id: &str,
     status: TaskStatus,

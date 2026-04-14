@@ -196,6 +196,11 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         // Update status
         task.status = TaskStatus::Completed;
         registry::write_task(&path, &task, Some(&global_id))?;
+        
+        // RE-12: Commit the status transition (using the same logic as furnace tools)
+        if let Err(e) = registry::commit_task_promotion(&path, &global_id, task.status, Some(&global_id)) {
+             eprintln!("Warning: Failed to commit status change for {}: {}", global_id, e);
+        }
 
         // Update in-memory map
         if let Some(entry) = all_tasks.get_mut(&global_id) {
