@@ -28,6 +28,25 @@
     "GIVEN a task definition with blocks containing its own ID WHEN write_task is called THEN the Furnace returns SELF_REFERENCE.",
     "GIVEN a task definition with depends_on referencing a non-existent task WHEN write_task is called THEN the Furnace returns DANGLING_REFERENCE."
   ],
-  "status": "IN_PROGRESS",
-  "findings": []
+  "status": "READY",
+  "findings": [
+    {
+      "agent": "INSPECTOR",
+      "timestamp_secs": 1713123600,
+      "verdict": "PASS",
+      "details": "Verified implementation of S0012-B001-T03. 1. Scope-gated isolation (FORGE_TASK_SCOPE) enforced in tool_manager.rs. 2. Role-gated access (FORGE_AGENT_ROLE) restricts write_task/patch_task to PLANNER. 3. Status field locked (STATUS_FIELD_LOCKED). 4. Referential integrity (SELF_REFERENCE, DANGLING_REFERENCE, DUPLICATE_DEPENDENCY) enforced in write_task. 135 furnace tests and 22 forge-core registry tests passing."
+    },
+    {
+      "agent": "FOREMAN",
+      "timestamp_secs": 1713124000,
+      "verdict": "FAIL",
+      "details": "Detected FAILED state in forge-core tests (9 failures). forge-core unit tests and property tests are failing due to new tool restrictions. read_manifest was incorrectly implemented as a system tool permitted for all roles, violating S0012 2.2. Inspector wrongly passed this pulse. Incrementing failure_count to 3. SMITH MUST fix the test suite and align read_manifest permissions."
+    },
+    {
+      "agent": "FOREMAN",
+      "timestamp_secs": 1713124500,
+      "verdict": "FAIL",
+      "details": "Post-Pulse Reflection: SMITH implementation for T03 failed because it introduced regressions in the core test suite (9 failures). Specifically, role-gating was too permissive for read_manifest, and patch_manifest restriction broke existing property tests. INSPECTOR verdict was a false positive. Rerouting to SMITH with failure_count=3 for final resolution or escalation to STUCK by GOVERNOR."
+    }
+  ]
 }
