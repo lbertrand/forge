@@ -44,8 +44,17 @@
           "description": "Number of times this task has been sent back for rework."
         },
         "last_error": {
-          "type": "string",
-          "description": "The last error message encountered."
+          "type": "object",
+          "description": "The last error context encountered.",
+          "additionalProperties": false,
+          "required": ["agent", "timestamp_secs", "message", "retry_count"],
+          "properties": {
+            "agent": { "type": "string" },
+            "timestamp_secs": { "type": "integer" },
+            "message": { "type": "string" },
+            "retry_count": { "type": "integer" },
+            "diagnostic_data": { "type": "object" }
+          }
         }
       }
     },
@@ -53,10 +62,10 @@
       "type": "object",
       "description": "Temporary lock on the task to prevent parallel execution.",
       "additionalProperties": false,
-      "required": ["holder", "expires_at"],
+      "required": ["agent", "expires_at_secs"],
       "properties": {
-        "holder": { "type": "string" },
-        "expires_at": { "type": "integer" }
+        "agent": { "type": "string" },
+        "expires_at_secs": { "type": "integer" }
       }
     },
     "review": {
@@ -66,6 +75,10 @@
       "required": ["summary", "quality_gates", "verdict"],
       "properties": {
         "summary": { "type": "string" },
+        "traceability": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
         "quality_gates": {
           "type": "object",
           "additionalProperties": { "type": "string" }
@@ -89,7 +102,8 @@
             "type": "object",
             "additionalProperties": { "type": "string" }
           },
-          "verdict": { "type": "string" }
+          "verdict": { "type": "string" },
+          "data": { "type": "object" }
         }
       }
     },
