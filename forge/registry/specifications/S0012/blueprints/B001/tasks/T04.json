@@ -30,7 +30,8 @@
     "Ubiquitous: The `sync_status_from_workspace` function SHALL be removed entirely — nothing to sync.",
     "Ubiquitous: `forge merge` archival SHALL move `forge/.runtime/tasks/<global_id>/` to `forge/archives/<global_id>/` atomically — no worktree traversal needed.",
     "Ubiquitous: The memory, findings, checkpoints, and review fields SHALL be removed from the pulse schema — these live in the task runtime directory.",
-    "Ubiquitous: The Governor's synchronization loop SHALL implement \"Lax Validation\" for transient state (`pulse.json`, `crisis.json`). It SHALL successfully parse pulses containing unknown fields, preserving them during write-back without failing the pulse."
+    "Ubiquitous: The Governor's synchronization loop SHALL implement \"Lax Validation\" for transient state (`pulse.json`, `crisis.json`). It SHALL successfully parse pulses containing unknown fields, preserving them during write-back without failing the pulse.",
+    "Ubiquitous: The Furnace SHALL expose an append_audit tool that atomically appends a NDJSON entry to `forge/.runtime/tasks/<global_id>/audit.log`. Entry schema: {\"ts\":<unix_secs>,\"agent\":\"<ROLE>\",\"details\":\"<summary>\",\"type\":\"AUDIT\"}."
   ],
   "bdd_scenarios": [
     "GIVEN a Smith agent running in worktree S0014-B014-T09 WHEN it calls patch_pulse THEN pulse.json is written to forge/.runtime/tasks/S0014-B014-T09/pulse.json in the main repo.",
@@ -40,6 +41,7 @@
     "GIVEN forge work is killed mid-pulse WHEN forge work restarts THEN it reads pulse.json from forge/.runtime/tasks/<global_id>/ and resumes without any sync step.",
     "GIVEN a worktree directory WHEN it is inspected THEN it contains no forge/.runtime/ directory.",
     "GIVEN forge merge runs after task integration WHEN archival executes THEN forge/.runtime/tasks/<global_id>/ is moved to forge/archives/<global_id>/ atomically.",
-    "GIVEN a pulse.json with an unknown field 'traceability' WHEN the Governor synchronizes THEN the field is preserved in the write-back and synchronization succeeds (Lax Validation)."
+    "GIVEN a pulse.json with an unknown field 'traceability' WHEN the Governor synchronizes THEN the field is preserved in the write-back and synchronization succeeds (Lax Validation).",
+    "GIVEN any agent WHEN it calls append_audit THEN the entry is appended to the task-specific audit.log."
   ]
 }
