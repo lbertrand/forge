@@ -44,11 +44,17 @@ pub async fn call_tool(
                     | "write_task"
                     | "transition_task"
                     | "patch_pulse"
+                    | "write_pulse"
+                    | "patch_crisis"
+                    | "write_crisis"
                     | "append_finding"
             )
         {
             if let Some(scope) = scope {
-                let target_global_id = if matches!(name, "patch_pulse" | "append_finding") {
+                let target_global_id = if matches!(
+                    name,
+                    "patch_pulse" | "write_pulse" | "patch_crisis" | "write_crisis" | "append_finding"
+                ) {
                     arguments["global_id"].as_str().map(|s| s.to_string())
                 } else {
                     let target_spec = arguments["specification_id"].as_str();
@@ -261,6 +267,28 @@ mod tests {
         let res_str = serde_json::to_string(&res).unwrap();
         assert!(res_str.contains("SCOPE_VIOLATION"));
     }
+
+    #[tokio::test]
+    async fn test_call_tool_patch_crisis_scope_violation() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "global_id": "S0014-B014-T09",
+            "patch": {"status": "STUCK"}
+        });
+        let scope = Some("S0003-B001-T07".to_string());
+
+        let res = call_tool(
+            "patch_crisis",
+            &args,
+            temp.path(),
+            Some(AgentRole::Foreman),
+            scope,
+        )
+        .await;
+        let res_str = serde_json::to_string(&res).unwrap();
+        assert!(res_str.contains("SCOPE_VIOLATION"), "patch_crisis should be scope-gated");
+    }
+
 
     #[tokio::test]
     async fn test_call_tool_write_task_role_restriction() {
