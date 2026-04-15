@@ -275,6 +275,15 @@ pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<
         }
     }
 
+    // Status Field Locking (T03)
+    // Even if status is skipped in Serde, we reject attempts to change it in the struct
+    // to provide guidance to use transition_task.
+    if let Ok(current) = read_registry::<Task>(path) {
+        if task.status != current.status {
+             return Err(anyhow::anyhow!("STATUS_FIELD_LOCKED: status modification prohibited in write_task. Use transition_task instead."));
+        }
+    }
+
     let tx = AtomicTransaction::new(path);
 
     tx.execute(|t: &mut Task| {

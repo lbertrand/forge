@@ -290,7 +290,6 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
         id: "T1".to_string(),
         blueprint: "B001".to_string(),
         specification: "S0001".to_string(),
-        status: TaskStatus::InProgress, // Not COMPLETED
         ..Default::default()
     };
     let t2 = Task {
@@ -298,12 +297,19 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
         blueprint: "B001".to_string(),
         specification: "S0001".to_string(),
         depends_on: vec!["T1".to_string()],
-        status: TaskStatus::Pending,
         ..Default::default()
     };
 
     fs::write(&t1_path, serde_json::to_string(&t1).unwrap()).unwrap();
     fs::write(&t2_path, serde_json::to_string(&t2).unwrap()).unwrap();
+
+    // Set T1 to InProgress via pulse
+    let mut t1_pulse = TaskPulse::default();
+    t1_pulse.context = Some(PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    });
+    t1_pulse.write(root, "S0001-B001-T1").unwrap();
 
     // Attempt T2 PENDING -> READY
     let res = transition_task(
@@ -317,10 +323,12 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     assert!(res.is_err(), "PENDING -> READY should fail if dependency is not COMPLETED");
     assert!(res.unwrap_err().to_string().contains("is not COMPLETED"));
 
-    // Now set T1 to COMPLETED
-    let mut t1_completed = t1.clone();
-    t1_completed.status = TaskStatus::Completed;
-    fs::write(&t1_path, serde_json::to_string(&t1_completed).unwrap()).unwrap();
+    // Now set T1 to COMPLETED via pulse
+    let mut t1_pulse = TaskPulse::read(root, "S0001-B001-T1").unwrap();
+    let mut ctx = t1_pulse.context.unwrap();
+    ctx.status = Some(TaskStatus::Completed);
+    t1_pulse.context = Some(ctx);
+    t1_pulse.write(root, "S0001-B001-T1").unwrap();
 
     // Retry T2 PENDING -> READY
     transition_task(

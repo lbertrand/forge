@@ -17,8 +17,7 @@ impl AgentRole {
     pub fn is_tool_permitted(&self, tool_name: &str) -> bool {
         // System tools and verification tools are generally permitted for all roles
         match tool_name {
-            "read_manifest"
-            | "list_directory"
+            "list_directory"
             | "read_file"
             | "grep_search"
             | "glob"
