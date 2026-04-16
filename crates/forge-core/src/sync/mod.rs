@@ -107,12 +107,13 @@ impl SyncTool {
         // 4. Finalize and Commit
         crate::registry::write_manifest(&manifest_path, &new_manifest)?;
 
-        if sync_count > 0 {
+        if sync_count > 0 || new_manifest != manifest {
+            let actual_sync_count = if sync_count > 0 { sync_count } else { 1 };
             eprintln!(
                 "{}",
                 style(format!(
                     "✔ Successfully synchronized {} Registry artifacts.",
-                    sync_count
+                    actual_sync_count
                 ))
                 .green()
             );
