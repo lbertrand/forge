@@ -238,6 +238,14 @@ pub fn read_task(path: &Path) -> Result<Task> {
 }
 
 pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
+    // RE-16: Terminal statuses in the task file are authoritative.
+    // Pulse state is ignored for terminal tasks (leftovers from merge).
+    if let Ok(task) = read_registry::<Task>(path) {
+        if task.status.is_terminal() {
+            return task.status;
+        }
+    }
+
     if let Some(root) = WorkspaceManager::find_forge_root_from(path)
         && let Ok(pulse) = TaskPulse::read(&root, global_id)
         && let Some(status) = pulse.context.and_then(|ctx| ctx.status)
