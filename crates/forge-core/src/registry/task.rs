@@ -207,9 +207,13 @@ pub fn read_task(path: &Path) -> Result<Task> {
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
         if let Ok(pulse) = TaskPulse::read(&root, &global_id) {
-            if let Some(ctx) = pulse.context {
-                if let Some(status) = ctx.status {
-                    task.status = status;
+            // RE-16: Terminal statuses in the task file are authoritative.
+            // Pulse state is ignored for terminal tasks (leftovers from merge).
+            if !task.status.is_terminal() {
+                if let Some(ctx) = pulse.context {
+                    if let Some(status) = ctx.status {
+                        task.status = status;
+                    }
                 }
             }
             task.findings = pulse.findings;
