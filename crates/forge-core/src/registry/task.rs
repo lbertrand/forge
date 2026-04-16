@@ -21,15 +21,15 @@ pub struct Task {
     #[serde(default)]
     pub bdd_scenarios: Vec<String>,
 
-    /// Computed at runtime from pulse state. Not persisted in task JSON.
-    #[serde(skip)]
+    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
+    #[serde(default)]
     pub status: TaskStatus,
 
-    /// Computed at runtime from pulse state. Not persisted in task JSON.
-    #[serde(skip)]
+    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
+    #[serde(default)]
     pub findings: Vec<Finding>,
-    /// Computed at runtime from pulse state. Not persisted in task JSON.
-    #[serde(skip)]
+    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub review: Option<ReviewPackage>,
 }
 
