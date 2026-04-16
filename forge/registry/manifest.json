@@ -984,7 +984,7 @@
             {
               "id": "T03",
               "title": "Implement scope-gated isolation and lock status field out of patch_task/write_task",
-              "status": "APPROVED"
+              "status": "COMPLETED"
             },
             {
               "id": "T04",
