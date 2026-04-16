@@ -38,11 +38,13 @@ async fn test_process_ready_task_max_agents() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Ready),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&path, &global_id).unwrap();
 
     let spec_path = spec_dir.join("specification.md");
@@ -110,12 +112,14 @@ async fn test_process_ready_task_escalation() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Setup pulse state with high failure count to trigger Inspector
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        failure_count: 3,
-        status: Some(TaskStatus::Ready),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            failure_count: 3,
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&path, &global_id).unwrap();
 
     let spec_path = spec_dir.join("specification.md");
@@ -183,13 +187,15 @@ async fn test_process_ready_task_assigned_role() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Setup pulse state with explicitly assigned role
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        failure_count: 0,
-        status: Some(TaskStatus::Ready),
-        assigned_role: Some(AgentRole::Smith),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            failure_count: 0,
+            status: Some(TaskStatus::Ready),
+            assigned_role: Some(AgentRole::Smith),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&path, &global_id).unwrap();
 
     let spec_path = spec_dir.join("specification.md");
@@ -249,11 +255,13 @@ async fn test_process_ready_task_stem_splitting() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Ready),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&path, &global_id).unwrap();
 
     // Use a spec path that doesn't end in 'specification.md' to trigger stem splitting
@@ -314,11 +322,13 @@ async fn test_process_review_task_logical_impossibility() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Review),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Review),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
@@ -395,11 +405,13 @@ async fn test_process_ready_task_baton_fail() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Ready),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
@@ -465,11 +477,13 @@ async fn test_process_ready_task_remains_in_progress() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Ready),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&path, &global_id).unwrap();
 
     let spec_path = spec_dir.join("specification.md");

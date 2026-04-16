@@ -13,6 +13,22 @@ pub enum AgentRole {
     Governor,
 }
 
+impl std::fmt::Display for AgentRole {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            AgentRole::Foreman => "FOREMAN",
+            AgentRole::Smith => "SMITH",
+            AgentRole::Inspector => "INSPECTOR",
+            AgentRole::Auditor => "AUDITOR",
+            AgentRole::Analyst => "ANALYST",
+            AgentRole::Planner => "PLANNER",
+            AgentRole::Chief => "CHIEF",
+            AgentRole::Governor => "GOVERNOR",
+        };
+        write!(f, "{}", s)
+    }
+}
+
 impl AgentRole {
     pub fn is_tool_permitted(&self, name: &str) -> bool {
         match self {
@@ -157,22 +173,6 @@ impl AgentRole {
                     | "patch_crisis"
             ),
         }
-    }
-}
-
-impl std::fmt::Display for AgentRole {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let s = match self {
-            AgentRole::Foreman => "FOREMAN",
-            AgentRole::Smith => "SMITH",
-            AgentRole::Inspector => "INSPECTOR",
-            AgentRole::Auditor => "AUDITOR",
-            AgentRole::Analyst => "ANALYST",
-            AgentRole::Planner => "PLANNER",
-            AgentRole::Chief => "CHIEF",
-            AgentRole::Governor => "GOVERNOR",
-        };
-        write!(f, "{}", s)
     }
 }
 

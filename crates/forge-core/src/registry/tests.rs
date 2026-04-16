@@ -418,7 +418,6 @@ fn test_task_pulse_patch() {
             ..Default::default()
         }],
         review: None,
-        ..Default::default()
     };
 
     let p2 = TaskPulse {
@@ -467,7 +466,6 @@ fn test_task_pulse_patch() {
             verdict: "PASS".to_string(),
             ..Default::default()
         }),
-        ..Default::default()
     };
 
     p1.patch(p2);

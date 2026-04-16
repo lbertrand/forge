@@ -129,7 +129,6 @@ impl Arbitrary for PulseContext {
                         failure_count,
                         rework_count,
                         last_error: None,
-                        ..Default::default()
                     }
                 },
             )
@@ -150,7 +149,6 @@ impl Arbitrary for ReviewPackage {
                 traceability: std::collections::BTreeMap::new(),
                 quality_gates: std::collections::BTreeMap::new(),
                 verdict,
-                ..Default::default()
             })
             .boxed()
     }
@@ -172,7 +170,6 @@ impl Arbitrary for TaskPulse {
                 memory: Vec::new(),
                 findings: Vec::new(),
                 review: None,
-                ..Default::default()
             })
             .boxed()
     }

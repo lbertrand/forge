@@ -30,16 +30,18 @@ fn test_read_task_aggregates_pulse_state() {
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     // Pulse with status and findings in central repo (S0012)
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::InProgress),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::InProgress),
+            ..Default::default()
+        }),
+        findings: vec![Finding {
+            agent: "smith".to_string(),
+            verdict: "SUCCESS".to_string(),
+            ..Default::default()
+        }],
         ..Default::default()
-    });
-    pulse.findings.push(Finding {
-        agent: "smith".to_string(),
-        verdict: "SUCCESS".to_string(),
-        ..Default::default()
-    });
+    };
     pulse.write(root, &global_id).unwrap();
 
     // read_task should now show status and findings from pulse
