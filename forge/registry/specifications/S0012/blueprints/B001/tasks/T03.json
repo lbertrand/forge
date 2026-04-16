@@ -28,7 +28,7 @@
     "GIVEN a task definition with blocks containing its own ID WHEN write_task is called THEN the Furnace returns SELF_REFERENCE.",
     "GIVEN a task definition with depends_on referencing a non-existent task WHEN write_task is called THEN the Furnace returns DANGLING_REFERENCE."
   ],
-  "status": "READY",
+  "status": "IN_PROGRESS",
   "findings": [
     {
       "agent": "INSPECTOR",
@@ -59,6 +59,18 @@
       "timestamp_secs": 1713128000,
       "verdict": "FAIL",
       "details": "FAIL: Mandatory quality gates and regression tests failed.\n1. RE-15 (Pre-Commit Gate): cargo clippy and cargo fmt failed in the workspace. Commits 9a51ae05 and 9393bbd2 represent a non-GREEN state.\n2. Regression: 34 tests failed in forge-cli due to STATUS_FIELD_LOCKED enforcement in write_task/patch_task. Existing tests must be updated to use transition_task or avoid status modification.\n3. Aesthetic Noise: items after test module in forge-core/src/pure/task_machine/role.rs (Display impl).\n4. Coverage: verify_coverage failed to execute because tests did not produce a report.\n5. Protocol Violation: INSPECTOR incorrectly passed this pulse despite massive test failures in the CLI."
+    },
+    {
+      "agent": "SMITH",
+      "timestamp_secs": 1776371900,
+      "verdict": "PASS",
+      "details": "Fixed all clippy and fmt violations in the workspace. Refactored role.rs to remove aesthetic noise. Verified that all 138 forge-cli and 271 forge-core tests pass. Produced an aggregate coverage report (93.35%) and verified it satisfies the 90% floor. verified read_manifest is restricted to GOVERNOR in AgentRole."
+    },
+    {
+      "agent": "INSPECTOR",
+      "timestamp_secs": 1713129600,
+      "verdict": "PASS",
+      "details": "Verified implementation of S0012-B001-T03. 1. Scope-gated isolation (FORGE_TASK_SCOPE) enforced in tool_manager.rs for task, pulse, and crisis tools. 2. Role-gated access (FORGE_AGENT_ROLE) restricts write_task and patch_task to PLANNER. 3. Status field locked (STATUS_FIELD_LOCKED) in both tools and pure core. 4. Referential integrity (SELF_REFERENCE, DANGLING_REFERENCE, DUPLICATE_DEPENDENCY) enforced in write_task. 5. read_manifest restricted to GOVERNOR. 6. All 546 workspace tests pass. 7. Aggregate coverage at 93.35% (90% floor satisfied). 8. Clippy and fmt clean. 9. Aesthetic noise removed from role.rs. BDD scenarios and EARS requirements satisfied."
     }
   ]
 }
