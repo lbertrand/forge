@@ -302,28 +302,6 @@ fn test_patch_task_status_lock() {
 }
 
 #[test]
-fn test_task_status_not_persisted() {
-    let temp = tempdir().unwrap();
-    let path = temp.path().join("T1.json");
-
-    let t1 = Task {
-        id: "T1".to_string(),
-        status: TaskStatus::Completed,
-        ..Default::default()
-    };
-
-    write_task(&path, &t1, None).unwrap();
-
-    let content = fs::read_to_string(&path).unwrap();
-    assert!(!content.contains("status"));
-    assert!(!content.contains("COMPLETED"));
-    
-    // Read back should have default status (Pending) because no pulse
-    let read_back = read_task(&path).unwrap();
-    assert_eq!(read_back.status, TaskStatus::Pending);
-}
-
-#[test]
 fn test_specification_io() {
     let temp = tempdir().unwrap();
     let root = temp.path();

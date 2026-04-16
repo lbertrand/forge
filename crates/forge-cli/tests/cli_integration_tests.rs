@@ -125,12 +125,17 @@ async fn test_cli_status_comprehensive() {
     fs::write(path.join("S4.md"), "# S4\nStatus: VERIFIED").unwrap();
 
     // Setup blueprint for S1 to show detail
-    let b1_dir = reg_dir.join("blueprints/B1");
-    fs::create_dir_all(b1_dir.join("tasks")).unwrap();
-    let b1_manifest = r#"{ "id": "B1", "title": "B1", "specification": "S1", "tasks": ["T1"] }"#;
-    fs::write(b1_dir.join("manifest.json"), b1_manifest).unwrap();
-    let t1 = r#"{ "id": "T1", "blueprint": "B1", "title": "T1", "status": "READY", "ears_requirements": [] }"#;
-    fs::write(b1_dir.join("tasks/T1.json"), t1).unwrap();
+    let b1_dir = reg_dir.join("specifications/S1/blueprints/B1");
+    let tasks_dir = b1_dir.join("tasks");
+    fs::create_dir_all(&tasks_dir).unwrap();
+    let t1 = r#"{ "id": "T1", "blueprint": "B1", "specification": "S1", "title": "T1", "ears_requirements": [] }"#;
+    fs::write(tasks_dir.join("T1.json"), t1).unwrap();
+
+    // Create pulse for T1 to set status to READY
+    let pulse_dir = path.join("forge/.runtime/tasks/S1-B1-T1");
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse = r#"{ "context": { "status": "READY" } }"#;
+    fs::write(pulse_dir.join("pulse.json"), pulse).unwrap();
 
     // Mock furnace lock
     let runtime_dir = path.join("forge/.runtime");

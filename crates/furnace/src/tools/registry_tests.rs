@@ -196,7 +196,11 @@ async fn test_transition_task_status_mismatch() {
     )
     .await;
 
-    assert!(res["isError"].as_bool().unwrap(), "Should be error, got: {:?}", res);
+    assert!(
+        res["isError"].as_bool().unwrap(),
+        "Should be error, got: {:?}",
+        res
+    );
     assert!(
         res["content"][0]["text"]
             .as_str()
@@ -350,7 +354,11 @@ async fn test_patch_manifest_restriction() {
     let root = temp.path();
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
-    fs::write(&manifest_path, r#"{"project":"Test","version":"0.1.0","config":{},"specifications":[]}"#).unwrap();
+    fs::write(
+        &manifest_path,
+        r#"{"project":"Test","version":"0.1.0","config":{},"specifications":[]}"#,
+    )
+    .unwrap();
 
     // 1. Patch config (permitted)
     let res = call_tool(
@@ -378,7 +386,12 @@ async fn test_patch_manifest_restriction() {
     )
     .await;
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("ACCESS_DENIED")
+    );
 
     // 4. JSON Patch on specifications (denied)
     let res = call_tool(
@@ -388,7 +401,12 @@ async fn test_patch_manifest_restriction() {
     )
     .await;
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("ACCESS_DENIED")
+    );
 }
 
 #[tokio::test]
@@ -650,7 +668,12 @@ async fn test_write_task_status_lock() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("STATUS_FIELD_LOCKED"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("STATUS_FIELD_LOCKED")
+    );
     assert!(!task_path.exists());
 }
 
@@ -924,7 +947,8 @@ async fn test_patch_manifest_schema_violation() {
     // 5. Verify file remains unchanged
     let final_content = fs::read_to_string(&manifest_path).unwrap();
     assert_eq!(
-        serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["config"]["modularity"]["max_file_lines"],
+        serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["config"]["modularity"]
+            ["max_file_lines"],
         500
     );
 }
@@ -986,7 +1010,12 @@ async fn test_patch_task_rfc6902_status_promotion_fails() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("STATUS_FIELD_LOCKED"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("STATUS_FIELD_LOCKED")
+    );
 }
 
 #[tokio::test]
@@ -1012,7 +1041,12 @@ async fn test_patch_task_status_lock_object() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("STATUS_FIELD_LOCKED"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("STATUS_FIELD_LOCKED")
+    );
 }
 
 #[tokio::test]
@@ -1044,7 +1078,12 @@ async fn test_write_task_self_reference() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("SELF_REFERENCE"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("SELF_REFERENCE")
+    );
 }
 
 #[tokio::test]
@@ -1077,7 +1116,12 @@ async fn test_write_task_duplicate_dependency() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("DUPLICATE_DEPENDENCY"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("DUPLICATE_DEPENDENCY")
+    );
 }
 
 #[tokio::test]
@@ -1109,7 +1153,12 @@ async fn test_write_task_dangling_reference() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("DANGLING_REFERENCE"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("DANGLING_REFERENCE")
+    );
 }
 
 #[tokio::test]
@@ -1138,7 +1187,12 @@ async fn test_patch_task_rfc6902_test_failure() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("STATUS_FIELD_LOCKED"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("STATUS_FIELD_LOCKED")
+    );
 }
 
 #[tokio::test]
@@ -1552,7 +1606,11 @@ async fn test_transition_stuck_to_dead_letter_governor() {
 #[tokio::test]
 async fn test_transition_dead_letter_to_deprecated_governor() {
     let temp = tempdir().unwrap();
-    setup_task_pulse(temp.path(), "S0001-B001-T01", forge_core::registry::TaskStatus::DeadLetter);
+    setup_task_pulse(
+        temp.path(),
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::DeadLetter,
+    );
 
     let res = call_tool(
         "transition_task",
@@ -1570,7 +1628,6 @@ async fn test_transition_dead_letter_to_deprecated_governor() {
 
     assert!(!res["isError"].as_bool().unwrap());
 }
-
 
 #[tokio::test]
 async fn test_transition_pending_to_ready_dependency_fails() {
@@ -1602,9 +1659,17 @@ async fn test_transition_pending_to_ready_dependency_fails() {
     fs::write(task_dir.join("T02.json"), t02.to_string()).unwrap();
 
     // Initial pulse for T01: READY (not COMPLETED)
-    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Ready);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::Ready,
+    );
     // Initial pulse for T02: PENDING
-    setup_task_pulse(root, "S0001-B001-T02", forge_core::registry::TaskStatus::Pending);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T02",
+        forge_core::registry::TaskStatus::Pending,
+    );
 
     // Attempt T02 PENDING -> READY
     let res = call_tool(
@@ -1666,9 +1731,17 @@ async fn test_transition_pending_to_ready_dependency_success() {
     fs::write(task_dir.join("T02.json"), t02.to_string()).unwrap();
 
     // Initial pulse for T01: COMPLETED
-    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Completed);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::Completed,
+    );
     // Initial pulse for T02: PENDING
-    setup_task_pulse(root, "S0001-B001-T02", forge_core::registry::TaskStatus::Pending);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T02",
+        forge_core::registry::TaskStatus::Pending,
+    );
 
     // Attempt T02 PENDING -> READY
     let res = call_tool(
@@ -1692,7 +1765,11 @@ async fn test_transition_pending_to_ready_dependency_success() {
 async fn test_transition_stuck_to_ready_governor() {
     let temp = tempdir().unwrap();
     let root = temp.path();
-    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Stuck);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::Stuck,
+    );
 
     let res = call_tool(
         "transition_task",
@@ -1715,7 +1792,11 @@ async fn test_transition_stuck_to_ready_governor() {
 async fn test_transition_approved_to_completed_governor() {
     let temp = tempdir().unwrap();
     let root = temp.path();
-    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Approved);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::Approved,
+    );
 
     let res = call_tool(
         "transition_task",
@@ -1738,7 +1819,11 @@ async fn test_transition_approved_to_completed_governor() {
 async fn test_transition_approved_to_completed_no_role_fails() {
     let temp = tempdir().unwrap();
     let root = temp.path();
-    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Approved);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::Approved,
+    );
 
     let res = call_tool(
         "transition_task",
@@ -1754,13 +1839,25 @@ async fn test_transition_approved_to_completed_no_role_fails() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("INVALID_TRANSITION"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("INVALID_TRANSITION")
+    );
 }
 
-fn setup_task_pulse(root: &std::path::Path, global_id: &str, status: forge_core::registry::TaskStatus) {
+fn setup_task_pulse(
+    root: &std::path::Path,
+    global_id: &str,
+    status: forge_core::registry::TaskStatus,
+) {
     let parts: Vec<&str> = global_id.split('-').collect();
     if parts.len() >= 3 {
-        let task_dir = root.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", parts[0], parts[1]));
+        let task_dir = root.join(format!(
+            "forge/registry/specifications/{}/blueprints/{}/tasks",
+            parts[0], parts[1]
+        ));
         fs::create_dir_all(&task_dir).unwrap();
         let task_path = task_dir.join(format!("{}.json", parts[2]));
         if !task_path.exists() {
@@ -1792,4 +1889,3 @@ fn setup_task_pulse(root: &std::path::Path, global_id: &str, status: forge_core:
     )
     .unwrap();
 }
-

@@ -22,10 +22,18 @@ fn setup_test_workspace(root: &Path) -> (TaskPulsePaths<'static>, Task, PathBuf)
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
         specification: spec_id.to_string(),
-        status: TaskStatus::Proposed,
+        status: TaskStatus::Pending, // Must be Pending for write_task
         ..Default::default()
     };
     write_task(&task_path, &task, None).unwrap();
+
+    // Set status to Proposed via pulse
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::Proposed),
+        ..Default::default()
+    });
+    pulse.write(root, &global_id).unwrap();
 
     let ws_path = root.join(format!("forge/.runtime/workspaces/{}", global_id));
     fs::create_dir_all(&ws_path).unwrap();
@@ -56,11 +64,7 @@ async fn test_process_proposed_task_non_interactive() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    let (paths, task, task_path) = setup_test_workspace(&root);
-
-    let mut task = task;
-    task.status = TaskStatus::Proposed;
-    write_task(&task_path, &task, None).unwrap();
+    let (paths, _task, _task_path) = setup_test_workspace(&root);
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
 
@@ -79,13 +83,9 @@ async fn test_process_proposed_task_interactive_approve() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    let (paths, task, task_path) = setup_test_workspace(&root);
+    let (paths, _task, task_path) = setup_test_workspace(&root);
 
-    let mut task = task;
-    task.status = TaskStatus::Proposed;
-    write_task(&task_path, &task, None).unwrap();
-
-    let pulse = TaskPulse {
+    let mut pulse = TaskPulse {
         review: Some(forge_core::registry::ReviewPackage {
             summary: "Looks good".to_string(),
             quality_gates: BTreeMap::new(),
@@ -94,6 +94,10 @@ async fn test_process_proposed_task_interactive_approve() {
         }),
         ..Default::default()
     };
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::Proposed),
+        ..Default::default()
+    });
     pulse.write(&root, paths.global_id).unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -115,13 +119,13 @@ async fn test_process_proposed_task_interactive_reject() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    let (paths, task, task_path) = setup_test_workspace(&root);
-
-    let mut task = task;
-    task.status = TaskStatus::Proposed;
-    write_task(&task_path, &task, None).unwrap();
+    let (paths, _task, task_path) = setup_test_workspace(&root);
 
     let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::Proposed),
+        ..Default::default()
+    });
     pulse.findings.push(Finding {
         agent: "inspector".to_string(),
         timestamp_secs: 0,
@@ -154,11 +158,7 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    let (paths, task, task_path) = setup_test_workspace(&root);
-
-    let mut task = task;
-    task.status = TaskStatus::Proposed;
-    write_task(&task_path, &task, None).unwrap();
+    let (paths, _task, task_path) = setup_test_workspace(&root);
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
 

@@ -203,7 +203,8 @@ fn test_transition_task_review_paths() {
         TaskStatus::Review,
         Some(AgentRole::Foreman),
         Some(global_id),
-    ).unwrap();
+    )
+    .unwrap();
 
     // REVIEW -> PROPOSED (Chief)
     transition_task(
@@ -212,7 +213,8 @@ fn test_transition_task_review_paths() {
         TaskStatus::Proposed,
         Some(AgentRole::Chief),
         Some(global_id),
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Proposed);
 
     // REVIEW -> READY (Chief Rework)
@@ -228,7 +230,8 @@ fn test_transition_task_review_paths() {
         TaskStatus::Ready,
         Some(AgentRole::Chief),
         Some(global_id),
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Ready);
 }
 
@@ -252,7 +255,8 @@ fn test_transition_task_governor_escape_hatches() {
         TaskStatus::Stuck,
         Some(AgentRole::Governor),
         Some(global_id),
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Stuck);
 
     // STUCK -> DEAD-LETTER
@@ -262,8 +266,12 @@ fn test_transition_task_governor_escape_hatches() {
         TaskStatus::DeadLetter,
         Some(AgentRole::Governor),
         Some(global_id),
-    ).unwrap();
-    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::DeadLetter);
+    )
+    .unwrap();
+    assert_eq!(
+        get_task_status(&task_path, global_id),
+        TaskStatus::DeadLetter
+    );
 
     // DEAD-LETTER -> DEPRECATED
     transition_task(
@@ -272,8 +280,12 @@ fn test_transition_task_governor_escape_hatches() {
         TaskStatus::Deprecated,
         Some(AgentRole::Governor),
         Some(global_id),
-    ).unwrap();
-    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Deprecated);
+    )
+    .unwrap();
+    assert_eq!(
+        get_task_status(&task_path, global_id),
+        TaskStatus::Deprecated
+    );
 }
 
 #[test]
@@ -320,15 +332,22 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
         Some("S0001-B001-T2"),
     );
 
-    assert!(res.is_err(), "PENDING -> READY should fail if dependency is not COMPLETED");
+    assert!(
+        res.is_err(),
+        "PENDING -> READY should fail if dependency is not COMPLETED"
+    );
     assert!(res.unwrap_err().to_string().contains("is not COMPLETED"));
 
-    // Now set T1 to COMPLETED via pulse
+    // Now set T1 to COMPLETED via pulse AND registry (authorized terminal state)
     let mut t1_pulse = TaskPulse::read(root, "S0001-B001-T1").unwrap();
     let mut ctx = t1_pulse.context.unwrap();
     ctx.status = Some(TaskStatus::Completed);
     t1_pulse.context = Some(ctx);
     t1_pulse.write(root, "S0001-B001-T1").unwrap();
+
+    let mut t1_registry = t1;
+    t1_registry.status = TaskStatus::Completed;
+    fs::write(&t1_path, serde_json::to_string(&t1_registry).unwrap()).unwrap();
 
     // Retry T2 PENDING -> READY
     transition_task(
@@ -340,7 +359,10 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     )
     .unwrap();
 
-    assert_eq!(get_task_status(&t2_path, "S0001-B001-T2"), TaskStatus::Ready);
+    assert_eq!(
+        get_task_status(&t2_path, "S0001-B001-T2"),
+        TaskStatus::Ready
+    );
 }
 
 #[test]

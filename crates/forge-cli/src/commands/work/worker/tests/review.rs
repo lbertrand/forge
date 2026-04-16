@@ -1,5 +1,6 @@
 use super::*;
 use crate::commands::work::worker::process_review_task;
+use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use tempfile::tempdir;
 
 #[tokio::test]
@@ -33,7 +34,17 @@ async fn test_process_review_task_basic() {
         status: TaskStatus::Review,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    // Status must be Pending for write_task, then set via pulse
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::Review),
+        ..Default::default()
+    });
+    pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
     let ws_task_dir = ws_path.join(format!(
@@ -101,7 +112,17 @@ async fn test_process_review_task_baton_not_passed() {
         status: TaskStatus::Review,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    // Status must be Pending for write_task, then set via pulse
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::Review),
+        ..Default::default()
+    });
+    pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
     let ws_task_dir = ws_path.join(format!(

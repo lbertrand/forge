@@ -5,16 +5,16 @@ use std::path::Path;
 
 pub fn list_tools(role: Option<AgentRole>) -> serde_json::Value {
     let mut tools_val = tools::list_tools();
-    if let Some(role) = role {
-        if let Some(tools_array) = tools_val["tools"].as_array_mut() {
-            tools_array.retain(|t| {
-                if let Some(name) = t["name"].as_str() {
-                    role.is_tool_permitted(name)
-                } else {
-                    false
-                }
-            });
-        }
+    if let Some(role) = role
+        && let Some(tools_array) = tools_val["tools"].as_array_mut()
+    {
+        tools_array.retain(|t| {
+            if let Some(name) = t["name"].as_str() {
+                role.is_tool_permitted(name)
+            } else {
+                false
+            }
+        });
     }
     tools_val
 }
@@ -49,33 +49,32 @@ pub async fn call_tool(
                     | "write_crisis"
                     | "append_finding"
             )
+            && let Some(scope) = scope
         {
-            if let Some(scope) = scope {
-                let target_global_id = if matches!(
-                    name,
-                    "patch_pulse" | "write_pulse" | "patch_crisis" | "write_crisis" | "append_finding"
-                ) {
-                    arguments["global_id"].as_str().map(|s| s.to_string())
+            let target_global_id = if matches!(
+                name,
+                "patch_pulse" | "write_pulse" | "patch_crisis" | "write_crisis" | "append_finding"
+            ) {
+                arguments["global_id"].as_str().map(|s| s.to_string())
+            } else {
+                let target_spec = arguments["specification_id"].as_str();
+                let target_bp = arguments["blueprint_id"].as_str();
+                let target_task = arguments["task_id"].as_str();
+
+                if let (Some(ts), Some(tb), Some(tt)) = (target_spec, target_bp, target_task) {
+                    Some(format!("{}-{}-{}", ts, tb, tt))
                 } else {
-                    let target_spec = arguments["specification_id"].as_str();
-                    let target_bp = arguments["blueprint_id"].as_str();
-                    let target_task = arguments["task_id"].as_str();
-
-                    if let (Some(ts), Some(tb), Some(tt)) = (target_spec, target_bp, target_task) {
-                        Some(format!("{}-{}-{}", ts, tb, tt))
-                    } else {
-                        None
-                    }
-                };
-
-                if let Some(target) = target_global_id {
-                    if target != scope {
-                        return tools::tool_error(format!(
-                            "SCOPE_VIOLATION: Agent scoped to {} cannot modify {}.",
-                            scope, target
-                        ));
-                    }
+                    None
                 }
+            };
+
+            if let Some(target) = target_global_id
+                && target != scope
+            {
+                return tools::tool_error(format!(
+                    "SCOPE_VIOLATION: Agent scoped to {} cannot modify {}.",
+                    scope, target
+                ));
             }
         }
     }
@@ -103,7 +102,14 @@ mod tests {
     async fn test_call_tool_with_role_permitted() {
         let temp = tempdir().unwrap();
         let args = serde_json::json!({});
-        let res = call_tool("read_task", &args, temp.path(), Some(AgentRole::Smith), None).await;
+        let res = call_tool(
+            "read_task",
+            &args,
+            temp.path(),
+            Some(AgentRole::Smith),
+            None,
+        )
+        .await;
         let res_str = serde_json::to_string(&res).unwrap();
         assert!(!res_str.contains("ACCESS_DENIED"));
     }
@@ -112,8 +118,14 @@ mod tests {
     async fn test_call_tool_with_role_denied() {
         let temp = tempdir().unwrap();
         let args = serde_json::json!({});
-        let res =
-            call_tool("patch_manifest", &args, temp.path(), Some(AgentRole::Smith), None).await;
+        let res = call_tool(
+            "patch_manifest",
+            &args,
+            temp.path(),
+            Some(AgentRole::Smith),
+            None,
+        )
+        .await;
         let res_str = serde_json::to_string(&res).unwrap();
         assert!(res_str.contains("ACCESS_DENIED"));
         assert!(res_str.contains("Role SMITH is not permitted to call patch_manifest"));
@@ -180,7 +192,7 @@ mod tests {
             "to_status": "IN_PROGRESS"
         });
         let scope = Some("S0003-B001-T07".to_string());
-        
+
         // Setup dummy file
         let task_dir = temp
             .path()
@@ -286,9 +298,11 @@ mod tests {
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
-        assert!(res_str.contains("SCOPE_VIOLATION"), "patch_crisis should be scope-gated");
+        assert!(
+            res_str.contains("SCOPE_VIOLATION"),
+            "patch_crisis should be scope-gated"
+        );
     }
-
 
     #[tokio::test]
     async fn test_call_tool_write_task_role_restriction() {
@@ -299,7 +313,7 @@ mod tests {
             "task_id": "T1",
             "task": {"id": "T1"}
         });
-        
+
         // Smith should be denied
         let res = call_tool(
             "write_task",
@@ -322,7 +336,7 @@ mod tests {
             "task_id": "T1",
             "patch": {"title": "New"}
         });
-        
+
         // Foreman should be denied
         let res = call_tool(
             "patch_task",
@@ -370,7 +384,7 @@ mod tests {
         let smith_count = smith_tools["tools"].as_array().unwrap().len();
 
         assert!(smith_count < all_count);
-        
+
         // Verify patch_manifest is NOT in Smith's list
         let has_patch_manifest = smith_tools["tools"]
             .as_array()

@@ -1,7 +1,5 @@
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{
-    SpawnConfig, TaskPulsePaths, handle_task_error, spawn_agent, sync_status_from_workspace,
-};
+use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, handle_task_error, spawn_agent};
 use anyhow::Result;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
 use std::path::PathBuf;
@@ -251,19 +249,6 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
     )
     .await?;
 
-    let _ = ctx.tx.send(format!(
-        "[{}] [GOVERNOR] [{}] Synchronizing task state from workspace...",
-        timestamp(),
-        ctx.paths.global_id
-    ));
-    sync_status_from_workspace(
-        ctx.paths.cwd,
-        ctx.paths.workspace_path,
-        ctx.paths.task_path,
-        ctx.global_id,
-        ctx.task,
-    )?;
-
     let updated_task = registry::read_task(ctx.paths.task_path)?;
     let updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
 
@@ -295,7 +280,7 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
             timestamp(),
             ctx.paths.global_id
         ));
-        
+
         registry::transition_task(
             ctx.paths.task_path,
             updated_task.status,

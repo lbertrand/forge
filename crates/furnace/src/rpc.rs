@@ -236,7 +236,15 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, Some(AgentRole::Governor), None).await;
+        let res = process_jsonrpc(
+            req,
+            temp.path(),
+            &audit,
+            &count,
+            Some(AgentRole::Governor),
+            None,
+        )
+        .await;
         assert!(!res.result.unwrap()["isError"].as_bool().unwrap());
 
         // Verify audit entry has the IDs and caller from env
@@ -269,7 +277,10 @@ mod tests {
         };
         let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
         assert!(res.error.is_some());
-        assert_eq!(res.error.unwrap().message, "Method not found: unknown_method");
+        assert_eq!(
+            res.error.unwrap().message,
+            "Method not found: unknown_method"
+        );
     }
 
     #[tokio::test]
@@ -289,11 +300,34 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, Some(AgentRole::Smith), None).await;
+        let res = process_jsonrpc(
+            req,
+            temp.path(),
+            &audit,
+            &count,
+            Some(AgentRole::Smith),
+            None,
+        )
+        .await;
         let result = res.result.unwrap();
         assert!(result["isError"].as_bool().unwrap());
-        assert!(result["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));
-        assert!(result["content"][0]["text"].as_str().unwrap().contains("Role SMITH"));
-        assert!(result["content"][0]["text"].as_str().unwrap().contains("write_task"));
+        assert!(
+            result["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("ACCESS_DENIED")
+        );
+        assert!(
+            result["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Role SMITH")
+        );
+        assert!(
+            result["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("write_task")
+        );
     }
 }

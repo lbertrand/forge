@@ -14,7 +14,7 @@ use std::path::Path;
 pub struct TaskEntry {
     pub id: String,
     pub title: String,
-    
+
     /// Computed at runtime from pulse state. Not persisted in manifest (eventually).
     #[serde(default)]
     pub status: TaskStatus,
@@ -219,7 +219,7 @@ impl Manifest {
                         .join(&bp.id)
                         .join("tasks")
                         .join(format!("{}.json", task_entry.id));
-                    
+
                     task_entry.status = get_task_status(&task_path, &global_id);
                 }
                 bp.computed_status = bp.compute_status();
@@ -231,11 +231,11 @@ impl Manifest {
 
 pub fn read_manifest(path: &Path) -> Result<Manifest> {
     let mut manifest: Manifest = read_registry(path)?;
-    
+
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         manifest.populate_computed_statuses(&root);
     }
-    
+
     Ok(manifest)
 }
 
@@ -253,7 +253,8 @@ pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
 
 pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
     // Restriction: only config.* and production_schedule (S0012 2.1, B001 2.1)
-    let restricted_msg = "ACCESS_DENIED: patch_manifest is restricted to config and production_schedule paths only.";
+    let restricted_msg =
+        "ACCESS_DENIED: patch_manifest is restricted to config and production_schedule paths only.";
     if let Some(obj) = patch.as_object() {
         for key in obj.keys() {
             if key != "config" && key != "production_schedule" {
@@ -264,7 +265,8 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
         for op in arr {
             if let Some(path_str) = op["path"].as_str() {
                 let is_config = path_str == "/config" || path_str.starts_with("/config/");
-                let is_schedule = path_str == "/production_schedule" || path_str.starts_with("/production_schedule/");
+                let is_schedule = path_str == "/production_schedule"
+                    || path_str.starts_with("/production_schedule/");
                 if !is_config && !is_schedule {
                     return Err(anyhow::anyhow!(restricted_msg));
                 }

@@ -156,13 +156,16 @@ pub async fn call_tool(
                 Ok(m) => {
                     let mut val = serde_json::to_value(&m).unwrap();
                     // Inject computed statuses that are marked as #[serde(skip)]
-                    if let Some(specs) = val.get_mut("specifications").and_then(|s| s.as_array_mut()) {
+                    if let Some(specs) =
+                        val.get_mut("specifications").and_then(|s| s.as_array_mut())
+                    {
                         for (i, spec_entry) in m.specifications.iter().enumerate() {
                             let spec_val = &mut specs[i];
                             spec_val["computed_status"] =
                                 serde_json::to_value(spec_entry.computed_status).unwrap();
-                            if let Some(blueprints) =
-                                spec_val.get_mut("blueprints").and_then(|b| b.as_array_mut())
+                            if let Some(blueprints) = spec_val
+                                .get_mut("blueprints")
+                                .and_then(|b| b.as_array_mut())
                             {
                                 for (j, bp_entry) in spec_entry.blueprints.iter().enumerate() {
                                     let bp_val = &mut blueprints[j];
@@ -289,7 +292,9 @@ pub async fn call_tool(
 
             let task_val = arguments["task"].clone();
             if task_val.get("status").is_some() {
-                return tool_error("STATUS_FIELD_LOCKED: status modification prohibited in write_task. Use transition_task instead.");
+                return tool_error(
+                    "STATUS_FIELD_LOCKED: status modification prohibited in write_task. Use transition_task instead.",
+                );
             }
 
             let task: registry::Task = match serde_json::from_value(task_val) {
@@ -332,19 +337,19 @@ pub async fn call_tool(
 
             // Status lock check (S0012 2.1, T03)
             let status_locked_msg = "STATUS_FIELD_LOCKED: status modification prohibited in patch_task. Use transition_task instead.";
-            if let Some(obj) = patch.as_object() {
-                if obj.contains_key("status") {
-                    return tool_error(status_locked_msg);
-                }
-            } else if let Some(arr) = patch.as_array() {
-                if arr.iter().any(|op| {
+            if let Some(obj) = patch.as_object()
+                && obj.contains_key("status")
+            {
+                return tool_error(status_locked_msg);
+            } else if let Some(arr) = patch.as_array()
+                && arr.iter().any(|op| {
                     op["path"]
                         .as_str()
                         .map(|p| p == "/status" || p.starts_with("/status/"))
                         .unwrap_or(false)
-                }) {
-                    return tool_error(status_locked_msg);
-                }
+                })
+            {
+                return tool_error(status_locked_msg);
             }
 
             let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);

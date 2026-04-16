@@ -31,33 +31,26 @@ fn log_contains_transient_error(workspace_path: &std::path::Path) -> bool {
         return false;
     }
     // Find the most recently modified agent log
-    let most_recent = std::fs::read_dir(&audit_dir)
-        .ok()
-        .and_then(|entries| {
-            entries
-                .filter_map(|e| e.ok())
-                .filter(|e| {
-                    e.path()
-                        .extension()
-                        .and_then(|s| s.to_str())
-                        == Some("log")
-                })
-                .max_by_key(|e| {
-                    e.metadata()
-                        .and_then(|m| m.modified())
-                        .unwrap_or(std::time::UNIX_EPOCH)
-                })
-        });
+    let most_recent = std::fs::read_dir(&audit_dir).ok().and_then(|entries| {
+        entries
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("log"))
+            .max_by_key(|e| {
+                e.metadata()
+                    .and_then(|m| m.modified())
+                    .unwrap_or(std::time::UNIX_EPOCH)
+            })
+    });
 
-    if let Some(entry) = most_recent {
-        if let Ok(content) = std::fs::read_to_string(entry.path()) {
-            let lower = content.to_lowercase();
-            return lower.contains("terminalquotaerror")
-                || lower.contains("quota_exhausted")
-                || lower.contains("you have exhausted your capacity")
-                || lower.contains("rate limit")
-                || lower.contains("resource exhausted");
-        }
+    if let Some(entry) = most_recent
+        && let Ok(content) = std::fs::read_to_string(entry.path())
+    {
+        let lower = content.to_lowercase();
+        return lower.contains("terminalquotaerror")
+            || lower.contains("quota_exhausted")
+            || lower.contains("you have exhausted your capacity")
+            || lower.contains("rate limit")
+            || lower.contains("resource exhausted");
     }
     false
 }
@@ -86,7 +79,8 @@ pub async fn handle_task_error(
         .unwrap_or("UNKNOWN");
     let global_id = format!("{}-{}-{}", spec_id, updated_task.blueprint, updated_task.id);
 
-    let transient = is_transient_error(&error) || log_contains_transient_error(paths.workspace_path);
+    let transient =
+        is_transient_error(&error) || log_contains_transient_error(paths.workspace_path);
 
     // Record error in pulse state — only increment failure_count for real failures
     let mut context = pulse.context.unwrap_or_default();
@@ -112,13 +106,28 @@ pub async fn handle_task_error(
         // Check if this is a hard quota exhaustion (hours, not minutes)
         let hard_quota = {
             let msg = error.to_string().to_lowercase();
-            msg.contains("quota_exhausted") || msg.contains("terminalquotaerror") || msg.contains("exhausted your capacity")
+            msg.contains("quota_exhausted")
+                || msg.contains("terminalquotaerror")
+                || msg.contains("exhausted your capacity")
         } || {
-            if let Some(entry) = std::fs::read_dir(paths.workspace_path.join("forge/.runtime/audit")).ok()
-                .and_then(|e| e.filter_map(|f| f.ok()).max_by_key(|f| f.metadata().and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH)))
+            if let Some(entry) =
+                std::fs::read_dir(paths.workspace_path.join("forge/.runtime/audit"))
+                    .ok()
+                    .and_then(|e| {
+                        e.filter_map(|f| f.ok()).max_by_key(|f| {
+                            f.metadata()
+                                .and_then(|m| m.modified())
+                                .unwrap_or(std::time::UNIX_EPOCH)
+                        })
+                    })
             {
-                std::fs::read_to_string(entry.path()).unwrap_or_default().to_lowercase().contains("exhausted your capacity")
-            } else { false }
+                std::fs::read_to_string(entry.path())
+                    .unwrap_or_default()
+                    .to_lowercase()
+                    .contains("exhausted your capacity")
+            } else {
+                false
+            }
         };
 
         if hard_quota {
@@ -127,7 +136,9 @@ pub async fn handle_task_error(
                 timestamp(), paths.global_id
             ));
             // Return error to propagate shutdown up to the Governor loop
-            return Err(anyhow::anyhow!("Quota exhausted — facility stopped. Restart forge work when quota resets."));
+            return Err(anyhow::anyhow!(
+                "Quota exhausted — facility stopped. Restart forge work when quota resets."
+            ));
         }
 
         // Soft transient (timeout, 503, etc): backoff and retry
@@ -201,6 +212,8 @@ pub async fn handle_task_error(
         fallback_status
     };
 
+    pulse.write(paths.cwd, &global_id)?;
+
     registry::transition_task(
         paths.task_path,
         updated_task.status,
@@ -208,6 +221,5 @@ pub async fn handle_task_error(
         Some(registry::AgentRole::Governor),
         Some(paths.global_id),
     )?;
-    pulse.write(paths.cwd, &global_id)?;
     Ok(())
 }

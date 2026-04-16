@@ -48,8 +48,15 @@ async fn messages_handler(
         let role = state.role;
         let scope = state.scope.clone();
         tokio::spawn(async move {
-            let response =
-                process_jsonrpc(request, &project_root, &audit_log, &tool_call_count, role, scope).await;
+            let response = process_jsonrpc(
+                request,
+                &project_root,
+                &audit_log,
+                &tool_call_count,
+                role,
+                scope,
+            )
+            .await;
             let event = Event::default()
                 .event("message")
                 .data(serde_json::to_string(&response).unwrap());

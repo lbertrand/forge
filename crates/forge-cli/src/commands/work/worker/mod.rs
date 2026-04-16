@@ -27,4 +27,4 @@ pub use self::ready::process_ready_task;
 pub use self::review::process_review_task;
 #[cfg(test)]
 pub use self::spawner::process_log_line;
-pub use self::spawner::{SpawnConfig, spawn_agent, sync_status_from_workspace};
+pub use self::spawner::{SpawnConfig, spawn_agent};

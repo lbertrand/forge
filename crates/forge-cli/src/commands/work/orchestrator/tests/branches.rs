@@ -15,11 +15,19 @@ async fn test_orchestrator_main_loop_branches() {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
         specification: "S0001".to_string(),
-        status: TaskStatus::Proposed, // Will hit proposed_ids logic
+        status: TaskStatus::Pending, // Must be Pending for write_task
         ..Default::default()
     };
     let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
     write_task(&task_path, &task, None).unwrap();
+
+    // Set status to Proposed via pulse
+    let mut pulse = forge_core::registry::TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::Proposed),
+        ..Default::default()
+    });
+    pulse.write(&path, "S0001-B001-T01").unwrap();
 
     let mut buffer = Vec::new();
     // Run briefly

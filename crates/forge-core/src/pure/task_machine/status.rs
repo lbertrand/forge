@@ -20,16 +20,16 @@ pub enum TaskStatus {
 impl TaskStatus {
     pub fn rank(&self) -> i32 {
         match self {
-            TaskStatus::Pending => 0,
-            TaskStatus::Ready => 1,
-            TaskStatus::InProgress => 2,
-            TaskStatus::Review => 3,
-            TaskStatus::Proposed => 4,
-            TaskStatus::Approved => 5,
+            TaskStatus::DeadLetter => -1, // Lowest, but still terminal
+            TaskStatus::Stuck => 0,
+            TaskStatus::Pending => 1,
+            TaskStatus::Ready => 2,
+            TaskStatus::InProgress => 3,
+            TaskStatus::Review => 4,
+            TaskStatus::Proposed => 5,
+            TaskStatus::Approved => 6,
             TaskStatus::Completed => 7,
-            TaskStatus::Stuck => -1,
-            TaskStatus::Deprecated => -2,
-            TaskStatus::DeadLetter => -3,
+            TaskStatus::Deprecated => 8, // Final terminal state
         }
     }
 
@@ -38,6 +38,10 @@ impl TaskStatus {
             self,
             TaskStatus::Completed | TaskStatus::Deprecated | TaskStatus::DeadLetter
         )
+    }
+
+    pub fn is_not_terminal(&self) -> bool {
+        !self.is_terminal()
     }
 }
 

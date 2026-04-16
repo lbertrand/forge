@@ -1,5 +1,4 @@
 use super::*;
-use forge_core::registry::{AgentRole, PulseContext, TaskPulse};
 
 #[tokio::test]
 async fn test_merge_archives_artifacts() {
@@ -18,16 +17,16 @@ async fn test_merge_archives_artifacts() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
-    fs::create_dir_all(&b_dir).unwrap();
 
+    // T1: Approved
     let t1 = Task {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
         status: TaskStatus::Approved,
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
+
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -42,6 +41,7 @@ async fn test_merge_archives_artifacts() {
         .output()
         .unwrap();
 
+    // Create task branch
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -55,14 +55,12 @@ async fn test_merge_archives_artifacts() {
         .output()
         .unwrap();
 
-    // Create artifacts in workspace
-    let ws_dir = path.join("forge/.runtime/workspaces/S1-B1-T1/forge");
-    let audit_dir = ws_dir.join(".runtime/audit");
-    fs::create_dir_all(&audit_dir).unwrap();
-    fs::write(audit_dir.join("audit.log"), "log").unwrap();
-    fs::create_dir_all(ws_dir.join(".runtime/crisis")).unwrap();
-    fs::write(ws_dir.join(".runtime/crisis/dashboard.json"), "{}").unwrap();
-    fs::write(ws_dir.join(".runtime/reflection.md"), "reflect").unwrap();
+    // Create artifacts in centralized runtime directory
+    let runtime_dir = path.join("forge/.runtime/tasks/S1-B1-T1");
+    fs::create_dir_all(&runtime_dir).unwrap();
+    fs::write(runtime_dir.join("audit.log"), "log").unwrap();
+    fs::write(runtime_dir.join("crisis.json"), "{}").unwrap();
+    fs::write(runtime_dir.join("reflection.md"), "reflect").unwrap();
 
     let manifest = registry::Manifest {
         project: "T".to_string(),
@@ -91,8 +89,9 @@ async fn test_merge_archives_artifacts() {
     // Verify archives
     let arch_dir = path.join("forge/archives/specifications/S1/blueprints/B1/tasks/T1");
     assert!(arch_dir.join("audit.log").exists());
-    assert!(arch_dir.join("crisis/dashboard.json").exists());
+    assert!(arch_dir.join("crisis.json").exists());
     assert!(arch_dir.join("reflection.md").exists());
+    assert!(arch_dir.join("pulse.json").exists());
 
     // Verify they are committed
     let log = Command::new("git")
@@ -122,8 +121,6 @@ async fn test_merge_prunes_worktree() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
-    fs::create_dir_all(&b_dir).unwrap();
 
     let t1 = Task {
         id: "T1".to_string(),
@@ -131,7 +128,7 @@ async fn test_merge_prunes_worktree() {
         status: TaskStatus::Approved,
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
 
     let wt_path = path.join("forge/.runtime/workspaces/S1-B1-T1");
     Command::new("git")
@@ -200,8 +197,6 @@ async fn test_merge_prune_failure_warning() {
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
-    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
-    fs::create_dir_all(&b_dir).unwrap();
 
     let t1 = Task {
         id: "T1".to_string(),
@@ -209,7 +204,7 @@ async fn test_merge_prune_failure_warning() {
         status: TaskStatus::Approved,
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
 
     let wt_path = path.join("forge/.runtime/workspaces/S1-B1-T1");
     Command::new("git")
@@ -273,38 +268,14 @@ async fn test_archival_sweep_comprehensive() {
         status: TaskStatus::Approved,
         ..Default::default()
     };
+    setup_task(path, "S0001", "B1", &task);
 
-    let ws_root = path.join("forge/.runtime/workspaces/S0001-B1-T1");
-    fs::create_dir_all(&ws_root).unwrap();
-
-    let ws_forge = ws_root.join("forge");
-    let runtime_dir = ws_forge.join(".runtime");
-    fs::create_dir_all(runtime_dir.join("audit")).unwrap();
-    fs::write(runtime_dir.join("audit/audit.log"), "audit log").unwrap();
-
-    fs::create_dir_all(runtime_dir.join("crisis")).unwrap();
-    fs::write(runtime_dir.join("crisis/dashboard.json"), "{}").unwrap();
-
-    fs::write(ws_root.join("agent_smith.log"), "smith log").unwrap();
-    fs::write(ws_root.join("agent_inspector.log"), "inspector log").unwrap();
+    let runtime_dir = path.join("forge/.runtime/tasks/S0001-B1-T1");
+    fs::write(runtime_dir.join("audit.log"), "audit log").unwrap();
+    fs::write(runtime_dir.join("crisis.json"), "{}").unwrap();
+    fs::write(runtime_dir.join("agent_smith.log"), "smith log").unwrap();
+    fs::write(runtime_dir.join("agent_inspector.log"), "inspector log").unwrap();
     fs::write(runtime_dir.join("reflection.md"), "# Reflection").unwrap();
-
-    let pulse_dir = path.join("forge/.runtime/pulses");
-    fs::create_dir_all(&pulse_dir).unwrap();
-    let pulse = TaskPulse {
-        context: Some(PulseContext {
-            assigned_role: Some(AgentRole::Smith),
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
-    let pulse_json = serde_json::to_string_pretty(&pulse).unwrap();
-    fs::write(pulse_dir.join("S0001-B1-T1.json"), pulse_json).unwrap();
-
-    // Mock root crisis
-    let root_crisis_dir = path.join("forge/.runtime/crisis");
-    fs::create_dir_all(&root_crisis_dir).unwrap();
-    fs::write(root_crisis_dir.join("S0001-B1-T1.json"), "{}").unwrap();
 
     let res = perform_archival_sweep(path, &task, "S0001-B1-T1");
     assert!(res.is_ok());
@@ -312,8 +283,11 @@ async fn test_archival_sweep_comprehensive() {
     let arch_dir = path.join("forge/archives/specifications/S0001/blueprints/B1/tasks/T1");
     assert!(arch_dir.join("audit.log").exists());
     assert!(arch_dir.join("pulse.json").exists());
-    assert!(arch_dir.join("crisis/S0001-B1-T1.json").exists());
-    assert!(!root_crisis_dir.join("S0001-B1-T1.json").exists());
+    assert!(arch_dir.join("crisis.json").exists());
+    assert!(arch_dir.join("agent_smith.log").exists());
+    assert!(arch_dir.join("agent_inspector.log").exists());
+    assert!(arch_dir.join("reflection.md").exists());
+    assert!(!runtime_dir.exists());
 }
 
 #[test]

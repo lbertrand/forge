@@ -17,8 +17,9 @@ pub struct AppState {
 }
 
 fn get_role_from_env() -> Option<AgentRole> {
-    std::env::var("FORGE_AGENT_ROLE").ok().and_then(|s| {
-        match s.to_uppercase().as_str() {
+    std::env::var("FORGE_AGENT_ROLE")
+        .ok()
+        .and_then(|s| match s.to_uppercase().as_str() {
             "FOREMAN" => Some(AgentRole::Foreman),
             "SMITH" => Some(AgentRole::Smith),
             "INSPECTOR" => Some(AgentRole::Inspector),
@@ -28,8 +29,7 @@ fn get_role_from_env() -> Option<AgentRole> {
             "CHIEF" => Some(AgentRole::Chief),
             "GOVERNOR" => Some(AgentRole::Governor),
             _ => None,
-        }
-    })
+        })
 }
 
 fn get_scope_from_env() -> Option<String> {
