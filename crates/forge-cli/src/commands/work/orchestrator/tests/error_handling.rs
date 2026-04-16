@@ -26,11 +26,19 @@ async fn test_orchestrator_dead_letter() {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
         specification: "S0001".to_string(),
-        status: TaskStatus::DeadLetter,
+        status: TaskStatus::Pending, // Must be Pending for write_task
         ..Default::default()
     };
     let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
     write_task(&task_path, &task, None).unwrap();
+
+    // Set status to DeadLetter via pulse
+    let mut pulse = forge_core::registry::TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::DeadLetter),
+        ..Default::default()
+    });
+    pulse.write(&path, "S0001-B001-T01").unwrap();
 
     let mock_gemini = path.join("mock_gemini.sh");
     #[cfg(unix)]
@@ -100,13 +108,21 @@ async fn test_orchestrator_dead_letter_escalation() {
         id: "T1".to_string(),
         blueprint: "B001".to_string(),
         specification: "S0001".to_string(),
-        status: TaskStatus::DeadLetter,
+        status: TaskStatus::Pending, // Must be Pending for write_task
         ..Default::default()
     };
     let b_dir = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&b_dir).unwrap();
     let task_path = b_dir.join("T1.json");
     write_task(&task_path, &task, None).unwrap();
+
+    // Set status to DeadLetter via pulse
+    let mut pulse = forge_core::registry::TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::DeadLetter),
+        ..Default::default()
+    });
+    pulse.write(&path, "S0001-B001-T1").unwrap();
 
     let mut buffer = Vec::new();
     // Should return Ok and stop loop

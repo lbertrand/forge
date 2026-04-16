@@ -25,7 +25,17 @@ async fn test_handle_task_error_basic() {
         status: TaskStatus::InProgress,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    // Status must be Pending for write_task, then set via pulse
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    });
+    pulse.write(root, &global_id).unwrap();
 
     let ws_path = root.join(format!("forge/.runtime/workspaces/{}", global_id));
     fs::create_dir_all(&ws_path).unwrap();
@@ -53,7 +63,7 @@ async fn test_handle_task_error_basic() {
     .await;
     assert!(res.is_ok());
 
-    let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
+    let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::Ready);
 }
 
@@ -82,11 +92,22 @@ async fn test_handle_task_error_dead_letter() {
         status: TaskStatus::InProgress,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    // Status must be Pending for write_task, then set via pulse
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    });
+    pulse.write(root, &global_id).unwrap();
 
     let mut pulse = TaskPulse::default();
     let context = forge_core::registry::PulseContext {
         failure_count: 4,
+        status: Some(TaskStatus::InProgress),
         ..Default::default()
     };
     pulse.context = Some(context);
@@ -118,7 +139,7 @@ async fn test_handle_task_error_dead_letter() {
     .await;
     assert!(res.is_ok());
 
-    let updated: Task = serde_json::from_str(&fs::read_to_string(task_path).unwrap()).unwrap();
+    let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::DeadLetter);
 }
 
@@ -144,12 +165,23 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
         status: TaskStatus::InProgress,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    // Status must be Pending for write_task, then set via pulse
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    });
+    pulse.write(root, &global_id).unwrap();
 
     // Set failure_count to 4 — one more real failure would trigger DEAD-LETTER
     let mut pulse = TaskPulse::default();
     let context = forge_core::registry::PulseContext {
         failure_count: 4,
+        status: Some(TaskStatus::InProgress),
         ..Default::default()
     };
     pulse.context = Some(context);
@@ -172,7 +204,9 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
 
     // Zero backoff for test speed
-    unsafe { std::env::set_var("FORGE_TRANSIENT_BACKOFF_SECS", "0"); }
+    unsafe {
+        std::env::set_var("FORGE_TRANSIENT_BACKOFF_SECS", "0");
+    }
 
     // Transient rate limit error — should NOT increment failure_count or move to DEAD-LETTER
     let res: anyhow::Result<()> = handle_task_error(
@@ -185,12 +219,14 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
     )
     .await;
 
-    unsafe { std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS"); }
+    unsafe {
+        std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS");
+    }
 
     assert!(res.is_ok());
 
     // Task status should be unchanged (still InProgress) — transient error, no status change
-    let updated: Task = serde_json::from_str(&fs::read_to_string(&task_path).unwrap()).unwrap();
+    let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::InProgress);
 
     // failure_count should still be 4 — not incremented
@@ -220,7 +256,17 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
         status: TaskStatus::InProgress,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    // Status must be Pending for write_task, then set via pulse
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    });
+    pulse.write(root, &global_id).unwrap();
 
     // Write initial pulse so it can be read back
     let pulse = TaskPulse::default();
@@ -242,7 +288,9 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
 
-    unsafe { std::env::set_var("FORGE_TRANSIENT_BACKOFF_SECS", "0"); }
+    unsafe {
+        std::env::set_var("FORGE_TRANSIENT_BACKOFF_SECS", "0");
+    }
 
     let res: anyhow::Result<()> = handle_task_error(
         paths,
@@ -254,7 +302,9 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
     )
     .await;
 
-    unsafe { std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS"); }
+    unsafe {
+        std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS");
+    }
 
     assert!(res.is_ok());
 

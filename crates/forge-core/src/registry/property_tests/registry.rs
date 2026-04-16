@@ -277,9 +277,13 @@ impl Arbitrary for crate::registry::Blueprint {
 
 proptest! {
     #[test]
-    fn prop_patch_task_integrity(task in any::<Task>(), new_title in "[a-zA-Z0-9 _-]*") {
+    fn prop_patch_task_integrity(mut task in any::<Task>(), new_title in "[a-zA-Z0-9 _-]*") {
         let temp = tempdir().unwrap();
         let task_path = temp.path().join("task.json");
+
+        // Clear dependencies and blocks to avoid DANGLING_REFERENCE/SELF_REFERENCE validation (T03)
+        task.depends_on.clear();
+        task.blocks.clear();
 
         write_task(&task_path, &task, None).unwrap();
 
@@ -293,18 +297,18 @@ proptest! {
     }
 
     #[test]
-    fn prop_patch_manifest_integrity(manifest in any::<Manifest>(), new_version in "[a-zA-Z0-9._-]*") {
+    fn prop_patch_manifest_integrity(manifest in any::<Manifest>(), max_lines in 1..1000usize) {
         let temp = tempdir().unwrap();
         let manifest_path = temp.path().join("manifest.json");
 
         write_manifest(&manifest_path, &manifest).unwrap();
 
-        let patch = serde_json::json!({"version": new_version});
+        let patch = serde_json::json!({"config": {"modularity": {"max_file_lines": max_lines}}});
 
         patch_manifest(&manifest_path, patch).unwrap();
 
         let updated = read_manifest(&manifest_path).unwrap();
-        assert_eq!(updated.version, new_version);
+        assert_eq!(updated.config.modularity.max_file_lines, max_lines);
         assert_eq!(updated.project, manifest.project);
     }
 }

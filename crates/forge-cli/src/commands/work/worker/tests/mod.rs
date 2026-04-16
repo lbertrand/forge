@@ -6,7 +6,7 @@ pub mod review;
 pub mod spawner;
 pub mod sync;
 
-use forge_core::registry::{Task, TaskStatus};
+use forge_core::registry::TaskStatus;
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::{Path, PathBuf};

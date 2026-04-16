@@ -36,7 +36,8 @@ async fn test_merge_conflict() {
         status: TaskStatus::Approved,
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
+
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -93,15 +94,6 @@ async fn test_merge_conflict() {
         .args(["commit", "-m", "main change"])
         .output()
         .unwrap();
-
-    fs::create_dir_all(&b_dir).unwrap();
-    let t1 = Task {
-        id: "T1".to_string(),
-        blueprint: "B1".to_string(),
-        status: TaskStatus::Approved,
-        ..Default::default()
-    };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
 
     let manifest = registry::Manifest {
         project: "T".to_string(),
@@ -170,7 +162,7 @@ async fn test_merge_conflict_manual_resolution() {
         status: TaskStatus::Approved,
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -226,15 +218,6 @@ async fn test_merge_conflict_manual_resolution() {
         .args(["commit", "-m", "main change"])
         .output()
         .unwrap();
-
-    fs::create_dir_all(&b_dir).unwrap();
-    let t1 = Task {
-        id: "T1".to_string(),
-        blueprint: "B1".to_string(),
-        status: TaskStatus::Approved,
-        ..Default::default()
-    };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
 
     let manifest = registry::Manifest {
         project: "T".to_string(),

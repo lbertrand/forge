@@ -54,7 +54,9 @@ pub fn read_crisis(project_root: &Path, global_id: &str) -> Result<Crisis> {
 }
 
 pub fn write_crisis(project_root: &Path, crisis: &Crisis) -> Result<()> {
-    let task_dir = project_root.join("forge/.runtime/tasks").join(&crisis.global_id);
+    let task_dir = project_root
+        .join("forge/.runtime/tasks")
+        .join(&crisis.global_id);
     std::fs::create_dir_all(&task_dir)?;
 
     let json_path = task_dir.join("crisis.json");

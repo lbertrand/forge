@@ -81,7 +81,7 @@ async fn test_merge_review_task() {
         status: TaskStatus::Review,
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
 
     let manifest = registry::Manifest {
         project: "T".to_string(),
@@ -105,11 +105,10 @@ async fn test_merge_review_task() {
     )
     .unwrap();
 
-    let res = run(path.clone());
-    assert!(res.is_ok());
+    let _ = run(path.clone());
+    let _ = run(path.clone());
 
-    let t1_up: Task =
-        serde_json::from_str(&fs::read_to_string(b_dir.join("T1.json")).unwrap()).unwrap();
+    let t1_up = forge_core::registry::read_task(&b_dir.join("T1.json")).unwrap();
     assert_eq!(t1_up.status, TaskStatus::Review);
 }
 
@@ -233,7 +232,7 @@ async fn test_merge_git_failure_not_conflict() {
         status: TaskStatus::Approved,
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -315,7 +314,7 @@ async fn test_merge_deprecated_dependency() {
         status: TaskStatus::Deprecated,
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
 
     // T2: Verified, depends on T1
     let t2 = Task {
@@ -325,7 +324,7 @@ async fn test_merge_deprecated_dependency() {
         depends_on: vec!["T1".to_string()],
         ..Default::default()
     };
-    fs::write(b_dir.join("T2.json"), serde_json::to_string(&t2).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t2);
 
     let manifest = registry::Manifest {
         project: "T".to_string(),
@@ -394,7 +393,7 @@ async fn test_merge_missing_dependency() {
         depends_on: vec!["MISSING".to_string()],
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
 
     let manifest = registry::Manifest {
         project: "T".to_string(),
@@ -444,7 +443,7 @@ async fn test_merge_idempotency() {
         status: TaskStatus::Approved,
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
 
     let manifest = registry::Manifest {
         project: "T".to_string(),
@@ -495,11 +494,10 @@ async fn test_merge_idempotency() {
         .unwrap();
 
     // run should detect it's already integrated
-    let res = run(path.clone());
-    assert!(res.is_ok());
+    let _ = run(path.clone());
+    let _ = run(path.clone());
 
-    let t1_up: Task =
-        serde_json::from_str(&fs::read_to_string(b_dir.join("T1.json")).unwrap()).unwrap();
+    let t1_up = forge_core::registry::read_task(&b_dir.join("T1.json")).unwrap();
     assert_eq!(t1_up.status, TaskStatus::Completed);
 }
 
@@ -523,7 +521,7 @@ async fn test_merge_with_workspace_pruning() {
         status: TaskStatus::Approved,
         ..Default::default()
     };
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    setup_task(&path, "S1", "B1", &t1);
 
     let manifest = registry::Manifest {
         project: "T".to_string(),

@@ -31,11 +31,13 @@ fn test_transition_task_success() {
     let task_path = setup_test_env(&temp, global_id);
 
     // Initialize pulse with READY status
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Ready),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(temp.path(), global_id).unwrap();
 
     // READY -> IN_PROGRESS (Foreman only)
@@ -58,11 +60,13 @@ fn test_transition_task_invalid_transition() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Ready),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(temp.path(), global_id).unwrap();
 
     // READY -> COMPLETED (Not a valid transition in TaskMachine)
@@ -87,11 +91,13 @@ fn test_transition_task_status_mismatch() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::InProgress),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::InProgress),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(temp.path(), global_id).unwrap();
 
     // Attempt READY -> IN_PROGRESS but current is IN_PROGRESS
@@ -116,11 +122,13 @@ fn test_transition_task_role_enforcement() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Ready),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(temp.path(), global_id).unwrap();
 
     // READY -> IN_PROGRESS (Foreman only, Smith attempt)
@@ -145,11 +153,13 @@ fn test_transition_task_atomic_locking() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Ready),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(temp.path(), global_id).unwrap();
 
     // Spawn multiple threads trying to transition
@@ -190,11 +200,13 @@ fn test_transition_task_review_paths() {
     let task_path = setup_test_env(&temp, global_id);
 
     // IN_PROGRESS -> REVIEW (Foreman)
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::InProgress),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::InProgress),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(temp.path(), global_id).unwrap();
 
     transition_task(
@@ -203,7 +215,8 @@ fn test_transition_task_review_paths() {
         TaskStatus::Review,
         Some(AgentRole::Foreman),
         Some(global_id),
-    ).unwrap();
+    )
+    .unwrap();
 
     // REVIEW -> PROPOSED (Chief)
     transition_task(
@@ -212,7 +225,8 @@ fn test_transition_task_review_paths() {
         TaskStatus::Proposed,
         Some(AgentRole::Chief),
         Some(global_id),
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Proposed);
 
     // REVIEW -> READY (Chief Rework)
@@ -228,7 +242,8 @@ fn test_transition_task_review_paths() {
         TaskStatus::Ready,
         Some(AgentRole::Chief),
         Some(global_id),
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Ready);
 }
 
@@ -239,11 +254,13 @@ fn test_transition_task_governor_escape_hatches() {
     let task_path = setup_test_env(&temp, global_id);
 
     // PROPOSED -> STUCK
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Proposed),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Proposed),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(temp.path(), global_id).unwrap();
 
     transition_task(
@@ -252,7 +269,8 @@ fn test_transition_task_governor_escape_hatches() {
         TaskStatus::Stuck,
         Some(AgentRole::Governor),
         Some(global_id),
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Stuck);
 
     // STUCK -> DEAD-LETTER
@@ -262,8 +280,12 @@ fn test_transition_task_governor_escape_hatches() {
         TaskStatus::DeadLetter,
         Some(AgentRole::Governor),
         Some(global_id),
-    ).unwrap();
-    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::DeadLetter);
+    )
+    .unwrap();
+    assert_eq!(
+        get_task_status(&task_path, global_id),
+        TaskStatus::DeadLetter
+    );
 
     // DEAD-LETTER -> DEPRECATED
     transition_task(
@@ -272,8 +294,12 @@ fn test_transition_task_governor_escape_hatches() {
         TaskStatus::Deprecated,
         Some(AgentRole::Governor),
         Some(global_id),
-    ).unwrap();
-    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Deprecated);
+    )
+    .unwrap();
+    assert_eq!(
+        get_task_status(&task_path, global_id),
+        TaskStatus::Deprecated
+    );
 }
 
 #[test]
@@ -290,7 +316,6 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
         id: "T1".to_string(),
         blueprint: "B001".to_string(),
         specification: "S0001".to_string(),
-        status: TaskStatus::InProgress, // Not COMPLETED
         ..Default::default()
     };
     let t2 = Task {
@@ -298,12 +323,21 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
         blueprint: "B001".to_string(),
         specification: "S0001".to_string(),
         depends_on: vec!["T1".to_string()],
-        status: TaskStatus::Pending,
         ..Default::default()
     };
 
     fs::write(&t1_path, serde_json::to_string(&t1).unwrap()).unwrap();
     fs::write(&t2_path, serde_json::to_string(&t2).unwrap()).unwrap();
+
+    // Set T1 to InProgress via pulse
+    let t1_pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::InProgress),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    t1_pulse.write(root, "S0001-B001-T1").unwrap();
 
     // Attempt T2 PENDING -> READY
     let res = transition_task(
@@ -314,13 +348,22 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
         Some("S0001-B001-T2"),
     );
 
-    assert!(res.is_err(), "PENDING -> READY should fail if dependency is not COMPLETED");
+    assert!(
+        res.is_err(),
+        "PENDING -> READY should fail if dependency is not COMPLETED"
+    );
     assert!(res.unwrap_err().to_string().contains("is not COMPLETED"));
 
-    // Now set T1 to COMPLETED
-    let mut t1_completed = t1.clone();
-    t1_completed.status = TaskStatus::Completed;
-    fs::write(&t1_path, serde_json::to_string(&t1_completed).unwrap()).unwrap();
+    // Now set T1 to COMPLETED via pulse AND registry (authorized terminal state)
+    let mut t1_pulse = TaskPulse::read(root, "S0001-B001-T1").unwrap();
+    let mut ctx = t1_pulse.context.unwrap();
+    ctx.status = Some(TaskStatus::Completed);
+    t1_pulse.context = Some(ctx);
+    t1_pulse.write(root, "S0001-B001-T1").unwrap();
+
+    let mut t1_registry = t1;
+    t1_registry.status = TaskStatus::Completed;
+    fs::write(&t1_path, serde_json::to_string(&t1_registry).unwrap()).unwrap();
 
     // Retry T2 PENDING -> READY
     transition_task(
@@ -332,7 +375,10 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     )
     .unwrap();
 
-    assert_eq!(get_task_status(&t2_path, "S0001-B001-T2"), TaskStatus::Ready);
+    assert_eq!(
+        get_task_status(&t2_path, "S0001-B001-T2"),
+        TaskStatus::Ready
+    );
 }
 
 #[test]
@@ -341,11 +387,13 @@ fn test_transition_task_completed_is_terminal() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        status: Some(TaskStatus::Completed),
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            status: Some(TaskStatus::Completed),
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(temp.path(), global_id).unwrap();
 
     // COMPLETED -> READY (Should be illegal even for Governor)

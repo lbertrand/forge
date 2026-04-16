@@ -193,13 +193,30 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             }
         }
 
-        // Update status
+        // Update status via transition_task (S0012 2.1)
+        registry::transition_task(
+            &path,
+            TaskStatus::Approved,
+            TaskStatus::Completed,
+            Some(registry::AgentRole::Governor), // Governor persona performs merge
+            Some(&global_id),
+        )?;
+
+        // Update other fields in task file (e.g. findings were promoted in older versions,
+        // but now task file is immutable definition data.
+        // We still call write_task to ensure any other allowed changes are saved,
+        // and it will now pass because status matches pulse.
         task.status = TaskStatus::Completed;
         registry::write_task(&path, &task, Some(&global_id))?;
-        
+
         // RE-12: Commit the status transition (using the same logic as furnace tools)
-        if let Err(e) = registry::commit_task_promotion(&path, &global_id, task.status, Some(&global_id)) {
-             eprintln!("Warning: Failed to commit status change for {}: {}", global_id, e);
+        if let Err(e) =
+            registry::commit_task_promotion(&path, &global_id, task.status, Some(&global_id))
+        {
+            eprintln!(
+                "Warning: Failed to commit status change for {}: {}",
+                global_id, e
+            );
         }
 
         // Update in-memory map

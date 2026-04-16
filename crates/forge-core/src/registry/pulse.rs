@@ -106,16 +106,37 @@ impl TaskPulse {
         let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
         let json_path = pulse_dir.join("pulse.json");
 
-        if !json_path.exists() {
-            return Ok(Self::default());
+        if json_path.exists() {
+            let content = std::fs::read_to_string(&json_path)?;
+            if !content.trim().is_empty() {
+                let pulse = serde_json::from_str(&content)?;
+                return Ok(pulse);
+            }
         }
 
-        let content = std::fs::read_to_string(&json_path)?;
-        if content.trim().is_empty() {
-            return Ok(Self::default());
+        // Try archive if not in active tasks (S0012 2.5, 2.9)
+        let parts: Vec<&str> = global_id.split('-').collect();
+        if parts.len() >= 3 {
+            let (s_id, b_id, t_id) = (parts[0], parts[1], parts[2]);
+            let archive_path = project_root
+                .join("forge/archives/specifications")
+                .join(s_id)
+                .join("blueprints")
+                .join(b_id)
+                .join("tasks")
+                .join(t_id)
+                .join("pulse.json");
+
+            if archive_path.exists() {
+                let content = std::fs::read_to_string(&archive_path)?;
+                if !content.trim().is_empty() {
+                    let pulse = serde_json::from_str(&content)?;
+                    return Ok(pulse);
+                }
+            }
         }
-        let pulse = serde_json::from_str(&content)?;
-        Ok(pulse)
+
+        Ok(Self::default())
     }
 
     pub fn write(&self, project_root: &Path, global_id: &str) -> Result<()> {
@@ -144,14 +165,38 @@ impl TaskPulse {
 
         let json_path = pulse_dir.join("pulse.json");
 
-        let tx = crate::transaction::AtomicTransaction::new(&json_path);
+        // RE-12: Strictly block status modifications in pulse patches.
+        // Status changes MUST go through transition_task (Rule P-1).
+        let is_status_mod = if let Some(obj) = patch.as_object() {
+            obj.contains_key("status")
+        } else if let Some(arr) = patch.as_array() {
+            arr.iter().any(|op| {
+                let path = op["path"].as_str().unwrap_or("");
+                path == "/status"
+                    || path == "/context/status"
+                    || path.starts_with("/status/")
+                    || path.starts_with("/context/status/")
+            })
+        } else {
+            false
+        };
 
+        if is_status_mod {
+            return Err(anyhow::anyhow!(
+                "ACCESS_DENIED: status modification prohibited in patch_pulse. Use transition_task."
+            ));
+        }
+
+        let tx = crate::transaction::AtomicTransaction::new(&json_path);
         tx.execute_patch(patch)?;
 
         Ok(())
     }
 
     /// Performs a deep merge of another pulse state into this one.
+    /// Note: The status field is protected and can only be updated if the current
+    /// status is None (initial state) or if it's the same status.
+    /// All other transitions MUST go through transition_task.
     pub fn patch(&mut self, other: TaskPulse) {
         if other.lease.is_some() {
             self.lease = other.lease;
@@ -159,7 +204,19 @@ impl TaskPulse {
 
         let mut current_context = self.context.take().unwrap_or_default();
         if let Some(other_context) = other.context {
-            current_context.status = other_context.status;
+            // Protect status field
+            if let Some(pulse_status) = other_context.status {
+                // Allow setting status if current is None,
+                // OR if they match (no change),
+                // OR if it's NOT terminal (implementation updates to READY/IN_PROGRESS are okay for status-less tasks)
+                if current_context.status.is_none()
+                    || current_context.status == Some(pulse_status)
+                    || !pulse_status.is_terminal()
+                {
+                    current_context.status = Some(pulse_status);
+                }
+            }
+
             if !other_context.current_phase.is_empty() {
                 current_context.current_phase = other_context.current_phase;
             }
@@ -281,6 +338,7 @@ impl TaskPulse {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pure::task_machine::TaskStatus;
     use tempfile::tempdir;
 
     fn make_finding(agent: &str, verdict: &str, details: &str) -> Finding {
@@ -290,6 +348,56 @@ mod tests {
             details: details.to_string(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn test_patch_pulse_status_lock() {
+        let temp = tempdir().unwrap();
+        let global_id = "S0001-B001-T01";
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                status: Some(TaskStatus::InProgress),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(temp.path(), global_id).unwrap();
+
+        // Attempt to bypass state machine via patch_pulse
+        let patch = serde_json::json!([
+            { "op": "replace", "path": "/context/status", "value": "COMPLETED" }
+        ]);
+        let res = TaskPulse::write_patch(temp.path(), global_id, patch);
+
+        // This SHOULD fail but currently passes
+        assert!(
+            res.is_err(),
+            "patch_pulse should reject status modifications"
+        );
+        assert!(res.unwrap_err().to_string().contains("ACCESS_DENIED"));
+    }
+
+    #[test]
+    fn test_patch_pulse_status_protection_via_merge() {
+        let mut base = TaskPulse {
+            context: Some(PulseContext {
+                status: Some(TaskStatus::InProgress),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let other = TaskPulse {
+            context: Some(PulseContext {
+                status: Some(TaskStatus::Completed),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        base.patch(other);
+
+        // Status should NOT have changed
+        assert_eq!(base.context.unwrap().status, Some(TaskStatus::InProgress));
     }
 
     fn make_lesson(agent: &str, insight: &str, category: &str) -> Lesson {

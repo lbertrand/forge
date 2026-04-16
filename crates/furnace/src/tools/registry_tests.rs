@@ -196,7 +196,11 @@ async fn test_transition_task_status_mismatch() {
     )
     .await;
 
-    assert!(res["isError"].as_bool().unwrap(), "Should be error, got: {:?}", res);
+    assert!(
+        res["isError"].as_bool().unwrap(),
+        "Should be error, got: {:?}",
+        res
+    );
     assert!(
         res["content"][0]["text"]
             .as_str()
@@ -334,14 +338,75 @@ async fn test_write_task_preserves_format() {
 async fn test_invalid_json_formats() {
     let temp = tempdir().unwrap();
 
-    // Invalid manifest
+    // Invalid task read (missing params)
     let res = call_tool(
-        "write_manifest",
-        &json!({"manifest": {"invalid": "format"}}),
+        "read_task",
+        &json!({"specification_id": 123}), // Should be string
         temp.path(),
     )
     .await;
     assert!(res["isError"].as_bool().unwrap());
+}
+
+#[tokio::test]
+async fn test_patch_manifest_restriction() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let manifest_path = root.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    fs::write(
+        &manifest_path,
+        r#"{"project":"Test","version":"0.1.0","config":{},"specifications":[]}"#,
+    )
+    .unwrap();
+
+    // 1. Patch config (permitted)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": {"config": {"modularity": {"max_file_lines": 100}}}}),
+        root,
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+
+    // 2. Patch production_schedule (permitted)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": {"production_schedule": ["T1"]}}),
+        root,
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+
+    // 3. Patch project (denied)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": {"project": "New Name"}}),
+        root,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("ACCESS_DENIED")
+    );
+
+    // 4. JSON Patch on specifications (denied)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": [{"op": "add", "path": "/specifications/-", "value": {"id": "S1"}}]}),
+        root,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("ACCESS_DENIED")
+    );
 }
 
 #[tokio::test]
@@ -573,6 +638,46 @@ async fn test_registry_tool_missing_params() {
 }
 
 #[tokio::test]
+async fn test_write_task_status_lock() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join("T1.json");
+
+    let res = call_tool(
+        "write_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "task": {
+                "id": "T1",
+                "blueprint": "B1",
+                "specification": "S1",
+                "title": "T",
+                "status": "COMPLETED",
+                "depends_on": [],
+                "blocks": [],
+                "ears_requirements": []
+            }
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("STATUS_FIELD_LOCKED")
+    );
+    assert!(!task_path.exists());
+}
+
+#[tokio::test]
 async fn test_write_task_fail_io() {
     let temp = tempdir().unwrap();
     let task = Task {
@@ -665,18 +770,18 @@ async fn test_patch_tools_success() {
     let temp = tempdir().unwrap();
     let root = temp.path();
 
-    // 1. patch_manifest
+    // 1. patch_manifest (permitted path)
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     fs::write(&manifest_path, r#"{"project":"Initial","version":"0.1.0","config":{"gates":{},"modularity":{"max_file_lines":500}},"specifications":[]}"#).unwrap();
 
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": {"project": "Updated"}}),
+        &json!({"patch": {"config": {"modularity": {"max_file_lines": 600}}}}),
         root,
     )
     .await;
-    assert!(!res["isError"].as_bool().unwrap());
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 
     // 2. patch_task
     let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
@@ -805,9 +910,18 @@ async fn test_patch_manifest_schema_violation() {
     fs::create_dir_all(&schema_dir).unwrap();
     let manifest_schema = json!({
         "type": "object",
-        "required": ["project"],
         "properties": {
-            "project": { "type": "string", "minLength": 5 }
+            "config": {
+                "type": "object",
+                "properties": {
+                    "modularity": {
+                        "type": "object",
+                        "properties": {
+                            "max_file_lines": { "type": "integer", "minimum": 100 }
+                        }
+                    }
+                }
+            }
         }
     });
     fs::write(
@@ -816,25 +930,26 @@ async fn test_patch_manifest_schema_violation() {
     )
     .unwrap();
 
-    // 3. Attempt invalid patch (project name too short)
+    // 3. Attempt invalid patch (max_file_lines too small)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": {"project": "abc"}}),
+        &json!({"patch": {"config": {"modularity": {"max_file_lines": 50}}}}),
         root,
     )
     .await;
 
     // 4. Verify failure
-    assert!(res["isError"].as_bool().unwrap());
+    assert!(res["isError"].as_bool().unwrap(), "Error: {:?}", res);
     let error_msg = res["content"][0]["text"].as_str().unwrap();
     assert!(error_msg.contains("Validation failed for manifest"));
-    assert!(error_msg.contains("\"abc\" is shorter than 5 characters"));
+    assert!(error_msg.contains("is less than the minimum of 100"));
 
     // 5. Verify file remains unchanged
     let final_content = fs::read_to_string(&manifest_path).unwrap();
     assert_eq!(
-        serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["project"],
-        "Initial"
+        serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["config"]["modularity"]
+            ["max_file_lines"],
+        500
     );
 }
 
@@ -895,7 +1010,155 @@ async fn test_patch_task_rfc6902_status_promotion_fails() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("ACCESS_DENIED"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("STATUS_FIELD_LOCKED")
+    );
+}
+
+#[tokio::test]
+async fn test_patch_task_status_lock_object() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join("T1.json");
+    fs::write(&task_path, r#"{"id":"T1","blueprint":"B1","specification":"S1","title":"T","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]}"#).unwrap();
+
+    let res = call_tool(
+        "patch_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "patch": {"status": "IN_PROGRESS"}
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("STATUS_FIELD_LOCKED")
+    );
+}
+
+#[tokio::test]
+async fn test_write_task_self_reference() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+
+    let res = call_tool(
+        "write_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "task": {
+                "id": "T1",
+                "blueprint": "B1",
+                "specification": "S1",
+                "title": "T",
+                "depends_on": [],
+                "blocks": ["T1"],
+                "ears_requirements": []
+            }
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("SELF_REFERENCE")
+    );
+}
+
+#[tokio::test]
+async fn test_write_task_duplicate_dependency() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    fs::write(task_dir.join("T0.json"), "{}").unwrap();
+
+    let res = call_tool(
+        "write_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "task": {
+                "id": "T1",
+                "blueprint": "B1",
+                "specification": "S1",
+                "title": "T",
+                "depends_on": ["T0", "T0"],
+                "blocks": [],
+                "ears_requirements": []
+            }
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("DUPLICATE_DEPENDENCY")
+    );
+}
+
+#[tokio::test]
+async fn test_write_task_dangling_reference() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+
+    let res = call_tool(
+        "write_task",
+        &json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "task": {
+                "id": "T1",
+                "blueprint": "B1",
+                "specification": "S1",
+                "title": "T",
+                "depends_on": ["MISSING"],
+                "blocks": [],
+                "ears_requirements": []
+            }
+        }),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("DANGLING_REFERENCE")
+    );
 }
 
 #[tokio::test]
@@ -924,10 +1187,12 @@ async fn test_patch_task_rfc6902_test_failure() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-
-    let content = fs::read_to_string(&task_path).unwrap();
-    let current: serde_json::Value = serde_json::from_str(&content).unwrap();
-    assert_eq!(current["status"], "READY");
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("STATUS_FIELD_LOCKED")
+    );
 }
 
 #[tokio::test]
@@ -1341,7 +1606,11 @@ async fn test_transition_stuck_to_dead_letter_governor() {
 #[tokio::test]
 async fn test_transition_dead_letter_to_deprecated_governor() {
     let temp = tempdir().unwrap();
-    setup_task_pulse(temp.path(), "S0001-B001-T01", forge_core::registry::TaskStatus::DeadLetter);
+    setup_task_pulse(
+        temp.path(),
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::DeadLetter,
+    );
 
     let res = call_tool(
         "transition_task",
@@ -1359,7 +1628,6 @@ async fn test_transition_dead_letter_to_deprecated_governor() {
 
     assert!(!res["isError"].as_bool().unwrap());
 }
-
 
 #[tokio::test]
 async fn test_transition_pending_to_ready_dependency_fails() {
@@ -1391,9 +1659,17 @@ async fn test_transition_pending_to_ready_dependency_fails() {
     fs::write(task_dir.join("T02.json"), t02.to_string()).unwrap();
 
     // Initial pulse for T01: READY (not COMPLETED)
-    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Ready);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::Ready,
+    );
     // Initial pulse for T02: PENDING
-    setup_task_pulse(root, "S0001-B001-T02", forge_core::registry::TaskStatus::Pending);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T02",
+        forge_core::registry::TaskStatus::Pending,
+    );
 
     // Attempt T02 PENDING -> READY
     let res = call_tool(
@@ -1455,9 +1731,17 @@ async fn test_transition_pending_to_ready_dependency_success() {
     fs::write(task_dir.join("T02.json"), t02.to_string()).unwrap();
 
     // Initial pulse for T01: COMPLETED
-    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Completed);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::Completed,
+    );
     // Initial pulse for T02: PENDING
-    setup_task_pulse(root, "S0001-B001-T02", forge_core::registry::TaskStatus::Pending);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T02",
+        forge_core::registry::TaskStatus::Pending,
+    );
 
     // Attempt T02 PENDING -> READY
     let res = call_tool(
@@ -1481,7 +1765,11 @@ async fn test_transition_pending_to_ready_dependency_success() {
 async fn test_transition_stuck_to_ready_governor() {
     let temp = tempdir().unwrap();
     let root = temp.path();
-    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Stuck);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::Stuck,
+    );
 
     let res = call_tool(
         "transition_task",
@@ -1504,7 +1792,11 @@ async fn test_transition_stuck_to_ready_governor() {
 async fn test_transition_approved_to_completed_governor() {
     let temp = tempdir().unwrap();
     let root = temp.path();
-    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Approved);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::Approved,
+    );
 
     let res = call_tool(
         "transition_task",
@@ -1527,7 +1819,11 @@ async fn test_transition_approved_to_completed_governor() {
 async fn test_transition_approved_to_completed_no_role_fails() {
     let temp = tempdir().unwrap();
     let root = temp.path();
-    setup_task_pulse(root, "S0001-B001-T01", forge_core::registry::TaskStatus::Approved);
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::Approved,
+    );
 
     let res = call_tool(
         "transition_task",
@@ -1543,13 +1839,25 @@ async fn test_transition_approved_to_completed_no_role_fails() {
     .await;
 
     assert!(res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("INVALID_TRANSITION"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("INVALID_TRANSITION")
+    );
 }
 
-fn setup_task_pulse(root: &std::path::Path, global_id: &str, status: forge_core::registry::TaskStatus) {
+fn setup_task_pulse(
+    root: &std::path::Path,
+    global_id: &str,
+    status: forge_core::registry::TaskStatus,
+) {
     let parts: Vec<&str> = global_id.split('-').collect();
     if parts.len() >= 3 {
-        let task_dir = root.join(format!("forge/registry/specifications/{}/blueprints/{}/tasks", parts[0], parts[1]));
+        let task_dir = root.join(format!(
+            "forge/registry/specifications/{}/blueprints/{}/tasks",
+            parts[0], parts[1]
+        ));
         fs::create_dir_all(&task_dir).unwrap();
         let task_path = task_dir.join(format!("{}.json", parts[2]));
         if !task_path.exists() {
@@ -1581,4 +1889,3 @@ fn setup_task_pulse(root: &std::path::Path, global_id: &str, status: forge_core:
     )
     .unwrap();
 }
-

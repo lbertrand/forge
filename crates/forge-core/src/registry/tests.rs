@@ -248,6 +248,60 @@ fn test_write_task_success() {
 }
 
 #[test]
+fn test_write_task_referential_integrity() {
+    let temp = tempdir().unwrap();
+    let bp_dir = temp.path().join("spec/bp/tasks");
+    fs::create_dir_all(&bp_dir).unwrap();
+    let path = bp_dir.join("T2.json");
+
+    // 1. Self-reference in blocks
+    let mut t2 = Task {
+        id: "T2".to_string(),
+        blocks: vec!["T2".to_string()],
+        ..Default::default()
+    };
+    let res = write_task(&path, &t2, None);
+    assert!(res.is_err());
+    assert_eq!(res.unwrap_err().to_string(), "SELF_REFERENCE");
+
+    // 2. Duplicate dependency
+    t2.blocks = vec![];
+    t2.depends_on = vec!["T1".to_string(), "T1".to_string()];
+    let res = write_task(&path, &t2, None);
+    assert!(res.is_err());
+    assert_eq!(res.unwrap_err().to_string(), "DUPLICATE_DEPENDENCY");
+
+    // 3. Dangling reference
+    t2.depends_on = vec!["T1".to_string()];
+    let res = write_task(&path, &t2, None);
+    assert!(res.is_err());
+    assert_eq!(res.unwrap_err().to_string(), "DANGLING_REFERENCE");
+
+    // 4. Success case
+    fs::write(bp_dir.join("T1.json"), "{}").unwrap();
+    write_task(&path, &t2, None).unwrap();
+}
+
+#[test]
+fn test_patch_task_status_lock() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("T1.json");
+    fs::write(&path, "{\"id\":\"T1\"}").unwrap();
+
+    // Patch status should fail
+    let patch = serde_json::json!({"status": "COMPLETED"});
+    let res = patch_task(&path, patch, None);
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("STATUS_FIELD_LOCKED"));
+
+    // JSON Patch style
+    let patch = serde_json::json!([{"op": "replace", "path": "/status", "value": "COMPLETED"}]);
+    let res = patch_task(&path, patch, None);
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("STATUS_FIELD_LOCKED"));
+}
+
+#[test]
 fn test_specification_io() {
     let temp = tempdir().unwrap();
     let root = temp.path();
@@ -364,7 +418,6 @@ fn test_task_pulse_patch() {
             ..Default::default()
         }],
         review: None,
-        ..Default::default()
     };
 
     let p2 = TaskPulse {
@@ -413,7 +466,6 @@ fn test_task_pulse_patch() {
             verdict: "PASS".to_string(),
             ..Default::default()
         }),
-        ..Default::default()
     };
 
     p1.patch(p2);

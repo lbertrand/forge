@@ -116,12 +116,12 @@ pub async fn process_proposed_task_inner(
             details,
             data: None,
         });
-        
+
         // Also set assigned_role to FOREMAN for rework
         if let Some(ctx) = &mut pulse.context {
             ctx.assigned_role = Some(registry::AgentRole::Foreman);
         }
-        
+
         pulse.write(paths.cwd, paths.global_id)?;
 
         let _ = tx.send(format!(

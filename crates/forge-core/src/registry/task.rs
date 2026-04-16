@@ -21,14 +21,15 @@ pub struct Task {
     #[serde(default)]
     pub bdd_scenarios: Vec<String>,
 
-    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
-    #[serde(default)]
+    /// Computed at runtime from pulse state. Not persisted in task JSON.
+    #[serde(skip)]
     pub status: TaskStatus,
-    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
-    #[serde(default)]
+
+    /// Computed at runtime from pulse state. Not persisted in task JSON.
+    #[serde(skip)]
     pub findings: Vec<Finding>,
-    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Computed at runtime from pulse state. Not persisted in task JSON.
+    #[serde(skip)]
     pub review: Option<ReviewPackage>,
 }
 
@@ -92,32 +93,40 @@ pub fn transition_task(
     };
 
     // Verify dependency constraints for PENDING -> READY (S0012 2.6)
-    if from_status == TaskStatus::Pending && to_status == TaskStatus::Ready {
-        if let Ok(task) = read_registry::<Task>(path) {
-            for dep_id in &task.depends_on {
-                let dep_path = path.with_file_name(format!("{}.json", dep_id));
-                // Extract spec and blueprint from gid (gid format: Sxxx-Byyy-Tzz)
-                let parts: Vec<&str> = gid.split('-').collect();
-                if parts.len() >= 2 {
-                    let dep_gid = format!("{}-{}-{}", parts[0], parts[1], dep_id);
-                    let dep_status = get_task_status(&dep_path, &dep_gid);
-                    if dep_status != TaskStatus::Completed {
-                        return Err(anyhow::anyhow!("INVALID_TRANSITION: Dependency {} is not COMPLETED (current: {})", dep_id, dep_status));
-                    }
+    if from_status == TaskStatus::Pending
+        && to_status == TaskStatus::Ready
+        && let Ok(task) = read_registry::<Task>(path)
+    {
+        for dep_id in &task.depends_on {
+            let dep_path = path.with_file_name(format!("{}.json", dep_id));
+            // Extract spec and blueprint from gid (gid format: Sxxx-Byyy-Tzz)
+            let parts: Vec<&str> = gid.split('-').collect();
+            if parts.len() >= 2 {
+                let dep_gid = format!("{}-{}-{}", parts[0], parts[1], dep_id);
+                let dep_status = get_task_status(&dep_path, &dep_gid);
+                if dep_status != TaskStatus::Completed {
+                    return Err(anyhow::anyhow!(
+                        "INVALID_TRANSITION: Dependency {} is not COMPLETED (current: {})",
+                        dep_id,
+                        dep_status
+                    ));
                 }
             }
         }
     }
 
     let Some(forge_root) = WorkspaceManager::find_forge_root_from(path) else {
-        return Err(anyhow::anyhow!("Could not find forge root for path {:?}", path));
+        return Err(anyhow::anyhow!(
+            "Could not find forge root for path {:?}",
+            path
+        ));
     };
 
-    // Task definition itself is immutable (RE-21, RE-29). 
+    // Task definition itself is immutable (RE-21, RE-29).
     // We only update the status in the pulse state.
     let pulse_dir = forge_root.join("forge/.runtime/tasks").join(gid);
     let _ = std::fs::create_dir_all(&pulse_dir);
-    
+
     let pulse_path = pulse_dir.join("pulse.json");
     let tx = AtomicTransaction::new(&pulse_path);
 
@@ -155,7 +164,7 @@ pub fn transition_task(
 
 pub fn read_task(path: &Path) -> Result<Task> {
     let mut task: Task = read_registry(path)?;
-    
+
     // Infer specification and blueprint from path if missing
     if task.specification.is_empty() || task.blueprint.is_empty() {
         let mut current = path;
@@ -172,24 +181,30 @@ pub fn read_task(path: &Path) -> Result<Task> {
                 if grandparent.ends_with("blueprints") {
                     // parent is <B>/
                     if b_id.is_empty() {
-                        b_id = parent.file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                        b_id = parent
+                            .file_name()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("")
+                            .to_string();
                     }
-                } else if let Some(greatgrandparent) = grandparent.parent() {
-                    if greatgrandparent.ends_with("specifications") {
-                        // grandparent is <S>/
-                        if s_id.is_empty() {
-                            s_id = grandparent.file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
-                        }
+                } else if let Some(greatgrandparent) = grandparent.parent()
+                    && greatgrandparent.ends_with("specifications")
+                {
+                    // grandparent is <S>/
+                    if s_id.is_empty() {
+                        s_id = grandparent
+                            .file_name()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("")
+                            .to_string();
                     }
                 }
             }
             current = parent;
         }
 
-        if in_standard_hierarchy {
-            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-                t_id = stem.to_string();
-            }
+        if in_standard_hierarchy && let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+            t_id = stem.to_string();
         }
 
         if task.specification.is_empty() {
@@ -203,17 +218,15 @@ pub fn read_task(path: &Path) -> Result<Task> {
         }
     }
 
-    // Compute runtime fields if possible
+    // Compute runtime fields from pulse state (Source of Truth).
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
         if let Ok(pulse) = TaskPulse::read(&root, &global_id) {
             // RE-16: Terminal statuses in the task file are authoritative.
             // Pulse state is ignored for terminal tasks (leftovers from merge).
             if !task.status.is_terminal() {
-                if let Some(ctx) = pulse.context {
-                    if let Some(status) = ctx.status {
-                        task.status = status;
-                    }
+                if let Some(status) = pulse.context.and_then(|ctx| ctx.status) {
+                    task.status = status;
                 }
             }
             task.findings = pulse.findings;
@@ -225,26 +238,14 @@ pub fn read_task(path: &Path) -> Result<Task> {
 }
 
 pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
-    // 1. Check if task file has a terminal status (COMPLETED, DEPRECATED, DEAD-LETTER)
-    // These are authoritative and pulse state is just leftovers.
-    if let Ok(task) = read_registry::<Task>(path) {
-        if task.status.is_terminal() {
-            return task.status;
-        }
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path)
+        && let Ok(pulse) = TaskPulse::read(&root, global_id)
+        && let Some(status) = pulse.context.and_then(|ctx| ctx.status)
+    {
+        return status;
     }
 
-    // 2. Otherwise, check pulse state for active/proposed/approved status
-    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
-        if let Ok(pulse) = TaskPulse::read(&root, global_id) {
-            if let Some(ctx) = pulse.context {
-                if let Some(status) = ctx.status {
-                    return status;
-                }
-            }
-        }
-    }
-
-    // 3. Fallback to task file status for non-terminal states
+    // Fallback to definition if pulse is missing.
     if let Ok(task) = read_registry::<Task>(path) {
         return task.status;
     }
@@ -255,6 +256,43 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
 pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
+    }
+
+    // Referential Integrity (S0012 2.6, T03)
+    if task.blocks.contains(&task.id) {
+        return Err(anyhow::anyhow!("SELF_REFERENCE"));
+    }
+
+    let mut deps = task.depends_on.clone();
+    deps.sort();
+    let original_len = deps.len();
+    deps.dedup();
+    if deps.len() != original_len {
+        return Err(anyhow::anyhow!("DUPLICATE_DEPENDENCY"));
+    }
+
+    if let Some(parent) = path.parent() {
+        for dep_id in &task.depends_on {
+            let dep_path = parent.join(format!("{}.json", dep_id));
+            if !dep_path.exists() {
+                return Err(anyhow::anyhow!("DANGLING_REFERENCE"));
+            }
+        }
+    }
+
+    // Status Field Locking (T03)
+    // We compute the current effective status (from pulse/archive/file)
+    // and reject attempts to change it in the struct via write_task.
+    if path.exists() {
+        let gid_to_use = _global_id.unwrap_or("");
+        let current_status = get_task_status(path, gid_to_use);
+        if task.status != current_status {
+            return Err(anyhow::anyhow!(
+                "STATUS_FIELD_LOCKED: status modification prohibited in write_task. Use transition_task instead. (current: {}, requested: {})",
+                current_status,
+                task.status
+            ));
+        }
     }
 
     let tx = AtomicTransaction::new(path);
@@ -274,15 +312,16 @@ pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str
 
     let tx = AtomicTransaction::new(path);
 
-    // Reject status patches via patch_task (RE-2.1)
-    if let Some(obj) = patch.as_object() {
-        if obj.contains_key("status") {
-             return Err(anyhow::anyhow!("ACCESS_DENIED: status modification prohibited in patch_task"));
-        }
-    } else if let Some(arr) = patch.as_array() {
-        if arr.iter().any(|op| op["path"] == "/status") {
-             return Err(anyhow::anyhow!("ACCESS_DENIED: status modification prohibited in patch_task"));
-        }
+    // Reject status patches via patch_task (RE-2.1, T03)
+    let status_locked_msg = "STATUS_FIELD_LOCKED: status modification prohibited in patch_task. Use transition_task instead.";
+    if let Some(obj) = patch.as_object()
+        && obj.contains_key("status")
+    {
+        return Err(anyhow::anyhow!(status_locked_msg));
+    } else if let Some(arr) = patch.as_array()
+        && arr.iter().any(|op| op["path"] == "/status")
+    {
+        return Err(anyhow::anyhow!(status_locked_msg));
     }
 
     tx.execute_patch(patch)?;

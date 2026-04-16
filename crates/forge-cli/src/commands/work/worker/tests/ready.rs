@@ -1,5 +1,6 @@
 use super::*;
 use crate::commands::work::worker::process_ready_task;
+use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use tempfile::tempdir;
 
 #[tokio::test]
@@ -33,7 +34,17 @@ async fn test_process_ready_task_basic() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    // Status must be Pending for write_task, then set via pulse
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    });
+    pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
     let ws_task_dir = ws_path.join(format!(
@@ -101,7 +112,17 @@ async fn test_logical_impossibility_dead_letter() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    // Status must be Pending for write_task, then set via pulse
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    });
+    pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
     let ws_task_dir = ws_path.join(format!(
@@ -134,8 +155,7 @@ async fn test_logical_impossibility_dead_letter() {
     .await;
     assert!(res.is_ok());
 
-    let content = fs::read_to_string(&task_path).unwrap();
-    let updated: Task = serde_json::from_str(&content).unwrap();
+    let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::DeadLetter);
 
     unsafe {
@@ -174,7 +194,17 @@ async fn test_process_ready_task_incomplete_bail() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    // Status must be Pending for write_task, then set via pulse
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    });
+    pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
     let ws_task_dir = ws_path.join(format!(
