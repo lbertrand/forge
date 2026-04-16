@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0012",
   "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ — eliminate worktree sync",
-  "status": "PENDING",
   "depends_on": [
     "T01",
     "T02",
@@ -43,5 +42,7 @@
     "GIVEN forge merge runs after task integration WHEN archival executes THEN forge/.runtime/tasks/<global_id>/ is moved to forge/archives/<global_id>/ atomically.",
     "GIVEN a pulse.json with an unknown field 'traceability' WHEN the Governor synchronizes THEN the field is preserved in the write-back and synchronization succeeds (Lax Validation).",
     "GIVEN any agent WHEN it calls append_audit THEN the entry is appended to the task-specific audit.log."
-  ]
+  ],
+  "status": "READY",
+  "findings": []
 }
