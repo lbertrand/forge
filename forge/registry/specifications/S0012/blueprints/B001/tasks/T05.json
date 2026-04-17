@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0012",
   "title": "Compute blueprint/spec status on read, remove stored status from manifest, remove write_manifest",
-  "status": "PENDING",
   "depends_on": [
     "T04"
   ],
