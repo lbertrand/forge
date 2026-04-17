@@ -102,57 +102,16 @@ pub async fn handle_task_error(
     pulse.context = Some(context);
     pulse.write(paths.cwd, &global_id)?;
 
-    if transient {
-        // Check if this is a hard quota exhaustion (hours, not minutes)
-        let hard_quota = {
-            let msg = error.to_string().to_lowercase();
-            msg.contains("quota_exhausted")
-                || msg.contains("terminalquotaerror")
-                || msg.contains("exhausted your capacity")
-        } || {
-            if let Some(entry) =
-                std::fs::read_dir(paths.workspace_path.join("forge/.runtime/audit"))
-                    .ok()
-                    .and_then(|e| {
-                        e.filter_map(|f| f.ok()).max_by_key(|f| {
-                            f.metadata()
-                                .and_then(|m| m.modified())
-                                .unwrap_or(std::time::UNIX_EPOCH)
-                        })
-                    })
-            {
-                std::fs::read_to_string(entry.path())
-                    .unwrap_or_default()
-                    .to_lowercase()
-                    .contains("exhausted your capacity")
-            } else {
-                false
-            }
-        };
-
-        if hard_quota {
+        if transient {
             let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] QUOTA EXHAUSTED — stopping facility. Retry when quota resets.",
+                "[{}] [GOVERNOR] [{}] API limit or transient error reached — stopping facility cleanly instead of retrying.",
                 timestamp(), paths.global_id
             ));
             // Return error to propagate shutdown up to the Governor loop
             return Err(anyhow::anyhow!(
-                "Quota exhausted — facility stopped. Restart forge work when quota resets."
+                "API limit or transient error reached — facility stopped. Restart forge work when ready."
             ));
         }
-
-        // Soft transient (timeout, 503, etc): backoff and retry
-        let backoff_secs = std::env::var("FORGE_TRANSIENT_BACKOFF_SECS")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(60u64);
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Transient error ({}). Backing off {}s before retry. failure_count unchanged ({}).",
-            timestamp(), paths.global_id, error, backoff_secs, failure_count
-        ));
-        tokio::time::sleep(std::time::Duration::from_secs(backoff_secs)).await;
-        return Ok(());
-    }
 
     let final_status = if failure_count >= 5 {
         // RE-38: Crisis Escalation
