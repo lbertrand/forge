@@ -984,12 +984,12 @@
             {
               "id": "T03",
               "title": "Implement scope-gated isolation and lock status field out of patch_task/write_task",
-              "status": "APPROVED"
+              "status": "COMPLETED"
             },
             {
               "id": "T04",
               "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ — eliminate worktree sync",
-              "status": "PENDING"
+              "status": "READY"
             },
             {
               "id": "T05",

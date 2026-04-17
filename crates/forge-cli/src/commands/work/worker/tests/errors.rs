@@ -223,7 +223,8 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
         std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS");
     }
 
-    assert!(res.is_ok());
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("API limit or transient error reached"));
 
     // Task status should be unchanged (still InProgress) — transient error, no status change
     let updated = forge_core::registry::read_task(&task_path).unwrap();
@@ -306,7 +307,8 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
         std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS");
     }
 
-    assert!(res.is_ok());
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("API limit or transient error reached"));
 
     // failure_count should be 0 — silence timeout is transient
     let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
