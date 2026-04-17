@@ -16,9 +16,7 @@ pub use self::manifest::{
     RetentionPolicy, SpecificationEntry, StackDependency, TechnologyStack, patch_manifest,
     read_manifest, write_manifest,
 };
-pub use self::pulse::{
-    Checkpoint, ErrorContext, Finding, Lease, Lesson, PulseContext, ReviewPackage, TaskPulse,
-};
+pub use self::pulse::{ErrorContext, Lease, PulseContext, TaskPulse};
 pub use self::specification::{read_specification, write_specification};
 pub use self::task::{
     Task, commit_task_promotion, patch_task, read_task, transition_task, write_task,

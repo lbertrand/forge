@@ -49,11 +49,10 @@ fn test_sync_hierarchical_model() -> Result<()> {
     write_task(&tasks_dir.join("T01.json"), &task, None)?;
 
     // Write TaskPulse to ensure status is correctly picked up (RE-2.4, RE-2.9)
+    let mut context = crate::registry::PulseContext::default();
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Completed)?);
     let pulse = crate::registry::TaskPulse {
-        context: Some(crate::registry::PulseContext {
-            status: Some(TaskStatus::Completed),
-            ..Default::default()
-        }),
+        context: Some(context),
         ..Default::default()
     };
     pulse.write(&project_root, "S0001-B001-T01")?;

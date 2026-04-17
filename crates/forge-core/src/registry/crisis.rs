@@ -10,12 +10,16 @@ use std::path::Path;
 pub struct DependencyAnalysis {
     pub depends_on: Vec<String>,
     pub blocks: Vec<String>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct ImplementationState {
     pub untracked_modified_files: Vec<String>,
     pub last_diff: Option<String>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -23,6 +27,8 @@ pub struct VerificationCheck {
     pub logic_consistent: bool,
     pub ears_satisfiable: bool,
     pub infrastructure_blockers: bool,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -37,6 +43,8 @@ pub struct Crisis {
     pub implementation_state: Option<ImplementationState>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verification_check: Option<VerificationCheck>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 pub fn read_crisis(project_root: &Path, global_id: &str) -> Result<Crisis> {
@@ -46,7 +54,7 @@ pub fn read_crisis(project_root: &Path, global_id: &str) -> Result<Crisis> {
     if !json_path.exists() {
         return Ok(Crisis {
             global_id: global_id.to_string(),
-            ..Crisis::default()
+            ..Default::default()
         });
     }
 
@@ -78,4 +86,35 @@ pub fn patch_crisis(project_root: &Path, global_id: &str, patch: serde_json::Val
     let tx = AtomicTransaction::new(&json_path);
 
     tx.execute_patch(patch)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_crisis_lax_validation() {
+        let json = serde_json::json!({
+            "global_id": "S0001-B001-T01",
+            "status": "STUCK",
+            "failure_count": 3,
+            "title": "Test Task",
+            "dependency_analysis": {
+                "depends_on": [],
+                "blocks": [],
+                "unknown_dep_field": true
+            },
+            "error_history": [],
+            "unknown_root_field": "val"
+        });
+
+        let crisis: Crisis = serde_json::from_value(json).unwrap();
+        
+        assert_eq!(crisis.extra.get("unknown_root_field").unwrap(), "val");
+        assert_eq!(crisis.dependency_analysis.extra.get("unknown_dep_field").unwrap(), true);
+
+        let roundtrip = serde_json::to_value(&crisis).unwrap();
+        assert_eq!(roundtrip["unknown_root_field"], "val");
+        assert_eq!(roundtrip["dependency_analysis"]["unknown_dep_field"], true);
+    }
 }

@@ -72,7 +72,9 @@ pub async fn call_tool(
         | "read_crisis"
         | "write_crisis"
         | "patch_crisis"
-        | "read_audit_log" => system::call_tool(name, arguments, project_root).await,
+        | "read_audit_log"
+        | "append_finding"
+        | "append_audit" => system::call_tool(name, arguments, project_root).await,
 
         _ => tool_error(format!("Unknown tool: {}", name)),
     }

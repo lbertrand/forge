@@ -140,11 +140,9 @@ fn test_task_pulse_io() {
 
     // 2. Write and Read
     let mut pulse = TaskPulse::default();
-    pulse.memory.push(Lesson {
-        agent: "smith".to_string(),
-        timestamp_secs: 100,
-        insight: "test".to_string(),
-        category: "technical".to_string(),
+    pulse.context = Some(PulseContext {
+        failure_count: 1,
+        ..Default::default()
     });
 
     pulse.write(project_root, global_id).unwrap();
@@ -206,7 +204,15 @@ fn test_task_leasing() {
     // 2. Lease acquisition
     assert!(task.lease_task(&mut pulse, "agent1", 100));
     assert!(task.is_leased(&pulse));
-    assert_eq!(pulse.lease.as_ref().unwrap().agent, "agent1");
+    assert_eq!(
+        pulse
+            .extra
+            .get("lease")
+            .and_then(|v| serde_json::from_value::<Lease>(v.clone()).ok())
+            .unwrap()
+            .agent,
+        "agent1"
+    );
 
     // 3. Renewal by same agent
     assert!(task.lease_task(&mut pulse, "agent1", 200));
@@ -218,13 +224,18 @@ fn test_task_leasing() {
     // 5. Release
     task.release_lease(&mut pulse);
     assert!(!task.is_leased(&pulse));
-    assert!(pulse.lease.is_none());
+    assert!(pulse.extra.get("lease").is_none());
 
     // 6. Expired lease
-    pulse.lease = Some(Lease {
-        agent: "agent1".to_string(),
-        expires_at_secs: 0, // Long ago
-    });
+    pulse.extra.insert(
+        "lease".to_string(),
+        serde_json::to_value(Lease {
+            agent: "agent1".to_string(),
+            expires_at_secs: 0, // Long ago
+            ..Default::default()
+        })
+        .unwrap(),
+    );
     assert!(!task.is_leased(&pulse));
     // Should allow acquisition by different agent because expired
     assert!(task.lease_task(&mut pulse, "agent2", 100));
@@ -388,118 +399,93 @@ fn test_blueprint_io() {
 
 #[test]
 fn test_task_pulse_patch() {
-    let mut p1 = TaskPulse {
-        lease: Some(Lease {
+    let mut p1 = TaskPulse::default();
+    p1.extra.insert(
+        "lease".to_string(),
+        serde_json::to_value(Lease {
             agent: "a1".to_string(),
             expires_at_secs: 10,
-        }),
-        context: Some(PulseContext {
-            status: Some(TaskStatus::Ready),
-            current_phase: "P1".to_string(),
-            completed_steps: vec!["S1".to_string()],
-            planned_steps: vec!["S2".to_string()],
             ..Default::default()
-        }),
-        checkpoints: vec![Checkpoint {
-            phase: "P1".to_string(),
-            description: "C1".to_string(),
-            ..Default::default()
-        }],
-        memory: vec![Lesson {
-            agent: "a1".to_string(),
-            insight: "L1".to_string(),
-            category: "cat1".to_string(),
-            ..Default::default()
-        }],
-        findings: vec![Finding {
-            agent: "a1".to_string(),
-            verdict: "PASS".to_string(),
-            details: "F1".to_string(),
-            ..Default::default()
-        }],
-        review: None,
+        })
+        .unwrap(),
+    );
+    let mut ctx1 = PulseContext {
+        current_phase: "P1".to_string(),
+        ..Default::default()
     };
+    ctx1.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
+    p1.context = Some(ctx1);
+    p1.extra.insert("key1".to_string(), serde_json::json!("val1"));
 
-    let p2 = TaskPulse {
-        lease: Some(Lease {
+    let mut p2 = TaskPulse::default();
+    p2.extra.insert(
+        "lease".to_string(),
+        serde_json::to_value(Lease {
             agent: "a2".to_string(),
             expires_at_secs: 20,
-        }),
-        context: Some(PulseContext {
-            status: Some(TaskStatus::InProgress),
-            current_phase: "P2".to_string(),
-            completed_steps: vec!["S1".to_string(), "S3".to_string()],
-            planned_steps: vec!["S4".to_string()],
-            assigned_role: Some(AgentRole::Smith),
-            last_error: Some(ErrorContext {
-                message: "E1".to_string(),
-                ..Default::default()
-            }),
-            failure_count: 5,
             ..Default::default()
-        }),
-        checkpoints: vec![
-            Checkpoint {
-                phase: "P1".to_string(),
-                description: "C1".to_string(),
-                ..Default::default()
-            }, // Duplicate
-            Checkpoint {
-                phase: "P2".to_string(),
-                description: "C2".to_string(),
-                ..Default::default()
-            },
-        ],
-        memory: vec![Lesson {
-            agent: "a2".to_string(),
-            insight: "L2".to_string(),
-            category: "cat2".to_string(),
-            ..Default::default()
-        }],
-        findings: vec![Finding {
-            agent: "a2".to_string(),
-            verdict: "FAIL".to_string(),
-            details: "F2".to_string(),
-            ..Default::default()
-        }],
-        review: Some(ReviewPackage {
-            verdict: "PASS".to_string(),
-            ..Default::default()
-        }),
+        })
+        .unwrap(),
+    );
+    let mut ctx2 = PulseContext {
+        current_phase: "P2".to_string(),
+        assigned_role: Some(AgentRole::Smith),
+        failure_count: 5,
+        ..Default::default()
     };
+    ctx2.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::InProgress).unwrap(),
+    );
+    ctx2.extra.insert(
+        "last_error".to_string(),
+        serde_json::to_value(ErrorContext {
+            message: "E1".to_string(),
+            ..Default::default()
+        })
+        .unwrap(),
+    );
+    p2.context = Some(ctx2);
+    p2.extra.insert("key2".to_string(), serde_json::json!("val2"));
 
     p1.patch(p2);
 
     // Verify lease
-    assert_eq!(p1.lease.unwrap().agent, "a2");
+    assert_eq!(
+        p1.extra
+            .get("lease")
+            .and_then(|v| serde_json::from_value::<Lease>(v.clone()).ok())
+            .unwrap()
+            .agent,
+        "a2"
+    );
 
     // Verify context
     let ctx = p1.context.unwrap();
-    assert_eq!(ctx.status, Some(TaskStatus::InProgress));
-    assert_eq!(ctx.current_phase, "P2");
     assert_eq!(
-        ctx.completed_steps,
-        vec!["S1".to_string(), "S3".to_string()]
+        ctx.extra
+            .get("status")
+            .and_then(|v| serde_json::from_value::<TaskStatus>(v.clone()).ok()),
+        Some(TaskStatus::InProgress)
     );
-    assert_eq!(ctx.planned_steps, vec!["S4".to_string()]);
+    assert_eq!(ctx.current_phase, "P2");
     assert_eq!(ctx.assigned_role, Some(AgentRole::Smith));
-    assert_eq!(ctx.last_error.unwrap().message, "E1");
+    assert_eq!(
+        ctx.extra
+            .get("last_error")
+            .and_then(|v| serde_json::from_value::<ErrorContext>(v.clone()).ok())
+            .unwrap()
+            .message,
+        "E1"
+    );
     assert_eq!(ctx.failure_count, 5);
 
-    // Verify checkpoints (deduplicated)
-    assert_eq!(p1.checkpoints.len(), 2);
-    assert_eq!(p1.checkpoints[1].description, "C2");
-
-    // Verify memory
-    assert_eq!(p1.memory.len(), 2);
-    assert_eq!(p1.memory[1].insight, "L2");
-
-    // Verify findings
-    assert_eq!(p1.findings.len(), 2);
-    assert_eq!(p1.findings[1].details, "F2");
-
-    // Verify review
-    assert_eq!(p1.review.unwrap().verdict, "PASS");
+    // Verify extra
+    assert_eq!(p1.extra.get("key1").unwrap(), "val1");
+    assert_eq!(p1.extra.get("key2").unwrap(), "val2");
 }
 
 #[test]

@@ -31,10 +31,12 @@ async fn test_handle_task_error_basic() {
     fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
 
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::InProgress),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::InProgress).unwrap(),
+    );
+    pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
     let ws_path = root.join(format!("forge/.runtime/workspaces/{}", global_id));
@@ -98,18 +100,20 @@ async fn test_handle_task_error_dead_letter() {
     fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
 
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::InProgress),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::InProgress).unwrap(),
+    );
+    pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
     let mut pulse = TaskPulse::default();
-    let context = forge_core::registry::PulseContext {
-        failure_count: 4,
-        status: Some(TaskStatus::InProgress),
+    let mut context = forge_core::registry::PulseContext {
+        failure_count: 2,
         ..Default::default()
     };
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
@@ -140,7 +144,7 @@ async fn test_handle_task_error_dead_letter() {
     assert!(res.is_ok());
 
     let updated = forge_core::registry::read_task(&task_path).unwrap();
-    assert_eq!(updated.status, TaskStatus::DeadLetter);
+    assert_eq!(updated.status, TaskStatus::Stuck);
 }
 
 #[tokio::test]
@@ -171,19 +175,21 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
     fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
 
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::InProgress),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::InProgress).unwrap(),
+    );
+    pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
     // Set failure_count to 4 — one more real failure would trigger DEAD-LETTER
     let mut pulse = TaskPulse::default();
-    let context = forge_core::registry::PulseContext {
+    let mut context = forge_core::registry::PulseContext {
         failure_count: 4,
-        status: Some(TaskStatus::InProgress),
         ..Default::default()
     };
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
@@ -263,10 +269,12 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
     fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
 
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::InProgress),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::InProgress).unwrap(),
+    );
+    pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
     // Write initial pulse so it can be read back

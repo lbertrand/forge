@@ -1,6 +1,7 @@
 use crate::commands::work::crisis::generate_crisis_dashboard;
 use crate::commands::work::orchestrator::run_with_writer;
 use forge_core::registry::{self, Task, TaskStatus};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -153,14 +154,21 @@ async fn test_generate_crisis_dashboard_minimal() {
         ..Default::default()
     };
 
+    let mut extra = BTreeMap::new();
+    extra.insert(
+        "last_error".to_string(),
+        serde_json::to_value(registry::ErrorContext {
+            agent: "smith".to_string(),
+            message: "compilation error".to_string(),
+            ..Default::default()
+        })
+        .unwrap(),
+    );
+
     let pulse = registry::TaskPulse {
         context: Some(registry::PulseContext {
             failure_count: 5,
-            last_error: Some(registry::ErrorContext {
-                agent: "smith".to_string(),
-                message: "compilation error".to_string(),
-                ..Default::default()
-            }),
+            extra,
             ..Default::default()
         }),
         ..Default::default()

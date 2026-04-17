@@ -1,6 +1,6 @@
 use super::*;
 
-// 2. Pulse Data (Leases, Checkpoints, Findings)
+// 2. Pulse Data (Leases, ErrorContext)
 impl Arbitrary for Lease {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
@@ -12,27 +12,7 @@ impl Arbitrary for Lease {
             .prop_map(|(agent, expires_at_secs)| Lease {
                 agent,
                 expires_at_secs,
-            })
-            .boxed()
-    }
-}
-
-impl Arbitrary for Finding {
-    type Parameters = ();
-    type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
-        (
-            "[a-zA-Z0-9_-]*",          // agent
-            "[a-zA-Z0-9 _.,?!#()+-]*", // verdict
-            "[a-zA-Z0-9 _.,?!#()+-]*", // details
-            0..=i64::MAX as u64,       // timestamp_secs
-        )
-            .prop_map(|(agent, verdict, details, timestamp_secs)| Finding {
-                agent,
-                verdict,
-                details,
-                data: None,
-                timestamp_secs,
+                ..Default::default()
             })
             .boxed()
     }
@@ -53,45 +33,7 @@ impl Arbitrary for ErrorContext {
                 agent: "test".to_string(),
                 diagnostic_data: None,
                 timestamp_secs,
-            })
-            .boxed()
-    }
-}
-
-impl Arbitrary for Checkpoint {
-    type Parameters = ();
-    type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
-        (
-            "[a-zA-Z0-9_-]*",          // phase
-            "[a-zA-Z0-9 _.,?!#()+-]*", // description
-            0..=i64::MAX as u64,       // timestamp_secs
-        )
-            .prop_map(|(phase, description, timestamp_secs)| Checkpoint {
-                timestamp_secs,
-                phase,
-                description,
-                data: None,
-            })
-            .boxed()
-    }
-}
-
-impl Arbitrary for Lesson {
-    type Parameters = ();
-    type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
-        (
-            "[a-zA-Z0-9_-]*",          // agent
-            "[a-zA-Z0-9 _.,?!#()+-]*", // insight
-            "[a-zA-Z0-9_-]*",          // category
-            0..=i64::MAX as u64,       // timestamp_secs
-        )
-            .prop_map(|(agent, insight, category, timestamp_secs)| Lesson {
-                agent,
-                timestamp_secs,
-                insight,
-                category,
+                ..Default::default()
             })
             .boxed()
     }
@@ -105,51 +47,28 @@ impl Arbitrary for PulseContext {
             any::<TaskStatus>(),
             any::<ProjectPhase>(),
             any::<AgentRole>(),
-            prop::collection::vec("[a-zA-Z0-9 _.,?!#()+-]*", 0..5), // completed_steps
-            prop::collection::vec("[a-zA-Z0-9 _.,?!#()+-]*", 0..5), // planned_steps
-            any::<u32>(),                                           // failure_count
-            any::<u32>(),                                           // rework_count
+            any::<u32>(), // failure_count
+            any::<u32>(), // rework_count
         )
             .prop_map(
                 |(
                     status,
                     current_phase,
                     assigned_role,
-                    completed_steps,
-                    planned_steps,
                     failure_count,
                     rework_count,
                 )| {
+                    let mut extra = std::collections::BTreeMap::new();
+                    extra.insert("status".to_string(), serde_json::to_value(status).unwrap());
                     PulseContext {
-                        status: Some(status),
                         current_phase: current_phase.to_string(),
                         assigned_role: Some(assigned_role),
-                        completed_steps,
-                        planned_steps,
                         failure_count,
                         rework_count,
-                        last_error: None,
+                        extra,
                     }
                 },
             )
-            .boxed()
-    }
-}
-
-impl Arbitrary for ReviewPackage {
-    type Parameters = ();
-    type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
-        (
-            "[a-zA-Z0-9 _.,?!#()+-]*", // summary
-            "[a-zA-Z0-9 _.,?!#()+-]*", // verdict
-        )
-            .prop_map(|(summary, verdict)| ReviewPackage {
-                summary,
-                traceability: std::collections::BTreeMap::new(),
-                quality_gates: std::collections::BTreeMap::new(),
-                verdict,
-            })
             .boxed()
     }
 }
@@ -161,15 +80,16 @@ impl Arbitrary for TaskPulse {
         (
             prop::option::of(any::<Lease>()),
             prop::option::of(any::<PulseContext>()),
-            prop::collection::vec(any::<Checkpoint>(), 0..5),
         )
-            .prop_map(|(lease, context, checkpoints)| TaskPulse {
-                lease,
-                context,
-                checkpoints,
-                memory: Vec::new(),
-                findings: Vec::new(),
-                review: None,
+            .prop_map(|(lease, context)| {
+                let mut extra = std::collections::BTreeMap::new();
+                if let Some(lease) = lease {
+                    extra.insert("lease".to_string(), serde_json::to_value(lease).unwrap());
+                }
+                TaskPulse {
+                    context,
+                    extra,
+                }
             })
             .boxed()
     }

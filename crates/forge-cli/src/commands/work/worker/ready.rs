@@ -252,6 +252,26 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
     let updated_task = registry::read_task(ctx.paths.task_path)?;
     let updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
 
+    // Check for logical impossibility in findings.log
+    let findings = registry::TaskPulse::read_findings(ctx.paths.cwd, ctx.global_id)?;
+    if findings.iter().any(|f| f.verdict.as_deref() == Some("LOGICALLY_IMPOSSIBLE")) {
+        let _ = ctx.tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Transitioning to DEAD-LETTER.",
+            timestamp(),
+            ctx.paths.global_id
+        ));
+
+        registry::transition_task(
+            ctx.paths.task_path,
+            updated_task.status,
+            TaskStatus::DeadLetter,
+            Some(AgentRole::Governor),
+            Some(ctx.global_id),
+        )?;
+
+        return Ok(());
+    }
+
     let baton_passed = if let Some(context) = &updated_pulse.context {
         context.assigned_role.is_some_and(|r| r != ctx.role)
     } else {
@@ -270,25 +290,7 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
         }
     }
 
-    if updated_task
-        .findings
-        .iter()
-        .any(|f| f.verdict == "LOGICALLY_IMPOSSIBLE")
-    {
-        let _ = ctx.tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Moving to DEAD-LETTER.",
-            timestamp(),
-            ctx.paths.global_id
-        ));
 
-        registry::transition_task(
-            ctx.paths.task_path,
-            updated_task.status,
-            TaskStatus::DeadLetter,
-            Some(AgentRole::Governor),
-            Some(ctx.paths.global_id),
-        )?;
-    }
 
     // Re-read pulse before final write to ensure we don't overwrite status changes
     // made by transition_task or other tools.

@@ -10,7 +10,6 @@ use tokio::sync::mpsc;
 pub struct AppState {
     pub sessions: Arc<RwLock<HashMap<String, mpsc::Sender<Event>>>>,
     pub project_root: PathBuf,
-    pub audit_log: Arc<forge_core::audit::AuditLog>,
     pub tool_call_count: Arc<std::sync::atomic::AtomicU32>,
     pub role: Option<AgentRole>,
     pub scope: Option<String>,
@@ -38,11 +37,9 @@ fn get_scope_from_env() -> Option<String> {
 
 impl AppState {
     pub fn new(project_root: PathBuf) -> Self {
-        let forge_dir = project_root.join("forge");
         Self {
             sessions: Arc::new(RwLock::new(HashMap::new())),
             project_root,
-            audit_log: Arc::new(forge_core::audit::AuditLog::new(&forge_dir)),
             tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
             role: get_role_from_env(),
             scope: get_scope_from_env(),
@@ -55,11 +52,9 @@ impl Default for AppState {
         let project_root = std::env::var("FORGE_ROOT")
             .map(PathBuf::from)
             .unwrap_or_else(|_| forge_core::workspace::WorkspaceManager::find_forge_root());
-        let forge_dir = project_root.join("forge");
         Self {
             sessions: Arc::new(RwLock::new(HashMap::new())),
             project_root,
-            audit_log: Arc::new(forge_core::audit::AuditLog::new(&forge_dir)),
             tool_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
             role: get_role_from_env(),
             scope: get_scope_from_env(),

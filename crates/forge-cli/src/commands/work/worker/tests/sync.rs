@@ -1,4 +1,4 @@
-use forge_core::registry::{Finding, PulseContext, Task, TaskPulse, TaskStatus};
+use forge_core::registry::{PulseContext, Task, TaskPulse, TaskStatus};
 use std::fs;
 use tempfile::tempdir;
 
@@ -29,24 +29,16 @@ fn test_read_task_aggregates_pulse_state() {
     // Status will be skipped during serialization
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
-    // Pulse with status and findings in central repo (S0012)
+    // Pulse with status in central repo (S0012)
+    let mut context = PulseContext::default();
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
     let pulse = TaskPulse {
-        context: Some(PulseContext {
-            status: Some(TaskStatus::InProgress),
-            ..Default::default()
-        }),
-        findings: vec![Finding {
-            agent: "smith".to_string(),
-            verdict: "SUCCESS".to_string(),
-            ..Default::default()
-        }],
+        context: Some(context),
         ..Default::default()
     };
     pulse.write(root, &global_id).unwrap();
 
-    // read_task should now show status and findings from pulse
+    // read_task should now show status from pulse
     let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::InProgress);
-    assert_eq!(updated.findings.len(), 1);
-    assert_eq!(updated.findings[0].agent, "smith");
 }

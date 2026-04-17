@@ -1,8 +1,7 @@
 use super::*;
 use crate::commands::work::worker::TaskPulsePaths;
 use crate::commands::work::worker::proposed::process_proposed_task_inner;
-use forge_core::registry::{Finding, Task, TaskPulse, TaskStatus, write_task};
-use std::collections::BTreeMap;
+use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::tempdir;
@@ -29,10 +28,9 @@ fn setup_test_workspace(root: &Path) -> (TaskPulsePaths<'static>, Task, PathBuf)
 
     // Set status to Proposed via pulse
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::Proposed),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Proposed).unwrap());
+    pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
     let ws_path = root.join(format!("forge/.runtime/workspaces/{}", global_id));
@@ -85,19 +83,10 @@ async fn test_process_proposed_task_interactive_approve() {
     let root = temp.path().to_path_buf();
     let (paths, _task, task_path) = setup_test_workspace(&root);
 
-    let mut pulse = TaskPulse {
-        review: Some(forge_core::registry::ReviewPackage {
-            summary: "Looks good".to_string(),
-            quality_gates: BTreeMap::new(),
-            traceability: BTreeMap::new(),
-            verdict: "PASS".to_string(),
-        }),
-        ..Default::default()
-    };
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::Proposed),
-        ..Default::default()
-    });
+    let mut pulse = TaskPulse::default();
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Proposed).unwrap());
+    pulse.context = Some(context);
     pulse.write(&root, paths.global_id).unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -122,17 +111,9 @@ async fn test_process_proposed_task_interactive_reject() {
     let (paths, _task, task_path) = setup_test_workspace(&root);
 
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::Proposed),
-        ..Default::default()
-    });
-    pulse.findings.push(Finding {
-        agent: "inspector".to_string(),
-        timestamp_secs: 0,
-        verdict: "ERROR".to_string(),
-        details: "failed".to_string(),
-        data: None,
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Proposed).unwrap());
+    pulse.context = Some(context);
     pulse.write(&root, paths.global_id).unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -144,13 +125,19 @@ async fn test_process_proposed_task_interactive_reject() {
 
     let updated_task = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated_task.status, TaskStatus::Ready);
-    assert_eq!(
-        updated_task.findings.last().unwrap().details,
-        "Needs more tests"
-    );
+    
+    // Verify feedback in findings.log
+    let log_path = root.join("forge/.runtime/tasks").join(paths.global_id).join("findings.log");
+    let log_content = fs::read_to_string(log_path).unwrap();
+    let last_finding: forge_core::registry::pulse::FindingLogEntry = log_content
+        .lines()
+        .last()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .unwrap();
+    assert_eq!(last_finding.details, "Needs more tests");
 
     let msg = rx.recv().await.unwrap();
-    assert!(msg.contains("Task REJECTED by Director."));
+    assert!(msg.contains("Task REJECTED by Director (Rework #1)."));
 }
 
 #[tokio::test]
@@ -167,9 +154,18 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
     let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).await;
     assert!(res.is_ok());
 
-    let updated_task = forge_core::registry::read_task(&task_path).unwrap();
+    let _updated_task = forge_core::registry::read_task(&task_path).unwrap();
+    
+    // Verify default feedback in findings.log
+    let log_path = root.join("forge/.runtime/tasks").join(paths.global_id).join("findings.log");
+    let log_content = fs::read_to_string(log_path).unwrap();
+    let last_finding: forge_core::registry::pulse::FindingLogEntry = log_content
+        .lines()
+        .last()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .unwrap();
     assert_eq!(
-        updated_task.findings.last().unwrap().details,
+        last_finding.details,
         "Director rejected proposal without specific comments."
     );
 }

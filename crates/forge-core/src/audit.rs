@@ -6,14 +6,25 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub struct AuditLog {
-    pub log_path: PathBuf,
+    pub forge_root: PathBuf,
 }
 
 impl AuditLog {
     pub fn new(forge_root: &Path) -> Self {
         Self {
-            log_path: forge_root.join(".runtime/audit/audit.log"),
+            forge_root: forge_root.to_path_buf(),
         }
+    }
+
+    pub fn global_log_path(&self) -> PathBuf {
+        self.forge_root.join(".runtime/audit/audit.log")
+    }
+
+    pub fn task_log_path(&self, global_id: &str) -> PathBuf {
+        self.forge_root
+            .join(".runtime/tasks")
+            .join(global_id)
+            .join("audit.log")
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -27,7 +38,13 @@ impl AuditLog {
         requirement_id: Option<String>,
         caller: Option<String>,
     ) -> Result<()> {
-        if let Some(parent) = self.log_path.parent() {
+        let log_path = if let Some(ref id) = global_id {
+            self.task_log_path(id)
+        } else {
+            self.global_log_path()
+        };
+
+        if let Some(parent) = log_path.parent() {
             std::fs::create_dir_all(parent)?;
         }
 
@@ -48,7 +65,42 @@ impl AuditLog {
         let mut file = OpenOptions::new()
             .create(true)
             .append(true)
-            .open(&self.log_path)?;
+            .open(&log_path)?;
+
+        let line = serde_json::to_string(&entry)? + "\n";
+        file.write_all(line.as_bytes())?;
+        Ok(())
+    }
+
+    pub fn append_custom_audit(
+        &self,
+        global_id: &str,
+        agent: &str,
+        details: &str,
+        audit_type: &str,
+    ) -> Result<()> {
+        let log_path = self.task_log_path(global_id);
+
+        if let Some(parent) = log_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+
+        let entry = serde_json::json!({
+            "ts": timestamp,
+            "agent": agent,
+            "details": details,
+            "type": audit_type
+        });
+
+        let mut file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&log_path)?;
 
         let line = serde_json::to_string(&entry)? + "\n";
         file.write_all(line.as_bytes())?;
@@ -56,20 +108,16 @@ impl AuditLog {
     }
 
     pub fn archive(&self, blueprint_id: &str) -> Result<()> {
-        if !self.log_path.exists() {
+        let global_log = self.global_log_path();
+        if !global_log.exists() {
             return Ok(());
         }
 
-        let audit_dir = self
-            .log_path
-            .parent()
-            .ok_or_else(|| anyhow::anyhow!("Audit log directory not found"))?;
-        let forge_dir = audit_dir
-            .parent()
-            .and_then(|p| p.parent())
-            .ok_or_else(|| anyhow::anyhow!("Forge directory not found"))?;
-
-        let archive_dir = forge_dir.join("archives").join(blueprint_id).join("audit");
+        let archive_dir = self
+            .forge_root
+            .join("archives")
+            .join(blueprint_id)
+            .join("audit");
         std::fs::create_dir_all(&archive_dir)?;
 
         let timestamp = SystemTime::now()
@@ -78,7 +126,7 @@ impl AuditLog {
             .as_secs();
 
         let archive_path = archive_dir.join(format!("audit_{}.log", timestamp));
-        std::fs::rename(&self.log_path, archive_path)?;
+        std::fs::rename(&global_log, archive_path)?;
 
         Ok(())
     }
@@ -145,26 +193,49 @@ mod tests {
         let params = serde_json::json!({"key": "val"});
         let result = serde_json::json!({"status": "ok"});
 
+        let global_id = "S0001-B001-T01".to_string();
         logger
             .record(
                 "test_tool",
                 &params,
                 &result,
                 100,
-                Some("S0001-B001-T01".to_string()),
+                Some(global_id.clone()),
                 Some("RE-01".to_string()),
                 Some("SMITH".to_string()),
             )
             .unwrap();
 
-        assert!(logger.log_path.exists());
-        let content = std::fs::read_to_string(&logger.log_path).unwrap();
+        let task_log = logger.task_log_path(&global_id);
+        assert!(task_log.exists());
+        let content = std::fs::read_to_string(&task_log).unwrap();
         let entry: AuditEntry = serde_json::from_str(&content).unwrap();
         assert_eq!(entry.tool, "test_tool");
         assert_eq!(entry.duration_ms, 100);
-        assert_eq!(entry.global_id, Some("S0001-B001-T01".to_string()));
+        assert_eq!(entry.global_id, Some(global_id));
         assert_eq!(entry.requirement_id, Some("RE-01".to_string()));
         assert_eq!(entry.caller, Some("SMITH".to_string()));
+    }
+
+    #[test]
+    fn test_record_audit_entry_fallback() {
+        let temp = tempdir().unwrap();
+        let logger = AuditLog::new(temp.path());
+        
+        logger.record(
+            "global_tool",
+            &serde_json::json!({}),
+            &serde_json::json!({}),
+            50,
+            None,
+            None,
+            None,
+        ).unwrap();
+
+        let global_log = logger.global_log_path();
+        assert!(global_log.exists());
+        let content = std::fs::read_to_string(&global_log).unwrap();
+        assert!(content.contains("global_tool"));
     }
 
     #[test]
@@ -176,26 +247,17 @@ mod tests {
     }
 
     #[test]
-    fn test_archive_error_paths() {
-        let logger = AuditLog {
-            log_path: PathBuf::from("/"),
-        };
-        assert!(logger.archive("B1").is_err());
-    }
-
-    #[test]
     fn test_archive_audit_log() {
         let temp = tempdir().unwrap();
-        let forge_dir = temp.path().join("forge");
-        let logger = AuditLog::new(&forge_dir);
+        let logger = AuditLog::new(temp.path());
 
-        std::fs::create_dir_all(logger.log_path.parent().unwrap()).unwrap();
-        std::fs::write(&logger.log_path, "log content").unwrap();
+        std::fs::create_dir_all(logger.global_log_path().parent().unwrap()).unwrap();
+        std::fs::write(logger.global_log_path(), "log content").unwrap();
 
         logger.archive("B1").unwrap();
 
-        assert!(!logger.log_path.exists());
-        let archive_dir = forge_dir.join("archives/B1/audit");
+        assert!(!logger.global_log_path().exists());
+        let archive_dir = logger.forge_root.join("archives/B1/audit");
         assert!(archive_dir.exists());
         let entries: Vec<_> = std::fs::read_dir(archive_dir).unwrap().collect();
         assert_eq!(entries.len(), 1);
@@ -255,8 +317,11 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         let logger = AuditLog {
-            log_path: path.clone(),
+            forge_root: path.clone(),
         };
+        // Making global_log_path a directory will cause record to fail when opening file
+        std::fs::create_dir_all(logger.global_log_path()).unwrap();
+
         let res = logger.record(
             "t",
             &serde_json::json!({}),

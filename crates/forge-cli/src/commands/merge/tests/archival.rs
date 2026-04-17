@@ -87,7 +87,7 @@ async fn test_merge_archives_artifacts() {
     let _ = run(path.clone());
 
     // Verify archives
-    let arch_dir = path.join("forge/archives/specifications/S1/blueprints/B1/tasks/T1");
+    let arch_dir = path.join("forge/archives/S1-B1-T1");
     assert!(arch_dir.join("audit.log").exists());
     assert!(arch_dir.join("crisis.json").exists());
     assert!(arch_dir.join("reflection.md").exists());
@@ -280,7 +280,7 @@ async fn test_archival_sweep_comprehensive() {
     let res = perform_archival_sweep(path, &task, "S0001-B1-T1");
     assert!(res.is_ok());
 
-    let arch_dir = path.join("forge/archives/specifications/S0001/blueprints/B1/tasks/T1");
+    let arch_dir = path.join("forge/archives/S0001-B1-T1");
     assert!(arch_dir.join("audit.log").exists());
     assert!(arch_dir.join("pulse.json").exists());
     assert!(arch_dir.join("crisis.json").exists());

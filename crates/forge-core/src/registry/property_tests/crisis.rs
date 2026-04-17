@@ -10,7 +10,11 @@ impl Arbitrary for DependencyAnalysis {
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // depends_on
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // blocks
         )
-            .prop_map(|(depends_on, blocks)| DependencyAnalysis { depends_on, blocks })
+            .prop_map(|(depends_on, blocks)| DependencyAnalysis {
+                depends_on,
+                blocks,
+                extra: Default::default(),
+            })
             .boxed()
     }
 }
@@ -27,6 +31,7 @@ impl Arbitrary for ImplementationState {
                 |(untracked_modified_files, last_diff)| ImplementationState {
                     untracked_modified_files,
                     last_diff,
+                    extra: Default::default(),
                 },
             )
             .boxed()
@@ -47,6 +52,7 @@ impl Arbitrary for VerificationCheck {
                     logic_consistent,
                     ears_satisfiable,
                     infrastructure_blockers,
+                    extra: Default::default(),
                 },
             )
             .boxed()
@@ -87,6 +93,7 @@ impl Arbitrary for Crisis {
                         error_history,
                         implementation_state,
                         verification_check,
+                        extra: Default::default(),
                     }
                 },
             )

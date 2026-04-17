@@ -127,6 +127,36 @@ pub fn list_tools() -> serde_json::Value {
                         "caller": { "type": "string" }
                     }
                 }
+            },
+            {
+                "name": "append_finding",
+                "description": "Atomically append a finding to the task's findings.log. Type: VERDICT|CHECKPOINT|LESSON|STATE_CHANGE.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string" },
+                        "agent": { "type": "string" },
+                        "type": { "enum": ["VERDICT", "CHECKPOINT", "LESSON", "STATE_CHANGE"] },
+                        "verdict": { "enum": ["PASS", "FAIL", "REWORK"] },
+                        "details": { "type": "string" },
+                        "data": { "type": "object" }
+                    },
+                    "required": ["global_id", "type", "details"]
+                }
+            },
+            {
+                "name": "append_audit",
+                "description": "Atomically append a custom audit entry to the task's audit.log.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string" },
+                        "agent": { "type": "string" },
+                        "details": { "type": "string" },
+                        "type": { "type": "string", "default": "AUDIT" }
+                    },
+                    "required": ["global_id", "details"]
+                }
             }
         ]
     })
@@ -190,41 +220,11 @@ pub async fn call_tool(
                     "Missing required parameter: global_id (Ensure you are not using task_id)",
                 );
             };
-            let mut incoming: registry::TaskPulse =
+            let incoming: registry::TaskPulse =
                 match serde_json::from_value(arguments["state"].clone()) {
                     Ok(s) => s,
                     Err(e) => return tool_error(format!("Invalid pulse state format: {}", e)),
                 };
-
-            let agent_name =
-                std::env::var("FORGE_AGENT_ROLE").unwrap_or_else(|_| "UNKNOWN".to_string());
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs();
-
-            // Inject metadata into incoming arrays if missing
-            for f in &mut incoming.findings {
-                if f.agent.is_empty() {
-                    f.agent = agent_name.clone();
-                }
-                if f.timestamp_secs == 0 {
-                    f.timestamp_secs = now;
-                }
-            }
-            for l in &mut incoming.memory {
-                if l.agent.is_empty() {
-                    l.agent = agent_name.clone();
-                }
-                if l.timestamp_secs == 0 {
-                    l.timestamp_secs = now;
-                }
-            }
-            for c in &mut incoming.checkpoints {
-                if c.timestamp_secs == 0 {
-                    c.timestamp_secs = now;
-                }
-            }
 
             let mut current =
                 registry::TaskPulse::read(project_root, global_id).unwrap_or_default();
@@ -302,12 +302,20 @@ pub async fn call_tool(
             let caller = arguments["caller"].as_str().map(String::from);
 
             let filter = forge_core::pure::audit::AuditFilter {
-                global_id,
+                global_id: global_id.clone(),
                 requirement_id: req_id,
                 caller,
             };
 
-            let log_path = project_root.join("forge/.runtime/audit/audit.log");
+            let log_path = if let Some(ref gid) = global_id {
+                project_root
+                    .join("forge/.runtime/tasks")
+                    .join(gid)
+                    .join("audit.log")
+            } else {
+                project_root.join("forge/.runtime/audit/audit.log")
+            };
+
             if !log_path.exists() {
                 return tool_result::<Vec<serde_json::Value>>(vec![]);
             }
@@ -322,6 +330,75 @@ pub async fn call_tool(
                 .map(|entry| serde_json::to_value(entry).unwrap())
                 .collect();
             tool_result(entries)
+        }
+        "append_finding" => {
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error("Missing required parameter: global_id");
+            };
+            let Some(type_str) = arguments["type"].as_str() else {
+                return tool_error("Missing required parameter: type");
+            };
+            let Some(details) = arguments["details"].as_str() else {
+                return tool_error("Missing required parameter: details");
+            };
+
+            let entry_type = match type_str {
+                "VERDICT" => registry::pulse::FindingType::Verdict,
+                "CHECKPOINT" => registry::pulse::FindingType::Checkpoint,
+                "LESSON" => registry::pulse::FindingType::Lesson,
+                "STATE_CHANGE" => registry::pulse::FindingType::StateChange,
+                _ => return tool_error(format!("Invalid finding type: {}", type_str)),
+            };
+
+            if entry_type == registry::pulse::FindingType::Verdict
+                && arguments["verdict"].as_str().is_none()
+            {
+                return tool_error("verdict is required for type VERDICT");
+            }
+
+            let agent = arguments["agent"].as_str().map(|s| s.to_string()).unwrap_or_else(|| {
+                std::env::var("FORGE_AGENT_ROLE").unwrap_or_else(|_| "UNKNOWN".to_string())
+            });
+
+            let timestamp_secs = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+
+            let entry = registry::pulse::FindingLogEntry {
+                timestamp_secs,
+                agent,
+                entry_type,
+                verdict: arguments["verdict"].as_str().map(|s| s.to_string()),
+                details: details.to_string(),
+                data: arguments["data"].as_object().map(|o| serde_json::json!(o)),
+                extra: std::collections::BTreeMap::new(),
+            };
+
+            match registry::TaskPulse::append_finding(project_root, global_id, entry) {
+                Ok(_) => tool_result("Finding appended successfully"),
+                Err(e) => tool_error(format!("Failed to append finding: {}", e)),
+            }
+        }
+        "append_audit" => {
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error("Missing required parameter: global_id");
+            };
+            let Some(details) = arguments["details"].as_str() else {
+                return tool_error("Missing required parameter: details");
+            };
+
+            let agent = arguments["agent"].as_str().map(|s| s.to_string()).unwrap_or_else(|| {
+                std::env::var("FORGE_AGENT_ROLE").unwrap_or_else(|_| "UNKNOWN".to_string())
+            });
+
+            let audit_type = arguments["type"].as_str().unwrap_or("AUDIT");
+
+            let logger = forge_core::audit::AuditLog::new(project_root);
+            match logger.append_custom_audit(global_id, &agent, details, audit_type) {
+                Ok(_) => tool_result("Audit entry appended successfully"),
+                Err(e) => tool_error(format!("Failed to append audit entry: {}", e)),
+            }
         }
         _ => tool_error(format!("Unknown system tool: {}", name)),
     }

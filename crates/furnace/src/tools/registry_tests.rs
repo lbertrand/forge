@@ -1,6 +1,7 @@
 use crate::tools::registry::call_tool;
 use forge_core::registry::{Manifest, SpecificationEntry, Task};
 use serde_json::json;
+use std::collections::BTreeMap;
 use std::fs;
 use tempfile::tempdir;
 
@@ -313,20 +314,22 @@ async fn test_write_task_preserves_format() {
     fs::write(&task_json_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     // 2. Write update via tool
-    let mut updated_task = task.clone();
-    updated_task.title = "Updated JSON".to_string();
+    let mut updated_task_val = serde_json::to_value(&task).unwrap();
+    updated_task_val["title"] = json!("Updated JSON");
+    updated_task_val.as_object_mut().unwrap().remove("status");
+
     let res = call_tool(
         "write_task",
         &json!({
             "specification_id": "S0001",
             "blueprint_id": "B001",
             "task_id": "T01",
-            "task": updated_task
+            "task": updated_task_val
         }),
         temp.path(),
     )
     .await;
-    assert!(!res["isError"].as_bool().unwrap());
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 
     // Verify it's still JSON and updated
     assert!(task_json_path.exists());
@@ -692,13 +695,16 @@ async fn test_write_task_fail_io() {
     std::fs::create_dir_all(&spec_dir).unwrap();
     std::fs::create_dir(spec_dir.join("T1.json")).unwrap();
 
+    let mut task_val = serde_json::to_value(&task).unwrap();
+    task_val.as_object_mut().unwrap().remove("status");
+
     let res = call_tool(
         "write_task",
         &json!({
             "specification_id": "S1",
             "blueprint_id": "B1",
             "task_id": "T1",
-            "task": task
+            "task": task_val
         }),
         temp.path(),
     )
@@ -1255,9 +1261,12 @@ fn setup_task(temp: &tempfile::TempDir, status: &str) {
         "DEAD-LETTER" => forge_core::registry::TaskStatus::DeadLetter,
         _ => forge_core::registry::TaskStatus::Pending,
     };
+    let mut extra = BTreeMap::new();
+    extra.insert("status".to_string(), serde_json::to_value(status_enum).unwrap());
+
     let pulse = forge_core::registry::TaskPulse {
         context: Some(forge_core::registry::PulseContext {
-            status: Some(status_enum),
+            extra,
             ..Default::default()
         }),
         ..Default::default()
@@ -1876,9 +1885,12 @@ fn setup_task_pulse(
 
     let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
+    let mut extra = BTreeMap::new();
+    extra.insert("status".to_string(), serde_json::to_value(status).unwrap());
+
     let pulse = forge_core::registry::TaskPulse {
         context: Some(forge_core::registry::PulseContext {
-            status: Some(status),
+            extra,
             ..Default::default()
         }),
         ..Default::default()

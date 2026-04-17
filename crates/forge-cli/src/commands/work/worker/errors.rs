@@ -53,7 +53,7 @@ pub async fn handle_task_error(
     if !transient {
         context.failure_count += 1;
     }
-    context.last_error = Some(registry::ErrorContext {
+    context.extra.insert("last_error".to_string(), serde_json::to_value(registry::ErrorContext {
         agent: agent_name.to_string(),
         message: error.to_string(),
         timestamp_secs: std::time::SystemTime::now()
@@ -62,7 +62,8 @@ pub async fn handle_task_error(
             .as_secs(),
         diagnostic_data: None,
         retry_count: 0,
-    });
+        ..Default::default()
+    }).unwrap());
 
     let failure_count = context.failure_count;
     pulse.context = Some(context);
@@ -79,10 +80,10 @@ pub async fn handle_task_error(
         ));
     }
 
-    let final_status = if failure_count >= 5 {
+    let final_status = if failure_count >= 3 {
         // RE-38: Crisis Escalation
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] CRITICAL FAILURE ({}). Moving to DEAD-LETTER.",
+            "[{}] [GOVERNOR] [{}] FAILURE THRESHOLD REACHED ({}). Moving to STUCK.",
             timestamp(),
             paths.global_id,
             error
@@ -101,7 +102,7 @@ pub async fn handle_task_error(
 
         // Crisis Escalation Pass: Spawn Planner
         let instruction = format!(
-            "CRITICAL FAILURE: Task {} reached failure threshold. Manual intervention or blueprint revision required. Error: {}",
+            "TASK STUCK: Task {} reached failure threshold (3). Manual intervention or blueprint revision required. Error: {}",
             paths.global_id, error
         );
 
@@ -124,7 +125,7 @@ pub async fn handle_task_error(
             shutdown_rx,
         )
         .await;
-        TaskStatus::DeadLetter
+        TaskStatus::Stuck
     } else {
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent Error: {}. Task returning to {} (Failure #{}).",

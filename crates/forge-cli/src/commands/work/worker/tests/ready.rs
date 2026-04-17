@@ -1,6 +1,6 @@
 use super::*;
 use crate::commands::work::worker::process_ready_task;
-use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
+use forge_core::registry::{AgentRole, Task, TaskPulse, TaskStatus, write_task};
 use tempfile::tempdir;
 
 #[tokio::test]
@@ -40,10 +40,9 @@ async fn test_process_ready_task_basic() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::Ready),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
@@ -118,10 +117,10 @@ async fn test_logical_impossibility_dead_letter() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::Ready),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.assigned_role = Some(AgentRole::Foreman);
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
@@ -153,6 +152,9 @@ async fn test_logical_impossibility_dead_letter() {
         tokio::sync::watch::channel(false).1,
     )
     .await;
+    if let Err(ref e) = res {
+        eprintln!("Error in process_ready_task: {}", e);
+    }
     assert!(res.is_ok());
 
     let updated = forge_core::registry::read_task(&task_path).unwrap();
@@ -200,10 +202,9 @@ async fn test_process_ready_task_incomplete_bail() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::Ready),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));

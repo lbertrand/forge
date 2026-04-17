@@ -43,7 +43,6 @@ async fn messages_handler(
     if let Some(tx) = sessions.get(&query.session_id) {
         let tx = tx.clone();
         let project_root = state.project_root.clone();
-        let audit_log = state.audit_log.clone();
         let tool_call_count = state.tool_call_count.clone();
         let role = state.role;
         let scope = state.scope.clone();
@@ -51,7 +50,6 @@ async fn messages_handler(
             let response = process_jsonrpc(
                 request,
                 &project_root,
-                &audit_log,
                 &tool_call_count,
                 role,
                 scope,

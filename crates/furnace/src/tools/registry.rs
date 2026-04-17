@@ -265,8 +265,6 @@ pub async fn call_tool(
                     let mut val = serde_json::to_value(&t).unwrap();
                     // Inject runtime fields that are marked as #[serde(skip)]
                     val["status"] = serde_json::to_value(t.status).unwrap();
-                    val["findings"] = serde_json::to_value(&t.findings).unwrap();
-                    val["review"] = serde_json::to_value(&t.review).unwrap();
                     tool_result(serde_json::to_string_pretty(&val).unwrap())
                 }
                 Err(e) => tool_error(format!("Error reading task {}: {}", task_id, e)),
