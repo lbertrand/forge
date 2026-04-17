@@ -43,6 +43,6 @@
     "GIVEN a pulse.json with an unknown field 'traceability' WHEN the Governor synchronizes THEN the field is preserved in the write-back and synchronization succeeds (Lax Validation).",
     "GIVEN any agent WHEN it calls append_audit THEN the entry is appended to the task-specific audit.log."
   ],
-  "status": "IN_PROGRESS",
+  "status": "DEAD-LETTER",
   "findings": []
 }
