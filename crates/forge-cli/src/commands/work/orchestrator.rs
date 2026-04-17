@@ -11,7 +11,7 @@ use escalation::escalate_dead_letter;
 use forge_core::pure::graph_solver::DependencyResolver;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::collections::HashMap;
-use std::io::{BufRead, Write};
+use std::io::Write;
 use std::path::PathBuf;
 use tokio::task::JoinSet;
 
@@ -220,21 +220,6 @@ pub async fn run_with_writer<W: Write>(
             break;
         }
 
-        if pulse_count == 0
-            && !continuous
-            && !handle_interactive_pulse(
-                writer,
-                interactive,
-                &proposed_tasks_sorted,
-                &review_tasks_sorted,
-                &ready_tasks_sorted,
-                &mut std::io::stdin().lock(),
-                false,
-            )?
-        {
-            break;
-        }
-
         // 1. Process PROPOSED tasks (HITL Approval)
         for global_id in proposed_tasks_sorted {
             if let Some(ctx) = all_tasks.get(&global_id) {
@@ -412,35 +397,3 @@ pub async fn run_with_writer<W: Write>(
     Ok(())
 }
 
-pub(crate) fn handle_interactive_pulse<W: Write, R: BufRead>(
-    writer: &mut W,
-    interactive: bool,
-    proposed: &[String],
-    review: &[String],
-    ready: &[String],
-    reader: &mut R,
-    force_yes: bool,
-) -> Result<bool> {
-    if force_yes || !interactive {
-        return Ok(true);
-    }
-
-    writeln!(writer, "\nProceed with pulse? (Y/n): ")?;
-    for id in proposed {
-        writeln!(writer, "  [PROPOSED] {}", id)?;
-    }
-    for id in review {
-        writeln!(writer, "  [REVIEW]   {}", id)?;
-    }
-    for id in ready {
-        writeln!(writer, "  [READY]    {}", id)?;
-    }
-    write!(writer, "Y/n: ")?;
-    writer.flush()?;
-
-    let mut response = String::new();
-    reader.read_line(&mut response)?;
-    let response = response.trim().to_lowercase();
-
-    Ok(response.is_empty() || response == "y" || response == "yes")
-}
