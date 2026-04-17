@@ -18,31 +18,26 @@ fn test_get_dashboard_data_basic() {
         production_schedule: Some(vec!["S2".to_string()]),
         specifications: vec![
             SpecificationEntry {
-                status: None,
                 id: "S1".to_string(),
                 title: "S1".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B1".to_string(),
                     title: "B1".to_string(),
-                    status: Some(BlueprintStatus::Approved),
                     ..Default::default()
                 }],
                 ..Default::default()
             },
             SpecificationEntry {
-                status: None,
                 id: "S2".to_string(),
                 title: "S2".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B2".to_string(),
                     title: "B2".to_string(),
-                    status: Some(BlueprintStatus::Approved),
                     ..Default::default()
                 }],
                 ..Default::default()
             },
             SpecificationEntry {
-                status: None,
                 id: "S3".to_string(),
                 title: "Strategic".to_string(),
                 blueprints: vec![],
@@ -90,7 +85,6 @@ fn test_status_run_comprehensive() {
                 title: "Focus".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B1".to_string(),
-                    status: Some(BlueprintStatus::Implementation),
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -100,7 +94,6 @@ fn test_status_run_comprehensive() {
                 title: "Backlog".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B2".to_string(),
-                    status: Some(BlueprintStatus::Approved),
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -116,7 +109,6 @@ fn test_status_run_comprehensive() {
                 title: "Completed".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B4".to_string(),
-                    status: Some(BlueprintStatus::Verified),
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -165,45 +157,57 @@ fn test_get_dashboard_data_complex() {
         production_schedule: Some(vec!["S1".to_string()]),
         specifications: vec![
             SpecificationEntry {
-                status: None,
                 id: "S1".to_string(),
                 title: "S1".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B1".to_string(),
-                    status: Some(BlueprintStatus::Implementation),
+                    tasks: vec![TaskEntry {
+                        id: "T1".to_string(),
+                        computed_status: TaskStatus::InProgress,
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 }],
                 ..Default::default()
             },
             SpecificationEntry {
-                status: None,
                 id: "S2".to_string(),
                 title: "S2".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B2".to_string(),
-                    status: Some(BlueprintStatus::Approved),
+                    tasks: vec![TaskEntry {
+                        id: "T2".to_string(),
+                        computed_status: TaskStatus::Pending,
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 }],
                 ..Default::default()
             },
             SpecificationEntry {
-                status: None,
                 id: "S3".to_string(),
                 title: "S3".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B3".to_string(),
-                    status: Some(BlueprintStatus::Verified),
+                    tasks: vec![TaskEntry {
+                        id: "T3".to_string(),
+                        computed_status: TaskStatus::Completed,
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 }],
                 ..Default::default()
             },
             SpecificationEntry {
-                status: None,
                 id: "S4".to_string(),
                 title: "S4".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B4".to_string(),
-                    status: Some(BlueprintStatus::Deprecated),
+                    tasks: vec![TaskEntry {
+                        id: "T4".to_string(),
+                        computed_status: TaskStatus::Completed,
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -228,7 +232,6 @@ fn test_display_spec_detail_mock() {
     let path = temp.path();
 
     let spec = SpecificationEntry {
-        status: None,
         id: "S1".to_string(),
         title: "T1".to_string(),
         blueprints: vec![BlueprintEntry {
@@ -237,7 +240,7 @@ fn test_display_spec_detail_mock() {
             tasks: vec![TaskEntry {
                 id: "T01".to_string(),
                 title: "Task 1".to_string(),
-                status: TaskStatus::Ready,
+                computed_status: TaskStatus::Ready,
             }],
             ..Default::default()
         }],

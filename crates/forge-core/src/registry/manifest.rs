@@ -15,17 +15,15 @@ pub struct TaskEntry {
     pub id: String,
     pub title: String,
 
-    /// Computed at runtime from pulse state. Not persisted in manifest (eventually).
-    #[serde(default)]
-    pub status: TaskStatus,
+    /// Computed at runtime from pulse state. Not persisted in manifest.
+    #[serde(skip)]
+    pub computed_status: TaskStatus,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct BlueprintEntry {
     pub id: String,
     pub title: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub status: Option<BlueprintStatus>,
     #[serde(default)]
     pub tasks: Vec<TaskEntry>,
 
@@ -36,19 +34,12 @@ pub struct BlueprintEntry {
 
 impl BlueprintEntry {
     pub fn compute_status(&self) -> BlueprintStatus {
-        // DRAFT and PROPOSED are hard administrative locks
-        if let Some(status) = self.status
-            && (status == BlueprintStatus::Draft || status == BlueprintStatus::Proposed)
-        {
-            return status;
-        }
-
         if self.tasks.is_empty() {
-            return self.status.unwrap_or(BlueprintStatus::Draft);
+            return BlueprintStatus::Draft;
         }
 
-        let task_statuses: Vec<TaskStatus> = self.tasks.iter().map(|t| t.status).collect();
-        StatusEngine::compute_blueprint_status(&task_statuses, self.status)
+        let task_statuses: Vec<TaskStatus> = self.tasks.iter().map(|t| t.computed_status).collect();
+        StatusEngine::compute_blueprint_status(&task_statuses, None)
     }
 }
 
@@ -56,8 +47,6 @@ impl BlueprintEntry {
 pub struct SpecificationEntry {
     pub id: String,
     pub title: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub status: Option<SpecificationStatus>,
     #[serde(default)]
     pub blueprints: Vec<BlueprintEntry>,
 
@@ -68,33 +57,9 @@ pub struct SpecificationEntry {
 
 impl SpecificationEntry {
     pub fn compute_status(&self) -> SpecificationStatus {
-        // DRAFT and PROPOSED are hard administrative locks
-        if let Some(status) = self.status
-            && (status == SpecificationStatus::Draft || status == SpecificationStatus::Proposed)
-        {
-            return status;
-        }
-
-        if self.blueprints.is_empty() {
-            return self.status.unwrap_or(SpecificationStatus::Draft);
-        }
-
-        let mut min_status = SpecificationStatus::Deprecated;
-        for bp in &self.blueprints {
-            let status = bp.compute_status();
-            if status.rank() <= min_status.rank() {
-                min_status = match status {
-                    BlueprintStatus::Draft => SpecificationStatus::Draft,
-                    BlueprintStatus::Proposed => SpecificationStatus::Proposed,
-                    BlueprintStatus::Approved => SpecificationStatus::Approved,
-                    BlueprintStatus::Implementation => SpecificationStatus::Implementation,
-                    BlueprintStatus::Verified => SpecificationStatus::Verified,
-                    BlueprintStatus::Deprecated => SpecificationStatus::Deprecated,
-                };
-            }
-        }
-
-        min_status
+        let blueprint_statuses: Vec<BlueprintStatus> =
+            self.blueprints.iter().map(|bp| bp.compute_status()).collect();
+        StatusEngine::compute_specification_status(&blueprint_statuses, None)
     }
 }
 
@@ -220,7 +185,7 @@ impl Manifest {
                         .join("tasks")
                         .join(format!("{}.json", task_entry.id));
 
-                    task_entry.status = get_task_status(&task_path, &global_id);
+                    task_entry.computed_status = get_task_status(&task_path, &global_id);
                 }
                 bp.computed_status = bp.compute_status();
             }
@@ -255,15 +220,24 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
     // Restriction: only config.* and production_schedule (S0012 2.1, B001 2.1)
     let restricted_msg =
         "ACCESS_DENIED: patch_manifest is restricted to config and production_schedule paths only.";
+    let status_restricted_msg =
+        "RESTRICTED_PATH: patch_manifest is restricted from targeting specification or blueprint status fields.";
+
     if let Some(obj) = patch.as_object() {
         for key in obj.keys() {
             if key != "config" && key != "production_schedule" {
+                if key == "specifications" {
+                    return Err(anyhow::anyhow!(status_restricted_msg));
+                }
                 return Err(anyhow::anyhow!(restricted_msg));
             }
         }
     } else if let Some(arr) = patch.as_array() {
         for op in arr {
             if let Some(path_str) = op["path"].as_str() {
+                if path_str.contains("/status") {
+                    return Err(anyhow::anyhow!(status_restricted_msg));
+                }
                 let is_config = path_str == "/config" || path_str.starts_with("/config/");
                 let is_schedule = path_str == "/production_schedule"
                     || path_str.starts_with("/production_schedule/");
@@ -276,5 +250,13 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
 
     let tx = AtomicTransaction::new(path);
 
-    tx.execute_patch(patch)
+    tx.execute_patch(patch)?;
+
+    // Purge status fields by round-tripping through Manifest struct (RE-16, S0012 2.4)
+    // read_manifest will read from disk, and write_manifest will write it back
+    // without the #[serde(skip)] status fields.
+    let manifest = read_manifest(path)?;
+    write_manifest(path, &manifest)?;
+
+    Ok(())
 }

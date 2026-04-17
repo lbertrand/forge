@@ -23,6 +23,8 @@ pub struct PulseContext {
     pub current_phase: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub assigned_role: Option<AgentRole>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<crate::pure::task_machine::TaskStatus>,
     #[serde(default)]
     pub failure_count: u32,
     #[serde(default)]
@@ -202,20 +204,13 @@ impl TaskPulse {
     pub fn patch(&mut self, other: TaskPulse) {
         let mut current_context = self.context.take().unwrap_or_default();
         if let Some(other_context) = other.context {
-            // Protect status field (even if in 'extra')
-            let current_status_val = current_context.extra.get("status");
-            let other_status_val = other_context.extra.get("status");
-
-            if let Some(other_status_val) = other_status_val {
-                if let Ok(pulse_status) = serde_json::from_value::<crate::pure::task_machine::TaskStatus>(other_status_val.clone()) {
-                    let current_status = current_status_val.and_then(|v| serde_json::from_value::<crate::pure::task_machine::TaskStatus>(v.clone()).ok());
-                    
-                    if current_status.is_none()
-                        || current_status == Some(pulse_status)
-                        || !pulse_status.is_terminal()
-                    {
-                        current_context.extra.insert("status".to_string(), other_status_val.clone());
-                    }
+            // Protect status field
+            if let Some(other_status) = other_context.status {
+                if current_context.status.is_none()
+                    || current_context.status == Some(other_status)
+                    || !other_status.is_terminal()
+                {
+                    current_context.status = Some(other_status);
                 }
             }
 
@@ -231,9 +226,6 @@ impl TaskPulse {
 
             // Merge extra fields in context
             for (k, v) in other_context.extra {
-                if k == "status" {
-                    continue; // Already handled with protection above
-                }
                 current_context.extra.insert(k, v);
             }
         }
@@ -314,19 +306,18 @@ mod tests {
     fn test_patch_pulse_status_protection_via_merge() {
         let mut base = TaskPulse::default();
         let mut ctx_base = PulseContext::default();
-        ctx_base.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
+        ctx_base.status = Some(TaskStatus::InProgress);
         base.context = Some(ctx_base);
 
         let mut other = TaskPulse::default();
         let mut ctx_other = PulseContext::default();
-        ctx_other.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Completed).unwrap());
+        ctx_other.status = Some(TaskStatus::Completed);
         other.context = Some(ctx_other);
 
         base.patch(other);
 
         // Status should NOT have changed because terminal transitions are blocked in patch
-        let status_val = base.context.unwrap().extra.get("status").cloned().unwrap();
-        let status: TaskStatus = serde_json::from_value(status_val).unwrap();
+        let status = base.context.unwrap().status.unwrap();
         assert_eq!(status, TaskStatus::InProgress);
     }
 }

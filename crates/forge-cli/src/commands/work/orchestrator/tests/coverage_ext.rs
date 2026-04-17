@@ -17,15 +17,13 @@ async fn test_orchestrator_proposed_task_loop() {
         specifications: vec![SpecificationEntry {
             id: "S1".to_string(),
             title: "S1".to_string(),
-            status: Some(SpecificationStatus::Approved),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
                 title: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 tasks: vec![forge_core::registry::manifest::TaskEntry {
                     id: "T1".to_string(),
                     title: "T1".to_string(),
-                    status: TaskStatus::Proposed,
+                    computed_status: TaskStatus::Proposed,
                 }],
                 ..Default::default()
             }],

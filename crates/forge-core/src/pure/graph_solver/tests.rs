@@ -50,7 +50,7 @@ fn test_compute_blueprint_status() {
     let tasks2 = vec![TaskStatus::Pending, TaskStatus::Pending];
     assert_eq!(
         StatusEngine::compute_blueprint_status(&tasks2, None),
-        BlueprintStatus::Draft
+        BlueprintStatus::Approved
     );
 
     let mixed = vec![TaskStatus::Completed, TaskStatus::Pending];
@@ -62,6 +62,18 @@ fn test_compute_blueprint_status() {
     let all_deprecated = vec![TaskStatus::Deprecated];
     assert_eq!(
         StatusEngine::compute_blueprint_status(&all_deprecated, None),
+        BlueprintStatus::Deprecated
+    );
+
+    let all_deprecated_long = vec![TaskStatus::Deprecated, TaskStatus::Deprecated];
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&all_deprecated_long, None),
+        BlueprintStatus::Deprecated
+    );
+
+    let mixed_deprecated = vec![TaskStatus::Completed, TaskStatus::Deprecated];
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&mixed_deprecated, None),
         BlueprintStatus::Verified
     );
 
@@ -79,6 +91,18 @@ fn test_compute_blueprint_status() {
     assert_eq!(
         StatusEngine::compute_blueprint_status(&[], Some(BlueprintStatus::Implementation)),
         BlueprintStatus::Implementation
+    );
+}
+
+#[test]
+fn test_resolve_task_status() {
+    assert_eq!(
+        StatusEngine::resolve_task_status(Some(TaskStatus::Ready), TaskStatus::Pending),
+        TaskStatus::Ready
+    );
+    assert_eq!(
+        StatusEngine::resolve_task_status(None, TaskStatus::Pending),
+        TaskStatus::Pending
     );
 }
 

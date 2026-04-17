@@ -136,33 +136,29 @@ pub fn transition_task(
 
     let pulse_path = pulse_dir.join("pulse.json");
     let tx = AtomicTransaction::new(&pulse_path);
-
-    tx.execute(|p: &mut TaskPulse| {
-        let mut ctx = p.context.take().unwrap_or_default();
-        let current_status = ctx
-            .extra
-            .get("status")
-            .and_then(|v| serde_json::from_value::<TaskStatus>(v.clone()).ok())
-            .unwrap_or_else(|| {
-                // If not in pulse, fallback to task file status
-                if let Ok(task) = read_registry::<Task>(path) {
-                    task.status
-                } else {
-                    TaskStatus::Pending
-                }
-            });
-
-        if current_status != from_status {
-            ctx.extra
-                .insert("status".to_string(), serde_json::to_value(current_status).unwrap());
-            p.context = Some(ctx);
-            return Err(anyhow::anyhow!("STATUS_MISMATCH"));
+tx.execute(|p: &mut TaskPulse| {
+    let mut ctx = p.context.take().unwrap_or_default();
+    let current_status = ctx.status.unwrap_or_else(|| {
+        // If not in pulse, fallback to task file status
+        if let Ok(task) = read_registry::<Task>(path) {
+            task.status
+        } else {
+            TaskStatus::Pending
         }
-        ctx.extra
-            .insert("status".to_string(), serde_json::to_value(to_status).unwrap());
+    });
+
+    if current_status != from_status {
+        // Re-insert context before failing
+        ctx.status = Some(current_status);
         p.context = Some(ctx);
-        Ok(())
-    })?;
+        return Err(anyhow::anyhow!("STATUS_MISMATCH"));
+    }
+
+    ctx.status = Some(to_status);
+    p.context = Some(ctx);
+    Ok(())
+})?;
+
 
     // Also update the task file on disk (for migration/tests)
     if let Ok(mut task) = read_registry::<Task>(path) {
@@ -236,10 +232,8 @@ pub fn read_task(path: &Path) -> Result<Task> {
         let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
         if let Ok(pulse) = TaskPulse::read(&root, &global_id) {
             // RE-16: Pulse state is the primary authority for task status (S0012).
-            if let Some(status_val) = pulse.context.and_then(|ctx| ctx.extra.get("status").cloned()) {
-                if let Ok(status) = serde_json::from_value::<TaskStatus>(status_val) {
-                    task.status = status;
-                }
+            if let Some(status) = pulse.context.and_then(|ctx| ctx.status) {
+                task.status = status;
             }
         }
     }
@@ -248,20 +242,22 @@ pub fn read_task(path: &Path) -> Result<Task> {
 }
 
 pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
-    if let Some(root) = WorkspaceManager::find_forge_root_from(path)
+    let pulse_status = if let Some(root) = WorkspaceManager::find_forge_root_from(path)
         && let Ok(pulse) = TaskPulse::read(&root, global_id)
-        && let Some(status_val) = pulse.context.and_then(|ctx| ctx.extra.get("status").cloned())
-        && let Ok(status) = serde_json::from_value::<TaskStatus>(status_val)
     {
-        return status;
-    }
+        pulse.context.and_then(|ctx| ctx.status)
+    } else {
+        None
+    };
 
     // Fallback to task file status
-    if let Ok(task) = read_registry::<Task>(path) {
-        return task.status;
-    }
+    let file_status = if let Ok(task) = read_registry::<Task>(path) {
+        task.status
+    } else {
+        TaskStatus::Pending
+    };
 
-    TaskStatus::Pending
+    crate::pure::graph_solver::StatusEngine::resolve_task_status(pulse_status, file_status)
 }
 
 pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<()> {

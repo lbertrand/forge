@@ -43,6 +43,7 @@ pub async fn call_tool(
     match name {
         // Registry Tools
         "read_manifest"
+        | "write_manifest"
         | "read_specification"
         | "write_specification"
         | "read_blueprint"

@@ -146,9 +146,6 @@
             "description": "Specification ID (e.g., S0001)."
           },
           "title": { "type": "string" },
-          "status": {
-            "enum": ["DRAFT", "PROPOSED", "APPROVED", "IMPLEMENTATION", "VERIFIED", "DEPRECATED"]
-          },
           "blueprints": {
             "type": "array",
             "items": {
@@ -162,25 +159,19 @@
                   "description": "Blueprint ID (e.g., B001)."
                 },
                 "title": { "type": "string" },
-                "status": {
-                  "enum": ["DRAFT", "PROPOSED", "APPROVED", "IMPLEMENTATION", "VERIFIED", "DEPRECATED"]
-                },
                 "tasks": {
                   "type": "array",
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["id", "title", "status"],
+                    "required": ["id", "title"],
                     "properties": {
                       "id": { 
                         "type": "string",
                         "pattern": "^T[0-9]{2}[a-z]?$",
                         "description": "Task ID (e.g., T01 or T04a)."
                       },
-                      "title": { "type": "string" },
-                      "status": {
-                        "enum": ["PENDING", "PROPOSED", "APPROVED", "READY", "IN_PROGRESS", "REVIEW", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"]
-                      }
+                      "title": { "type": "string" }
                     }
                   }
                 }

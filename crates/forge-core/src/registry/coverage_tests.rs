@@ -11,39 +11,31 @@ fn test_specification_compute_status_exhaustive() {
         ..Default::default()
     };
 
-    // Empty blueprints, default to Draft if no status set
+    // Empty blueprints, default to Draft
     assert_eq!(spec.compute_status(), SpecificationStatus::Draft);
-
-    // Explicit status (Proposed, Approved)
-    spec.status = Some(SpecificationStatus::Proposed);
-    assert_eq!(spec.compute_status(), SpecificationStatus::Proposed);
-
-    spec.status = Some(SpecificationStatus::Approved);
-    assert_eq!(spec.compute_status(), SpecificationStatus::Approved);
 
     // BLUEPRINT STATUSES
     let statuses = vec![
-        BlueprintStatus::Draft,
-        BlueprintStatus::Proposed,
-        BlueprintStatus::Approved,
-        BlueprintStatus::Implementation,
-        BlueprintStatus::Verified,
-        BlueprintStatus::Deprecated,
+        TaskStatus::Pending,
+        TaskStatus::InProgress,
+        TaskStatus::Completed,
     ];
 
     for status in statuses {
         spec.blueprints = vec![BlueprintEntry {
             id: "B1".to_string(),
-            status: Some(status),
+            tasks: vec![TaskEntry {
+                id: "T1".to_string(),
+                computed_status: status,
+                ..Default::default()
+            }],
             ..Default::default()
         }];
         let expected = match status {
-            BlueprintStatus::Draft => SpecificationStatus::Draft,
-            BlueprintStatus::Proposed => SpecificationStatus::Proposed,
-            BlueprintStatus::Approved => SpecificationStatus::Approved,
-            BlueprintStatus::Implementation => SpecificationStatus::Implementation,
-            BlueprintStatus::Verified => SpecificationStatus::Verified,
-            BlueprintStatus::Deprecated => SpecificationStatus::Deprecated,
+            TaskStatus::Pending => SpecificationStatus::Draft,
+            TaskStatus::InProgress => SpecificationStatus::Implementation,
+            TaskStatus::Completed => SpecificationStatus::Verified,
+            _ => unreachable!(),
         };
         assert_eq!(spec.compute_status(), expected);
     }
@@ -52,12 +44,20 @@ fn test_specification_compute_status_exhaustive() {
     spec.blueprints = vec![
         BlueprintEntry {
             id: "B1".to_string(),
-            status: Some(BlueprintStatus::Verified),
+            tasks: vec![TaskEntry {
+                id: "T1".to_string(),
+                computed_status: TaskStatus::Completed,
+                ..Default::default()
+            }],
             ..Default::default()
         },
         BlueprintEntry {
             id: "B2".to_string(),
-            status: Some(BlueprintStatus::Draft),
+            tasks: vec![TaskEntry {
+                id: "T2".to_string(),
+                computed_status: TaskStatus::Pending,
+                ..Default::default()
+            }],
             ..Default::default()
         },
     ];
@@ -67,12 +67,20 @@ fn test_specification_compute_status_exhaustive() {
     spec.blueprints = vec![
         BlueprintEntry {
             id: "B1".to_string(),
-            status: Some(BlueprintStatus::Verified),
+            tasks: vec![TaskEntry {
+                id: "T1".to_string(),
+                computed_status: TaskStatus::Completed,
+                ..Default::default()
+            }],
             ..Default::default()
         },
         BlueprintEntry {
             id: "B2".to_string(),
-            status: Some(BlueprintStatus::Verified),
+            tasks: vec![TaskEntry {
+                id: "T2".to_string(),
+                computed_status: TaskStatus::Completed,
+                ..Default::default()
+            }],
             ..Default::default()
         },
     ];

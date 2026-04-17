@@ -1,5 +1,6 @@
 use super::*;
 use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus};
+use crate::registry::manifest::TaskEntry;
 use crate::registry::utils::read_registry;
 use std::fs;
 use std::io::Write;
@@ -179,18 +180,26 @@ fn test_blueprint_compute_status_task_read_fail() {
 }
 
 #[test]
-fn test_blueprint_compute_status_from_explicit_field() {
+fn test_blueprint_compute_status_from_tasks() {
     let b = BlueprintEntry {
-        status: Some(BlueprintStatus::Draft),
+        tasks: vec![TaskEntry {
+            id: "T1".to_string(),
+            computed_status: TaskStatus::Completed,
+            ..Default::default()
+        }],
         ..Default::default()
     };
-    assert_eq!(b.compute_status(), BlueprintStatus::Draft);
+    assert_eq!(b.compute_status(), BlueprintStatus::Verified);
 
     let b2 = BlueprintEntry {
-        status: Some(BlueprintStatus::Proposed),
+        tasks: vec![TaskEntry {
+            id: "T1".to_string(),
+            computed_status: TaskStatus::InProgress,
+            ..Default::default()
+        }],
         ..Default::default()
     };
-    assert_eq!(b2.compute_status(), BlueprintStatus::Proposed);
+    assert_eq!(b2.compute_status(), BlueprintStatus::Implementation);
 }
 
 #[test]
@@ -496,27 +505,25 @@ fn test_specification_status_mapping() {
     };
 
     let statuses = vec![
-        BlueprintStatus::Draft,
-        BlueprintStatus::Proposed,
-        BlueprintStatus::Approved,
-        BlueprintStatus::Implementation,
-        BlueprintStatus::Verified,
+        TaskStatus::Pending,
+        TaskStatus::InProgress,
+        TaskStatus::Completed,
     ];
 
     for status in statuses {
         spec.blueprints = vec![BlueprintEntry {
-            status: Some(status),
+            tasks: vec![TaskEntry {
+                id: "T1".to_string(),
+                computed_status: status,
+                ..Default::default()
+            }],
             ..Default::default()
         }];
         let spec_status = spec.compute_status();
         match status {
-            BlueprintStatus::Draft => assert_eq!(spec_status, SpecificationStatus::Draft),
-            BlueprintStatus::Proposed => assert_eq!(spec_status, SpecificationStatus::Proposed),
-            BlueprintStatus::Approved => assert_eq!(spec_status, SpecificationStatus::Approved),
-            BlueprintStatus::Implementation => {
-                assert_eq!(spec_status, SpecificationStatus::Implementation)
-            }
-            BlueprintStatus::Verified => assert_eq!(spec_status, SpecificationStatus::Verified),
+            TaskStatus::Pending => assert_eq!(spec_status, SpecificationStatus::Approved),
+            TaskStatus::InProgress => assert_eq!(spec_status, SpecificationStatus::Implementation),
+            TaskStatus::Completed => assert_eq!(spec_status, SpecificationStatus::Verified),
             _ => unreachable!(),
         }
     }
@@ -562,12 +569,20 @@ fn test_gate_definition_equality() {
 fn test_manifest_compute_status() {
     let manifest = Manifest {
         specifications: vec![SpecificationEntry {
-            status: Some(SpecificationStatus::Approved),
+            id: "S1".to_string(),
+            blueprints: vec![BlueprintEntry {
+                tasks: vec![TaskEntry {
+                    id: "T1".to_string(),
+                    computed_status: TaskStatus::InProgress,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
             ..Default::default()
         }],
         ..Default::default()
     };
-    assert_eq!(manifest.compute_status(), ProjectPhase::Planning);
+    assert_eq!(manifest.compute_status(), ProjectPhase::Implementation);
 }
 
 #[test]
@@ -599,6 +614,117 @@ fn test_read_registry_edge_cases() {
 }
 
 #[test]
+fn test_pulse_primacy_in_get_task_status() {
+    let temp = tempdir().unwrap();
+    let project_root = temp.path();
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let task_dir = project_root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join(format!("{}.json", task_id));
+
+    // Task file says PENDING
+    let task_json = serde_json::json!({
+        "id": task_id,
+        "title": "Test Task",
+        "status": "PENDING"
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+
+    // Pulse says READY
+    let mut pulse = TaskPulse::default();
+    let mut ctx = PulseContext::default();
+    ctx.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
+    pulse.context = Some(ctx);
+    pulse.write(project_root, &global_id).unwrap();
+
+    // Verify Pulse Primacy
+    let status = crate::registry::task::get_task_status(&task_path, &global_id);
+    assert_eq!(
+        status,
+        TaskStatus::Ready,
+        "get_task_status MUST prefer pulse.json status over task file status"
+    );
+}
+
+#[test]
+fn test_manifest_serialization_removes_status() {
+    let temp = tempdir().unwrap();
+    let manifest_path = temp.path().join("manifest.json");
+
+    // Create a manifest JSON with status fields (simulating old version)
+    let old_manifest_json = serde_json::json!({
+        "project": "Test",
+        "version": "0.1.0",
+        "specifications": [
+            {
+                "id": "S1",
+                "title": "S1",
+                "status": "APPROVED",
+                "blueprints": [
+                    {
+                        "id": "B1",
+                        "title": "B1",
+                        "status": "APPROVED",
+                        "tasks": [
+                            {
+                                "id": "T1",
+                                "title": "T1",
+                                "status": "READY"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    });
+    fs::write(
+        &manifest_path,
+        serde_json::to_string(&old_manifest_json).unwrap(),
+    )
+    .unwrap();
+
+    // Read manifest
+    let manifest = read_manifest(&manifest_path).unwrap();
+
+    // Write manifest back
+    write_manifest(&manifest_path, &manifest).unwrap();
+
+    // Read raw JSON and verify status fields are gone
+    let new_content = fs::read_to_string(&manifest_path).unwrap();
+    let new_json: serde_json::Value = serde_json::from_str(&new_content).unwrap();
+
+    let spec = &new_json["specifications"][0];
+    assert!(
+        spec.get("status").is_none(),
+        "Specification status should be removed from disk"
+    );
+
+    let bp = &spec["blueprints"][0];
+    assert!(
+        bp.get("status").is_none(),
+        "Blueprint status should be removed from disk"
+    );
+
+    let task = &bp["tasks"][0];
+    assert!(
+        task.get("status").is_none(),
+        "Task status should be removed from disk"
+    );
+}
+
+#[test]
 fn test_get_validator_for_path() {
     let temp = tempdir().unwrap();
     let forge_dir = temp.path().join("forge");
@@ -609,4 +735,128 @@ fn test_get_validator_for_path() {
         validator.schema_dir(),
         temp.path().join("forge/assets/schemas")
     );
+}
+
+#[test]
+fn test_get_task_status_pulse_primacy() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    // 1. Setup task file with status PENDING
+    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join(format!("{}.json", task_id));
+    
+    let task = Task {
+        id: task_id.to_string(),
+        status: TaskStatus::Pending,
+        ..Default::default()
+    };
+    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+
+    // 2. Setup pulse file with status READY
+    let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse_path = pulse_dir.join("pulse.json");
+    
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            extra: {
+                let mut map = std::collections::BTreeMap::new();
+                map.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+                map
+            },
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    fs::write(&pulse_path, serde_json::to_string(&pulse).unwrap()).unwrap();
+
+    // 3. Verify get_task_status returns READY
+    let status = get_task_status(&task_path, &global_id);
+    assert_eq!(status, TaskStatus::Ready);
+}
+
+#[test]
+fn test_manifest_populate_statuses() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    // 1. Setup task file (no status)
+    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_path = task_dir.join(format!("{}.json", task_id));
+    
+    let task_json = serde_json::json!({
+        "id": task_id,
+        "title": "T1",
+        "blueprint": bp_id,
+        "specification": spec_id,
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": []
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+
+    // 2. Setup pulse file with status COMPLETED
+    let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse_path = pulse_dir.join("pulse.json");
+    
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            extra: {
+                let mut map = std::collections::BTreeMap::new();
+                map.insert("status".to_string(), serde_json::to_value(TaskStatus::Completed).unwrap());
+                map
+            },
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    fs::write(&pulse_path, serde_json::to_string(&pulse).unwrap()).unwrap();
+
+    // 3. Setup manifest
+    let manifest_path = root.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    let manifest_json = serde_json::json!({
+        "project": "Test",
+        "version": "0.1.0",
+        "specifications": [
+            {
+                "id": spec_id,
+                "title": "S1",
+                "blueprints": [
+                    {
+                        "id": bp_id,
+                        "title": "B1",
+                        "tasks": [
+                            { "id": task_id, "title": "T1" }
+                        ]
+                    }
+                ]
+            }
+        ]
+    });
+    fs::write(&manifest_path, serde_json::to_string(&manifest_json).unwrap()).unwrap();
+
+    // 4. Read manifest (should call populate_computed_statuses)
+    let manifest = read_manifest(&manifest_path).unwrap();
+
+    // 5. Verify statuses
+    let spec = &manifest.specifications[0];
+    let bp = &spec.blueprints[0];
+    let task_entry = &bp.tasks[0];
+    
+    assert_eq!(task_entry.computed_status, TaskStatus::Completed);
+    assert_eq!(bp.computed_status, BlueprintStatus::Verified);
+    assert_eq!(spec.computed_status, SpecificationStatus::Verified);
 }

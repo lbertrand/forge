@@ -182,8 +182,8 @@ pub fn get_eligible_specs(manifest: &registry::Manifest) -> Vec<registry::Specif
 #[cfg(test)]
 mod tests {
     use super::*;
-    use forge_core::pure::task_machine::SpecificationStatus;
-    use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry};
+    use forge_core::pure::task_machine::{SpecificationStatus, TaskStatus};
+    use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, manifest::TaskEntry};
     use forge_core::workspace::WorkspaceManager;
     use tempfile::tempdir;
 
@@ -191,22 +191,24 @@ mod tests {
     fn test_eligible_specs_filtering() {
         let mut manifest = Manifest::default();
 
-        // Spec 1: Approved - Eligible
+        // Spec 1: Eligible (has tasks)
         let mut s1 = SpecificationEntry {
             id: "S1".to_string(),
-            status: Some(SpecificationStatus::Approved),
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                tasks: vec![TaskEntry {
+                    id: "T1".to_string(),
+                    computed_status: TaskStatus::Ready,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
             ..Default::default()
         };
-        s1.blueprints.push(BlueprintEntry {
-            id: "B1".to_string(),
-            status: Some(forge_core::pure::task_machine::BlueprintStatus::Approved),
-            ..Default::default()
-        });
 
         // Spec 2: Empty - Not eligible
         let s2 = SpecificationEntry {
             id: "S2".to_string(),
-            status: Some(SpecificationStatus::Approved),
             ..Default::default()
         };
 
@@ -280,7 +282,11 @@ mod tests {
         let s1 = SpecificationEntry {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
-                status: Some(forge_core::pure::task_machine::BlueprintStatus::Approved),
+                tasks: vec![TaskEntry {
+                    id: "T1".to_string(),
+                    computed_status: TaskStatus::InProgress,
+                    ..Default::default()
+                }],
                 ..Default::default()
             }],
             ..Default::default()
@@ -288,7 +294,11 @@ mod tests {
         let s2 = SpecificationEntry {
             id: "S2".to_string(),
             blueprints: vec![BlueprintEntry {
-                status: Some(forge_core::pure::task_machine::BlueprintStatus::Approved),
+                tasks: vec![TaskEntry {
+                    id: "T1".to_string(),
+                    computed_status: TaskStatus::InProgress,
+                    ..Default::default()
+                }],
                 ..Default::default()
             }],
             ..Default::default()
@@ -296,7 +306,11 @@ mod tests {
         let s3 = SpecificationEntry {
             id: "S3".to_string(),
             blueprints: vec![BlueprintEntry {
-                status: Some(forge_core::pure::task_machine::BlueprintStatus::Approved),
+                tasks: vec![TaskEntry {
+                    id: "T1".to_string(),
+                    computed_status: TaskStatus::InProgress,
+                    ..Default::default()
+                }],
                 ..Default::default()
             }],
             ..Default::default()

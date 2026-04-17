@@ -58,14 +58,13 @@ impl Arbitrary for PulseContext {
                     failure_count,
                     rework_count,
                 )| {
-                    let mut extra = std::collections::BTreeMap::new();
-                    extra.insert("status".to_string(), serde_json::to_value(status).unwrap());
                     PulseContext {
                         current_phase: current_phase.to_string(),
                         assigned_role: Some(assigned_role),
+                        status: Some(status),
                         failure_count,
                         rework_count,
-                        extra,
+                        extra: std::collections::BTreeMap::new(),
                     }
                 },
             )

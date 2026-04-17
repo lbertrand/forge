@@ -32,7 +32,7 @@ fn test_transition_task_success() {
 
     // Initialize pulse with READY status
     let mut ctx = PulseContext::default();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    ctx.status = Some(TaskStatus::Ready);
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -60,7 +60,7 @@ fn test_transition_task_invalid_transition() {
     let task_path = setup_test_env(&temp, global_id);
 
     let mut ctx = PulseContext::default();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    ctx.status = Some(TaskStatus::Ready);
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -90,7 +90,7 @@ fn test_transition_task_status_mismatch() {
     let task_path = setup_test_env(&temp, global_id);
 
     let mut ctx = PulseContext::default();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
+    ctx.status = Some(TaskStatus::InProgress);
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -120,7 +120,7 @@ fn test_transition_task_role_enforcement() {
     let task_path = setup_test_env(&temp, global_id);
 
     let mut ctx = PulseContext::default();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    ctx.status = Some(TaskStatus::Ready);
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -150,7 +150,7 @@ fn test_transition_task_atomic_locking() {
     let task_path = setup_test_env(&temp, global_id);
 
     let mut ctx = PulseContext::default();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    ctx.status = Some(TaskStatus::Ready);
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -196,7 +196,7 @@ fn test_transition_task_review_paths() {
 
     // IN_PROGRESS -> REVIEW (Foreman)
     let mut ctx = PulseContext::default();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
+    ctx.status = Some(TaskStatus::InProgress);
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -226,7 +226,7 @@ fn test_transition_task_review_paths() {
     // REVIEW -> READY (Chief Rework)
     let mut pulse = TaskPulse::read(temp.path(), global_id).unwrap();
     let mut ctx = pulse.context.unwrap();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Review).unwrap());
+    ctx.status = Some(TaskStatus::Review);
     pulse.context = Some(ctx);
     pulse.write(temp.path(), global_id).unwrap();
 
@@ -249,7 +249,7 @@ fn test_transition_task_governor_escape_hatches() {
 
     // PROPOSED -> STUCK
     let mut ctx = PulseContext::default();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Proposed).unwrap());
+    ctx.status = Some(TaskStatus::Proposed);
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -324,7 +324,7 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
 
     // Set T1 to InProgress via pulse
     let mut ctx = PulseContext::default();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
+    ctx.status = Some(TaskStatus::InProgress);
     let t1_pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -349,7 +349,7 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     // Now set T1 to COMPLETED via pulse AND registry (authorized terminal state)
     let mut t1_pulse = TaskPulse::read(root, "S0001-B001-T1").unwrap();
     let mut ctx = t1_pulse.context.unwrap();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Completed).unwrap());
+    ctx.status = Some(TaskStatus::Completed);
     t1_pulse.context = Some(ctx);
     t1_pulse.write(root, "S0001-B001-T1").unwrap();
 
@@ -380,7 +380,7 @@ fn test_transition_task_completed_is_terminal() {
     let task_path = setup_test_env(&temp, global_id);
 
     let mut ctx = PulseContext::default();
-    ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Completed).unwrap());
+    ctx.status = Some(TaskStatus::Completed);
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()

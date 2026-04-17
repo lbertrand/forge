@@ -11,7 +11,11 @@ impl Arbitrary for TaskEntry {
             "[a-zA-Z0-9 _-]*", // title
             any::<TaskStatus>(),
         )
-            .prop_map(|(id, title, status)| TaskEntry { id, title, status })
+            .prop_map(|(id, title, computed_status)| TaskEntry {
+                id,
+                title,
+                computed_status,
+            })
             .boxed()
     }
 }
@@ -23,13 +27,11 @@ impl Arbitrary for BlueprintEntry {
         (
             "[a-zA-Z0-9_-]*",                                // id
             "[a-zA-Z0-9 _-]*",                               // title
-            prop::option::of(any::<BlueprintStatus>()),      // status
             prop::collection::vec(any::<TaskEntry>(), 0..3), // tasks
         )
-            .prop_map(|(id, title, status, tasks)| BlueprintEntry {
+            .prop_map(|(id, title, tasks)| BlueprintEntry {
                 id,
                 title,
-                status,
                 tasks,
                 ..Default::default()
             })
@@ -160,13 +162,11 @@ impl Arbitrary for SpecificationEntry {
         (
             "[a-zA-Z0-9_-]*",                                     // id
             "[a-zA-Z0-9 _-]*",                                    // title (allow spaces)
-            prop::option::of(any::<SpecificationStatus>()),       // status
             prop::collection::vec(any::<BlueprintEntry>(), 0..3), // blueprints
         )
-            .prop_map(|(id, title, status, blueprints)| SpecificationEntry {
+            .prop_map(|(id, title, blueprints)| SpecificationEntry {
                 id,
                 title,
-                status,
                 blueprints,
                 ..Default::default()
             })

@@ -161,7 +161,7 @@ pub async fn call_tool(
                     {
                         for (i, spec_entry) in m.specifications.iter().enumerate() {
                             let spec_val = &mut specs[i];
-                            spec_val["computed_status"] =
+                            spec_val["effective_status"] =
                                 serde_json::to_value(spec_entry.computed_status).unwrap();
                             if let Some(blueprints) = spec_val
                                 .get_mut("blueprints")
@@ -169,14 +169,14 @@ pub async fn call_tool(
                             {
                                 for (j, bp_entry) in spec_entry.blueprints.iter().enumerate() {
                                     let bp_val = &mut blueprints[j];
-                                    bp_val["computed_status"] =
+                                    bp_val["effective_status"] =
                                         serde_json::to_value(bp_entry.computed_status).unwrap();
                                     if let Some(tasks) =
                                         bp_val.get_mut("tasks").and_then(|t| t.as_array_mut())
                                     {
                                         for (k, task_entry) in bp_entry.tasks.iter().enumerate() {
                                             tasks[k]["status"] =
-                                                serde_json::to_value(task_entry.status).unwrap();
+                                                serde_json::to_value(task_entry.computed_status).unwrap();
                                         }
                                     }
                                 }
@@ -188,6 +188,7 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Error reading manifest: {}", e)),
             }
         }
+        "write_manifest" => tool_error("TOOL_REMOVED"),
         "read_specification" => {
             let Some(spec_id) = arguments["specification_id"].as_str() else {
                 return tool_error("Missing required parameter: specification_id");
