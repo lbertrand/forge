@@ -3,7 +3,6 @@ use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, spawn_agent};
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
-use std::time::Duration;
 
 /// Transient errors that should NOT increment failure_count.
 /// These are infrastructure/quota issues, not implementation failures.
@@ -21,39 +20,6 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
         || msg.contains("service unavailable")
         || msg.contains("503")
         || msg.contains("502")
-}
-
-/// Check the most recent agent log file in the workspace for transient error patterns.
-/// The agent process exits with status 1 on quota errors, so the error string
-/// passed to handle_task_error is just "exit status: 1" — we need to check the log.
-fn log_contains_transient_error(project_root: &std::path::Path, global_id: &str) -> bool {
-    let runtime_dir = project_root.join("forge/.runtime/tasks").join(global_id);
-    if !runtime_dir.exists() {
-        return false;
-    }
-    // Find the most recently modified agent log in the task runtime directory
-    let most_recent = std::fs::read_dir(&runtime_dir).ok().and_then(|entries| {
-        entries
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("log"))
-            .max_by_key(|e| {
-                e.metadata()
-                    .and_then(|m| m.modified())
-                    .unwrap_or(std::time::UNIX_EPOCH)
-            })
-    });
-
-    if let Some(entry) = most_recent
-        && let Ok(content) = std::fs::read_to_string(entry.path())
-    {
-        let lower = content.to_lowercase();
-        return lower.contains("terminalquotaerror")
-            || lower.contains("quota_exhausted")
-            || lower.contains("you have exhausted your capacity")
-            || lower.contains("rate limit")
-            || lower.contains("resource exhausted");
-    }
-    false
 }
 
 pub async fn handle_task_error(
@@ -80,8 +46,7 @@ pub async fn handle_task_error(
         .unwrap_or("UNKNOWN");
     let global_id = format!("{}-{}-{}", spec_id, updated_task.blueprint, updated_task.id);
 
-    let transient =
-        is_transient_error(&error) || log_contains_transient_error(paths.cwd, paths.global_id);
+    let transient = is_transient_error(&error);
 
     // Record error in pulse state — only increment failure_count for real failures
     let mut context = pulse.context.unwrap_or_default();

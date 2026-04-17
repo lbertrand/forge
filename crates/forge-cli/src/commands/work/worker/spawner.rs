@@ -252,7 +252,12 @@ pub async fn spawn_agent(
                         return Ok(());
                     }
                     Ok(s) => {
-                        return Err(anyhow::anyhow!("{} subagent exited with status: {}", agent_tag, s));
+                        let mut msg = format!("{} subagent exited with status: {}", agent_tag, s);
+                        if let Ok(content) = std::fs::read_to_string(&log_path) {
+                            let tail = content.chars().rev().take(2000).collect::<String>().chars().rev().collect::<String>();
+                            msg.push_str(&format!("\nTail:\n{}", tail));
+                        }
+                        return Err(anyhow::anyhow!(msg));
                     }
                     Err(e) => return Err(e.into()),
                 }
