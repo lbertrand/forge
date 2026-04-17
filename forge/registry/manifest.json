@@ -989,7 +989,7 @@
             {
               "id": "T04",
               "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ — eliminate worktree sync",
-              "status": "READY"
+              "status": "IN_PROGRESS"
             },
             {
               "id": "T05",
