@@ -1331,10 +1331,10 @@ fn setup_task(temp: &tempfile::TempDir, status: &str) {
         _ => forge_core::registry::TaskStatus::Pending,
     };
     let mut extra = BTreeMap::new();
-    extra.insert("status".to_string(), serde_json::to_value(status_enum).unwrap());
 
     let pulse = forge_core::registry::TaskPulse {
         context: Some(forge_core::registry::PulseContext {
+            status: Some(status_enum),
             extra,
             ..Default::default()
         }),
@@ -1955,10 +1955,10 @@ fn setup_task_pulse(
     let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let mut extra = BTreeMap::new();
-    extra.insert("status".to_string(), serde_json::to_value(status).unwrap());
 
     let pulse = forge_core::registry::TaskPulse {
         context: Some(forge_core::registry::PulseContext {
+            status: Some(status),
             extra,
             ..Default::default()
         }),

@@ -284,7 +284,7 @@ mod tests {
         
         let mut pulse = TaskPulse::default();
         let mut ctx = PulseContext::default();
-        ctx.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
+        ctx.status = Some(TaskStatus::InProgress);
         pulse.context = Some(ctx);
 
         pulse.write(temp.path(), global_id).unwrap();

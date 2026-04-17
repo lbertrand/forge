@@ -32,10 +32,7 @@ async fn test_handle_task_error_basic() {
 
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert(
-        "status".to_string(),
-        serde_json::to_value(TaskStatus::InProgress).unwrap(),
-    );
+    context.status = Some(TaskStatus::InProgress);
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
@@ -99,21 +96,13 @@ async fn test_handle_task_error_dead_letter() {
     task_for_disk.status = TaskStatus::Pending;
     fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
 
-    let mut pulse = TaskPulse::default();
-    let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert(
-        "status".to_string(),
-        serde_json::to_value(TaskStatus::InProgress).unwrap(),
-    );
-    pulse.context = Some(context);
-    pulse.write(root, &global_id).unwrap();
-
+    let failure_count = 2;
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::PulseContext {
-        failure_count: 2,
+        failure_count,
+        status: Some(TaskStatus::InProgress),
         ..Default::default()
     };
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
@@ -174,22 +163,14 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
     task_for_disk.status = TaskStatus::Pending;
     fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
 
-    let mut pulse = TaskPulse::default();
-    let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert(
-        "status".to_string(),
-        serde_json::to_value(TaskStatus::InProgress).unwrap(),
-    );
-    pulse.context = Some(context);
-    pulse.write(root, &global_id).unwrap();
-
     // Set failure_count to 4 — one more real failure would trigger DEAD-LETTER
+    let failure_count = 4;
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::PulseContext {
-        failure_count: 4,
+        failure_count,
+        status: Some(TaskStatus::InProgress),
         ..Default::default()
     };
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
@@ -270,10 +251,7 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
 
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert(
-        "status".to_string(),
-        serde_json::to_value(TaskStatus::InProgress).unwrap(),
-    );
+    context.status = Some(TaskStatus::InProgress);
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 

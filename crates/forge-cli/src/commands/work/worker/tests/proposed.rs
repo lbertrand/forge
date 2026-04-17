@@ -29,7 +29,7 @@ fn setup_test_workspace(root: &Path) -> (TaskPulsePaths<'static>, Task, PathBuf)
     // Set status to Proposed via pulse
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Proposed).unwrap());
+    context.status = Some(TaskStatus::Proposed);
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
@@ -85,7 +85,7 @@ async fn test_process_proposed_task_interactive_approve() {
 
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Proposed).unwrap());
+    context.status = Some(TaskStatus::Proposed);
     pulse.context = Some(context);
     pulse.write(&root, paths.global_id).unwrap();
 
@@ -112,7 +112,7 @@ async fn test_process_proposed_task_interactive_reject() {
 
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Proposed).unwrap());
+    context.status = Some(TaskStatus::Proposed);
     pulse.context = Some(context);
     pulse.write(&root, paths.global_id).unwrap();
 
