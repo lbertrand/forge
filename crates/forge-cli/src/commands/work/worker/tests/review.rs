@@ -40,10 +40,9 @@ async fn test_process_review_task_basic() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::Review),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Review).unwrap());
+    pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
@@ -118,10 +117,9 @@ async fn test_process_review_task_baton_not_passed() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     let mut pulse = TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::Review),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Review).unwrap());
+    pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));

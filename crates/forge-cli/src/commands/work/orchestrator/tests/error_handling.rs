@@ -34,10 +34,12 @@ async fn test_orchestrator_dead_letter() {
 
     // Set status to DeadLetter via pulse
     let mut pulse = forge_core::registry::TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::DeadLetter),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::DeadLetter).unwrap(),
+    );
+    pulse.context = Some(context);
     pulse.write(&path, "S0001-B001-T01").unwrap();
 
     let mock_gemini = path.join("mock_gemini.sh");
@@ -118,10 +120,12 @@ async fn test_orchestrator_dead_letter_escalation() {
 
     // Set status to DeadLetter via pulse
     let mut pulse = forge_core::registry::TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::DeadLetter),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::DeadLetter).unwrap(),
+    );
+    pulse.context = Some(context);
     pulse.write(&path, "S0001-B001-T1").unwrap();
 
     let mut buffer = Vec::new();

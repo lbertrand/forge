@@ -23,10 +23,12 @@ async fn test_orchestrator_main_loop_branches() {
 
     // Set status to Proposed via pulse
     let mut pulse = forge_core::registry::TaskPulse::default();
-    pulse.context = Some(forge_core::registry::pulse::PulseContext {
-        status: Some(TaskStatus::Proposed),
-        ..Default::default()
-    });
+    let mut context = forge_core::registry::pulse::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Proposed).unwrap(),
+    );
+    pulse.context = Some(context);
     pulse.write(&path, "S0001-B001-T01").unwrap();
 
     let mut buffer = Vec::new();

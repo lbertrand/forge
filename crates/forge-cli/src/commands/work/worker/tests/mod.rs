@@ -68,7 +68,8 @@ fi
 mkdir -p "$RUNTIME_DIR"
 
 if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
-  printf '{{"context":{{"status":"IN_PROGRESS","assigned_role":"FOREMAN","current_phase":"IMPLEMENTATION","failure_count":0,"completed_steps":[],"planned_steps":[]}},"findings":[{{\"agent\":\"test\",\"verdict\":\"LOGICALLY_IMPOSSIBLE\",\"details\":\"test\",\"timestamp_secs\":0}}],"memory":[],"checkpoints":[]}}' > "$RUNTIME_DIR/pulse.json"
+  printf '{{"context":{{"status":"IN_PROGRESS","assigned_role":"FOREMAN","current_phase":"IMPLEMENTATION","failure_count":0,"completed_steps":[],"planned_steps":[]}}}}' > "$RUNTIME_DIR/pulse.json"
+  printf '{{"ts":0,"agent":"test","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"test"}}\n' >> "$RUNTIME_DIR/findings.log"
 elif [ -f "MOCK_BATON_FAIL" ]; then
   # No baton pass (role remains current)
   if [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then

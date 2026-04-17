@@ -3,6 +3,7 @@ use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, spawn_agent};
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
+use std::time::Duration;
 
 /// Transient errors that should NOT increment failure_count.
 /// These are infrastructure/quota issues, not implementation failures.
@@ -25,13 +26,13 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
 /// Check the most recent agent log file in the workspace for transient error patterns.
 /// The agent process exits with status 1 on quota errors, so the error string
 /// passed to handle_task_error is just "exit status: 1" — we need to check the log.
-fn log_contains_transient_error(workspace_path: &std::path::Path) -> bool {
-    let audit_dir = workspace_path.join("forge/.runtime/audit");
-    if !audit_dir.exists() {
+fn log_contains_transient_error(project_root: &std::path::Path, global_id: &str) -> bool {
+    let runtime_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+    if !runtime_dir.exists() {
         return false;
     }
-    // Find the most recently modified agent log
-    let most_recent = std::fs::read_dir(&audit_dir).ok().and_then(|entries| {
+    // Find the most recently modified agent log in the task runtime directory
+    let most_recent = std::fs::read_dir(&runtime_dir).ok().and_then(|entries| {
         entries
             .filter_map(|e| e.ok())
             .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("log"))
@@ -80,14 +81,14 @@ pub async fn handle_task_error(
     let global_id = format!("{}-{}-{}", spec_id, updated_task.blueprint, updated_task.id);
 
     let transient =
-        is_transient_error(&error) || log_contains_transient_error(paths.workspace_path);
+        is_transient_error(&error) || log_contains_transient_error(paths.cwd, paths.global_id);
 
     // Record error in pulse state — only increment failure_count for real failures
     let mut context = pulse.context.unwrap_or_default();
     if !transient {
         context.failure_count += 1;
     }
-    context.last_error = Some(registry::ErrorContext {
+    context.extra.insert("last_error".to_string(), serde_json::to_value(registry::ErrorContext {
         agent: agent_name.to_string(),
         message: error.to_string(),
         timestamp_secs: std::time::SystemTime::now()
@@ -96,27 +97,28 @@ pub async fn handle_task_error(
             .as_secs(),
         diagnostic_data: None,
         retry_count: 0,
-    });
+        ..Default::default()
+    }).unwrap());
 
     let failure_count = context.failure_count;
     pulse.context = Some(context);
     pulse.write(paths.cwd, &global_id)?;
 
-        if transient {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] API limit or transient error reached — stopping facility cleanly instead of retrying.",
-                timestamp(), paths.global_id
-            ));
-            // Return error to propagate shutdown up to the Governor loop
-            return Err(anyhow::anyhow!(
-                "API limit or transient error reached — facility stopped. Restart forge work when ready."
-            ));
-        }
+    if transient {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] API limit or transient error reached — stopping facility cleanly instead of retrying.",
+            timestamp(), paths.global_id
+        ));
+        // Return error to propagate shutdown up to the Governor loop
+        return Err(anyhow::anyhow!(
+            "API limit or transient error reached — facility stopped. Restart forge work when ready."
+        ));
+    }
 
-    let final_status = if failure_count >= 5 {
+    let final_status = if failure_count >= 3 {
         // RE-38: Crisis Escalation
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] CRITICAL FAILURE ({}). Moving to DEAD-LETTER.",
+            "[{}] [GOVERNOR] [{}] FAILURE THRESHOLD REACHED ({}). Moving to STUCK.",
             timestamp(),
             paths.global_id,
             error
@@ -135,7 +137,7 @@ pub async fn handle_task_error(
 
         // Crisis Escalation Pass: Spawn Planner
         let instruction = format!(
-            "CRITICAL FAILURE: Task {} reached failure threshold. Manual intervention or blueprint revision required. Error: {}",
+            "TASK STUCK: Task {} reached failure threshold (3). Manual intervention or blueprint revision required. Error: {}",
             paths.global_id, error
         );
 
@@ -158,7 +160,7 @@ pub async fn handle_task_error(
             shutdown_rx,
         )
         .await;
-        TaskStatus::DeadLetter
+        TaskStatus::Stuck
     } else {
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent Error: {}. Task returning to {} (Failure #{}).",

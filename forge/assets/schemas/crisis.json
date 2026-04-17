@@ -3,7 +3,7 @@
   "title": "Forge Crisis Report",
   "description": "Post-mortem analysis of a task that has repeatedly failed or is logically blocked.",
   "type": "object",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "required": [
     "global_id",
     "status",
@@ -30,7 +30,7 @@
     "dependency_analysis": {
       "type": "object",
       "description": "Analysis of the task's position in the dependency graph.",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "required": ["depends_on", "blocks"],
       "properties": {
         "depends_on": {
@@ -48,7 +48,7 @@
       "description": "Chronological history of errors that led to the crisis.",
       "items": {
         "type": "object",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "required": ["agent", "timestamp_secs", "message", "retry_count"],
         "properties": {
           "agent": { "type": "string" },
@@ -62,7 +62,7 @@
     "implementation_state": {
       "type": "object",
       "description": "Snapshot of the workspace at the time of crisis.",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "untracked_modified_files": {
           "type": "array",
@@ -74,7 +74,7 @@
     "verification_check": {
       "type": "object",
       "description": "Results of manual or automated consistency checks.",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "logic_consistent": { "type": "boolean" },
         "ears_satisfiable": { "type": "boolean" },

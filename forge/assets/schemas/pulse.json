@@ -3,18 +3,14 @@
   "title": "Forge Pulse",
   "description": "Transient operational state for an active task pulse.",
   "type": "object",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "properties": {
     "context": {
       "type": "object",
       "description": "State tracking for the current agent's progress.",
-      "additionalProperties": false,
-      "required": ["current_phase", "completed_steps", "planned_steps", "failure_count"],
+      "additionalProperties": true,
+      "required": ["current_phase", "failure_count"],
       "properties": {
-        "status": {
-          "enum": ["PENDING", "PROPOSED", "APPROVED", "READY", "IN_PROGRESS", "REVIEW", "VERIFIED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"],
-          "description": "The current lifecycle status of the task."
-        },
         "current_phase": {
           "type": "string",
           "description": "The current high-level phase of the task lifecycle."
@@ -22,16 +18,6 @@
         "assigned_role": {
           "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR"],
           "description": "The role currently assigned to work on this task."
-        },
-        "completed_steps": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "List of completed implementation or review steps."
-        },
-        "planned_steps": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "List of planned steps for the current agent."
         },
         "failure_count": {
           "type": "integer",
@@ -42,98 +28,6 @@
           "type": "integer",
           "minimum": 0,
           "description": "Number of times this task has been sent back for rework."
-        },
-        "last_error": {
-          "type": "object",
-          "description": "The last error context encountered.",
-          "additionalProperties": false,
-          "required": ["agent", "timestamp_secs", "message", "retry_count"],
-          "properties": {
-            "agent": { "type": "string" },
-            "timestamp_secs": { "type": "integer" },
-            "message": { "type": "string" },
-            "retry_count": { "type": "integer" },
-            "diagnostic_data": { "type": "object" }
-          }
-        }
-      }
-    },
-    "lease": {
-      "type": "object",
-      "description": "Temporary lock on the task to prevent parallel execution.",
-      "additionalProperties": false,
-      "required": ["agent", "expires_at_secs"],
-      "properties": {
-        "agent": { "type": "string" },
-        "expires_at_secs": { "type": "integer" }
-      }
-    },
-    "review": {
-      "type": "object",
-      "description": "Package compiled by the Chief for Director approval.",
-      "additionalProperties": false,
-      "required": ["summary", "quality_gates", "verdict"],
-      "properties": {
-        "summary": { "type": "string" },
-        "traceability": {
-          "type": "object",
-          "additionalProperties": { "type": "string" }
-        },
-        "quality_gates": {
-          "type": "object",
-          "additionalProperties": { "type": "string" }
-        },
-        "verdict": { "type": "string" }
-      }
-    },
-    "findings": {
-      "type": "array",
-      "description": "Structured findings from various agents.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["agent", "verdict", "details", "timestamp_secs"],
-        "properties": {
-          "agent": { "type": "string" },
-          "details": { "type": "string" },
-          "timestamp_secs": { "type": "integer" },
-          "requirement_id": { "type": "string" },
-          "quality_gates": {
-            "type": "object",
-            "additionalProperties": { "type": "string" }
-          },
-          "verdict": { "type": "string" },
-          "data": { "type": "object" }
-        }
-      }
-    },
-    "memory": {
-      "type": "array",
-      "description": "Long-term insights and lessons learned.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["agent", "category", "insight", "timestamp_secs"],
-        "properties": {
-          "agent": { "type": "string" },
-          "category": { "type": "string" },
-          "insight": { "type": "string" },
-          "timestamp_secs": { "type": "integer" }
-        }
-      }
-    },
-    "checkpoints": {
-      "type": "array",
-      "description": "High-signal milestones for progress tracking.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["phase", "description", "timestamp_secs"],
-        "properties": {
-          "phase": { "type": "string" },
-          "description": { "type": "string" },
-          "timestamp_secs": { "type": "integer" },
-          "data": { "type": "object" }
         }
       }
     }

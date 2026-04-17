@@ -225,7 +225,6 @@ impl Arbitrary for Task {
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..3), // depends_on
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..3), // blocks
             prop::collection::vec("[a-zA-Z0-9 _#-]*", 0..5), // ears_requirements
-            prop::collection::vec(any::<Finding>(), 0..3), // findings
         )
             .prop_map(
                 |(
@@ -237,7 +236,6 @@ impl Arbitrary for Task {
                     depends_on,
                     blocks,
                     ears_requirements,
-                    findings,
                 )| {
                     let mut task = Task {
                         id,
@@ -252,8 +250,6 @@ impl Arbitrary for Task {
                         ..Default::default()
                     };
                     task.status = status;
-                    task.findings = findings;
-                    task.review = None;
                     task
                 },
             )

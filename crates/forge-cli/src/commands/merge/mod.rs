@@ -261,8 +261,9 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     // RE-23: Truncate the global audit log to prevent unbounded growth
     // Per-task entries have already been archived in perform_archival_sweep
     let logger = forge_core::audit::AuditLog::new(&cwd);
-    if logger.log_path.exists() {
-        let _ = std::fs::write(&logger.log_path, "");
+    let global_log = logger.global_log_path();
+    if global_log.exists() {
+        let _ = std::fs::write(&global_log, "");
     }
 
     Ok(())

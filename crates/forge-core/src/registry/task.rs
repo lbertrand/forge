@@ -1,5 +1,5 @@
 use crate::pure::task_machine::{AgentRole, TaskStatus};
-use crate::registry::pulse::{Finding, ReviewPackage, TaskPulse};
+use crate::registry::pulse::{Lease, TaskPulse};
 use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
@@ -23,25 +23,21 @@ pub struct Task {
 
     /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
     #[serde(default)]
+    #[serde(skip_serializing)]
     pub status: TaskStatus,
-
-    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
-    #[serde(default)]
-    pub findings: Vec<Finding>,
-    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub review: Option<ReviewPackage>,
 }
 
 impl Task {
     /// Checks if the task is currently leased and the lease has not expired.
     pub fn is_leased(&self, pulse: &TaskPulse) -> bool {
-        if let Some(lease) = &pulse.lease {
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs();
-            return lease.expires_at_secs > now;
+        if let Some(lease_val) = pulse.extra.get("lease") {
+            if let Ok(lease) = serde_json::from_value::<Lease>(lease_val.clone()) {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs();
+                return lease.expires_at_secs > now;
+            }
         }
         false
     }
@@ -49,8 +45,14 @@ impl Task {
     /// Attempts to lease the task for a specific agent.
     /// Returns true if the lease was acquired or renewed.
     pub fn lease_task(&mut self, pulse: &mut TaskPulse, agent: &str, duration_secs: u64) -> bool {
-        if self.is_leased(pulse) && pulse.lease.as_ref().is_some_and(|l| l.agent != agent) {
-            return false;
+        if self.is_leased(pulse) {
+            if let Some(lease_val) = pulse.extra.get("lease") {
+                if let Ok(lease) = serde_json::from_value::<Lease>(lease_val.clone()) {
+                    if lease.agent != agent {
+                        return false;
+                    }
+                }
+            }
         }
 
         let now = std::time::SystemTime::now()
@@ -58,16 +60,20 @@ impl Task {
             .unwrap_or_default()
             .as_secs();
 
-        pulse.lease = Some(Lease {
+        let lease = Lease {
             agent: agent.to_string(),
             expires_at_secs: now + duration_secs,
-        });
+            ..Default::default()
+        };
+        pulse
+            .extra
+            .insert("lease".to_string(), serde_json::to_value(lease).unwrap());
         true
     }
 
     /// Explicitly releases a lease.
     pub fn release_lease(&mut self, pulse: &mut TaskPulse) {
-        pulse.lease = None;
+        pulse.extra.remove("lease");
     }
 }
 
@@ -99,7 +105,8 @@ pub fn transition_task(
     {
         for dep_id in &task.depends_on {
             let dep_path = path.with_file_name(format!("{}.json", dep_id));
-            // Extract spec and blueprint from gid (gid format: Sxxx-Byyy-Tzz)
+            // Actually, we need the correct global_id for the dependency.
+            // gid is Sxxx-Byyy-Tzz.
             let parts: Vec<&str> = gid.split('-').collect();
             if parts.len() >= 2 {
                 let dep_gid = format!("{}-{}-{}", parts[0], parts[1], dep_id);
@@ -132,21 +139,27 @@ pub fn transition_task(
 
     tx.execute(|p: &mut TaskPulse| {
         let mut ctx = p.context.take().unwrap_or_default();
-        let current_status = ctx.status.unwrap_or_else(|| {
-            // If not in pulse, fallback to task file status
-            if let Ok(task) = read_registry::<Task>(path) {
-                task.status
-            } else {
-                TaskStatus::Pending
-            }
-        });
+        let current_status = ctx
+            .extra
+            .get("status")
+            .and_then(|v| serde_json::from_value::<TaskStatus>(v.clone()).ok())
+            .unwrap_or_else(|| {
+                // If not in pulse, fallback to task file status
+                if let Ok(task) = read_registry::<Task>(path) {
+                    task.status
+                } else {
+                    TaskStatus::Pending
+                }
+            });
 
         if current_status != from_status {
-            ctx.status = Some(current_status);
+            ctx.extra
+                .insert("status".to_string(), serde_json::to_value(current_status).unwrap());
             p.context = Some(ctx);
             return Err(anyhow::anyhow!("STATUS_MISMATCH"));
         }
-        ctx.status = Some(to_status);
+        ctx.extra
+            .insert("status".to_string(), serde_json::to_value(to_status).unwrap());
         p.context = Some(ctx);
         Ok(())
     })?;
@@ -222,15 +235,12 @@ pub fn read_task(path: &Path) -> Result<Task> {
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
         if let Ok(pulse) = TaskPulse::read(&root, &global_id) {
-            // RE-16: Terminal statuses in the task file are authoritative.
-            // Pulse state is ignored for terminal tasks (leftovers from merge).
-            if !task.status.is_terminal() {
-                if let Some(status) = pulse.context.and_then(|ctx| ctx.status) {
+            // RE-16: Pulse state is the primary authority for task status (S0012).
+            if let Some(status_val) = pulse.context.and_then(|ctx| ctx.extra.get("status").cloned()) {
+                if let Ok(status) = serde_json::from_value::<TaskStatus>(status_val) {
                     task.status = status;
                 }
             }
-            task.findings = pulse.findings;
-            task.review = pulse.review;
         }
     }
 
@@ -238,22 +248,15 @@ pub fn read_task(path: &Path) -> Result<Task> {
 }
 
 pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
-    // RE-16: Terminal statuses in the task file are authoritative.
-    // Pulse state is ignored for terminal tasks (leftovers from merge).
-    if let Ok(task) = read_registry::<Task>(path) {
-        if task.status.is_terminal() {
-            return task.status;
-        }
-    }
-
     if let Some(root) = WorkspaceManager::find_forge_root_from(path)
         && let Ok(pulse) = TaskPulse::read(&root, global_id)
-        && let Some(status) = pulse.context.and_then(|ctx| ctx.status)
+        && let Some(status_val) = pulse.context.and_then(|ctx| ctx.extra.get("status").cloned())
+        && let Ok(status) = serde_json::from_value::<TaskStatus>(status_val)
     {
         return status;
     }
 
-    // Fallback to definition if pulse is missing.
+    // Fallback to task file status
     if let Ok(task) = read_registry::<Task>(path) {
         return task.status;
     }
@@ -358,5 +361,3 @@ pub fn commit_task_promotion(
     }
     Ok(())
 }
-
-use crate::registry::pulse::Lease;

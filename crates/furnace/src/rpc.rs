@@ -32,7 +32,6 @@ pub struct JsonRpcError {
 pub async fn process_jsonrpc(
     request: JsonRpcRequest,
     project_root: &Path,
-    audit_log: &forge_core::audit::AuditLog,
     tool_call_count: &std::sync::atomic::AtomicU32,
     role: Option<AgentRole>,
     scope: Option<String>,
@@ -82,6 +81,7 @@ pub async fn process_jsonrpc(
                 .or_else(|| std::env::var("FORGE_REQUIREMENT_ID").ok());
             let caller = role.map(|r| r.to_string());
 
+            let audit_log = forge_core::audit::AuditLog::new(project_root);
             let _ = audit_log.record(
                 name,
                 arguments,
@@ -118,7 +118,6 @@ mod tests {
     #[tokio::test]
     async fn test_process_jsonrpc_initialize() {
         let temp = tempdir().unwrap();
-        let audit = AuditLog::new(temp.path());
         let count = AtomicU32::new(0);
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
@@ -128,14 +127,13 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
+        let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
         assert_eq!(res.result.unwrap()["serverInfo"]["name"], "furnace");
     }
 
     #[tokio::test]
     async fn test_process_jsonrpc_tools_list() {
         let temp = tempdir().unwrap();
-        let audit = AuditLog::new(temp.path());
         let count = AtomicU32::new(0);
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
@@ -145,14 +143,13 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
+        let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
         assert!(res.result.unwrap()["tools"].is_array());
     }
 
     #[tokio::test]
     async fn test_process_jsonrpc_safety_valve() {
         let temp = tempdir().unwrap();
-        let audit = AuditLog::new(temp.path());
         let count = AtomicU32::new(1000); // At limit
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
@@ -162,14 +159,13 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
+        let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
         assert!(res.error.unwrap().message.contains("Safety Valve"));
     }
 
     #[tokio::test]
     async fn test_process_jsonrpc_tools_call() {
         let temp = tempdir().unwrap();
-        let audit = AuditLog::new(temp.path());
         let count = AtomicU32::new(0);
 
         // Setup a dummy manifest for the tool to read
@@ -181,6 +177,7 @@ mod tests {
         )
         .unwrap();
 
+        let global_id = "S0001-B001-T01".to_string();
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
             id: serde_json::json!(1),
@@ -189,25 +186,27 @@ mod tests {
                 "name": "read_manifest",
                 "arguments": {}
             }),
-            global_id: Some("S0001-B001-T01".to_string()),
+            global_id: Some(global_id.clone()),
             requirement_id: Some("RE-01".to_string()),
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
+        let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
         let result = res.result.unwrap();
         assert!(!result["isError"].as_bool().unwrap());
         assert!(result["content"][0]["text"].as_str().unwrap().contains("T"));
 
-        // Verify audit entry has the global and requirement IDs
-        let content = std::fs::read_to_string(audit.log_path).unwrap();
+        // Verify audit entry has the global and requirement IDs in task-specific log
+        let audit = AuditLog::new(temp.path());
+        let task_log = audit.task_log_path(&global_id);
+        assert!(task_log.exists());
+        let content = std::fs::read_to_string(task_log).unwrap();
         let entry: forge_core::pure::audit::AuditEntry = serde_json::from_str(&content).unwrap();
-        assert_eq!(entry.global_id, Some("S0001-B001-T01".to_string()));
+        assert_eq!(entry.global_id, Some(global_id));
         assert_eq!(entry.requirement_id, Some("RE-01".to_string()));
     }
 
     #[tokio::test]
     async fn test_process_jsonrpc_tools_call_env_fallback() {
         let temp = tempdir().unwrap();
-        let audit = AuditLog::new(temp.path());
         let count = AtomicU32::new(0);
 
         unsafe {
@@ -239,7 +238,6 @@ mod tests {
         let res = process_jsonrpc(
             req,
             temp.path(),
-            &audit,
             &count,
             Some(AgentRole::Governor),
             None,
@@ -248,7 +246,10 @@ mod tests {
         assert!(!res.result.unwrap()["isError"].as_bool().unwrap());
 
         // Verify audit entry has the IDs and caller from env
-        let content = std::fs::read_to_string(audit.log_path).unwrap();
+        let audit = AuditLog::new(temp.path());
+        let task_log = audit.task_log_path("ENV_G1");
+        assert!(task_log.exists());
+        let content = std::fs::read_to_string(task_log).unwrap();
         let entry: forge_core::pure::audit::AuditEntry = serde_json::from_str(&content).unwrap();
         assert_eq!(entry.global_id, Some("ENV_G1".to_string()));
         assert_eq!(entry.requirement_id, Some("ENV_RE1".to_string()));
@@ -264,7 +265,6 @@ mod tests {
     #[tokio::test]
     async fn test_process_jsonrpc_unknown_method() {
         let temp = tempdir().unwrap();
-        let audit = AuditLog::new(temp.path());
         let count = AtomicU32::new(0);
 
         let req = JsonRpcRequest {
@@ -275,7 +275,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(req, temp.path(), &audit, &count, None, None).await;
+        let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
         assert!(res.error.is_some());
         assert_eq!(
             res.error.unwrap().message,
@@ -286,7 +286,6 @@ mod tests {
     #[tokio::test]
     async fn test_process_jsonrpc_role_denied() {
         let temp = tempdir().unwrap();
-        let audit = AuditLog::new(temp.path());
         let count = AtomicU32::new(0);
 
         let req = JsonRpcRequest {
@@ -303,7 +302,6 @@ mod tests {
         let res = process_jsonrpc(
             req,
             temp.path(),
-            &audit,
             &count,
             Some(AgentRole::Smith),
             None,

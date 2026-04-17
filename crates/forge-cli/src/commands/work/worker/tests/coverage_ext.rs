@@ -38,11 +38,13 @@ async fn test_process_ready_task_max_agents() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
+    let mut context = PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
     let pulse = TaskPulse {
-        context: Some(PulseContext {
-            status: Some(TaskStatus::Ready),
-            ..Default::default()
-        }),
+        context: Some(context),
         ..Default::default()
     };
     pulse.write(&path, &global_id).unwrap();
@@ -112,12 +114,14 @@ async fn test_process_ready_task_escalation() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Setup pulse state with high failure count to trigger Inspector
+    let mut context = PulseContext::default();
+    context.failure_count = 3;
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
     let pulse = TaskPulse {
-        context: Some(PulseContext {
-            failure_count: 3,
-            status: Some(TaskStatus::Ready),
-            ..Default::default()
-        }),
+        context: Some(context),
         ..Default::default()
     };
     pulse.write(&path, &global_id).unwrap();
@@ -187,13 +191,15 @@ async fn test_process_ready_task_assigned_role() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Setup pulse state with explicitly assigned role
+    let mut context = PulseContext::default();
+    context.failure_count = 0;
+    context.assigned_role = Some(AgentRole::Smith);
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
     let pulse = TaskPulse {
-        context: Some(PulseContext {
-            failure_count: 0,
-            status: Some(TaskStatus::Ready),
-            assigned_role: Some(AgentRole::Smith),
-            ..Default::default()
-        }),
+        context: Some(context),
         ..Default::default()
     };
     pulse.write(&path, &global_id).unwrap();
@@ -255,11 +261,13 @@ async fn test_process_ready_task_stem_splitting() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
+    let mut context = PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
     let pulse = TaskPulse {
-        context: Some(PulseContext {
-            status: Some(TaskStatus::Ready),
-            ..Default::default()
-        }),
+        context: Some(context),
         ..Default::default()
     };
     pulse.write(&path, &global_id).unwrap();
@@ -322,11 +330,14 @@ async fn test_process_review_task_logical_impossibility() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
+    let mut context = PulseContext::default();
+    context.assigned_role = Some(AgentRole::Foreman);
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Review).unwrap(),
+    );
     let pulse = TaskPulse {
-        context: Some(PulseContext {
-            status: Some(TaskStatus::Review),
-            ..Default::default()
-        }),
+        context: Some(context),
         ..Default::default()
     };
     pulse.write(&path, &global_id).unwrap();
@@ -405,11 +416,13 @@ async fn test_process_ready_task_baton_fail() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
+    let mut context = PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
     let pulse = TaskPulse {
-        context: Some(PulseContext {
-            status: Some(TaskStatus::Ready),
-            ..Default::default()
-        }),
+        context: Some(context),
         ..Default::default()
     };
     pulse.write(&path, &global_id).unwrap();
@@ -477,11 +490,13 @@ async fn test_process_ready_task_remains_in_progress() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
+    let mut context = PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
     let pulse = TaskPulse {
-        context: Some(PulseContext {
-            status: Some(TaskStatus::Ready),
-            ..Default::default()
-        }),
+        context: Some(context),
         ..Default::default()
     };
     pulse.write(&path, &global_id).unwrap();
