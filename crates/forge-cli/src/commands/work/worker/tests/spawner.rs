@@ -232,3 +232,76 @@ async fn test_spawn_agent_log_heartbeat() {
         std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
     }
 }
+
+#[tokio::test]
+async fn test_spawn_agent_env_vars() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let ws = root.join("ws");
+    fs::create_dir_all(&ws).unwrap();
+    setup_agent_assets(root);
+
+    // Mock gemini to print env vars
+    let bin_dir = root.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let gemini_path = bin_dir.join("gemini_env");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(&gemini_path, "#!/bin/sh\necho \"SCOPE=$FORGE_TASK_SCOPE\"\necho \"GLOBAL=$FORGE_GLOBAL_ID\"\necho \"pulse COMPLETED\"\nexit 0").unwrap();
+        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&gemini_path, perms).unwrap();
+    }
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+    }
+
+    let global_id = "S9999-B999-T99";
+    let config = SpawnConfig {
+        workspace_path: ws.as_path(),
+        task_id: "T99",
+        global_id,
+        specification_id: "S9999",
+        blueprint_id: "B999",
+        persona_name: "smith",
+
+        extra_instruction: None,
+        timeout_minutes: None,
+        task_path: None,
+        blueprint_path: None,
+        specification_path: None,
+        vision_path: None,
+    };
+
+    let res = spawn_agent(root, config, tokio::sync::watch::channel(false).1).await;
+    assert!(res.is_ok());
+
+    // Check logs for env vars
+    let log_dir = root.join("forge/.runtime/tasks").join(global_id);
+    let logs = fs::read_dir(log_dir).unwrap();
+    let mut found_scope = false;
+    let mut found_global = false;
+
+    for entry in logs {
+        let entry = entry.unwrap();
+        if entry.file_name().to_str().unwrap().starts_with("agent_smith_") {
+            let content = fs::read_to_string(entry.path()).unwrap();
+            if content.contains("SCOPE=S9999-B999-T99") {
+                found_scope = true;
+            }
+            if content.contains("GLOBAL=S9999-B999-T99") {
+                found_global = true;
+            }
+        }
+    }
+
+    assert!(found_scope, "FORGE_TASK_SCOPE not found in logs");
+    assert!(found_global, "FORGE_GLOBAL_ID not found in logs");
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}

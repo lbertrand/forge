@@ -99,6 +99,8 @@ pub async fn spawn_agent(
     cmd.kill_on_drop(true)
         .current_dir(config.workspace_path)
         .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase())
+        .env("FORGE_TASK_SCOPE", config.global_id)
+        .env("FORGE_GLOBAL_ID", config.global_id)
         .env("FORGE_ROOT", project_root);
 
     // Parse FORGE_MODEL if set
