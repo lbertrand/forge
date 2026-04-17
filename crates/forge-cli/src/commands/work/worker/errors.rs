@@ -22,39 +22,6 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
         || msg.contains("502")
 }
 
-/// Check the most recent agent log file in the workspace for transient error patterns.
-/// The agent process exits with status 1 on quota errors, so the error string
-/// passed to handle_task_error is just "exit status: 1" — we need to check the log.
-fn log_contains_transient_error(workspace_path: &std::path::Path) -> bool {
-    let audit_dir = workspace_path.join("forge/.runtime/audit");
-    if !audit_dir.exists() {
-        return false;
-    }
-    // Find the most recently modified agent log
-    let most_recent = std::fs::read_dir(&audit_dir).ok().and_then(|entries| {
-        entries
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("log"))
-            .max_by_key(|e| {
-                e.metadata()
-                    .and_then(|m| m.modified())
-                    .unwrap_or(std::time::UNIX_EPOCH)
-            })
-    });
-
-    if let Some(entry) = most_recent
-        && let Ok(content) = std::fs::read_to_string(entry.path())
-    {
-        let lower = content.to_lowercase();
-        return lower.contains("terminalquotaerror")
-            || lower.contains("quota_exhausted")
-            || lower.contains("you have exhausted your capacity")
-            || lower.contains("rate limit")
-            || lower.contains("resource exhausted");
-    }
-    false
-}
-
 pub async fn handle_task_error(
     paths: TaskPulsePaths<'_>,
     error: anyhow::Error,
@@ -79,8 +46,7 @@ pub async fn handle_task_error(
         .unwrap_or("UNKNOWN");
     let global_id = format!("{}-{}-{}", spec_id, updated_task.blueprint, updated_task.id);
 
-    let transient =
-        is_transient_error(&error) || log_contains_transient_error(paths.workspace_path);
+    let transient = is_transient_error(&error);
 
     // Record error in pulse state — only increment failure_count for real failures
     let mut context = pulse.context.unwrap_or_default();
@@ -102,16 +68,16 @@ pub async fn handle_task_error(
     pulse.context = Some(context);
     pulse.write(paths.cwd, &global_id)?;
 
-        if transient {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] API limit or transient error reached — stopping facility cleanly instead of retrying.",
-                timestamp(), paths.global_id
-            ));
-            // Return error to propagate shutdown up to the Governor loop
-            return Err(anyhow::anyhow!(
-                "API limit or transient error reached — facility stopped. Restart forge work when ready."
-            ));
-        }
+    if transient {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] API limit or transient error reached — stopping facility cleanly instead of retrying.",
+            timestamp(), paths.global_id
+        ));
+        // Return error to propagate shutdown up to the Governor loop
+        return Err(anyhow::anyhow!(
+            "API limit or transient error reached — facility stopped. Restart forge work when ready."
+        ));
+    }
 
     let final_status = if failure_count >= 5 {
         // RE-38: Crisis Escalation
