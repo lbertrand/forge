@@ -28,6 +28,8 @@ mod property_tests;
 #[cfg(test)]
 mod status_tests;
 #[cfg(test)]
+mod coverage_tests;
+#[cfg(test)]
 mod schema_tests;
 #[cfg(test)]
 mod stress_tests;
