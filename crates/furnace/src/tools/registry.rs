@@ -14,6 +14,14 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
+                "name": "read_gates",
+                "description": "Read the quality gates configuration (build, test, formatting commands) from the facility manifest without loading the entire project timeline.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {}
+                }
+            },
+            {
                 "name": "read_specification",
                 "description": "Read a semantic Specification document (Markdown) by ID",
                 "inputSchema": {
@@ -149,6 +157,19 @@ pub async fn call_tool(
     project_root: &Path,
 ) -> serde_json::Value {
     match name {
+        "read_gates" => {
+            let path = project_root.join("forge/registry/manifest.json");
+
+            match registry::read_manifest(&path) {
+                Ok(m) => {
+                    match serde_json::to_value(&m.config.gates) {
+                        Ok(val) => tool_result(serde_json::to_string_pretty(&val).unwrap()),
+                        Err(e) => tool_error(format!("Error serializing gates: {}", e)),
+                    }
+                }
+                Err(e) => tool_error(format!("Error reading manifest: {}", e)),
+            }
+        }
         "read_manifest" => {
             let path = project_root.join("forge/registry/manifest.json");
 

@@ -35,6 +35,7 @@ impl AgentRole {
             AgentRole::Smith => matches!(
                 name,
                 "read_task"
+                    | "read_gates"
                     | "read_pulse"
                     | "patch_pulse"
                     | "read_specification"
@@ -56,6 +57,7 @@ impl AgentRole {
             AgentRole::Inspector | AgentRole::Auditor => matches!(
                 name,
                 "read_task"
+                    | "read_gates"
                     | "read_pulse"
                     | "patch_pulse"
                     | "append_finding"

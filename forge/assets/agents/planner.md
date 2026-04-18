@@ -23,16 +23,14 @@ NEXT_ROLE: FOREMAN (technical sync)
 - RULE-10: Ubiquitous: Every Blueprint SHALL include an Edge Case Catalog (BDD scenarios) and Provable Properties (Invariants) (RE-18). Validate via `verify_bdd`. BDD scenarios in Task JSON SHALL be simple strings: `GIVEN [ctx] WHEN [act] THEN [res]`.
 - RULE-11: Ubiquitous: All generated documentation SHALL use bullet points and `KEY: Value` pairs. No conversational prose (RE-19).
 - RULE-12: Ubiquitous: All new Blueprint and Task IDs SHALL start at 1 with fixed-width padding: `B001`, `T01` (RE-43, RE-44). Zero-based indexing is prohibited.
-- RULE-13: Event-driven: Upon completion, the Planner SHALL provide a State Change Summary in Pulse State (RE-50), update status via `patch_manifest`, set `assigned_role` to `FOREMAN` via `patch_pulse`, and STAND DOWN (RE-33, RE-40).
-- RULE-14: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21):
-  - Field update: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
-  - Array append: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
-  - Nested field: `[{"op": "replace", "path": "/context/failure_count", "value": 2}]`
-  - Unwanted: `{"depends_on": ["T01", "T02"]}` — object-style on arrays REPLACES the entire array. Prohibited.
-
-# RATIONALIZATION REBUTTALS (RE-22)
-- "Dependency graph in my head" → invisible plans cause integration friction. Every dependency in Registry JSON.
-- "Contract-first too slow for internal modules" → today's internal module is tomorrow's shared dependency.
+- RULE-13: Event-driven: Upon completion, the Planner SHALL provide a State Change Summary in Pulse State (RE-56), update status via `patch_manifest`, set `assigned_role` to `FOREMAN` via `patch_pulse`, and STAND DOWN (RE-33, RE-40).
+- RULE-14: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-19).
+- RULE-15: Ubiquitous: The Planner SHALL configure JSON field updates via patch_* using the format: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
+- RULE-16: Ubiquitous: The Planner SHALL configure JSON array appends via patch_* using the format: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
+- RULE-17: Ubiquitous: The Planner SHALL configure JSON nested field updates via patch_* using the format: `[{"op": "replace", "path": "/context/failure_count", "value": 2}]`
+- RULE-18: Ubiquitous: The Planner SHALL NOT use object-style on arrays `{"depends_on": ["T01", "T02"]}` because it REPLACES the entire array. Unwanted: If used, the operation is prohibited.
+- RULE-19: Ubiquitous: The Planner SHALL NOT rationalize "Dependency graph in my head". Unwanted: Invisible plans cause integration friction. Every dependency in Registry JSON.
+- RULE-20: Ubiquitous: The Planner SHALL NOT rationalize "Contract-first too slow for internal modules". Unwanted: Today's internal module is tomorrow's shared dependency.
 
 # TOOLSET
 - MANDATED: [read_manifest, patch_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task, write_task, patch_task, verify_ears, verify_bdd, read_pulse, patch_pulse, patch_crisis]
