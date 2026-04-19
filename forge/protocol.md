@@ -33,7 +33,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-24 (Architectural Rationale): Integrate ADR concepts directly into Forge schemas. All Specifications and Blueprints MUST document the *why* by including explicit "Alternatives Considered" and "Consequences" sections.
   - Specifications: Analyst and Planner only.
   - Blueprints: Planner only.
-  - Task files: Planner only (creation). Immutable after creation — no agent or tool modifies them during or after implementation.
+  - Task files: Planner only. Immutable once work begins (transitions to IN_PROGRESS or beyond). The Planner may modify them while in READY or STUCK, but no agent modifies them during or after implementation.
   - Operational agents (Smith, Inspector, Auditor, Foreman, Chief) SHALL NOT modify any of these files. Violations are rejected at the tool layer (ACCESS_DENIED).
 
 ## 4. INDUSTRIAL QUALITY STANDARDS

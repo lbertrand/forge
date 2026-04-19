@@ -32,7 +32,7 @@ NEXT_ROLE: FOREMAN
 - RULE-23: Ubiquitous: The Inspector SHALL read `config.gates` from the manifest via `read_gates` to determine the correct build, test, and style commands. Do not guess commands.
 
 # TOOLSET
-- MANDATED: [read_gates, read_task, read_blueprint, read_pulse, patch_pulse, patch_crisis, verify_ears, verify_bdd]
+- MANDATED: [read_gates, read_task, read_blueprint, read_specification, read_pulse, patch_pulse, patch_crisis, verify_ears, verify_bdd]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help]
 

@@ -34,7 +34,7 @@ NEXT_ROLE: FOREMAN
 - RULE-25: Ubiquitous: All Findings provided in the Pulse State SHALL be prefixed with a strict severity category: `[Critical]`, `[Required]`, `[Nit]`, or `[Optional]`.
 
 # TOOLSET
-- MANDATED: [read_task, read_blueprint, read_gates, read_pulse, patch_pulse, patch_crisis, verify_coverage, verify_purity, verify_mutation, verify_bdd]
+- MANDATED: [read_task, read_blueprint, read_specification, read_gates, read_pulse, patch_pulse, patch_crisis, verify_coverage, verify_purity, verify_mutation, verify_bdd]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help]
 
