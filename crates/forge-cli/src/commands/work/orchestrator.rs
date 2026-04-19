@@ -374,7 +374,8 @@ pub async fn run_with_writer<W: Write>(
                     timestamp(),
                     e
                 )?;
-                if e.to_string().contains("API limit") || e.to_string().contains("facility stopped") {
+                if e.to_string().contains("API limit") || e.to_string().contains("facility stopped")
+                {
                     return Err(e);
                 }
             }
@@ -396,4 +397,3 @@ pub async fn run_with_writer<W: Write>(
 
     Ok(())
 }
-

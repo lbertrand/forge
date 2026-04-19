@@ -19,18 +19,19 @@ pub use self::manifest::{
 pub use self::pulse::{ErrorContext, Lease, PulseContext, TaskPulse};
 pub use self::specification::{read_specification, write_specification};
 pub use self::task::{
-    Task, commit_task_promotion, get_task_status, patch_task, read_task, transition_task, write_task,
+    Task, commit_task_promotion, get_task_status, patch_task, read_task, transition_task,
+    write_task,
 };
 pub use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, TaskStatus};
 
 #[cfg(test)]
-mod property_tests;
-#[cfg(test)]
-mod status_tests;
-#[cfg(test)]
 mod coverage_tests;
 #[cfg(test)]
+mod property_tests;
+#[cfg(test)]
 mod schema_tests;
+#[cfg(test)]
+mod status_tests;
 #[cfg(test)]
 mod stress_tests;
 #[cfg(test)]

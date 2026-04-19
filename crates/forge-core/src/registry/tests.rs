@@ -427,7 +427,8 @@ fn test_task_pulse_patch() {
         serde_json::to_value(TaskStatus::Ready).unwrap(),
     );
     p1.context = Some(ctx1);
-    p1.extra.insert("key1".to_string(), serde_json::json!("val1"));
+    p1.extra
+        .insert("key1".to_string(), serde_json::json!("val1"));
 
     let mut p2 = TaskPulse::default();
     p2.extra.insert(
@@ -458,7 +459,8 @@ fn test_task_pulse_patch() {
         .unwrap(),
     );
     p2.context = Some(ctx2);
-    p2.extra.insert("key2".to_string(), serde_json::json!("val2"));
+    p2.extra
+        .insert("key2".to_string(), serde_json::json!("val2"));
 
     p1.patch(p2);
 
@@ -747,10 +749,15 @@ fn test_get_task_status_pulse_primacy() {
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
 
     // 1. Setup task file with status PENDING
-    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    let task_dir = root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
     let task_path = task_dir.join(format!("{}.json", task_id));
-    
+
     let task = Task {
         id: task_id.to_string(),
         status: TaskStatus::Pending,
@@ -762,12 +769,15 @@ fn test_get_task_status_pulse_primacy() {
     let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse_path = pulse_dir.join("pulse.json");
-    
+
     let pulse = TaskPulse {
         context: Some(PulseContext {
             extra: {
                 let mut map = std::collections::BTreeMap::new();
-                map.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+                map.insert(
+                    "status".to_string(),
+                    serde_json::to_value(TaskStatus::Ready).unwrap(),
+                );
                 map
             },
             ..Default::default()
@@ -791,10 +801,15 @@ fn test_manifest_populate_statuses() {
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
 
     // 1. Setup task file (no status)
-    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    let task_dir = root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
     let task_path = task_dir.join(format!("{}.json", task_id));
-    
+
     let task_json = serde_json::json!({
         "id": task_id,
         "title": "T1",
@@ -810,12 +825,15 @@ fn test_manifest_populate_statuses() {
     let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse_path = pulse_dir.join("pulse.json");
-    
+
     let pulse = TaskPulse {
         context: Some(PulseContext {
             extra: {
                 let mut map = std::collections::BTreeMap::new();
-                map.insert("status".to_string(), serde_json::to_value(TaskStatus::Completed).unwrap());
+                map.insert(
+                    "status".to_string(),
+                    serde_json::to_value(TaskStatus::Completed).unwrap(),
+                );
                 map
             },
             ..Default::default()
@@ -846,7 +864,11 @@ fn test_manifest_populate_statuses() {
             }
         ]
     });
-    fs::write(&manifest_path, serde_json::to_string(&manifest_json).unwrap()).unwrap();
+    fs::write(
+        &manifest_path,
+        serde_json::to_string(&manifest_json).unwrap(),
+    )
+    .unwrap();
 
     // 4. Read manifest (should call populate_computed_statuses)
     let manifest = read_manifest(&manifest_path).unwrap();
@@ -855,7 +877,7 @@ fn test_manifest_populate_statuses() {
     let spec = &manifest.specifications[0];
     let bp = &spec.blueprints[0];
     let task_entry = &bp.tasks[0];
-    
+
     assert_eq!(task_entry.computed_status, TaskStatus::Completed);
     assert_eq!(bp.computed_status, BlueprintStatus::Verified);
     assert_eq!(spec.computed_status, SpecificationStatus::Verified);

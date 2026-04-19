@@ -173,7 +173,12 @@ impl TaskPulse {
         // RE-12: Strictly block status modifications in pulse patches.
         // Status changes MUST go through transition_task.
         let is_status_mod = if let Some(obj) = patch.as_object() {
-            obj.contains_key("status") || (obj.get("context").and_then(|c| c.as_object()).map(|c| c.contains_key("status")).unwrap_or(false))
+            obj.contains_key("status")
+                || (obj
+                    .get("context")
+                    .and_then(|c| c.as_object())
+                    .map(|c| c.contains_key("status"))
+                    .unwrap_or(false))
         } else if let Some(arr) = patch.as_array() {
             arr.iter().any(|op| {
                 let path = op["path"].as_str().unwrap_or("");
@@ -205,13 +210,12 @@ impl TaskPulse {
         let mut current_context = self.context.take().unwrap_or_default();
         if let Some(other_context) = other.context {
             // Protect status field
-            if let Some(other_status) = other_context.status {
-                if current_context.status.is_none()
+            if let Some(other_status) = other_context.status
+                && (current_context.status.is_none()
                     || current_context.status == Some(other_status)
-                    || !other_status.is_terminal()
-                {
-                    current_context.status = Some(other_status);
-                }
+                    || !other_status.is_terminal())
+            {
+                current_context.status = Some(other_status);
             }
 
             if !other_context.current_phase.is_empty() {
@@ -220,7 +224,7 @@ impl TaskPulse {
             if other_context.assigned_role.is_some() {
                 current_context.assigned_role = other_context.assigned_role;
             }
-            
+
             current_context.failure_count = other_context.failure_count;
             current_context.rework_count = other_context.rework_count;
 
@@ -266,10 +270,22 @@ mod tests {
         });
 
         let pulse: TaskPulse = serde_json::from_value(json).unwrap();
-        
+
         // Verify unknown fields are in 'extra' maps
-        assert_eq!(pulse.extra.get("root_unknown").unwrap(), &serde_json::json!(123));
-        assert_eq!(pulse.context.as_ref().unwrap().extra.get("unknown_field").unwrap(), &serde_json::json!("preserved"));
+        assert_eq!(
+            pulse.extra.get("root_unknown").unwrap(),
+            &serde_json::json!(123)
+        );
+        assert_eq!(
+            pulse
+                .context
+                .as_ref()
+                .unwrap()
+                .extra
+                .get("unknown_field")
+                .unwrap(),
+            &serde_json::json!("preserved")
+        );
 
         // Verify roundtrip preserves them
         let roundtrip = serde_json::to_value(&pulse).unwrap();
@@ -281,7 +297,7 @@ mod tests {
     fn test_patch_pulse_status_lock() {
         let temp = tempdir().unwrap();
         let global_id = "S0001-B001-T01";
-        
+
         let mut pulse = TaskPulse::default();
         let mut ctx = PulseContext::default();
         ctx.status = Some(TaskStatus::InProgress);

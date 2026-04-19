@@ -1,5 +1,5 @@
 use forge_cli::commands::work::orchestrator::run_with_writer;
-use forge_core::pure::task_machine::{BlueprintStatus, TaskStatus};
+use forge_core::pure::task_machine::TaskStatus;
 use forge_core::registry;
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;

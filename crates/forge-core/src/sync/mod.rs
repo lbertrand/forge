@@ -48,8 +48,9 @@ impl SyncTool {
                     self.sync_blueprint(&spec.id, &blueprint.id, &mut global_report)?;
 
                 // Check for task ledger inconsistencies
-                let manifest_task_ids: Vec<String> = blueprint.tasks.iter().map(|t| t.id.clone()).collect();
-                
+                let manifest_task_ids: Vec<String> =
+                    blueprint.tasks.iter().map(|t| t.id.clone()).collect();
+
                 // Tasks in manifest but not on disk
                 for task_id in &manifest_task_ids {
                     if !discovered_tasks.iter().any(|t| t.id == *task_id) {
@@ -77,14 +78,17 @@ impl SyncTool {
                 }
 
                 // Referential Integrity Audit (RE-2.6)
-                let blueprint_dir = self.project_root
+                let blueprint_dir = self
+                    .project_root
                     .join("forge/registry/specifications")
                     .join(&spec.id)
                     .join("blueprints")
                     .join(&blueprint.id);
-                
+
                 for task_entry in &discovered_tasks {
-                    let task_path = blueprint_dir.join("tasks").join(format!("{}.json", task_entry.id));
+                    let task_path = blueprint_dir
+                        .join("tasks")
+                        .join(format!("{}.json", task_entry.id));
                     if let Ok(task) = crate::registry::read_task(&task_path) {
                         // 1. Check dependencies
                         for dep_id in &task.depends_on {

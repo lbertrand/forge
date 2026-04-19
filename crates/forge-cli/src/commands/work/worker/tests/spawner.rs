@@ -287,7 +287,12 @@ async fn test_spawn_agent_env_vars() {
 
     for entry in logs {
         let entry = entry.unwrap();
-        if entry.file_name().to_str().unwrap().starts_with("agent_smith_") {
+        if entry
+            .file_name()
+            .to_str()
+            .unwrap()
+            .starts_with("agent_smith_")
+        {
             let content = fs::read_to_string(entry.path()).unwrap();
             if content.contains("SCOPE=S9999-B999-T99") {
                 found_scope = true;

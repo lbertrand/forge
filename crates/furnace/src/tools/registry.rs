@@ -161,12 +161,10 @@ pub async fn call_tool(
             let path = project_root.join("forge/registry/manifest.json");
 
             match registry::read_manifest(&path) {
-                Ok(m) => {
-                    match serde_json::to_value(&m.config.gates) {
-                        Ok(val) => tool_result(serde_json::to_string_pretty(&val).unwrap()),
-                        Err(e) => tool_error(format!("Error serializing gates: {}", e)),
-                    }
-                }
+                Ok(m) => match serde_json::to_value(&m.config.gates) {
+                    Ok(val) => tool_result(serde_json::to_string_pretty(&val).unwrap()),
+                    Err(e) => tool_error(format!("Error serializing gates: {}", e)),
+                },
                 Err(e) => tool_error(format!("Error reading manifest: {}", e)),
             }
         }
@@ -197,7 +195,8 @@ pub async fn call_tool(
                                     {
                                         for (k, task_entry) in bp_entry.tasks.iter().enumerate() {
                                             tasks[k]["status"] =
-                                                serde_json::to_value(task_entry.computed_status).unwrap();
+                                                serde_json::to_value(task_entry.computed_status)
+                                                    .unwrap();
                                         }
                                     }
                                 }

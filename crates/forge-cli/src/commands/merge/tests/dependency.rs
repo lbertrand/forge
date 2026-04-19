@@ -1,5 +1,5 @@
 use super::*;
-use forge_core::registry::{BlueprintEntry, BlueprintStatus, SpecificationEntry, Task, TaskStatus};
+use forge_core::registry::{BlueprintEntry, SpecificationEntry, Task, TaskStatus};
 use std::collections::HashMap;
 
 #[tokio::test]

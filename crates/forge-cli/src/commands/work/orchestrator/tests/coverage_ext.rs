@@ -1,6 +1,5 @@
 use crate::commands::work::orchestrator::run_with_writer;
 use crate::commands::work::tests::setup_test_agents;
-use forge_core::pure::task_machine::{BlueprintStatus, SpecificationStatus};
 use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, Task, TaskStatus};
 use std::fs;
 use tempfile::tempdir;

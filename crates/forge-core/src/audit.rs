@@ -221,16 +221,18 @@ mod tests {
     fn test_record_audit_entry_fallback() {
         let temp = tempdir().unwrap();
         let logger = AuditLog::new(temp.path());
-        
-        logger.record(
-            "global_tool",
-            &serde_json::json!({}),
-            &serde_json::json!({}),
-            50,
-            None,
-            None,
-            None,
-        ).unwrap();
+
+        logger
+            .record(
+                "global_tool",
+                &serde_json::json!({}),
+                &serde_json::json!({}),
+                50,
+                None,
+                None,
+                None,
+            )
+            .unwrap();
 
         let global_log = logger.global_log_path();
         assert!(global_log.exists());

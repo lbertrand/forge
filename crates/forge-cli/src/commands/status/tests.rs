@@ -1,7 +1,7 @@
 use super::dashboard::*;
 use super::detail::*;
 use super::ui::*;
-use forge_core::pure::task_machine::{BlueprintStatus, TaskStatus};
+use forge_core::pure::task_machine::TaskStatus;
 use forge_core::registry::manifest::TaskEntry;
 use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry};
 use std::fs;

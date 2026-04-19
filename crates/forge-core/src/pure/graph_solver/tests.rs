@@ -108,37 +108,25 @@ fn test_resolve_task_status() {
 
 #[test]
 fn test_compute_specification_status() {
-    let blueprints = vec![
-        BlueprintStatus::Verified,
-        BlueprintStatus::Verified,
-    ];
+    let blueprints = vec![BlueprintStatus::Verified, BlueprintStatus::Verified];
     assert_eq!(
         StatusEngine::compute_specification_status(&blueprints, None),
         SpecificationStatus::Verified
     );
 
-    let blueprints2 = vec![
-        BlueprintStatus::Implementation,
-        BlueprintStatus::Verified,
-    ];
+    let blueprints2 = vec![BlueprintStatus::Implementation, BlueprintStatus::Verified];
     assert_eq!(
         StatusEngine::compute_specification_status(&blueprints2, None),
         SpecificationStatus::Implementation
     );
 
-    let blueprints3 = vec![
-        BlueprintStatus::Proposed,
-        BlueprintStatus::Verified,
-    ];
+    let blueprints3 = vec![BlueprintStatus::Proposed, BlueprintStatus::Verified];
     assert_eq!(
         StatusEngine::compute_specification_status(&blueprints3, None),
         SpecificationStatus::Proposed
     );
 
-    let blueprints4 = vec![
-        BlueprintStatus::Draft,
-        BlueprintStatus::Verified,
-    ];
+    let blueprints4 = vec![BlueprintStatus::Draft, BlueprintStatus::Verified];
     assert_eq!(
         StatusEngine::compute_specification_status(&blueprints4, None),
         SpecificationStatus::Draft

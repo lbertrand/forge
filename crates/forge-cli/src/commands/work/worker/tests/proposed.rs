@@ -125,9 +125,12 @@ async fn test_process_proposed_task_interactive_reject() {
 
     let updated_task = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated_task.status, TaskStatus::Ready);
-    
+
     // Verify feedback in findings.log
-    let log_path = root.join("forge/.runtime/tasks").join(paths.global_id).join("findings.log");
+    let log_path = root
+        .join("forge/.runtime/tasks")
+        .join(paths.global_id)
+        .join("findings.log");
     let log_content = fs::read_to_string(log_path).unwrap();
     let last_finding: forge_core::registry::pulse::FindingLogEntry = log_content
         .lines()
@@ -155,9 +158,12 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
     assert!(res.is_ok());
 
     let _updated_task = forge_core::registry::read_task(&task_path).unwrap();
-    
+
     // Verify default feedback in findings.log
-    let log_path = root.join("forge/.runtime/tasks").join(paths.global_id).join("findings.log");
+    let log_path = root
+        .join("forge/.runtime/tasks")
+        .join(paths.global_id)
+        .join("findings.log");
     let log_content = fs::read_to_string(log_path).unwrap();
     let last_finding: forge_core::registry::pulse::FindingLogEntry = log_content
         .lines()

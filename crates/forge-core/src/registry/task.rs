@@ -30,14 +30,14 @@ pub struct Task {
 impl Task {
     /// Checks if the task is currently leased and the lease has not expired.
     pub fn is_leased(&self, pulse: &TaskPulse) -> bool {
-        if let Some(lease_val) = pulse.extra.get("lease") {
-            if let Ok(lease) = serde_json::from_value::<Lease>(lease_val.clone()) {
-                let now = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap_or_default()
-                    .as_secs();
-                return lease.expires_at_secs > now;
-            }
+        if let Some(lease_val) = pulse.extra.get("lease")
+            && let Ok(lease) = serde_json::from_value::<Lease>(lease_val.clone())
+        {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+            return lease.expires_at_secs > now;
         }
         false
     }
@@ -45,14 +45,12 @@ impl Task {
     /// Attempts to lease the task for a specific agent.
     /// Returns true if the lease was acquired or renewed.
     pub fn lease_task(&mut self, pulse: &mut TaskPulse, agent: &str, duration_secs: u64) -> bool {
-        if self.is_leased(pulse) {
-            if let Some(lease_val) = pulse.extra.get("lease") {
-                if let Ok(lease) = serde_json::from_value::<Lease>(lease_val.clone()) {
-                    if lease.agent != agent {
-                        return false;
-                    }
-                }
-            }
+        if self.is_leased(pulse)
+            && let Some(lease_val) = pulse.extra.get("lease")
+            && let Ok(lease) = serde_json::from_value::<Lease>(lease_val.clone())
+            && lease.agent != agent
+        {
+            return false;
         }
 
         let now = std::time::SystemTime::now()
@@ -136,29 +134,28 @@ pub fn transition_task(
 
     let pulse_path = pulse_dir.join("pulse.json");
     let tx = AtomicTransaction::new(&pulse_path);
-tx.execute(|p: &mut TaskPulse| {
-    let mut ctx = p.context.take().unwrap_or_default();
-    let current_status = ctx.status.unwrap_or_else(|| {
-        // If not in pulse, fallback to task file status
-        if let Ok(task) = read_registry::<Task>(path) {
-            task.status
-        } else {
-            TaskStatus::Pending
+    tx.execute(|p: &mut TaskPulse| {
+        let mut ctx = p.context.take().unwrap_or_default();
+        let current_status = ctx.status.unwrap_or_else(|| {
+            // If not in pulse, fallback to task file status
+            if let Ok(task) = read_registry::<Task>(path) {
+                task.status
+            } else {
+                TaskStatus::Pending
+            }
+        });
+
+        if current_status != from_status {
+            // Re-insert context before failing
+            ctx.status = Some(current_status);
+            p.context = Some(ctx);
+            return Err(anyhow::anyhow!("STATUS_MISMATCH"));
         }
-    });
 
-    if current_status != from_status {
-        // Re-insert context before failing
-        ctx.status = Some(current_status);
+        ctx.status = Some(to_status);
         p.context = Some(ctx);
-        return Err(anyhow::anyhow!("STATUS_MISMATCH"));
-    }
-
-    ctx.status = Some(to_status);
-    p.context = Some(ctx);
-    Ok(())
-})?;
-
+        Ok(())
+    })?;
 
     // Also update the task file on disk (for migration/tests)
     if let Ok(mut task) = read_registry::<Task>(path) {

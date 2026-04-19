@@ -8,11 +8,11 @@ use tempfile::tempdir;
 fn test_get_task_status_pulse_primacy() {
     let temp = tempdir().unwrap();
     let project_root = temp.path();
-    
+
     // Create forge registry structure
     let tasks_dir = project_root.join("forge/registry/specifications/S0012/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
-    
+
     let task_path = tasks_dir.join("T01.json");
     let task_json = serde_json::json!({
         "id": "T01",
@@ -22,11 +22,11 @@ fn test_get_task_status_pulse_primacy() {
         "status": "PENDING"
     });
     fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
-    
+
     // Create pulse.json with READY status
     let pulse_dir = project_root.join("forge/.runtime/tasks/S0012-B001-T01");
     fs::create_dir_all(&pulse_dir).unwrap();
-    
+
     let pulse = TaskPulse {
         context: Some(PulseContext {
             status: Some(TaskStatus::Ready),
@@ -34,8 +34,12 @@ fn test_get_task_status_pulse_primacy() {
         }),
         ..Default::default()
     };
-    fs::write(pulse_dir.join("pulse.json"), serde_json::to_string(&pulse).unwrap()).unwrap();
-    
+    fs::write(
+        pulse_dir.join("pulse.json"),
+        serde_json::to_string(&pulse).unwrap(),
+    )
+    .unwrap();
+
     // Test get_task_status
     let status = crate::registry::task::get_task_status(&task_path, "S0012-B001-T01");
     assert_eq!(status, TaskStatus::Ready);
@@ -45,10 +49,10 @@ fn test_get_task_status_pulse_primacy() {
 fn test_manifest_computed_blueprint_status() {
     let temp = tempdir().unwrap();
     let project_root = temp.path();
-    
+
     let manifest_path = project_root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
-    
+
     let manifest_json = serde_json::json!({
         "project": "Forge",
         "version": "0.1.0",
@@ -69,12 +73,16 @@ fn test_manifest_computed_blueprint_status() {
             }
         ]
     });
-    fs::write(&manifest_path, serde_json::to_string(&manifest_json).unwrap()).unwrap();
-    
+    fs::write(
+        &manifest_path,
+        serde_json::to_string(&manifest_json).unwrap(),
+    )
+    .unwrap();
+
     // Create task files
     let tasks_dir = project_root.join("forge/registry/specifications/S0012/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
-    
+
     let t01_json = serde_json::json!({
         "id": "T01",
         "blueprint": "B001",
@@ -95,13 +103,21 @@ fn test_manifest_computed_blueprint_status() {
         "ears_requirements": [],
         "status": "COMPLETED"
     });
-    fs::write(tasks_dir.join("T01.json"), serde_json::to_string(&t01_json).unwrap()).unwrap();
-    fs::write(tasks_dir.join("T02.json"), serde_json::to_string(&t02_json).unwrap()).unwrap();
-    
+    fs::write(
+        tasks_dir.join("T01.json"),
+        serde_json::to_string(&t01_json).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        tasks_dir.join("T02.json"),
+        serde_json::to_string(&t02_json).unwrap(),
+    )
+    .unwrap();
+
     let manifest = read_manifest(&manifest_path).unwrap();
     let spec = &manifest.specifications[0];
     let bp = &spec.blueprints[0];
-    
+
     assert_eq!(bp.computed_status, BlueprintStatus::Verified);
 }
 
@@ -109,7 +125,7 @@ fn test_manifest_computed_blueprint_status() {
 fn test_patch_manifest_restrictions() {
     let temp = tempdir().unwrap();
     let manifest_path = temp.path().join("manifest.json");
-    
+
     let manifest_json = serde_json::json!({
         "project": "Forge",
         "version": "0.1.0",
@@ -120,8 +136,12 @@ fn test_patch_manifest_restrictions() {
             "modularity": { "max_file_lines": 500 }
         }
     });
-    fs::write(&manifest_path, serde_json::to_string(&manifest_json).unwrap()).unwrap();
-    
+    fs::write(
+        &manifest_path,
+        serde_json::to_string(&manifest_json).unwrap(),
+    )
+    .unwrap();
+
     // Patching status should fail
     let patch = serde_json::json!([
         { "op": "replace", "path": "/specifications/0/status", "value": "APPROVED" }
@@ -129,7 +149,7 @@ fn test_patch_manifest_restrictions() {
     let res = crate::registry::manifest::patch_manifest(&manifest_path, patch);
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("RESTRICTED_PATH"));
-    
+
     // Patching non-config/schedule should fail
     let patch2 = serde_json::json!([
         { "op": "replace", "path": "/project", "value": "New Name" }
@@ -137,7 +157,7 @@ fn test_patch_manifest_restrictions() {
     let res2 = crate::registry::manifest::patch_manifest(&manifest_path, patch2);
     assert!(res2.is_err());
     assert!(res2.unwrap_err().to_string().contains("ACCESS_DENIED"));
-    
+
     // Patching config should succeed
     let patch3 = serde_json::json!([
         { "op": "replace", "path": "/config/modularity/max_file_lines", "value": 600 }
@@ -171,10 +191,10 @@ fn test_patch_manifest_restrictions() {
 fn test_read_manifest_multiple_specs_computed_status() {
     let temp = tempdir().unwrap();
     let project_root = temp.path();
-    
+
     let manifest_path = project_root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
-    
+
     let manifest_json = serde_json::json!({
         "project": "Forge",
         "version": "0.1.0",
@@ -203,8 +223,12 @@ fn test_read_manifest_multiple_specs_computed_status() {
             }
         ]
     });
-    fs::write(&manifest_path, serde_json::to_string(&manifest_json).unwrap()).unwrap();
-    
+    fs::write(
+        &manifest_path,
+        serde_json::to_string(&manifest_json).unwrap(),
+    )
+    .unwrap();
+
     // S0001-B001-T01 is COMPLETED
     let s1_t01_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&s1_t01_dir).unwrap();
@@ -212,8 +236,12 @@ fn test_read_manifest_multiple_specs_computed_status() {
         "id": "T01", "blueprint": "B001", "specification": "S0001", "title": "T1",
         "depends_on": [], "blocks": [], "ears_requirements": [], "status": "COMPLETED"
     });
-    fs::write(s1_t01_dir.join("T01.json"), serde_json::to_string(&s1_t01_json).unwrap()).unwrap();
-    
+    fs::write(
+        s1_t01_dir.join("T01.json"),
+        serde_json::to_string(&s1_t01_json).unwrap(),
+    )
+    .unwrap();
+
     // S0002-B001-T01 is PENDING
     let s2_t01_dir = project_root.join("forge/registry/specifications/S0002/blueprints/B001/tasks");
     fs::create_dir_all(&s2_t01_dir).unwrap();
@@ -221,14 +249,24 @@ fn test_read_manifest_multiple_specs_computed_status() {
         "id": "T01", "blueprint": "B001", "specification": "S0002", "title": "T1",
         "depends_on": [], "blocks": [], "ears_requirements": [], "status": "PENDING"
     });
-    fs::write(s2_t01_dir.join("T01.json"), serde_json::to_string(&s2_t01_json).unwrap()).unwrap();
-    
+    fs::write(
+        s2_t01_dir.join("T01.json"),
+        serde_json::to_string(&s2_t01_json).unwrap(),
+    )
+    .unwrap();
+
     let manifest = read_manifest(&manifest_path).unwrap();
-    
+
     assert_eq!(manifest.specifications[0].id, "S0001");
-    assert_eq!(manifest.specifications[0].computed_status, crate::pure::task_machine::SpecificationStatus::Verified);
-    
+    assert_eq!(
+        manifest.specifications[0].computed_status,
+        crate::pure::task_machine::SpecificationStatus::Verified
+    );
+
     assert_eq!(manifest.specifications[1].id, "S0002");
     // All tasks Pending -> Default Blueprint Status is Approved
-    assert_eq!(manifest.specifications[1].computed_status, crate::pure::task_machine::SpecificationStatus::Approved);
+    assert_eq!(
+        manifest.specifications[1].computed_status,
+        crate::pure::task_machine::SpecificationStatus::Approved
+    );
 }

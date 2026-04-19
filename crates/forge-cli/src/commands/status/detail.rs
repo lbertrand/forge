@@ -16,7 +16,10 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
         total_completed += bp
             .tasks
             .iter()
-            .filter(|t| t.computed_status == TaskStatus::Completed || t.computed_status == TaskStatus::Deprecated)
+            .filter(|t| {
+                t.computed_status == TaskStatus::Completed
+                    || t.computed_status == TaskStatus::Deprecated
+            })
             .count();
     }
 
@@ -41,7 +44,9 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
         let mut completed_count = 0;
 
         for task in &bp_entry.tasks {
-            if task.computed_status == TaskStatus::Completed || task.computed_status == TaskStatus::Deprecated {
+            if task.computed_status == TaskStatus::Completed
+                || task.computed_status == TaskStatus::Deprecated
+            {
                 completed_count += 1;
             } else {
                 active_tasks.push(task);

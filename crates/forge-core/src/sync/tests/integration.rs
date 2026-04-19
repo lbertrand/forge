@@ -1,7 +1,6 @@
-use crate::pure::task_machine::SpecificationStatus;
 use crate::registry::{
-    BlueprintEntry, BlueprintStatus, Manifest, SpecificationEntry, Task, TaskStatus,
-    read_manifest, write_manifest, write_task, manifest::TaskEntry,
+    BlueprintEntry, Manifest, SpecificationEntry, Task, TaskStatus, manifest::TaskEntry,
+    read_manifest, write_manifest, write_task,
 };
 use crate::sandbox::Sandbox;
 use crate::sync::SyncTool;
@@ -84,13 +83,15 @@ fn test_sync_audit_consistency() -> Result<()> {
     )?;
     // Add to manifest to avoid UNTRACKED warning
     let mut manifest = read_manifest(&manifest_path)?;
-    manifest.specifications[0].blueprints[0].tasks.push(TaskEntry {
-        id: "T03".to_string(),
-        title: "T3".to_string(),
-        ..Default::default()
-    });
+    manifest.specifications[0].blueprints[0]
+        .tasks
+        .push(TaskEntry {
+            id: "T03".to_string(),
+            title: "T3".to_string(),
+            ..Default::default()
+        });
     write_manifest(&manifest_path, &manifest)?;
-    
+
     let res4 = sync_tool.sync();
     assert!(res4.is_ok());
 

@@ -53,17 +53,21 @@ pub async fn handle_task_error(
     if !transient {
         context.failure_count += 1;
     }
-    context.extra.insert("last_error".to_string(), serde_json::to_value(registry::ErrorContext {
-        agent: agent_name.to_string(),
-        message: error.to_string(),
-        timestamp_secs: std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_secs(),
-        diagnostic_data: None,
-        retry_count: 0,
-        ..Default::default()
-    }).unwrap());
+    context.extra.insert(
+        "last_error".to_string(),
+        serde_json::to_value(registry::ErrorContext {
+            agent: agent_name.to_string(),
+            message: error.to_string(),
+            timestamp_secs: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs(),
+            diagnostic_data: None,
+            retry_count: 0,
+            ..Default::default()
+        })
+        .unwrap(),
+    );
 
     let failure_count = context.failure_count;
     pulse.context = Some(context);

@@ -235,14 +235,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(
-            req,
-            temp.path(),
-            &count,
-            Some(AgentRole::Governor),
-            None,
-        )
-        .await;
+        let res = process_jsonrpc(req, temp.path(), &count, Some(AgentRole::Governor), None).await;
         assert!(!res.result.unwrap()["isError"].as_bool().unwrap());
 
         // Verify audit entry has the IDs and caller from env
@@ -299,14 +292,7 @@ mod tests {
             global_id: None,
             requirement_id: None,
         };
-        let res = process_jsonrpc(
-            req,
-            temp.path(),
-            &count,
-            Some(AgentRole::Smith),
-            None,
-        )
-        .await;
+        let res = process_jsonrpc(req, temp.path(), &count, Some(AgentRole::Smith), None).await;
         let result = res.result.unwrap();
         assert!(result["isError"].as_bool().unwrap());
         assert!(

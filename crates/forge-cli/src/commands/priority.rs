@@ -182,7 +182,7 @@ pub fn get_eligible_specs(manifest: &registry::Manifest) -> Vec<registry::Specif
 #[cfg(test)]
 mod tests {
     use super::*;
-    use forge_core::pure::task_machine::{SpecificationStatus, TaskStatus};
+    use forge_core::pure::task_machine::TaskStatus;
     use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, manifest::TaskEntry};
     use forge_core::workspace::WorkspaceManager;
     use tempfile::tempdir;
@@ -192,7 +192,7 @@ mod tests {
         let mut manifest = Manifest::default();
 
         // Spec 1: Eligible (has tasks)
-        let mut s1 = SpecificationEntry {
+        let s1 = SpecificationEntry {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),

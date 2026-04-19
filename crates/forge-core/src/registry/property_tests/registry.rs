@@ -1,5 +1,5 @@
 use super::*;
-use crate::pure::task_machine::{SpecificationStatus, VisionStatus};
+use crate::pure::task_machine::VisionStatus;
 use tempfile::tempdir;
 
 impl Arbitrary for TaskEntry {

@@ -6,9 +6,7 @@ pub mod promotion;
 pub mod proposed;
 pub mod pulse;
 
-use forge_core::registry::{
-    BlueprintEntry, BlueprintStatus, Manifest, SpecificationEntry, TaskStatus,
-};
+use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, TaskStatus};
 use std::fs;
 use std::path::Path;
 

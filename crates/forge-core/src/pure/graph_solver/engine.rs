@@ -72,7 +72,10 @@ impl StatusEngine {
     }
 
     /// Resolves the effective status of a task using pulse primacy (RE-16).
-    pub fn resolve_task_status(pulse_status: Option<TaskStatus>, file_status: TaskStatus) -> TaskStatus {
+    pub fn resolve_task_status(
+        pulse_status: Option<TaskStatus>,
+        file_status: TaskStatus,
+    ) -> TaskStatus {
         pulse_status.unwrap_or(file_status)
     }
 

@@ -57,8 +57,11 @@ pub struct SpecificationEntry {
 
 impl SpecificationEntry {
     pub fn compute_status(&self) -> SpecificationStatus {
-        let blueprint_statuses: Vec<BlueprintStatus> =
-            self.blueprints.iter().map(|bp| bp.compute_status()).collect();
+        let blueprint_statuses: Vec<BlueprintStatus> = self
+            .blueprints
+            .iter()
+            .map(|bp| bp.compute_status())
+            .collect();
         StatusEngine::compute_specification_status(&blueprint_statuses, None)
     }
 }
@@ -220,18 +223,15 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
     // Restriction: only config.* and production_schedule (S0012 2.1, B001 2.1)
     let restricted_msg =
         "ACCESS_DENIED: patch_manifest is restricted to config and production_schedule paths only.";
-    let status_restricted_msg =
-        "RESTRICTED_PATH: patch_manifest is restricted from targeting specification or blueprint status fields.";
+    let status_restricted_msg = "RESTRICTED_PATH: patch_manifest is restricted from targeting specification or blueprint status fields.";
 
     if let Some(obj) = patch.as_object() {
         for key in obj.keys() {
-            if key != "config" {
-                if key != "production_schedule" {
-                    if key == "specifications" {
-                        return Err(anyhow::anyhow!(status_restricted_msg));
-                    }
-                    return Err(anyhow::anyhow!(restricted_msg));
+            if key != "config" && key != "production_schedule" {
+                if key == "specifications" {
+                    return Err(anyhow::anyhow!(status_restricted_msg));
                 }
+                return Err(anyhow::anyhow!(restricted_msg));
             }
         }
     } else if let Some(arr) = patch.as_array() {
@@ -249,7 +249,6 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
             }
         }
     }
-
 
     let tx = AtomicTransaction::new(path);
 

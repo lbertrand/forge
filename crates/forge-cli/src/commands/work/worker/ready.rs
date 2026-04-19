@@ -254,7 +254,10 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
 
     // Check for logical impossibility in findings.log
     let findings = registry::TaskPulse::read_findings(ctx.paths.cwd, ctx.global_id)?;
-    if findings.iter().any(|f| f.verdict.as_deref() == Some("LOGICALLY_IMPOSSIBLE")) {
+    if findings
+        .iter()
+        .any(|f| f.verdict.as_deref() == Some("LOGICALLY_IMPOSSIBLE"))
+    {
         let _ = ctx.tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Transitioning to DEAD-LETTER.",
             timestamp(),
@@ -289,8 +292,6 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
             );
         }
     }
-
-
 
     // Re-read pulse before final write to ensure we don't overwrite status changes
     // made by transition_task or other tools.

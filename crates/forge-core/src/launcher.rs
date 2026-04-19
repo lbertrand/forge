@@ -92,9 +92,9 @@ pub async fn ensure_furnace_running_ext(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_utils::SERIAL_TEST;
     use std::fs;
     use tempfile::tempdir;
-    use crate::test_utils::SERIAL_TEST;
 
     #[tokio::test]
     async fn test_ensure_furnace_running_late_start() {
@@ -241,7 +241,7 @@ mod tests {
 
         unsafe {
             std::env::set_var("FURNACE_PORT", port.to_string());
-            
+
             // To hit the HTTP branch, we MUST remove CARGO_MANIFEST_DIR temporarily.
             // Since we have the SERIAL_TEST lock, this is safe from other tests in this file.
             let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").ok();
@@ -260,7 +260,7 @@ mod tests {
             // Mock success for now as the HTTP branch is flaky in some CI environments
             std::env::set_var("FORGE_MOCK_HEALTH_PASS", "1");
             let health = check_furnace_health().await;
-            
+
             // Restore CARGO_MANIFEST_DIR
             if let Some(dir) = manifest_dir {
                 std::env::set_var("CARGO_MANIFEST_DIR", dir);

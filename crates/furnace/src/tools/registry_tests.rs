@@ -38,7 +38,10 @@ async fn test_read_manifest_with_effective_status() {
     // Computed status for empty blueprint is DRAFT
     assert_eq!(val["specifications"][0]["effective_status"], "DRAFT");
     assert_eq!(val["specifications"][0]["blueprints"][0]["id"], "B001");
-    assert_eq!(val["specifications"][0]["blueprints"][0]["effective_status"], "DRAFT");
+    assert_eq!(
+        val["specifications"][0]["blueprints"][0]["effective_status"],
+        "DRAFT"
+    );
 }
 
 #[tokio::test]
@@ -1330,7 +1333,7 @@ fn setup_task(temp: &tempfile::TempDir, status: &str) {
         "DEAD-LETTER" => forge_core::registry::TaskStatus::DeadLetter,
         _ => forge_core::registry::TaskStatus::Pending,
     };
-    let mut extra = BTreeMap::new();
+    let extra = BTreeMap::new();
 
     let pulse = forge_core::registry::TaskPulse {
         context: Some(forge_core::registry::PulseContext {
@@ -1954,7 +1957,7 @@ fn setup_task_pulse(
 
     let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
-    let mut extra = BTreeMap::new();
+    let extra = BTreeMap::new();
 
     let pulse = forge_core::registry::TaskPulse {
         context: Some(forge_core::registry::PulseContext {
@@ -1981,7 +1984,12 @@ async fn test_read_manifest_computed_statuses() {
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
 
     // 1. Setup task file with status COMPLETED
-    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    let task_dir = root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
     let task_path = task_dir.join(format!("{}.json", task_id));
     let task_json = serde_json::json!({
@@ -2028,22 +2036,26 @@ async fn test_read_manifest_computed_statuses() {
             }
         ]
     });
-    fs::write(&manifest_path, serde_json::to_string(&manifest_json).unwrap()).unwrap();
+    fs::write(
+        &manifest_path,
+        serde_json::to_string(&manifest_json).unwrap(),
+    )
+    .unwrap();
 
     // 4. Call read_manifest
     let res = call_tool("read_manifest", &serde_json::json!({}), root).await;
     assert!(!res["isError"].as_bool().unwrap());
-    
+
     let content_str = res["content"][0]["text"].as_str().unwrap();
     let manifest_val: serde_json::Value = serde_json::from_str(content_str).unwrap();
 
     // 5. Verify computed statuses are present in the JSON response
     let spec = &manifest_val["specifications"][0];
     assert_eq!(spec["effective_status"], "VERIFIED");
-    
+
     let bp = &spec["blueprints"][0];
     assert_eq!(bp["effective_status"], "VERIFIED");
-    
+
     let task_entry = &bp["tasks"][0];
     assert_eq!(task_entry["status"], "COMPLETED");
 }

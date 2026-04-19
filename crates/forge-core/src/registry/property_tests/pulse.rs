@@ -51,13 +51,7 @@ impl Arbitrary for PulseContext {
             any::<u32>(), // rework_count
         )
             .prop_map(
-                |(
-                    status,
-                    current_phase,
-                    assigned_role,
-                    failure_count,
-                    rework_count,
-                )| {
+                |(status, current_phase, assigned_role, failure_count, rework_count)| {
                     PulseContext {
                         current_phase: current_phase.to_string(),
                         assigned_role: Some(assigned_role),
@@ -85,10 +79,7 @@ impl Arbitrary for TaskPulse {
                 if let Some(lease) = lease {
                     extra.insert("lease".to_string(), serde_json::to_value(lease).unwrap());
                 }
-                TaskPulse {
-                    context,
-                    extra,
-                }
+                TaskPulse { context, extra }
             })
             .boxed()
     }

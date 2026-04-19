@@ -98,7 +98,7 @@ async fn test_handle_task_error_dead_letter() {
 
     let failure_count = 2;
     let mut pulse = TaskPulse::default();
-    let mut context = forge_core::registry::PulseContext {
+    let context = forge_core::registry::PulseContext {
         failure_count,
         status: Some(TaskStatus::InProgress),
         ..Default::default()
@@ -166,7 +166,7 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
     // Set failure_count to 4 — one more real failure would trigger DEAD-LETTER
     let failure_count = 4;
     let mut pulse = TaskPulse::default();
-    let mut context = forge_core::registry::PulseContext {
+    let context = forge_core::registry::PulseContext {
         failure_count,
         status: Some(TaskStatus::InProgress),
         ..Default::default()
@@ -211,7 +211,11 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
     }
 
     assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("API limit or transient error reached"));
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("API limit or transient error reached")
+    );
 
     // Task status should be unchanged (still InProgress) — transient error, no status change
     let updated = forge_core::registry::read_task(&task_path).unwrap();
@@ -294,7 +298,11 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
     }
 
     assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("API limit or transient error reached"));
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("API limit or transient error reached")
+    );
 
     // failure_count should be 0 — silence timeout is transient
     let updated_pulse = TaskPulse::read(root, &global_id).unwrap();

@@ -356,9 +356,12 @@ pub async fn call_tool(
                 return tool_error("verdict is required for type VERDICT");
             }
 
-            let agent = arguments["agent"].as_str().map(|s| s.to_string()).unwrap_or_else(|| {
-                std::env::var("FORGE_AGENT_ROLE").unwrap_or_else(|_| "UNKNOWN".to_string())
-            });
+            let agent = arguments["agent"]
+                .as_str()
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| {
+                    std::env::var("FORGE_AGENT_ROLE").unwrap_or_else(|_| "UNKNOWN".to_string())
+                });
 
             let timestamp_secs = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -388,9 +391,12 @@ pub async fn call_tool(
                 return tool_error("Missing required parameter: details");
             };
 
-            let agent = arguments["agent"].as_str().map(|s| s.to_string()).unwrap_or_else(|| {
-                std::env::var("FORGE_AGENT_ROLE").unwrap_or_else(|_| "UNKNOWN".to_string())
-            });
+            let agent = arguments["agent"]
+                .as_str()
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| {
+                    std::env::var("FORGE_AGENT_ROLE").unwrap_or_else(|_| "UNKNOWN".to_string())
+                });
 
             let audit_type = arguments["type"].as_str().unwrap_or("AUDIT");
 

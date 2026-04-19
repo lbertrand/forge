@@ -5,7 +5,7 @@ mod lifecycle;
 
 use super::*;
 use forge_core::registry::pulse::{PulseContext, TaskPulse};
-use forge_core::registry::{BlueprintEntry, BlueprintStatus, SpecificationEntry, Task, TaskStatus};
+use forge_core::registry::{BlueprintEntry, SpecificationEntry, Task, TaskStatus};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
@@ -53,9 +53,10 @@ fn setup_task(root: &Path, spec_id: &str, bp_id: &str, task: &Task) {
     // Write pulse state to forge/.runtime/tasks/<global_id>/pulse.json
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task.id);
     let mut context = PulseContext::default();
-    context
-        .extra
-        .insert("status".to_string(), serde_json::to_value(task.status).unwrap());
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(task.status).unwrap(),
+    );
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()

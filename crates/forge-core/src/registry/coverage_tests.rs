@@ -87,17 +87,15 @@ fn test_specification_compute_status_exhaustive() {
     assert_eq!(spec.compute_status(), SpecificationStatus::Verified);
 
     // All deprecated -> Deprecated
-    spec.blueprints = vec![
-        BlueprintEntry {
-            id: "B1".to_string(),
-            tasks: vec![TaskEntry {
-                id: "T1".to_string(),
-                computed_status: TaskStatus::Deprecated,
-                ..Default::default()
-            }],
+    spec.blueprints = vec![BlueprintEntry {
+        id: "B1".to_string(),
+        tasks: vec![TaskEntry {
+            id: "T1".to_string(),
+            computed_status: TaskStatus::Deprecated,
             ..Default::default()
-        }
-    ];
+        }],
+        ..Default::default()
+    }];
     assert_eq!(spec.compute_status(), SpecificationStatus::Deprecated);
 }
 
@@ -194,7 +192,11 @@ fn test_patch_task_status_locked() {
     ]);
     let res2 = patch_task(&path, patch2, Some("S1-B1-T1"));
     assert!(res2.is_err());
-    assert!(res2.unwrap_err().to_string().contains("STATUS_FIELD_LOCKED"));
+    assert!(
+        res2.unwrap_err()
+            .to_string()
+            .contains("STATUS_FIELD_LOCKED")
+    );
 
     // 3. Non-status field -> should succeed
     let patch3 = serde_json::json!({ "title": "New Title" });

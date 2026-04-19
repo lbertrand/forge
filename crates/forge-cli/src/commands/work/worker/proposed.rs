@@ -104,7 +104,7 @@ pub async fn process_proposed_task_inner(
         let mut context = pulse.context.unwrap_or_default();
         context.rework_count += 1;
         let rework_count = context.rework_count;
-        
+
         // Also set assigned_role to FOREMAN for rework if not stuck
         if rework_count < 3 {
             context.assigned_role = Some(registry::AgentRole::Foreman);
