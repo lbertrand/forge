@@ -21,7 +21,5 @@
     "GIVEN a manifest.json with an unknown field WHEN validated THEN the validation fails (Strict Mode preserved).",
     "GIVEN a task in PROPOSED status WHEN the Governor calls transition_task(PROPOSED -> IN_PROGRESS) THEN the transition succeeds.",
     "GIVEN a task in STUCK status WHEN the Governor calls transition_task(STUCK -> IN_PROGRESS) THEN the transition succeeds."
-  ],
-  "status": "READY",
-  "findings": []
+  ]
 }
