@@ -41,7 +41,7 @@
         ]
       },
       "mutation_testing": {
-        "command": "NOT MANDATED",
+        "command": "cargo mutants --workspace --output target/mutants.out",
         "dependencies": [
           {
             "name": "cargo-mutants",
