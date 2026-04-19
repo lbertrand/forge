@@ -9,7 +9,7 @@ proptest! {
             for bp in &mut spec.blueprints {
                 bp.computed_status = crate::pure::task_machine::BlueprintStatus::default();
                 for task in &mut bp.tasks {
-                    task.status = crate::pure::task_machine::TaskStatus::default();
+                    task.computed_status = crate::pure::task_machine::TaskStatus::default();
                 }
             }
         }

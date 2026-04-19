@@ -48,7 +48,7 @@ async fn test_facility_sync_routing() {
         res["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("Facility synchronization complete")
+            .contains("Registry consistency audit PASSED")
     );
 }
 
@@ -501,11 +501,14 @@ async fn test_patch_pulse_and_crisis_success() {
 
     // Pulse
     let mut pulse = forge_core::registry::TaskPulse::default();
-    pulse.extra.insert("checkpoints".to_string(), json!([{
-        "phase": "INITIAL",
-        "description": "initial",
-        "timestamp_secs": 0
-    }]));
+    pulse.extra.insert(
+        "checkpoints".to_string(),
+        json!([{
+            "phase": "INITIAL",
+            "description": "initial",
+            "timestamp_secs": 0
+        }]),
+    );
     let forge_dir = temp.path().join("forge");
     let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
     std::fs::create_dir_all(&task_dir).unwrap();

@@ -41,7 +41,7 @@ async fn test_process_ready_task_basic() {
 
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    context.status = Some(TaskStatus::Ready);
     pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 
@@ -119,7 +119,7 @@ async fn test_logical_impossibility_dead_letter() {
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::pulse::PulseContext::default();
     context.assigned_role = Some(AgentRole::Foreman);
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    context.status = Some(TaskStatus::Ready);
     pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 
@@ -203,7 +203,7 @@ async fn test_process_ready_task_incomplete_bail() {
 
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    context.status = Some(TaskStatus::Ready);
     pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 

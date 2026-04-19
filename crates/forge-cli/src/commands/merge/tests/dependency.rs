@@ -1,5 +1,5 @@
 use super::*;
-use forge_core::registry::{BlueprintEntry, BlueprintStatus, SpecificationEntry, Task, TaskStatus};
+use forge_core::registry::{BlueprintEntry, SpecificationEntry, Task, TaskStatus};
 use std::collections::HashMap;
 
 #[tokio::test]
@@ -74,7 +74,6 @@ async fn test_merge_order_dependencies() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
                 ..Default::default()
@@ -158,7 +157,6 @@ async fn test_merge_dependency_not_completed() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
                 ..Default::default()
@@ -239,7 +237,6 @@ async fn test_merge_deprecated_dependency() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
                 ..Default::default()
@@ -298,7 +295,6 @@ async fn test_merge_missing_dependency() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
                 ..Default::default()
@@ -366,7 +362,6 @@ async fn test_merge_cycle_detection() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
                 ..Default::default()

@@ -41,7 +41,7 @@ async fn test_process_review_task_basic() {
 
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Review).unwrap());
+    context.status = Some(TaskStatus::Review);
     pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 
@@ -118,7 +118,7 @@ async fn test_process_review_task_baton_not_passed() {
 
     let mut pulse = TaskPulse::default();
     let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Review).unwrap());
+    context.status = Some(TaskStatus::Review);
     pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 

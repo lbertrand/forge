@@ -69,7 +69,6 @@ async fn test_merge_archives_artifacts() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
                 ..Default::default()
@@ -158,7 +157,6 @@ async fn test_merge_prunes_worktree() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
                 ..Default::default()
@@ -237,7 +235,6 @@ async fn test_merge_prune_failure_warning() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
                 ..Default::default()

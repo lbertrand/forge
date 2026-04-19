@@ -39,13 +39,16 @@ pub fn generate_crisis_dashboard(
     }
 
     content.push_str("## Error History\n");
-    if let Some(error_val) = pulse.context.as_ref().and_then(|c| c.extra.get("last_error")) {
-        if let Ok(error) = serde_json::from_value::<registry::ErrorContext>(error_val.clone()) {
-            content.push_str(&format!(
-                "- **Last Error (Agent: {}):** {}\n",
-                error.agent, error.message
-            ));
-        }
+    if let Some(error_val) = pulse
+        .context
+        .as_ref()
+        .and_then(|c| c.extra.get("last_error"))
+        && let Ok(error) = serde_json::from_value::<registry::ErrorContext>(error_val.clone())
+    {
+        content.push_str(&format!(
+            "- **Last Error (Agent: {}):** {}\n",
+            error.agent, error.message
+        ));
     }
 
     content.push_str("\n## Verification Check\n");

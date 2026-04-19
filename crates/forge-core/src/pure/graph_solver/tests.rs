@@ -50,7 +50,7 @@ fn test_compute_blueprint_status() {
     let tasks2 = vec![TaskStatus::Pending, TaskStatus::Pending];
     assert_eq!(
         StatusEngine::compute_blueprint_status(&tasks2, None),
-        BlueprintStatus::Draft
+        BlueprintStatus::Approved
     );
 
     let mixed = vec![TaskStatus::Completed, TaskStatus::Pending];
@@ -62,6 +62,18 @@ fn test_compute_blueprint_status() {
     let all_deprecated = vec![TaskStatus::Deprecated];
     assert_eq!(
         StatusEngine::compute_blueprint_status(&all_deprecated, None),
+        BlueprintStatus::Deprecated
+    );
+
+    let all_deprecated_long = vec![TaskStatus::Deprecated, TaskStatus::Deprecated];
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&all_deprecated_long, None),
+        BlueprintStatus::Deprecated
+    );
+
+    let mixed_deprecated = vec![TaskStatus::Completed, TaskStatus::Deprecated];
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&mixed_deprecated, None),
         BlueprintStatus::Verified
     );
 
@@ -79,6 +91,67 @@ fn test_compute_blueprint_status() {
     assert_eq!(
         StatusEngine::compute_blueprint_status(&[], Some(BlueprintStatus::Implementation)),
         BlueprintStatus::Implementation
+    );
+
+    // Test Stuck and DeadLetter tasks imply Implementation
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&[TaskStatus::Pending, TaskStatus::Stuck], None),
+        BlueprintStatus::Implementation
+    );
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&[TaskStatus::Pending, TaskStatus::DeadLetter], None),
+        BlueprintStatus::Implementation
+    );
+}
+
+#[test]
+fn test_resolve_task_status() {
+    assert_eq!(
+        StatusEngine::resolve_task_status(Some(TaskStatus::Ready), TaskStatus::Pending),
+        TaskStatus::Ready
+    );
+    assert_eq!(
+        StatusEngine::resolve_task_status(None, TaskStatus::Pending),
+        TaskStatus::Pending
+    );
+}
+
+#[test]
+fn test_compute_specification_status() {
+    let blueprints = vec![BlueprintStatus::Verified, BlueprintStatus::Verified];
+    assert_eq!(
+        StatusEngine::compute_specification_status(&blueprints, None),
+        SpecificationStatus::Verified
+    );
+
+    let blueprints2 = vec![BlueprintStatus::Implementation, BlueprintStatus::Verified];
+    assert_eq!(
+        StatusEngine::compute_specification_status(&blueprints2, None),
+        SpecificationStatus::Implementation
+    );
+
+    let blueprints3 = vec![BlueprintStatus::Proposed, BlueprintStatus::Verified];
+    assert_eq!(
+        StatusEngine::compute_specification_status(&blueprints3, None),
+        SpecificationStatus::Proposed
+    );
+
+    let blueprints4 = vec![BlueprintStatus::Draft, BlueprintStatus::Verified];
+    assert_eq!(
+        StatusEngine::compute_specification_status(&blueprints4, None),
+        SpecificationStatus::Draft
+    );
+
+    let all_deprecated = vec![BlueprintStatus::Deprecated];
+    assert_eq!(
+        StatusEngine::compute_specification_status(&all_deprecated, None),
+        SpecificationStatus::Deprecated
+    );
+
+    // Manual status override if blueprints are empty
+    assert_eq!(
+        StatusEngine::compute_specification_status(&[], Some(SpecificationStatus::Draft)),
+        SpecificationStatus::Draft
     );
 }
 
@@ -342,5 +415,25 @@ fn test_sort_tasks_with_schedule_not_in_schedule() {
     assert_eq!(
         sorted,
         vec!["S0002-B001-T01".to_string(), "S0002-B001-T02".to_string()]
+    );
+}
+
+#[test]
+fn test_compute_project_phase_stabilization_mixed() {
+    let mixed = vec![SpecificationStatus::Verified, SpecificationStatus::Deprecated];
+    assert_eq!(
+        StatusEngine::compute_project_phase(&mixed),
+        ProjectPhase::Stabilization
+    );
+}
+
+#[test]
+fn test_compute_blueprint_status_approved_default() {
+    // GIVEN tasks exist but implementation hasn't started (e.g. all Pending)
+    // WHEN current_status is None
+    // THEN it should return Approved
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&[TaskStatus::Pending], None),
+        BlueprintStatus::Approved
     );
 }

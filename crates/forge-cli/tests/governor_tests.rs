@@ -1,5 +1,5 @@
 use forge_cli::commands::work::orchestrator::run_with_writer;
-use forge_core::pure::task_machine::{BlueprintStatus, TaskStatus};
+use forge_core::pure::task_machine::TaskStatus;
 use forge_core::registry;
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
@@ -50,25 +50,21 @@ async fn test_governor_prioritization() {
         production_schedule: Some(vec!["S0002".to_string(), "S0001".to_string()]),
         specifications: vec![
             registry::SpecificationEntry {
-                status: None,
                 id: "S0001".to_string(),
                 title: "S1".to_string(),
                 blueprints: vec![registry::BlueprintEntry {
                     id: "B001".to_string(),
                     title: "B1".to_string(),
-                    status: Some(BlueprintStatus::Approved),
                     ..Default::default()
                 }],
                 ..Default::default()
             },
             registry::SpecificationEntry {
-                status: None,
                 id: "S0002".to_string(),
                 title: "S2".to_string(),
                 blueprints: vec![registry::BlueprintEntry {
                     id: "B001".to_string(),
                     title: "B1".to_string(),
-                    status: Some(BlueprintStatus::Approved),
                     ..Default::default()
                 }],
                 ..Default::default()

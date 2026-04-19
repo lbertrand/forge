@@ -51,21 +51,14 @@ impl Arbitrary for PulseContext {
             any::<u32>(), // rework_count
         )
             .prop_map(
-                |(
-                    status,
-                    current_phase,
-                    assigned_role,
-                    failure_count,
-                    rework_count,
-                )| {
-                    let mut extra = std::collections::BTreeMap::new();
-                    extra.insert("status".to_string(), serde_json::to_value(status).unwrap());
+                |(status, current_phase, assigned_role, failure_count, rework_count)| {
                     PulseContext {
                         current_phase: current_phase.to_string(),
                         assigned_role: Some(assigned_role),
+                        status: Some(status),
                         failure_count,
                         rework_count,
-                        extra,
+                        extra: std::collections::BTreeMap::new(),
                     }
                 },
             )
@@ -86,10 +79,7 @@ impl Arbitrary for TaskPulse {
                 if let Some(lease) = lease {
                     extra.insert("lease".to_string(), serde_json::to_value(lease).unwrap());
                 }
-                TaskPulse {
-                    context,
-                    extra,
-                }
+                TaskPulse { context, extra }
             })
             .boxed()
     }

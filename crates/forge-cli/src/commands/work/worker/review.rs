@@ -214,7 +214,10 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
 
     // Check for logical impossibility in findings.log
     let findings = registry::TaskPulse::read_findings(ctx.paths.cwd, ctx.global_id)?;
-    if findings.iter().any(|f| f.verdict.as_deref() == Some("LOGICALLY_IMPOSSIBLE")) {
+    if findings
+        .iter()
+        .any(|f| f.verdict.as_deref() == Some("LOGICALLY_IMPOSSIBLE"))
+    {
         let _ = ctx.tx.send(format!(
             "[{}] [GOVERNOR] [{}] Agent reported LOGICAL IMPOSSIBILITY. Transitioning to DEAD-LETTER.",
             timestamp(),
@@ -239,9 +242,7 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
     };
 
     if updated_task.status == TaskStatus::Review && !baton_passed {
-        anyhow::bail!(
-            "Review pulse finished but baton was not passed (Task remains in REVIEW)."
-        );
+        anyhow::bail!("Review pulse finished but baton was not passed (Task remains in REVIEW).");
     }
 
     // Re-read pulse before final write to ensure we don't overwrite status changes

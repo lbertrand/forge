@@ -1,6 +1,6 @@
 use super::*;
-use crate::pure::task_machine::{BlueprintStatus, SpecificationStatus, TaskStatus};
-use std::collections::HashMap;
+use crate::pure::task_machine::{SpecificationStatus, TaskStatus};
+use crate::registry::manifest::TaskEntry;
 use tempfile::tempdir;
 
 #[test]
@@ -11,39 +11,31 @@ fn test_specification_compute_status_exhaustive() {
         ..Default::default()
     };
 
-    // Empty blueprints, default to Draft if no status set
+    // Empty blueprints, default to Draft
     assert_eq!(spec.compute_status(), SpecificationStatus::Draft);
-
-    // Explicit status (Proposed, Approved)
-    spec.status = Some(SpecificationStatus::Proposed);
-    assert_eq!(spec.compute_status(), SpecificationStatus::Proposed);
-
-    spec.status = Some(SpecificationStatus::Approved);
-    assert_eq!(spec.compute_status(), SpecificationStatus::Approved);
 
     // BLUEPRINT STATUSES
     let statuses = vec![
-        BlueprintStatus::Draft,
-        BlueprintStatus::Proposed,
-        BlueprintStatus::Approved,
-        BlueprintStatus::Implementation,
-        BlueprintStatus::Verified,
-        BlueprintStatus::Deprecated,
+        TaskStatus::Pending,
+        TaskStatus::InProgress,
+        TaskStatus::Completed,
     ];
 
     for status in statuses {
         spec.blueprints = vec![BlueprintEntry {
             id: "B1".to_string(),
-            status: Some(status),
+            tasks: vec![TaskEntry {
+                id: "T1".to_string(),
+                computed_status: status,
+                ..Default::default()
+            }],
             ..Default::default()
         }];
         let expected = match status {
-            BlueprintStatus::Draft => SpecificationStatus::Draft,
-            BlueprintStatus::Proposed => SpecificationStatus::Proposed,
-            BlueprintStatus::Approved => SpecificationStatus::Approved,
-            BlueprintStatus::Implementation => SpecificationStatus::Implementation,
-            BlueprintStatus::Verified => SpecificationStatus::Verified,
-            BlueprintStatus::Deprecated => SpecificationStatus::Deprecated,
+            TaskStatus::Pending => SpecificationStatus::Approved,
+            TaskStatus::InProgress => SpecificationStatus::Implementation,
+            TaskStatus::Completed => SpecificationStatus::Verified,
+            _ => unreachable!(),
         };
         assert_eq!(spec.compute_status(), expected);
     }
@@ -52,31 +44,59 @@ fn test_specification_compute_status_exhaustive() {
     spec.blueprints = vec![
         BlueprintEntry {
             id: "B1".to_string(),
-            status: Some(BlueprintStatus::Verified),
+            tasks: vec![TaskEntry {
+                id: "T1".to_string(),
+                computed_status: TaskStatus::Completed,
+                ..Default::default()
+            }],
             ..Default::default()
         },
         BlueprintEntry {
             id: "B2".to_string(),
-            status: Some(BlueprintStatus::Draft),
+            tasks: vec![TaskEntry {
+                id: "T2".to_string(),
+                computed_status: TaskStatus::Pending,
+                ..Default::default()
+            }],
             ..Default::default()
         },
     ];
-    assert_eq!(spec.compute_status(), SpecificationStatus::Draft);
+    assert_eq!(spec.compute_status(), SpecificationStatus::Approved);
 
     // Test rank comparison equality (verified <= verified)
     spec.blueprints = vec![
         BlueprintEntry {
             id: "B1".to_string(),
-            status: Some(BlueprintStatus::Verified),
+            tasks: vec![TaskEntry {
+                id: "T1".to_string(),
+                computed_status: TaskStatus::Completed,
+                ..Default::default()
+            }],
             ..Default::default()
         },
         BlueprintEntry {
             id: "B2".to_string(),
-            status: Some(BlueprintStatus::Verified),
+            tasks: vec![TaskEntry {
+                id: "T2".to_string(),
+                computed_status: TaskStatus::Completed,
+                ..Default::default()
+            }],
             ..Default::default()
         },
     ];
     assert_eq!(spec.compute_status(), SpecificationStatus::Verified);
+
+    // All deprecated -> Deprecated
+    spec.blueprints = vec![BlueprintEntry {
+        id: "B1".to_string(),
+        tasks: vec![TaskEntry {
+            id: "T1".to_string(),
+            computed_status: TaskStatus::Deprecated,
+            ..Default::default()
+        }],
+        ..Default::default()
+    }];
+    assert_eq!(spec.compute_status(), SpecificationStatus::Deprecated);
 }
 
 #[test]
@@ -134,21 +154,18 @@ fn test_task_pulse_delete_exhaustive() {
     let temp = tempdir().unwrap();
     let root = temp.path();
     let global_id = "S1-B1-T1";
-    let pulse_dir = root.join("forge/.runtime/pulses");
+    let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
     std::fs::create_dir_all(&pulse_dir).unwrap();
-    let path = pulse_dir.join(format!("{}.json", global_id));
+    let path = pulse_dir.join("pulse.json");
     std::fs::write(&path, "{}").unwrap();
 
     assert!(path.exists());
     TaskPulse::delete(root, global_id).unwrap();
     assert!(!path.exists());
-
-    // Delete non-existent should not fail (covers path.exists() == false)
-    TaskPulse::delete(root, "MISSING").unwrap();
 }
 
 #[test]
-fn test_patch_task_promotion_trigger() {
+fn test_patch_task_status_locked() {
     let temp = tempdir().unwrap();
     let root = temp.path();
 
@@ -163,22 +180,26 @@ fn test_patch_task_promotion_trigger() {
     };
     std::fs::write(&path, serde_json::to_string(&t1).unwrap()).unwrap();
 
-    // 1. Status change -> should trigger promotion
-    let mut patch = HashMap::new();
-    patch.insert("status".to_string(), serde_json::json!("IN_PROGRESS"));
-    patch_task(&path, patch, Some("S1-B1-T1")).unwrap();
+    // 1. Status change -> should FAIL with STATUS_FIELD_LOCKED
+    let patch = serde_json::json!({ "status": "IN_PROGRESS" });
+    let res = patch_task(&path, patch, Some("S1-B1-T1"));
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("STATUS_FIELD_LOCKED"));
 
-    let updated = read_task(&path).unwrap();
-    assert_eq!(updated.status, TaskStatus::InProgress);
+    // 2. RFC 6902 status change -> should FAIL with STATUS_FIELD_LOCKED
+    let patch2 = serde_json::json!([
+        { "op": "replace", "path": "/status", "value": "IN_PROGRESS" }
+    ]);
+    let res2 = patch_task(&path, patch2, Some("S1-B1-T1"));
+    assert!(res2.is_err());
+    assert!(
+        res2.unwrap_err()
+            .to_string()
+            .contains("STATUS_FIELD_LOCKED")
+    );
 
-    // 2. Status SAME -> should NOT trigger promotion (coverage of branch)
-    let mut patch2 = HashMap::new();
-    patch2.insert("status".to_string(), serde_json::json!("IN_PROGRESS"));
-    patch_task(&path, patch2, Some("S1-B1-T1")).unwrap();
-
-    // 3. No status in patch -> should NOT trigger promotion (coverage of branch)
-    let mut patch3 = HashMap::new();
-    patch3.insert("title".to_string(), serde_json::json!("New Title"));
+    // 3. Non-status field -> should succeed
+    let patch3 = serde_json::json!({ "title": "New Title" });
     patch_task(&path, patch3, Some("S1-B1-T1")).unwrap();
 }
 
@@ -350,8 +371,4 @@ fn test_blueprint_data_skips_non_json_and_dirs() {
     let bp = get_blueprint_data(root, "S1", "B1").unwrap();
     assert_eq!(bp.tasks.len(), 1);
     assert_eq!(bp.tasks[0], "T1");
-}
-
-    // Merge with empty to trigger internal deduplication
-    p1.patch(TaskPulse::default());
 }

@@ -16,7 +16,10 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
         total_completed += bp
             .tasks
             .iter()
-            .filter(|t| t.status == TaskStatus::Completed || t.status == TaskStatus::Deprecated)
+            .filter(|t| {
+                t.computed_status == TaskStatus::Completed
+                    || t.computed_status == TaskStatus::Deprecated
+            })
             .count();
     }
 
@@ -41,7 +44,9 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
         let mut completed_count = 0;
 
         for task in &bp_entry.tasks {
-            if task.status == TaskStatus::Completed || task.status == TaskStatus::Deprecated {
+            if task.computed_status == TaskStatus::Completed
+                || task.computed_status == TaskStatus::Deprecated
+            {
                 completed_count += 1;
             } else {
                 active_tasks.push(task);
@@ -69,9 +74,9 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
                     "     {}  {} [{}] {}: {}",
                     style(task_indent).dim(),
                     style(task_connector).dim(),
-                    style_for_status(&task.status.to_string()).apply_to(&task.id),
+                    style_for_status(&task.computed_status.to_string()).apply_to(&task.id),
                     style(&task.title).white().bold(),
-                    format_status(&task.status.to_string())
+                    format_status(&task.computed_status.to_string())
                 );
             }
         } else {
@@ -116,22 +121,20 @@ mod tests {
         let spec = SpecificationEntry {
             id: "S1".to_string(),
             title: "S1".to_string(),
-            status: None,
             blueprints: vec![
                 registry::BlueprintEntry {
                     id: "B1".to_string(),
                     title: "B1".to_string(),
-                    status: Some(BlueprintStatus::Implementation),
                     tasks: vec![
                         TaskEntry {
                             id: "T1".to_string(),
                             title: "T1".to_string(),
-                            status: TaskStatus::InProgress,
+                            computed_status: TaskStatus::InProgress,
                         },
                         TaskEntry {
                             id: "T2".to_string(),
                             title: "T2".to_string(),
-                            status: TaskStatus::Completed,
+                            computed_status: TaskStatus::Completed,
                         },
                     ],
                     ..Default::default()
@@ -139,18 +142,16 @@ mod tests {
                 registry::BlueprintEntry {
                     id: "B2".to_string(),
                     title: "B2".to_string(),
-                    status: Some(BlueprintStatus::Verified),
                     tasks: vec![TaskEntry {
                         id: "T3".to_string(),
                         title: "T3".to_string(),
-                        status: TaskStatus::Completed,
+                        computed_status: TaskStatus::Completed,
                     }],
                     ..Default::default()
                 },
                 registry::BlueprintEntry {
                     id: "B3".to_string(),
                     title: "B3".to_string(),
-                    status: Some(BlueprintStatus::Draft),
                     tasks: vec![],
                     ..Default::default()
                 },

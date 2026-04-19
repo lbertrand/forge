@@ -109,9 +109,16 @@ mod tests {
         });
 
         let crisis: Crisis = serde_json::from_value(json).unwrap();
-        
+
         assert_eq!(crisis.extra.get("unknown_root_field").unwrap(), "val");
-        assert_eq!(crisis.dependency_analysis.extra.get("unknown_dep_field").unwrap(), true);
+        assert_eq!(
+            crisis
+                .dependency_analysis
+                .extra
+                .get("unknown_dep_field")
+                .unwrap(),
+            true
+        );
 
         let roundtrip = serde_json::to_value(&crisis).unwrap();
         assert_eq!(roundtrip["unknown_root_field"], "val");

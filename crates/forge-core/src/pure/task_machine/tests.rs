@@ -44,8 +44,25 @@ fn test_status_display() {
     assert_eq!(ProjectPhase::Review.to_string(), "REVIEW");
     assert_eq!(ProjectPhase::Stabilization.to_string(), "STABILIZATION");
     assert_eq!(ProjectPhase::Idle.to_string(), "IDLE");
+}
 
-    // Test rank/other methods if they exist
+#[test]
+fn test_terminal_status() {
+    assert!(TaskStatus::Completed.is_terminal());
+    assert!(TaskStatus::Deprecated.is_terminal());
+    assert!(TaskStatus::DeadLetter.is_terminal());
+    assert!(!TaskStatus::Pending.is_terminal());
+    assert!(!TaskStatus::Ready.is_terminal());
+
+    assert!(!TaskStatus::Completed.is_not_terminal());
+    assert!(TaskStatus::Pending.is_not_terminal());
+
+    // Test from == to
+    assert!(TaskMachine::is_transition_legal(
+        TaskStatus::Pending,
+        TaskStatus::Pending,
+        None
+    ));
 }
 
 #[test]
@@ -353,4 +370,18 @@ fn test_task_machine_transitions() {
     assert!(!TaskMachine::is_transition_legal(Ready, InProgress, None));
     assert!(!TaskMachine::is_transition_legal(InProgress, Review, None));
     assert!(!TaskMachine::is_transition_legal(Review, Proposed, None));
+}
+
+#[test]
+fn test_task_machine_recovery_transitions() {
+    use AgentRole::*;
+    use TaskStatus::*;
+
+    // PROPOSED -> IN_PROGRESS (Governor only)
+    assert!(TaskMachine::is_transition_legal(Proposed, InProgress, Some(Governor)));
+    assert!(!TaskMachine::is_transition_legal(Proposed, InProgress, Some(Chief)));
+
+    // STUCK -> IN_PROGRESS (Governor only)
+    assert!(TaskMachine::is_transition_legal(Stuck, InProgress, Some(Governor)));
+    assert!(!TaskMachine::is_transition_legal(Stuck, InProgress, Some(Foreman)));
 }

@@ -17,12 +17,12 @@ impl AuditLog {
     }
 
     pub fn global_log_path(&self) -> PathBuf {
-        self.forge_root.join(".runtime/audit/audit.log")
+        self.forge_root.join("forge/.runtime/audit/audit.log")
     }
 
     pub fn task_log_path(&self, global_id: &str) -> PathBuf {
         self.forge_root
-            .join(".runtime/tasks")
+            .join("forge/.runtime/tasks")
             .join(global_id)
             .join("audit.log")
     }
@@ -357,5 +357,17 @@ mod tests {
 
         // We can't easily force metadata() to fail on a normal file,
         // but we've covered the logic branches.
+    }
+
+    #[test]
+    fn test_audit_log_paths_include_forge_prefix() {
+        let root = Path::new("/tmp/forge");
+        let logger = AuditLog::new(root);
+        
+        let global_path = logger.global_log_path();
+        assert!(global_path.to_string_lossy().contains("/tmp/forge/forge/.runtime/audit/audit.log"), "Global log path missing forge/ prefix: {:?}. Root: {:?}", global_path, root);
+        
+        let task_path = logger.task_log_path("S1-B1-T1");
+        assert!(task_path.to_string_lossy().contains("/tmp/forge/forge/.runtime/tasks/S1-B1-T1/audit.log"), "Task log path missing forge/ prefix: {:?}. Root: {:?}", task_path, root);
     }
 }

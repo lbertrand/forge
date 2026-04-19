@@ -47,12 +47,15 @@ impl SyncTool {
                         SpecificationValidator::validate_task(&task, &path, &self.project_root)?;
                     report.append(task_report);
 
+                    let global_id = format!("{}-{}-{}", specification_id, blueprint_id, task.id);
+                    let computed_status = crate::registry::get_task_status(&path, &global_id);
+
                     task_map.insert(
                         file_stem.to_string(),
                         TaskEntry {
                             id: task.id.clone(),
                             title: task.title.clone(),
-                            status: task.status,
+                            computed_status,
                         },
                     );
                 }

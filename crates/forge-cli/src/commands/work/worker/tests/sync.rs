@@ -31,7 +31,7 @@ fn test_read_task_aggregates_pulse_state() {
 
     // Pulse with status in central repo (S0012)
     let mut context = PulseContext::default();
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::InProgress).unwrap());
+    context.status = Some(TaskStatus::InProgress);
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()

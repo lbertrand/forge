@@ -6,9 +6,7 @@ pub mod promotion;
 pub mod proposed;
 pub mod pulse;
 
-use forge_core::registry::{
-    BlueprintEntry, BlueprintStatus, Manifest, SpecificationEntry, TaskStatus,
-};
+use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, TaskStatus};
 use std::fs;
 use std::path::Path;
 
@@ -24,11 +22,9 @@ pub fn setup_test_hierarchy(path: &Path) {
         specifications: vec![SpecificationEntry {
             id: "S0001".to_string(),
             title: "Spec 1".to_string(),
-            status: None,
             blueprints: vec![BlueprintEntry {
                 id: "B001".to_string(),
                 title: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 ..Default::default()
             }],
             ..Default::default()

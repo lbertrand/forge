@@ -61,8 +61,8 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     .tasks
                     .iter()
                     .filter(|t| {
-                        t.status == registry::TaskStatus::Completed
-                            || t.status == registry::TaskStatus::Deprecated
+                        t.computed_status == registry::TaskStatus::Completed
+                            || t.computed_status == registry::TaskStatus::Deprecated
                     })
                     .count();
             }
@@ -102,8 +102,8 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     .tasks
                     .iter()
                     .filter(|t| {
-                        t.status == registry::TaskStatus::Completed
-                            || t.status == registry::TaskStatus::Deprecated
+                        t.computed_status == registry::TaskStatus::Completed
+                            || t.computed_status == registry::TaskStatus::Deprecated
                     })
                     .count();
             }

@@ -102,7 +102,6 @@ async fn test_merge_conflict() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
                 ..Default::default()
@@ -226,7 +225,6 @@ async fn test_merge_conflict_manual_resolution() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
-                status: Some(BlueprintStatus::Approved),
                 title: "B1".to_string(),
                 tasks: vec![],
                 ..Default::default()
