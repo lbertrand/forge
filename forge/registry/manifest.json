@@ -994,7 +994,7 @@
             {
               "id": "T05",
               "title": "Fix AuditLog path bug, add read_gates routing, and reach 100% StatusEngine coverage",
-              "status": "STUCK"
+              "status": "REVIEW"
             },
             {
               "id": "T06",
