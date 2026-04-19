@@ -11,10 +11,3 @@ forge/.runtime/
 
 # Rust
 /target/
-mutants.out/
-mutants.out.old/
-**/*.rs.bk
-lcov.info
-engine_cov.txt
-machine_cov.txt
-text/
