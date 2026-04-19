@@ -5,7 +5,10 @@
   "title": "Harden orchestrator: inject role/scope env vars, use transition_task, HITL gate flow",
   "status": "PENDING",
   "depends_on": [
-    "T05"
+    "T05",
+    "T11",
+    "T12",
+    "T13"
   ],
   "blocks": [
     "T07"
