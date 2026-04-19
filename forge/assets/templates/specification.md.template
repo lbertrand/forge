@@ -30,9 +30,13 @@
 ### 4.2 Technical Constraints (RE-32)
 - [Library/dependency]: [Human-approved justification.]
 
-### 4.3 Alternative Exploration
-- Path A: [Alternative] — Discarded: [reason].
-- Path B: [Selected approach] — Rationale: [reason].
+### 4.3 Architectural Rationale
+- Selected Approach: [Rationally justify the chosen path]
+- Alternatives Considered: [List alternatives and why they were discarded]
+- Expected Consequences: [What technical debt or constraints are we accepting?]
 
-## 5. SUCCESS CRITERIA
+## 5. TECHNICAL DEVIATIONS
+- [If this specification requires an architecture, style, or testing deviation from the global Vision, document it here. Otherwise, list N/A.]
+
+## 6. SUCCESS CRITERIA
 - [Measurable outcome that defines successful verification.]

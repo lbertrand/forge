@@ -20,10 +20,13 @@
 ## 4. ALTERNATIVE EXPLORATION
 [Briefly document at least one alternative approach considered and why this solution is superior. Prevents solution bias.]
 
-## 5. TECHNICAL CORE
+## 5. GLOBAL TECHNICAL ENVIRONMENT
 * Primary Language: [e.g., Rust, TypeScript]
 * Architecture: [e.g., Microservices, CLI, Monolith]
 * State Management: [e.g., Registry, SQL, NoSQL]
+* Project Structure: [Core directory layout and module responsibilities]
+* Code Style: [Global conventions and formatting rules]
+* Testing Strategy: [Frameworks, test locations, coverage target]
 
 ## 6. SUCCESS CRITERIA
 * [Measurable Metric 1]

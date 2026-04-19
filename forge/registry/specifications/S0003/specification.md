@@ -28,7 +28,7 @@
 - State-driven: While the Governor is active and no READY or REVIEW tasks are found, the system SHALL enter a Facility Heartbeat state.
 - Event-driven: When the Governor updates a task status in the Registry JSON, the system SHALL automatically commit the change to Git.
 
-## 3. VERIFICATION-FIRST DESIGN (RE-18)
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
 - State Drift: GIVEN a partial merge failure, WHEN a merge operation succeeds for source code but fails for Registry JSON, THEN the system SHALL halt and mandate manual reconciliation to prevent state drift.
@@ -37,9 +37,9 @@
 - Integrity Breach: GIVEN a manual modification in the main branch during an autonomous merge, THEN the system SHALL abort the merge and verify Registry integrity.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Integration Order): No task SHALL be merged until all its dependencies are already COMPLETED in the main branch.
-- P-2 (State Reconcilability): Every semantic merge of Registry JSON files SHALL result in a valid, parsable JSON structure adhering to the canonical schema.
-- P-3 (Pruning Guarantee): Every successfully merged task SHALL result in the total deletion of its associated Git Worktree and ephemeral workspace.
+- Ubiquitous: P-1 (Integration Order): No task SHALL be merged until all its dependencies are already COMPLETED in the main branch.
+- Ubiquitous: P-2 (State Reconcilability): Every semantic merge of Registry JSON files SHALL result in a valid, parsable JSON structure adhering to the canonical schema.
+- Ubiquitous: P-3 (Pruning Guarantee): Every successfully merged task SHALL result in the total deletion of its associated Git Worktree and ephemeral workspace.
 
 ## 4. BOUNDARIES & CONSTRAINTS
 
@@ -57,6 +57,6 @@
 - Path B: Ordered Sequential Merge (Selected) — Rationale: maintains 1:1 mapping between commits and Task IDs.
 
 ## 5. SUCCESS CRITERIA
-- RE-18 Compliance: 100% of tasks are merged according to their defined dependencies.
+- RE-20 Compliance: 100% of tasks are merged according to their defined dependencies.
 - Crisis Resolution: 100% of STUCK or DEAD-LETTER tasks are successfully escalated to the Planning phase.
 - Workspace Hygiene: 0 untracked files or orphaned worktrees remain after a successful integrated merge.

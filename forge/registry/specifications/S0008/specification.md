@@ -20,7 +20,7 @@
 - Ubiquitous: The system SHALL use Unix process groups to ensure recursive termination of all child processes spawned during a pulse.
 - Optional: The system SHALL support basic CPU and memory limits to prevent agent-driven resource exhaustion.
 
-## 3. VERIFICATION-FIRST DESIGN (RE-18)
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
 - Unauthorized Write: GIVEN an agent pulse, WHEN the agent attempts to write to a path outside its workspace, THEN the macOS kernel SHALL block the operation.
@@ -39,7 +39,7 @@
 - Non-Goal: Hardware-level virtualization (e.g., Firecracker, MicroVMs).
 - Non-Goal: Real-time malware scanning of files written within the workspace.
 
-### 4.2 Technical Core (Technology Stack)
+### 4.2 Technical Deviations (Technology Stack)
 - **Isolation Engine:** macOS Seatbelt (`sandbox-exec`).
 - **Profile Format:** Scheme-based `.sb` profiles.
 - **Process Management:** POSIX Process Groups (`setpgid`, `kill -PGID`).

@@ -20,7 +20,7 @@
 ### 2.4 Hyrum's Law Awareness
 [Document observable behaviors NOT part of the public contract — warns future Smiths against accidental dependencies.]
 
-### 2.5 External Dependencies (RE-32)
+### 2.5 External Dependencies (RE-29)
 - [Library/Binary]: [Human-approved justification]
 
 ## 3. BDD SCENARIOS (RE-18)
@@ -33,3 +33,10 @@
 
 ## 4. SUCCESS CRITERIA
 - [Measurable results at the blueprint level.]
+
+<!-- 
+PLANNER WARNING: 
+When generating tasks from this blueprint, they MUST be Thin Vertical Slices. 
+Tasks should implement testable functionality from interface out to the core. 
+Avoid horizontal, component-only task boundaries. 
+-->

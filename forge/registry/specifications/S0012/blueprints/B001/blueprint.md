@@ -10,8 +10,8 @@ Implement tool-layer enforcement of state transitions, role-based access control
 The implementation is organized into three layers:
 
 **Layer 1: Furnace Enforcement (MCP Server)**
-- New `transition_task` tool with hardcoded state machine and `from_status` optimistic concurrency guard (RE-33, RE-35: HITL gates enforced mechanically).
-- Role-gated middleware in `tool_manager.rs` that reads `FORGE_AGENT_ROLE` and enforces the access matrix before dispatching any tool call (RE-21: Specification Immutability enforced at tool layer).
+- New `transition_task` tool with hardcoded state machine and `from_status` optimistic concurrency guard (RE-36, RE-38: HITL gates enforced mechanically).
+- Role-gated middleware in `tool_manager.rs` that reads `FORGE_AGENT_ROLE` and enforces the access matrix before dispatching any tool call (RE-23: Immutability enforced at tool layer).
 - Scope-gated middleware that reads `FORGE_TASK_SCOPE` and rejects cross-task writes (RE-9: Containment enforced at tool layer).
 - New `append_finding` tool for atomic finding appends (no read-modify-write).
 - New `append_audit` tool for append-only audit log writes.
@@ -20,25 +20,25 @@ The implementation is organized into three layers:
 - `write_task` and `patch_task` restricted to PLANNER role only — all other agents receive ACCESS_DENIED (task files are immutable after Planner creation, never modified by forge merge).
 
 **Layer 2: Registry Simplification (forge-core)**
-- Remove `status` from `BlueprintEntry` and `SpecificationEntry` in manifest.json; compute on read via `StatusEngine` (RE-16: Registry Primacy).
+- Remove `status` from `BlueprintEntry` and `SpecificationEntry` in manifest.json; compute on read via `StatusEngine` (RE-18: Registry Primacy).
 - Remove `status` from `TaskEntry` in manifest.json; read from authoritative task JSON files.
 - `read_manifest` returns computed effective statuses inline.
 - `sync` command becomes read-only consistency reporter.
 - Referential integrity validation in `write_task`: dependency existence checks, self-reference rejection, duplicate dependency dedup.
-- Access matrix defined as a pure function in forge-core (RE-28: Architectural Purity — business logic in Pure Core).
+- Access matrix defined as a pure function in forge-core (RE-31: Architectural Purity — business logic in Pure Core).
 
 **Layer 3: Orchestration Hardening (forge-cli)**
-- Governor uses `transition_task` exclusively for all status changes (RE-33: HITL Approval Gates).
-- Spawner injects `FORGE_AGENT_ROLE` and `FORGE_TASK_SCOPE` environment variables (RE-9: Containment).
-- Pulse state stripped to `{assigned_role, failure_count, rework_count, current_phase}` (RE-38: Baton Persistence — minimal but sufficient).
+- Governor uses `transition_task` exclusively for all status changes (RE-36: HITL Approval Gates).
+- Spawner injects `FORGE_AGENT_ROLE` and `FORGE_TASK_SCOPE` environment variables (RE-11: Containment).
+- Pulse state stripped to `{assigned_role, failure_count, rework_count, current_phase}` (RE-42: Baton Persistence — minimal but sufficient).
   - `failure_count`: increments on Smith/Inspector/Auditor failure → STUCK at ≥ 3.
   - `rework_count`: increments on Director Y at HITL gate → STUCK at ≥ 3 (bounded rework loop).
 - All runtime state centralized under `forge/.runtime/tasks/<global_id>/` in main repo — pulse.json, findings.log, audit.log, crisis.json, agent logs. Furnace uses `FORGE_ROOT` + `global_id` to resolve paths. Zero clash when multiple tasks run in parallel.
 - Worktrees contain source code only — no `forge/.runtime/` directory created in worktrees.
 - HITL gate flow: PROPOSED detection → Director prompt → `transition_task(PROPOSED → APPROVED)` or `transition_task(PROPOSED → READY)` (rework_count < 3) or `transition_task(PROPOSED → STUCK)` (rework_count ≥ 3) (RE-34, RE-35).
-- Governor re-entrant loop with crash recovery (RE-37: Continuous Re-Scan).
-- Stop-the-Line: IN_PROGRESS → STUCK after 3 failures (RE-41).
-- Production agents operate non-interactively (RE-48: Non-Blocking Autonomy).
+- Governor re-entrant loop with crash recovery (RE-41: Continuous Re-Scan).
+- Stop-the-Line: IN_PROGRESS → STUCK after 3 failures (RE-45).
+- Production agents operate non-interactively (RE-54: Non-Blocking Autonomy).
 - **Lax Validation:** Governor synchronization loop SHALL implement "Lax Validation" for transient state (`pulse.json`, `crisis.json`). It SHALL successfully parse pulses containing unknown fields, preserving them during write-back without failing the pulse.
 
 ### 2.2 I/O Boundary & Trait Abstractions (RE-51, RE-52)
@@ -103,7 +103,7 @@ Any ──[Governor]────────────────────
 ### 2.6 Hyrum's Law Awareness
 - `transition_task` error codes (INVALID_TRANSITION, STATUS_MISMATCH, ACCESS_DENIED, SCOPE_VIOLATION) are observable API — do not change string values without a migration.
 
-### 2.7 External Dependencies (RE-32)
+### 2.7 External Dependencies (RE-35)
 - No new dependencies. All layers use existing `forge-core`, `forge-cli`, `furnace` crates.
 
 ## 3. BDD SCENARIOS

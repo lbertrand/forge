@@ -24,7 +24,7 @@
 - Ubiquitous: The ForgeGraph SHALL return precise missing line ranges and uncovered branches for a symbol or file via the `coverage_gaps` tool.
 - Ubiquitous: The ForgeGraph SHALL cross-reference coverage hits with the call graph to identify which tests exercise a specific symbol (`test_mapping`).
 
-## 3. VERIFICATION-FIRST DESIGN (RE-18)
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
 - Workspace Isolation: GIVEN Task T01 (Branch A) and Task T02 (Branch B) are active, WHEN Agent T01 queries `graph_context`, THEN ForgeGraph SHALL return Branch A state only.
@@ -44,7 +44,7 @@
 - Non-Goal: Replacement for standard compilers or build tools (The graph consumes artifacts, it does not produce them).
 - Non-Goal: Multi-repo cross-indexing (The scope is strictly limited to the current facility workspace).
 
-### 4.2 Technical Core (Technology Stack)
+### 4.2 Technical Deviations (Technology Stack)
 - **Storage:** SQLite with `FTS5` (Full-Text Search) and custom relational schema for graph edges.
 - **Parser:** `tree-sitter` (Polyglot structural analysis).
 - **Embeddings:** `fastembed-rs` (Local, high-performance CPU-bound embeddings).

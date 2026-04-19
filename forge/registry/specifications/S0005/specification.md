@@ -42,7 +42,7 @@
 - Ubiquitous: The system SHALL provide a terminal-based UI (`forge floor`) for real-time facility monitoring.
 - Ubiquitous: The TUI SHALL visualize the current Fleet State (active leases, agent roles), Blackboard task distribution, and Live Pulse stream.
 
-## 3. VERIFICATION-FIRST DESIGN (RE-18)
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
 - Lease Ghosting: GIVEN an agent crashes after acquiring a Lease, WHEN the expiry period elapses, THEN the system SHALL release the task back to the floor.
@@ -52,10 +52,10 @@
 - Mode Switch: GIVEN a facility in Choreographic Mode with active leases, WHEN the Director switches to Synchronous Mode, THEN the system SHALL wait for all active leases to complete or expire before switching.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Lease Mutex): At most one AgentID SHALL hold a valid Lease for any given TaskID at any single point in time.
-- P-2 (Finality): COMPLETED and DEPRECATED statuses SHALL be immutable and their Leases permanently released.
-- P-3 (Enforcement Reuse): All S0012 invariants (P-1 through P-7) SHALL hold in Choreographic Mode — the enforcement layer is shared, not duplicated.
-- P-4 (Isolation): Parallel Foreman instances SHALL NOT access each other's Git Worktrees or task files.
+- Ubiquitous: P-1 (Lease Mutex): At most one AgentID SHALL hold a valid Lease for any given TaskID at any single point in time.
+- Ubiquitous: P-2 (Finality): COMPLETED and DEPRECATED statuses SHALL be immutable and their Leases permanently released.
+- Ubiquitous: P-3 (Enforcement Reuse): All S0012 invariants (P-1 through P-7) SHALL hold in Choreographic Mode — the enforcement layer is shared, not duplicated.
+- Ubiquitous: P-4 (Isolation): Parallel Foreman instances SHALL NOT access each other's Git Worktrees or task files.
 
 ## 4. BOUNDARIES & CONSTRAINTS
 
@@ -65,7 +65,7 @@
 - Non-Goal: Automatic conflict resolution for simultaneous code edits across parallel workspaces (Handled via `forge merge`).
 - Non-Goal: Replacing S0012's Synchronous Mode. Both modes coexist; the Director chooses.
 
-### 4.2 Technical Core (Technology Stack)
+### 4.2 Technical Deviations (Technology Stack)
 - **Blackboard:** File-based Registry (JSON) with `fs2` advisory locks.
 - **Lease Mechanism:** Epoch-based timestamps in the Pulse state, acquired via `AtomicTransaction`.
 - **Concurrency:** S0012's `transition_task` with `from_status` guard provides optimistic concurrency control.
