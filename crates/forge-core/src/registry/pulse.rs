@@ -108,20 +108,6 @@ impl TaskPulse {
             }
         }
 
-        // Try archive if not in active tasks (S0012 2.5, 2.9, T04)
-        let archive_path = project_root
-            .join("forge/archives")
-            .join(global_id)
-            .join("pulse.json");
-
-        if archive_path.exists() {
-            let content = std::fs::read_to_string(&archive_path)?;
-            if !content.trim().is_empty() {
-                let pulse = serde_json::from_str(&content)?;
-                return Ok(pulse);
-            }
-        }
-
         Ok(Self::default())
     }
 
