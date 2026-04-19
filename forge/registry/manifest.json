@@ -556,7 +556,7 @@
             },
             {
               "id": "T11",
-              "title": "Implement Autonomous Conflict Resolution (RE-36)",
+              "title": "Implement Autonomous Conflict Resolution (RE-39)",
               "status": "READY"
             },
             {
@@ -993,8 +993,8 @@
             },
             {
               "id": "T05",
-              "title": "Compute blueprint/spec status on read, remove stored status from manifest, remove write_manifest",
-              "status": "PENDING"
+              "title": "Fix AuditLog path bug, add read_gates routing, and reach 100% StatusEngine coverage",
+              "status": "STUCK"
             },
             {
               "id": "T06",
@@ -1020,6 +1020,21 @@
               "id": "T10",
               "title": "Implement Facility Schema Resilience & Recovery Protocol",
               "status": "READY"
+            },
+            {
+              "id": "T11",
+              "title": "Computed Registry Status & Manifest Status Removal",
+              "status": "PENDING"
+            },
+            {
+              "id": "T12",
+              "title": "Toolset Hardening: write_manifest Removal & patch_manifest Restriction",
+              "status": "PENDING"
+            },
+            {
+              "id": "T13",
+              "title": "Read-Only Sync Command Refactor",
+              "status": "PENDING"
             }
           ]
         }
