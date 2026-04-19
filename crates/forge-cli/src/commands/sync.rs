@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 pub async fn run(cwd: PathBuf) -> Result<()> {
     let tool = SyncTool::new(cwd);
-    tool.sync()?;
+    let report = tool.sync()?;
 
-    println!("Sync complete.");
+    println!("{}", report);
     Ok(())
 }

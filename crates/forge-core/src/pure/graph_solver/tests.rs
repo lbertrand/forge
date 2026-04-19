@@ -92,6 +92,16 @@ fn test_compute_blueprint_status() {
         StatusEngine::compute_blueprint_status(&[], Some(BlueprintStatus::Implementation)),
         BlueprintStatus::Implementation
     );
+
+    // Test Stuck and DeadLetter tasks imply Implementation
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&[TaskStatus::Pending, TaskStatus::Stuck], None),
+        BlueprintStatus::Implementation
+    );
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&[TaskStatus::Pending, TaskStatus::DeadLetter], None),
+        BlueprintStatus::Implementation
+    );
 }
 
 #[test]

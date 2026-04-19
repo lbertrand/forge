@@ -42,7 +42,6 @@ impl AgentRole {
                     | "read_blueprint"
                     | "append_finding"
                     | "append_audit"
-                    | "read_gates"
                     | "patch_crisis"
                     | "list_directory"
                     | "read_file"
@@ -67,7 +66,6 @@ impl AgentRole {
                     | "read_specification"
                     | "read_blueprint"
                     | "append_audit"
-                    | "read_gates"
                     | "patch_crisis"
                     | "list_directory"
                     | "read_file"
@@ -99,7 +97,6 @@ impl AgentRole {
                     | "sanitize"
                     | "write_crisis"
                     | "patch_crisis"
-                    | "patch_manifest"
                     | "list_directory"
                     | "read_file"
                     | "run_shell_command"
@@ -116,7 +113,6 @@ impl AgentRole {
                     | "read_specification"
                     | "read_blueprint"
                     | "append_audit"
-                    | "patch_manifest"
                     | "patch_crisis"
                     | "prune_worktree"
                     | "list_directory"
@@ -243,7 +239,7 @@ mod tests {
         assert!(role.is_tool_permitted("prune_worktree"));
         assert!(role.is_tool_permitted("write_crisis"));
         assert!(role.is_tool_permitted("patch_crisis"));
-        assert!(role.is_tool_permitted("patch_manifest"));
+        assert!(!role.is_tool_permitted("patch_manifest"));
 
         // Denied
         assert!(!role.is_tool_permitted("read_manifest"));
@@ -324,7 +320,7 @@ mod tests {
         assert!(role.is_tool_permitted("transition_task"));
         assert!(role.is_tool_permitted("append_finding"));
         assert!(role.is_tool_permitted("append_audit"));
-        assert!(role.is_tool_permitted("patch_manifest"));
+        assert!(!role.is_tool_permitted("patch_manifest"));
         assert!(role.is_tool_permitted("patch_crisis"));
         assert!(role.is_tool_permitted("prune_worktree"));
 

@@ -63,6 +63,8 @@ impl StatusEngine {
                 || *s == TaskStatus::Proposed
                 || *s == TaskStatus::Approved
                 || *s == TaskStatus::Completed
+                || *s == TaskStatus::Stuck
+                || *s == TaskStatus::DeadLetter
         }) {
             return BlueprintStatus::Implementation;
         }

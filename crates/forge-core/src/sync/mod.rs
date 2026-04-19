@@ -5,35 +5,27 @@ pub mod specification;
 mod tests;
 
 use crate::registry::read_manifest;
-use crate::workspace::WorkspaceManager;
 use anyhow::Result;
-use console::style;
 use std::path::{Path, PathBuf};
 
 pub struct SyncTool {
     pub(crate) project_root: PathBuf,
-    workspace: WorkspaceManager,
 }
 
 impl SyncTool {
     pub fn new<P: AsRef<Path>>(project_root: P) -> Self {
         let root = project_root.as_ref().to_path_buf();
         Self {
-            project_root: root.clone(),
-            workspace: WorkspaceManager::new(root),
+            project_root: root,
         }
     }
 
-    pub fn sync(&self) -> Result<()> {
+    pub fn sync(&self) -> Result<String> {
         let manifest_path = self.project_root.join("forge/registry/manifest.json");
         let manifest = read_manifest(&manifest_path)?;
 
-        eprintln!(
-            "{}",
-            style("Initiating Facility Synchronization Audit...")
-                .bold()
-                .cyan()
-        );
+        let mut report_out = String::new();
+        report_out.push_str("Initiating Facility Synchronization Audit...\n");
 
         let mut global_report = crate::validator::ValidationReport::default();
         let mut inconsistencies = 0;
@@ -54,12 +46,10 @@ impl SyncTool {
                 // Tasks in manifest but not on disk
                 for task_id in &manifest_task_ids {
                     if !discovered_tasks.iter().any(|t| t.id == *task_id) {
-                        eprintln!(
-                            "  {} MISSING: Task {}/{} in manifest but file missing on disk.",
-                            style("⚠").red(),
-                            blueprint.id,
-                            task_id
-                        );
+                        report_out.push_str(&format!(
+                            "  ⚠ MISSING: Task {}/{} in manifest but file missing on disk.\n",
+                            blueprint.id, task_id
+                        ));
                         inconsistencies += 1;
                     }
                 }
@@ -67,12 +57,10 @@ impl SyncTool {
                 // Tasks on disk but not in manifest
                 for task_entry in &discovered_tasks {
                     if !manifest_task_ids.contains(&task_entry.id) {
-                        eprintln!(
-                            "  {} UNTRACKED: Task {}/{} on disk but missing from manifest ledger.",
-                            style("⚠").yellow(),
-                            blueprint.id,
-                            task_entry.id
-                        );
+                        report_out.push_str(&format!(
+                            "  ⚠ UNTRACKED: Task {}/{} on disk but missing from manifest ledger.\n",
+                            blueprint.id, task_entry.id
+                        ));
                         inconsistencies += 1;
                     }
                 }
@@ -93,32 +81,27 @@ impl SyncTool {
                         // 1. Check dependencies
                         for dep_id in &task.depends_on {
                             if !discovered_tasks.iter().any(|t| t.id == *dep_id) {
-                                eprintln!(
-                                    "  {} DANGLING DEPENDENCY: Task {} depends on non-existent task {}.",
-                                    style("⚠").red(),
-                                    task.id,
-                                    dep_id
-                                );
+                                report_out.push_str(&format!(
+                                    "  ⚠ DANGLING_REFERENCE: Task {} depends on non-existent task {}.\n",
+                                    task.id, dep_id
+                                ));
                                 inconsistencies += 1;
                             }
                         }
                         // 2. Check blocks (Self-reference)
                         for blocked_id in &task.blocks {
                             if blocked_id == &task.id {
-                                eprintln!(
-                                    "  {} SELF-REFERENCE: Task {} attempts to block itself.",
-                                    style("⚠").red(),
+                                report_out.push_str(&format!(
+                                    "  ⚠ SELF_REFERENCE: Task {} attempts to block itself.\n",
                                     task.id
-                                );
+                                ));
                                 inconsistencies += 1;
                             }
                             if !discovered_tasks.iter().any(|t| t.id == *blocked_id) {
-                                eprintln!(
-                                    "  {} DANGLING BLOCK: Task {} attempts to block non-existent task {}.",
-                                    style("⚠").red(),
-                                    task.id,
-                                    blocked_id
-                                );
+                                report_out.push_str(&format!(
+                                    "  ⚠ DANGLING_REFERENCE: Task {} attempts to block non-existent task {}.\n",
+                                    task.id, blocked_id
+                                ));
                                 inconsistencies += 1;
                             }
                         }
@@ -129,35 +112,21 @@ impl SyncTool {
 
         // 2. Report Compliance warnings
         if !global_report.ears_warnings.is_empty() {
-            eprintln!(
-                "\n{}",
-                style("EARS Syntax Compliance Report:").bold().yellow()
-            );
+            report_out.push_str("\nEARS Syntax Compliance Report:\n");
             for warning in &global_report.ears_warnings {
-                eprintln!("  - {}", warning);
+                report_out.push_str(&format!("  - {}\n", warning));
             }
         }
 
         if inconsistencies > 0 {
-            eprintln!(
-                "\n{}",
-                style(format!(
-                    "✖ Audit failed with {} inconsistencies found.",
-                    inconsistencies
-                ))
-                .red()
-            );
+            report_out.push_str(&format!(
+                "\n✖ Audit failed with {} inconsistencies found.\n",
+                inconsistencies
+            ));
         } else {
-            eprintln!(
-                "\n{}",
-                style("✔ Registry consistency audit PASSED.").green().dim()
-            );
+            report_out.push_str("\n✔ Registry consistency audit PASSED.\n");
         }
 
-        if !global_report.is_empty() {
-            eprintln!();
-        }
-
-        Ok(())
+        Ok(report_out)
     }
 }

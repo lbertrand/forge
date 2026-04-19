@@ -48,7 +48,7 @@ async fn test_facility_sync_routing() {
         res["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("Facility synchronization complete")
+            .contains("Registry consistency audit PASSED")
     );
 }
 
