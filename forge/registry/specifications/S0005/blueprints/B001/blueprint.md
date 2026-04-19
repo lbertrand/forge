@@ -5,7 +5,7 @@
 - PREREQUISITE: S0012's enforcement layer (transition_task, role gates, scope gates) is assumed complete and reused.
 - GOAL: Decouple agent execution from a singular Governor loop using the Registry as a shared Blackboard, while preserving all S0012 safety guarantees.
 
-## 2. TECHNICAL DESIGN (RE-37)
+## 2. TECHNICAL DESIGN
 
 ### 2.1 Architecture Overview
 - **MODE SELECTION:** A `config.orchestration_mode` field in `manifest.json` (`"synchronous"` | `"choreographic"`) determines the Governor's dispatch strategy.
@@ -26,7 +26,7 @@ The lease mechanism adds:
 - Automatic release on expiry for crash recovery.
 - A coordination layer that `transition_task`'s `from_status` guard alone cannot provide (it prevents duplicate transitions but doesn't prevent duplicate *work*).
 
-### 2.3 Interface Contracts (RE-26)
+### 2.3 Interface Contracts (RE-29)
 - `AgentExecutor::spawn(config, shutdown_rx) -> Result<()>`: reuses S0015 trait.
 - Lease acquisition: `AtomicTransaction::execute` with `from_status` guard.
 
@@ -43,10 +43,10 @@ The lease mechanism adds:
 ### 2.5 Hyrum's Law Awareness
 - Lease expiry timing is observable — do not depend on exact expiry values in tests; use configurable durations.
 
-### 2.6 External Dependencies (RE-32)
+### 2.6 External Dependencies (RE-35)
 - `ratatui`: new dependency for `forge floor` TUI — requires Director approval. Inclusion in this Blueprint satisfies the mandate.
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 
 ### 3.1 Edge Case Catalog
 - **Lease Ghosting:** GIVEN an agent that crashes after acquiring a Lease, WHEN the expiry period elapses, THEN the system SHALL autonomously release the task back to the Blackboard.
@@ -55,7 +55,7 @@ The lease mechanism adds:
 - **Mode Switch:** GIVEN active leases in Choreographic Mode, WHEN the Director switches to Synchronous Mode, THEN the system SHALL drain active leases before switching.
 
 ## 4. SUCCESS CRITERIA
-- RE-38 Compliance: 100% of agent hand-offs are persisted via the pulse state on the Blackboard.
+- RE-42 Compliance: 100% of agent hand-offs are persisted via the pulse state on the Blackboard.
 - Enforcement Reuse: 100% of S0012 mechanisms function correctly in Choreographic Mode.
 - Resilience: The facility maintains operation and recovers from individual agent crashes without data loss.
 - Visibility: The `forge floor` TUI accurately reflects the global state of the facility with < 1s latency.

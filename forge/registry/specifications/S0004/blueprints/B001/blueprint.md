@@ -4,7 +4,7 @@
 - INTENT: Transition the facility from external CLI dependencies to a native, self-contained manufacturing engine.
 - GOAL: Achieve zero-dependency autonomous reasoning using direct LLM provider API integration.
 
-## 2. TECHNICAL DESIGN (RE-48)
+## 2. TECHNICAL DESIGN
 
 ### 2.1 Architecture Overview
 - **THE ANVIL ENGINE:** A native Rust execution loop in `forge-core` that manages multi-turn reasoning and tool orchestration.
@@ -12,7 +12,7 @@
 - **COGNITIVE LAUNCHERS:** Refactoring of all facility subcommands (`vision`, `plan`, `work`, `sync`, `merge`) into thin wrappers that ignite cognitive agents.
 - **MCP ORCHESTRATION:** A stateful tool-routing layer that maps agent requests to registered Furnace MCP tools.
 
-### 2.2 Interface Contracts (RE-26)
+### 2.2 Interface Contracts (RE-29)
 - `AnvilEngine::run(persona, tools, context) -> Result<PulseSummary>`: provider-agnostic entry point.
 - `LlmProvider::complete(messages, tools) -> Result<LlmResponse>`: one method per provider.
 
@@ -28,11 +28,11 @@
 ### 2.5 Hyrum's Law Awareness
 - The multi-turn loop turn count is observable — do not hardcode assumptions about turn limits in callers.
 
-### 2.6 External Dependencies (RE-32)
+### 2.6 External Dependencies (RE-35)
 - `reqwest`: existing approved dependency for HTTP provider calls.
 - `rig` or `async-openai`: new dependency — requires Director approval per RE-32. Inclusion in this Blueprint satisfies the mandate.
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 
 ### 3.1 Edge Case Catalog
 - **Cognitive Stagnation:** GIVEN an agent that enters a repetitive tool-calling loop, WHEN the maximum turn limit is exceeded, THEN the Anvil Engine SHALL terminate the pulse.

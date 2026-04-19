@@ -19,7 +19,7 @@
 - Event-driven: When a task reaches APPROVED status, the Integrator Agent SHALL autonomously attempt a merge into the main branch.
 - Ubiquitous: The system SHALL implement a Janitor routine for automated workspace sanitization and log rotation.
 
-## 3. VERIFICATION-FIRST DESIGN (RE-18)
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
 - Cognitive Stagnation: GIVEN the Anvil Engine enters a loop of repetitive tool calls, WHEN the turn limit is reached, THEN the system SHALL terminate the pulse and record a stagnation error.
@@ -28,9 +28,9 @@
 - Tool Call Hallucination: GIVEN an agent attempts to call an unregistered tool, WHEN the request hits the furnace, THEN the system SHALL return a standardized `tool_not_found` error.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Traceability): Every reasoning step and tool call produced by the Anvil Engine SHALL be persisted in the facility audit logs.
-- P-2 (Containment): The Anvil Engine SHALL NOT allow an agent to execute tools outside its explicitly defined `MANDATED_FORGE_TOOLS` or `SYSTEM_TOOLS`.
-- P-3 (Secrets Protection): API keys and provider credentials SHALL remain isolated in `config.json` and SHALL NOT be exposed in logs or agent prompts.
+- Ubiquitous: P-1 (Traceability): Every reasoning step and tool call produced by the Anvil Engine SHALL be persisted in the facility audit logs.
+- Ubiquitous: P-2 (Containment): The Anvil Engine SHALL NOT allow an agent to execute tools outside its explicitly defined `MANDATED_FORGE_TOOLS` or `SYSTEM_TOOLS`.
+- Ubiquitous: P-3 (Secrets Protection): API keys and provider credentials SHALL remain isolated in `config.json` and SHALL NOT be exposed in logs or agent prompts.
 
 ## 4. BOUNDARIES & CONSTRAINTS
 
@@ -39,7 +39,7 @@
 - Non-Goal: Real-time multi-agent communication outside the Registry-based baton-passing model.
 - Non-Goal: Replacement of specialized domain compilers (e.g., `rustc`).
 
-### 4.2 Technical Core (Technology Stack)
+### 4.2 Technical Deviations (Technology Stack)
 - **Engine:** Rust (Async/Tokio).
 - **Communication:** MCP (Model Context Protocol).
 - **Serialization:** `serde_json`.

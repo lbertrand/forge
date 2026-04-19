@@ -3,7 +3,7 @@
 ## 1. OBJECTIVE
 Extract `tokio::process::Command` spawning into a single `AgentExecutor` trait/impl pair, making the orchestration layer fully unit-testable via mock injection.
 
-## 2. TECHNICAL DESIGN (RE-28)
+## 2. TECHNICAL DESIGN
 
 ### 2.1 New File: `executor.rs` — I/O Boundary (RE-51, RE-52)
 ```rust
@@ -32,10 +32,10 @@ pub struct MockExecutor { pub result: Result<()> }
 ### 2.4 Hyrum's Law Awareness
 - `MockExecutor` call recording format is observable in tests — keep stable.
 
-### 2.5 External Dependencies (RE-32)
+### 2.5 External Dependencies (RE-35)
 - No new dependencies. Uses existing `tokio`, `anyhow`.
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 
 ### 3.1 Edge Case Catalog
 - GIVEN `MockExecutor::ok()` WHEN `process_ready_task` runs THEN full orchestration logic executes, baton-passing and status sync are verified.

@@ -23,7 +23,7 @@
 - Ubiquitous: After this refactoring, `orchestrator.rs`, `spawner.rs`, `ready.rs`, and `review.rs` SHALL achieve ≥95% line coverage via unit tests using `MockExecutor`.
 - Ubiquitous: `executor.rs` (the real impl) SHALL be documented as a "Pragmatic Exclusion" — its untestability is structural, not a gap.
 
-## 3. VERIFICATION-FIRST DESIGN (RE-18)
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
 - Mock Injection: GIVEN a `MockExecutor` configured to return `Ok(())`, WHEN `process_ready_task` is called, THEN the orchestration logic executes fully without spawning any process.
@@ -31,9 +31,9 @@
 - Shutdown Signal: GIVEN a `MockExecutor` and a shutdown channel, WHEN the shutdown signal fires mid-pulse, THEN the orchestrator exits cleanly.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Boundary Isolation): All `tokio::process::Command` calls SHALL reside exclusively in `executor.rs`.
-- P-2 (Mock Purity): `MockExecutor` SHALL never spawn real processes.
-- P-3 (Coverage): The orchestration layer (excluding `executor.rs`) SHALL achieve ≥95% line coverage.
+- Ubiquitous: P-1 (Boundary Isolation): All `tokio::process::Command` calls SHALL reside exclusively in `executor.rs`.
+- Ubiquitous: P-2 (Mock Purity): `MockExecutor` SHALL never spawn real processes.
+- Ubiquitous: P-3 (Coverage): The orchestration layer (excluding `executor.rs`) SHALL achieve ≥95% line coverage.
 
 ## 4. BOUNDARIES & CONSTRAINTS
 

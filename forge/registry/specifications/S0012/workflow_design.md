@@ -67,7 +67,7 @@ Any ──[Governor]────────────────────
 ```
 
 **All loops are bounded:**
-- Smith failures: `failure_count` → STUCK after 3 (RE-41)
+- Smith failures: `failure_count` → STUCK after 3 (RE-45)
 - Director reworks: `rework_count` → STUCK after 3 (new)
 - Chief reworks: `REVIEW → READY` (bounded by Smith failure_count)
 - STUCK: always exits to READY, DEAD-LETTER, or DEPRECATED

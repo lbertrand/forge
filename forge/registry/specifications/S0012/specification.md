@@ -31,9 +31,9 @@
 - Ubiquitous: The `patch_task` and `write_task` MCP tools SHALL be prohibited from modifying the `status` field directly; all status changes MUST go through `transition_task`.
 - Ubiquitous: The `write_manifest` MCP tool SHALL be removed from the Furnace toolset entirely; manifest mutations SHALL only occur through `patch_manifest` restricted to non-specification paths.
 
-### 2.2 Role-Gated Access Control (RE-21)
+### 2.2 Role-Gated Access Control (RE-23)
 - Ubiquitous: The Furnace SHALL read the `FORGE_AGENT_ROLE` environment variable to determine the calling agent's role.
-- Ubiquitous: The Furnace SHALL enforce a tool access matrix, rejecting tool calls that are not permitted for the calling role (RE-21: Specification Immutability is enforced mechanically — operational agents cannot call write_specification or write_blueprint).
+- Ubiquitous: The Furnace SHALL enforce a tool access matrix, rejecting tool calls that are not permitted for the calling role (RE-23: Immutability is enforced mechanically — operational agents cannot call write_specification or write_blueprint).
 - Ubiquitous: The tool access matrix SHALL be defined as:
   - SMITH: [read_task, read_pulse, patch_pulse, read_specification, read_blueprint, append_audit] + system tools
   - INSPECTOR: [read_task, read_pulse, patch_pulse, append_finding, read_specification, read_blueprint, append_audit] + system tools
@@ -45,19 +45,19 @@
   - GOVERNOR: [read_manifest, patch_manifest, transition_task, read_task, read_pulse, write_pulse, patch_pulse, sync_facility] + system tools
 - Event-driven: When an agent calls a tool not in its permitted set, the Furnace SHALL return an error: "ACCESS_DENIED: Role {ROLE} is not permitted to call {TOOL}."
 
-### 2.3 Scope-Gated Isolation (RE-9)
-- Ubiquitous: The Furnace SHALL read the `FORGE_TASK_SCOPE` environment variable (containing the `global_id`) to determine the calling agent's assigned task (RE-9: Containment).
+### 2.3 Scope-Gated Isolation (RE-11)
+- Ubiquitous: The Furnace SHALL read the `FORGE_TASK_SCOPE` environment variable (containing the `global_id`) to determine the calling agent's assigned task (RE-11: Containment).
 - Event-driven: When an agent attempts to write to a task file outside its assigned scope, the Furnace SHALL reject the operation with: "SCOPE_VIOLATION: Agent scoped to {SCOPE} cannot modify {TARGET}."
 - Ubiquitous: Scope enforcement SHALL apply to `patch_task`, `write_task`, `transition_task`, `patch_pulse`, and `append_finding`.
 - Optional: The GOVERNOR role SHALL be exempt from scope restrictions as it manages cross-task orchestration.
 
-### 2.4 Computed Status — Single Source of Truth (RE-16)
-- Ubiquitous: Blueprint and Specification status fields SHALL be removed from `manifest.json` and computed on read via `StatusEngine` (RE-16: Registry Primacy — the task JSON files become the sole authoritative source).
+### 2.4 Computed Status — Single Source of Truth (RE-18)
+- Ubiquitous: Blueprint and Specification status fields SHALL be removed from `manifest.json` and computed on read via `StatusEngine` (RE-18: Registry Primacy — the task JSON files become the sole authoritative source).
 - Ubiquitous: The `sync` command SHALL become a read-only reporter that validates consistency without modifying the manifest's specification hierarchy.
 - Ubiquitous: Task status SHALL be authoritative only in the individual task JSON files (`Txxx.json`); the manifest task ledger SHALL store only `{id, title}` without status.
 - Ubiquitous: The `read_manifest` tool SHALL return computed effective statuses inline so agents see a consistent view.
 
-### 2.5 Centralized Runtime State — Per-Task Directory (RE-38)
+### 2.5 Centralized Runtime State — Per-Task Directory (RE-42)
 - Ubiquitous: ALL runtime state for a task SHALL reside in `forge/.runtime/tasks/<global_id>/` in the main repository.
 - Ubiquitous: Directory contents:
   - `pulse.json` — coordination state (assigned_role, failure_count, rework_count, current_phase). **JSON** — mutable, schema-validated, atomic read-modify-write.
@@ -77,17 +77,17 @@
 - Ubiquitous: The `write_task` tool SHALL reject self-referencing `blocks` entries.
 - Ubiquitous: The `transition_task` tool SHALL verify that dependency constraints are satisfied before allowing PENDING → READY transitions.
 
-### 2.7 Governor Sovereignty & HITL Flow (RE-33, RE-34, RE-35)
+### 2.7 Governor Sovereignty & HITL Flow (RE-36, RE-37, RE-38)
 - Ubiquitous: The Governor SHALL be the singular active persona across all control commands (`vision`, `plan`, `work`).
-- Ubiquitous: Only the Governor SHALL interact with the human Director for status transitions and approval gates (RE-33: HITL Approval Gates).
+- Ubiquitous: Only the Governor SHALL interact with the human Director for status transitions and approval gates (RE-36: HITL Approval Gates).
 - Event-driven: When a sub-agent pulse concludes, the system SHALL return TTY control to the Governor.
-- State-driven: If an entity is in PROPOSED status, the Governor SHALL trigger a Human-in-the-Loop (HITL) gate for Director approval (RE-35: The Quality Gate — Chief must obtain human approval before APPROVED).
+- State-driven: If an entity is in PROPOSED status, the Governor SHALL trigger a Human-in-the-Loop (HITL) gate for Director approval (RE-38: Chief Approval Gate — Chief must obtain human approval before APPROVED).
 - Ubiquitous: Strategic sub-agents (Planner, Analyst) SHALL inherit the Governor's TTY for interactive dialogue.
-- Ubiquitous: Production sub-agents (Smith, Auditor, Inspector) SHALL operate non-interactively with piped I/O (RE-48: Non-Blocking Autonomy).
-- Ubiquitous: No code SHALL be merged into the main branch without manual execution of `forge merge` by the Director (RE-34: Manual Integration).
+- Ubiquitous: Production sub-agents (Smith, Auditor, Inspector) SHALL operate non-interactively with piped I/O (RE-54: Non-Blocking Autonomy).
+- Ubiquitous: No code SHALL be merged into the main branch without manual execution of `forge merge` by the Director (RE-37: Manual Integration).
 
 ### 2.9 Immutable Task Files (Merge Conflict Elimination)
-- Ubiquitous: Task JSON files (`Txxx.json`) SHALL be immutable after Planner creation — no agent or tool SHALL modify them during or after implementation (RE-21).
+- Ubiquitous: Task JSON files (`Txxx.json`) SHALL be immutable after Planner creation — no agent or tool SHALL modify them during or after implementation (RE-23).
 - Ubiquitous: The `status`, `findings`, and `review` fields SHALL be removed from task JSON files entirely; task files contain only definition data (id, title, ears_requirements, bdd_scenarios, depends_on, blocks).
 - Ubiquitous: Task status SHALL be authoritative only in the pulse state (gitignored) and computed on read — never persisted in the task file.
 - Ubiquitous: Findings SHALL be written to append-only audit logs (gitignored); review package SHALL live in the pulse state.
@@ -97,10 +97,10 @@
 
 ### 2.8 Idempotent Recovery (RE-37, RE-41, RE-42)
 - Ubiquitous: Every tool call SHALL be atomic; a crash between two tool calls SHALL leave the registry in a valid, recoverable state.
-- Ubiquitous: The Governor SHALL be re-entrant; restarting `forge work` after a crash SHALL resume from the current registry state without manual intervention (RE-37: Continuous Re-Scan).
+- Ubiquitous: The Governor SHALL be re-entrant; restarting `forge work` after a crash SHALL resume from the current registry state without manual intervention (RE-41: Continuous Re-Scan).
 - Ubiquitous: The `from_status` guard on `transition_task` SHALL prevent duplicate transitions on re-entry.
-- Ubiquitous: The `transition_task` tool SHALL enforce the Stop-the-Line mandate: IN_PROGRESS → STUCK after 3 failures (RE-41).
-- Ubiquitous: Soft Failures (rejected verdicts) SHALL preserve workspace state for incremental fixes; Hard Failures (crash, timeout) SHALL reset to last known Green state (RE-42: Incremental Rework).
+- Ubiquitous: The `transition_task` tool SHALL enforce the Stop-the-Line mandate: IN_PROGRESS → STUCK after 3 failures (RE-45).
+- Ubiquitous: Soft Failures (rejected verdicts) SHALL preserve workspace state for incremental fixes; Hard Failures (crash, timeout) SHALL reset to last known Green state (RE-47: Incremental Rework).
 
 ### 2.10 Resilience & Forward Compatibility
 - Ubiquitous: The facility SHALL implement a "Resilience Protocol" for all transient state (`pulse.json`, `crisis.json`).
@@ -108,7 +108,7 @@
 - Ubiquitous: The Governor SHALL implement "Lax Validation" during synchronization; it SHALL successfully parse pulses containing unknown fields, preserving them during write-back without failing the pulse.
 - Ubiquitous: Validation errors in transient state SHALL NOT result in a Hard Failure (HALT) unless the `context` field is missing or corrupted beyond recovery.
 
-## 3. VERIFICATION-FIRST DESIGN (RE-18)
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
 - Invalid Transition: GIVEN a task in READY status, WHEN a Smith agent calls `transition_task(from=READY, to=COMPLETED)`, THEN the Furnace SHALL reject with "INVALID_TRANSITION".
@@ -122,13 +122,13 @@
 - Zero Merge Conflict: GIVEN a worktree branch where agents only wrote to pulse state and audit logs, WHEN `forge merge` runs, THEN no merge conflict occurs on task JSON files.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Transition Integrity): No task status change SHALL occur outside the `transition_task` tool.
-- P-2 (Human Sovereignty): No PROPOSED → APPROVED transition SHALL occur without a Director approval record.
-- P-3 (Role Isolation): No agent SHALL successfully invoke a tool outside its permitted set.
-- P-4 (Scope Isolation): No agent SHALL successfully modify state outside its assigned task scope.
-- P-5 (Concurrency Safety): Concurrent `transition_task` calls on the same task SHALL be serialized; at most one SHALL succeed.
-- P-6 (Recoverability): The registry SHALL be in a valid state after any single tool call, regardless of subsequent crashes.
-- P-7 (Referential Integrity): No task SHALL reference a non-existent dependency or block itself.
+- Ubiquitous: P-1 (Transition Integrity): No task status change SHALL occur outside the `transition_task` tool.
+- Ubiquitous: P-2 (Human Sovereignty): No PROPOSED → APPROVED transition SHALL occur without a Director approval record.
+- Ubiquitous: P-3 (Role Isolation): No agent SHALL successfully invoke a tool outside its permitted set.
+- Ubiquitous: P-4 (Scope Isolation): No agent SHALL successfully modify state outside its assigned task scope.
+- Ubiquitous: P-5 (Concurrency Safety): Concurrent `transition_task` calls on the same task SHALL be serialized; at most one SHALL succeed.
+- Ubiquitous: P-6 (Recoverability): The registry SHALL be in a valid state after any single tool call, regardless of subsequent crashes.
+- Ubiquitous: P-7 (Referential Integrity): No task SHALL reference a non-existent dependency or block itself.
 
 ## 4. BOUNDARIES & CONSTRAINTS
 
@@ -138,8 +138,8 @@
 - Non-Goal: Parallel task execution (sequential integrity is maintained).
 
 ### 4.2 Migration Strategy
-- The existing `write_manifest` tool SHALL be removed in a single atomic task.
-- The existing `patch_task` status writes SHALL be redirected to `transition_task` with a deprecation warning period of zero (hard cutover).
+- Ubiquitous: The existing `write_manifest` tool SHALL be removed in a single atomic task.
+- Ubiquitous: The existing `patch_task` status writes SHALL be redirected to `transition_task` with a deprecation warning period of zero (hard cutover).
 - Existing task files with self-referencing blocks or duplicate dependencies SHALL be cleaned up as a prerequisite task.
 
 ### 4.3 Alternative Exploration
