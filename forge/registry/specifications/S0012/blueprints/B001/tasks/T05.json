@@ -24,7 +24,5 @@
     "GIVEN an agent calls write_manifest THEN the Furnace returns TOOL_REMOVED.",
     "GIVEN an agent calls patch_manifest with a path targeting specifications[0].status THEN the Furnace returns RESTRICTED_PATH.",
     "GIVEN a pulse.json exists for a task with status READY but the task JSON says Pending WHEN StatusEngine reads the status THEN it returns READY (Pulse Primacy)."
-  ],
-  "status": "IN_PROGRESS",
-  "findings": []
+  ]
 }
