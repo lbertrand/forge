@@ -1,7 +1,6 @@
 # --- BEGIN FORGE BLOCK ---
 # Forge Runtime State
 forge/.runtime/
-.runtime/
 # --- END FORGE BLOCK ---
 
 # IDEs
