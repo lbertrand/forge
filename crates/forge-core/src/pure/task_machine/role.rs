@@ -39,6 +39,7 @@ impl AgentRole {
                     | "patch_pulse"
                     | "read_specification"
                     | "read_blueprint"
+                    | "append_finding"
                     | "append_audit"
                     | "list_directory"
                     | "read_file"
@@ -203,7 +204,7 @@ mod tests {
         assert!(!role.is_tool_permitted("write_task"));
         assert!(!role.is_tool_permitted("patch_task"));
         assert!(!role.is_tool_permitted("transition_task"));
-        assert!(!role.is_tool_permitted("append_finding"));
+        assert!(role.is_tool_permitted("append_finding"));
         assert!(!role.is_tool_permitted("add_worktree"));
     }
 
