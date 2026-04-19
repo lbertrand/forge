@@ -44,8 +44,25 @@ fn test_status_display() {
     assert_eq!(ProjectPhase::Review.to_string(), "REVIEW");
     assert_eq!(ProjectPhase::Stabilization.to_string(), "STABILIZATION");
     assert_eq!(ProjectPhase::Idle.to_string(), "IDLE");
+}
 
-    // Test rank/other methods if they exist
+#[test]
+fn test_terminal_status() {
+    assert!(TaskStatus::Completed.is_terminal());
+    assert!(TaskStatus::Deprecated.is_terminal());
+    assert!(TaskStatus::DeadLetter.is_terminal());
+    assert!(!TaskStatus::Pending.is_terminal());
+    assert!(!TaskStatus::Ready.is_terminal());
+
+    assert!(!TaskStatus::Completed.is_not_terminal());
+    assert!(TaskStatus::Pending.is_not_terminal());
+
+    // Test from == to
+    assert!(TaskMachine::is_transition_legal(
+        TaskStatus::Pending,
+        TaskStatus::Pending,
+        None
+    ));
 }
 
 #[test]

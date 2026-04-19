@@ -144,6 +144,27 @@ fn test_patch_manifest_restrictions() {
     ]);
     let res3 = crate::registry::manifest::patch_manifest(&manifest_path, patch3);
     assert!(res3.is_ok());
+
+    // Test read_manifest failure
+    let bad_path = temp.path().join("non_existent.json");
+    let res_bad = crate::registry::manifest::read_manifest(&bad_path);
+    assert!(res_bad.is_err());
+
+    // Patching with object (invalid key)
+    let patch4 = serde_json::json!({
+        "project": "Fail"
+    });
+    let res4 = crate::registry::manifest::patch_manifest(&manifest_path, patch4);
+    assert!(res4.is_err());
+    assert!(res4.unwrap_err().to_string().contains("ACCESS_DENIED"));
+
+    // Patching with object (targeting specifications)
+    let patch5 = serde_json::json!({
+        "specifications": []
+    });
+    let res5 = crate::registry::manifest::patch_manifest(&manifest_path, patch5);
+    assert!(res5.is_err());
+    assert!(res5.unwrap_err().to_string().contains("RESTRICTED_PATH"));
 }
 
 #[test]

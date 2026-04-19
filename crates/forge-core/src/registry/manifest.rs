@@ -225,17 +225,19 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
 
     if let Some(obj) = patch.as_object() {
         for key in obj.keys() {
-            if key != "config" && key != "production_schedule" {
-                if key == "specifications" {
-                    return Err(anyhow::anyhow!(status_restricted_msg));
+            if key != "config" {
+                if key != "production_schedule" {
+                    if key == "specifications" {
+                        return Err(anyhow::anyhow!(status_restricted_msg));
+                    }
+                    return Err(anyhow::anyhow!(restricted_msg));
                 }
-                return Err(anyhow::anyhow!(restricted_msg));
             }
         }
     } else if let Some(arr) = patch.as_array() {
         for op in arr {
             if let Some(path_str) = op["path"].as_str() {
-                if path_str.contains("/status") {
+                if path_str.contains("/status") || path_str.contains("/effective_status") {
                     return Err(anyhow::anyhow!(status_restricted_msg));
                 }
                 let is_config = path_str == "/config" || path_str.starts_with("/config/");
@@ -247,6 +249,7 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
             }
         }
     }
+
 
     let tx = AtomicTransaction::new(path);
 
