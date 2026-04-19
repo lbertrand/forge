@@ -5,9 +5,13 @@
   "title": "Implement Facility Schema Resilience & Recovery Protocol",
   "depends_on": [
     "T01",
-    "T02"
+    "T02",
+    "T05"
   ],
-  "blocks": [],
+  "blocks": [
+    "T11",
+    "T06"
+  ],
   "ears_requirements": [
     "Ubiquitous: The `SchemaValidator` SHALL support a 'Lax Mode' for transient entities in the `.runtime/` namespace.",
     "Ubiquitous: Transient schemas (`pulse.json`, `crisis.json`) SHALL set `\"additionalProperties\": true` by default to allow for incremental feature evolution.",

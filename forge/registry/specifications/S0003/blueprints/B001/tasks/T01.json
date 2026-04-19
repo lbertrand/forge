@@ -7,7 +7,9 @@
   "depends_on": [],
   "blocks": [
     "T02",
-    "T05"
+    "T05a",
+    "T09",
+    "T13"
   ],
   "ears_requirements": [
     "Event-driven: When the Director issues the 'merge' command, the system shall integrate all tasks marked READY FOR MERGE into the main branch.",

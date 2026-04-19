@@ -4,11 +4,12 @@
   "specification": "S0004",
   "title": "Implement Centralized Subagent Spawning and Robust Spec Loading",
   "status": "COMPLETED",
-  "depends_on": [
-    "T15"
-  ],
+  "depends_on": [],
   "blocks": [
-    "T08"
+    "T08",
+    "T11",
+    "T12",
+    "T13"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a standardized 'Subagent Spawning Interface' in forge-core accessible to all facility commands and Furnace tools.",

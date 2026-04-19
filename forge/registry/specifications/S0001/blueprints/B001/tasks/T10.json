@@ -7,9 +7,7 @@
   "depends_on": [
     "T05"
   ],
-  "blocks": [
-    "T06"
-  ],
+  "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure forge-core crate provide a utility to identify and remove untracked scratch files from a task workspace.",
     "Ubiquitous: The system shall verify a workspace is 'Sanitary' (no untracked files) before allowing a transition to the REVIEW phase."

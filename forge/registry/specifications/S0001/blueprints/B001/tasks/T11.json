@@ -7,9 +7,7 @@
   "depends_on": [
     "T04a"
   ],
-  "blocks": [
-    "T06"
-  ],
+  "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure forge-core crate dynamically discover tasks by scanning the tasks/ directory of a blueprint.",
     "Ubiquitous: The system shall remove the hardcoded 'tasks' list from the Blueprint manifest.json to ensure a single source of truth."

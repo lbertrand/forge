@@ -4,9 +4,12 @@
   "specification": "S0012",
   "title": "Computed Registry Status & Manifest Status Removal",
   "depends_on": [
-    "T05"
+    "T05",
+    "T10"
   ],
   "blocks": [
+    "T12",
+    "T08",
     "T06"
   ],
   "ears_requirements": [

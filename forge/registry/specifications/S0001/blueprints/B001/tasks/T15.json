@@ -7,9 +7,7 @@
   "depends_on": [
     "T13"
   ],
-  "blocks": [
-    "T01"
-  ],
+  "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a workspace_ops toolset for managing Git Worktrees and ensuring clean-room isolation.",
     "Ubiquitous: The system shall ensure tools include add_worktree, remove_worktree, and sanitize."

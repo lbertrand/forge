@@ -8,7 +8,10 @@
     "T01"
   ],
   "blocks": [
-    "T04b"
+    "T04b",
+    "T11",
+    "T19",
+    "T24"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure forge-core crate provide logic to read the registry manifest and task files.",

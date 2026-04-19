@@ -6,7 +6,8 @@
   "depends_on": [],
   "blocks": [
     "T03",
-    "T04"
+    "T04",
+    "T10"
   ],
   "ears_requirements": [
     "Ubiquitous: The Furnace SHALL expose a `transition_task` MCP tool that accepts `specification_id`, `blueprint_id`, `task_id`, `from_status`, and `to_status` parameters.",

@@ -7,9 +7,7 @@
   "depends_on": [
     "T03"
   ],
-  "blocks": [
-    "T06"
-  ],
+  "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure 'furnace' command block and stay active until a termination signal is received.",
     "Ubiquitous: The system shall automatically remove the furnace.lock file upon termination.",

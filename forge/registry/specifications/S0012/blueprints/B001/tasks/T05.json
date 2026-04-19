@@ -7,7 +7,9 @@
     "T04"
   ],
   "blocks": [
-    "T06"
+    "T06",
+    "T10",
+    "T11"
   ],
   "ears_requirements": [
     "Ubiquitous: The AuditLog path in crates/forge-core/src/audit.rs SHALL be prefixed with forge/ to ensure logs reside in the central runtime directory (RE-42).",

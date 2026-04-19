@@ -45,8 +45,9 @@
         "dependencies": [
           {
             "name": "cargo-mutants",
-            "cmd": "cargo-mutants",
+            "cmd": "cargo",
             "args": [
+              "mutants",
               "--version"
             ]
           }

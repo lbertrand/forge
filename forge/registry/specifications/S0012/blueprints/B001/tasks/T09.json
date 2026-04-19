@@ -7,7 +7,9 @@
   "depends_on": [
     "T08"
   ],
-  "blocks": [],
+  "blocks": [
+    "T06"
+  ],
   "ears_requirements": [
     "Ubiquitous: Task definition files SHALL be migrated from `Txxx.json` to `Txxx.md` format, consistent with Specification and Blueprint files.",
     "Ubiquitous: The `Txxx.md` file SHALL contain only human-authored definition content: title, EARS requirements, and BDD scenarios.",

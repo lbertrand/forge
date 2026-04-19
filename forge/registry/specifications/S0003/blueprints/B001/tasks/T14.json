@@ -4,12 +4,8 @@
   "specification": "S0003",
   "title": "Implement Registry Integrity & Self-Healing",
   "status": "PENDING",
-  "depends_on": [
-    "T23"
-  ],
-  "blocks": [
-    "T02"
-  ],
+  "depends_on": [],
+  "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a 'facility_check_integrity' tool that validates the complete Registry for broken dependency chains, missing files, or invalid task states.",
     "Ubiquitous: The system shall ensure tool provide 'Self-Healing' recommendations or automatic repairs for common Registry inconsistencies."

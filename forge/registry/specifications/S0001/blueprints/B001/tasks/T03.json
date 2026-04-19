@@ -9,7 +9,10 @@
   ],
   "blocks": [
     "T04a",
-    "T05"
+    "T05",
+    "T07",
+    "T12",
+    "T23"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall automatically verify if the MCP Server (The Furnace) is running before executing any command that requires tools.",

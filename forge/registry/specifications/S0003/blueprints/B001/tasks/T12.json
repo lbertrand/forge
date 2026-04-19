@@ -7,9 +7,7 @@
   "depends_on": [
     "T08"
   ],
-  "blocks": [
-    "T06"
-  ],
+  "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a 'facility_sync_registry' tool in the Furnace that synchronizes Markdown Specification views with the Registry JSON (Registry-First).",
     "Ubiquitous: The system shall ensure tool automatically generate and update Task list tables in blueprint.md files based on the Registry JSON state.",

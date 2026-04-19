@@ -5,7 +5,8 @@
   "title": "Implement role-gated access control middleware in the Furnace",
   "depends_on": [],
   "blocks": [
-    "T04"
+    "T04",
+    "T10"
   ],
   "ears_requirements": [
     "Ubiquitous: The Furnace tool_manager SHALL read the FORGE_AGENT_ROLE environment variable on startup.",

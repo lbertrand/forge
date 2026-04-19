@@ -8,7 +8,8 @@
     "T01"
   ],
   "blocks": [
-    "T03"
+    "T03",
+    "T20"
   ],
   "ears_requirements": [
     "Event-driven: When the Director issues the 'init' command, the system shall verify the environment for required dependencies (rustc, cargo, git, cargo-llvm-cov).",

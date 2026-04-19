@@ -7,9 +7,7 @@
   "depends_on": [
     "T08"
   ],
-  "blocks": [
-    "T05"
-  ],
+  "blocks": [],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a 'facility_run_gates' tool in the Furnace that executes the project's mandated quality gates (Tests, Style, Coverage, Static Analysis).",
     "Ubiquitous: The system shall ensure tool return a structured JSON report containing the exit status and output of each gate for agent interpretation."

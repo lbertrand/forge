@@ -9,7 +9,10 @@
   ],
   "blocks": [
     "T14",
-    "T15"
+    "T15",
+    "T16",
+    "T17",
+    "T23"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall ensure Furnace expose a Model Context Protocol (MCP) interface for agents.",

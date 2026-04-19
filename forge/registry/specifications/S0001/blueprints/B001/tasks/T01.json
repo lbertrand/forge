@@ -6,7 +6,14 @@
   "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
-    "T02"
+    "T02",
+    "T04a",
+    "T09",
+    "T14",
+    "T16",
+    "T17",
+    "T18",
+    "T31"
   ],
   "ears_requirements": [
     "Ubiquitous: The system shall provide a unified entry point for all facility operations as a single binary.",

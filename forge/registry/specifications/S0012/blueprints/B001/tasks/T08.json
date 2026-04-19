@@ -5,9 +5,11 @@
   "title": "Make task JSON files immutable \u2014 remove status and findings, eliminate merge conflicts",
   "status": "PENDING",
   "depends_on": [
-    "T05"
+    "T11"
   ],
-  "blocks": [],
+  "blocks": [
+    "T09"
+  ],
   "ears_requirements": [
     "Ubiquitous: Task JSON files (Txxx.json) SHALL be immutable after creation by the Planner \u2014 no agent or tool SHALL modify them during or after implementation.",
     "Ubiquitous: The `status`, `findings`, and `review` fields SHALL be removed from task JSON files entirely; task files contain only definition data (id, title, ears_requirements, bdd_scenarios, depends_on, blocks).",
