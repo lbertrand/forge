@@ -41,6 +41,8 @@ impl AgentRole {
                     | "read_blueprint"
                     | "append_finding"
                     | "append_audit"
+                    | "read_gates"
+                    | "patch_crisis"
                     | "list_directory"
                     | "read_file"
                     | "run_shell_command"
@@ -63,6 +65,8 @@ impl AgentRole {
                     | "read_specification"
                     | "read_blueprint"
                     | "append_audit"
+                    | "read_gates"
+                    | "patch_crisis"
                     | "list_directory"
                     | "read_file"
                     | "run_shell_command"
@@ -89,9 +93,11 @@ impl AgentRole {
                     | "append_audit"
                     | "add_worktree"
                     | "remove_worktree"
+                    | "prune_worktree"
                     | "sanitize"
                     | "write_crisis"
                     | "patch_crisis"
+                    | "patch_manifest"
                     | "list_directory"
                     | "read_file"
                     | "run_shell_command"
@@ -108,6 +114,9 @@ impl AgentRole {
                     | "read_specification"
                     | "read_blueprint"
                     | "append_audit"
+                    | "patch_manifest"
+                    | "patch_crisis"
+                    | "prune_worktree"
                     | "list_directory"
                     | "read_file"
                     | "run_shell_command"
@@ -127,6 +136,10 @@ impl AgentRole {
                     | "read_specification"
                     | "read_blueprint"
                     | "append_audit"
+                    | "read_manifest"
+                    | "verify_ears"
+                    | "verify_bdd"
+                    | "patch_crisis"
                     | "list_directory"
                     | "read_file"
                     | "run_shell_command"
@@ -143,6 +156,10 @@ impl AgentRole {
                     | "read_specification"
                     | "read_blueprint"
                     | "append_audit"
+                    | "read_manifest"
+                    | "verify_ears"
+                    | "verify_bdd"
+                    | "patch_crisis"
                     | "list_directory"
                     | "read_file"
                     | "run_shell_command"
@@ -197,6 +214,8 @@ mod tests {
         assert!(role.is_tool_permitted("list_directory"));
         assert!(role.is_tool_permitted("read_file"));
         assert!(role.is_tool_permitted("verify_ears"));
+        assert!(role.is_tool_permitted("read_gates"));
+        assert!(role.is_tool_permitted("patch_crisis"));
 
         // Denied
         assert!(!role.is_tool_permitted("read_manifest"));
@@ -219,8 +238,10 @@ mod tests {
         assert!(role.is_tool_permitted("sync_facility"));
         assert!(role.is_tool_permitted("append_audit"));
         assert!(role.is_tool_permitted("add_worktree"));
+        assert!(role.is_tool_permitted("prune_worktree"));
         assert!(role.is_tool_permitted("write_crisis"));
         assert!(role.is_tool_permitted("patch_crisis"));
+        assert!(role.is_tool_permitted("patch_manifest"));
 
         // Denied
         assert!(!role.is_tool_permitted("read_manifest"));
@@ -264,9 +285,12 @@ mod tests {
         assert!(role.is_tool_permitted("write_blueprint"));
         assert!(role.is_tool_permitted("write_specification"));
         assert!(role.is_tool_permitted("patch_manifest"));
+        assert!(role.is_tool_permitted("read_manifest"));
+        assert!(role.is_tool_permitted("verify_ears"));
+        assert!(role.is_tool_permitted("verify_bdd"));
+        assert!(role.is_tool_permitted("patch_crisis"));
 
         // Denied
-        assert!(!role.is_tool_permitted("read_manifest"));
         assert!(!role.is_tool_permitted("transition_task"));
         assert!(!role.is_tool_permitted("append_finding"));
     }
@@ -279,9 +303,12 @@ mod tests {
         assert!(role.is_tool_permitted("write_specification"));
         assert!(role.is_tool_permitted("patch_manifest"));
         assert!(role.is_tool_permitted("read_specification"));
+        assert!(role.is_tool_permitted("read_manifest"));
+        assert!(role.is_tool_permitted("verify_ears"));
+        assert!(role.is_tool_permitted("verify_bdd"));
+        assert!(role.is_tool_permitted("patch_crisis"));
 
         // Denied
-        assert!(!role.is_tool_permitted("read_manifest"));
         assert!(!role.is_tool_permitted("write_task"));
         assert!(!role.is_tool_permitted("transition_task"));
     }
@@ -295,6 +322,9 @@ mod tests {
         assert!(role.is_tool_permitted("transition_task"));
         assert!(role.is_tool_permitted("append_finding"));
         assert!(role.is_tool_permitted("append_audit"));
+        assert!(role.is_tool_permitted("patch_manifest"));
+        assert!(role.is_tool_permitted("patch_crisis"));
+        assert!(role.is_tool_permitted("prune_worktree"));
 
         // Denied
         assert!(!role.is_tool_permitted("read_manifest"));
@@ -312,6 +342,8 @@ mod tests {
             assert!(role.is_tool_permitted("append_finding"));
             assert!(role.is_tool_permitted("append_audit"));
             assert!(role.is_tool_permitted("patch_pulse"));
+            assert!(role.is_tool_permitted("read_gates"));
+            assert!(role.is_tool_permitted("patch_crisis"));
 
             // Denied
             assert!(!role.is_tool_permitted("read_manifest"));
