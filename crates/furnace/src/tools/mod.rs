@@ -42,8 +42,7 @@ pub async fn call_tool(
 ) -> serde_json::Value {
     match name {
         // Registry Tools
-        "read_manifest"
-        | "write_manifest"
+        "read_manifest" | "read_gates"
         | "read_specification"
         | "write_specification"
         | "read_blueprint"

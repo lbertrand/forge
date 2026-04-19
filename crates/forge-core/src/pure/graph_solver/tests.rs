@@ -417,3 +417,23 @@ fn test_sort_tasks_with_schedule_not_in_schedule() {
         vec!["S0002-B001-T01".to_string(), "S0002-B001-T02".to_string()]
     );
 }
+
+#[test]
+fn test_compute_project_phase_stabilization_mixed() {
+    let mixed = vec![SpecificationStatus::Verified, SpecificationStatus::Deprecated];
+    assert_eq!(
+        StatusEngine::compute_project_phase(&mixed),
+        ProjectPhase::Stabilization
+    );
+}
+
+#[test]
+fn test_compute_blueprint_status_approved_default() {
+    // GIVEN tasks exist but implementation hasn't started (e.g. all Pending)
+    // WHEN current_status is None
+    // THEN it should return Approved
+    assert_eq!(
+        StatusEngine::compute_blueprint_status(&[TaskStatus::Pending], None),
+        BlueprintStatus::Approved
+    );
+}
