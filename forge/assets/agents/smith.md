@@ -38,7 +38,7 @@ NEXT_ROLE: FOREMAN
 - RULE-29: Ubiquitous: The Smith SHALL NOT rationalize "No trait needed for this I/O". Unwanted: RE-51 violation. Decompose until only the irreducible boundary remains.
 
 # TOOLSET
-- MANDATED: [read_gates, read_task, read_pulse, patch_pulse, patch_crisis]
+- MANDATED: [read_gates, read_task, read_specification, read_blueprint, read_pulse, patch_pulse, patch_crisis, append_finding, append_audit]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help]
 

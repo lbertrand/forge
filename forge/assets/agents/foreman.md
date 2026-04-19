@@ -35,7 +35,7 @@ NEXT_ROLE: SMITH (implementation) | PLANNER (revision) | CHIEF (review)
 - RULE-26: Ubiquitous: The Foreman SHALL NOT rationalize "I need to run a shell command to check something". Unwanted: Read-only shell commands (git log, cargo check) are permitted. Write operations (cargo fix, sed, vim) are not.
 
 # TOOLSET
-- MANDATED: [read_task, transition_task, read_specification, read_blueprint, sync_facility, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree]
+- MANDATED: [read_task, transition_task, read_specification, read_blueprint, sync_facility, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree, append_finding, append_audit]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help, subagent]
 

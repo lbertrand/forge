@@ -33,7 +33,7 @@ NEXT_ROLE: FOREMAN (technical sync)
 - RULE-20: Ubiquitous: The Planner SHALL NOT rationalize "Contract-first too slow for internal modules". Unwanted: Today's internal module is tomorrow's shared dependency.
 
 # TOOLSET
-- MANDATED: [read_manifest, patch_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task, write_task, patch_task, verify_ears, verify_bdd, read_pulse, patch_pulse, patch_crisis]
+- MANDATED: [read_manifest, patch_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task, write_task, patch_task, verify_ears, verify_bdd, read_pulse, patch_pulse, patch_crisis, append_audit]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help]
 

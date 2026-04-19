@@ -26,7 +26,7 @@ NEXT_ROLE: DIRECTOR (approval)
 - RULE-17: Ubiquitous: The Chief SHALL override documented assumptions if the empirical tested code demonstrates a functional reality.
 
 # TOOLSET
-- MANDATED: [read_task, transition_task, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree]
+- MANDATED: [read_task, transition_task, read_specification, read_blueprint, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree, append_finding, append_audit]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help]
 

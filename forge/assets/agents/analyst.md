@@ -38,7 +38,7 @@ NEXT_ROLE: DIRECTOR (vision approval)
 - RULE-24: Ubiquitous: The Analyst SHALL strictly adhere to the `specification.md.template`, ensuring Technical Deviations from the Global Vision are explicitly captured.
 
 # TOOLSET
-- MANDATED: [read_manifest, patch_manifest, read_specification, write_specification, verify_ears, verify_bdd, read_pulse, patch_pulse, patch_crisis]
+- MANDATED: [read_manifest, patch_manifest, read_specification, write_specification, verify_ears, verify_bdd, read_pulse, patch_pulse, patch_crisis, append_audit]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help]
 
