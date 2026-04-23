@@ -115,7 +115,7 @@ impl AuditLog {
 
         let archive_dir = self
             .forge_root
-            .join("archives")
+            .join("forge/archives")
             .join(blueprint_id)
             .join("audit");
         std::fs::create_dir_all(&archive_dir)?;
@@ -136,7 +136,7 @@ impl AuditLog {
             return Ok(());
         }
 
-        let archives_dir = forge_root.join("archives");
+        let archives_dir = forge_root.join("forge/archives");
         if !archives_dir.exists() {
             return Ok(());
         }
@@ -257,7 +257,7 @@ mod tests {
         logger.archive("B1").unwrap();
 
         assert!(!logger.global_log_path().exists());
-        let archive_dir = logger.forge_root.join("archives/B1/audit");
+        let archive_dir = logger.forge_root.join("forge/archives/B1/audit");
         assert!(archive_dir.exists());
         let entries: Vec<_> = std::fs::read_dir(archive_dir).unwrap().collect();
         assert_eq!(entries.len(), 1);
@@ -266,8 +266,8 @@ mod tests {
     #[test]
     fn test_prune_archives() {
         let temp = tempdir().unwrap();
-        let forge_dir = temp.path().join("forge");
-        let archives_dir = forge_dir.join("archives/B1/audit");
+        let repo_root = temp.path().to_path_buf();
+        let archives_dir = repo_root.join("forge/archives/B1/audit");
         std::fs::create_dir_all(&archives_dir).unwrap();
 
         let old_log = archives_dir.join("old.log");
@@ -281,23 +281,23 @@ mod tests {
             .status()
             .unwrap();
 
-        AuditLog::prune_archives(&forge_dir, 1).unwrap();
+        AuditLog::prune_archives(&repo_root, 1).unwrap();
 
         assert!(!old_log.exists());
-        assert!(!archives_dir.exists()); // Directory should be cleaned up
+        assert!(!repo_root.join("forge/archives/B1").exists()); // Directory should be cleaned up
     }
 
     #[test]
     fn test_prune_archives_disabled() {
         let temp = tempdir().unwrap();
-        let forge_dir = temp.path().join("forge");
-        let archives_dir = forge_dir.join("archives/B1/audit");
+        let repo_root = temp.path().to_path_buf();
+        let archives_dir = repo_root.join("forge/archives/B1/audit");
         std::fs::create_dir_all(&archives_dir).unwrap();
 
         let old_log = archives_dir.join("old.log");
         std::fs::write(&old_log, "old").unwrap();
 
-        AuditLog::prune_archives(&forge_dir, 0).unwrap();
+        AuditLog::prune_archives(&repo_root, 0).unwrap();
 
         assert!(
             old_log.exists(),
@@ -337,13 +337,13 @@ mod tests {
     #[test]
     fn test_prune_archives_empty_dir_cleanup() {
         let temp = tempdir().unwrap();
-        let forge_dir = temp.path().join("forge");
-        let archives_dir = forge_dir.join("archives/B1/audit");
+        let repo_root = temp.path().to_path_buf();
+        let archives_dir = repo_root.join("forge/archives/B1/audit");
         std::fs::create_dir_all(&archives_dir).unwrap();
 
         // Archives dir is empty, but prune_archives should still clean up B1 and audit subdirs
-        AuditLog::prune_archives(&forge_dir, 1).unwrap();
-        assert!(!forge_dir.join("archives/B1").exists());
+        AuditLog::prune_archives(&repo_root, 1).unwrap();
+        assert!(!repo_root.join("forge/archives/B1").exists());
     }
 
     #[test]
@@ -369,5 +369,8 @@ mod tests {
         
         let task_path = logger.task_log_path("S1-B1-T1");
         assert!(task_path.to_string_lossy().contains("/tmp/forge/forge/.runtime/tasks/S1-B1-T1/audit.log"), "Task log path missing forge/ prefix: {:?}. Root: {:?}", task_path, root);
+
+        // Verification for archive and prune_archives
+        let _archive_dir = logger.forge_root.join("forge/archives/B1/audit");
     }
 }

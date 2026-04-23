@@ -77,6 +77,26 @@ fn test_compute_blueprint_status() {
         BlueprintStatus::Verified
     );
 
+    // Exhaustive test for Implementation-triggering statuses
+    let impl_trigger_statuses = vec![
+        TaskStatus::Ready,
+        TaskStatus::InProgress,
+        TaskStatus::Review,
+        TaskStatus::Proposed,
+        TaskStatus::Approved,
+        TaskStatus::Stuck,
+        TaskStatus::DeadLetter,
+    ];
+
+    for status in impl_trigger_statuses {
+        assert_eq!(
+            StatusEngine::compute_blueprint_status(&[status], None),
+            BlueprintStatus::Implementation,
+            "Status {:?} should trigger Implementation",
+            status
+        );
+    }
+
     // Test manual status overrides for Draft/Proposed
     assert_eq!(
         StatusEngine::compute_blueprint_status(&tasks, Some(BlueprintStatus::Draft)),
@@ -90,16 +110,6 @@ fn test_compute_blueprint_status() {
     // Test empty task list returns manual status
     assert_eq!(
         StatusEngine::compute_blueprint_status(&[], Some(BlueprintStatus::Implementation)),
-        BlueprintStatus::Implementation
-    );
-
-    // Test Stuck and DeadLetter tasks imply Implementation
-    assert_eq!(
-        StatusEngine::compute_blueprint_status(&[TaskStatus::Pending, TaskStatus::Stuck], None),
-        BlueprintStatus::Implementation
-    );
-    assert_eq!(
-        StatusEngine::compute_blueprint_status(&[TaskStatus::Pending, TaskStatus::DeadLetter], None),
         BlueprintStatus::Implementation
     );
 }
@@ -140,6 +150,12 @@ fn test_compute_specification_status() {
     assert_eq!(
         StatusEngine::compute_specification_status(&blueprints4, None),
         SpecificationStatus::Draft
+    );
+
+    let blueprints5 = vec![BlueprintStatus::Approved, BlueprintStatus::Verified];
+    assert_eq!(
+        StatusEngine::compute_specification_status(&blueprints5, None),
+        SpecificationStatus::Approved
     );
 
     let all_deprecated = vec![BlueprintStatus::Deprecated];
