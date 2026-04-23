@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0003",
   "title": "Implement Registry Integrity & Self-Healing",
-  "status": "PENDING",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [
