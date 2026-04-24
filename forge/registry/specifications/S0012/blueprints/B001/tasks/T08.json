@@ -2,7 +2,7 @@
   "id": "T08",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Make task JSON files immutable \u2014 remove status and findings, eliminate merge conflicts",
+  "title": "Make task definition files immutable \u2014 remove status and findings",
   "status": "PENDING",
   "depends_on": [
     "T11"
@@ -11,19 +11,16 @@
     "T09"
   ],
   "ears_requirements": [
-    "Ubiquitous: Task JSON files (Txxx.json) SHALL be immutable after creation by the Planner \u2014 no agent or tool SHALL modify them during or after implementation.",
-    "Ubiquitous: The `status`, `findings`, and `review` fields SHALL be removed from task JSON files entirely; task files contain only definition data (id, title, ears_requirements, bdd_scenarios, depends_on, blocks).",
-    "Ubiquitous: Task status SHALL be authoritative only in the pulse state (gitignored) and computed on read by the Governor \u2014 it is never persisted in the task file.",
-    "Ubiquitous: Findings SHALL be written to append-only audit logs (gitignored); the review package SHALL live in the pulse state.",
-    "Ubiquitous: The `forge merge` command SHALL NOT modify task JSON files \u2014 it merges code branches and archives pulse state only.",
-    "Ubiquitous: The `write_task` and `patch_task` MCP tools SHALL be restricted to PLANNER role only (RE-23); all other agents SHALL receive ACCESS_DENIED.",
-    "Ubiquitous: The task JSON schema SHALL be updated to remove `status`, `findings`, and `review` as valid fields."
+    "Ubiquitous: Task definition files (Txxx.json) SHALL be immutable after creation by the Planner \u2014 no agent or tool SHALL modify them during or after implementation.",
+    "Ubiquitous: The `status` and `findings` fields SHALL be removed from task JSON files entirely; task files contain only definition data (id, title, ears_requirements, bdd_scenarios, depends_on, blocks).",
+    "Ubiquitous: Task status resolution SHALL ignore the task JSON file, relying exclusively on the Truth Chain (Pulse > Manifest).",
+    "Ubiquitous: Findings SHALL be written to append-only logs in the task-specific runtime directory, never to the task JSON file.",
+    "Ubiquitous: `forge merge` SHALL NOT modify task JSON files \u2014 it merges code branches and updates the manifest only.",
+    "Ubiquitous: The task JSON schema SHALL be updated to forbid `status` and `findings` fields."
   ],
   "bdd_scenarios": [
-    "GIVEN a task file created by the Planner WHEN a Smith agent attempts to patch_task THEN the Furnace returns ACCESS_DENIED.",
-    "GIVEN a worktree branch where agents only wrote to pulse state and audit logs WHEN forge merge runs THEN no merge conflict occurs on any task JSON file.",
-    "GIVEN a task that has been through the full review cycle WHEN the task file is read THEN it contains only definition fields \u2014 no status, no findings, no review.",
-    "GIVEN an active pulse WHEN the Foreman records a finding THEN it is written to the append-only audit log, not to the task JSON file.",
-    "GIVEN the Governor needs to know task status WHEN it reads the registry THEN status is computed from the pulse state, not from the task JSON file."
+    "GIVEN a task definition file WHEN read by the system THEN it contains zero execution state (no status, no findings).",
+    "GIVEN a worktree branch where agents implemented a feature WHEN forge merge runs THEN no merge conflict occurs on any task definition file.",
+    "GIVEN a new task is being implemented WHEN its status is resolved THEN the system returns the truth from the pulse state, regardless of the task definition file's content."
   ]
 }

@@ -24,8 +24,7 @@
     "GIVEN a task in REVIEW status WHEN transition_task(from=REVIEW, to=READY, role=CHIEF) is called THEN the task status is updated to READY (Chief REWORK path).",
     "GIVEN a task in PROPOSED status WHEN transition_task(from=PROPOSED, to=STUCK, role=GOVERNOR) is called THEN the task status is updated to STUCK (rework_count ≥ 3 escape hatch).",
     "GIVEN a task in STUCK status WHEN transition_task(from=STUCK, to=DEAD-LETTER, role=GOVERNOR) is called THEN the task status is updated to DEAD-LETTER.",
-    "GIVEN a task in DEAD-LETTER status WHEN transition_task(from=DEAD-LETTER, to=DEPRECATED, role=GOVERNOR) is called THEN the task status is updated to DEPRECATED."
+    "GIVEN a task in DEAD-LETTER status WHEN transition_task(from=DEAD-LETTER, to=PROPOSED, role=PLANNER) is called THEN the task status is updated to PROPOSED (New task created from failure)."
   ],
-  "status": "COMPLETED",
-  "findings": []
+  "status": "COMPLETED"
 }

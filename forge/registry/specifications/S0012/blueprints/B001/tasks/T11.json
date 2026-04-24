@@ -2,7 +2,7 @@
   "id": "T11",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Computed Registry Status & Manifest Status Removal",
+  "title": "Establish the Truth Chain & Durable Manifest Status",
   "depends_on": [
     "T05",
     "T10"
@@ -13,13 +13,15 @@
     "T06"
   ],
   "ears_requirements": [
-    "Ubiquitous: The read_manifest tool SHALL return computed effective statuses for blueprints and specifications inline, derived from task file statuses via StatusEngine (RE-16: Registry Primacy).",
-    "Ubiquitous: The status field SHALL be removed from BlueprintEntry and SpecificationEntry in the manifest JSON on disk.",
-    "Ubiquitous: The manifest task ledger entries SHALL store only id and title; status SHALL be read from the authoritative task JSON files.",
-    "Ubiquitous: The StatusEngine SHALL use the per-task pulse state (`pulse.json`) as the primary authority for task status, falling back to the task JSON file only if the pulse is missing."
+    "Ubiquitous: The `get_task_status` resolver SHALL follow the Truth Chain hierarchy: Pulse overrides Manifest; Manifest is the durable authority for terminal and release states; default fallback is PENDING.",
+    "Ubiquitous: The `read_manifest` tool SHALL return computed effective statuses for blueprints and specifications inline, derived from child tasks via StatusEngine.",
+    "Ubiquitous: Derived status fields (Specification status, Blueprint status) SHALL be removed from the `manifest.json` on disk.",
+    "Ubiquitous: The `manifest.json` task ledger SHALL retain a `status` field, but it SHALL only store durable governance states: PROPOSED, APPROVED, PENDING, READY, COMPLETED, DEPRECATED, DEAD-LETTER.",
+    "Ubiquitous: The `forge merge` command SHALL persist the `COMPLETED` status into the `manifest.json` task ledger before pulse archival."
   ],
   "bdd_scenarios": [
-    "GIVEN a manifest with 3 specs WHEN read_manifest is called THEN each spec and blueprint includes a computed effective_status field.",
-    "GIVEN all tasks in a blueprint are COMPLETED WHEN read_manifest is called THEN the blueprint effective_status is VERIFIED."
+    "GIVEN a merged task with an archived pulse WHEN its status is resolved THEN the system returns COMPLETED from the manifest.",
+    "GIVEN an active pulse with status IN_PROGRESS and a manifest entry marked READY WHEN status is resolved THEN the system returns IN_PROGRESS (Pulse priority).",
+    "GIVEN the manifest on disk WHEN inspected THEN no status field exists for specifications or blueprints, but a status field exists for tasks."
   ]
 }
