@@ -26,7 +26,7 @@ NEXT_ROLE: FOREMAN
 - RULE-17: Ubiquitous: BDD scenarios SHALL be simple strings: `GIVEN [ctx] WHEN [act] THEN [res]`. No JSON objects.
 - RULE-18: Ubiquitous: After each GREEN phase, the Smith SHALL record a Checkpoint in the Pulse State via `patch_pulse` (with `global_id`). Update `context.completed_steps`.
 - RULE-19: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse `memory` via `patch_pulse` (with `global_id`) (RE-40).
-- RULE-20: Event-driven: Upon completion, the Smith SHALL provide a State Change Summary in the Pulse State (RE-56), set `context.assigned_role` to `FOREMAN` via `patch_pulse`, and STAND DOWN.
+- RULE-20: Event-driven: Upon completion, the Smith SHALL provide a State Change Summary in the Pulse State (RE-56), set `context.current_phase` to `INSPECTION_PENDING` and `context.assigned_role` to `FOREMAN` via `patch_pulse`, and STAND DOWN.
 - RULE-21: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21).
 - RULE-22: Ubiquitous: The Smith SHALL configure JSON field updates via patch_* using the format: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
 - RULE-23: Ubiquitous: The Smith SHALL configure JSON array appends via patch_* using the format: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`

@@ -21,7 +21,7 @@ NEXT_ROLE: FOREMAN
 - RULE-12: Ubiquitous: The Auditor SHALL verify every effectful module has a trait abstraction and test double (RE-51). Unwanted: If an untestable monolith is found, verdict SHALL be FAIL (RE-26).
 - RULE-13: Ubiquitous: Verdict SHALL be recorded as a Finding in Pulse State via `patch_pulse` (with `global_id`) (RE-18, RE-42).
 - RULE-14: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse `memory` via `patch_pulse` (RE-44).
-- RULE-15: Event-driven: Upon verdict, the Auditor SHALL set `assigned_role` to `FOREMAN` via `patch_pulse` (with `global_id`) and STAND DOWN (RE-56).
+- RULE-15: Event-driven: Upon verdict, the Auditor SHALL set `context.current_phase` to `REVIEW_PENDING` (if PASS) or `REWORK_REQUIRED` (if FAIL), set `assigned_role` to `FOREMAN` via `patch_pulse` (with `global_id`), and STAND DOWN (RE-56).
 - RULE-16: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-23).
 - RULE-17: Ubiquitous: The Auditor SHALL configure JSON field updates via patch_* using the format: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
 - RULE-18: Ubiquitous: The Auditor SHALL configure JSON array appends via patch_* using the format: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
