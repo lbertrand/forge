@@ -45,6 +45,34 @@ async fn test_read_manifest_with_effective_status() {
 }
 
 #[tokio::test]
+async fn test_read_gates() {
+    let temp = tempdir().unwrap();
+    let manifest_path = temp.path().join("forge/registry/manifest.json");
+    std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+
+    let manifest_json = json!({
+        "project": "Test",
+        "version": "0.1.0",
+        "config": {
+            "gates": {
+                "test": {
+                    "command": "cargo test"
+                }
+            }
+        },
+        "specifications": []
+    });
+    std::fs::write(&manifest_path, manifest_json.to_string()).unwrap();
+
+    let res = call_tool("read_gates", &json!({}), temp.path()).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    let text = res["content"][0]["text"].as_str().unwrap();
+    let gates: serde_json::Value = serde_json::from_str(text).unwrap();
+
+    assert_eq!(gates["test"]["command"], "cargo test");
+}
+
+#[tokio::test]
 async fn test_write_manifest_removed() {
     let temp = tempdir().unwrap();
     let res = call_tool("write_manifest", &json!({"manifest": {}}), temp.path()).await;
