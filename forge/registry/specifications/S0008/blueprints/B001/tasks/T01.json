@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0008",
   "title": "Implement macOS Sandbox Profile Generator",
-  "status": "READY",
   "depends_on": [],
   "blocks": [
     "T02"
