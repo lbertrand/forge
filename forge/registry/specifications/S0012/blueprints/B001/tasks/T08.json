@@ -11,16 +11,15 @@
     "T09"
   ],
   "ears_requirements": [
-    "Ubiquitous: Task definition files (Txxx.json) SHALL be immutable after creation by the Planner \u2014 no agent or tool SHALL modify them during or after implementation.",
-    "Ubiquitous: The `status` and `findings` fields SHALL be removed from task JSON files entirely; task files contain only definition data (id, title, ears_requirements, bdd_scenarios, depends_on, blocks).",
-    "Ubiquitous: Task status resolution SHALL ignore the task JSON file, relying exclusively on the Truth Chain (Pulse > Manifest).",
+    "Ubiquitous: Task definition files (Txxx.json) SHALL be immutable after creation by the Planner \u2014 no agent or tool SHALL modify them.",
+    "Ubiquitous: The `status` and `findings` fields SHALL be removed from task JSON files entirely.",
+    "Ubiquitous: The `transition_task` tool SHALL move from Triple-Write to Double-Write: it SHALL update `pulse.json` and the `manifest.json` task ledger, but SHALL NOT attempt to write to the task definition file.",
     "Ubiquitous: Findings SHALL be written to append-only logs in the task-specific runtime directory, never to the task JSON file.",
-    "Ubiquitous: `forge merge` SHALL NOT modify task JSON files \u2014 it merges code branches and updates the manifest only.",
     "Ubiquitous: The task JSON schema SHALL be updated to forbid `status` and `findings` fields."
   ],
   "bdd_scenarios": [
-    "GIVEN a task definition file WHEN read by the system THEN it contains zero execution state (no status, no findings).",
-    "GIVEN a worktree branch where agents implemented a feature WHEN forge merge runs THEN no merge conflict occurs on any task definition file.",
-    "GIVEN a new task is being implemented WHEN its status is resolved THEN the system returns the truth from the pulse state, regardless of the task definition file's content."
+    "GIVEN a task definition file WHEN read by the system THEN it contains zero execution state.",
+    "GIVEN a task transition WHEN transition_task is called THEN the status is updated in pulse and manifest, but the task JSON remains untouched (Double-Write).",
+    "GIVEN a worktree branch where agents implemented a feature WHEN forge merge runs THEN no merge conflict occurs on any task definition file."
   ]
 }

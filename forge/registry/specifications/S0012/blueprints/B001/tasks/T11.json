@@ -16,12 +16,13 @@
     "Ubiquitous: The `get_task_status` resolver SHALL follow the Truth Chain hierarchy: Pulse overrides Manifest; Manifest is the durable authority for terminal and release states; default fallback is PENDING.",
     "Ubiquitous: The `read_manifest` tool SHALL return computed effective statuses for blueprints and specifications inline, derived from child tasks via StatusEngine.",
     "Ubiquitous: Derived status fields (Specification status, Blueprint status) SHALL be removed from the `manifest.json` on disk.",
-    "Ubiquitous: The `manifest.json` task ledger SHALL retain a `status` field, but it SHALL only store durable governance states: PROPOSED, APPROVED, PENDING, READY, COMPLETED, DEPRECATED, DEAD-LETTER.",
+    "Ubiquitous: The `manifest.json` task ledger SHALL retain a `status` field for durable governance states.",
+    "Ubiquitous: The `transition_task` tool SHALL implement 'Triple-Write Safety': it SHALL update status in `pulse.json`, the task JSON file, AND the `manifest.json` task ledger (for governance states).",
     "Ubiquitous: The `forge merge` command SHALL persist the `COMPLETED` status into the `manifest.json` task ledger before pulse archival."
   ],
   "bdd_scenarios": [
     "GIVEN a merged task with an archived pulse WHEN its status is resolved THEN the system returns COMPLETED from the manifest.",
-    "GIVEN an active pulse with status IN_PROGRESS and a manifest entry marked READY WHEN status is resolved THEN the system returns IN_PROGRESS (Pulse priority).",
-    "GIVEN the manifest on disk WHEN inspected THEN no status field exists for specifications or blueprints, but a status field exists for tasks."
+    "GIVEN a task transition WHEN transition_task is called THEN the status is updated in pulse, task JSON, and manifest ledger (Triple-Write).",
+    "GIVEN the manifest on disk WHEN inspected THEN no status field exists for specifications or blueprints."
   ]
 }
