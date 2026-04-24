@@ -11,5 +11,6 @@
   ],
   "bdd_scenarios": [
     "GIVEN a Registry with a broken dependency chain (missing Task ID), WHEN 'facility_check_integrity' is called, THEN it SHALL identify the error and mark the affected task as STUCK with a corruption report."
-  ]
+  ],
+  "status": "READY"
 }
