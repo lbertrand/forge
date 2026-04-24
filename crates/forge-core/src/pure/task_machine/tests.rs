@@ -378,10 +378,26 @@ fn test_task_machine_recovery_transitions() {
     use TaskStatus::*;
 
     // PROPOSED -> IN_PROGRESS (Governor only)
-    assert!(TaskMachine::is_transition_legal(Proposed, InProgress, Some(Governor)));
-    assert!(!TaskMachine::is_transition_legal(Proposed, InProgress, Some(Chief)));
+    assert!(TaskMachine::is_transition_legal(
+        Proposed,
+        InProgress,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        Proposed,
+        InProgress,
+        Some(Chief)
+    ));
 
     // STUCK -> IN_PROGRESS (Governor only)
-    assert!(TaskMachine::is_transition_legal(Stuck, InProgress, Some(Governor)));
-    assert!(!TaskMachine::is_transition_legal(Stuck, InProgress, Some(Foreman)));
+    assert!(TaskMachine::is_transition_legal(
+        Stuck,
+        InProgress,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        Stuck,
+        InProgress,
+        Some(Foreman)
+    ));
 }

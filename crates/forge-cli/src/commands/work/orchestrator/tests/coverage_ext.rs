@@ -22,6 +22,7 @@ async fn test_orchestrator_proposed_task_loop() {
                 tasks: vec![forge_core::registry::manifest::TaskEntry {
                     id: "T1".to_string(),
                     title: "T1".to_string(),
+                    status: TaskStatus::Proposed,
                     computed_status: TaskStatus::Proposed,
                 }],
                 ..Default::default()

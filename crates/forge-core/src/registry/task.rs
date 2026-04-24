@@ -223,15 +223,10 @@ pub fn read_task(path: &Path) -> Result<Task> {
         }
     }
 
-    // Compute runtime fields from pulse state (Source of Truth).
-    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+    // Compute runtime fields from pulse state or manifest (Source of Truth).
+    if let Some(_root) = WorkspaceManager::find_forge_root_from(path) {
         let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
-        if let Ok(pulse) = TaskPulse::read(&root, &global_id) {
-            // RE-16: Pulse state is the primary authority for task status (S0012).
-            if let Some(status) = pulse.context.and_then(|ctx| ctx.status) {
-                task.status = status;
-            }
-        }
+        task.status = get_task_status(path, &global_id);
     }
 
     Ok(task)

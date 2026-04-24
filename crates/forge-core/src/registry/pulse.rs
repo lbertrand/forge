@@ -296,8 +296,10 @@ mod tests {
         let global_id = "S0001-B001-T01";
 
         let mut pulse = TaskPulse::default();
-        let mut ctx = PulseContext::default();
-        ctx.status = Some(TaskStatus::InProgress);
+        let ctx = PulseContext {
+            status: Some(TaskStatus::InProgress),
+            ..Default::default()
+        };
         pulse.context = Some(ctx);
 
         pulse.write(temp.path(), global_id).unwrap();
@@ -318,13 +320,17 @@ mod tests {
     #[test]
     fn test_patch_pulse_status_protection_via_merge() {
         let mut base = TaskPulse::default();
-        let mut ctx_base = PulseContext::default();
-        ctx_base.status = Some(TaskStatus::InProgress);
+        let ctx_base = PulseContext {
+            status: Some(TaskStatus::InProgress),
+            ..Default::default()
+        };
         base.context = Some(ctx_base);
 
         let mut other = TaskPulse::default();
-        let mut ctx_other = PulseContext::default();
-        ctx_other.status = Some(TaskStatus::Completed);
+        let ctx_other = PulseContext {
+            status: Some(TaskStatus::Completed),
+            ..Default::default()
+        };
         other.context = Some(ctx_other);
 
         base.patch(other);

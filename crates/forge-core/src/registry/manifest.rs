@@ -14,12 +14,16 @@ use std::path::Path;
 pub struct TaskEntry {
     pub id: String,
     pub title: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "is_pending")]
     pub status: TaskStatus,
 
     /// Computed at runtime from pulse state. Not persisted in manifest.
     #[serde(skip)]
     pub computed_status: TaskStatus,
+}
+
+fn is_pending(status: &TaskStatus) -> bool {
+    *status == TaskStatus::Pending
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -191,11 +195,15 @@ impl Manifest {
                         .join(format!("{}.json", task_entry.id));
 
                     task_entry.computed_status = get_task_status(&task_path, &global_id);
-                    // Also ensure the persisted status matches if it's terminal
+                    // Also ensure the persisted status matches if it's terminal or READY (S0011-T13, S0012-T10)
                     if task_entry.computed_status == TaskStatus::Completed
                         || task_entry.computed_status == TaskStatus::Deprecated
+                        || task_entry.computed_status == TaskStatus::Ready
                     {
                         task_entry.status = task_entry.computed_status;
+                    } else {
+                        // Clear non-authoritative status from manifest to avoid disk drift
+                        task_entry.status = TaskStatus::Pending;
                     }
                 }
                 bp.computed_status = bp.compute_status();
@@ -229,13 +237,15 @@ pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
 
 pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
     // Restriction: config.*, production_schedule, and task statuses (S0012 2.1, B001 2.1)
-    let restricted_msg =
-        "ACCESS_DENIED: patch_manifest is restricted to config, production_schedule, and specifications paths only.";
+    let restricted_msg = "ACCESS_DENIED: patch_manifest is restricted to config, production_schedule, and specifications paths only.";
     let status_restricted_msg = "RESTRICTED_PATH: patch_manifest is restricted from targeting blueprint or specification level status fields.";
 
     if let Some(obj) = patch.as_object() {
         for key in obj.keys() {
-            if key != "config" && key != "production_schedule" && key != "specifications" {
+            if key == "specifications" {
+                return Err(anyhow::anyhow!(status_restricted_msg));
+            }
+            if key != "config" && key != "production_schedule" {
                 return Err(anyhow::anyhow!(restricted_msg));
             }
         }
@@ -251,8 +261,8 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
                 let is_config = path_str == "/config" || path_str.starts_with("/config/");
                 let is_schedule = path_str == "/production_schedule"
                     || path_str.starts_with("/production_schedule/");
-                let is_specs = path_str == "/specifications"
-                    || path_str.starts_with("/specifications/");
+                let is_specs =
+                    path_str == "/specifications" || path_str.starts_with("/specifications/");
                 if !is_config && !is_schedule && !is_specs {
                     return Err(anyhow::anyhow!(restricted_msg));
                 }

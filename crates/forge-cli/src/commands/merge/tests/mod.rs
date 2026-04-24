@@ -52,8 +52,10 @@ fn setup_task(root: &Path, spec_id: &str, bp_id: &str, task: &Task) {
 
     // Write pulse state to forge/.runtime/tasks/<global_id>/pulse.json
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task.id);
-    let mut context = PulseContext::default();
-    context.status = Some(task.status);
+    let context = PulseContext {
+        status: Some(task.status),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()

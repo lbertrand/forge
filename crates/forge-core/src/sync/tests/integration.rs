@@ -27,6 +27,7 @@ fn test_sync_audit_consistency() -> Result<()> {
                 tasks: vec![TaskEntry {
                     id: "T01".to_string(),
                     title: "Task 1".to_string(),
+                    status: TaskStatus::Completed,
                     computed_status: TaskStatus::Completed,
                 }],
                 ..Default::default()

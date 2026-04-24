@@ -15,9 +15,7 @@ pub struct SyncTool {
 impl SyncTool {
     pub fn new<P: AsRef<Path>>(project_root: P) -> Self {
         let root = project_root.as_ref().to_path_buf();
-        Self {
-            project_root: root,
-        }
+        Self { project_root: root }
     }
 
     pub fn sync(&self) -> Result<String> {

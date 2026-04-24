@@ -171,9 +171,14 @@
                         "pattern": "^T[0-9]{2}[a-z]?$",
                         "description": "Task ID (e.g., T01 or T04a)."
                       },
-                      "title": { "type": "string" }
+                      "title": { "type": "string" },
+                      "status": {
+                        "enum": ["PENDING", "READY", "IN_PROGRESS", "REVIEW", "PROPOSED", "APPROVED", "COMPLETED", "STUCK", "DEAD-LETTER", "DEPRECATED"],
+                        "description": "Authoritative status for the task."
+                      }
                     }
                   }
+
                 }
               }
             }

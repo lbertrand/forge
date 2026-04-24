@@ -129,11 +129,13 @@ mod tests {
                         TaskEntry {
                             id: "T1".to_string(),
                             title: "T1".to_string(),
+                            status: TaskStatus::InProgress,
                             computed_status: TaskStatus::InProgress,
                         },
                         TaskEntry {
                             id: "T2".to_string(),
                             title: "T2".to_string(),
+                            status: TaskStatus::Completed,
                             computed_status: TaskStatus::Completed,
                         },
                     ],
@@ -145,6 +147,7 @@ mod tests {
                     tasks: vec![TaskEntry {
                         id: "T3".to_string(),
                         title: "T3".to_string(),
+                        status: TaskStatus::Completed,
                         computed_status: TaskStatus::Completed,
                     }],
                     ..Default::default()

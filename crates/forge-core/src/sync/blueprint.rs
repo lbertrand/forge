@@ -55,8 +55,10 @@ impl SyncTool {
                         TaskEntry {
                             id: task.id.clone(),
                             title: task.title.clone(),
-                            status: if computed_status == crate::pure::task_machine::TaskStatus::Completed
-                                || computed_status == crate::pure::task_machine::TaskStatus::Deprecated
+                            status: if computed_status
+                                == crate::pure::task_machine::TaskStatus::Completed
+                                || computed_status
+                                    == crate::pure::task_machine::TaskStatus::Deprecated
                             {
                                 computed_status
                             } else {

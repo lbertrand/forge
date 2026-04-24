@@ -240,6 +240,7 @@ fn test_display_spec_detail_mock() {
             tasks: vec![TaskEntry {
                 id: "T01".to_string(),
                 title: "Task 1".to_string(),
+                status: TaskStatus::Ready,
                 computed_status: TaskStatus::Ready,
             }],
             ..Default::default()

@@ -436,7 +436,10 @@ fn test_sort_tasks_with_schedule_not_in_schedule() {
 
 #[test]
 fn test_compute_project_phase_stabilization_mixed() {
-    let mixed = vec![SpecificationStatus::Verified, SpecificationStatus::Deprecated];
+    let mixed = vec![
+        SpecificationStatus::Verified,
+        SpecificationStatus::Deprecated,
+    ];
     assert_eq!(
         StatusEngine::compute_project_phase(&mixed),
         ProjectPhase::Stabilization

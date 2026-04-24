@@ -114,8 +114,10 @@ async fn test_process_ready_task_escalation() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Setup pulse state with high failure count to trigger Inspector
-    let mut context = PulseContext::default();
-    context.failure_count = 3;
+    let mut context = PulseContext {
+        failure_count: 3,
+        ..Default::default()
+    };
     context.extra.insert(
         "status".to_string(),
         serde_json::to_value(TaskStatus::Ready).unwrap(),
@@ -191,9 +193,11 @@ async fn test_process_ready_task_assigned_role() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Setup pulse state with explicitly assigned role
-    let mut context = PulseContext::default();
-    context.failure_count = 0;
-    context.assigned_role = Some(AgentRole::Smith);
+    let mut context = PulseContext {
+        failure_count: 0,
+        assigned_role: Some(AgentRole::Smith),
+        ..Default::default()
+    };
     context.extra.insert(
         "status".to_string(),
         serde_json::to_value(TaskStatus::Ready).unwrap(),
@@ -330,8 +334,10 @@ async fn test_process_review_task_logical_impossibility() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
-    let mut context = PulseContext::default();
-    context.assigned_role = Some(AgentRole::Foreman);
+    let mut context = PulseContext {
+        assigned_role: Some(AgentRole::Foreman),
+        ..Default::default()
+    };
     context.extra.insert(
         "status".to_string(),
         serde_json::to_value(TaskStatus::Review).unwrap(),

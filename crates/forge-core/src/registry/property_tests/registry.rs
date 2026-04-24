@@ -7,13 +7,15 @@ impl Arbitrary for TaskEntry {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*",  // id
-            "[a-zA-Z0-9 _-]*", // title
-            any::<TaskStatus>(),
+            "[a-zA-Z0-9_-]*",    // id
+            "[a-zA-Z0-9 _-]*",   // title
+            any::<TaskStatus>(), // status
+            any::<TaskStatus>(), // computed_status
         )
-            .prop_map(|(id, title, computed_status)| TaskEntry {
+            .prop_map(|(id, title, status, computed_status)| TaskEntry {
                 id,
                 title,
+                status,
                 computed_status,
             })
             .boxed()

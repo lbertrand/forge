@@ -140,11 +140,13 @@ fn test_task_pulse_io() {
     assert_eq!(pulse, TaskPulse::default());
 
     // 2. Write and Read
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        failure_count: 1,
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            failure_count: 1,
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
 
     pulse.write(project_root, global_id).unwrap();
 
@@ -233,7 +235,7 @@ fn test_task_leasing() {
     // 5. Release
     task.release_lease(&mut pulse);
     assert!(!task.is_leased(&pulse));
-    assert!(pulse.extra.get("lease").is_none());
+    assert!(!pulse.extra.contains_key("lease"));
 
     // 6. Expired lease
     pulse.extra.insert(
@@ -663,7 +665,9 @@ fn test_pulse_primacy_in_get_task_status() {
 #[test]
 fn test_manifest_serialization_removes_status() {
     let temp = tempdir().unwrap();
-    let manifest_path = temp.path().join("manifest.json");
+    let root = temp.path();
+    let manifest_path = root.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
 
     // Create a manifest JSON with status fields (simulating old version)
     let old_manifest_json = serde_json::json!({
@@ -683,7 +687,7 @@ fn test_manifest_serialization_removes_status() {
                             {
                                 "id": "T1",
                                 "title": "T1",
-                                "status": "READY"
+                                "status": "IN_PROGRESS"
                             }
                         ]
                     }
@@ -696,6 +700,11 @@ fn test_manifest_serialization_removes_status() {
         serde_json::to_string(&old_manifest_json).unwrap(),
     )
     .unwrap();
+
+    // Create the task file so it can be 'found' by populate_computed_statuses (as Pending)
+    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    fs::write(task_dir.join("T1.json"), "{}").unwrap();
 
     // Read manifest
     let manifest = read_manifest(&manifest_path).unwrap();

@@ -31,8 +31,10 @@ async fn test_handle_task_error_basic() {
     fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
 
     let mut pulse = TaskPulse::default();
-    let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.status = Some(TaskStatus::InProgress);
+    let context = forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    };
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
@@ -254,8 +256,10 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
     fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
 
     let mut pulse = TaskPulse::default();
-    let mut context = forge_core::registry::pulse::PulseContext::default();
-    context.status = Some(TaskStatus::InProgress);
+    let context = forge_core::registry::pulse::PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    };
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 

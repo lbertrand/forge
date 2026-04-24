@@ -31,8 +31,10 @@ fn test_transition_task_success() {
     let task_path = setup_test_env(&temp, global_id);
 
     // Initialize pulse with READY status
-    let mut ctx = PulseContext::default();
-    ctx.status = Some(TaskStatus::Ready);
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -59,8 +61,10 @@ fn test_transition_task_invalid_transition() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    let mut ctx = PulseContext::default();
-    ctx.status = Some(TaskStatus::Ready);
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -89,8 +93,10 @@ fn test_transition_task_status_mismatch() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    let mut ctx = PulseContext::default();
-    ctx.status = Some(TaskStatus::InProgress);
+    let ctx = PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -119,8 +125,10 @@ fn test_transition_task_role_enforcement() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    let mut ctx = PulseContext::default();
-    ctx.status = Some(TaskStatus::Ready);
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -149,8 +157,10 @@ fn test_transition_task_atomic_locking() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    let mut ctx = PulseContext::default();
-    ctx.status = Some(TaskStatus::Ready);
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -195,8 +205,10 @@ fn test_transition_task_review_paths() {
     let task_path = setup_test_env(&temp, global_id);
 
     // IN_PROGRESS -> REVIEW (Foreman)
-    let mut ctx = PulseContext::default();
-    ctx.status = Some(TaskStatus::InProgress);
+    let ctx = PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -248,8 +260,11 @@ fn test_transition_task_governor_escape_hatches() {
     let task_path = setup_test_env(&temp, global_id);
 
     // PROPOSED -> STUCK
-    let mut ctx = PulseContext::default();
-    ctx.status = Some(TaskStatus::Proposed);
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Proposed),
+        ..Default::default()
+    };
+
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -323,8 +338,10 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     fs::write(&t2_path, serde_json::to_string(&t2).unwrap()).unwrap();
 
     // Set T1 to InProgress via pulse
-    let mut ctx = PulseContext::default();
-    ctx.status = Some(TaskStatus::InProgress);
+    let ctx = PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    };
     let t1_pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()
@@ -348,7 +365,7 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
 
     // Now set T1 to COMPLETED via pulse AND registry (authorized terminal state)
     let mut t1_pulse = TaskPulse::read(root, "S0001-B001-T1").unwrap();
-    let mut ctx = t1_pulse.context.unwrap();
+    let mut ctx = t1_pulse.context.take().unwrap();
     ctx.status = Some(TaskStatus::Completed);
     t1_pulse.context = Some(ctx);
     t1_pulse.write(root, "S0001-B001-T1").unwrap();
@@ -379,8 +396,11 @@ fn test_transition_task_completed_is_terminal() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    let mut ctx = PulseContext::default();
-    ctx.status = Some(TaskStatus::Completed);
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Completed),
+        ..Default::default()
+    };
+
     let pulse = TaskPulse {
         context: Some(ctx),
         ..Default::default()

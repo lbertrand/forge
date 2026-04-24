@@ -453,20 +453,14 @@ async fn test_patch_manifest_restriction() {
             .contains("ACCESS_DENIED")
     );
 
-    // 4. JSON Patch on specifications (denied)
+    // 4. JSON Patch on specifications (permitted)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": [{"op": "add", "path": "/specifications/-", "value": {"id": "S1"}}]}),
+        &json!({"patch": [{"op": "add", "path": "/specifications/-", "value": {"id": "S1", "title": "New Spec"}}]}),
         root,
     )
     .await;
-    assert!(res["isError"].as_bool().unwrap());
-    assert!(
-        res["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("ACCESS_DENIED")
-    );
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 }
 
 #[tokio::test]

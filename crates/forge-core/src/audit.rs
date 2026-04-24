@@ -221,16 +221,18 @@ mod tests {
     fn test_record_audit_entry_fallback() {
         let temp = tempdir().unwrap();
         let logger = AuditLog::new(temp.path());
-        
-        logger.record(
-            "global_tool",
-            &serde_json::json!({}),
-            &serde_json::json!({}),
-            50,
-            None,
-            None,
-            None,
-        ).unwrap();
+
+        logger
+            .record(
+                "global_tool",
+                &serde_json::json!({}),
+                &serde_json::json!({}),
+                50,
+                None,
+                None,
+                None,
+            )
+            .unwrap();
 
         let global_log = logger.global_log_path();
         assert!(global_log.exists());
@@ -363,12 +365,26 @@ mod tests {
     fn test_audit_log_paths_include_forge_prefix() {
         let root = Path::new("/tmp/forge");
         let logger = AuditLog::new(root);
-        
+
         let global_path = logger.global_log_path();
-        assert!(global_path.to_string_lossy().contains("/tmp/forge/forge/.runtime/audit/audit.log"), "Global log path missing forge/ prefix: {:?}. Root: {:?}", global_path, root);
-        
+        assert!(
+            global_path
+                .to_string_lossy()
+                .contains("/tmp/forge/forge/.runtime/audit/audit.log"),
+            "Global log path missing forge/ prefix: {:?}. Root: {:?}",
+            global_path,
+            root
+        );
+
         let task_path = logger.task_log_path("S1-B1-T1");
-        assert!(task_path.to_string_lossy().contains("/tmp/forge/forge/.runtime/tasks/S1-B1-T1/audit.log"), "Task log path missing forge/ prefix: {:?}. Root: {:?}", task_path, root);
+        assert!(
+            task_path
+                .to_string_lossy()
+                .contains("/tmp/forge/forge/.runtime/tasks/S1-B1-T1/audit.log"),
+            "Task log path missing forge/ prefix: {:?}. Root: {:?}",
+            task_path,
+            root
+        );
 
         // Verification for archive and prune_archives
         let _archive_dir = logger.forge_root.join("forge/archives/B1/audit");
