@@ -25,5 +25,6 @@
     "GIVEN a manifest.json with an unknown field WHEN validated THEN the validation fails (Strict Mode preserved).",
     "GIVEN a task in PROPOSED status WHEN the Governor calls transition_task(PROPOSED -> IN_PROGRESS) THEN the transition succeeds.",
     "GIVEN the Director rejects a proposal (n) WHEN the Governor processes the rejection THEN it re-spawns the sub-agent for iterative dialogue."
-  ]
+  ],
+  "status": "READY"
 }
