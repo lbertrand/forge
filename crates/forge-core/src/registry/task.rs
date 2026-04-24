@@ -248,9 +248,10 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
                     for task_entry in &bp.tasks {
                         let gid = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);
                         if gid == global_id {
-                            // If manifest says COMPLETED, it is COMPLETED (RE-11: Archival is terminal)
+                            // If manifest says COMPLETED or READY, it is authoritative (RE-11, S0012 2.6)
                             if task_entry.status == TaskStatus::Completed
                                 || task_entry.status == TaskStatus::Deprecated
+                                || task_entry.status == TaskStatus::Ready
                             {
                                 manifest_status = Some(task_entry.status);
                             }
