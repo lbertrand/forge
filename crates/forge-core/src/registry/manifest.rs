@@ -14,6 +14,8 @@ use std::path::Path;
 pub struct TaskEntry {
     pub id: String,
     pub title: String,
+    #[serde(default)]
+    pub status: TaskStatus,
 
     /// Computed at runtime from pulse state. Not persisted in manifest.
     #[serde(skip)]
@@ -189,6 +191,12 @@ impl Manifest {
                         .join(format!("{}.json", task_entry.id));
 
                     task_entry.computed_status = get_task_status(&task_path, &global_id);
+                    // Also ensure the persisted status matches if it's terminal
+                    if task_entry.computed_status == TaskStatus::Completed
+                        || task_entry.computed_status == TaskStatus::Deprecated
+                    {
+                        task_entry.status = task_entry.computed_status;
+                    }
                 }
                 bp.computed_status = bp.compute_status();
             }
@@ -220,30 +228,32 @@ pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
 }
 
 pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
-    // Restriction: only config.* and production_schedule (S0012 2.1, B001 2.1)
+    // Restriction: config.*, production_schedule, and task statuses (S0012 2.1, B001 2.1)
     let restricted_msg =
-        "ACCESS_DENIED: patch_manifest is restricted to config and production_schedule paths only.";
-    let status_restricted_msg = "RESTRICTED_PATH: patch_manifest is restricted from targeting specification or blueprint status fields.";
+        "ACCESS_DENIED: patch_manifest is restricted to config, production_schedule, and specifications paths only.";
+    let status_restricted_msg = "RESTRICTED_PATH: patch_manifest is restricted from targeting blueprint or specification level status fields.";
 
     if let Some(obj) = patch.as_object() {
         for key in obj.keys() {
-            if key != "config" && key != "production_schedule" {
-                if key == "specifications" {
-                    return Err(anyhow::anyhow!(status_restricted_msg));
-                }
+            if key != "config" && key != "production_schedule" && key != "specifications" {
                 return Err(anyhow::anyhow!(restricted_msg));
             }
         }
     } else if let Some(arr) = patch.as_array() {
         for op in arr {
             if let Some(path_str) = op["path"].as_str() {
-                if path_str.contains("/status") || path_str.contains("/effective_status") {
+                // Block BP and Spec status, but ALLOW Task status (which is nested deeper e.g. /tasks/0/status)
+                if (path_str.contains("/status") || path_str.contains("/effective_status"))
+                    && !path_str.contains("/tasks/")
+                {
                     return Err(anyhow::anyhow!(status_restricted_msg));
                 }
                 let is_config = path_str == "/config" || path_str.starts_with("/config/");
                 let is_schedule = path_str == "/production_schedule"
                     || path_str.starts_with("/production_schedule/");
-                if !is_config && !is_schedule {
+                let is_specs = path_str == "/specifications"
+                    || path_str.starts_with("/specifications/");
+                if !is_config && !is_schedule && !is_specs {
                     return Err(anyhow::anyhow!(restricted_msg));
                 }
             }
@@ -254,9 +264,9 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
 
     tx.execute_patch(patch)?;
 
-    // Purge status fields by round-tripping through Manifest struct (RE-16, S0012 2.4)
+    // Purge blueprint/spec status fields by round-tripping through Manifest struct (RE-16, S0012 2.4)
     // read_manifest will read from disk, and write_manifest will write it back
-    // without the #[serde(skip)] status fields.
+    // without the #[serde(skip)] fields. TaskEntry::status is NOT skipped and will be preserved.
     let manifest = read_manifest(path)?;
     write_manifest(path, &manifest)?;
 

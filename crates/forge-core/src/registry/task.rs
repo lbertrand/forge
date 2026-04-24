@@ -21,9 +21,8 @@ pub struct Task {
     #[serde(default)]
     pub bdd_scenarios: Vec<String>,
 
-    /// Computed at runtime from pulse state. Not persisted in task JSON (eventually).
+    /// Computed at runtime from pulse state. Persisted for terminal states.
     #[serde(default)]
-    #[serde(skip_serializing)]
     pub status: TaskStatus,
 }
 
@@ -239,6 +238,34 @@ pub fn read_task(path: &Path) -> Result<Task> {
 }
 
 pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
+    let mut manifest_status = None;
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+        let manifest_path = root.join("forge/registry/manifest.json");
+        // Use read_registry directly to avoid recursion with read_manifest -> populate_computed_statuses
+        if let Ok(manifest) = read_registry::<crate::registry::manifest::Manifest>(&manifest_path) {
+            for spec in &manifest.specifications {
+                for bp in &spec.blueprints {
+                    for task_entry in &bp.tasks {
+                        let gid = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);
+                        if gid == global_id {
+                            // If manifest says COMPLETED, it is COMPLETED (RE-11: Archival is terminal)
+                            if task_entry.status == TaskStatus::Completed
+                                || task_entry.status == TaskStatus::Deprecated
+                            {
+                                manifest_status = Some(task_entry.status);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some(status) = manifest_status {
+        return status;
+    }
+
     let pulse_status = if let Some(root) = WorkspaceManager::find_forge_root_from(path)
         && let Ok(pulse) = TaskPulse::read(&root, global_id)
     {

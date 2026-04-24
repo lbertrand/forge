@@ -98,7 +98,13 @@ impl TaskPulse {
     }
     pub fn read(project_root: &Path, global_id: &str) -> Result<Self> {
         let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
-        let json_path = pulse_dir.join("pulse.json");
+        let archive_dir = project_root.join("forge/archives").join(global_id);
+
+        let json_path = if pulse_dir.exists() {
+            pulse_dir.join("pulse.json")
+        } else {
+            archive_dir.join("pulse.json")
+        };
 
         if json_path.exists() {
             let content = std::fs::read_to_string(&json_path)?;
@@ -112,10 +118,15 @@ impl TaskPulse {
     }
 
     pub fn read_findings(project_root: &Path, global_id: &str) -> Result<Vec<FindingLogEntry>> {
-        let log_path = project_root
-            .join("forge/.runtime/tasks")
-            .join(global_id)
-            .join("findings.log");
+        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let archive_dir = project_root.join("forge/archives").join(global_id);
+
+        let log_path = if pulse_dir.exists() {
+            pulse_dir.join("findings.log")
+        } else {
+            archive_dir.join("findings.log")
+        };
+
         if !log_path.exists() {
             return Ok(vec![]);
         }
