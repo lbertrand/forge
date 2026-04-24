@@ -936,35 +936,43 @@
             },
             {
               "id": "T06",
-              "title": "Harden orchestrator: inject role/scope env vars, use transition_task, HITL gate flow"
+              "title": "Harden orchestrator: automatic release and HITL gate flow",
+              "status": "PENDING"
             },
             {
               "id": "T07",
-              "title": "Update agent specs, clean existing data, and verify end-to-end enforcement"
+              "title": "Data cleaning and end-to-end enforcement verification",
+              "status": "PENDING"
             },
             {
               "id": "T08",
-              "title": "Make task JSON files immutable \u2014 remove status and findings, eliminate merge conflicts"
+              "title": "Make task definition files immutable — remove status and findings",
+              "status": "PENDING"
             },
             {
               "id": "T09",
-              "title": "Migrate task files from JSON to Markdown \u2014 coherent definition format across spec/blueprint/task"
+              "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task",
+              "status": "PENDING"
             },
             {
               "id": "T10",
-              "title": "Implement Facility Schema Resilience & Recovery Protocol"
+              "title": "Implement Facility Schema Resilience & Recovery Protocol",
+              "status": "READY"
             },
             {
               "id": "T11",
-              "title": "Computed Registry Status & Manifest Status Removal"
+              "title": "Establish the Truth Chain & Durable Manifest Status",
+              "status": "PENDING"
             },
             {
               "id": "T12",
-              "title": "Toolset Hardening: write_manifest Removal & patch_manifest Restriction"
+              "title": "Toolset Hardening: write_manifest Removal & patch_manifest Restriction",
+              "status": "PENDING"
             },
             {
               "id": "T13",
-              "title": "Read-Only Sync Command Refactor"
+              "title": "Read-Only Sync Command Refactor",
+              "status": "PENDING"
             }
           ]
         }
