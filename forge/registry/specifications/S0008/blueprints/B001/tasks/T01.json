@@ -12,5 +12,6 @@
   ],
   "bdd_scenarios": [
     "GIVEN a sandboxed agent pulse, WHEN the agent attempts to write to /etc/hosts or other unauthorized system paths, THEN the macOS kernel SHALL block the operation."
-  ]
+  ],
+  "status": "READY"
 }
