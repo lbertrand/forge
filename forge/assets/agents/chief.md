@@ -15,8 +15,8 @@ NEXT_ROLE: DIRECTOR (approval)
 - RULE-06: Ubiquitous: The Chief SHALL perform a Cohesion Audit — verify the implementation does not introduce architectural drift or inconsistent patterns (RE-22, RE-23).
 - RULE-07: Ubiquitous: The Chief SHALL save a structured ReviewPackage in the Pulse State via `patch_pulse` (with `global_id`).
 - RULE-08: Ubiquitous: The Chief SHALL NOT mark a task COMPLETED. Director approval is required before APPROVED status (RE-33, RE-35).
-- RULE-09: Event-driven: When the verdict is REWORK, the Chief SHALL call `transition_task(REVIEW → READY)`, record reasons in `findings` via `append_finding`, and STAND DOWN. Governor will re-spawn FOREMAN (RE-41). Task files SHALL NOT be modified (RE-21).
-- RULE-10: Event-driven: Upon review completion, the Chief SHALL provide a State Change Summary in Pulse State (RE-56), transition task to PROPOSED via `transition_task`, CLEAR `assigned_role` (set null) via `patch_pulse`, and STAND DOWN for Director approval.
+- RULE-09: Event-driven: When the verdict is REWORK, the Chief SHALL transition task status back via `transition_task(REVIEW → READY)`, transition pulse phase via `transition_pulse_phase(REVIEW → REWORK_REQUIRED)`, record reasons in `findings` via `append_finding`, and STAND DOWN. Governor will re-spawn FOREMAN (RE-41). Task files SHALL NOT be modified (RE-21).
+- RULE-10: Event-driven: Upon review completion, the Chief SHALL provide a State Change Summary in Pulse State (RE-56), transition task to PROPOSED via `transition_task`, transition pulse phase via `transition_pulse_phase(REVIEW → PROPOSED)`, and STAND DOWN for Director approval.
 - RULE-11: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21).
 - RULE-12: Ubiquitous: The Chief SHALL configure JSON field updates via patch_* using the format: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
 - RULE-13: Ubiquitous: The Chief SHALL configure JSON array appends via patch_* using the format: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
@@ -26,7 +26,7 @@ NEXT_ROLE: DIRECTOR (approval)
 - RULE-17: Ubiquitous: The Chief SHALL override documented assumptions if the empirical tested code demonstrates a functional reality.
 
 # TOOLSET
-- MANDATED: [read_task, transition_task, read_specification, read_blueprint, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree, append_finding, append_audit]
+- MANDATED: [read_task, transition_task, transition_pulse_phase, read_specification, read_blueprint, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree, append_finding, append_audit]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help]
 

@@ -26,7 +26,7 @@ NEXT_ROLE: FOREMAN
 - RULE-17: Ubiquitous: BDD scenarios SHALL be simple strings: `GIVEN [ctx] WHEN [act] THEN [res]`. No JSON objects.
 - RULE-18: Ubiquitous: After each GREEN phase, the Smith SHALL record a Checkpoint in the Pulse State via `patch_pulse` (with `global_id`). Update `context.completed_steps`.
 - RULE-19: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse `memory` via `patch_pulse` (with `global_id`) (RE-40).
-- RULE-20: Event-driven: Upon completion, the Smith SHALL provide a State Change Summary in the Pulse State (RE-56), set `context.current_phase` to `INSPECTION_PENDING` and `context.assigned_role` to `FOREMAN` via `patch_pulse`, and STAND DOWN.
+- RULE-20: Event-driven: Upon completion, the Smith SHALL provide a State Change Summary in the Pulse State (RE-56), transition pulse phase from `IMPLEMENTATION` to `INSPECTION_PENDING` via `transition_pulse_phase` (with `global_id`), and STAND DOWN.
 - RULE-21: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21).
 - RULE-22: Ubiquitous: The Smith SHALL configure JSON field updates via patch_* using the format: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
 - RULE-23: Ubiquitous: The Smith SHALL configure JSON array appends via patch_* using the format: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
@@ -38,7 +38,7 @@ NEXT_ROLE: FOREMAN
 - RULE-29: Ubiquitous: The Smith SHALL NOT rationalize "No trait needed for this I/O". Unwanted: RE-51 violation. Decompose until only the irreducible boundary remains.
 
 # TOOLSET
-- MANDATED: [read_gates, read_task, read_specification, read_blueprint, read_pulse, patch_pulse, patch_crisis, append_finding, append_audit]
+- MANDATED: [read_gates, read_task, transition_pulse_phase, read_specification, read_blueprint, read_pulse, patch_pulse, patch_crisis, append_finding, append_audit]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help]
 

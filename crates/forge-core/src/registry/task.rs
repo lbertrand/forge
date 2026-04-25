@@ -152,6 +152,14 @@ pub fn transition_task(
         }
 
         ctx.status = Some(to_status);
+
+        // Ensure phase is correctly initialized for new pulses or READY status
+        if to_status == TaskStatus::Ready {
+            ctx.phase = crate::pure::task_machine::PulsePhase::Idle;
+        } else if to_status == TaskStatus::Proposed {
+            ctx.phase = crate::pure::task_machine::PulsePhase::Proposed;
+        }
+
         p.context = Some(ctx);
         Ok(())
     })?;

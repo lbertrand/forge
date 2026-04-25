@@ -1,5 +1,5 @@
 use crate::pure::task_machine::role::AgentRole;
-use crate::pure::task_machine::status::TaskStatus;
+use crate::pure::task_machine::status::{PulsePhase, TaskStatus};
 
 pub struct TaskMachine;
 
@@ -48,6 +48,75 @@ impl TaskMachine {
             (TaskStatus::Approved, TaskStatus::Completed) => {
                 matches!(role, Some(AgentRole::Governor))
             }
+            _ => false,
+        }
+    }
+}
+
+pub struct PulseMachine;
+
+impl PulseMachine {
+    /// Validates if a transition between pulse phases by `role` is legal.
+    pub fn is_phase_transition_legal(
+        from: PulsePhase,
+        to: PulsePhase,
+        role: Option<AgentRole>,
+    ) -> bool {
+        if from == to {
+            return true;
+        }
+
+        match (from, to) {
+            // Initial state transitions
+            (PulsePhase::Idle, PulsePhase::Implementation) => {
+                matches!(role, Some(AgentRole::Foreman))
+            }
+
+            // Smith loop
+            (PulsePhase::Implementation, PulsePhase::InspectionPending) => {
+                matches!(role, Some(AgentRole::Smith))
+            }
+            (PulsePhase::InspectionPending, PulsePhase::Inspection) => {
+                matches!(role, Some(AgentRole::Foreman))
+            }
+
+            // Inspector loop
+            (PulsePhase::Inspection, PulsePhase::AuditPending) => {
+                matches!(role, Some(AgentRole::Inspector))
+            }
+            (PulsePhase::Inspection, PulsePhase::ReworkRequired) => {
+                matches!(role, Some(AgentRole::Inspector))
+            }
+            (PulsePhase::AuditPending, PulsePhase::Audit) => {
+                matches!(role, Some(AgentRole::Foreman))
+            }
+
+            // Auditor loop
+            (PulsePhase::Audit, PulsePhase::ReviewPending) => {
+                matches!(role, Some(AgentRole::Auditor))
+            }
+            (PulsePhase::Audit, PulsePhase::ReworkRequired) => {
+                matches!(role, Some(AgentRole::Auditor))
+            }
+            (PulsePhase::ReviewPending, PulsePhase::Review) => {
+                matches!(role, Some(AgentRole::Foreman))
+            }
+
+            // Chief loop
+            (PulsePhase::Review, PulsePhase::Proposed) => matches!(role, Some(AgentRole::Chief)),
+            (PulsePhase::Review, PulsePhase::ReworkRequired) => {
+                matches!(role, Some(AgentRole::Chief))
+            }
+
+            // Rework loop
+            (PulsePhase::ReworkRequired, PulsePhase::Implementation) => {
+                matches!(role, Some(AgentRole::Foreman))
+            }
+
+            // Recovery/Reset (Governor only)
+            (_, PulsePhase::Idle) => matches!(role, Some(AgentRole::Governor)),
+            (_, PulsePhase::Implementation) if matches!(role, Some(AgentRole::Governor)) => true,
+
             _ => false,
         }
     }

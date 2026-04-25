@@ -70,6 +70,7 @@ pub async fn call_tool(
         | "read_pulse"
         | "write_pulse"
         | "patch_pulse"
+        | "transition_pulse_phase"
         | "read_crisis"
         | "write_crisis"
         | "patch_crisis"

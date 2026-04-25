@@ -77,6 +77,19 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
+                "name": "transition_pulse_phase",
+                "description": "Transition the task pulse to a new high-level phase (e.g., IMPLEMENTATION -> INSPECTION_PENDING).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string" },
+                        "from_phase": { "enum": ["IDLE", "IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED", "PROPOSED"] },
+                        "to_phase": { "enum": ["IDLE", "IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED", "PROPOSED"] }
+                    },
+                    "required": ["global_id", "from_phase", "to_phase"]
+                }
+            },
+            {
                 "name": "read_crisis",
                 "description": "Read the crisis report for a task. Use global_id (e.g., S0001-B001-T01).",
                 "inputSchema": {
@@ -246,6 +259,36 @@ pub async fn call_tool(
             match registry::TaskPulse::write_patch(project_root, global_id, patch) {
                 Ok(_) => tool_result("Pulse state patched successfully"),
                 Err(e) => tool_error(format!("Failed to patch pulse state: {}", e)),
+            }
+        }
+        "transition_pulse_phase" => {
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error("Missing required parameter: global_id");
+            };
+            let from_phase: registry::PulsePhase =
+                match serde_json::from_value(arguments["from_phase"].clone()) {
+                    Ok(p) => p,
+                    Err(e) => return tool_error(format!("Invalid from_phase: {}", e)),
+                };
+            let to_phase: registry::PulsePhase =
+                match serde_json::from_value(arguments["to_phase"].clone()) {
+                    Ok(p) => p,
+                    Err(e) => return tool_error(format!("Invalid to_phase: {}", e)),
+                };
+
+            let role = std::env::var("FORGE_AGENT_ROLE")
+                .ok()
+                .and_then(|s| serde_json::from_value(serde_json::json!(s)).ok());
+
+            match registry::TaskPulse::transition_phase(
+                project_root,
+                global_id,
+                from_phase,
+                to_phase,
+                role,
+            ) {
+                Ok(_) => tool_result(format!("Phase transitioned to {}", to_phase)),
+                Err(e) => tool_error(format!("Phase transition failure: {}", e)),
             }
         }
         "read_crisis" => {

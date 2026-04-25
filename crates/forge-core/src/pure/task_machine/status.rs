@@ -165,6 +165,7 @@ impl SpecificationStatus {
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum PulsePhase {
     #[default]
+    Idle,
     Implementation,
     InspectionPending,
     Inspection,
@@ -173,11 +174,13 @@ pub enum PulsePhase {
     ReviewPending,
     Review,
     ReworkRequired,
+    Proposed,
 }
 
 impl PulsePhase {
     pub fn active_role(&self) -> super::AgentRole {
         match self {
+            PulsePhase::Idle => super::AgentRole::Foreman,
             PulsePhase::Implementation => super::AgentRole::Smith,
             PulsePhase::Inspection => super::AgentRole::Inspector,
             PulsePhase::Audit => super::AgentRole::Auditor,
@@ -190,6 +193,7 @@ impl PulsePhase {
 impl std::fmt::Display for PulsePhase {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let s = match self {
+            PulsePhase::Idle => "IDLE",
             PulsePhase::Implementation => "IMPLEMENTATION",
             PulsePhase::InspectionPending => "INSPECTION_PENDING",
             PulsePhase::Inspection => "INSPECTION",
@@ -198,6 +202,7 @@ impl std::fmt::Display for PulsePhase {
             PulsePhase::ReviewPending => "REVIEW_PENDING",
             PulsePhase::Review => "REVIEW",
             PulsePhase::ReworkRequired => "REWORK_REQUIRED",
+            PulsePhase::Proposed => "PROPOSED",
         };
         write!(f, "{}", s)
     }

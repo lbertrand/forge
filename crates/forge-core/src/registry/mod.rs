@@ -22,7 +22,9 @@ pub use self::task::{
     Task, commit_task_promotion, get_task_status, patch_task, read_task, transition_task,
     write_task,
 };
-pub use crate::pure::task_machine::{AgentRole, BlueprintStatus, ProjectPhase, TaskStatus};
+pub use crate::pure::task_machine::{
+    AgentRole, BlueprintStatus, ProjectPhase, PulsePhase, TaskStatus,
+};
 
 #[cfg(test)]
 mod coverage_tests;

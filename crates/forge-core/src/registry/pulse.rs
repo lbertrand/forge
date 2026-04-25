@@ -164,37 +164,87 @@ impl TaskPulse {
 
         let json_path = pulse_dir.join("pulse.json");
 
-        // RE-12: Strictly block status modifications in pulse patches.
+        // RE-12: Strictly block status and phase modifications in pulse patches.
         // Status changes MUST go through transition_task.
-        let is_status_mod = if let Some(obj) = patch.as_object() {
+        // Phase changes MUST go through transition_phase.
+        let is_restricted_mod = if let Some(obj) = patch.as_object() {
             obj.contains_key("status")
+                || obj.contains_key("phase")
                 || (obj
                     .get("context")
                     .and_then(|c| c.as_object())
-                    .map(|c| c.contains_key("status"))
+                    .map(|c| c.contains_key("status") || c.contains_key("phase"))
                     .unwrap_or(false))
         } else if let Some(arr) = patch.as_array() {
             arr.iter().any(|op| {
                 let path = op["path"].as_str().unwrap_or("");
                 path == "/status"
+                    || path == "/phase"
                     || path == "/context/status"
+                    || path == "/context/phase"
                     || path.starts_with("/status/")
+                    || path.starts_with("/phase/")
                     || path.starts_with("/context/status/")
+                    || path.starts_with("/context/phase/")
                     || path == "/extra/status"
+                    || path == "/extra/phase"
                     || path == "/context/extra/status"
+                    || path == "/context/extra/phase"
             })
         } else {
             false
         };
 
-        if is_status_mod {
+        if is_restricted_mod {
             return Err(anyhow::anyhow!(
-                "ACCESS_DENIED: status modification prohibited in patch_pulse. Use transition_task."
+                "ACCESS_DENIED: status or phase modification prohibited in patch_pulse. Use transition_task or transition_phase."
             ));
         }
 
         let tx = crate::transaction::AtomicTransaction::new(&json_path);
         tx.execute_patch(patch)?;
+
+        Ok(())
+    }
+
+    /// Transitions the pulse phase to a new value after validating with PulseMachine.
+    pub fn transition_phase(
+        project_root: &Path,
+        global_id: &str,
+        from_phase: crate::pure::task_machine::PulsePhase,
+        to_phase: crate::pure::task_machine::PulsePhase,
+        role: Option<crate::pure::task_machine::AgentRole>,
+    ) -> Result<()> {
+        use crate::pure::task_machine::PulseMachine;
+
+        if !PulseMachine::is_phase_transition_legal(from_phase, to_phase, role) {
+            return Err(anyhow::anyhow!(
+                "INVALID_PHASE_TRANSITION: {} -> {} by {:?}",
+                from_phase,
+                to_phase,
+                role
+            ));
+        }
+
+        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let json_path = pulse_dir.join("pulse.json");
+
+        let tx = crate::transaction::AtomicTransaction::new(&json_path);
+        tx.execute(|p: &mut TaskPulse| {
+            let mut ctx = p.context.take().unwrap_or_default();
+            if ctx.phase != from_phase {
+                let actual = ctx.phase;
+                p.context = Some(ctx);
+                return Err(anyhow::anyhow!(
+                    "PHASE_MISMATCH: current is {}, expected {}",
+                    actual,
+                    from_phase
+                ));
+            }
+            ctx.phase = to_phase;
+            p.context = Some(ctx);
+            Ok(())
+        })?;
 
         Ok(())
     }
