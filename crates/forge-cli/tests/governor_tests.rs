@@ -136,7 +136,6 @@ async fn test_governor_prioritization() {
 
     // 4. Run Governor for 1 pulse and check output
     let mut buffer = Vec::new();
-    // run_with_writer(cwd, continuous, interactive, max_concurrent, max_agents, writer)
     let manifest = registry::read_manifest(&path.join("forge/registry/manifest.json")).unwrap();
     println!(
         "Manifest specifications: {:?}",

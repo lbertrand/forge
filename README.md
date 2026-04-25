@@ -70,8 +70,8 @@ forge vision
 # (Spawns Planner to decompose Specs into Blueprints and Tasks)
 forge plan
 
-# 4. Engage the Governor (Continuous Production)
-forge work --continuous
+# 4. Engage the Governor
+forge work
 ```
 
 ---

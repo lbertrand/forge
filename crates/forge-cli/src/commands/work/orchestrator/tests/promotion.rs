@@ -19,8 +19,8 @@ async fn test_orchestrator_promotes_task() {
     write_task(&task_path, &task, None).unwrap();
 
     let mut buffer = Vec::new();
-    // In continuous mode, it should promote and then process.
-    // But we run non-continuous to see the promotion message.
+    // In non-interactive mode, it should promote and then process.
+    // We run with FORGE_NON_INTERACTIVE=1 (set by setup_mock_gemini) to see the promotion message.
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let _ = run_with_writer(path.clone(), &mut buffer, 50, shutdown_rx).await;
 
