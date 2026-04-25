@@ -267,12 +267,14 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
                     for task_entry in &bp.tasks {
                         let gid = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);
                         if gid == global_id {
-                            // If manifest says COMPLETED or READY, it is authoritative (RE-11, S0012 2.6)
+                            // If manifest says COMPLETED or DEPRECATED, it is authoritative (RE-11)
                             if task_entry.status == TaskStatus::Completed
                                 || task_entry.status == TaskStatus::Deprecated
-                                || task_entry.status == TaskStatus::Ready
                             {
                                 manifest_status = Some(task_entry.status);
+                            } else if task_entry.status == TaskStatus::Ready {
+                                // READY in manifest is a candidate, but can be overridden by pulse IN_PROGRESS
+                                manifest_status = Some(TaskStatus::Ready);
                             }
                             break;
                         }
@@ -282,8 +284,11 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
         }
     }
 
+    // If we have a terminal manifest status, it wins immediately
     if let Some(status) = manifest_status {
-        return status;
+        if status == TaskStatus::Completed || status == TaskStatus::Deprecated {
+            return status;
+        }
     }
 
     let pulse_status = if let Some(root) = WorkspaceManager::find_forge_root_from(path)
@@ -294,6 +299,17 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
         None
     };
 
+    // If pulse has a status, it generally wins over non-terminal manifest/file status
+    if let Some(ps) = pulse_status {
+        if ps != TaskStatus::Pending {
+            return ps;
+        }
+    }
+
+    if let Some(status) = manifest_status {
+        return status;
+    }
+
     // Fallback to task file status
     let file_status = if let Ok(task) = read_registry::<Task>(path) {
         task.status
@@ -302,6 +318,16 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
     };
 
     crate::pure::graph_solver::StatusEngine::resolve_task_status(pulse_status, file_status)
+}
+
+pub fn get_task_phase(path: &Path, global_id: &str) -> crate::pure::task_machine::PulsePhase {
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path)
+        && let Ok(pulse) = TaskPulse::read(&root, global_id)
+    {
+        pulse.context.map(|ctx| ctx.phase).unwrap_or_default()
+    } else {
+        crate::pure::task_machine::PulsePhase::Idle
+    }
 }
 
 pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<()> {

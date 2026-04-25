@@ -9,6 +9,7 @@
 
 ### 2.1 Tool-Enforced State Machine
 - Ubiquitous: The Furnace SHALL expose a `transition_task` tool that validates state transitions against a hardcoded state machine before applying them.
+- Ubiquitous: The Furnace SHALL expose a `transition_pulse_phase` tool that validates work-loop transitions against a hardcoded state machine (PulseMachine).
 - Ubiquitous: The `transition_task` tool SHALL require a `from_status` parameter as an optimistic concurrency guard; if the current status does not match `from_status`, the transition SHALL be rejected.
 - Ubiquitous: The system SHALL define the following legal task status transitions:
   - PROPOSED → APPROVED (Governor only, requires Director approval record)

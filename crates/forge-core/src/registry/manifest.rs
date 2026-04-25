@@ -20,6 +20,14 @@ pub struct TaskEntry {
     /// Computed at runtime from pulse state. Not persisted in manifest.
     #[serde(skip)]
     pub computed_status: TaskStatus,
+
+    /// Computed at runtime from pulse state. Not persisted in manifest.
+    #[serde(default, skip_serializing_if = "is_idle")]
+    pub computed_phase: crate::pure::task_machine::PulsePhase,
+}
+
+fn is_idle(phase: &crate::pure::task_machine::PulsePhase) -> bool {
+    *phase == crate::pure::task_machine::PulsePhase::Idle
 }
 
 fn is_pending(status: &TaskStatus) -> bool {
@@ -195,6 +203,8 @@ impl Manifest {
                         .join(format!("{}.json", task_entry.id));
 
                     task_entry.computed_status = get_task_status(&task_path, &global_id);
+                    task_entry.computed_phase =
+                        crate::registry::task::get_task_phase(&task_path, &global_id);
                     // Also ensure the persisted status matches if it's terminal or READY (S0011-T13, S0012-T10)
                     if task_entry.computed_status == TaskStatus::Completed
                         || task_entry.computed_status == TaskStatus::Deprecated

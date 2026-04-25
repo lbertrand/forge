@@ -9,6 +9,7 @@ Implement tool-layer enforcement of state transitions, role-based access control
 
 **Layer 1: Furnace Enforcement (MCP Server)**
 - New `transition_task` tool with hardcoded state machine and `from_status` optimistic concurrency guard.
+- New `transition_pulse_phase` tool for validated transient work-loop transitions.
 - Role-gated and Scope-gated middleware for strict access control and containment (RE-11, RE-23).
 - Immutability of task definition files enforced by restricting `write_task` and `patch_task` to the **PLANNER** role only.
 - ANALYST role granted exclusive access to `write_specification`.
@@ -16,6 +17,8 @@ Implement tool-layer enforcement of state transitions, role-based access control
 **Layer 2: Registry Durability (forge-core)**
 - **The Truth Chain:** 
     - Task status authoritative in `pulse.json` while active.
+    - **Pulse Phase:** Explicit `PulsePhase` enum in `pulse.json` tracks micro-transitions (IMPLEMENTATION, INSPECTION, AUDIT, REVIEW).
+    - **Determinism:** Agent Roles are derived from `PulsePhase`, ensuring a single source of truth for orchestration.
     - Task status authoritative in `manifest.json` for durable states (`PROPOSED`, `APPROVED`, `PENDING`, `READY`, `COMPLETED`, `DEPRECATED`, `DEAD-LETTER`).
 - Task JSON files (`Txxx.json`) stripped of `status` and `findings` fields.
 - `get_task_status` resolver updated to prioritize Pulse state and fall back to Manifest state.
@@ -24,23 +27,41 @@ Implement tool-layer enforcement of state transitions, role-based access control
 
 **Layer 3: Orchestration Hardening (forge-cli)**
 - Governor uses `transition_task` exclusively for all status changes.
+- Foreman uses `transition_pulse_phase` exclusively for work-loop transitions.
 - `forge merge` updated to persist the `COMPLETED` status into `manifest.json` before pulse archival.
 - Automatic release logic: Governor automatically transitions `PENDING` tasks to `READY` in the manifest once all dependencies are `COMPLETED`.
 
 ### 2.3 State Machine Definition
 
+**Global Status Transitions (Registry)**
 ```
 PROPOSED (Manifest) ────[Director Y]────────────→ APPROVED (Manifest)
 APPROVED (Manifest) ────[Governor]──────────────→ PENDING (Manifest)
 PENDING (Manifest) ─────[Governor: deps met]────→ READY (Manifest)
-READY (Manifest) ───────[Foreman starts]────────→ IN_PROGRESS (Pulse)
-IN_PROGRESS (Pulse) ────[Auditor PASS]──────────→ REVIEW (Pulse)
+READY (Manifest) ───────[Foreman starts]────────→ IN_PROGRESS (Pulse: IDLE -> IMPLEMENTATION)
+IN_PROGRESS (Pulse) ────[Auditor PASS]──────────→ REVIEW (Pulse: REVIEW_PENDING -> REVIEW)
 IN_PROGRESS (Pulse) ────[Failure Count ≥ 3]─────→ STUCK (Pulse)
-REVIEW (Pulse) ─────────[Chief PASS]────────────→ APPROVED (Pulse)
-REVIEW (Pulse) ─────────[Chief REWORK]──────────→ READY (Pulse)
+REVIEW (Pulse) ─────────[Chief PASS]────────────→ APPROVED (Pulse: REVIEW -> PROPOSED)
+REVIEW (Pulse) ─────────[Chief REWORK]──────────→ READY (Pulse: REVIEW -> REWORK_REQUIRED)
 APPROVED (Pulse) ───────[forge merge]───────────→ COMPLETED (Manifest)
 STUCK (Pulse) ──────────[Planner resolves]──────→ READY (Pulse)
 STUCK (Pulse) ──────────[Planner impossible]────→ DEAD-LETTER (Manifest)
+```
+
+**Internal Pulse Phase Loop (Transient)**
+```
+IDLE ───────────[Foreman]─────────→ IMPLEMENTATION (Smith)
+IMPLEMENTATION ──[Smith]──────────→ INSPECTION_PENDING
+INSPECTION_PEND ─[Foreman]────────→ INSPECTION (Inspector)
+INSPECTION ──────[Inspector: PASS]─→ AUDIT_PENDING
+INSPECTION ──────[Inspector: FAIL]─→ REWORK_REQUIRED
+AUDIT_PENDING ───[Foreman]────────→ AUDIT (Auditor)
+AUDIT ───────────[Auditor: PASS]──→ REVIEW_PENDING
+AUDIT ───────────[Auditor: FAIL]──→ REWORK_REQUIRED
+REVIEW_PENDING ──[Foreman]────────→ REVIEW (Chief)
+REVIEW ──────────[Chief: PASS]────→ PROPOSED
+REVIEW ──────────[Chief: REWORK]──→ REWORK_REQUIRED
+REWORK_REQUIRED ─[Foreman]────────→ IMPLEMENTATION
 ```
 
 ## 3. BDD SCENARIOS
@@ -48,9 +69,11 @@ STUCK (Pulse) ──────────[Planner impossible]────→ 
 - GIVEN a merged task with an archived pulse, WHEN its status is requested, THEN the system returns `COMPLETED` from the manifest.
 - GIVEN a task marked `READY` in the manifest, WHEN a FOREMAN starts work, THEN its status in the pulse becomes `IN_PROGRESS`, overriding the manifest.
 - GIVEN a task with status `APPROVED` in the pulse, WHEN `forge merge` is executed, THEN its status in the manifest becomes `COMPLETED` and the pulse is archived.
+- GIVEN an agent attempting to set `phase` via `patch_pulse`, WHEN the call is processed, THEN the Furnace returns ACCESS_DENIED.
 
 ## 4. SUCCESS CRITERIA
 - 100% of status changes go through `transition_task`.
+- 100% of work-loop transitions go through `transition_pulse_phase`.
 - No `status` field exists in `Txxx.json` files.
-- `forge status` correctly reports `COMPLETED` for archived tasks.
+- `forge status` correctly reports `COMPLETED` for archived tasks and surfaces the current `PulsePhase` for active ones.
 - `forge work` autonomously releases `READY` tasks based on dependency completion.

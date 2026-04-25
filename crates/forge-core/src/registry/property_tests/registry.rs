@@ -11,13 +11,17 @@ impl Arbitrary for TaskEntry {
             "[a-zA-Z0-9 _-]*",   // title
             any::<TaskStatus>(), // status
             any::<TaskStatus>(), // computed_status
+            any::<PulsePhase>(), // computed_phase
         )
-            .prop_map(|(id, title, status, computed_status)| TaskEntry {
-                id,
-                title,
-                status,
-                computed_status,
-            })
+            .prop_map(
+                |(id, title, status, computed_status, computed_phase)| TaskEntry {
+                    id,
+                    title,
+                    status,
+                    computed_status,
+                    computed_phase,
+                },
+            )
             .boxed()
     }
 }

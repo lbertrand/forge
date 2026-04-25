@@ -1,6 +1,7 @@
 use crate::commands::work::orchestrator::run_with_writer;
 use crate::commands::work::tests::setup_test_agents;
-use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, Task, TaskStatus};
+use forge_core::pure::task_machine::{PulsePhase, TaskStatus};
+use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, Task};
 use std::fs;
 use tempfile::tempdir;
 
@@ -24,6 +25,7 @@ async fn test_orchestrator_proposed_task_loop() {
                     title: "T1".to_string(),
                     status: TaskStatus::Proposed,
                     computed_status: TaskStatus::Proposed,
+                    computed_phase: PulsePhase::Proposed,
                 }],
                 ..Default::default()
             }],

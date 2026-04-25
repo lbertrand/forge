@@ -49,6 +49,7 @@ impl SyncTool {
 
                     let global_id = format!("{}-{}-{}", specification_id, blueprint_id, task.id);
                     let computed_status = crate::registry::get_task_status(&path, &global_id);
+                    let computed_phase = crate::registry::get_task_phase(&path, &global_id);
 
                     task_map.insert(
                         file_stem.to_string(),
@@ -65,6 +66,7 @@ impl SyncTool {
                                 crate::pure::task_machine::TaskStatus::Pending
                             },
                             computed_status,
+                            computed_phase,
                         },
                     );
                 }

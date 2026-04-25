@@ -1,7 +1,7 @@
 use super::ui::{format_status, render_progress_bar, style_for_status};
 use anyhow::Result;
 use console::style;
-use forge_core::pure::task_machine::BlueprintStatus;
+use forge_core::pure::task_machine::{BlueprintStatus, PulsePhase};
 use forge_core::registry::{self, TaskStatus};
 use std::path::Path;
 
@@ -70,13 +70,20 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
                 let is_last_task = task_idx == active_tasks_count - 1;
                 let task_connector = if is_last_task { "└─" } else { "├─" };
 
+                let phase_suffix = if task.computed_phase != PulsePhase::Idle {
+                    format!(" ({})", task.computed_phase)
+                } else {
+                    "".to_string()
+                };
+
                 println!(
-                    "     {}  {} [{}] {}: {}",
+                    "     {}  {} [{}] {}: {}{}",
                     style(task_indent).dim(),
                     style(task_connector).dim(),
                     style_for_status(&task.computed_status.to_string()).apply_to(&task.id),
                     style(&task.title).white().bold(),
-                    format_status(&task.computed_status.to_string())
+                    format_status(&task.computed_status.to_string()),
+                    style(phase_suffix).dim()
                 );
             }
         } else {
@@ -131,12 +138,14 @@ mod tests {
                             title: "T1".to_string(),
                             status: TaskStatus::InProgress,
                             computed_status: TaskStatus::InProgress,
+                            computed_phase: PulsePhase::Implementation,
                         },
                         TaskEntry {
                             id: "T2".to_string(),
                             title: "T2".to_string(),
                             status: TaskStatus::Completed,
                             computed_status: TaskStatus::Completed,
+                            computed_phase: PulsePhase::Idle,
                         },
                     ],
                     ..Default::default()
@@ -149,6 +158,7 @@ mod tests {
                         title: "T3".to_string(),
                         status: TaskStatus::Completed,
                         computed_status: TaskStatus::Completed,
+                        computed_phase: PulsePhase::Idle,
                     }],
                     ..Default::default()
                 },

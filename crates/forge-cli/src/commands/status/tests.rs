@@ -1,7 +1,7 @@
 use super::dashboard::*;
 use super::detail::*;
 use super::ui::*;
-use forge_core::pure::task_machine::TaskStatus;
+use forge_core::pure::task_machine::{PulsePhase, TaskStatus};
 use forge_core::registry::manifest::TaskEntry;
 use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry};
 use std::fs;
@@ -242,6 +242,7 @@ fn test_display_spec_detail_mock() {
                 title: "Task 1".to_string(),
                 status: TaskStatus::Ready,
                 computed_status: TaskStatus::Ready,
+                computed_phase: PulsePhase::Idle,
             }],
             ..Default::default()
         }],

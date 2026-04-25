@@ -1,6 +1,6 @@
 use crate::registry::{
-    BlueprintEntry, Manifest, SpecificationEntry, Task, TaskStatus, manifest::TaskEntry,
-    read_manifest, write_manifest, write_task,
+    BlueprintEntry, Manifest, PulsePhase, SpecificationEntry, Task, TaskStatus,
+    manifest::TaskEntry, read_manifest, write_manifest, write_task,
 };
 use crate::sandbox::Sandbox;
 use crate::sync::SyncTool;
@@ -29,6 +29,7 @@ fn test_sync_audit_consistency() -> Result<()> {
                     title: "Task 1".to_string(),
                     status: TaskStatus::Completed,
                     computed_status: TaskStatus::Completed,
+                    computed_phase: PulsePhase::Idle,
                 }],
                 ..Default::default()
             }],
