@@ -68,36 +68,40 @@ fi
 mkdir -p "$RUNTIME_DIR"
 
 if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
-  printf '{{"context":{{"status":"IN_PROGRESS","assigned_role":"FOREMAN","current_phase":"IMPLEMENTATION","failure_count":0,"completed_steps":[],"planned_steps":[]}}}}' > "$RUNTIME_DIR/pulse.json"
+  printf '{{"context":{{"status":"IN_PROGRESS","phase":"INSPECTION_PENDING","failure_count":0,"completed_steps":[],"planned_steps":[]}}}}' > "$RUNTIME_DIR/pulse.json"
   printf '{{"ts":0,"agent":"test","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"test"}}\n' >> "$RUNTIME_DIR/findings.log"
 elif [ -f "MOCK_BATON_FAIL" ]; then
-  # No baton pass (role remains current)
-  if [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
-    STATUS="REVIEW"
-  else
-    STATUS="IN_PROGRESS"
-  fi
-  printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"assigned_role\": \"$FORGE_AGENT_ROLE\",\n    \"current_phase\": \"IMPLEMENTATION\",\n    \"failure_count\": 0,\n    \"completed_steps\": [],\n    \"planned_steps\": []\n  }},\n  \"findings\": [],\n  \"memory\": [],\n  \"checkpoints\": []\n}}" > "$RUNTIME_DIR/pulse.json"
-else
-  # Success pass - move to REVIEW phase if we were in IMPLEMENTATION
+  # No baton pass (phase remains current)
   if [ "$FORGE_AGENT_ROLE" = "SMITH" ]; then
-    PHASE="REVIEW"
+    PHASE="IMPLEMENTATION"
     STATUS="IN_PROGRESS"
-    ROLE="FOREMAN"
-  elif [ "$FORGE_AGENT_ROLE" = "FOREMAN" ]; then
-    PHASE="REVIEW"
-    STATUS="REVIEW"
-    ROLE="CHIEF"
   elif [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
     PHASE="REVIEW"
-    STATUS="PROPOSED"
-    ROLE="FOREMAN"
+    STATUS="REVIEW"
   else
     PHASE="IMPLEMENTATION"
     STATUS="IN_PROGRESS"
-    ROLE="FOREMAN"
   fi
-  printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"assigned_role\": \"$ROLE\",\n    \"current_phase\": \"$PHASE\",\n    \"failure_count\": 0,\n    \"completed_steps\": [],\n    \"planned_steps\": []\n  }},\n  \"findings\": [],\n  \"memory\": [],\n  \"checkpoints\": []\n}}" > "$RUNTIME_DIR/pulse.json"
+  printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"phase\": \"$PHASE\",\n    \"failure_count\": 0,\n    \"completed_steps\": [],\n    \"planned_steps\": []\n  }},\n  \"findings\": [],\n  \"memory\": [],\n  \"checkpoints\": []\n}}" > "$RUNTIME_DIR/pulse.json"
+else
+  # Success pass
+  if [ "$FORGE_AGENT_ROLE" = "SMITH" ]; then
+    PHASE="INSPECTION_PENDING"
+    STATUS="IN_PROGRESS"
+  elif [ "$FORGE_AGENT_ROLE" = "INSPECTOR" ]; then
+    PHASE="AUDIT_PENDING"
+    STATUS="IN_PROGRESS"
+  elif [ "$FORGE_AGENT_ROLE" = "AUDITOR" ]; then
+    PHASE="REVIEW_PENDING"
+    STATUS="IN_PROGRESS"
+  elif [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
+    PHASE="REVIEW" # Chief doesn't have a NEXT_PHASE in the loop, it transitions to PROPOSED status
+    STATUS="PROPOSED"
+  else
+    PHASE="IMPLEMENTATION"
+    STATUS="IN_PROGRESS"
+  fi
+  printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"phase\": \"$PHASE\",\n    \"failure_count\": 0,\n    \"completed_steps\": [],\n    \"planned_steps\": []\n  }},\n  \"findings\": [],\n  \"memory\": [],\n  \"checkpoints\": []\n}}" > "$RUNTIME_DIR/pulse.json"
 fi
 
 echo "pulse COMPLETED"

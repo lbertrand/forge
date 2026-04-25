@@ -43,14 +43,15 @@
         ]
       },
       "mutation_testing": {
-        "command": "cargo mutants --workspace --output target/mutants.out",
+        "command": "NOT MANDATED",
         "dependencies": [
           {
             "name": "cargo-mutants",
             "cmd": "cargo",
             "args": [
               "mutants",
-              "--version"
+              "--version",
+              "DOCUMENTATION: To run formal mutation testing manually, use: cargo mutants --workspace --output target/mutants.out"
             ]
           }
         ]

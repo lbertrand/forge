@@ -160,3 +160,45 @@ impl SpecificationStatus {
         }
     }
 }
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum PulsePhase {
+    #[default]
+    Implementation,
+    InspectionPending,
+    Inspection,
+    AuditPending,
+    Audit,
+    ReviewPending,
+    Review,
+    ReworkRequired,
+}
+
+impl PulsePhase {
+    pub fn active_role(&self) -> super::AgentRole {
+        match self {
+            PulsePhase::Implementation => super::AgentRole::Smith,
+            PulsePhase::Inspection => super::AgentRole::Inspector,
+            PulsePhase::Audit => super::AgentRole::Auditor,
+            PulsePhase::Review => super::AgentRole::Chief,
+            _ => super::AgentRole::Foreman,
+        }
+    }
+}
+
+impl std::fmt::Display for PulsePhase {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            PulsePhase::Implementation => "IMPLEMENTATION",
+            PulsePhase::InspectionPending => "INSPECTION_PENDING",
+            PulsePhase::Inspection => "INSPECTION",
+            PulsePhase::AuditPending => "AUDIT_PENDING",
+            PulsePhase::Audit => "AUDIT",
+            PulsePhase::ReviewPending => "REVIEW_PENDING",
+            PulsePhase::Review => "REVIEW",
+            PulsePhase::ReworkRequired => "REWORK_REQUIRED",
+        };
+        write!(f, "{}", s)
+    }
+}

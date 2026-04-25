@@ -1,6 +1,7 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::TaskPulsePaths;
 use anyhow::Result;
+use forge_core::pure::task_machine::PulsePhase;
 use forge_core::registry::{self, TaskStatus};
 use std::io::Write;
 
@@ -105,9 +106,9 @@ pub async fn process_proposed_task_inner(
         context.rework_count += 1;
         let rework_count = context.rework_count;
 
-        // Also set assigned_role to FOREMAN for rework if not stuck
+        // Signal Foreman for rework
         if rework_count < 3 {
-            context.assigned_role = Some(registry::AgentRole::Foreman);
+            context.phase = PulsePhase::ReworkRequired;
         }
         pulse.context = Some(context);
         pulse.write(paths.cwd, paths.global_id)?;

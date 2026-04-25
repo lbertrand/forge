@@ -85,6 +85,24 @@ impl Arbitrary for SpecificationStatus {
     }
 }
 
+impl Arbitrary for PulsePhase {
+    type Parameters = ();
+    type Strategy = BoxedStrategy<Self>;
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        prop_oneof![
+            Just(PulsePhase::Implementation),
+            Just(PulsePhase::InspectionPending),
+            Just(PulsePhase::Inspection),
+            Just(PulsePhase::AuditPending),
+            Just(PulsePhase::Audit),
+            Just(PulsePhase::ReviewPending),
+            Just(PulsePhase::Review),
+            Just(PulsePhase::ReworkRequired),
+        ]
+        .boxed()
+    }
+}
+
 impl Arbitrary for VisionStatus {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;

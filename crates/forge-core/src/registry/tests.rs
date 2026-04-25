@@ -1,5 +1,7 @@
 use super::*;
-use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus};
+use crate::pure::task_machine::{
+    BlueprintStatus, ProjectPhase, PulsePhase, SpecificationStatus, TaskStatus,
+};
 use crate::registry::manifest::TaskEntry;
 use crate::registry::utils::read_registry;
 use std::fs;
@@ -421,7 +423,7 @@ fn test_task_pulse_patch() {
         .unwrap(),
     );
     let mut ctx1 = PulseContext {
-        current_phase: "P1".to_string(),
+        phase: PulsePhase::Implementation,
         ..Default::default()
     };
     ctx1.extra.insert(
@@ -443,8 +445,7 @@ fn test_task_pulse_patch() {
         .unwrap(),
     );
     let mut ctx2 = PulseContext {
-        current_phase: "P2".to_string(),
-        assigned_role: Some(AgentRole::Smith),
+        phase: PulsePhase::Inspection,
         failure_count: 5,
         ..Default::default()
     };
@@ -484,8 +485,7 @@ fn test_task_pulse_patch() {
             .and_then(|v| serde_json::from_value::<TaskStatus>(v.clone()).ok()),
         Some(TaskStatus::InProgress)
     );
-    assert_eq!(ctx.current_phase, "P2");
-    assert_eq!(ctx.assigned_role, Some(AgentRole::Smith));
+    assert_eq!(ctx.phase, PulsePhase::Inspection);
     assert_eq!(
         ctx.extra
             .get("last_error")

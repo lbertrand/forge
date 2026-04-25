@@ -1,6 +1,6 @@
 use super::*;
 use crate::commands::work::worker::{process_ready_task, process_review_task};
-use forge_core::registry::{AgentRole, PulseContext, Task, TaskPulse, write_task};
+use forge_core::registry::{PulseContext, Task, TaskPulse, write_task};
 use std::fs;
 use tempfile::tempdir;
 
@@ -192,10 +192,10 @@ async fn test_process_ready_task_assigned_role() {
     task_for_disk.status = TaskStatus::Pending;
     write_task(&task_path, &task_for_disk, None).unwrap();
 
-    // Setup pulse state with explicitly assigned role
+    // Setup pulse state with explicitly assigned phase
     let mut context = PulseContext {
         failure_count: 0,
-        assigned_role: Some(AgentRole::Smith),
+        phase: forge_core::pure::task_machine::PulsePhase::Implementation,
         ..Default::default()
     };
     context.extra.insert(
@@ -333,9 +333,9 @@ async fn test_process_review_task_logical_impossibility() {
     task_for_disk.status = TaskStatus::Pending;
     write_task(&task_path, &task_for_disk, None).unwrap();
 
-    // Set status via pulse
+    // Set phase via pulse
     let mut context = PulseContext {
-        assigned_role: Some(AgentRole::Foreman),
+        phase: forge_core::pure::task_machine::PulsePhase::Review,
         ..Default::default()
     };
     context.extra.insert(

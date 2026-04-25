@@ -41,6 +41,7 @@ async fn test_process_review_task_basic() {
 
     let mut pulse = TaskPulse::default();
     let context = forge_core::registry::pulse::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Review,
         status: Some(TaskStatus::Review),
         ..Default::default()
     };
@@ -120,6 +121,7 @@ async fn test_process_review_task_baton_not_passed() {
 
     let mut pulse = TaskPulse::default();
     let context = forge_core::registry::pulse::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Review,
         status: Some(TaskStatus::Review),
         ..Default::default()
     };

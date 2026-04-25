@@ -9,15 +9,11 @@
       "type": "object",
       "description": "State tracking for the current agent's progress.",
       "additionalProperties": true,
-      "required": ["current_phase", "failure_count"],
+      "required": ["phase", "failure_count"],
       "properties": {
-        "current_phase": {
-          "type": "string",
+        "phase": {
+          "enum": ["IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED"],
           "description": "The current high-level phase of the task lifecycle."
-        },
-        "assigned_role": {
-          "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR"],
-          "description": "The role currently assigned to work on this task."
         },
         "failure_count": {
           "type": "integer",

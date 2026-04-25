@@ -45,21 +45,17 @@ impl Arbitrary for PulseContext {
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
             any::<TaskStatus>(),
-            any::<ProjectPhase>(),
-            any::<AgentRole>(),
-            any::<u32>(), // failure_count
-            any::<u32>(), // rework_count
+            any::<PulsePhase>(),
+            any::<u32>(),
+            any::<u32>(),
         )
             .prop_map(
-                |(status, current_phase, assigned_role, failure_count, rework_count)| {
-                    PulseContext {
-                        current_phase: current_phase.to_string(),
-                        assigned_role: Some(assigned_role),
-                        status: Some(status),
-                        failure_count,
-                        rework_count,
-                        extra: std::collections::BTreeMap::new(),
-                    }
+                |(status, phase, failure_count, rework_count)| PulseContext {
+                    phase,
+                    status: Some(status),
+                    failure_count,
+                    rework_count,
+                    extra: Default::default(),
                 },
             )
             .boxed()

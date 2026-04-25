@@ -3,7 +3,7 @@ mod pulse;
 mod registry;
 mod serialization;
 
-use crate::pure::task_machine::{AgentRole, ProjectPhase, TaskStatus};
+use crate::pure::task_machine::{PulsePhase, TaskStatus};
 use crate::registry::crisis::*;
 use crate::registry::manifest::*;
 use crate::registry::pulse::*;

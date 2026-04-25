@@ -1,6 +1,6 @@
 use super::*;
 use crate::commands::work::worker::process_ready_task;
-use forge_core::registry::{AgentRole, Task, TaskPulse, TaskStatus, write_task};
+use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use tempfile::tempdir;
 
 #[tokio::test]
@@ -120,10 +120,11 @@ async fn test_logical_impossibility_dead_letter() {
 
     let mut pulse = TaskPulse::default();
     let context = forge_core::registry::pulse::PulseContext {
-        assigned_role: Some(AgentRole::Foreman),
+        phase: forge_core::pure::task_machine::PulsePhase::InspectionPending,
         status: Some(TaskStatus::Ready),
         ..Default::default()
     };
+
     pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 

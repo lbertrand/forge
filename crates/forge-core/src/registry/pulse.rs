@@ -1,4 +1,3 @@
-use crate::pure::task_machine::AgentRole;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -20,9 +19,7 @@ pub struct ErrorContext {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct PulseContext {
     #[serde(default)]
-    pub current_phase: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub assigned_role: Option<AgentRole>,
+    pub phase: crate::pure::task_machine::PulsePhase,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<crate::pure::task_machine::TaskStatus>,
     #[serde(default)]
@@ -215,12 +212,7 @@ impl TaskPulse {
                 current_context.status = Some(other_status);
             }
 
-            if !other_context.current_phase.is_empty() {
-                current_context.current_phase = other_context.current_phase;
-            }
-            if other_context.assigned_role.is_some() {
-                current_context.assigned_role = other_context.assigned_role;
-            }
+            current_context.phase = other_context.phase;
 
             current_context.failure_count = other_context.failure_count;
             current_context.rework_count = other_context.rework_count;

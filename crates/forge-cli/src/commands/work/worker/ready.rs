@@ -61,7 +61,7 @@ pub async fn process_ready_task(
 
         let current_task = registry::read_task(paths.task_path)?;
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
+        let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
 
         if current_task.status != TaskStatus::Ready
             && current_task.status != TaskStatus::InProgress
@@ -74,9 +74,20 @@ pub async fn process_ready_task(
         }
 
         let role = if let Some(context) = &pulse.context {
-            if let Some(assigned) = context.assigned_role {
-                assigned
+            let derived_role = context.phase.active_role();
+            if derived_role == AgentRole::Smith && context.failure_count >= 3 {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
+                    timestamp(),
+                    paths.global_id,
+                    context.failure_count
+                ));
+                AgentRole::Inspector
+            } else if derived_role != AgentRole::Foreman {
+                derived_role
             } else if context.failure_count >= 3 {
+                // This case handles Foreman when it's supposed to route but we reached threshold
+                // (though Foreman RULE-11 usually handles this by setting STUCK)
                 let _ = tx.send(format!(
                     "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
                     timestamp(),
@@ -149,7 +160,7 @@ pub async fn process_ready_task(
         // Check if task status has transitioned away from implementation OR review
         let current_task = registry::read_task(paths.task_path)?;
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
+        let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
 
         if current_task.status != TaskStatus::Ready
             && current_task.status != TaskStatus::InProgress
@@ -276,7 +287,7 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
     }
 
     let baton_passed = if let Some(context) = &updated_pulse.context {
-        context.assigned_role.is_some_and(|r| r != ctx.role)
+        context.phase.active_role() != ctx.role
     } else {
         false
     };

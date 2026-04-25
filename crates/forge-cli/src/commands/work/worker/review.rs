@@ -61,7 +61,7 @@ pub async fn process_review_task(
 
         let current_task = registry::read_task(paths.task_path)?;
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let role = pulse.context.as_ref().and_then(|c| c.assigned_role);
+        let role = pulse.context.as_ref().map(|c| c.phase.active_role());
 
         // Terminate if task is no longer in REVIEW status
         // EXCEPT if it is PROPOSED and the baton was passed to FOREMAN (legacy support)
@@ -119,7 +119,7 @@ pub async fn process_review_task(
         // Check if task status has transitioned away from review
         let current_task = registry::read_task(paths.task_path)?;
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
+        let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
 
         if current_task.status != TaskStatus::Review {
             if current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman)
@@ -135,9 +135,6 @@ pub async fn process_review_task(
                 break;
             }
         }
-
-        let pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let next_role = pulse.context.as_ref().and_then(|c| c.assigned_role);
 
         // Check if baton exists for next agent
         if let Some(role) = next_role {
@@ -236,7 +233,7 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
     }
 
     let baton_passed = if let Some(context) = &updated_pulse.context {
-        context.assigned_role.is_some_and(|r| r != ctx.role)
+        context.phase.active_role() != ctx.role
     } else {
         false
     };
