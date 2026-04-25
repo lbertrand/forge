@@ -78,6 +78,28 @@ pub async fn process_review_task(
         // If in REVIEW status but no role assigned, default to FOREMAN for coordination
         let role = role.unwrap_or(AgentRole::Foreman);
 
+        if interactive {
+            print!(
+                "\n[{}] [GOVERNOR] [{}] Task is REVIEW. Spawn {}? (Y/n): ",
+                timestamp(),
+                paths.global_id,
+                role
+            );
+            std::io::Write::flush(&mut std::io::stdout())?;
+            let mut input = String::new();
+            std::io::stdin().read_line(&mut input)?;
+            let trimmed = input.trim().to_lowercase();
+            if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] User declined to spawn {}. Review pulse yielding.",
+                    timestamp(),
+                    paths.global_id,
+                    role
+                ));
+                break;
+            }
+        }
+
         let persona = match role {
             AgentRole::Chief => "chief",
             AgentRole::Foreman => "foreman",
@@ -124,29 +146,7 @@ pub async fn process_review_task(
         let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
 
         // Check if baton exists for next agent
-        if let Some(role) = next_role {
-            if interactive {
-                print!(
-                    "\n[{}] [GOVERNOR] [{}] Next agent in sequence: {}. Proceed? (Y/n): ",
-                    timestamp(),
-                    paths.global_id,
-                    role
-                );
-                std::io::Write::flush(&mut std::io::stdout())?;
-                let mut input = String::new();
-                std::io::stdin().read_line(&mut input)?;
-                let trimmed = input.trim().to_lowercase();
-                if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
-                    let _ = tx.send(format!(
-                        "[{}] [GOVERNOR] [{}] User stopped pulse after {} agents.",
-                        timestamp(),
-                        paths.global_id,
-                        agents_run
-                    ));
-                    break;
-                }
-            }
-        } else {
+        if next_role.is_none() {
             break;
         }
     }
