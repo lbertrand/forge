@@ -58,6 +58,7 @@ async fn test_orchestrator_proposed_task_loop() {
     .unwrap();
 
     let mut buffer = Vec::new();
-    let res = run_with_writer(path.clone(), false, false, 1, 1, &mut buffer).await;
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let res = run_with_writer(path.clone(), &mut buffer, 1, 1, false, false, shutdown_rx).await;
     assert!(res.is_ok());
 }

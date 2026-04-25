@@ -410,7 +410,8 @@
             },
             {
               "id": "T07",
-              "title": "Implement Project Phase transition tool (DEPRECATED: Superseded by S0012 computed status)"
+              "title": "Implement Project Phase transition tool (DEPRECATED: Superseded by S0012 computed status)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T08",
@@ -424,23 +425,28 @@
             },
             {
               "id": "T10",
-              "title": "Implement facility_run_gates Furnace Tool"
+              "title": "Implement facility_run_gates Furnace Tool",
+              "status": "READY"
             },
             {
               "id": "T11",
-              "title": "Implement facility_get_ready_tasks Furnace Tool"
+              "title": "Implement facility_get_ready_tasks Furnace Tool",
+              "status": "READY"
             },
             {
               "id": "T12",
-              "title": "Implement facility_sync_registry Furnace Tool"
+              "title": "Implement facility_sync_registry Furnace Tool",
+              "status": "READY"
             },
             {
               "id": "T13",
-              "title": "Implement facility_merge_task Furnace Tool"
+              "title": "Implement facility_merge_task Furnace Tool",
+              "status": "READY"
             },
             {
               "id": "T14",
-              "title": "Implement Registry Integrity & Self-Healing"
+              "title": "Implement Registry Integrity & Self-Healing",
+              "status": "READY"
             },
             {
               "id": "T15",
@@ -454,27 +460,33 @@
             },
             {
               "id": "T17",
-              "title": "Refactor Sub-agent Tests for Determinism"
+              "title": "Refactor Sub-agent Tests for Determinism",
+              "status": "READY"
             },
             {
               "id": "T18",
-              "title": "Eliminate Mutation Survivors in Tool Listing"
+              "title": "Eliminate Mutation Survivors in Tool Listing",
+              "status": "READY"
             },
             {
               "id": "T19",
-              "title": "Stream Audit Log for Efficiency"
+              "title": "Stream Audit Log for Efficiency",
+              "status": "READY"
             },
             {
               "id": "T20",
-              "title": "Final Compliance Verification for Audit Traceability"
+              "title": "Final Compliance Verification for Audit Traceability",
+              "status": "READY"
             },
             {
               "id": "T21",
-              "title": "Implement Pulse Heartbeat Mechanism"
+              "title": "Implement Pulse Heartbeat Mechanism",
+              "status": "READY"
             },
             {
               "id": "T22",
-              "title": "Implement Differential Quality Gates for Fast Feedback"
+              "title": "Implement Differential Quality Gates for Fast Feedback",
+              "status": "READY"
             }
           ]
         }
@@ -499,11 +511,13 @@
             },
             {
               "id": "T03",
-              "title": "Refactor forge vision to Agent Launcher"
+              "title": "Refactor forge vision to Agent Launcher",
+              "status": "READY"
             },
             {
               "id": "T04",
-              "title": "Refactor forge plan to Agent Launcher"
+              "title": "Refactor forge plan to Agent Launcher",
+              "status": "READY"
             },
             {
               "id": "T05",
@@ -524,23 +538,28 @@
             },
             {
               "id": "T09",
-              "title": "Implement Asynchronous Subagent Management"
+              "title": "Implement Asynchronous Subagent Management",
+              "status": "DEPRECATED"
             },
             {
               "id": "T10",
-              "title": "Implement Agent-led HITL Approval Gate (DEPRECATED: Superseded by S0012 transition_task HITL gate)"
+              "title": "Implement Agent-led HITL Approval Gate (DEPRECATED: Superseded by S0012 transition_task HITL gate)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T11",
-              "title": "Implement Autonomous Conflict Resolution (RE-39)"
+              "title": "Implement Autonomous Conflict Resolution (RE-39)",
+              "status": "READY"
             },
             {
               "id": "T12",
-              "title": "Implement facility_manage_priority Furnace Tool"
+              "title": "Implement facility_manage_priority Furnace Tool",
+              "status": "READY"
             },
             {
               "id": "T13",
-              "title": "Implement the Native Anvil Reasoning Engine (rig/async-openai integration)"
+              "title": "Implement the Native Anvil Reasoning Engine (rig/async-openai integration)",
+              "status": "READY"
             }
           ]
         }
@@ -561,7 +580,8 @@
             },
             {
               "id": "T02",
-              "title": "Implement Facility Heartbeat (Idle Polling)"
+              "title": "Implement Facility Heartbeat (Idle Polling)",
+              "status": "READY"
             },
             {
               "id": "T03",
@@ -582,11 +602,13 @@
             },
             {
               "id": "T07",
-              "title": "Implement Task Status Leasing in Registry"
+              "title": "Implement Task Status Leasing in Registry",
+              "status": "READY"
             },
             {
               "id": "T08",
-              "title": "Implement Role-Specific Polling Domains (DEPRECATED: Superseded by S0012 role-gated access control)"
+              "title": "Implement Role-Specific Polling Domains (DEPRECATED: Superseded by S0012 role-gated access control)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T09",
@@ -690,7 +712,8 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "Implement macOS Sandbox Profile Generator"
+              "title": "Implement macOS Sandbox Profile Generator",
+              "status": "READY"
             },
             {
               "id": "T02",
@@ -698,7 +721,8 @@
             },
             {
               "id": "T03",
-              "title": "Implement Recursive Process Group Termination"
+              "title": "Implement Recursive Process Group Termination",
+              "status": "READY"
             },
             {
               "id": "T04",
@@ -770,27 +794,33 @@
             },
             {
               "id": "T02",
-              "title": "Update Registry data structures in forge-core for TOON compatibility (DECOMPOSED)"
+              "title": "Update Registry data structures in forge-core for TOON compatibility (DECOMPOSED)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T03",
-              "title": "Implement the temporary transition utility for one-off conversion"
+              "title": "Implement the temporary transition utility for one-off conversion",
+              "status": "DEPRECATED"
             },
             {
               "id": "T04",
-              "title": "Execute the Registry migration (one-off conversion and deletion)"
+              "title": "Execute the Registry migration (one-off conversion and deletion)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T05",
-              "title": "Refactor core tools to exclusively use TOON for Registry I/O"
+              "title": "Refactor core tools to exclusively use TOON for Registry I/O",
+              "status": "DEPRECATED"
             },
             {
               "id": "T06",
-              "title": "Verify global facility stability and token savings"
+              "title": "Verify global facility stability and token savings",
+              "status": "DEPRECATED"
             },
             {
               "id": "T07",
-              "title": "Implement TOON-Logic Schema Registry and Furnace (MCP) integration"
+              "title": "Implement TOON-Logic Schema Registry and Furnace (MCP) integration",
+              "status": "DEPRECATED"
             },
             {
               "id": "T08",
@@ -814,7 +844,8 @@
             },
             {
               "id": "T12",
-              "title": "Phase-out JSON support and purge dependencies from forge-core"
+              "title": "Phase-out JSON support and purge dependencies from forge-core",
+              "status": "DEPRECATED"
             },
             {
               "id": "T13",
@@ -927,7 +958,7 @@
             },
             {
               "id": "T04",
-              "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ \u2014 eliminate worktree sync",
+              "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ — eliminate worktree sync",
               "status": "COMPLETED"
             },
             {
@@ -937,23 +968,19 @@
             },
             {
               "id": "T06",
-              "title": "Harden orchestrator: automatic release and HITL gate flow",
-              "status": "PENDING"
+              "title": "Harden orchestrator: automatic release and HITL gate flow"
             },
             {
               "id": "T07",
-              "title": "Data cleaning and end-to-end enforcement verification",
-              "status": "PENDING"
+              "title": "Data cleaning and end-to-end enforcement verification"
             },
             {
               "id": "T08",
-              "title": "Make task definition files immutable — remove status and findings",
-              "status": "PENDING"
+              "title": "Make task definition files immutable — remove status and findings"
             },
             {
               "id": "T09",
-              "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task",
-              "status": "PENDING"
+              "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task"
             },
             {
               "id": "T10",
@@ -962,18 +989,15 @@
             },
             {
               "id": "T11",
-              "title": "Establish the Truth Chain & Durable Manifest Status",
-              "status": "PENDING"
+              "title": "Establish the Truth Chain & Durable Manifest Status"
             },
             {
               "id": "T12",
-              "title": "Toolset Hardening: write_manifest Removal & patch_manifest Restriction",
-              "status": "PENDING"
+              "title": "Toolset Hardening: write_manifest Removal & patch_manifest Restriction"
             },
             {
               "id": "T13",
-              "title": "Read-Only Sync Command Refactor",
-              "status": "PENDING"
+              "title": "Read-Only Sync Command Refactor"
             }
           ]
         }
@@ -989,7 +1013,8 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)"
+              "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)",
+              "status": "READY"
             },
             {
               "id": "T02",
@@ -1047,11 +1072,13 @@
             },
             {
               "id": "T07",
-              "title": "Migrate Crisis and Pulse State to Schema-Governed JSON in per-task runtime directory"
+              "title": "Migrate Crisis and Pulse State to Schema-Governed JSON in per-task runtime directory",
+              "status": "DEPRECATED"
             },
             {
               "id": "T08",
-              "title": "Industrial Hardening: Type-Safe Enums & Schema Sync"
+              "title": "Industrial Hardening: Type-Safe Enums & Schema Sync",
+              "status": "DEPRECATED"
             },
             {
               "id": "T09",
@@ -1069,7 +1096,7 @@
     },
     {
       "id": "S0015",
-      "title": "Humble Object \u2014 Testable Orchestration Layer",
+      "title": "Humble Object — Testable Orchestration Layer",
       "blueprints": [
         {
           "id": "B001",
@@ -1077,7 +1104,8 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "Define AgentExecutor trait and RealExecutor/MockExecutor impls"
+              "title": "Define AgentExecutor trait and RealExecutor/MockExecutor impls",
+              "status": "READY"
             },
             {
               "id": "T02",

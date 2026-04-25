@@ -6,6 +6,13 @@ pub mod spawner;
 
 use std::path::Path;
 
+#[derive(Debug, PartialEq)]
+pub enum WorkerResult {
+    Success,
+    UserDeclined,
+    Shutdown,
+}
+
 #[derive(Clone, Copy)]
 pub struct TaskPulsePaths<'a> {
     pub cwd: &'a Path,

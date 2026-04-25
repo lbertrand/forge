@@ -1,5 +1,7 @@
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, handle_task_error, spawn_agent};
+use crate::commands::work::worker::{
+    handle_task_error, spawn_agent, SpawnConfig, TaskPulsePaths, WorkerResult,
+};
 use anyhow::Result;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
 use std::path::PathBuf;
@@ -18,7 +20,7 @@ pub async fn process_ready_task(
     max_agents_per_pulse: u32,
     interactive: bool,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
-) -> Result<()> {
+) -> Result<WorkerResult> {
     let spec_id = specification_path
         .as_ref()
         .and_then(|p| {
@@ -56,7 +58,7 @@ pub async fn process_ready_task(
                 paths.global_id,
                 max_agents_per_pulse
             ));
-            break;
+            return Ok(WorkerResult::Success);
         }
 
         let current_task = registry::read_task(paths.task_path)?;
@@ -70,27 +72,17 @@ pub async fn process_ready_task(
             && !(current_task.status == TaskStatus::Proposed
                 && next_role == Some(AgentRole::Foreman))
         {
-            break;
+            return Ok(WorkerResult::Success);
         }
 
+        let is_escalating = pulse.context.as_ref().is_some_and(|c| c.failure_count >= 3);
         let role = if let Some(context) = &pulse.context {
             if context.failure_count >= 3 {
-                let _ = tx.send(format!(
-                    "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
-                    timestamp(),
-                    paths.global_id,
-                    context.failure_count
-                ));
                 AgentRole::Inspector
             } else {
                 context.phase.active_role()
             }
         } else {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Assigning FOREMAN persona for initialization.",
-                timestamp(),
-                paths.global_id
-            ));
             AgentRole::Foreman
         };
 
@@ -113,8 +105,23 @@ pub async fn process_ready_task(
                     paths.global_id,
                     role
                 ));
-                break;
+                return Ok(WorkerResult::UserDeclined);
             }
+        }
+
+        // Send messages AFTER interactive check so they don't interleave with the prompt
+        if is_escalating {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to 3+ implementation failures.",
+                timestamp(),
+                paths.global_id
+            ));
+        } else if pulse.context.is_none() {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Assigning FOREMAN persona for initialization.",
+                timestamp(),
+                paths.global_id
+            ));
         }
 
         let persona = match role {
@@ -146,7 +153,7 @@ pub async fn process_ready_task(
                     timestamp(),
                     paths.global_id
                 ));
-                break;
+                return Ok(WorkerResult::Shutdown);
             }
             handle_task_error(
                 paths,
@@ -157,7 +164,7 @@ pub async fn process_ready_task(
                 shutdown_rx.clone(),
             )
             .await?;
-            break;
+            return Ok(WorkerResult::Success);
         }
 
         agents_run += 1;
@@ -180,16 +187,14 @@ pub async fn process_ready_task(
                 paths.global_id,
                 current_task.status
             ));
-            break;
+            return Ok(WorkerResult::Success);
         }
 
         // Check if baton exists for next agent
         if next_role.is_none() {
-            break;
+            return Ok(WorkerResult::Success);
         }
     }
-
-    Ok(())
 }
 
 struct TaskProcessingContext<'a> {

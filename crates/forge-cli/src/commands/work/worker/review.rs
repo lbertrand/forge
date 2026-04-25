@@ -1,5 +1,7 @@
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, handle_task_error, spawn_agent};
+use crate::commands::work::worker::{
+    handle_task_error, spawn_agent, SpawnConfig, TaskPulsePaths, WorkerResult,
+};
 use anyhow::Result;
 use forge_core::pure::task_machine::PulsePhase;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
@@ -19,7 +21,7 @@ pub async fn process_review_task(
     max_agents_per_pulse: u32,
     interactive: bool,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
-) -> Result<()> {
+) -> Result<WorkerResult> {
     let spec_id = specification_path
         .as_ref()
         .and_then(|p| {
@@ -57,7 +59,7 @@ pub async fn process_review_task(
                 paths.global_id,
                 max_agents_per_pulse
             ));
-            break;
+            return Ok(WorkerResult::Success);
         }
 
         let current_task = registry::read_task(paths.task_path)?;
@@ -72,7 +74,7 @@ pub async fn process_review_task(
                 .as_ref()
                 .is_some_and(|c| c.phase == PulsePhase::Proposed)
         {
-            break;
+            return Ok(WorkerResult::Success);
         }
 
         // If in REVIEW status but no role assigned, default to FOREMAN for coordination
@@ -96,7 +98,7 @@ pub async fn process_review_task(
                     paths.global_id,
                     role
                 ));
-                break;
+                return Ok(WorkerResult::UserDeclined);
             }
         }
 
@@ -124,7 +126,7 @@ pub async fn process_review_task(
                     timestamp(),
                     paths.global_id
                 ));
-                break;
+                return Ok(WorkerResult::Shutdown);
             }
             handle_task_error(
                 paths,
@@ -135,7 +137,7 @@ pub async fn process_review_task(
                 shutdown_rx.clone(),
             )
             .await?;
-            break;
+            return Ok(WorkerResult::Success);
         }
 
         agents_run += 1;
@@ -147,11 +149,9 @@ pub async fn process_review_task(
 
         // Check if baton exists for next agent
         if next_role.is_none() {
-            break;
+            return Ok(WorkerResult::Success);
         }
     }
-
-    Ok(())
 }
 
 struct TaskProcessingContext<'a> {
@@ -183,7 +183,7 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
             persona_name: ctx.persona,
 
             extra_instruction: None,
-            timeout_minutes: None,
+            timeout_minutes: Some(120),
             task_path: Some(ctx.paths.task_path),
             blueprint_path: ctx.paths.blueprint_path,
             specification_path: ctx.paths.specification_path,
@@ -226,7 +226,7 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
     };
 
     if updated_task.status == TaskStatus::Review && !baton_passed {
-        anyhow::bail!("Review pulse finished but baton was not passed (Task remains in REVIEW).");
+        anyhow::bail!("Review pulse incomplete: baton was not passed.");
     }
 
     // Re-read pulse before final write to ensure we don't overwrite status changes
@@ -238,6 +238,7 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
         ctx.paths.global_id,
         updated_task.status
     ));
+
 
     updated_pulse.write(ctx.paths.cwd, ctx.global_id)?;
 

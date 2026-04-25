@@ -1,6 +1,7 @@
 use super::*;
 use crate::commands::work::worker::TaskPulsePaths;
 use crate::commands::work::worker::proposed::process_proposed_task_inner;
+use crate::commands::work::worker::WorkerResult;
 use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -70,12 +71,12 @@ async fn test_process_proposed_task_non_interactive() {
 
     // non-interactive
     let mut writer = Vec::new();
-    let reader = std::iter::empty::<String>();
-    let res = process_proposed_task_inner(paths, &tx, false, &mut writer, reader).await;
+    let reader = std::io::empty();
+    let res = process_proposed_task_inner(paths, &tx, false, &mut writer, reader);
     assert!(res.is_ok());
 
     let msg = rx.recv().await.unwrap();
-    assert!(msg.contains("Task is PROPOSED. Awaiting Director approval."));
+    assert!(msg.contains("Task is PROPOSED. Awaiting Director approval in interactive mode."));
 }
 
 #[tokio::test]
@@ -96,9 +97,9 @@ async fn test_process_proposed_task_interactive_approve() {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
 
     let mut writer = Vec::new();
-    let reader = vec!["y".to_string()].into_iter();
-    let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).await;
-    assert!(res.is_ok());
+    let reader = std::io::Cursor::new("y\n");
+    let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).unwrap();
+    assert_eq!(res, WorkerResult::Success);
 
     let updated_task = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated_task.status, TaskStatus::Approved);
@@ -125,9 +126,9 @@ async fn test_process_proposed_task_interactive_reject() {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
 
     let mut writer = Vec::new();
-    let reader = vec!["n".to_string(), "Needs more tests".to_string()].into_iter();
-    let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).await;
-    assert!(res.is_ok());
+    let reader = std::io::Cursor::new("r\nNeeds more tests\n");
+    let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).unwrap();
+    assert_eq!(res, WorkerResult::Success);
 
     let updated_task = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated_task.status, TaskStatus::Ready);
@@ -159,9 +160,9 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
 
     let mut writer = Vec::new();
-    let reader = vec!["n".to_string(), "".to_string()].into_iter();
-    let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).await;
-    assert!(res.is_ok());
+    let reader = std::io::Cursor::new("r\n\n");
+    let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).unwrap();
+    assert_eq!(res, WorkerResult::Success);
 
     let _updated_task = forge_core::registry::read_task(&task_path).unwrap();
 
@@ -180,4 +181,19 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
         last_finding.details,
         "Director rejected proposal without specific comments."
     );
+}
+
+#[tokio::test]
+async fn test_process_proposed_task_interactive_decline() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path().to_path_buf();
+    let (paths, _task, _task_path) = setup_test_workspace(&root);
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+
+    let mut writer = Vec::new();
+    let reader = std::io::Cursor::new("n\n");
+    let res = process_proposed_task_inner(paths, &tx, true, &mut writer, reader).unwrap();
+    assert_eq!(res, WorkerResult::UserDeclined);
 }

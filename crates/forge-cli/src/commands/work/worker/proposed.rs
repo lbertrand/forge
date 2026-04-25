@@ -1,62 +1,60 @@
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::TaskPulsePaths;
+use crate::commands::work::worker::{TaskPulsePaths, WorkerResult};
 use anyhow::Result;
 use forge_core::pure::task_machine::PulsePhase;
 use forge_core::registry::{self, TaskStatus};
-use std::io::Write;
+use std::io::{Read, Write};
 
 pub async fn process_proposed_task(
     paths: TaskPulsePaths<'_>,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     interactive: bool,
     _shutdown_rx: tokio::sync::watch::Receiver<bool>,
-) -> Result<()> {
+) -> Result<WorkerResult> {
     process_proposed_task_inner(
         paths,
         tx,
         interactive,
         &mut std::io::stdout(),
-        std::iter::from_fn(|| {
-            let mut s = String::new();
-            std::io::stdin().read_line(&mut s).ok()?;
-            Some(s)
-        }),
+        std::io::stdin(),
     )
-    .await
 }
 
-pub async fn process_proposed_task_inner(
+pub fn process_proposed_task_inner<R: Read, W: Write>(
     paths: TaskPulsePaths<'_>,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     interactive: bool,
-    writer: &mut (dyn Write + Send),
-    mut inputs: impl Iterator<Item = String> + Send,
-) -> Result<()> {
+    writer: &mut W,
+    reader: R,
+) -> Result<WorkerResult> {
     if !interactive {
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Task is PROPOSED. Awaiting Director approval.",
+            "[{}] [GOVERNOR] [{}] Task is PROPOSED. Awaiting Director approval in interactive mode.",
             timestamp(),
             paths.global_id
         ));
-        return Ok(());
+        return Ok(WorkerResult::Success);
     }
 
-    let task = registry::read_task(paths.task_path)?;
-
-    writeln!(writer, "\n--- HITL APPROVAL GATE: {} ---", paths.global_id)?;
-    writeln!(writer, "Title: {}", task.title)?;
-
-    writeln!(writer, "\n(Check findings.log for review results)")?;
-
-    write!(writer, "\nApprove this task? (Y/n): ")?;
+    write!(
+        writer,
+        "\n[{}] [GOVERNOR] [{}] Task is PROPOSED. Approve? (Y/n/r for rework): ",
+        timestamp(),
+        paths.global_id
+    )?;
     writer.flush()?;
 
-    let response = inputs.next().unwrap_or_default().trim().to_lowercase();
+    let mut input = String::new();
+    let reader = std::io::BufReader::new(reader);
+    let mut line_reader = reader;
+    use std::io::BufRead;
+    line_reader.read_line(&mut input)?;
+    let choice = input.trim().to_lowercase();
 
-    if response.is_empty() || response == "y" || response == "yes" {
+    if choice == "y" || choice == "yes" || choice.is_empty() {
         registry::transition_task(
             paths.task_path,
-            task.status,
+            TaskStatus::Proposed,
             TaskStatus::Approved,
             Some(registry::AgentRole::Governor),
             Some(paths.global_id),
@@ -67,39 +65,44 @@ pub async fn process_proposed_task_inner(
             timestamp(),
             paths.global_id
         ));
-    } else {
-        write!(writer, "Provide feedback for rework: ")?;
+        Ok(WorkerResult::Success)
+    } else if choice == "r" || choice == "rework" {
+        write!(writer, "Enter rework instructions for agents: ")?;
         writer.flush()?;
-        let feedback = inputs.next().unwrap_or_default();
+        let mut feedback = String::new();
+        line_reader.read_line(&mut feedback)?;
         let feedback = feedback.trim();
 
-        let details = if feedback.is_empty() {
-            "Director rejected proposal without specific comments.".to_string()
+        if !feedback.is_empty() {
+            registry::TaskPulse::append_finding(
+                paths.cwd,
+                paths.global_id,
+                registry::pulse::FindingLogEntry {
+                    timestamp_secs: crate::commands::work::utils::timestamp_secs(),
+                    agent: "DIRECTOR".to_string(),
+                    verdict: None,
+                    details: feedback.to_string(),
+                    entry_type: registry::pulse::FindingType::StateChange,
+                    extra: std::collections::BTreeMap::new(),
+                    data: None,
+                },
+            )?;
         } else {
-            feedback.to_string()
-        };
+            registry::TaskPulse::append_finding(
+                paths.cwd,
+                paths.global_id,
+                registry::pulse::FindingLogEntry {
+                    timestamp_secs: crate::commands::work::utils::timestamp_secs(),
+                    agent: "DIRECTOR".to_string(),
+                    verdict: None,
+                    details: "Director rejected proposal without specific comments.".to_string(),
+                    entry_type: registry::pulse::FindingType::StateChange,
+                    extra: std::collections::BTreeMap::new(),
+                    data: None,
+                },
+            )?;
+        }
 
-        // Update pulse with feedback finding in findings.log
-        let timestamp_secs = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-
-        registry::TaskPulse::append_finding(
-            paths.cwd,
-            paths.global_id,
-            registry::pulse::FindingLogEntry {
-                timestamp_secs,
-                agent: "DIRECTOR".to_string(),
-                entry_type: registry::pulse::FindingType::Verdict,
-                verdict: Some("REWORK".to_string()),
-                details,
-                data: None,
-                extra: Default::default(),
-            },
-        )?;
-
-        // Increment rework_count in pulse state (S0012)
         let mut pulse = registry::TaskPulse::read(paths.cwd, paths.global_id)?;
 
         let mut context = pulse.context.unwrap_or_default();
@@ -114,37 +117,34 @@ pub async fn process_proposed_task_inner(
         pulse.write(paths.cwd, paths.global_id)?;
 
         // Mandate rework via transition_task
-        let next_status = if rework_count >= 3 {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] REWORK THRESHOLD REACHED (3). Moving to STUCK.",
-                timestamp(),
-                paths.global_id
-            ));
+        let final_status = if rework_count >= 3 {
             TaskStatus::Stuck
         } else {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Task REJECTED by Director (Rework #{}). Returning to READY.",
-                timestamp(),
-                paths.global_id,
-                rework_count
-            ));
             TaskStatus::Ready
         };
 
         registry::transition_task(
             paths.task_path,
-            task.status,
-            next_status,
+            TaskStatus::Proposed,
+            final_status,
             Some(registry::AgentRole::Governor),
             Some(paths.global_id),
         )?;
 
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Task rejection processed.",
+            "[{}] [GOVERNOR] [{}] Task REJECTED by Director (Rework #{}).",
             timestamp(),
+            paths.global_id,
+            rework_count
+        ));
+        Ok(WorkerResult::Success)
+    } else {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] User declined to approve {}. Yielding.",
+            timestamp(),
+            paths.global_id,
             paths.global_id
         ));
+        Ok(WorkerResult::UserDeclined)
     }
-
-    Ok(())
 }

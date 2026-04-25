@@ -9,3 +9,10 @@ pub fn timestamp() -> String {
     let hours = (secs / 3600) % 24;
     format!("{:02}:{:02}:{:02}", hours, mins, secs % 60)
 }
+
+pub fn timestamp_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}

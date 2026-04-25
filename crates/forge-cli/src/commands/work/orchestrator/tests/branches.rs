@@ -33,7 +33,8 @@ async fn test_orchestrator_main_loop_branches() {
 
     let mut buffer = Vec::new();
     // Run briefly
-    let _ = run_with_writer(path, false, false, 1, 1, &mut buffer).await;
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let _ = run_with_writer(path, &mut buffer, 1, 1, false, false, shutdown_rx).await;
 
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("PROPOSED"));

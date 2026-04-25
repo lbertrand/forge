@@ -38,6 +38,13 @@ pub async fn run_internal(
     // Take a shared lock to indicate we are using the furnace
     usage_file.lock_shared()?;
 
+    let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    tokio::spawn(async move {
+        if tokio::signal::ctrl_c().await.is_ok() {
+            let _ = tx.send(true);
+        }
+    });
+
     let _furnace_guard = FurnaceGuard {
         cwd: cwd.clone(),
         _usage_lock: usage_file,
@@ -54,18 +61,13 @@ pub async fn run_internal(
         Commands::Vision => commands::vision::run(cwd).await,
         Commands::Plan => commands::plan::run(cwd).await,
         Commands::Work {
-            continuous,
-            max_pulses: _,
             max_agents_per_pulse,
-            max_concurrent_tasks,
         } => {
             crate::commands::work::orchestrator::run_with_writer(
                 cwd,
-                *continuous,
-                !*continuous, // interactive
-                *max_concurrent_tasks,
-                *max_agents_per_pulse,
                 &mut std::io::stdout(),
+                *max_agents_per_pulse,
+                shutdown_rx,
             )
             .await
         }

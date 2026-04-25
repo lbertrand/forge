@@ -145,7 +145,8 @@ async fn test_governor_prioritization() {
             .map(|s| &s.id)
             .collect::<Vec<_>>()
     );
-    let _result = run_with_writer(path.to_path_buf(), false, false, 2, 50, &mut buffer).await;
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let _result = run_with_writer(path.to_path_buf(), &mut buffer, 50, 2, false, false, shutdown_rx).await;
 
     let output = String::from_utf8(buffer).unwrap();
 

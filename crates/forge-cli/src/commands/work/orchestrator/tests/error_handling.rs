@@ -9,7 +9,8 @@ use tempfile::tempdir;
 async fn test_orchestrator_no_manifest() {
     let temp = tempdir().unwrap();
     let mut buffer = Vec::new();
-    let res = run_with_writer(temp.path().to_path_buf(), false, false, 1, 50, &mut buffer).await;
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let res = run_with_writer(temp.path().to_path_buf(), &mut buffer, 50, 1, false, false, shutdown_rx).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("Manifest not found"));
 }
@@ -60,7 +61,8 @@ async fn test_orchestrator_dead_letter() {
     }
 
     let mut buffer = Vec::new();
-    let _ = run_with_writer(path.to_path_buf(), false, false, 1, 50, &mut buffer).await;
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, 50, 1, false, false, shutdown_rx).await;
 
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Logical impossibility detected"));
@@ -89,7 +91,8 @@ async fn test_orchestrator_handles_task_error() {
     write_task(&task_path, &task, None).unwrap();
 
     let mut buffer = Vec::new();
-    let result = run_with_writer(path, false, false, 1, 50, &mut buffer).await;
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let result = run_with_writer(path, &mut buffer, 50, 1, false, false, shutdown_rx).await;
     assert!(result.is_ok()); // Error handled per-task
 
     unsafe {
@@ -130,7 +133,8 @@ async fn test_orchestrator_dead_letter_escalation() {
 
     let mut buffer = Vec::new();
     // Should return Ok and stop loop
-    let result = run_with_writer(path, false, false, 1, 50, &mut buffer).await;
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let result = run_with_writer(path, &mut buffer, 50, 1, false, false, shutdown_rx).await;
     assert!(result.is_ok());
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("Logical impossibility detected"));

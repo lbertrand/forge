@@ -21,7 +21,8 @@ async fn test_orchestrator_promotes_task() {
     let mut buffer = Vec::new();
     // In continuous mode, it should promote and then process.
     // But we run non-continuous to see the promotion message.
-    let _ = run_with_writer(path.clone(), false, false, 1, 50, &mut buffer).await;
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let _ = run_with_writer(path.clone(), &mut buffer, 50, 1, false, false, shutdown_rx).await;
 
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Promoted 1 tasks to READY"));

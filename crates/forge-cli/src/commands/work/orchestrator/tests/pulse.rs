@@ -21,6 +21,7 @@ async fn test_orchestrator_pulse_cycle() {
     write_task(&task_path, &task, None).unwrap();
 
     let mut buffer = Vec::new();
-    let result = run_with_writer(path, false, false, 1, 50, &mut buffer).await;
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let result = run_with_writer(path, &mut buffer, 50, 1, false, false, shutdown_rx).await;
     assert!(result.is_ok());
 }

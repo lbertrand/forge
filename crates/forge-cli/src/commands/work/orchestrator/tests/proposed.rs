@@ -21,7 +21,8 @@ async fn test_orchestrator_handles_proposed_task() {
     let mut buffer = Vec::new();
     // Non-interactive proposed task should just be listed or skipped depending on implementation.
     // In our orchestrator, we process PROPOSED tasks via process_proposed_task.
-    let _ = run_with_writer(path.clone(), false, false, 1, 50, &mut buffer).await;
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let _ = run_with_writer(path.clone(), &mut buffer, 50, 1, false, false, shutdown_rx).await;
 
     // In non-interactive mode, it might not do anything but the run should succeed.
 }
