@@ -234,9 +234,7 @@ mod tests {
             Commands::Furnace {
                 command: crate::cli::FurnaceCommands::Stop,
             },
-            Commands::Work {
-                max_agents_per_pulse: 1,
-            },
+            Commands::Work,
         ];
 
         for cmd in commands {

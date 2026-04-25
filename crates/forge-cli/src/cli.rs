@@ -33,11 +33,7 @@ pub enum Commands {
     /// Transition to the Planning Phase (spawning the Planner)
     Plan,
     /// Activate the Facility Governor to autonomously manage implementation
-    Work {
-        /// Maximum number of agent delegations per task pulse
-        #[arg(long, default_value = "50")]
-        max_agents_per_pulse: u32,
-    },
+    Work,
     /// Initiate the Quality Gate phase (spawning the Chief)
     Review,
     /// Integrate approved tasks into the main branch

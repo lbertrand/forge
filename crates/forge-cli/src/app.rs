@@ -60,13 +60,11 @@ pub async fn run_internal(
         Commands::Status => commands::status::run(cwd),
         Commands::Vision => commands::vision::run(cwd).await,
         Commands::Plan => commands::plan::run(cwd).await,
-        Commands::Work {
-            max_agents_per_pulse,
-        } => {
+        Commands::Work => {
             crate::commands::work::orchestrator::run_with_writer(
                 cwd,
                 &mut std::io::stdout(),
-                *max_agents_per_pulse,
+                50, // Default limit for autonomous safety (RE-54)
                 shutdown_rx,
             )
             .await

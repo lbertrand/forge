@@ -386,9 +386,7 @@ async fn test_cli_work_idle() {
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
     let cli = Cli {
-        command: Commands::Work {
-            max_agents_per_pulse: 1,
-        },
+        command: Commands::Work,
     };
     let res = app::run_internal(cli, mock_check_success, path).await;
     assert!(res.is_ok());
