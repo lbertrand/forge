@@ -30,5 +30,5 @@
     "GIVEN an active pulse WHEN its phase is IMPLEMENTATION THEN its active role is SMITH.",
     "GIVEN a Smith agent WHEN it finishes work THEN it MUST call transition_pulse_phase(IMPLEMENTATION -> INSPECTION_PENDING) to pass the baton."
   ],
-  "status": "READY"
+  "status": "IN_PROGRESS"
 }
