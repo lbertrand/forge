@@ -285,10 +285,10 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
     }
 
     // If we have a terminal manifest status, it wins immediately
-    if let Some(status) = manifest_status {
-        if status == TaskStatus::Completed || status == TaskStatus::Deprecated {
-            return status;
-        }
+    if let Some(status) = manifest_status
+        && (status == TaskStatus::Completed || status == TaskStatus::Deprecated)
+    {
+        return status;
     }
 
     let pulse_status = if let Some(root) = WorkspaceManager::find_forge_root_from(path)
@@ -300,10 +300,10 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
     };
 
     // If pulse has a status, it generally wins over non-terminal manifest/file status
-    if let Some(ps) = pulse_status {
-        if ps != TaskStatus::Pending {
-            return ps;
-        }
+    if let Some(ps) = pulse_status
+        && ps != TaskStatus::Pending
+    {
+        return ps;
     }
 
     if let Some(status) = manifest_status {

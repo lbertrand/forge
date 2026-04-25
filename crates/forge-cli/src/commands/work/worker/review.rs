@@ -1,6 +1,7 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, handle_task_error, spawn_agent};
 use anyhow::Result;
+use forge_core::pure::task_machine::PulsePhase;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
 use std::path::PathBuf;
 
@@ -64,17 +65,18 @@ pub async fn process_review_task(
         let role = pulse.context.as_ref().map(|c| c.phase.active_role());
 
         // Terminate if task is no longer in REVIEW status
-        // EXCEPT if it is PROPOSED and the baton was passed to FOREMAN (legacy support)
-        if current_task.status != TaskStatus::Review {
-            if current_task.status == TaskStatus::Proposed && role == Some(AgentRole::Foreman) {
-                // Continue loop for legacy baton passing
-            } else {
-                break;
-            }
+        // OR if the phase has reached PROPOSED (Chief finished)
+        if current_task.status != TaskStatus::Review
+            || pulse
+                .context
+                .as_ref()
+                .is_some_and(|c| c.phase == PulsePhase::Proposed)
+        {
+            break;
         }
 
-        // If in REVIEW status but no role assigned, something is wrong or finished
-        let role = role.unwrap_or(AgentRole::Chief);
+        // If in REVIEW status but no role assigned, default to FOREMAN for coordination
+        let role = role.unwrap_or(AgentRole::Foreman);
 
         let persona = match role {
             AgentRole::Chief => "chief",
@@ -117,24 +119,9 @@ pub async fn process_review_task(
         agents_run += 1;
 
         // Check if task status has transitioned away from review
-        let current_task = registry::read_task(paths.task_path)?;
+        let _current_task = registry::read_task(paths.task_path)?;
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
         let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
-
-        if current_task.status != TaskStatus::Review {
-            if current_task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman)
-            {
-                // Continue for legacy handover
-            } else {
-                let _ = tx.send(format!(
-                    "[{}] [GOVERNOR] [{}] Task transitioned to {}. Review pulse complete.",
-                    timestamp(),
-                    paths.global_id,
-                    current_task.status
-                ));
-                break;
-            }
-        }
 
         // Check if baton exists for next agent
         if let Some(role) = next_role {
@@ -246,10 +233,10 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
     let updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
 
     let _ = ctx.tx.send(format!(
-        "[{}] [GOVERNOR] [{}] Review pulse FINISHED (New Status: {})",
+        "[{}] [GOVERNOR] [{}] Review pulse FINISHED (New Status: {}). Awaiting Director Approval.",
         timestamp(),
         ctx.paths.global_id,
-        registry::read_task(ctx.paths.task_path)?.status
+        updated_task.status
     ));
 
     updated_pulse.write(ctx.paths.cwd, ctx.global_id)?;

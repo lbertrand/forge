@@ -74,20 +74,7 @@ pub async fn process_ready_task(
         }
 
         let role = if let Some(context) = &pulse.context {
-            let derived_role = context.phase.active_role();
-            if derived_role == AgentRole::Smith && context.failure_count >= 3 {
-                let _ = tx.send(format!(
-                    "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
-                    timestamp(),
-                    paths.global_id,
-                    context.failure_count
-                ));
-                AgentRole::Inspector
-            } else if derived_role != AgentRole::Foreman {
-                derived_role
-            } else if context.failure_count >= 3 {
-                // This case handles Foreman when it's supposed to route but we reached threshold
-                // (though Foreman RULE-11 usually handles this by setting STUCK)
+            if context.failure_count >= 3 {
                 let _ = tx.send(format!(
                     "[{}] [GOVERNOR] [{}] Escalating to INSPECTOR due to {} previous implementation failures.",
                     timestamp(),
@@ -96,20 +83,15 @@ pub async fn process_ready_task(
                 ));
                 AgentRole::Inspector
             } else {
-                let _ = tx.send(format!(
-                    "[{}] [GOVERNOR] [{}] Assigning SMITH persona for implementation.",
-                    timestamp(),
-                    paths.global_id
-                ));
-                AgentRole::Smith
+                context.phase.active_role()
             }
         } else {
             let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Assigning SMITH persona for initial implementation.",
+                "[{}] [GOVERNOR] [{}] Assigning FOREMAN persona for initialization.",
                 timestamp(),
                 paths.global_id
             ));
-            AgentRole::Smith
+            AgentRole::Foreman
         };
 
         let persona = match role {
