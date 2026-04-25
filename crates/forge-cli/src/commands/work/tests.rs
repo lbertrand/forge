@@ -26,6 +26,8 @@ pub fn setup_test_agents(path: &Path) {
     fs::write(agent_dir.join("planner.md"), agent_md).unwrap();
 
     setup_mock_gemini(path, 0);
+    // Disable interactive prompts in tests
+    unsafe { std::env::set_var("FORGE_NON_INTERACTIVE", "1") };
 }
 
 pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
@@ -69,6 +71,7 @@ exit {}"#,
     }
     unsafe {
         std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        std::env::set_var("FORGE_NON_INTERACTIVE", "1");
     }
     gemini_path
 }
@@ -133,7 +136,7 @@ async fn test_governor_pulse_integration() {
 
     let mut buffer: Vec<u8> = Vec::new();
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer(path.clone(), &mut buffer, 50, 1, false, false, shutdown_rx).await;
+    let result = run_with_writer(path.clone(), &mut buffer, 50, shutdown_rx).await;
     assert!(result.is_ok(), "Result error: {:?}", result.err());
 
     unsafe {

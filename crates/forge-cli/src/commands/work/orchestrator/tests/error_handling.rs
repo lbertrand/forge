@@ -10,7 +10,7 @@ async fn test_orchestrator_no_manifest() {
     let temp = tempdir().unwrap();
     let mut buffer = Vec::new();
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let res = run_with_writer(temp.path().to_path_buf(), &mut buffer, 50, 1, false, false, shutdown_rx).await;
+    let res = run_with_writer(temp.path().to_path_buf(), &mut buffer, 50, shutdown_rx).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("Manifest not found"));
 }
@@ -62,7 +62,7 @@ async fn test_orchestrator_dead_letter() {
 
     let mut buffer = Vec::new();
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let _ = run_with_writer(path.to_path_buf(), &mut buffer, 50, 1, false, false, shutdown_rx).await;
+    let _ = run_with_writer(path.to_path_buf(), &mut buffer, 50, shutdown_rx).await;
 
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Logical impossibility detected"));
@@ -80,6 +80,35 @@ async fn test_orchestrator_handles_task_error() {
     setup_test_hierarchy(&path);
     crate::commands::work::tests::setup_mock_gemini(&path, 1);
 
+    // Git repo required for workspace provisioning
+    use std::process::Command;
+    Command::new("git")
+        .arg("init")
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "test@example.com"])
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "Test"])
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    fs::write(path.join("README.md"), "test").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(&path)
+        .output()
+        .unwrap();
+
     // Mock task that will fail (mock gemini set to exit 1)
     let task = Task {
         id: "T01".to_string(),
@@ -90,9 +119,20 @@ async fn test_orchestrator_handles_task_error() {
     let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
     write_task(&task_path, &task, None).unwrap();
 
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(&path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "add task"])
+        .current_dir(&path)
+        .output()
+        .unwrap();
+
     let mut buffer = Vec::new();
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer(path, &mut buffer, 50, 1, false, false, shutdown_rx).await;
+    let result = run_with_writer(path, &mut buffer, 50, shutdown_rx).await;
     assert!(result.is_ok()); // Error handled per-task
 
     unsafe {
@@ -134,7 +174,7 @@ async fn test_orchestrator_dead_letter_escalation() {
     let mut buffer = Vec::new();
     // Should return Ok and stop loop
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer(path, &mut buffer, 50, 1, false, false, shutdown_rx).await;
+    let result = run_with_writer(path, &mut buffer, 50, shutdown_rx).await;
     assert!(result.is_ok());
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("Logical impossibility detected"));

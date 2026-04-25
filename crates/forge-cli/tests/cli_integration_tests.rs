@@ -387,10 +387,7 @@ async fn test_cli_work_idle() {
 
     let cli = Cli {
         command: Commands::Work {
-            continuous: false,
-            max_pulses: Some(1),
             max_agents_per_pulse: 1,
-            max_concurrent_tasks: 1,
         },
     };
     let res = app::run_internal(cli, mock_check_success, path).await;

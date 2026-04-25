@@ -131,6 +131,7 @@ async fn test_governor_prioritization() {
 
     unsafe {
         std::env::set_var("FORGE_GEMINI_BINARY", &mock_gemini);
+        std::env::set_var("FORGE_NON_INTERACTIVE", "1");
     }
 
     // 4. Run Governor for 1 pulse and check output
@@ -146,27 +147,26 @@ async fn test_governor_prioritization() {
             .collect::<Vec<_>>()
     );
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let _result = run_with_writer(path.to_path_buf(), &mut buffer, 50, 2, false, false, shutdown_rx).await;
+    let _result = run_with_writer(path.to_path_buf(), &mut buffer, 50, shutdown_rx).await;
 
     let output = String::from_utf8(buffer).unwrap();
 
-    // S0002 is prioritized, so its T01 should be mentioned before S0001's T01
-    // We search for the Global IDs in the output
-    let pos_t2 = output
-        .find("S0002-B001-T01")
-        .unwrap_or_else(|| panic!("S0002-B001-T01 not found in output: {}", output));
-    let pos_t1 = output
-        .find("S0001-B001-T01")
-        .unwrap_or_else(|| panic!("S0001-B001-T01 not found in output: {}", output));
-
+    // S0002 is prioritized — the governor should pick S0002-B001-T01 first.
+    // Since the orchestrator processes one task per call, only S0002 should appear.
     assert!(
-        pos_t2 < pos_t1,
-        "S0002-B001-T01 should be mentioned before S0001-B001-T01. Output: {}",
+        output.contains("S0002-B001-T01"),
+        "S0002-B001-T01 should be processed first. Output: {}",
+        output
+    );
+    assert!(
+        !output.contains("S0001-B001-T01"),
+        "S0001-B001-T01 should NOT be processed in the first pulse. Output: {}",
         output
     );
 
     // Clean up
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_NON_INTERACTIVE");
     }
 }

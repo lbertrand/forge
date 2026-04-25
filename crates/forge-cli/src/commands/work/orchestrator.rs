@@ -4,7 +4,7 @@ pub mod tests;
 
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    TaskPulsePaths, WorkerResult, process_proposed_task, process_ready_task, process_review_task,
+    TaskPulsePaths, process_proposed_task, process_ready_task, process_review_task,
 };
 use anyhow::{Result, anyhow};
 use forge_core::pure::graph_solver::DependencyResolver;
@@ -20,6 +20,12 @@ struct TaskContext {
     specification_path: PathBuf,
     vision_path: Option<PathBuf>,
     specification_id: String,
+}
+
+/// Returns true when the governor should prompt the director interactively.
+/// Can be overridden to false by setting FORGE_NON_INTERACTIVE=1 (used in tests).
+fn is_interactive() -> bool {
+    std::env::var("FORGE_NON_INTERACTIVE").as_deref() != Ok("1")
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -190,141 +196,141 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     );
 
     // 1. Prioritize PROPOSED tasks (HITL Approval)
-    if let Some(global_id) = proposed_tasks_sorted.first() {
-        if let Some(ctx) = all_tasks.get(global_id) {
-            let workspace_path = cwd.join("forge/.runtime/workspaces").join(global_id);
-            let paths = TaskPulsePaths {
-                cwd: &cwd,
-                task_id: &ctx.task.id,
-                global_id,
-                task_path: &ctx.path,
-                blueprint_path: Some(&ctx.blueprint_path),
-                specification_path: Some(&ctx.specification_path),
-                vision_path: ctx.vision_path.as_deref(),
-                workspace_path: &workspace_path,
-            };
+    if let Some(global_id) = proposed_tasks_sorted.first()
+        && let Some(ctx) = all_tasks.get(global_id)
+    {
+        let workspace_path = cwd.join("forge/.runtime/workspaces").join(global_id);
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: &ctx.task.id,
+            global_id,
+            task_path: &ctx.path,
+            blueprint_path: Some(&ctx.blueprint_path),
+            specification_path: Some(&ctx.specification_path),
+            vision_path: ctx.vision_path.as_deref(),
+            workspace_path: &workspace_path,
+        };
 
-            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
+        let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
 
-            // Monitor messages while waiting for user input
-            let mut process_fut = Box::pin(process_proposed_task(
-                paths,
-                &tx_p,
-                true, // Always interactive
-                shutdown_rx.clone(),
-            ));
-            loop {
-                tokio::select! {
-                    _ = shutdown_rx.changed() => {
-                        if *shutdown_rx.borrow() {
-                            return Ok(()); // Shutdown requested
-                        }
+        // Monitor messages while waiting for user input
+        let mut process_fut = Box::pin(process_proposed_task(
+            paths,
+            &tx_p,
+            is_interactive(),
+            shutdown_rx.clone(),
+        ));
+        loop {
+            tokio::select! {
+                _ = shutdown_rx.changed() => {
+                    if *shutdown_rx.borrow() {
+                        return Ok(()); // Shutdown requested
                     }
-                    res = &mut process_fut => {
-                        match res {
-                            Ok(_) => {
-                                // Drain any remaining messages
-                                drop(process_fut);
-                                drop(tx_p);
-                                while let Some(msg) = rx_p.recv().await {
-                                    writeln!(writer, "{}", msg)?;
-                                }
-                                break;
+                }
+                res = &mut process_fut => {
+                    match res {
+                        Ok(_) => {
+                            // Drain any remaining messages
+                            drop(process_fut);
+                            drop(tx_p);
+                            while let Some(msg) = rx_p.recv().await {
+                                writeln!(writer, "{}", msg)?;
                             }
-                            Err(e) => return Err(e),
+                            break;
                         }
+                        Err(e) => return Err(e),
                     }
-                    msg = rx_p.recv() => {
-                        if let Some(msg) = msg {
-                            writeln!(writer, "{}", msg)?;
-                        }
+                }
+                msg = rx_p.recv() => {
+                    if let Some(msg) = msg {
+                        writeln!(writer, "{}", msg)?;
                     }
                 }
             }
-            return Ok(());
         }
+        return Ok(());
     }
 
     // 2. Process highest priority REVIEW task
-    if let Some(global_id) = review_tasks_sorted.first() {
-        if let Some(ctx) = all_tasks.get(global_id) {
-            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-            let mut process_fut = Box::pin(process_review_task(
-                cwd.clone(),
-                ctx.task.clone(),
-                ctx.path.clone(),
-                Some(ctx.blueprint_path.clone()),
-                Some(ctx.specification_path.clone()),
-                ctx.vision_path.clone(),
-                tx_p,
-                max_agents_per_pulse,
-                true, // Always interactive
-                shutdown_rx.clone(),
-            ));
+    if let Some(global_id) = review_tasks_sorted.first()
+        && let Some(ctx) = all_tasks.get(global_id)
+    {
+        let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
+        let mut process_fut = Box::pin(process_review_task(
+            cwd.clone(),
+            ctx.task.clone(),
+            ctx.path.clone(),
+            Some(ctx.blueprint_path.clone()),
+            Some(ctx.specification_path.clone()),
+            ctx.vision_path.clone(),
+            tx_p,
+            max_agents_per_pulse,
+            is_interactive(),
+            shutdown_rx.clone(),
+        ));
 
-            loop {
-                tokio::select! {
-                    _ = shutdown_rx.changed() => {
-                        if *shutdown_rx.borrow() {
-                            return Ok(()); // Shutdown requested
-                        }
+        loop {
+            tokio::select! {
+                _ = shutdown_rx.changed() => {
+                    if *shutdown_rx.borrow() {
+                        return Ok(()); // Shutdown requested
                     }
-                    res = &mut process_fut => {
-                        match res {
-                            Ok(_) => break,
-                            Err(e) => return Err(e),
-                        }
+                }
+                res = &mut process_fut => {
+                    match res {
+                        Ok(_) => break,
+                        Err(e) => return Err(e),
                     }
-                    msg = rx_p.recv() => {
-                        if let Some(msg) = msg {
-                            writeln!(writer, "{}", msg)?;
-                        }
+                }
+                msg = rx_p.recv() => {
+                    if let Some(msg) = msg {
+                        writeln!(writer, "{}", msg)?;
                     }
                 }
             }
-            return Ok(());
         }
+        return Ok(());
     }
 
     // 3. Process highest priority READY/IN_PROGRESS task
-    if let Some(global_id) = ready_tasks_sorted.first() {
-        if let Some(ctx) = all_tasks.get(global_id) {
-            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-            let mut process_fut = Box::pin(process_ready_task(
-                cwd.clone(),
-                ctx.task.clone(),
-                ctx.path.clone(),
-                Some(ctx.blueprint_path.clone()),
-                Some(ctx.specification_path.clone()),
-                ctx.vision_path.clone(),
-                tx_p,
-                max_agents_per_pulse,
-                true, // Always interactive
-                shutdown_rx.clone(),
-            ));
+    if let Some(global_id) = ready_tasks_sorted.first()
+        && let Some(ctx) = all_tasks.get(global_id)
+    {
+        let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
+        let mut process_fut = Box::pin(process_ready_task(
+            cwd.clone(),
+            ctx.task.clone(),
+            ctx.path.clone(),
+            Some(ctx.blueprint_path.clone()),
+            Some(ctx.specification_path.clone()),
+            ctx.vision_path.clone(),
+            tx_p,
+            max_agents_per_pulse,
+            is_interactive(),
+            shutdown_rx.clone(),
+        ));
 
-            loop {
-                tokio::select! {
-                    _ = shutdown_rx.changed() => {
-                        if *shutdown_rx.borrow() {
-                            return Ok(()); // Shutdown requested
-                        }
+        loop {
+            tokio::select! {
+                _ = shutdown_rx.changed() => {
+                    if *shutdown_rx.borrow() {
+                        return Ok(()); // Shutdown requested
                     }
-                    res = &mut process_fut => {
-                        match res {
-                            Ok(_) => break,
-                            Err(e) => return Err(e),
-                        }
+                }
+                res = &mut process_fut => {
+                    match res {
+                        Ok(_) => break,
+                        Err(e) => return Err(e),
                     }
-                    msg = rx_p.recv() => {
-                        if let Some(msg) = msg {
-                            writeln!(writer, "{}", msg)?;
-                        }
+                }
+                msg = rx_p.recv() => {
+                    if let Some(msg) = msg {
+                        writeln!(writer, "{}", msg)?;
                     }
                 }
             }
-            return Ok(());
         }
+        return Ok(());
     }
 
     writeln!(

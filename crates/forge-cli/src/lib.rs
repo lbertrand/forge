@@ -235,10 +235,7 @@ mod tests {
                 command: crate::cli::FurnaceCommands::Stop,
             },
             Commands::Work {
-                continuous: false,
-                max_pulses: Some(1),
                 max_agents_per_pulse: 1,
-                max_concurrent_tasks: 1,
             },
         ];
 

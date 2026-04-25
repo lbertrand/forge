@@ -1,6 +1,6 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    handle_task_error, spawn_agent, SpawnConfig, TaskPulsePaths, WorkerResult,
+    SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error, spawn_agent,
 };
 use anyhow::Result;
 use forge_core::pure::task_machine::PulsePhase;
@@ -238,7 +238,6 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
         ctx.paths.global_id,
         updated_task.status
     ));
-
 
     updated_pulse.write(ctx.paths.cwd, ctx.global_id)?;
 

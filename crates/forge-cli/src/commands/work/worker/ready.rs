@@ -1,6 +1,6 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    handle_task_error, spawn_agent, SpawnConfig, TaskPulsePaths, WorkerResult,
+    SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error, spawn_agent,
 };
 use anyhow::Result;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};

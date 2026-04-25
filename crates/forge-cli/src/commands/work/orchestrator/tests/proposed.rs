@@ -1,13 +1,16 @@
-use super::*;
-use crate::commands::work::orchestrator::run_with_writer;
-use forge_core::registry::{Task, write_task};
+use crate::commands::work::worker::{TaskPulsePaths, WorkerResult, process_proposed_task_inner};
+use forge_core::registry::{Task, TaskStatus, write_task};
+use std::io::Cursor;
 use tempfile::tempdir;
 
-#[tokio::test]
-async fn test_orchestrator_handles_proposed_task() {
+#[test]
+fn test_orchestrator_handles_proposed_task_approve() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
-    setup_test_hierarchy(&path);
+
+    // Setup minimal task hierarchy
+    let task_dir = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    std::fs::create_dir_all(&task_dir).unwrap();
 
     let task = Task {
         id: "T01".to_string(),
@@ -15,14 +18,72 @@ async fn test_orchestrator_handles_proposed_task() {
         status: TaskStatus::Proposed,
         ..Default::default()
     };
-    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    let task_path = task_dir.join("T01.json");
     write_task(&task_path, &task, None).unwrap();
 
-    let mut buffer = Vec::new();
-    // Non-interactive proposed task should just be listed or skipped depending on implementation.
-    // In our orchestrator, we process PROPOSED tasks via process_proposed_task.
-    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let _ = run_with_writer(path.clone(), &mut buffer, 50, 1, false, false, shutdown_rx).await;
+    let workspace_path = path.join("forge/.runtime/workspaces/S0001-B001-T01");
+    std::fs::create_dir_all(&workspace_path).unwrap();
 
-    // In non-interactive mode, it might not do anything but the run should succeed.
+    let paths = TaskPulsePaths {
+        cwd: &path,
+        task_id: "T01",
+        global_id: "S0001-B001-T01",
+        task_path: &task_path,
+        blueprint_path: None,
+        specification_path: None,
+        vision_path: None,
+        workspace_path: &workspace_path,
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let mut stdout = Vec::new();
+    // Simulate director typing "y"
+    let reader = Cursor::new(b"y\n");
+
+    let result = process_proposed_task_inner(paths, &tx, true, &mut stdout, reader).unwrap();
+    assert_eq!(result, WorkerResult::Success);
+
+    // Task should now be Approved
+    let updated = forge_core::registry::read_task(&task_path).unwrap();
+    assert_eq!(updated.status, TaskStatus::Approved);
+}
+
+#[test]
+fn test_orchestrator_handles_proposed_task_decline() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    let task_dir = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    std::fs::create_dir_all(&task_dir).unwrap();
+
+    let task = Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
+        status: TaskStatus::Proposed,
+        ..Default::default()
+    };
+    let task_path = task_dir.join("T01.json");
+    write_task(&task_path, &task, None).unwrap();
+
+    let workspace_path = path.join("forge/.runtime/workspaces/S0001-B001-T01");
+    std::fs::create_dir_all(&workspace_path).unwrap();
+
+    let paths = TaskPulsePaths {
+        cwd: &path,
+        task_id: "T01",
+        global_id: "S0001-B001-T01",
+        task_path: &task_path,
+        blueprint_path: None,
+        specification_path: None,
+        vision_path: None,
+        workspace_path: &workspace_path,
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let mut stdout = Vec::new();
+    // Simulate director typing "n"
+    let reader = Cursor::new(b"n\n");
+
+    let result = process_proposed_task_inner(paths, &tx, true, &mut stdout, reader).unwrap();
+    assert_eq!(result, WorkerResult::UserDeclined);
 }

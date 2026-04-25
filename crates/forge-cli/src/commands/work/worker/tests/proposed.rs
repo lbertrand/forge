@@ -1,7 +1,7 @@
 use super::*;
 use crate::commands::work::worker::TaskPulsePaths;
-use crate::commands::work::worker::proposed::process_proposed_task_inner;
 use crate::commands::work::worker::WorkerResult;
+use crate::commands::work::worker::proposed::process_proposed_task_inner;
 use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use std::fs;
 use std::path::{Path, PathBuf};

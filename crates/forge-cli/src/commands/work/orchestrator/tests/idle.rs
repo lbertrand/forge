@@ -10,7 +10,7 @@ async fn test_orchestrator_idle_no_tasks() {
 
     let mut buffer = Vec::new();
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer(path, &mut buffer, 50, 1, false, false, shutdown_rx).await;
+    let result = run_with_writer(path, &mut buffer, 50, shutdown_rx).await;
     assert!(result.is_ok());
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Facility IDLE"));
