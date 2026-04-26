@@ -713,7 +713,10 @@
             {
               "id": "T01",
               "title": "Implement macOS Sandbox Profile Generator",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T05"
+              ]
             },
             {
               "id": "T02",
@@ -727,6 +730,11 @@
             {
               "id": "T04",
               "title": "Verify Isolation via Security Integration Tests"
+            },
+            {
+              "id": "T05",
+              "title": "Architectural Analysis: Evaluate Rust-Native Sandboxing Libraries (Zerobox, Birdcage)",
+              "status": "READY"
             }
           ]
         }

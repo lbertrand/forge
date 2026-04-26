@@ -44,12 +44,17 @@
 - **Profile Format:** Scheme-based `.sb` profiles.
 - **Process Management:** POSIX Process Groups (`setpgid`, `kill -PGID`).
 - **Language:** Rust (Syscall wrappers).
-
-### 4.3 Alternative Exploration (Divergent Thinking)
+### 4.3 Alternative Exploration (Architectural Rationale) (RE-24)
 - **Path A: Docker/Containerization:**
-    - *Discarded:* Significant overhead for short-lived agent pulses; requires Docker Desktop on macOS which violates the "Minimal Dependency" mandate.
-- **Path B: macOS Seatbelt (Selected):**
-    - *Rationale:* Native kernel-level enforcement with near-zero overhead; allows precise control over macOS-specific file system attributes and system calls.
+    - *Discarded:* Significant overhead for short-lived agent pulses; requires Docker Desktop on macOS.
+- **Path B: Handrolled macOS Seatbelt (Original Plan):**
+    - *Rationale:* Native kernel-level enforcement with near-zero overhead; allows precise control via Scheme-based profiles and `sandbox-exec`.
+- **Path C: Zerobox (OpenAI Codex Engine):**
+    - *Potential:* Mature Rust implementation of Seatbelt and Linux isolation. Handles complex filtering and secret injection natively in Rust.
+- **Path D: Birdcage (Phylum):**
+    - *Potential:* Cross-platform (macOS, Linux, Windows) Rust sandboxing designed specifically for protecting CLI tools from malicious code.
+- **Path E: Wasmtime / Software Sandboxing:**
+    - *Potential:* Future evolution toward architecture-independent isolation by running agents in a WebAssembly VM.
 
 ## 5. SUCCESS CRITERIA
 - macOS Enforcement: Successful integration of `sandbox-exec` into the agent spawning logic.

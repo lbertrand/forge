@@ -1,0 +1,20 @@
+{
+  "id": "T05",
+  "blueprint": "B001",
+  "specification": "S0008",
+  "title": "Architectural Analysis: Evaluate Rust-Native Sandboxing Libraries (Zerobox, Birdcage)",
+  "status": "READY",
+  "depends_on": [],
+  "blocks": [
+    "T01"
+  ],
+  "ears_requirements": [
+    "Ubiquitous: The system SHALL conduct a feasibility study comparing handrolled sandbox-exec profiles against Zerobox and Birdcage for macOS isolation.",
+    "Ubiquitous: The system SHALL evaluate the ability of each library to enforce least-privilege workspace access and network isolation.",
+    "Ubiquitous: The system SHALL produce a 'Way Forward' memorandum in S0008 Section 4.3 deciding whether to continue with the handrolled baseline or pivot to a specialized library (RE-24)."
+  ],
+  "bdd_scenarios": [
+    "GIVEN the current Forge security requirements, WHEN Zerobox and Birdcage are audited, THEN a definitive technical recommendation is recorded in the Registry.",
+    "GIVEN a pivot decision, WHEN the S0008 blueprint is updated, THEN all dependent tasks (T01-T04) are refined to match the chosen library."
+  ]
+}
