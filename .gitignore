@@ -11,3 +11,5 @@ forge/.runtime/
 
 # Rust
 /target/
+coverage-reports/
+lcov.info
