@@ -10,12 +10,7 @@ pub async fn process_proposed_task(
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     _shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<WorkerResult> {
-    process_proposed_task_inner(
-        paths,
-        tx,
-        &mut std::io::stdout(),
-        std::io::stdin(),
-    )
+    process_proposed_task_inner(paths, tx, &mut std::io::stdout(), std::io::stdin())
 }
 
 pub fn process_proposed_task_inner<R: Read, W: Write>(

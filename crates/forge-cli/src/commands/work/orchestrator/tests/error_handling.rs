@@ -11,7 +11,8 @@ async fn test_orchestrator_no_manifest() {
     let mut buffer = Vec::new();
     let reader = std::io::Cursor::new(b"y\n");
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let res = run_with_writer_inner(temp.path().to_path_buf(), &mut buffer, reader, shutdown_rx).await;
+    let res =
+        run_with_writer_inner(temp.path().to_path_buf(), &mut buffer, reader, shutdown_rx).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("Manifest not found"));
 }

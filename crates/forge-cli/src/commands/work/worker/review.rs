@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 use forge_core::workspace::WorkspaceManager;
 
+#[allow(clippy::too_many_arguments)]
 pub async fn process_review_task(
     cwd: PathBuf,
     task: registry::Task,

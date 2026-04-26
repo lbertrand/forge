@@ -4,7 +4,8 @@ pub mod tests;
 
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    TaskPulsePaths, process_proposed_task_inner, process_ready_task_inner, process_review_task_inner,
+    TaskPulsePaths, process_proposed_task_inner, process_ready_task_inner,
+    process_review_task_inner,
 };
 use anyhow::{Result, anyhow};
 use forge_core::pure::graph_solver::DependencyResolver;
@@ -217,12 +218,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
 
         // process_proposed_task_inner is synchronous for the user input part.
         // We'll call it directly and then handle messages.
-        let res = process_proposed_task_inner(
-            paths,
-            &tx_p,
-            writer,
-            &mut reader,
-        );
+        let res = process_proposed_task_inner(paths, &tx_p, writer, &mut reader);
 
         // Drain any messages
         drop(tx_p);
