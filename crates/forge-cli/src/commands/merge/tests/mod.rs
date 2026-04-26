@@ -5,6 +5,7 @@ mod lifecycle;
 
 use super::*;
 use forge_core::registry::pulse::{PulseContext, TaskPulse};
+use forge_core::registry::manifest::TaskEntry;
 use forge_core::registry::{BlueprintEntry, SpecificationEntry, Task, TaskStatus};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;

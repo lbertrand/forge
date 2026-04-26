@@ -90,7 +90,7 @@ async fn test_merge_review_task() {
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
                 title: "B1".to_string(),
-                tasks: vec![],
+                tasks: vec![TaskEntry { id: "T1".to_string(), ..Default::default() }],
                 ..Default::default()
             }],
             ..Default::default()
@@ -269,7 +269,7 @@ async fn test_merge_git_failure_not_conflict() {
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
                 title: "B1".to_string(),
-                tasks: vec![],
+                tasks: vec![TaskEntry { id: "T1".to_string(), ..Default::default() }],
                 ..Default::default()
             }],
             ..Default::default()
@@ -330,6 +330,10 @@ async fn test_merge_deprecated_dependency() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
+                tasks: vec![
+                    TaskEntry { id: "T1".to_string(), ..Default::default() },
+                    TaskEntry { id: "T2".to_string(), ..Default::default() },
+                ],
                 ..Default::default()
             }],
             ..Default::default()
@@ -398,6 +402,7 @@ async fn test_merge_missing_dependency() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
+                tasks: vec![TaskEntry { id: "T1".to_string(), ..Default::default() }],
                 ..Default::default()
             }],
             ..Default::default()
@@ -447,6 +452,7 @@ async fn test_merge_idempotency() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
+                tasks: vec![TaskEntry { id: "T1".to_string(), ..Default::default() }],
                 ..Default::default()
             }],
             ..Default::default()
@@ -524,6 +530,7 @@ async fn test_merge_with_workspace_pruning() {
             id: "S1".to_string(),
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
+                tasks: vec![TaskEntry { id: "T1".to_string(), ..Default::default() }],
                 ..Default::default()
             }],
             ..Default::default()
@@ -595,4 +602,93 @@ async fn test_merge_with_workspace_pruning() {
 
     // Workspace should be pruned (deleted)
     assert!(!ws_dir.exists());
+}
+
+#[tokio::test]
+async fn test_merge_critical_read_failure() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("repo");
+    fs::create_dir_all(&path).unwrap();
+    setup_git_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                title: "B1".to_string(),
+                tasks: vec![TaskEntry { id: "T1".to_string(), ..Default::default() }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&b_dir).unwrap();
+    fs::write(b_dir.join("T1.json"), "invalid json").unwrap();
+
+    let res = run(path);
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("Critical: Failed to read task"));
+}
+
+#[tokio::test]
+async fn test_merge_archival_sweep_failure() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("repo");
+    fs::create_dir_all(&path).unwrap();
+    setup_git_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    
+    let t1 = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Approved,
+        ..Default::default()
+    };
+    setup_task(&path, "S1", "B1", &t1);
+
+    let manifest = registry::Manifest {
+        project: "T".to_string(),
+        version: "1".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S1".to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                tasks: vec![TaskEntry { id: "T1".to_string(), ..Default::default() }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    fs::write(reg_dir.join("manifest.json"), serde_json::to_string(&manifest).unwrap()).unwrap();
+
+    // Create a branch for the task
+    Command::new("git").arg("-C").arg(&path).args(["checkout", "-b", "task/S1-B1-T1"]).output().unwrap();
+    Command::new("git").arg("-C").arg(&path).args(["commit", "--allow-empty", "-m", "work"]).output().unwrap();
+    Command::new("git").arg("-C").arg(&path).arg("checkout").arg("main").output().unwrap();
+
+    // To make archival sweep fail, create a file where the archive directory should be
+    let archive_dir = path.join("forge/archives/S1-B1-T1");
+    fs::create_dir_all(archive_dir.parent().unwrap()).unwrap();
+    fs::write(&archive_dir, "not a dir").unwrap();
+
+    let res = run(path);
+    assert!(res.is_ok()); // run() logs a warning but continues
 }
