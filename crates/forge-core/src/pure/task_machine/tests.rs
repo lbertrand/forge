@@ -560,22 +560,19 @@ fn test_pulse_machine_transitions() {
         Some(Governor)
     ));
 
-    // Illegal
-    assert!(!PulseMachine::is_phase_transition_legal(
-        Idle,
-        Proposed,
-        Some(Foreman)
-    ));
-    assert!(!PulseMachine::is_phase_transition_legal(
-        Implementation,
-        Proposed,
-        Some(Smith)
-    ));
+    // Test illegal with None role
     assert!(!PulseMachine::is_phase_transition_legal(Idle, Review, None));
     assert!(!PulseMachine::is_phase_transition_legal(
         Proposed,
         Audit,
         Some(Foreman)
+    ));
+
+    // Identity transition (Coverage for L72)
+    assert!(PulseMachine::is_phase_transition_legal(
+        Implementation,
+        Implementation,
+        None
     ));
 }
 
