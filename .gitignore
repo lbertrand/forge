@@ -11,3 +11,5 @@ forge/.runtime/
 
 # Rust
 /target/
+coverage_report*.txt
+coverage-reports/
