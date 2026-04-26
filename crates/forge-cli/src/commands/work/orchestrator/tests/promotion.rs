@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::orchestrator::{run_with_writer, run_with_writer_inner};
+use crate::commands::work::orchestrator::run_with_writer_inner;
 use forge_core::registry::{Task, write_task};
 use tempfile::tempdir;
 
@@ -20,8 +20,7 @@ async fn test_orchestrator_promotes_task() {
 
     let mut buffer = Vec::new();
     let reader = std::io::Cursor::new(b"y\n");
-    // In non-interactive mode, it should promote and then process.
-    // We run with FORGE_NON_INTERACTIVE=1 (set by setup_mock_gemini) to see the promotion message.
+    // The governor should promote the task and then prompt for spawn.
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let _ = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
 

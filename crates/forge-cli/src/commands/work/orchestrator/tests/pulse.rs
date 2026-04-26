@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::orchestrator::{run_with_writer, run_with_writer_inner};
+use crate::commands::work::orchestrator::run_with_writer_inner;
 use forge_core::registry::{Task, write_task};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;

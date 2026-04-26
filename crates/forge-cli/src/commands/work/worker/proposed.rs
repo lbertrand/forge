@@ -8,13 +8,11 @@ use std::io::{Read, Write};
 pub async fn process_proposed_task(
     paths: TaskPulsePaths<'_>,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
-    interactive: bool,
     _shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<WorkerResult> {
     process_proposed_task_inner(
         paths,
         tx,
-        interactive,
         &mut std::io::stdout(),
         std::io::stdin(),
     )
@@ -23,19 +21,9 @@ pub async fn process_proposed_task(
 pub fn process_proposed_task_inner<R: Read, W: Write>(
     paths: TaskPulsePaths<'_>,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
-    interactive: bool,
     writer: &mut W,
     reader: R,
 ) -> Result<WorkerResult> {
-    if !interactive {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Task is PROPOSED. Awaiting Director approval in interactive mode.",
-            timestamp(),
-            paths.global_id
-        ));
-        return Ok(WorkerResult::Success);
-    }
-
     write!(
         writer,
         "\n[{}] [GOVERNOR] [{}] Task is PROPOSED. Approve? (Y/n/r for rework): ",

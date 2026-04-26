@@ -40,7 +40,7 @@ fn test_orchestrator_handles_proposed_task_approve() {
     // Simulate director typing "y"
     let reader = Cursor::new(b"y\n");
 
-    let result = process_proposed_task_inner(paths, &tx, true, &mut stdout, reader).unwrap();
+    let result = process_proposed_task_inner(paths, &tx, &mut stdout, reader).unwrap();
     assert_eq!(result, WorkerResult::Success);
 
     // Task should now be Approved
@@ -84,6 +84,6 @@ fn test_orchestrator_handles_proposed_task_decline() {
     // Simulate director typing "n"
     let reader = Cursor::new(b"n\n");
 
-    let result = process_proposed_task_inner(paths, &tx, true, &mut stdout, reader).unwrap();
+    let result = process_proposed_task_inner(paths, &tx, &mut stdout, reader).unwrap();
     assert_eq!(result, WorkerResult::UserDeclined);
 }

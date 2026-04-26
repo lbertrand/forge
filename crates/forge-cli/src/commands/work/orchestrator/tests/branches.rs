@@ -42,7 +42,7 @@ fn test_orchestrator_main_loop_proposed_branch() {
     // Director approves
     let reader = Cursor::new(b"y\n");
 
-    let result = process_proposed_task_inner(paths, &tx, true, &mut stdout, reader).unwrap();
+    let result = process_proposed_task_inner(paths, &tx, &mut stdout, reader).unwrap();
     assert_eq!(result, WorkerResult::Success);
 
     // The approval message should have been sent on the channel

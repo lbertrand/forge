@@ -1,4 +1,4 @@
-use forge_cli::commands::work::orchestrator::{run_with_writer, run_with_writer_inner};
+use forge_cli::commands::work::orchestrator::run_with_writer_inner;
 use forge_core::pure::task_machine::TaskStatus;
 use forge_core::registry;
 use forge_core::test_utils::SERIAL_TEST;
@@ -131,7 +131,6 @@ async fn test_governor_prioritization() {
 
     unsafe {
         std::env::set_var("FORGE_GEMINI_BINARY", &mock_gemini);
-        std::env::set_var("FORGE_NON_INTERACTIVE", "1");
     }
 
     // 4. Run Governor for 1 pulse and check output
@@ -167,6 +166,5 @@ async fn test_governor_prioritization() {
     // Clean up
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
-        std::env::remove_var("FORGE_NON_INTERACTIVE");
     }
 }

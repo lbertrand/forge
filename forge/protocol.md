@@ -81,6 +81,6 @@ This document contains the absolute mandates for all agents operating within the
 - RE-53 (Mutation Efficacy): The Auditor SHALL verify that the test suite effectively detects regressions via mutation testing tools.
 
 ## 9. ORCHESTRATION LAYER
-- RE-54 (Non-Blocking Autonomy): All facility components SHALL support non-interactive mode for industrial scaling.
+- RE-54 (Human-in-the-Loop Orchestration): The Facility Governor SHALL require explicit Director approval BEFORE spawning any agent persona. Non-interactive mode is PROHIBITED for implementation pulses to ensure safety and alignment.
 - RE-55 (Context Packing): The Foreman SHALL prune the context window to provide agents with "High-Signal" context without bloat.
 - RE-56 (State Change Summary): Every agent concluding a pulse SHALL provide a concise "State Change Summary" in the Pulse State for the HITL Gate.

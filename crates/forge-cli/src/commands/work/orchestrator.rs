@@ -220,7 +220,6 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         let res = process_proposed_task_inner(
             paths,
             &tx_p,
-            true, // is_interactive
             writer,
             &mut reader,
         );

@@ -48,7 +48,7 @@
 - Event-driven: When the Director issues vision, the system shall spawn the Analyst for the Vision Phase.
 - Event-driven: When the Director issues plan, the system shall spawn the Planner for the Planning Phase.
 - Event-driven: When the Director issues work, the system shall activate the Facility Governor.
-- State-driven: While the Facility Governor is active, the system shall continuously monitor the Registry for READY tasks and autonomously spawn isolated Foreman instances in parallel.
+- State-driven: While the Facility Governor is active, the system shall continuously monitor the Registry for READY tasks and prompt the Director to spawn isolated Foreman instances.
 - Event-driven: When the Director issues status, the system shall report the current phase, Registry state, and active workers.
 - Event-driven: When the Director issues review, the system shall spawn the Chief for the Quality Gate phase.
 - Event-driven: When the Director issues merge, the system shall trigger the Integrator to integrate approved tasks and prune workspaces.

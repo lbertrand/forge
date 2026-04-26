@@ -1,5 +1,5 @@
 use crate::commands::work::crisis::generate_crisis_dashboard;
-use crate::commands::work::orchestrator::{run_with_writer, run_with_writer_inner};
+use crate::commands::work::orchestrator::run_with_writer_inner;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::collections::BTreeMap;
 use std::fs;
@@ -26,8 +26,6 @@ pub fn setup_test_agents(path: &Path) {
     fs::write(agent_dir.join("planner.md"), agent_md).unwrap();
 
     setup_mock_gemini(path, 0);
-    // Disable interactive prompts in tests
-    unsafe { std::env::set_var("FORGE_NON_INTERACTIVE", "1") };
 }
 
 pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
@@ -71,7 +69,6 @@ exit {}"#,
     }
     unsafe {
         std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-        std::env::set_var("FORGE_NON_INTERACTIVE", "1");
     }
     gemini_path
 }

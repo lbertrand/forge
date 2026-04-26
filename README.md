@@ -82,7 +82,7 @@ Every agent in this facility operates under the **[Forge Production Protocol](fo
 *   **Red-Green-Refactor** is mandatory (`RE-1` to `RE-3`).
 *   **100% Line Coverage** is the minimum standard for Pure Core (`RE-4`).
 *   **Continuous Re-Scan:** The facility supports simultaneous top-down and bottom-up evolution (`RE-37`).
-*   **Non-Blocking Autonomy:** Zero interactive prompts during industrial scaling (`RE-48`).
+*   **Mandatory HITL:** Every agent spawn requires explicit Director approval for safety (`RE-54`).
 
 ---
 

@@ -41,7 +41,7 @@ fn test_orchestrator_proposed_task_loop() {
     // Director approves
     let reader = Cursor::new(b"y\n");
 
-    let res = process_proposed_task_inner(paths, &tx, true, &mut stdout, reader);
+    let res = process_proposed_task_inner(paths, &tx, &mut stdout, reader);
     assert!(res.is_ok());
     assert_eq!(res.unwrap(), WorkerResult::Success);
 
