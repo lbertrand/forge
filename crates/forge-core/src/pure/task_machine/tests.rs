@@ -262,15 +262,15 @@ fn test_task_machine_transitions() {
         Some(Foreman)
     ));
 
-    // REVIEW -> PROPOSED (Chief only)
+    // REVIEW -> APPROVED (Chief only, PASS verdict)
     assert!(TaskMachine::is_transition_legal(
         Review,
-        Proposed,
+        Approved,
         Some(Chief)
     ));
     assert!(!TaskMachine::is_transition_legal(
         Review,
-        Proposed,
+        Approved,
         Some(Foreman)
     ));
 
@@ -297,6 +297,35 @@ fn test_task_machine_transitions() {
         Proposed,
         Approved,
         Some(Chief)
+    ));
+
+    // DEAD-LETTER -> PROPOSED (Planner only)
+    assert!(TaskMachine::is_transition_legal(
+        DeadLetter,
+        Proposed,
+        Some(Planner)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        DeadLetter,
+        Proposed,
+        Some(Governor)
+    ));
+
+    // Any -> DEPRECATED (Governor/Planner only)
+    assert!(TaskMachine::is_transition_legal(
+        Pending,
+        Deprecated,
+        Some(Governor)
+    ));
+    assert!(TaskMachine::is_transition_legal(
+        InProgress,
+        Deprecated,
+        Some(Planner)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        InProgress,
+        Deprecated,
+        Some(Foreman)
     ));
 
     // PROPOSED -> READY (Governor only - Rework)

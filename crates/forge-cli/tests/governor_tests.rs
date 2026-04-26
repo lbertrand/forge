@@ -176,14 +176,22 @@ async fn test_governor_rework_loop() {
     let path = temp.path();
 
     // 1. Setup git and manifest
-    Command::new("git").arg("init").current_dir(path).output().unwrap();
-    fs::create_dir_all(path.join("forge/registry/specifications/S0001/blueprints/B001/tasks")).unwrap();
-    
+    Command::new("git")
+        .arg("init")
+        .current_dir(path)
+        .output()
+        .unwrap();
+    fs::create_dir_all(path.join("forge/registry/specifications/S0001/blueprints/B001/tasks"))
+        .unwrap();
+
     let manifest = registry::Manifest {
         project: "Test".to_string(),
         specifications: vec![registry::SpecificationEntry {
             id: "S0001".to_string(),
-            blueprints: vec![registry::BlueprintEntry { id: "B001".to_string(), ..Default::default() }],
+            blueprints: vec![registry::BlueprintEntry {
+                id: "B001".to_string(),
+                ..Default::default()
+            }],
             ..Default::default()
         }],
         ..Default::default()
@@ -218,15 +226,21 @@ async fn test_governor_rework_loop() {
     let mut buffer = Vec::new();
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let reader = std::io::Cursor::new(b"r\nPlease fix the things\n");
-    
-    run_with_writer_inner(path.to_path_buf(), &mut buffer, reader, shutdown_rx).await.unwrap();
+
+    run_with_writer_inner(path.to_path_buf(), &mut buffer, reader, shutdown_rx)
+        .await
+        .unwrap();
 
     // 5. Verify results
     let updated_task = registry::read_task(&task_path).unwrap();
     assert_eq!(updated_task.status, registry::TaskStatus::Ready);
 
-    let updated_pulse: registry::TaskPulse = serde_json::from_str(&fs::read_to_string(&pulse_path).unwrap()).unwrap();
+    let updated_pulse: registry::TaskPulse =
+        serde_json::from_str(&fs::read_to_string(&pulse_path).unwrap()).unwrap();
     let ctx = updated_pulse.context.unwrap();
-    assert_eq!(ctx.phase, forge_core::pure::task_machine::PulsePhase::ReworkRequired);
+    assert_eq!(
+        ctx.phase,
+        forge_core::pure::task_machine::PulsePhase::ReworkRequired
+    );
     assert_eq!(ctx.rework_count, 1);
 }

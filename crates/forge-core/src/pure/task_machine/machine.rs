@@ -10,8 +10,8 @@ impl TaskMachine {
             return true;
         }
 
-        // Governor escape hatches
-        if matches!(role, Some(AgentRole::Governor))
+        // Governor/Planner escape hatches
+        if (matches!(role, Some(AgentRole::Governor)) || matches!(role, Some(AgentRole::Planner)))
             && matches!(to, TaskStatus::Deprecated | TaskStatus::DeadLetter)
         {
             return true;
@@ -29,7 +29,7 @@ impl TaskMachine {
             (TaskStatus::InProgress, TaskStatus::Stuck) => {
                 matches!(role, Some(AgentRole::Governor))
             }
-            (TaskStatus::Review, TaskStatus::Proposed) => matches!(role, Some(AgentRole::Chief)),
+            (TaskStatus::Review, TaskStatus::Approved) => matches!(role, Some(AgentRole::Chief)),
             (TaskStatus::Review, TaskStatus::Ready) => {
                 matches!(role, Some(AgentRole::Chief)) || matches!(role, Some(AgentRole::Governor))
             }
@@ -44,6 +44,9 @@ impl TaskMachine {
             (TaskStatus::Stuck, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::Stuck, TaskStatus::InProgress) => {
                 matches!(role, Some(AgentRole::Governor))
+            }
+            (TaskStatus::DeadLetter, TaskStatus::Proposed) => {
+                matches!(role, Some(AgentRole::Planner))
             }
             (TaskStatus::Approved, TaskStatus::Completed) => {
                 matches!(role, Some(AgentRole::Governor))

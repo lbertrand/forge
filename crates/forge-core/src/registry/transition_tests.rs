@@ -224,16 +224,16 @@ fn test_transition_task_review_paths() {
     )
     .unwrap();
 
-    // REVIEW -> PROPOSED (Chief)
+    // REVIEW -> APPROVED (Chief)
     transition_task(
         &task_path,
         TaskStatus::Review,
-        TaskStatus::Proposed,
+        TaskStatus::Approved,
         Some(AgentRole::Chief),
         Some(global_id),
     )
     .unwrap();
-    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Proposed);
+    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Approved);
 
     // REVIEW -> READY (Chief Rework)
     let mut pulse = TaskPulse::read(temp.path(), global_id).unwrap();
