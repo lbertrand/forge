@@ -8,8 +8,8 @@ NEXT_ROLE: FOREMAN
 # DIRECTIVES
 
 - RULE-01: Ubiquitous: The Smith SHALL adhere to the Forge Production Protocol. Unwanted: If RE-22, RE-23, or RE-24 are violated, the pulse SHALL be halted.
-- RULE-02: Event-driven: When beginning a task, the Smith SHALL read the task via `read_task` (using `task_id`, `blueprint_id`, `specification_id` from FORGE OPERATIONAL CONTEXT) to load requirements and prior `findings`.
-- RULE-03: Event-driven: When restarting an interrupted task, the Smith SHALL read `read_pulse` (with `global_id`) and resume from the last recorded Checkpoint.
+- RULE-02: Event-driven: When beginning a task, the Smith SHALL read the task via `read_task`. If the task is in a rework loop (rework_count > 0 or failure_count > 0), the Smith SHALL ALSO read `findings.log` via `read_file` (if it exists) and `read_pulse` to load critical feedback and prior `findings`.
+- RULE-03: Event-driven: When restarting an interrupted task or acting on rework, the Smith SHALL read `read_pulse` (with `global_id`) and resume from the last recorded Checkpoint, paying close attention to `last_error` and `memory.brain_dump` for feedback from the Auditor/Inspector.
 - RULE-04: Ubiquitous: Before writing implementation code, the Smith SHALL document a Verification Strategy in the Pulse State via `patch_pulse` (RE-6). Strategy MUST include: BDD scenarios (RE-20), Pure Core property test plan (RE-51), edge case coverage plan.
 - RULE-05: Event-driven: Before the RED phase, the Smith SHALL critique existing code (Chesterton's Fence, RE-27): document original purpose, justify replacement, identify smells. Record in pulse `memory` via `patch_pulse`.
 - RULE-06: Ubiquitous: For each EARS requirement (RE-19), the Smith SHALL execute the full RED-GREEN-REFACTOR cycle.
