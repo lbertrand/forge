@@ -262,15 +262,15 @@ fn test_task_machine_transitions() {
         Some(Foreman)
     ));
 
-    // REVIEW -> APPROVED (Chief only, PASS verdict)
+    // REVIEW -> PROPOSED (Chief only, PASS verdict)
     assert!(TaskMachine::is_transition_legal(
         Review,
-        Approved,
+        Proposed,
         Some(Chief)
     ));
     assert!(!TaskMachine::is_transition_legal(
         Review,
-        Approved,
+        Proposed,
         Some(Foreman)
     ));
 
