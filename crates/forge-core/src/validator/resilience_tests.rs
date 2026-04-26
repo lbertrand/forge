@@ -1,0 +1,108 @@
+use super::*;
+use serde_json::json;
+use tempfile::tempdir;
+use crate::pure::task_machine::{TaskStatus, AgentRole, TaskMachine, PulsePhase};
+
+#[test]
+fn test_schema_validator_lax_mode() {
+    let temp = tempdir().unwrap();
+    let schema_dir = temp.path();
+
+    // Write a schema with additionalProperties: false
+    let task_schema = json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+            "id": { "type": "string" }
+        }
+    });
+    std::fs::write(schema_dir.join("task.json"), task_schema.to_string()).unwrap();
+
+    let validator = SchemaValidator::new(schema_dir);
+
+    let data_with_unknown = json!({
+        "id": "T01",
+        "unknown_field": "some value"
+    });
+
+    // Strict validation should fail
+    assert!(validator.validate("task", &data_with_unknown).is_err());
+
+    // Lax validation should succeed
+    validator.validate_lax("task", &data_with_unknown).expect("Lax validation should succeed");
+}
+
+#[test]
+fn test_pulse_json_lax_validation_bdd() {
+    let temp = tempdir().unwrap();
+    let schema_dir = temp.path();
+
+    // Pulse schema usually allows additional properties, but we'll test with a strict one
+    let pulse_schema = json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "context": { "type": "object" }
+        }
+    });
+    std::fs::write(schema_dir.join("pulse.json"), pulse_schema.to_string()).unwrap();
+
+    let validator = SchemaValidator::new(schema_dir);
+
+    let pulse_with_unknown = json!({
+        "context": {},
+        "unknown_field": "should be allowed in lax mode"
+    });
+
+    // Should fail strict
+    assert!(validator.validate("pulse", &pulse_with_unknown).is_err());
+
+    // Should succeed lax
+    validator.validate_lax("pulse", &pulse_with_unknown).expect("Lax validation should succeed for pulse.json");
+}
+
+#[test]
+fn test_task_machine_recovery_transitions() {
+    use TaskStatus::*;
+    use AgentRole::*;
+
+    // Verify recovery transitions as mandated by T10
+    assert!(TaskMachine::is_transition_legal(Stuck, Ready, Some(Governor)));
+    assert!(TaskMachine::is_transition_legal(Stuck, InProgress, Some(Governor)));
+    assert!(TaskMachine::is_transition_legal(Proposed, InProgress, Some(Governor)));
+    
+    // Verify rejection by others
+    assert!(!TaskMachine::is_transition_legal(Stuck, Ready, Some(Foreman)));
+    assert!(!TaskMachine::is_transition_legal(Stuck, InProgress, Some(Smith)));
+}
+
+#[test]
+fn test_pulse_phase_role_derivation() {
+    assert_eq!(PulsePhase::Implementation.active_role(), AgentRole::Smith);
+    assert_eq!(PulsePhase::Inspection.active_role(), AgentRole::Inspector);
+    assert_eq!(PulsePhase::Audit.active_role(), AgentRole::Auditor);
+    assert_eq!(PulsePhase::Review.active_role(), AgentRole::Chief);
+    assert_eq!(PulsePhase::Idle.active_role(), AgentRole::Foreman);
+    
+    // Pending/Intermediate phases should default to Foreman (the orchestrator)
+    assert_eq!(PulsePhase::InspectionPending.active_role(), AgentRole::Foreman);
+    assert_eq!(PulsePhase::AuditPending.active_role(), AgentRole::Foreman);
+    assert_eq!(PulsePhase::ReviewPending.active_role(), AgentRole::Foreman);
+    assert_eq!(PulsePhase::ReworkRequired.active_role(), AgentRole::Foreman);
+}
+
+#[test]
+fn test_governor_rework_loop_transitions() {
+    use crate::pure::task_machine::PulseMachine;
+    use AgentRole::*;
+    use PulsePhase::*;
+
+    // GIVEN the Director rejects a proposal WHEN the Governor processes the rejection
+    // THEN it transitions the phase to REWORK_REQUIRED.
+    // (Simulating the Governor's ability to force transition to ReworkRequired or Implementation)
+    
+    assert!(PulseMachine::is_phase_transition_legal(Review, ReworkRequired, Some(Chief)));
+    assert!(PulseMachine::is_phase_transition_legal(Proposed, Idle, Some(Governor)));
+    assert!(PulseMachine::is_phase_transition_legal(Proposed, Implementation, Some(Governor)));
+}

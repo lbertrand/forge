@@ -13,4 +13,6 @@ pub use self::schema::SchemaValidator;
 pub use self::specification::{SpecificationValidator, ValidationReport};
 
 #[cfg(test)]
+mod resilience_tests;
+#[cfg(test)]
 mod tests;

@@ -168,3 +168,65 @@ async fn test_governor_prioritization() {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
 }
+
+#[tokio::test]
+async fn test_governor_rework_loop() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path();
+
+    // 1. Setup git and manifest
+    Command::new("git").arg("init").current_dir(path).output().unwrap();
+    fs::create_dir_all(path.join("forge/registry/specifications/S0001/blueprints/B001/tasks")).unwrap();
+    
+    let manifest = registry::Manifest {
+        project: "Test".to_string(),
+        specifications: vec![registry::SpecificationEntry {
+            id: "S0001".to_string(),
+            blueprints: vec![registry::BlueprintEntry { id: "B001".to_string(), ..Default::default() }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    registry::write_manifest(&path.join("forge/registry/manifest.json"), &manifest).unwrap();
+
+    // 2. Setup Task in PROPOSED status
+    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    let t1 = registry::Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        status: registry::TaskStatus::Proposed,
+        ..Default::default()
+    };
+    registry::write_task(&task_path, &t1, None).unwrap();
+
+    // 3. Setup Pulse state
+    let pulse_dir = path.join("forge/.runtime/tasks/S0001-B001-T01");
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse_path = pulse_dir.join("pulse.json");
+    let pulse = registry::TaskPulse {
+        context: Some(registry::pulse::PulseContext {
+            phase: forge_core::pure::task_machine::PulsePhase::Proposed,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    fs::write(&pulse_path, serde_json::to_string(&pulse).unwrap()).unwrap();
+
+    // 4. Run Governor with 'r' input (rework)
+    let mut buffer = Vec::new();
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let reader = std::io::Cursor::new(b"r\nPlease fix the things\n");
+    
+    run_with_writer_inner(path.to_path_buf(), &mut buffer, reader, shutdown_rx).await.unwrap();
+
+    // 5. Verify results
+    let updated_task = registry::read_task(&task_path).unwrap();
+    assert_eq!(updated_task.status, registry::TaskStatus::Ready);
+
+    let updated_pulse: registry::TaskPulse = serde_json::from_str(&fs::read_to_string(&pulse_path).unwrap()).unwrap();
+    let ctx = updated_pulse.context.unwrap();
+    assert_eq!(ctx.phase, forge_core::pure::task_machine::PulsePhase::ReworkRequired);
+    assert_eq!(ctx.rework_count, 1);
+}

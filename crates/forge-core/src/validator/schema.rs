@@ -115,6 +115,30 @@ impl SchemaValidator {
 
         Ok(())
     }
+
+    pub fn validate_lax(&self, entity_type: &str, data: &Value) -> Result<()> {
+        let validator = self.get_validator(entity_type)?;
+
+        let mut errors = validator
+            .iter_errors(data)
+            .filter(|e| {
+                !matches!(
+                    e.kind(),
+                    jsonschema::error::ValidationErrorKind::AdditionalProperties { .. }
+                )
+            })
+            .peekable();
+
+        if errors.peek().is_some() {
+            let mut message = format!("Lax validation failed for {}:", entity_type);
+            for error in errors {
+                message.push_str(&format!("\n- {}", error));
+            }
+            return Err(anyhow!(message));
+        }
+
+        Ok(())
+    }
 }
 
 #[cfg(test)]
