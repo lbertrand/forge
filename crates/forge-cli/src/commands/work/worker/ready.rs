@@ -8,7 +8,6 @@ use std::path::PathBuf;
 
 use forge_core::workspace::WorkspaceManager;
 
-#[allow(clippy::too_many_arguments)]
 pub async fn process_ready_task(
     cwd: PathBuf,
     task: registry::Task,
@@ -17,8 +16,32 @@ pub async fn process_ready_task(
     specification_path: Option<PathBuf>,
     vision_path: Option<PathBuf>,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
-    max_agents_per_pulse: u32,
-    interactive: bool,
+    shutdown_rx: tokio::sync::watch::Receiver<bool>,
+) -> Result<WorkerResult> {
+    process_ready_task_inner(
+        cwd,
+        task,
+        task_path,
+        blueprint_path,
+        specification_path,
+        vision_path,
+        tx,
+        std::io::stdin(),
+        shutdown_rx,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn process_ready_task_inner<R: std::io::Read>(
+    cwd: PathBuf,
+    task: registry::Task,
+    task_path: PathBuf,
+    blueprint_path: Option<PathBuf>,
+    specification_path: Option<PathBuf>,
+    vision_path: Option<PathBuf>,
+    tx: tokio::sync::mpsc::UnboundedSender<String>,
+    reader: R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<WorkerResult> {
     let spec_id = specification_path
@@ -48,19 +71,9 @@ pub async fn process_ready_task(
         workspace_path: &workspace_path,
     };
 
-    let mut agents_run = 0;
+    let mut line_reader = std::io::BufReader::new(reader);
 
     loop {
-        if !interactive && agents_run >= max_agents_per_pulse {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Max agent threshold reached ({}) for this pulse. Yielding.",
-                timestamp(),
-                paths.global_id,
-                max_agents_per_pulse
-            ));
-            return Ok(WorkerResult::Success);
-        }
-
         let current_task = registry::read_task(paths.task_path)?;
         let pulse = TaskPulse::read(paths.cwd, &global_id)?;
         let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
@@ -86,27 +99,34 @@ pub async fn process_ready_task(
             AgentRole::Foreman
         };
 
-        if interactive {
-            print!(
-                "\n[{}] [GOVERNOR] [{}] Task is {}. Spawn {}? (Y/n): ",
+        print!(
+            "\n[{}] [GOVERNOR] [{}] Task is {}. Spawn {}? (Y/n): ",
+            timestamp(),
+            paths.global_id,
+            current_task.status,
+            role
+        );
+        std::io::Write::flush(&mut std::io::stdout())?;
+
+        let mut input = String::new();
+        use std::io::BufRead;
+        if line_reader.read_line(&mut input)? == 0 {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] End of input reached. Pulse yielding.",
+                timestamp(),
+                paths.global_id
+            ));
+            return Ok(WorkerResult::UserDeclined);
+        }
+        let trimmed = input.trim().to_lowercase();
+        if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] User declined to spawn {}. Pulse yielding.",
                 timestamp(),
                 paths.global_id,
-                current_task.status,
                 role
-            );
-            std::io::Write::flush(&mut std::io::stdout())?;
-            let mut input = String::new();
-            std::io::stdin().read_line(&mut input)?;
-            let trimmed = input.trim().to_lowercase();
-            if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
-                let _ = tx.send(format!(
-                    "[{}] [GOVERNOR] [{}] User declined to spawn {}. Pulse yielding.",
-                    timestamp(),
-                    paths.global_id,
-                    role
-                ));
-                return Ok(WorkerResult::UserDeclined);
-            }
+            ));
+            return Ok(WorkerResult::UserDeclined);
         }
 
         // Send messages AFTER interactive check so they don't interleave with the prompt
@@ -166,8 +186,6 @@ pub async fn process_ready_task(
             .await?;
             return Ok(WorkerResult::Success);
         }
-
-        agents_run += 1;
 
         // Check if task status has transitioned away from implementation OR review
         let current_task = registry::read_task(paths.task_path)?;

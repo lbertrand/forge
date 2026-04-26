@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::orchestrator::run_with_writer;
+use crate::commands::work::orchestrator::{run_with_writer, run_with_writer_inner};
 use forge_core::registry::{Task, TaskStatus, write_task};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
@@ -9,8 +9,9 @@ use tempfile::tempdir;
 async fn test_orchestrator_no_manifest() {
     let temp = tempdir().unwrap();
     let mut buffer = Vec::new();
+    let reader = std::io::Cursor::new(b"y\n");
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let res = run_with_writer(temp.path().to_path_buf(), &mut buffer, 50, shutdown_rx).await;
+    let res = run_with_writer_inner(temp.path().to_path_buf(), &mut buffer, reader, shutdown_rx).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("Manifest not found"));
 }
@@ -61,8 +62,9 @@ async fn test_orchestrator_dead_letter() {
     }
 
     let mut buffer = Vec::new();
+    let reader = std::io::Cursor::new(b"y\n");
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let _ = run_with_writer(path.to_path_buf(), &mut buffer, 50, shutdown_rx).await;
+    let _ = run_with_writer_inner(path.to_path_buf(), &mut buffer, reader, shutdown_rx).await;
 
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Logical impossibility detected"));
@@ -132,7 +134,8 @@ async fn test_orchestrator_handles_task_error() {
 
     let mut buffer = Vec::new();
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer(path, &mut buffer, 50, shutdown_rx).await;
+    let reader = std::io::Cursor::new(b"y\n");
+    let result = run_with_writer_inner(path, &mut buffer, reader, shutdown_rx).await;
     assert!(result.is_ok()); // Error handled per-task
 
     unsafe {
@@ -174,7 +177,8 @@ async fn test_orchestrator_dead_letter_escalation() {
     let mut buffer = Vec::new();
     // Should return Ok and stop loop
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer(path, &mut buffer, 50, shutdown_rx).await;
+    let reader = std::io::Cursor::new(b"y\n");
+    let result = run_with_writer_inner(path, &mut buffer, reader, shutdown_rx).await;
     assert!(result.is_ok());
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("Logical impossibility detected"));

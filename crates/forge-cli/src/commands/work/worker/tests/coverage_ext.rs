@@ -1,11 +1,13 @@
 use super::*;
-use crate::commands::work::worker::{process_ready_task, process_review_task};
+use crate::commands::work::worker::{
+    WorkerResult, process_ready_task_inner, process_review_task_inner,
+};
 use forge_core::registry::{PulseContext, Task, TaskPulse, write_task};
 use std::fs;
 use tempfile::tempdir;
 
 #[tokio::test]
-async fn test_process_ready_task_max_agents() {
+async fn test_process_ready_task_user_decline() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
@@ -53,7 +55,8 @@ async fn test_process_ready_task_max_agents() {
     fs::write(&spec_path, "# S1").unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
-    let res = process_ready_task(
+    let reader = std::io::Cursor::new(b"n\n"); // Decline
+    let res = process_ready_task_inner(
         path.clone(),
         task,
         task_path,
@@ -61,20 +64,20 @@ async fn test_process_ready_task_max_agents() {
         Some(spec_path),
         None,
         tx,
-        1, // max_agents_per_pulse = 1
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;
     assert!(res.is_ok());
+    assert_eq!(res.unwrap(), WorkerResult::UserDeclined);
 
-    let mut found_max_threshold = false;
+    let mut found_decline_msg = false;
     while let Ok(msg) = rx.try_recv() {
-        if msg.contains("Max agent threshold reached") {
-            found_max_threshold = true;
+        if msg.contains("User declined to spawn") {
+            found_decline_msg = true;
         }
     }
-    assert!(found_max_threshold);
+    assert!(found_decline_msg);
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -132,7 +135,8 @@ async fn test_process_ready_task_escalation() {
     fs::write(&spec_path, "# S1").unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
-    let res = process_ready_task(
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_ready_task_inner(
         path.clone(),
         task,
         task_path,
@@ -140,8 +144,7 @@ async fn test_process_ready_task_escalation() {
         Some(spec_path),
         None,
         tx,
-        1,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;
@@ -212,7 +215,8 @@ async fn test_process_ready_task_assigned_role() {
     fs::write(&spec_path, "# S1").unwrap();
 
     let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
-    let res = process_ready_task(
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_ready_task_inner(
         path.clone(),
         task,
         task_path,
@@ -220,8 +224,7 @@ async fn test_process_ready_task_assigned_role() {
         Some(spec_path),
         None,
         tx,
-        1,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;
@@ -281,7 +284,8 @@ async fn test_process_ready_task_stem_splitting() {
     fs::write(&custom_spec_path, "# S1").unwrap();
 
     let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
-    let res = process_ready_task(
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_ready_task_inner(
         path.clone(),
         task,
         task_path,
@@ -289,8 +293,7 @@ async fn test_process_ready_task_stem_splitting() {
         Some(custom_spec_path),
         None,
         tx,
-        1,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;
@@ -358,7 +361,8 @@ async fn test_process_review_task_logical_impossibility() {
     fs::write(&spec_path, "# S1").unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
-    let res = process_review_task(
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_review_task_inner(
         path.clone(),
         task,
         task_path.clone(),
@@ -366,8 +370,7 @@ async fn test_process_review_task_logical_impossibility() {
         Some(spec_path),
         None,
         tx,
-        50,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;
@@ -443,7 +446,8 @@ async fn test_process_ready_task_baton_fail() {
     fs::write(&spec_path, "# S1").unwrap();
 
     let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
-    let res = process_ready_task(
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_ready_task_inner(
         path.clone(),
         task,
         task_path,
@@ -451,8 +455,7 @@ async fn test_process_ready_task_baton_fail() {
         Some(spec_path),
         None,
         tx,
-        1,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;
@@ -511,7 +514,8 @@ async fn test_process_ready_task_remains_in_progress() {
     fs::write(&spec_path, "# S1").unwrap();
 
     let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
-    let res = process_ready_task(
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_ready_task_inner(
         path.clone(),
         task,
         task_path,
@@ -519,8 +523,7 @@ async fn test_process_ready_task_remains_in_progress() {
         Some(spec_path),
         None,
         tx,
-        1,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;

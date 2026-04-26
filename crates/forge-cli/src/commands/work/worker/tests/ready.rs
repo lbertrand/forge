@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::worker::{WorkerResult, process_ready_task};
+use crate::commands::work::worker::{WorkerResult, process_ready_task_inner};
 use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use tempfile::tempdir;
 
@@ -62,7 +62,8 @@ async fn test_process_ready_task_basic() {
     .unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res: anyhow::Result<WorkerResult> = process_ready_task(
+    let reader = std::io::Cursor::new(b"y\n");
+    let res: anyhow::Result<WorkerResult> = process_ready_task_inner(
         path.clone(),
         task,
         task_path,
@@ -70,8 +71,7 @@ async fn test_process_ready_task_basic() {
         Some(spec_path),
         None,
         tx,
-        50,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;
@@ -144,7 +144,8 @@ async fn test_logical_impossibility_dead_letter() {
     fs::write(ws_path.join("MOCK_LOGICALLY_IMPOSSIBLE"), "").unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res: anyhow::Result<WorkerResult> = process_ready_task(
+    let reader = std::io::Cursor::new(b"y\n");
+    let res: anyhow::Result<WorkerResult> = process_ready_task_inner(
         path.clone(),
         task,
         task_path.clone(),
@@ -152,8 +153,7 @@ async fn test_logical_impossibility_dead_letter() {
         Some(spec_path),
         None,
         tx,
-        50,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;
@@ -233,7 +233,8 @@ async fn test_process_ready_task_incomplete_bail() {
     setup_mock_gemini(&path, 0);
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
-    let res: anyhow::Result<WorkerResult> = process_ready_task(
+    let reader = std::io::Cursor::new(b"y\ny\ny\n");
+    let res: anyhow::Result<WorkerResult> = process_ready_task_inner(
         path.clone(),
         task.clone(),
         task_path.clone(),
@@ -241,8 +242,7 @@ async fn test_process_ready_task_incomplete_bail() {
         Some(spec_path.clone()),
         None,
         tx.clone(),
-        50,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;

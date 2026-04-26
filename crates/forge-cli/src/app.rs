@@ -64,7 +64,6 @@ pub async fn run_internal(
             crate::commands::work::orchestrator::run_with_writer(
                 cwd,
                 &mut std::io::stdout(),
-                50, // Default limit for autonomous safety (RE-54)
                 shutdown_rx,
             )
             .await

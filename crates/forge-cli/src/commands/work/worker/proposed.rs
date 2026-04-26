@@ -45,10 +45,11 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
     writer.flush()?;
 
     let mut input = String::new();
-    let reader = std::io::BufReader::new(reader);
-    let mut line_reader = reader;
+    let mut line_reader = std::io::BufReader::new(reader);
     use std::io::BufRead;
-    line_reader.read_line(&mut input)?;
+    if line_reader.read_line(&mut input)? == 0 {
+        return Ok(WorkerResult::UserDeclined);
+    }
     let choice = input.trim().to_lowercase();
 
     if choice == "y" || choice == "yes" || choice.is_empty() {

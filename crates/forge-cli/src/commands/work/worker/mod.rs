@@ -30,10 +30,11 @@ pub mod tests;
 
 pub use self::errors::handle_task_error;
 pub use self::proposed::process_proposed_task;
-#[cfg(test)]
 pub use self::proposed::process_proposed_task_inner;
 pub use self::ready::process_ready_task;
+pub use self::ready::process_ready_task_inner;
 pub use self::review::process_review_task;
+pub use self::review::process_review_task_inner;
 #[cfg(test)]
 pub use self::spawner::process_log_line;
 pub use self::spawner::{SpawnConfig, spawn_agent};

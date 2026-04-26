@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::orchestrator::run_with_writer;
+use crate::commands::work::orchestrator::{run_with_writer, run_with_writer_inner};
 use forge_core::registry::{Task, write_task};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
@@ -64,8 +64,9 @@ async fn test_orchestrator_pulse_cycle() {
         .unwrap();
 
     let mut buffer = Vec::new();
+    let reader = std::io::Cursor::new(b"y\n");
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer(path, &mut buffer, 50, shutdown_rx).await;
+    let result = run_with_writer_inner(path, &mut buffer, reader, shutdown_rx).await;
     assert!(result.is_ok(), "run_with_writer failed: {:?}", result.err());
 
     unsafe {

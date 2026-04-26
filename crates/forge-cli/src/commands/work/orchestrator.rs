@@ -4,7 +4,7 @@ pub mod tests;
 
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    TaskPulsePaths, process_proposed_task, process_ready_task, process_review_task,
+    TaskPulsePaths, process_proposed_task_inner, process_ready_task_inner, process_review_task_inner,
 };
 use anyhow::{Result, anyhow};
 use forge_core::pure::graph_solver::DependencyResolver;
@@ -22,17 +22,19 @@ struct TaskContext {
     specification_id: String,
 }
 
-/// Returns true when the governor should prompt the director interactively.
-/// Can be overridden to false by setting FORGE_NON_INTERACTIVE=1 (used in tests).
-fn is_interactive() -> bool {
-    std::env::var("FORGE_NON_INTERACTIVE").as_deref() != Ok("1")
-}
-
-#[allow(clippy::too_many_arguments)]
 pub async fn run_with_writer<W: Write + Send + 'static>(
     cwd: PathBuf,
     writer: &mut W,
-    max_agents_per_pulse: u32,
+    shutdown_rx: tokio::sync::watch::Receiver<bool>,
+) -> Result<()> {
+    run_with_writer_inner(cwd, writer, std::io::stdin(), shutdown_rx).await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
+    cwd: PathBuf,
+    writer: &mut W,
+    mut reader: R,
     mut shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     if *shutdown_rx.borrow() {
@@ -213,42 +215,23 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
 
         let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
 
-        // Monitor messages while waiting for user input
-        let mut process_fut = Box::pin(process_proposed_task(
+        // process_proposed_task_inner is synchronous for the user input part.
+        // We'll call it directly and then handle messages.
+        let res = process_proposed_task_inner(
             paths,
             &tx_p,
-            is_interactive(),
-            shutdown_rx.clone(),
-        ));
-        loop {
-            tokio::select! {
-                _ = shutdown_rx.changed() => {
-                    if *shutdown_rx.borrow() {
-                        return Ok(()); // Shutdown requested
-                    }
-                }
-                res = &mut process_fut => {
-                    match res {
-                        Ok(_) => {
-                            // Drain any remaining messages
-                            drop(process_fut);
-                            drop(tx_p);
-                            while let Some(msg) = rx_p.recv().await {
-                                writeln!(writer, "{}", msg)?;
-                            }
-                            break;
-                        }
-                        Err(e) => return Err(e),
-                    }
-                }
-                msg = rx_p.recv() => {
-                    if let Some(msg) = msg {
-                        writeln!(writer, "{}", msg)?;
-                    }
-                }
-            }
+            true, // is_interactive
+            writer,
+            &mut reader,
+        );
+
+        // Drain any messages
+        drop(tx_p);
+        while let Ok(msg) = rx_p.try_recv() {
+            writeln!(writer, "{}", msg)?;
         }
-        return Ok(());
+
+        return res.map(|_| ());
     }
 
     // 2. Process highest priority REVIEW task
@@ -256,7 +239,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         && let Some(ctx) = all_tasks.get(global_id)
     {
         let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-        let mut process_fut = Box::pin(process_review_task(
+        let mut process_fut = Box::pin(process_review_task_inner(
             cwd.clone(),
             ctx.task.clone(),
             ctx.path.clone(),
@@ -264,8 +247,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             Some(ctx.specification_path.clone()),
             ctx.vision_path.clone(),
             tx_p,
-            max_agents_per_pulse,
-            is_interactive(),
+            &mut reader,
             shutdown_rx.clone(),
         ));
 
@@ -297,7 +279,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         && let Some(ctx) = all_tasks.get(global_id)
     {
         let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-        let mut process_fut = Box::pin(process_ready_task(
+        let mut process_fut = Box::pin(process_ready_task_inner(
             cwd.clone(),
             ctx.task.clone(),
             ctx.path.clone(),
@@ -305,8 +287,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
             Some(ctx.specification_path.clone()),
             ctx.vision_path.clone(),
             tx_p,
-            max_agents_per_pulse,
-            is_interactive(),
+            &mut reader,
             shutdown_rx.clone(),
         ));
 

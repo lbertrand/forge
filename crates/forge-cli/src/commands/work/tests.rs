@@ -1,5 +1,5 @@
 use crate::commands::work::crisis::generate_crisis_dashboard;
-use crate::commands::work::orchestrator::run_with_writer;
+use crate::commands::work::orchestrator::{run_with_writer, run_with_writer_inner};
 use forge_core::registry::{self, Task, TaskStatus};
 use std::collections::BTreeMap;
 use std::fs;
@@ -135,8 +135,9 @@ async fn test_governor_pulse_integration() {
     registry::write_task(&bp_dir.join("tasks/T01.json"), &task, None).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
+    let reader = std::io::Cursor::new(b"y\n");
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer(path.clone(), &mut buffer, 50, shutdown_rx).await;
+    let result = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
     assert!(result.is_ok(), "Result error: {:?}", result.err());
 
     unsafe {

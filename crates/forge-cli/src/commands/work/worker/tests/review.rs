@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::worker::{WorkerResult, process_review_task};
+use crate::commands::work::worker::{WorkerResult, process_review_task_inner};
 use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use tempfile::tempdir;
 
@@ -63,7 +63,8 @@ async fn test_process_review_task_basic() {
     .unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res: anyhow::Result<WorkerResult> = process_review_task(
+    let reader = std::io::Cursor::new(b"y\n");
+    let res: anyhow::Result<WorkerResult> = process_review_task_inner(
         path.clone(),
         task,
         task_path,
@@ -71,8 +72,7 @@ async fn test_process_review_task_basic() {
         Some(spec_path),
         None,
         tx,
-        50,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;
@@ -144,7 +144,8 @@ async fn test_process_review_task_baton_not_passed() {
     fs::write(ws_path.join("MOCK_BATON_FAIL"), "").unwrap();
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
-    let res: anyhow::Result<WorkerResult> = process_review_task(
+    let reader = std::io::Cursor::new(b"y\n");
+    let res: anyhow::Result<WorkerResult> = process_review_task_inner(
         path.clone(),
         task,
         task_path,
@@ -152,8 +153,7 @@ async fn test_process_review_task_baton_not_passed() {
         Some(spec_path),
         None,
         tx,
-        1,
-        false,
+        reader,
         tokio::sync::watch::channel(false).1,
     )
     .await;

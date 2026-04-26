@@ -1,4 +1,4 @@
-use forge_cli::commands::work::orchestrator::run_with_writer;
+use forge_cli::commands::work::orchestrator::{run_with_writer, run_with_writer_inner};
 use forge_core::pure::task_machine::TaskStatus;
 use forge_core::registry;
 use forge_core::test_utils::SERIAL_TEST;
@@ -146,7 +146,8 @@ async fn test_governor_prioritization() {
             .collect::<Vec<_>>()
     );
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let _result = run_with_writer(path.to_path_buf(), &mut buffer, 50, shutdown_rx).await;
+    let reader = std::io::Cursor::new(b"y\n");
+    let _result = run_with_writer_inner(path.to_path_buf(), &mut buffer, reader, shutdown_rx).await;
 
     let output = String::from_utf8(buffer).unwrap();
 

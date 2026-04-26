@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::orchestrator::run_with_writer;
+use crate::commands::work::orchestrator::{run_with_writer, run_with_writer_inner};
 use forge_core::registry::{Task, write_task};
 use tempfile::tempdir;
 
@@ -19,10 +19,11 @@ async fn test_orchestrator_promotes_task() {
     write_task(&task_path, &task, None).unwrap();
 
     let mut buffer = Vec::new();
+    let reader = std::io::Cursor::new(b"y\n");
     // In non-interactive mode, it should promote and then process.
     // We run with FORGE_NON_INTERACTIVE=1 (set by setup_mock_gemini) to see the promotion message.
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let _ = run_with_writer(path.clone(), &mut buffer, 50, shutdown_rx).await;
+    let _ = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
 
     let output = String::from_utf8(buffer).unwrap();
     assert!(output.contains("Promoted 1 tasks to READY"));

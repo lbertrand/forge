@@ -7,3 +7,5 @@ pub mod worker;
 mod tests;
 
 pub use orchestrator::run_with_writer;
+#[cfg(test)]
+pub use orchestrator::run_with_writer_inner;
