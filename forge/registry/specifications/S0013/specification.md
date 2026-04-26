@@ -50,11 +50,14 @@
 - **Embeddings:** `fastembed-rs` (Local, high-performance CPU-bound embeddings).
 - **Coverage Ingestion:** `lcov` parser for line-to-symbol mapping.
 
-### 4.3 Alternative Exploration (Divergent Thinking)
+### 4.3 Alternative Exploration (Architectural Rationale) (RE-24)
 - **Path A: Centralized Graph Storage (Global Runtime):** Storing all task graphs in a single directory outside the worktree (e.g., in the primary repo's `.runtime`). 
     - *Discarded:* Increases management complexity for the MCP server and risks cache invalidation if the worktree is moved or deleted.
-- **Path B: Local Runtime Storage (Selected):** Placing `graph.db` in `forge/.runtime/graph.db` within each environment. 
-    - *Rationale:* Ensures the database is physically coupled with the ephemeral source code it represents, simplifies path resolution, and is automatically ignored by Git.
+- **Path B: SQLite-based Local Storage (Selected for v1):** Placing `graph.db` in `forge/.runtime/graph.db` within each environment using SQLite. 
+    - *Rationale:* Ensures the database is physically coupled with the ephemeral source code it represents, simplifies path resolution, and has zero external dependencies.
+- **Path C: MenteDB Cognitive Graph (Future Evolution v2):** Transitioning from SQLite to MenteDB (Rust-native, CSR/CSC graph engine).
+    - *Potential:* MenteDB's salience indexing and native graph traversals offer a significantly higher "Cognitive Ceiling" for AI agent memory.
+    - *Next Steps:* Requires dedicated research into MenteDB's belief propagation and temporal indexing to determine if the increased complexity justifies the performance and discovery gains.
 
 ## 5. SUCCESS CRITERIA
 - TOKEN_REDUCTION: 30% reduction in `grep_search` usage across standard pulses.
