@@ -3,8 +3,10 @@
   "blueprint": "B001",
   "specification": "S0008",
   "title": "Implement Recursive Process Group Termination",
-  "status": "READY",
-  "depends_on": [],
+  "status": "PENDING",
+  "depends_on": [
+    "T01"
+  ],
   "blocks": [
     "T04"
   ],

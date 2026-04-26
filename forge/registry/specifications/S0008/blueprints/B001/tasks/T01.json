@@ -3,7 +3,9 @@
   "blueprint": "B001",
   "specification": "S0008",
   "title": "Implement macOS Sandbox Profile Generator",
-  "depends_on": [],
+  "depends_on": [
+    "T05"
+  ],
   "blocks": [
     "T02"
   ],
@@ -13,5 +15,5 @@
   "bdd_scenarios": [
     "GIVEN a sandboxed agent pulse, WHEN the agent attempts to write to /etc/hosts or other unauthorized system paths, THEN the macOS kernel SHALL block the operation."
   ],
-  "status": "READY"
+  "status": "PENDING"
 }
