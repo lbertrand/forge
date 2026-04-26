@@ -120,8 +120,11 @@ impl PulseMachine {
             }
 
             // Recovery/Reset (Governor only)
-            (_, PulsePhase::Idle) => matches!(role, Some(AgentRole::Governor)),
-            (_, PulsePhase::Implementation) if matches!(role, Some(AgentRole::Governor)) => true,
+            (_, PulsePhase::Idle | PulsePhase::Implementation | PulsePhase::ReworkRequired)
+                if matches!(role, Some(AgentRole::Governor)) =>
+            {
+                true
+            }
 
             _ => false,
         }
