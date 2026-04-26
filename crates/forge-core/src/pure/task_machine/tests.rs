@@ -432,34 +432,149 @@ fn test_task_machine_transitions() {
     assert!(!TaskMachine::is_transition_legal(Ready, InProgress, None));
     assert!(!TaskMachine::is_transition_legal(InProgress, Review, None));
     assert!(!TaskMachine::is_transition_legal(Review, Proposed, None));
+
+    // Test Governor/Planner escape hatches specifically
+    assert!(TaskMachine::is_transition_legal(Pending, Deprecated, Some(Governor)));
+    assert!(TaskMachine::is_transition_legal(Pending, DeadLetter, Some(Planner)));
+    assert!(!TaskMachine::is_transition_legal(Pending, Completed, Some(Planner)));
 }
 
 #[test]
-fn test_task_machine_recovery_transitions() {
+fn test_pulse_machine_transitions() {
     use AgentRole::*;
-    use TaskStatus::*;
+    use PulsePhase::*;
 
-    // PROPOSED -> IN_PROGRESS (Governor only)
-    assert!(TaskMachine::is_transition_legal(
-        Proposed,
-        InProgress,
-        Some(Governor)
+    // Initial
+    assert!(PulseMachine::is_phase_transition_legal(
+        Idle,
+        Implementation,
+        Some(Foreman)
     ));
-    assert!(!TaskMachine::is_transition_legal(
+    assert!(!PulseMachine::is_phase_transition_legal(
+        Idle,
+        Implementation,
+        Some(Smith)
+    ));
+
+    // Smith loop
+    assert!(PulseMachine::is_phase_transition_legal(
+        Implementation,
+        InspectionPending,
+        Some(Smith)
+    ));
+    assert!(PulseMachine::is_phase_transition_legal(
+        InspectionPending,
+        Inspection,
+        Some(Foreman)
+    ));
+    assert!(!PulseMachine::is_phase_transition_legal(
+        InspectionPending,
+        Inspection,
+        Some(Smith)
+    ));
+
+    // Inspector loop
+    assert!(PulseMachine::is_phase_transition_legal(
+        Inspection,
+        AuditPending,
+        Some(Inspector)
+    ));
+    assert!(PulseMachine::is_phase_transition_legal(
+        Inspection,
+        ReworkRequired,
+        Some(Inspector)
+    ));
+    assert!(PulseMachine::is_phase_transition_legal(
+        AuditPending,
+        Audit,
+        Some(Foreman)
+    ));
+
+    // Auditor loop
+    assert!(PulseMachine::is_phase_transition_legal(
+        Audit,
+        ReviewPending,
+        Some(Auditor)
+    ));
+    assert!(PulseMachine::is_phase_transition_legal(
+        Audit,
+        ReworkRequired,
+        Some(Auditor)
+    ));
+    assert!(PulseMachine::is_phase_transition_legal(
+        ReviewPending,
+        Review,
+        Some(Foreman)
+    ));
+
+    // Chief loop
+    assert!(PulseMachine::is_phase_transition_legal(
+        Review,
         Proposed,
-        InProgress,
+        Some(Chief)
+    ));
+    assert!(PulseMachine::is_phase_transition_legal(
+        Review,
+        ReworkRequired,
         Some(Chief)
     ));
 
-    // STUCK -> IN_PROGRESS (Governor only)
-    assert!(TaskMachine::is_transition_legal(
-        Stuck,
-        InProgress,
-        Some(Governor)
-    ));
-    assert!(!TaskMachine::is_transition_legal(
-        Stuck,
-        InProgress,
+    // Rework loop
+    assert!(PulseMachine::is_phase_transition_legal(
+        ReworkRequired,
+        Implementation,
         Some(Foreman)
     ));
+
+    // Governor recovery
+    assert!(PulseMachine::is_phase_transition_legal(
+        Proposed,
+        Idle,
+        Some(Governor)
+    ));
+    assert!(PulseMachine::is_phase_transition_legal(
+        Proposed,
+        Implementation,
+        Some(Governor)
+    ));
+    assert!(PulseMachine::is_phase_transition_legal(
+        Proposed,
+        ReworkRequired,
+        Some(Governor)
+    ));
+    assert!(PulseMachine::is_phase_transition_legal(
+        Review,
+        Implementation,
+        Some(Governor)
+    ));
+
+    // Illegal
+    assert!(!PulseMachine::is_phase_transition_legal(
+        Idle,
+        Proposed,
+        Some(Foreman)
+    ));
+    assert!(!PulseMachine::is_phase_transition_legal(
+        Implementation,
+        Proposed,
+        Some(Smith)
+    ));
+    assert!(!PulseMachine::is_phase_transition_legal(Idle, Review, None));
+    assert!(!PulseMachine::is_phase_transition_legal(Proposed, Audit, Some(Foreman)));
 }
+
+#[test]
+fn test_pulse_phase_display() {
+    use PulsePhase::*;
+    assert_eq!(Idle.to_string(), "IDLE");
+    assert_eq!(Implementation.to_string(), "IMPLEMENTATION");
+    assert_eq!(InspectionPending.to_string(), "INSPECTION_PENDING");
+    assert_eq!(Inspection.to_string(), "INSPECTION");
+    assert_eq!(AuditPending.to_string(), "AUDIT_PENDING");
+    assert_eq!(Audit.to_string(), "AUDIT");
+    assert_eq!(ReviewPending.to_string(), "REVIEW_PENDING");
+    assert_eq!(Review.to_string(), "REVIEW");
+    assert_eq!(ReworkRequired.to_string(), "REWORK_REQUIRED");
+    assert_eq!(Proposed.to_string(), "PROPOSED");
+}
+
