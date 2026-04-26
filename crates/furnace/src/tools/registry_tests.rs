@@ -2081,3 +2081,45 @@ async fn test_read_manifest_computed_statuses() {
     let task_entry = &bp["tasks"][0];
     assert_eq!(task_entry["status"], "COMPLETED");
 }
+
+#[tokio::test]
+async fn test_transition_inprogress_to_stuck_governor() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    setup_task_pulse(
+        root,
+        "S0001-B001-T01",
+        forge_core::registry::TaskStatus::InProgress,
+    );
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "IN_PROGRESS",
+            "to_status": "STUCK",
+            "role": "GOVERNOR"
+        }),
+        root,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+
+    // Verify status via read_task
+    let read_res = call_tool(
+        "read_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01"
+        }),
+        root,
+    )
+    .await;
+    let text = read_res["content"][0]["text"].as_str().unwrap();
+    let task: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(task["status"], "STUCK");
+}

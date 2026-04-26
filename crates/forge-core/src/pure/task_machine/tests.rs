@@ -434,9 +434,21 @@ fn test_task_machine_transitions() {
     assert!(!TaskMachine::is_transition_legal(Review, Proposed, None));
 
     // Test Governor/Planner escape hatches specifically
-    assert!(TaskMachine::is_transition_legal(Pending, Deprecated, Some(Governor)));
-    assert!(TaskMachine::is_transition_legal(Pending, DeadLetter, Some(Planner)));
-    assert!(!TaskMachine::is_transition_legal(Pending, Completed, Some(Planner)));
+    assert!(TaskMachine::is_transition_legal(
+        Pending,
+        Deprecated,
+        Some(Governor)
+    ));
+    assert!(TaskMachine::is_transition_legal(
+        Pending,
+        DeadLetter,
+        Some(Planner)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        Pending,
+        Completed,
+        Some(Planner)
+    ));
 }
 
 #[test]
@@ -560,7 +572,11 @@ fn test_pulse_machine_transitions() {
         Some(Smith)
     ));
     assert!(!PulseMachine::is_phase_transition_legal(Idle, Review, None));
-    assert!(!PulseMachine::is_phase_transition_legal(Proposed, Audit, Some(Foreman)));
+    assert!(!PulseMachine::is_phase_transition_legal(
+        Proposed,
+        Audit,
+        Some(Foreman)
+    ));
 }
 
 #[test]
@@ -577,4 +593,3 @@ fn test_pulse_phase_display() {
     assert_eq!(ReworkRequired.to_string(), "REWORK_REQUIRED");
     assert_eq!(Proposed.to_string(), "PROPOSED");
 }
-

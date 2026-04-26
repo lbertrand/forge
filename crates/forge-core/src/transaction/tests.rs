@@ -497,7 +497,47 @@ fn test_auto_vivify_mixed_nested_structure() {
 
     // Read back and verify
     let content = std::fs::read_to_string(file.path()).unwrap();
-    let data: serde_json::Value = serde_json::from_str(&content).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["context"]["stats"]["daily"][0]["count"], 1);
+}
 
-    assert_eq!(data["context"]["stats"]["daily"][0]["count"], 1);
+#[test]
+fn test_atomic_transaction_patch_lax_validation() {
+    use tempfile::tempdir;
+    let temp = tempdir().unwrap();
+    let schema_dir = temp.path().to_path_buf();
+
+    // Write a schema for "pulse" that PROHIBITS additional properties
+    let schema = serde_json::json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "context": { "type": "object" }
+        }
+    });
+    std::fs::write(schema_dir.join("pulse.json"), schema.to_string()).unwrap();
+    let validator = SchemaValidator::new(&schema_dir);
+
+    let file = temp.path().join("data_pulse.json");
+    let data = json!({
+        "context": {}
+    });
+    std::fs::write(&file, serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(&file).with_validation(&validator, "pulse");
+
+    // Adding an unknown field
+    let patch = json!({"unknown_field": "some_value"});
+
+    // This SHOULD succeed because AtomicTransaction should use validate_lax for "pulse"
+    let result = tx.execute_patch(patch);
+    assert!(
+        result.is_ok(),
+        "Lax validation should have allowed unknown_field for pulse. Entity: pulse, Error: {:?}",
+        result.err()
+    );
+
+    let content = std::fs::read_to_string(&file).unwrap();
+    let final_data: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(final_data["unknown_field"], "some_value");
 }

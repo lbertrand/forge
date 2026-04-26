@@ -94,7 +94,11 @@ impl<'a> AtomicTransaction<'a> {
         // Validation Gate (RE-31)
         if let Some((validator, entity_type)) = &self.validator {
             let json_value = serde_json::to_value(&data)?;
-            validator.validate(entity_type, &json_value)?;
+            if entity_type == "pulse" || entity_type == "crisis" {
+                validator.validate_lax(entity_type, &json_value)?;
+            } else {
+                validator.validate(entity_type, &json_value)?;
+            }
         }
 
         file.set_len(0)?;
@@ -174,7 +178,11 @@ impl<'a> AtomicTransaction<'a> {
 
         // Validation Gate (RE-31)
         if let Some((validator, entity_type)) = &self.validator {
-            validator.validate(entity_type, &data)?;
+            if entity_type == "pulse" || entity_type == "crisis" {
+                validator.validate_lax(entity_type, &data)?;
+            } else {
+                validator.validate(entity_type, &data)?;
+            }
         }
 
         file.set_len(0)?;

@@ -684,7 +684,7 @@ async fn test_patch_pulse_schema_violation() {
     );
     let error_msg = res["content"][0]["text"].as_str().unwrap();
     assert!(
-        error_msg.contains("Validation failed for pulse"),
+        error_msg.contains("Lax validation failed for pulse"),
         "Error message should contain validation failure: {}",
         error_msg
     );
@@ -744,8 +744,61 @@ async fn test_patch_crisis_schema_violation() {
     // 4. Verify failure
     assert!(res["isError"].as_bool().unwrap());
     let error_msg = res["content"][0]["text"].as_str().unwrap();
-    assert!(error_msg.contains("Validation failed for crisis"));
+    assert!(error_msg.contains("Lax validation failed for crisis"));
     assert!(error_msg.contains("999 is not of type \"string\""));
+}
+
+#[tokio::test]
+async fn test_transition_pulse_phase_success() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let global_id = "S0001-B001-T1";
+
+    // 1. Setup pulse with phase IDLE
+    let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse = json!({
+        "context": {
+            "phase": "IDLE",
+            "failure_count": 0
+        }
+    });
+    fs::write(pulse_dir.join("pulse.json"), pulse.to_string()).unwrap();
+
+    // 2. Call transition_pulse_phase IDLE -> IMPLEMENTATION
+    // Foreman is allowed this transition
+    unsafe {
+        std::env::set_var("FORGE_AGENT_ROLE", "FOREMAN");
+    }
+
+    let res = call_tool(
+        "transition_pulse_phase",
+        &json!({
+            "global_id": global_id,
+            "from_phase": "IDLE",
+            "to_phase": "IMPLEMENTATION"
+        }),
+        root,
+    )
+    .await;
+
+    unsafe {
+        std::env::remove_var("FORGE_AGENT_ROLE");
+    }
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Phase transitioned to IMPLEMENTATION")
+    );
+
+    // 3. Verify phase in pulse
+    let read_res = call_tool("read_pulse", &json!({"global_id": global_id}), root).await;
+    let pulse_str = read_res["content"][0]["text"].as_str().unwrap();
+    let updated_pulse: serde_json::Value = serde_json::from_str(pulse_str).unwrap();
+    assert_eq!(updated_pulse["context"]["phase"], "IMPLEMENTATION");
 }
 
 #[tokio::test]
