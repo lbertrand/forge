@@ -348,6 +348,18 @@ fn test_task_machine_transitions() {
         Some(Smith)
     ));
 
+    // APPROVED -> PENDING (Governor only, enters production queue)
+    assert!(TaskMachine::is_transition_legal(
+        Approved,
+        Pending,
+        Some(Governor)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        Approved,
+        Pending,
+        Some(Smith)
+    ));
+
     // Test some clearly illegal ones
     assert!(!TaskMachine::is_transition_legal(
         Pending,

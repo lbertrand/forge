@@ -48,6 +48,9 @@ impl TaskMachine {
             (TaskStatus::Approved, TaskStatus::Completed) => {
                 matches!(role, Some(AgentRole::Governor))
             }
+            (TaskStatus::Approved, TaskStatus::Pending) => {
+                matches!(role, Some(AgentRole::Governor))
+            }
             _ => false,
         }
     }
