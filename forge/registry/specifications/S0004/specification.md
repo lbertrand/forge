@@ -1,9 +1,9 @@
-# S0004: AGENT AUTONOMY (THE ANVIL)
+# S0004: AGENT ORCHESTRATION (THE ANVIL)
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Define the evolution from external-agent dependency to self-contained, native manufacturing.
-- SCOPE: Implementation of The Anvil native Rust-based execution engine and a suite of specialized autonomous agents.
-- GOAL: Achieve zero-dependency autonomous reasoning and manufacturing within the Forge facility.
+- SCOPE: Implementation of The Anvil native Rust-based execution engine and a suite of specialized agents.
+- GOAL: Achieve zero-dependency native reasoning and manufacturing within the Forge facility.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
@@ -14,9 +14,10 @@
 - Ubiquitous: The system SHALL support multiple LLM providers via a provider-agnostic abstraction layer.
 - Event-driven: When the Anvil Engine is verified, the system SHALL mark external CLI dependencies as DEPRECATED.
 
-### 2.2 Specialized Autonomous Agents
-- Ubiquitous: The system SHALL implement a Facility Agent to manage the internal state transitions and baton-passing.
-- Event-driven: When a task reaches APPROVED status, the Integrator Agent SHALL autonomously attempt a merge into the main branch.
+### 2.2 Specialized Orchestration Agents
+- Ubiquitous: The system SHALL implement cognitive launchers for all facility subcommands.
+- Ubiquitous: The Facility Governor SHALL prompt the Director before spawning any orchestration agent (RE-54).
+- Event-driven: When a task reaches APPROVED status, the Integrator Agent SHALL prompt the Director before attempting a merge into the main branch.
 - Ubiquitous: The system SHALL implement a Janitor routine for automated workspace sanitization and log rotation.
 
 ## 3. VERIFICATION-FIRST DESIGN (RE-20)
@@ -52,7 +53,7 @@
     - *Discarded:* Introduces significant dependency bloat and makes it difficult to adhere to the facility's strict "Pure Core" and architectural requirements.
 
 ## 5. SUCCESS CRITERIA (RE-26)
-- Self-Manufacturing: The facility successfully completes a TDD pulse using only the native Anvil Engine.
+- Native Manufacturing: The facility successfully completes a TDD pulse using only the native Anvil Engine.
 - Zero External Path Dependency: Elimination of requirements for external binary paths (e.g., `gemini` CLI) during pulse execution.
 - Operational Resilience: 100% recovery rate from provider rate limits via automated jitter and backoff.
 - Performance: Engine overhead (pre-prompting and tool routing) adds < 50ms per turn.

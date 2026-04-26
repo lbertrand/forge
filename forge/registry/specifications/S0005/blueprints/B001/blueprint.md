@@ -1,15 +1,15 @@
-# B001: CHOREOGRAPHIC ORCHESTRATION MODE
+# B001: HITL-GATED CHOREOGRAPHY
 
 ## 1. OBJECTIVE
-- INTENT: Implement the Choreographic Autonomous Mode as an alternative to S0012's Synchronous Gated Mode, enabling parallel task execution via lease-based coordination.
+- INTENT: Implement HITL-Gated Choreography as an alternative to S0012's Synchronous Gated Mode, enabling parallel task execution under Director supervision.
 - PREREQUISITE: S0012's enforcement layer (transition_task, role gates, scope gates) is assumed complete and reused.
-- GOAL: Decouple agent execution from a singular Governor loop using the Registry as a shared Blackboard, while preserving all S0012 safety guarantees.
+- GOAL: Decouple agent execution from a singular Governor loop using the Registry as a shared Blackboard, while ensuring every parallel agent spawn is approved by the Director.
 
 ## 2. TECHNICAL DESIGN
 
 ### 2.1 Architecture Overview
 - **MODE SELECTION:** A `config.orchestration_mode` field in `manifest.json` (`"synchronous"` | `"choreographic"`) determines the Governor's dispatch strategy.
-- **BLACKBOARD SYNCHRONIZATION:** In Choreographic Mode, the Governor spawns multiple Foreman instances in parallel for independent READY tasks. Each Foreman operates in its own Git Worktree.
+- **BLACKBOARD SYNCHRONIZATION:** In Choreographic Mode, the Governor prompts the Director to spawn multiple Foreman instances in parallel for independent READY tasks. Each Foreman operates in its own Git Worktree.
 - **ATOMIC LEASING:** A `Lease` metadata structure in the pulse state, acquired and released using `AtomicTransaction`. The lease adds a time-bound exclusivity layer on top of S0012's `transition_task` concurrency guard.
 - **BATCH HITL:** PROPOSED tasks are queued for batch Director review rather than blocking the production loop. The Director reviews them via `forge review` or when the loop runs out of READY tasks.
 - **OBSERVABILITY LAYER:** `forge floor` — a real-time terminal dashboard using `ratatui` to visualize the Blackboard state, active leases, and pulse streams.

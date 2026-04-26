@@ -1,8 +1,8 @@
-# B001: AGENT AUTONOMY (THE ANVIL)
+# B001: AGENT ORCHESTRATION (THE ANVIL)
 
 ## 1. OBJECTIVE
 - INTENT: Transition the facility from external CLI dependencies to a native, self-contained manufacturing engine.
-- GOAL: Achieve zero-dependency autonomous reasoning using direct LLM provider API integration.
+- GOAL: Achieve zero-dependency HITL-gated reasoning using direct LLM provider API integration.
 
 ## 2. TECHNICAL DESIGN
 
@@ -40,6 +40,6 @@
 - **Context Exhaustion:** GIVEN a task context that nears the LLM provider's window limit, WHEN the next turn is processed, THEN the engine SHALL apply an automated summarization strategy.
 
 ## 4. SUCCESS CRITERIA
-- Native Autonomy: The facility successfully completes a full TDD implementation pulse using only the native Anvil engine.
+- Native Manufacturing: The facility successfully completes a full TDD implementation pulse using only the native Anvil engine.
 - Dependency Purge: 100% elimination of requirements for external binary paths during standard agent operations.
 - Operational Reliability: 100% recovery from API rate limits via automated jitter and exponential backoff.

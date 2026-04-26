@@ -1,16 +1,16 @@
 # S0005: DECENTRALIZED GOVERNANCE (CHOREOGRAPHIC MODE)
 
 ## 1. STATEMENT OF INTENT
-- INTENT: Define an alternative orchestration mode — Choreographic Autonomous Mode — where specialized agents operate as independent daemons polling a shared Blackboard, enabling parallel task execution.
+- INTENT: Define an alternative orchestration mode — HITL-Gated Choreography — where specialized agents operate as independent instances polling a shared Blackboard, enabling parallel task execution under Director supervision.
 - RELATIONSHIP TO S0012: S0012 defines the Synchronous Gated Mode (one task at a time, Governor-sovereign, sequential HITL gates). S0005 defines the Choreographic Mode (multiple agents, parallel tasks, lease-based coordination). Both modes share the same enforcement foundation: S0012's `transition_task` state machine, role-gated access control, and scope isolation. S0005 adds a concurrency layer on top.
 - PREREQUISITE: S0012 MUST be completed before S0005 implementation begins. All S0012 enforcement mechanisms (transition validation, role gates, scope gates) are assumed to be in place and are reused by the Choreographic Mode.
-- SCOPE: Utilization of the Registry as a shared "Blackboard" allowing specialized agents to operate as autonomous, infinite-loop daemons that claim work via time-bound leases.
-- GOAL: Enhance facility throughput and resilience by enabling parallel task execution while preserving the safety guarantees established by S0012.
+- SCOPE: Utilization of the Registry as a shared "Blackboard" allowing specialized agents to operate as parallel instances that claim work via time-bound leases, subject to Director approval for setiap spawn.
+- GOAL: Enhance facility throughput and resilience by enabling parallel task execution while preserving the safety and human-gated guarantees established by S0012.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 Orchestration Mode Selection
-- Ubiquitous: The facility SHALL support two orchestration modes: Synchronous Gated (S0012) and Choreographic Autonomous (S0005).
+- Ubiquitous: The facility SHALL support two orchestration modes: Synchronous Gated (S0012) and HITL-Gated Choreography (S0005).
 - Ubiquitous: The orchestration mode SHALL be selectable via a facility configuration field in `manifest.json` (`config.orchestration_mode`: `"synchronous"` | `"choreographic"`).
 - Ubiquitous: The default orchestration mode SHALL be `"synchronous"` (S0012 behavior).
 - Event-driven: When `forge work` is invoked, the Governor SHALL read the orchestration mode and dispatch accordingly.
@@ -23,13 +23,13 @@
 - Ubiquitous: All status transitions in Choreographic Mode SHALL go through S0012's `transition_task` tool — the lease mechanism adds concurrency coordination, not an alternative state mutation path.
 
 ### 2.3 Parallel Task Dispatch
-- State-driven: While the Governor is in Choreographic Mode, it SHALL spawn multiple Foreman instances in parallel for independent READY tasks (tasks with no mutual dependencies).
+- State-driven: While the Governor is in Choreographic Mode, it SHALL prompt the Director to spawn multiple Foreman instances in parallel for independent READY tasks (tasks with no mutual dependencies).
 - Ubiquitous: The Governor SHALL respect the `production_schedule` priority ordering when selecting tasks for parallel dispatch.
 - Ubiquitous: The maximum number of concurrent Foreman instances SHALL be configurable via `config.max_concurrent_tasks`.
 - Ubiquitous: Each Foreman instance SHALL operate in its own isolated Git Worktree, as in Synchronous Mode.
 
 ### 2.4 Reactive Planning & Failure Physics
-- State-driven: While a task is in STUCK status, Planner agents SHALL autonomously analyze errors and propose refinements.
+- State-driven: While a task is in STUCK status, the Governor SHALL prompt the Director to spawn a Planner agent to analyze errors and propose refinements.
 - Event-driven: When the Planner successfully refines a STUCK task, the system SHALL call `transition_task(STUCK → READY)` to return the task to the floor.
 - Ubiquitous: Every failed loop iteration SHALL increment the `failure_count` recorded in the pulse state.
 
@@ -82,6 +82,6 @@
 - Concurrent Operation: Multiple Foreman instances can operate concurrently on independent tasks without Registry corruption.
 - Enforcement Reuse: 100% of S0012's enforcement mechanisms (transition validation, role gates, scope gates) function correctly in Choreographic Mode.
 - Agent Traceability: 100% of Lease acquisitions and transitions are recorded in the facility audit logs.
-- Resilience: The facility recovers automatically from agent crashes by timing out and releasing abandoned Leases.
+- Resilience: The facility recovers from agent crashes by timing out and releasing abandoned Leases.
 - Performance: Registry polling overhead remains below 50ms per agent loop.
 - Mode Switching: The Director can switch between Synchronous and Choreographic modes without data loss.

@@ -23,8 +23,8 @@
 - Event-driven: When a task is DEAD-LETTER, the system SHALL mandate a Blueprint Revision by the Planner.
 - State-driven: While a task is in DEAD-LETTER status, the system SHALL prohibit further implementation attempts until the Blueprint is updated and approved.
 
-### 2.4 The Facility Governor (Industrial Autonomy)
-- State-driven: While the Governor is in continuous mode, the system SHALL execute the next available task pulse without human confirmation.
+### 2.4 The Facility Governor (HITL Orchestration)
+- State-driven: While the Governor is active, the system SHALL prompt the Director for confirmation before starting the next available task pulse.
 - State-driven: While the Governor is active and no READY or REVIEW tasks are found, the system SHALL enter a Facility Heartbeat state.
 - Event-driven: When the Governor updates a task status in the Registry JSON, the system SHALL automatically commit the change to Git.
 
