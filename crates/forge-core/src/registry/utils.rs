@@ -14,20 +14,35 @@ pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
         path.to_path_buf()
     };
 
+    if !actual_path.exists() {
+        return Err(anyhow::anyhow!(
+            "Registry file not found at: {:?}",
+            actual_path
+        ));
+    }
+
     let lock = get_thread_lock(&path.with_extension("json"));
     let _guard = lock.lock().unwrap();
 
-    let file = std::fs::File::open(&actual_path)?;
+    let file = std::fs::File::open(&actual_path)
+        .map_err(|e| anyhow::anyhow!("Failed to open registry file at {:?}: {}", actual_path, e))?;
     file.lock_shared()?;
 
-    let content = std::fs::read_to_string(&actual_path)?;
+    let content = std::fs::read_to_string(&actual_path)
+        .map_err(|e| anyhow::anyhow!("Failed to read registry file at {:?}: {}", actual_path, e))?;
     let trimmed_content = content.trim();
 
     if trimmed_content.is_empty() {
-        return Err(anyhow::anyhow!("File is empty: {:?}", actual_path));
+        return Err(anyhow::anyhow!("Registry file is empty: {:?}", actual_path));
     }
 
-    let value = serde_json::from_str(trimmed_content)?;
+    let value = serde_json::from_str(trimmed_content).map_err(|e| {
+        anyhow::anyhow!(
+            "Failed to parse registry file at {:?} as JSON: {}",
+            actual_path,
+            e
+        )
+    })?;
 
     let _ = file.unlock();
     Ok(value)

@@ -12,7 +12,7 @@
       "required": ["phase", "failure_count"],
       "properties": {
         "phase": {
-          "enum": ["IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED"],
+          "enum": ["IDLE", "PROPOSED", "IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED"],
           "description": "The current high-level phase of the task lifecycle."
         },
         "failure_count": {

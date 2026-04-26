@@ -1,4 +1,3 @@
-use crate::commands::work::crisis::generate_crisis_dashboard;
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, spawn_agent};
 use anyhow::Result;
@@ -92,19 +91,18 @@ pub async fn handle_task_error(
             paths.global_id,
             error
         ));
+// RE-38: Crisis Escalation
+// Log Crisis Details
+if let Ok(crisis) = registry::read_crisis(paths.cwd, paths.global_id) {
+    eprintln!(
+        "{}",
+        console::style(format!("CRISIS DETECTED for {}: {:?}", paths.global_id, crisis))
+            .red()
+            .bold()
+    );
+}
 
-        // Generate Crisis Dashboard
-        if let Err(e) = generate_crisis_dashboard(
-            paths.cwd,
-            paths.workspace_path,
-            &updated_task,
-            &pulse,
-            paths.global_id,
-        ) {
-            eprintln!("Warning: Failed to generate crisis dashboard: {}", e);
-        }
-
-        // Crisis Escalation Pass: Spawn Planner
+// Crisis Escalation Pass: Spawn Planner
         let instruction = format!(
             "TASK STUCK: Task {} reached failure threshold (3). Manual intervention or blueprint revision required. Error: {}",
             paths.global_id, error

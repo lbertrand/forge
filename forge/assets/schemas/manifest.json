@@ -175,6 +175,14 @@
                       "status": {
                         "enum": ["PENDING", "READY", "IN_PROGRESS", "REVIEW", "PROPOSED", "APPROVED", "COMPLETED", "STUCK", "DEAD-LETTER", "DEPRECATED"],
                         "description": "Authoritative status for the task."
+                      },
+                      "depends_on": {
+                        "type": "array",
+                        "items": { "type": "string" }
+                      },
+                      "blocks": {
+                        "type": "array",
+                        "items": { "type": "string" }
                       }
                     }
                   }
