@@ -2,8 +2,8 @@
 
 ## 1. OBJECTIVE
 - INTENT: Define Operational Swarm of Forge.
-- SCOPE: Establish specialized agent specs and delegation logic for autonomous manufacturing.
-- GOAL: Codify personas and toolsets in support of Specification S0005.
+- SCOPE: Establish specialized agent specs and delegation logic for HITL-gated manufacturing.
+- GOAL: Codify personas and toolsets in support of Specification S0012.
 
 ## 2. TECHNICAL DESIGN
 
