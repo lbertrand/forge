@@ -54,4 +54,4 @@
 ## 4. SUCCESS CRITERIA
 - Initialization Success: forge init creates a functional Forge environment.
 - Atomic Integrity: Registry updates are proven to be atomic via stress tests.
-- Infrastructure Coverage: 100% line coverage for the infrastructure core (RE-4).
+- Infrastructure Coverage: 100% line coverage for the infrastructure core (RE-5).

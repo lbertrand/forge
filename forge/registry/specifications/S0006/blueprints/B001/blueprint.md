@@ -32,7 +32,7 @@ pub mod pure {
 - kani: Formal verification tool.
 - cargo-mutants: Mutation testing tool.
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 - Proof Synchronization: GIVEN Pure Core modification, WHEN kani proof not updated, THEN cargo kani SHALL fail Auditor gate.
 - Purity Violation: GIVEN pure module, WHEN agent attempts side-effecting import, THEN PurityValidator SHALL detect and trigger error.
 - Context Isolation: GIVEN Inspector sub-agent initialization, WHEN started by Governor, THEN system SHALL ensure history is restricted.

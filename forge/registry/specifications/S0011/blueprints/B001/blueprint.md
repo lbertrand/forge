@@ -20,7 +20,7 @@
 ### 2.3 External Dependencies
 - None.
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 - Prioritized Execution: GIVEN a manifest with `production_schedule: ["S0011"]`, WHEN `forge work` is run, THEN only tasks from `S0011` should be processed if they are READY.
 - Fallback Ordering: GIVEN an empty `production_schedule`, WHEN `forge status` is run, THEN specifications should be listed in their default (alphabetical) order.
 

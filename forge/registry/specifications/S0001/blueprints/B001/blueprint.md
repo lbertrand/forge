@@ -35,7 +35,7 @@ struct AtomicTransaction<T> {
 - serde: Registry JSON serialization.
 - fs2: Process-level file locking.
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 - Lock Contention: GIVEN second agent requests Registry lock, WHEN first agent holds it, THEN second agent SHALL wait or timeout.
 - Process Termination: GIVEN parent CLI process terminates, WHEN Furnace is running, THEN Furnace SHALL exit gracefully.
 - Access Restriction: GIVEN Smith agent in task workspace, WHEN registry access is requested, THEN system SHALL return permission error.

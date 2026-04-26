@@ -22,7 +22,7 @@
 ### 2.3 External Dependencies
 - None
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 - Threshold Violation: GIVEN source file exceeding threshold, WHEN review executed, THEN ModularityValidator SHALL fail quality gate.
 - Refactor Integrity: GIVEN refactored modular component, WHEN tests executed, THEN aggregate coverage SHALL be >95%.
 

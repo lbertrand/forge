@@ -7,7 +7,7 @@
 
 ## 2. TECHNICAL DESIGN
 
-### 2.1 Architecture Overview
+### 2.1 Architecture Overview (RE-23)
 - MODEL: Multi-agent orchestration with Foreman delegation.
 - SMITH: Responsible for implementation and local tests.
 - INSPECTOR: Technical validation against specifications.
@@ -20,13 +20,13 @@
 - P-1 (Adversarial Isolation): Smith conversation history never visible to Inspector.
 - P-2 (Resource Boundary): Sub-agent process terminated upon reaching configured timeout.
 
-### 2.3 External Dependencies
+### 2.3 External Dependencies (RE-35)
 - gemini: Agent execution runtime.
 - cargo test: Primary test runner.
 - llvm-cov: Coverage enforcement tool.
 - cargo mutants: Mutation testing tool.
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 - Context Isolation: GIVEN Inspector sub-agent spawned, WHEN context window assembled, THEN history SHALL strictly exclude Smith conversation.
 - Impurity Detection: GIVEN module in pure core, WHEN Auditor executes purity scan, THEN presence of side-effecting symbols SHALL trigger violation.
 - Resource Starvation: GIVEN sub-agent execution exceeds timeout, WHEN Foreman monitors process, THEN Foreman SHALL forcibly terminate pulse.

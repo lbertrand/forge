@@ -16,7 +16,7 @@
 ### 2.2 External Dependencies
 - None
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 - Archive Move: GIVEN task COMPLETED, WHEN merge executed, THEN artifacts SHALL be moved to archival directory.
 - Runtime Storage: GIVEN facility active, WHEN ephemeral files created, THEN they SHALL be stored in .runtime/ namespace.
 - Append-Only Logic: GIVEN Analyst or Planner updates, WHEN drafting, THEN they SHALL follow append-only protocol.

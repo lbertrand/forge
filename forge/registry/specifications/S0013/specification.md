@@ -5,7 +5,7 @@
 - COVERAGE_INTEGRATION: Transform test coverage from a terminal report into a symbol-level graph property to guide Smith agents during the TDD Pulse.
 - GOAL: Leverage relational mapping and semantic search to allow agents to "teleport" to relevant code rather than "crawling" via `grep`.
 
-## 2. FUNCTIONAL REQUIREMENTS (EARS)
+## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 Graph Ingestion & Mapping
 - Ubiquitous: The ForgeGraph SHALL use a polyglot Tree-Sitter engine to extract symbols and relationships.

@@ -22,7 +22,7 @@
       "agent": "Auditor",
       "timestamp_secs": 1739731500,
       "verdict": "FAIL",
-      "details": "RE-4 (FAIL): Aggregate line coverage is 89.24%, below the 100% mandate. Modules with gaps: crates/forge-cli/src/commands/work.rs (78.8%) and crates/furnace/src/tools.rs (62.1%). RE-7 (FAIL): Uncommitted changes exist in implementation code and task registry. RE-6 (FAIL): Untracked instruction files remain in the workspace. RE-25 (FAIL): Style check (cargo fmt) failed due to uncommitted formatting changes. RE-8/RE-19 (PASS): Commit messages follow mandated format. RE-20 (PASS): No Specifications (Sxxxx) modified."
+      "details": "RE-5 (FAIL): Aggregate line coverage is 89.24%, below the 100% mandate. Modules with gaps: crates/forge-cli/src/commands/work.rs (78.8%) and crates/furnace/src/tools.rs (62.1%). RE-14 (FAIL): Uncommitted changes exist in implementation code and task registry. RE-13 (FAIL): Untracked instruction files remain in the workspace. RE-17 (FAIL): Style check (cargo fmt) failed due to uncommitted formatting changes. RE-15 (PASS): Commit messages follow mandated format. RE-20 (PASS): No Specifications (Sxxxx) modified."
     },
     {
       "agent": "Foreman",

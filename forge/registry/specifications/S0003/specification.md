@@ -48,7 +48,7 @@
 - Non-Goal: Parallel merging of non-dependent tasks (The facility uses sequential integration to maintain a stable main branch).
 - Non-Goal: Real-time conflict avoidance during implementation (Addressed via workspace isolation).
 
-### 4.2 Technical Constraints (RE-32)
+### 4.2 Technical Constraints (RE-35)
 - `git2` crate: existing dependency, no new approval needed.
 - Shell `git` commands for complex merge operations: existing usage.
 

@@ -11,13 +11,13 @@
     "T04"
   ],
   "ears_requirements": [
-    "Ubiquitous: The Furnace SHALL read the FORGE_TASK_SCOPE environment variable (containing the global_id) to determine the calling agent's assigned task (RE-9: Containment).",
+    "Ubiquitous: The Furnace SHALL read the FORGE_TASK_SCOPE environment variable (containing the global_id) to determine the calling agent's assigned task (RE-11: Containment).",
     "Event-driven: When an agent attempts to write to a task file outside its assigned scope, the Furnace SHALL reject with SCOPE_VIOLATION.",
     "Ubiquitous: Scope enforcement SHALL apply to patch_task, write_task, transition_task, patch_pulse, and append_finding.",
     "Optional: The GOVERNOR role SHALL be exempt from scope restrictions.",
     "Ubiquitous: The patch_task and write_task tools SHALL reject any attempt to modify the status field directly, returning STATUS_FIELD_LOCKED with guidance to use transition_task instead.",
     "Ubiquitous: The write_task tool SHALL validate referential integrity: depends_on references must exist within the same blueprint, blocks must not contain the task's own ID, and duplicate dependencies SHALL be rejected.",
-    "Ubiquitous: The write_task and patch_task tools SHALL be restricted to the PLANNER role only (RE-21: Task Immutability) — all other roles SHALL receive ACCESS_DENIED."
+    "Ubiquitous: The write_task and patch_task tools SHALL be restricted to the PLANNER role only (RE-23: Task Immutability) — all other roles SHALL receive ACCESS_DENIED."
   ],
   "bdd_scenarios": [
     "GIVEN FORGE_TASK_SCOPE=S0003-B001-T07 WHEN the agent calls patch_task targeting S0014-B014-T09 THEN the Furnace returns SCOPE_VIOLATION.",
@@ -58,7 +58,7 @@
       "agent": "AUDITOR",
       "timestamp_secs": 1713128000,
       "verdict": "FAIL",
-      "details": "FAIL: Mandatory quality gates and regression tests failed.\n1. RE-15 (Pre-Commit Gate): cargo clippy and cargo fmt failed in the workspace. Commits 9a51ae05 and 9393bbd2 represent a non-GREEN state.\n2. Regression: 34 tests failed in forge-cli due to STATUS_FIELD_LOCKED enforcement in write_task/patch_task. Existing tests must be updated to use transition_task or avoid status modification.\n3. Aesthetic Noise: items after test module in forge-core/src/pure/task_machine/role.rs (Display impl).\n4. Coverage: verify_coverage failed to execute because tests did not produce a report.\n5. Protocol Violation: INSPECTOR incorrectly passed this pulse despite massive test failures in the CLI."
+      "details": "FAIL: Mandatory quality gates and regression tests failed.\n1. RE-17 (Pre-Commit Gate): cargo clippy and cargo fmt failed in the workspace. Commits 9a51ae05 and 9393bbd2 represent a non-GREEN state.\n2. Regression: 34 tests failed in forge-cli due to STATUS_FIELD_LOCKED enforcement in write_task/patch_task. Existing tests must be updated to use transition_task or avoid status modification.\n3. Aesthetic Noise: items after test module in forge-core/src/pure/task_machine/role.rs (Display impl).\n4. Coverage: verify_coverage failed to execute because tests did not produce a report.\n5. Protocol Violation: INSPECTOR incorrectly passed this pulse despite massive test failures in the CLI."
     },
     {
       "agent": "SMITH",
@@ -76,7 +76,7 @@
       "agent": "AUDITOR",
       "timestamp_secs": 1776374500,
       "verdict": "PASS",
-      "details": "PASS: Verified 100% protocol compliance. \n1. RE-9 (Scope Enforcement): FORGE_TASK_SCOPE isolation verified in tool_manager.rs for all modifying tools.\n2. RE-21 (Role Gating): write_task/patch_task restricted to PLANNER. read_manifest restricted to GOVERNOR.\n3. STATUS_FIELD_LOCKED: Enforced in write_task/patch_task (defense-in-depth in both furnace and forge-core).\n4. Referential Integrity: SELF_REFERENCE and DANGLING_REFERENCE checks verified in write_task.\n5. Quality Gates (RE-15): 546/546 tests pass, clippy clean, fmt clean.\n6. Coverage (RE-4): 93.35% aggregate coverage (Satisfies 90% floor).\n7. Zero Untracked Files (RE-11): git status is clean.\n8. BDD Scenarios (RE-18): Verified via verify_bdd tool."
+      "details": "PASS: Verified 100% protocol compliance. \n1. RE-11 (Scope Enforcement): FORGE_TASK_SCOPE isolation verified in tool_manager.rs for all modifying tools.\n2. RE-23 (Role Gating): write_task/patch_task restricted to PLANNER. read_manifest restricted to GOVERNOR.\n3. STATUS_FIELD_LOCKED: Enforced in write_task/patch_task (defense-in-depth in both furnace and forge-core).\n4. Referential Integrity: SELF_REFERENCE and DANGLING_REFERENCE checks verified in write_task.\n5. Quality Gates (RE-17): 546/546 tests pass, clippy clean, fmt clean.\n6. Coverage (RE-5): 93.35% aggregate coverage (Satisfies 90% floor).\n7. Zero Untracked Files (RE-13): git status is clean.\n8. BDD Scenarios (RE-20): Verified via verify_bdd tool."
     },
     {
       "agent": "CHIEF",
@@ -86,7 +86,7 @@
     }
   ],
   "review": {
-    "summary": "Implemented industrial flow hardening: 1. FORGE_TASK_SCOPE isolation in tool_manager.rs (RE-9). 2. Role-gated access (write_task/patch_task restricted to PLANNER, read_manifest to GOVERNOR) (RE-21). 3. STATUS_FIELD_LOCKED enforced at both furnace and forge-core layers (S0012 2.1). 4. Referential integrity (SELF_REFERENCE, DANGLING_REFERENCE, DUPLICATE_DEPENDENCY) in write_task (RE-2.6). 5. Verified 546/546 tests PASS, clippy/fmt clean, 93.35% coverage.",
+    "summary": "Implemented industrial flow hardening: 1. FORGE_TASK_SCOPE isolation in tool_manager.rs (RE-11). 2. Role-gated access (write_task/patch_task restricted to PLANNER, read_manifest to GOVERNOR) (RE-23). 3. STATUS_FIELD_LOCKED enforced at both furnace and forge-core layers (S0012 2.1). 4. Referential integrity (SELF_REFERENCE, DANGLING_REFERENCE, DUPLICATE_DEPENDENCY) in write_task (RE-29). 5. Verified 546/546 tests PASS, clippy/fmt clean, 93.35% coverage.",
     "traceability": {
       "artifacts": "crates/furnace/src/tool_manager.rs, crates/furnace/src/tools/registry.rs, crates/forge-core/src/registry/task.rs, crates/forge-core/src/pure/task_machine/role.rs"
     },
@@ -99,3 +99,4 @@
     "verdict": "PASS"
   }
 }
+

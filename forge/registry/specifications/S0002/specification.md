@@ -6,7 +6,7 @@
 - PROTOCOL: Ensure strict adherence to the Forge Production Protocol.
 - VERIFICATION: Utilize pytest, cargo test, and llvm-cov for verification and coverage enforcement.
 
-## 2. FUNCTIONAL REQUIREMENTS (EARS)
+## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 The Foreman (The Orchestrator)
 - Ubiquitous: The system shall ensure the Foreman manages the lifecycle of a task from PENDING to REVIEW.
@@ -45,7 +45,7 @@
 - Ubiquitous: All tasks running in parallel shall use ephemeral/randomized network ports and isolated database instances to prevent collision.
 - Ubiquitous: The system shall provide Standardized Workspace Test Utilities to ensure consistent binary resolution and environment setup.
 
-## 3. VERIFICATION-FIRST DESIGN
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
 - Adversarial Blindness: GIVEN an incomplete Specification, WHEN the Inspector fails to identify a critical logical flaw, THEN the system SHALL handle the adversarial blindness.
@@ -60,7 +60,7 @@
 - P-3 (Functional Correspondence): Every EARS requirement in the Specification shall map to at least one test case and its corresponding implementation block.
 - P-4 (Signature Mandate): No task shall transition to REVIEW status without a timestamped and unique verification log from both the Inspector and Auditor.
 
-## 4. SUCCESS CRITERIA
+## 4. SUCCESS CRITERIA (RE-26)
 - Protocol Adherence: 100% of tasks processed by the Foreman follow the TDD pulse.
 - Quality Gate Enforcement: 0% of code merged without Inspector/Auditor approval.
 - Review Package Completion: The Chief successfully generates Review Packages for all completed tasks.

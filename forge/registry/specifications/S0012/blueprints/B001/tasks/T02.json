@@ -11,9 +11,9 @@
   "ears_requirements": [
     "Ubiquitous: The Furnace tool_manager SHALL read the FORGE_AGENT_ROLE environment variable on startup.",
     "Ubiquitous: The Furnace SHALL maintain a hardcoded role-to-tool access matrix as defined in the blueprint.",
-    "Event-driven: When an agent calls a tool not in its permitted set, the Furnace SHALL return ACCESS_DENIED with the role and tool name (RE-21: Specification Immutability enforced mechanically for operational agents).",
+    "Event-driven: When an agent calls a tool not in its permitted set, the Furnace SHALL return ACCESS_DENIED with the role and tool name (RE-23: Specification Immutability enforced mechanically for operational agents).",
     "Ubiquitous: If FORGE_AGENT_ROLE is not set (e.g., direct CLI usage), all tools SHALL be accessible (backward compatibility).",
-    "Ubiquitous: The access matrix SHALL be defined as a pure function in forge-core for testability (RE-28: Architectural Purity)."
+    "Ubiquitous: The access matrix SHALL be defined as a pure function in forge-core for testability (RE-31: Architectural Purity)."
   ],
   "bdd_scenarios": [
     "GIVEN FORGE_AGENT_ROLE=SMITH WHEN the agent calls write_manifest THEN the Furnace returns ACCESS_DENIED.",

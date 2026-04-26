@@ -21,7 +21,7 @@
 - toon-format: Core TOON serialization/deserialization.
 - serde: Universal data model for Rust structures.
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 - Transition Success: GIVEN a project with a JSON Registry, WHEN the transition utility is run, THEN all `.json` files are replaced with valid `.toon` files and the project remains functional.
 - Deserialization Integrity: GIVEN a complex TOON task file, WHEN it is loaded by the Foreman, THEN all fields (ears_requirements, status, dependencies) are correctly populated.
 

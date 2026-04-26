@@ -5,7 +5,7 @@
 - SCOPE: Implementation of The Anvil native Rust-based execution engine and a suite of specialized autonomous agents.
 - GOAL: Achieve zero-dependency autonomous reasoning and manufacturing within the Forge facility.
 
-## 2. FUNCTIONAL REQUIREMENTS (EARS)
+## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 The Anvil Engine (Native Execution)
 - Ubiquitous: The system SHALL implement a native Anvil Engine within the `forge-core` crate.
@@ -51,7 +51,7 @@
 - **Path B: Third-Party SDK Integration (LangChain/LlamaIndex):** Using existing high-level frameworks. 
     - *Discarded:* Introduces significant dependency bloat and makes it difficult to adhere to the facility's strict "Pure Core" and architectural requirements.
 
-## 5. SUCCESS CRITERIA
+## 5. SUCCESS CRITERIA (RE-26)
 - Self-Manufacturing: The facility successfully completes a TDD pulse using only the native Anvil Engine.
 - Zero External Path Dependency: Elimination of requirements for external binary paths (e.g., `gemini` CLI) during pulse execution.
 - Operational Resilience: 100% recovery rate from provider rate limits via automated jitter and backoff.

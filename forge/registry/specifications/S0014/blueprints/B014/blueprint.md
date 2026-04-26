@@ -12,7 +12,7 @@
 - **FIELD-LEVEL PATCHING:** Specialized implementation for atomic field updates (e.g., `patch_task(status="READY")`) that avoids full-file rewrites and minimizes token context for agents.
 - **SPECULATIVE VALIDATION:** The middleware SHALL apply patches to the in-memory state and validate the **speculative result** against the schema before committing to disk.
 
-### 2.2 Interface Contracts (RE-26)
+### 2.2 Interface Contracts (RE-29)
 - `SchemaValidator::validate(entity_type, value) -> Result<()>`: pure validation, no I/O.
 - `AtomicTransaction::execute_patch(patch: Value) -> Result<()>`: accepts object (dot-notation) or array (RFC 6902).
 
@@ -29,11 +29,11 @@
 - `field_not_found` error string is observable in tests — do not change without updating test assertions.
 - Dot-notation path separator (`.`) is observable — callers depend on this format.
 
-### 2.6 External Dependencies (RE-32)
+### 2.6 External Dependencies (RE-35)
 - `jsonschema`: existing approved dependency.
 - `json-patch`: new dependency for RFC 6902 — inclusion in this Blueprint satisfies RE-32.
 
-## 3. BDD SCENARIOS (RE-18)
+## 3. BDD SCENARIOS (RE-20)
 
 ### 3.1 Edge Case Catalog
 - **Schema Violation:** GIVEN an invalid JSON payload, WHEN a write attempt occurs, THEN the validation gate SHALL reject the operation and return a descriptive schema error.

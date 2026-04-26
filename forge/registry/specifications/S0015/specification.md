@@ -7,7 +7,7 @@
 - PATTERN: Humble Object — isolate the real I/O boundary (`tokio::process::Command` spawning) into one thin file (`executor.rs`). All other orchestration logic depends on the `AgentExecutor` trait and can be tested with a `MockExecutor`.
 - GOAL: Bring the effectful shell to ≥97% coverage. The one file that cannot be tested (`executor.rs` — the real impl) becomes an explicit, documented "Pragmatic Exclusion."
 
-## 2. FUNCTIONAL REQUIREMENTS (EARS)
+## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 AgentExecutor Trait
 - Ubiquitous: The system SHALL define an `AgentExecutor` trait in `forge-cli/src/commands/work/worker/executor.rs` with a single method: `async fn spawn(config: SpawnConfig) -> Result<()>`.

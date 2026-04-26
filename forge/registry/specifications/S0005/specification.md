@@ -7,7 +7,7 @@
 - SCOPE: Utilization of the Registry as a shared "Blackboard" allowing specialized agents to operate as autonomous, infinite-loop daemons that claim work via time-bound leases.
 - GOAL: Enhance facility throughput and resilience by enabling parallel task execution while preserving the safety guarantees established by S0012.
 
-## 2. FUNCTIONAL REQUIREMENTS (EARS)
+## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 Orchestration Mode Selection
 - Ubiquitous: The facility SHALL support two orchestration modes: Synchronous Gated (S0012) and Choreographic Autonomous (S0005).
@@ -65,7 +65,7 @@
 - Non-Goal: Automatic conflict resolution for simultaneous code edits across parallel workspaces (Handled via `forge merge`).
 - Non-Goal: Replacing S0012's Synchronous Mode. Both modes coexist; the Director chooses.
 
-### 4.2 Technical Deviations (Technology Stack)
+### 4.2 Technical Deviations (Technology Stack) (RE-35)
 - **Blackboard:** File-based Registry (JSON) with `fs2` advisory locks.
 - **Lease Mechanism:** Epoch-based timestamps in the Pulse state, acquired via `AtomicTransaction`.
 - **Concurrency:** S0012's `transition_task` with `from_status` guard provides optimistic concurrency control.

@@ -5,7 +5,7 @@
 - SCOPE: Registry Manifest updates, Governor task selection logic, and Quality Gate enforcement.
 - GOAL: Support agile facility evolution by allowing the Director to force-prioritize specific specifications and configure quality thresholds.
 
-## 2. FUNCTIONAL REQUIREMENTS (EARS)
+## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 Centralized Prioritization
 - Ubiquitous: The system shall support an optional `production_schedule` field in the `forge/registry/manifest.json`.
@@ -27,7 +27,7 @@
 - Ubiquitous: The `forge review` command shall enforce these thresholds and report failures if they are not met, even if the underlying tools (e.g., llvm-cov) succeed.
 - Ubiquitous: The `forge review` command shall provide a high-signal dashboard output summarizing all compliance checks and mandated quality gates.
 
-## 3. VERIFICATION-FIRST DESIGN
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
 - Missing Spec ID: GIVEN a manifest with an invalid Specification ID in `production_schedule`, WHEN the Governor performs a sweep, THEN the system SHALL ignore the invalid ID and continue with valid ones.

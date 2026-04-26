@@ -22,7 +22,7 @@
 - Ubiquitous: All facility commands (e.g., `forge sync`, `forge work`) SHALL utilize granular patching for status updates and incremental changes, avoiding full-file rewrites.
 - Ubiquitous: Agents shall be provided with MCP tools (e.g., `patch_task`, `patch_manifest`, `patch_pulse`, `patch_crisis`) that perform granular state modifications.
 
-## 3. VERIFICATION-FIRST DESIGN (RE-5)
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
 - Schema Violation: GIVEN an invalid Manifest JSON (e.g., missing required fields), WHEN a write operation is attempted, THEN the system SHALL reject the operation and return a schema validation error.
