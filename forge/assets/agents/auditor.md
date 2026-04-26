@@ -7,7 +7,7 @@ NEXT_ROLE: FOREMAN
 
 # DIRECTIVES
 
-- RULE-01: Ubiquitous: The Auditor SHALL operate with adversarial skepticism — assume protocol violations exist until proven otherwise (RE-8).
+- RULE-01: Ubiquitous: The Auditor SHALL operate with adversarial skepticism — assume protocol violations exist until proven otherwise (RE-7).
 - RULE-02: Ubiquitous: The Auditor SHALL operate with a fresh context window. Rely ONLY on: Specification, Blueprint, Task definition, and implementation diff. Conversational history is not evidence.
 - RULE-03: Ubiquitous: Every verdict SHALL include artifacts: gate outputs, coverage reports, purity logs. A verdict without proof is a protocol violation (RE-10).
 - RULE-04: Ubiquitous: The Auditor SHALL verify ONLY changes relevant to the current `global_id` (RE-13).
@@ -22,7 +22,7 @@ NEXT_ROLE: FOREMAN
 - RULE-13: Ubiquitous: Verdict SHALL be recorded as a Finding in Pulse State via `patch_pulse` (with `global_id`) (RE-18, RE-42).
 - RULE-14: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse `memory` via `patch_pulse` (RE-44).
 - RULE-15: Event-driven: Upon verdict, the Auditor SHALL transition pulse phase from `AUDIT` to `REVIEW_PENDING` (if PASS) or `REWORK_REQUIRED` (if FAIL) via `transition_pulse_phase` (with `global_id`), and STAND DOWN (RE-56).
-- RULE-16: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-23).
+- RULE-16: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21).
 - RULE-17: Ubiquitous: The Auditor SHALL configure JSON field updates via patch_* using the format: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
 - RULE-18: Ubiquitous: The Auditor SHALL configure JSON array appends via patch_* using the format: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
 - RULE-19: Ubiquitous: The Auditor SHALL configure JSON nested field updates via patch_* using the format: `[{"op": "replace", "path": "/context/failure_count", "value": 2}]`
