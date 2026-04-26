@@ -264,3 +264,443 @@ async fn test_process_ready_task_incomplete_bail() {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
 }
+
+#[tokio::test]
+async fn test_process_ready_task_user_decline() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
+    let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    // Status must be Pending for write_task
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    // Set status via pulse
+    let mut context = forge_core::registry::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
+    let pulse = TaskPulse {
+        context: Some(context),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S1").unwrap();
+
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let reader = std::io::Cursor::new(b"n\n"); // Decline
+    let res = process_ready_task_inner(
+        path.clone(),
+        task,
+        task_path,
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+    assert!(res.is_ok());
+    assert_eq!(res.unwrap(), WorkerResult::UserDeclined);
+
+    let mut found_decline_msg = false;
+    while let Ok(msg) = rx.try_recv() {
+        if msg.contains("User declined to spawn") {
+            found_decline_msg = true;
+        }
+    }
+    assert!(found_decline_msg);
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_ready_task_escalation() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
+    let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    // Setup pulse state with high failure count to trigger Inspector
+    let mut context = forge_core::registry::PulseContext {
+        failure_count: 3,
+        ..Default::default()
+    };
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
+    let pulse = TaskPulse {
+        context: Some(context),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S1").unwrap();
+
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_ready_task_inner(
+        path.clone(),
+        task,
+        task_path,
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+    assert!(res.is_ok());
+
+    let mut found_escalation = false;
+    while let Ok(msg) = rx.try_recv() {
+        if msg.contains("Escalating to INSPECTOR") {
+            found_escalation = true;
+        }
+    }
+    assert!(found_escalation);
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_ready_task_assigned_role() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
+    let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    // Setup pulse state with explicitly assigned phase
+    let mut context = forge_core::registry::PulseContext {
+        failure_count: 0,
+        phase: forge_core::pure::task_machine::PulsePhase::Implementation,
+        ..Default::default()
+    };
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
+    let pulse = TaskPulse {
+        context: Some(context),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S1").unwrap();
+
+    let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_ready_task_inner(
+        path.clone(),
+        task,
+        task_path,
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+    assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_ready_task_stem_splitting() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
+    let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    // Set status via pulse
+    let mut context = forge_core::registry::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
+    let pulse = TaskPulse {
+        context: Some(context),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    // Use a spec path that doesn't end in 'specification.md' to trigger stem splitting
+    let custom_spec_path = spec_dir.join("S0001_v1.md");
+    fs::write(&custom_spec_path, "# S1").unwrap();
+
+    let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_ready_task_inner(
+        path.clone(),
+        task,
+        task_path,
+        None,
+        Some(custom_spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+    assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_ready_task_baton_fail() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
+    let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    // Set status via pulse
+    let mut context = forge_core::registry::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
+    let pulse = TaskPulse {
+        context: Some(context),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    fs::create_dir_all(&ws_path).unwrap();
+
+    // Trigger MOCK_BATON_FAIL
+    fs::write(ws_path.join("MOCK_BATON_FAIL"), "").unwrap();
+
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S1").unwrap();
+
+    let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_ready_task_inner(
+        path.clone(),
+        task,
+        task_path,
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+    assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_ready_task_remains_in_progress() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
+    let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    // Set status via pulse
+    let mut context = forge_core::registry::PulseContext::default();
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
+    let pulse = TaskPulse {
+        context: Some(context),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S1").unwrap();
+
+    let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_ready_task_inner(
+        path.clone(),
+        task,
+        task_path,
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+    assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}

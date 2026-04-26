@@ -174,3 +174,91 @@ async fn test_process_review_task_baton_not_passed() {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
 }
+
+#[tokio::test]
+async fn test_process_review_task_logical_impossibility() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
+    let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        status: TaskStatus::Review,
+        ..Default::default()
+    };
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    // Set phase via pulse
+    let mut context = forge_core::registry::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Review,
+        ..Default::default()
+    };
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Review).unwrap(),
+    );
+    let pulse = TaskPulse {
+        context: Some(context),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    fs::create_dir_all(&ws_path).unwrap();
+
+    // Trigger MOCK_LOGICALLY_IMPOSSIBLE
+    fs::write(ws_path.join("MOCK_LOGICALLY_IMPOSSIBLE"), "").unwrap();
+
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S1").unwrap();
+
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let reader = std::io::Cursor::new(b"y\n");
+    let res = process_review_task_inner(
+        path.clone(),
+        task,
+        task_path.clone(),
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+    assert!(res.is_ok());
+
+    let mut found_logical_impossible = false;
+    while let Ok(msg) = rx.try_recv() {
+        if msg.contains("Agent reported LOGICAL IMPOSSIBILITY") {
+            found_logical_impossible = true;
+        }
+    }
+    assert!(found_logical_impossible);
+
+    let updated = forge_core::registry::read_task(&task_path).unwrap();
+    assert_eq!(updated.status, TaskStatus::DeadLetter);
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}

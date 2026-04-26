@@ -1,4 +1,3 @@
-pub mod coverage_ext;
 pub mod errors;
 pub mod proposed;
 pub mod ready;
@@ -6,7 +5,6 @@ pub mod review;
 pub mod spawner;
 pub mod sync;
 
-use forge_core::registry::TaskStatus;
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::{Path, PathBuf};

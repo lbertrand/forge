@@ -310,3 +310,43 @@ async fn test_spawn_agent_env_vars() {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
 }
+
+#[tokio::test]
+async fn test_process_log_line_exhaustive() {
+    let temp = tempdir().unwrap();
+    let mut log_file = fs::File::create(temp.path().join("test.log")).unwrap();
+    let mut suppressing_error = false;
+
+    let cases = vec![
+        ("Normal line", false, false),
+        ("Retrying with backoff... GaxiosError: testing", true, true),
+        ("  nested detail", true, false),    // Still suppressing
+        ("New starting line", false, false), // Stops suppression
+        ("Normal line after error", false, false),
+        ("YOLO MODE active", false, false),           // Filtered
+        ("Cached credentials found", false, false),   // Filtered
+        ("Automatically approved", false, false),     // Filtered
+        ("jsonrpc request", false, false),            // Filtered
+        ("executing tool: write_file", false, false), // Filtered
+        ("● Tool called", false, false),              // Filtered
+        ("pulse FINISHED", false, false),             // Filtered
+        ("pulse COMPLETED", false, false),            // Filtered
+        ("pulse FAILED", false, false),               // Filtered
+        ("SomeFunction()", false, false),             // Filtered
+    ];
+
+    for (line, expect_suppressing, _expect_output) in cases {
+        crate::commands::work::worker::spawner::process_log_line(
+            line,
+            &mut log_file,
+            "TEST",
+            "S1-B1-T1",
+            &mut suppressing_error,
+        );
+        assert_eq!(
+            suppressing_error, expect_suppressing,
+            "Failed on line: {}",
+            line
+        );
+    }
+}

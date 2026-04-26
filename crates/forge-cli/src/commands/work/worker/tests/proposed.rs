@@ -4,6 +4,7 @@ use crate::commands::work::worker::WorkerResult;
 use crate::commands::work::worker::proposed::process_proposed_task_inner;
 use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use std::fs;
+use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use tempfile::tempdir;
 
@@ -177,4 +178,59 @@ async fn test_process_proposed_task_interactive_decline() {
     let reader = std::io::Cursor::new("n\n");
     let res = process_proposed_task_inner(paths, &tx, &mut writer, reader).unwrap();
     assert_eq!(res, WorkerResult::UserDeclined);
+}
+
+/// Verifies the proposed worker handles the full approve flow including
+/// the channel message, covering the proposed task loop path.
+#[tokio::test]
+async fn test_proposed_task_loop_approval() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    let task_dir = path.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+    std::fs::create_dir_all(&task_dir).unwrap();
+
+    let task = Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        status: TaskStatus::Proposed,
+        ..Default::default()
+    };
+    let task_path = task_dir.join("T1.json");
+    write_task(&task_path, &task, None).unwrap();
+
+    let workspace_path = path.join("forge/.runtime/workspaces/S1-B1-T1");
+    std::fs::create_dir_all(&workspace_path).unwrap();
+
+    // We leak to static for TaskPulsePaths
+    let cwd: &'static Path = Box::leak(path.clone().into_boxed_path());
+    let task_id: &'static str = Box::leak("T1".to_string().into_boxed_str());
+    let global_id: &'static str = Box::leak("S1-B1-T1".to_string().into_boxed_str());
+    let task_path_static: &'static Path = Box::leak(task_path.clone().into_boxed_path());
+    let ws_path: &'static Path = Box::leak(workspace_path.into_boxed_path());
+
+    let paths = TaskPulsePaths {
+        cwd,
+        task_id,
+        global_id,
+        task_path: task_path_static,
+        blueprint_path: None,
+        specification_path: None,
+        vision_path: None,
+        workspace_path: ws_path,
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let mut stdout = Vec::new();
+    // Director approves
+    let reader = Cursor::new(b"y\n");
+
+    let res = process_proposed_task_inner(paths, &tx, &mut stdout, reader);
+    assert!(res.is_ok());
+    assert_eq!(res.unwrap(), WorkerResult::Success);
+
+    // Task should be approved
+    let updated = forge_core::registry::read_task(&task_path).unwrap();
+    assert_eq!(updated.status, TaskStatus::Approved);
 }
