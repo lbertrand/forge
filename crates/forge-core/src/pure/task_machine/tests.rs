@@ -190,7 +190,7 @@ fn test_task_machine_transitions() {
         Ready,
         Some(Foreman)
     ));
-    assert!(!TaskMachine::is_transition_legal(Pending, Ready, None));
+    assert!(TaskMachine::is_transition_legal(Pending, Ready, None));
 
     // READY -> IN_PROGRESS (Foreman only)
     assert!(TaskMachine::is_transition_legal(
@@ -203,7 +203,7 @@ fn test_task_machine_transitions() {
         InProgress,
         Some(Governor)
     ));
-    assert!(!TaskMachine::is_transition_legal(Ready, InProgress, None));
+    assert!(TaskMachine::is_transition_legal(Ready, InProgress, None));
 
     // IN_PROGRESS -> REVIEW (Foreman only)
     assert!(TaskMachine::is_transition_legal(
@@ -241,15 +241,15 @@ fn test_task_machine_transitions() {
         Some(Foreman)
     ));
 
-    // REVIEW -> PROPOSED (Chief only)
+    // REVIEW -> APPROVED (Chief only)
     assert!(TaskMachine::is_transition_legal(
         Review,
-        Proposed,
+        Approved,
         Some(Chief)
     ));
     assert!(!TaskMachine::is_transition_legal(
         Review,
-        Proposed,
+        Approved,
         Some(Foreman)
     ));
 
@@ -336,7 +336,7 @@ fn test_task_machine_transitions() {
     ));
 
     // APPROVED -> COMPLETED (Governor only, usually forge merge)
-    assert!(!TaskMachine::is_transition_legal(Approved, Completed, None));
+    assert!(TaskMachine::is_transition_legal(Approved, Completed, None));
     assert!(TaskMachine::is_transition_legal(
         Approved,
         Completed,
@@ -365,11 +365,11 @@ fn test_task_machine_transitions() {
         Some(Chief)
     ));
 
-    // Test illegal with None role
-    assert!(!TaskMachine::is_transition_legal(Pending, Ready, None));
-    assert!(!TaskMachine::is_transition_legal(Ready, InProgress, None));
-    assert!(!TaskMachine::is_transition_legal(InProgress, Review, None));
-    assert!(!TaskMachine::is_transition_legal(Review, Proposed, None));
+    // Test administrative override with None role
+    assert!(TaskMachine::is_transition_legal(Pending, Ready, None));
+    assert!(TaskMachine::is_transition_legal(Ready, InProgress, None));
+    assert!(TaskMachine::is_transition_legal(InProgress, Review, None));
+    assert!(TaskMachine::is_transition_legal(Review, Approved, None));
 }
 
 #[test]

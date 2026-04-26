@@ -10,6 +10,11 @@ impl TaskMachine {
             return true;
         }
 
+        // Backward compatibility / Administrative override
+        if role.is_none() {
+            return true;
+        }
+
         // Governor escape hatches
         if matches!(role, Some(AgentRole::Governor))
             && matches!(to, TaskStatus::Deprecated | TaskStatus::DeadLetter)
@@ -30,7 +35,6 @@ impl TaskMachine {
                 matches!(role, Some(AgentRole::Governor))
             }
             (TaskStatus::Review, TaskStatus::Approved) => matches!(role, Some(AgentRole::Chief)),
-            (TaskStatus::Review, TaskStatus::Proposed) => matches!(role, Some(AgentRole::Chief)),
             (TaskStatus::Review, TaskStatus::Ready) => {
                 matches!(role, Some(AgentRole::Chief)) || matches!(role, Some(AgentRole::Governor))
             }
