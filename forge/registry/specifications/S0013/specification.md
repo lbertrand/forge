@@ -64,7 +64,6 @@
     - *Potential:* Ensures compatibility with industry-standard code intelligence tools (Sourcegraph).
 
 ## 5. SUCCESS CRITERIA
-...
 - TOKEN_REDUCTION: 30% reduction in `grep_search` usage across standard pulses.
 - COVERAGE_VELOCITY: Smith agents spend < 1 turn identifying specific coverage gaps.
 - ISOLATION_ACCURACY: 100% isolation verified via parallel pulse integration tests.
