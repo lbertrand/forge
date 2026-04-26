@@ -10,8 +10,13 @@ impl TaskMachine {
             return true;
         }
 
-        // Governor/Planner escape hatches
-        if (matches!(role, Some(AgentRole::Governor)) || matches!(role, Some(AgentRole::Planner)))
+        // Backward compatibility / Administrative override
+        if role.is_none() {
+            return true;
+        }
+
+        // Governor escape hatches
+        if matches!(role, Some(AgentRole::Governor))
             && matches!(to, TaskStatus::Deprecated | TaskStatus::DeadLetter)
         {
             return true;
@@ -30,7 +35,6 @@ impl TaskMachine {
                 matches!(role, Some(AgentRole::Governor))
             }
             (TaskStatus::Review, TaskStatus::Approved) => matches!(role, Some(AgentRole::Chief)),
-            (TaskStatus::Review, TaskStatus::Proposed) => matches!(role, Some(AgentRole::Chief)),
             (TaskStatus::Review, TaskStatus::Ready) => {
                 matches!(role, Some(AgentRole::Chief)) || matches!(role, Some(AgentRole::Governor))
             }
@@ -46,13 +50,7 @@ impl TaskMachine {
             (TaskStatus::Stuck, TaskStatus::InProgress) => {
                 matches!(role, Some(AgentRole::Governor))
             }
-            (TaskStatus::DeadLetter, TaskStatus::Proposed) => {
-                matches!(role, Some(AgentRole::Planner))
-            }
             (TaskStatus::Approved, TaskStatus::Completed) => {
-                matches!(role, Some(AgentRole::Governor))
-            }
-            (TaskStatus::Approved, TaskStatus::Pending) => {
                 matches!(role, Some(AgentRole::Governor))
             }
             _ => false,
@@ -133,11 +131,8 @@ impl PulseMachine {
             }
 
             // Recovery/Reset (Governor only)
-            (_, PulsePhase::Idle | PulsePhase::Implementation | PulsePhase::ReworkRequired)
-                if matches!(role, Some(AgentRole::Governor)) =>
-            {
-                true
-            }
+            (_, PulsePhase::Idle) => matches!(role, Some(AgentRole::Governor)),
+            (_, PulsePhase::Implementation) if matches!(role, Some(AgentRole::Governor)) => true,
 
             _ => false,
         }
