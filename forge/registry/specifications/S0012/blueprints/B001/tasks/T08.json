@@ -13,7 +13,7 @@
   "ears_requirements": [
     "Ubiquitous: Task definition files (Txxx.json) SHALL be immutable after creation by the Planner \u2014 no agent or tool SHALL modify them.",
     "Ubiquitous: The `status` and `findings` fields SHALL be removed from task JSON files entirely.",
-    "Ubiquitous: The `transition_task` tool SHALL move from Triple-Write to Double-Write: it SHALL update `pulse.json` and the `manifest.json` task ledger, but SHALL NOT attempt to write to the task definition file.",
+    "Ubiquitous: The `transition_task` tool SHALL move from Triple-Write to 'Truth Chain Double-Write': it SHALL update `pulse.json` and the `manifest.json` task ledger, but SHALL NOT attempt to write to the task definition file.",
     "Ubiquitous: Findings SHALL be written to append-only logs in the task-specific runtime directory, never to the task JSON file.",
     "Ubiquitous: The task JSON schema SHALL be updated to forbid `status` and `findings` fields."
   ],

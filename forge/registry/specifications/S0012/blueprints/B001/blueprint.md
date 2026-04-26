@@ -50,18 +50,18 @@ STUCK (Pulse) ──────────[Planner impossible]────→ 
 
 **Internal Pulse Phase Loop (Transient)**
 ```
-IDLE ───────────[Foreman]─────────→ IMPLEMENTATION (Smith)
-IMPLEMENTATION ──[Smith]──────────→ INSPECTION_PENDING
-INSPECTION_PEND ─[Foreman]────────→ INSPECTION (Inspector)
-INSPECTION ──────[Inspector: PASS]─→ AUDIT_PENDING
-INSPECTION ──────[Inspector: FAIL]─→ REWORK_REQUIRED
-AUDIT_PENDING ───[Foreman]────────→ AUDIT (Auditor)
-AUDIT ───────────[Auditor: PASS]──→ REVIEW_PENDING
-AUDIT ───────────[Auditor: FAIL]──→ REWORK_REQUIRED
-REVIEW_PENDING ──[Foreman]────────→ REVIEW (Chief)
-REVIEW ──────────[Chief: PASS]────→ PROPOSED
-REVIEW ──────────[Chief: REWORK]──→ REWORK_REQUIRED
-REWORK_REQUIRED ─[Foreman]────────→ IMPLEMENTATION
+IDLE ───────────[Director: Y]─────────→ IMPLEMENTATION (Smith)
+IMPLEMENTATION ──[Smith]──────────────→ INSPECTION_PENDING
+INSPECTION_PEND ─[Director: Y]─────────→ INSPECTION (Inspector)
+INSPECTION ──────[Inspector: PASS]─────→ AUDIT_PENDING
+INSPECTION ──────[Inspector: FAIL]─────→ REWORK_REQUIRED
+AUDIT_PENDING ───[Director: Y]─────────→ AUDIT (Auditor)
+AUDIT ───────────[Auditor: PASS]──────→ REVIEW_PENDING
+AUDIT ───────────[Auditor: FAIL]──────→ REWORK_REQUIRED
+REVIEW_PENDING ──[Director: Y]─────────→ REVIEW (Chief)
+REVIEW ──────────[Chief: PASS]────────→ PROPOSED
+REVIEW ──────────[Chief: REWORK]──────→ REWORK_REQUIRED
+REWORK_REQUIRED ─[Director: Y]─────────→ IMPLEMENTATION
 ```
 
 ## 3. BDD SCENARIOS
@@ -76,4 +76,5 @@ REWORK_REQUIRED ─[Foreman]────────→ IMPLEMENTATION
 - 100% of work-loop transitions go through `transition_pulse_phase`.
 - No `status` field exists in `Txxx.json` files.
 - `forge status` correctly reports `COMPLETED` for archived tasks and surfaces the current `PulsePhase` for active ones.
-- `forge work` autonomously releases `READY` tasks based on dependency completion.
+- `forge work` prompts the Director to release `READY` tasks based on dependency completion.
+- `transition_task` implements 'Truth Chain Double-Write' (Manifest + Pulse) once task definition files are immutable.
