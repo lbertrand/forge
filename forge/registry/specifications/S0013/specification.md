@@ -49,17 +49,22 @@
 - **Parser:** `tree-sitter` (Polyglot structural analysis).
 - **Embeddings:** `fastembed-rs` (Local, high-performance CPU-bound embeddings).
 - **Coverage Ingestion:** `lcov` parser for line-to-symbol mapping.
-
 ### 4.3 Alternative Exploration (Architectural Rationale) (RE-24)
-- **Path A: Centralized Graph Storage (Global Runtime):** Storing all task graphs in a single directory outside the worktree (e.g., in the primary repo's `.runtime`). 
-    - *Discarded:* Increases management complexity for the MCP server and risks cache invalidation if the worktree is moved or deleted.
-- **Path B: SQLite-based Local Storage (Selected for v1):** Placing `graph.db` in `forge/.runtime/graph.db` within each environment using SQLite. 
-    - *Rationale:* Ensures the database is physically coupled with the ephemeral source code it represents, simplifies path resolution, and has zero external dependencies.
-- **Path C: MenteDB Cognitive Graph (Future Evolution v2):** Transitioning from SQLite to MenteDB (Rust-native, CSR/CSC graph engine).
-    - *Potential:* MenteDB's salience indexing and native graph traversals offer a significantly higher "Cognitive Ceiling" for AI agent memory.
-    - *Next Steps:* Requires dedicated research into MenteDB's belief propagation and temporal indexing to determine if the increased complexity justifies the performance and discovery gains.
+- **Path A: Centralized Graph Storage (Global Runtime):** Storing all task graphs in a single directory outside the worktree.
+    - *Discarded:* Risks cache invalidation and increases orchestration complexity.
+- **Path B: SQLite-based Local Storage (Selected for v1):** Using SQLite + `fastembed-rs` for zero-dependency local storage.
+    - *Rationale:* Easiest to implement and verify as a baseline for symbol discovery.
+- **Path C: MenteDB Cognitive Graph (Potential v2):** Transitioning to a cognition-aware engine.
+    - *Potential:* Salience indexing and belief propagation specifically for AI agent memory.
+- **Path D: LanceDB Embedded Vector Store:** Replacing SQLite vector columns with a specialized embedded engine.
+    - *Potential:* Optimized for high-performance RAG without requiring a server process.
+- **Path E: SurrealDB Multi-Model Unification:** Consolidating Graph, Document, and Vector layers into a single Rust engine.
+    - *Potential:* Simplifies the "Truth Chain" by using native graph links instead of relational joins.
+- **Path F: SCIP Protocol Alignment:** Adopting the SCIP standard for code indexing.
+    - *Potential:* Ensures compatibility with industry-standard code intelligence tools (Sourcegraph).
 
 ## 5. SUCCESS CRITERIA
+...
 - TOKEN_REDUCTION: 30% reduction in `grep_search` usage across standard pulses.
 - COVERAGE_VELOCITY: Smith agents spend < 1 turn identifying specific coverage gaps.
 - ISOLATION_ACCURACY: 100% isolation verified via parallel pulse integration tests.

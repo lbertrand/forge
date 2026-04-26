@@ -1014,7 +1014,10 @@
             {
               "id": "T01",
               "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T05"
+              ]
             },
             {
               "id": "T02",
@@ -1027,6 +1030,11 @@
             {
               "id": "T04",
               "title": "Coverage Integration: LCOV Ingestion & Symbol Mapping"
+            },
+            {
+              "id": "T05",
+              "title": "Architectural Analysis: Evaluate Rust-Native Graph/Vector Engines for ForgeGraph v2",
+              "status": "READY"
             }
           ]
         }
