@@ -11,7 +11,9 @@ pub mod ui;
 mod tests;
 
 pub fn run(cwd: PathBuf) -> Result<()> {
-    let manifest_path = cwd.join("forge/registry/manifest.json");
+    let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
+        .unwrap_or_else(|| cwd.clone());
+    let manifest_path = root.join("forge/registry/manifest.json");
 
     if !manifest_path.exists() {
         anyhow::bail!("Manifest not found in forge/registry/. Run 'forge init' first.");

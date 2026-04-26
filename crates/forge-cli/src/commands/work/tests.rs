@@ -1,4 +1,3 @@
-use crate::commands::work::crisis::generate_crisis_dashboard;
 use crate::commands::work::orchestrator::run_with_writer_inner;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::collections::BTreeMap;
@@ -35,7 +34,6 @@ pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        // Advanced mock script: checks for trigger files to decide pulse state
         let script = format!(
             r#"#!/bin/sh
 echo "activity"
@@ -50,7 +48,6 @@ mkdir -p forge/.runtime/pulses
 if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
   echo '{{"context":{{"assigned_role":"FOREMAN","current_phase":"COMPLETED"}},"findings":[{{"agent":"test","verdict":"LOGICALLY_IMPOSSIBLE","requirement_id":null,"rationale":"test"}}],"memory":[]}}' > "forge/.runtime/pulses/$GLOBAL_ID.json"
 elif [ -f "MOCK_BATON_FAIL" ]; then
-  # Write pulse but keep assigned_role same as current agent (no baton pass)
   ROLE=$FORGE_AGENT_ROLE
   echo "{{\"context\":{{\"assigned_role\":\"$ROLE\",\"current_phase\":\"IMPLEMENTATION\"}},\"findings\":[],\"memory\":[]}}" > "forge/.runtime/pulses/$GLOBAL_ID.json"
 else
@@ -140,58 +137,4 @@ async fn test_governor_pulse_integration() {
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
-}
-
-#[tokio::test]
-async fn test_generate_crisis_dashboard_minimal() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-    let ws_path = path.join("ws");
-    fs::create_dir_all(&ws_path).unwrap();
-
-    let task = Task {
-        id: "T01".to_string(),
-        title: "Test Task".to_string(),
-        ..Default::default()
-    };
-
-    let mut extra = BTreeMap::new();
-    extra.insert(
-        "last_error".to_string(),
-        serde_json::to_value(registry::ErrorContext {
-            agent: "smith".to_string(),
-            message: "compilation error".to_string(),
-            ..Default::default()
-        })
-        .unwrap(),
-    );
-
-    let pulse = registry::TaskPulse {
-        context: Some(registry::PulseContext {
-            failure_count: 5,
-            extra,
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
-
-    // Setup git in workspace to test git status branch
-    Command::new("git")
-        .arg("init")
-        .current_dir(&ws_path)
-        .output()
-        .unwrap();
-    fs::write(ws_path.join("dirty.txt"), "dirty").unwrap();
-
-    let result = generate_crisis_dashboard(&path, &ws_path, &task, &pulse, "S0001-B001-T01");
-    assert!(result.is_ok());
-    let dashboard_path = result.unwrap();
-    assert!(dashboard_path.exists());
-    let content = fs::read_to_string(dashboard_path).unwrap();
-    assert!(content.contains("TASK S0001-B001-T01"));
-    assert!(content.contains("5 failures"));
-    assert!(content.contains("Test Task"));
-    assert!(content.contains("dirty.txt"));
-    assert!(content.contains("compilation error"));
 }

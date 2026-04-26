@@ -155,6 +155,14 @@ impl<'a> AtomicTransaction<'a> {
             }
         } else if let Some(arr) = patch.as_array() {
             // RFC 6902: array of operations (e.g., [{"op": "add", "path": "/...", "value": "..."}])
+            for op in arr {
+                if let Some(path) = op.get("path").and_then(|p| p.as_str()) {
+                    let op_type = op.get("op").and_then(|o| o.as_str()).unwrap_or("");
+                    if op_type == "add" || op_type == "replace" {
+                        Self::auto_vivify(&mut data, path);
+                    }
+                }
+            }
             let patch_obj: json_patch::Patch =
                 serde_json::from_value(serde_json::Value::Array(arr.clone()))?;
             json_patch::patch(&mut data, &patch_obj)?;
@@ -178,6 +186,50 @@ impl<'a> AtomicTransaction<'a> {
 
         file.unlock()?;
         Ok(())
+    }
+
+    fn auto_vivify(data: &mut serde_json::Value, path: &str) {
+        let mut current = data;
+        let parts: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+        if parts.is_empty() {
+            return;
+        }
+
+        for i in 0..parts.len() - 1 {
+            let part = parts[i];
+            let next_part = parts[i + 1];
+
+            if current.is_object() {
+                if current.get(part).is_none() {
+                    let is_next_array_index =
+                        next_part == "-" || next_part.parse::<usize>().is_ok();
+                    if is_next_array_index {
+                        current
+                            .as_object_mut()
+                            .unwrap()
+                            .insert(part.to_string(), serde_json::json!([]));
+                    } else {
+                        current
+                            .as_object_mut()
+                            .unwrap()
+                            .insert(part.to_string(), serde_json::json!({}));
+                    }
+                }
+                current = current.get_mut(part).unwrap();
+            } else if current.is_array() {
+                if let Ok(idx) = part.parse::<usize>() {
+                    if let Some(val) = current.get_mut(idx) {
+                        current = val;
+                    } else {
+                        break;
+                    }
+                } else {
+                    break;
+                }
+            } else {
+                break;
+            }
+        }
     }
 
     fn apply_nested_patch(

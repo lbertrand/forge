@@ -1,4 +1,3 @@
-pub mod crisis;
 pub mod orchestrator;
 pub mod utils;
 pub mod worker;

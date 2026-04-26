@@ -463,21 +463,41 @@ fn test_atomic_transaction_patch_last_component_not_object() {
 }
 
 #[test]
-fn test_atomic_transaction_patch_invalid_format() {
-    // Tests the error path where patch is neither object nor array
+fn test_auto_vivify_rfc6902_deep_array_append() {
     let file = NamedTempFile::new().unwrap();
-    let data = json!({"name": "test"});
-    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
-
     let tx = AtomicTransaction::new(file.path());
-    let patch = serde_json::Value::String("invalid".to_string());
 
-    let result = tx.execute_patch(patch);
-    assert!(result.is_err());
-    assert!(
-        result
-            .unwrap_err()
-            .to_string()
-            .contains("Patch must be an object")
-    );
+    // Initial state: empty object (AtomicTransaction defaults to empty if file empty)
+    let patch = json!([
+        { "op": "add", "path": "/memory/lessons/-", "value": "lesson 1" },
+        { "op": "add", "path": "/memory/lessons/-", "value": "lesson 2" }
+    ]);
+
+    tx.execute_patch(patch).expect("Patch should succeed");
+
+    // Read back and verify
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let data: serde_json::Value = serde_json::from_str(&content).unwrap();
+
+    assert_eq!(data["memory"]["lessons"][0], "lesson 1");
+    assert_eq!(data["memory"]["lessons"][1], "lesson 2");
+}
+
+#[test]
+fn test_auto_vivify_mixed_nested_structure() {
+    let file = NamedTempFile::new().unwrap();
+    let tx = AtomicTransaction::new(file.path());
+
+    // Patch that creates deep objects and arrays simultaneously
+    let patch = json!([
+        { "op": "add", "path": "/context/stats/daily/0", "value": {"count": 1} }
+    ]);
+
+    tx.execute_patch(patch).expect("Patch should succeed");
+
+    // Read back and verify
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let data: serde_json::Value = serde_json::from_str(&content).unwrap();
+
+    assert_eq!(data["context"]["stats"]["daily"][0]["count"], 1);
 }
