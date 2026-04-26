@@ -592,7 +592,7 @@ fn test_pulse_phase_display() {
 }
 
 #[test]
-fn test_pulse_machine_transitions() {
+fn test_pulse_machine_transitions_standard() {
     use AgentRole::*;
     use PulsePhase::*;
 
@@ -649,4 +649,12 @@ fn test_pulse_machine_none_role_compat() {
     // Any transition should be allowed if role is None
     assert!(PulseMachine::is_phase_transition_legal(Audit, Implementation, None));
     assert!(PulseMachine::is_phase_transition_legal(Idle, Review, None));
+}
+
+#[test]
+fn test_task_machine_review_to_approved() {
+    use AgentRole::*;
+    use TaskStatus::*;
+    assert!(TaskMachine::is_transition_legal(Review, Approved, Some(Chief)));
+    assert!(!TaskMachine::is_transition_legal(Review, Approved, Some(Foreman)));
 }
