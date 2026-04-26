@@ -70,10 +70,29 @@ exit {}"#,
 }
 
 pub fn setup_test_repo(path: &Path) {
-    Command::new("git").arg("init").current_dir(path).output().unwrap();
-    Command::new("git").arg("-C").arg(path).args(["config", "user.email", "test@example.com"]).output().unwrap();
-    Command::new("git").arg("-C").arg(path).args(["config", "user.name", "test"]).output().unwrap();
-    Command::new("git").arg("-C").arg(path).args(["commit", "--allow-empty", "-m", "init"]).output().unwrap();
+    Command::new("git")
+        .arg("init")
+        .current_dir(path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.email", "test@example.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.name", "test"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["commit", "--allow-empty", "-m", "init"])
+        .output()
+        .unwrap();
 }
 
 #[tokio::test]
@@ -283,12 +302,12 @@ async fn test_orchestrator_shutdown_integration() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
-    
+
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"");
     let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let _ = tx.send(true); // Immediate shutdown
-    
+
     let result = run_with_writer_inner(path, &mut buffer, reader, shutdown_rx).await;
     assert!(result.is_ok());
     assert!(String::from_utf8_lossy(&buffer).contains("Shutdown requested"));

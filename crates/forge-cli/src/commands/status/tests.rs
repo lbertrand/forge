@@ -84,7 +84,11 @@ async fn test_status_run_comprehensive() {
         status: TaskStatus::InProgress,
         ..Default::default()
     };
-    fs::write(s1_tasks.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
+    fs::write(
+        s1_tasks.join("T1.json"),
+        serde_json::to_string(&t1).unwrap(),
+    )
+    .unwrap();
 
     let s2_tasks = reg_dir.join("specifications/S2/blueprints/B2/tasks");
     fs::create_dir_all(&s2_tasks).unwrap();
@@ -93,7 +97,11 @@ async fn test_status_run_comprehensive() {
         status: TaskStatus::Completed,
         ..Default::default()
     };
-    fs::write(s2_tasks.join("T2.json"), serde_json::to_string(&t2).unwrap()).unwrap();
+    fs::write(
+        s2_tasks.join("T2.json"),
+        serde_json::to_string(&t2).unwrap(),
+    )
+    .unwrap();
 
     let s3_tasks = reg_dir.join("specifications/S3/blueprints/B3/tasks");
     fs::create_dir_all(&s3_tasks).unwrap();
@@ -102,7 +110,11 @@ async fn test_status_run_comprehensive() {
         status: TaskStatus::Pending,
         ..Default::default()
     };
-    fs::write(s3_tasks.join("T3.json"), serde_json::to_string(&t3).unwrap()).unwrap();
+    fs::write(
+        s3_tasks.join("T3.json"),
+        serde_json::to_string(&t3).unwrap(),
+    )
+    .unwrap();
 
     let s4_tasks = reg_dir.join("specifications/S4/blueprints/B4/tasks");
     fs::create_dir_all(&s4_tasks).unwrap();
@@ -111,7 +123,11 @@ async fn test_status_run_comprehensive() {
         status: TaskStatus::Completed,
         ..Default::default()
     };
-    fs::write(s4_tasks.join("T4.json"), serde_json::to_string(&t4).unwrap()).unwrap();
+    fs::write(
+        s4_tasks.join("T4.json"),
+        serde_json::to_string(&t4).unwrap(),
+    )
+    .unwrap();
 
     let manifest = Manifest {
         project: "Full Test".to_string(),
@@ -220,7 +236,7 @@ fn test_display_spec_detail_exhaustive() {
                     title: "Stuck Task".to_string(),
                     computed_status: TaskStatus::Stuck,
                     ..Default::default()
-                }
+                },
             ],
             ..Default::default()
         }],

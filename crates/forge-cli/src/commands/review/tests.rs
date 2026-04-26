@@ -282,10 +282,16 @@ async fn test_process_traceability_invalid_id_parts() {
     let path = temp.path();
     let provider = forge_core::traceability::TraceabilityProvider::new(path);
     // trace_commit will fail here because S0001-B001 doesn't have -T
-    let result = super::traceability::process_traceability(&provider, "feat(S0001-B001): missing T", path);
+    let result =
+        super::traceability::process_traceability(&provider, "feat(S0001-B001): missing T", path);
     assert!(result.is_err());
     // Wording from trace_commit
-    assert!(result.unwrap_err().to_string().contains("No valid Global Task ID"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("No valid Global Task ID")
+    );
 }
 
 #[tokio::test]
@@ -296,12 +302,38 @@ async fn test_process_traceability_missing_technical_design() {
     let global_id = "S0001-B001-T01";
 
     // Setup git
-    Command::new("git").arg("-C").arg(&path).arg("init").output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("init")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.email", "t@e.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.name", "t"])
+        .output()
+        .unwrap();
     fs::write(path.join("README.md"), "test").unwrap();
-    Command::new("git").arg("-C").arg(&path).arg("add").arg(".").output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["commit", "-m", &format!("feat({}): test", global_id)]).output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "-m", &format!("feat({}): test", global_id)])
+        .output()
+        .unwrap();
 
     // Setup registry WITH task definition
     let spec_dir = path.join("forge/registry/specifications/S0001");
@@ -315,20 +347,39 @@ async fn test_process_traceability_missing_technical_design() {
         title: "Test".to_string(),
         ..Default::default()
     };
-    fs::write(task_dir.join("T01.json"), serde_json::to_string(&task).unwrap()).unwrap();
-    
+    fs::write(
+        task_dir.join("T01.json"),
+        serde_json::to_string(&task).unwrap(),
+    )
+    .unwrap();
+
     // Setup manifest (required for read_task -> get_task_status)
     let manifest = r#"{"project":"Test","version":"0.1.0","specifications":[]}"#;
     fs::write(path.join("forge/registry/manifest.json"), manifest).unwrap();
 
     // Setup blueprint WITHOUT technical design
-    fs::write(bp_dir.join("blueprint.md"), "# B001\nNo technical design here").unwrap();
+    fs::write(
+        bp_dir.join("blueprint.md"),
+        "# B001\nNo technical design here",
+    )
+    .unwrap();
 
     let provider = forge_core::traceability::TraceabilityProvider::new(&path);
-    let result = super::traceability::process_traceability(&provider, &format!("feat({}): test", global_id), &path);
-    assert!(result.is_err(), "Should have failed for missing Technical Design");
+    let result = super::traceability::process_traceability(
+        &provider,
+        &format!("feat({}): test", global_id),
+        &path,
+    );
+    assert!(
+        result.is_err(),
+        "Should have failed for missing Technical Design"
+    );
     let err_msg = result.unwrap_err().to_string();
-    assert!(err_msg.contains("TECHNICAL DESIGN section missing"), "Actual error: {}", err_msg);
+    assert!(
+        err_msg.contains("TECHNICAL DESIGN section missing"),
+        "Actual error: {}",
+        err_msg
+    );
 }
 
 #[tokio::test]
@@ -339,12 +390,38 @@ async fn test_process_traceability_bdd_failure() {
     let global_id = "S0001-B001-T01";
 
     // Setup git
-    Command::new("git").arg("-C").arg(&path).arg("init").output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.email", "t@e.com"]).output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["config", "user.name", "t"]).output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("init")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.email", "t@e.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["config", "user.name", "t"])
+        .output()
+        .unwrap();
     fs::write(path.join("README.md"), "test").unwrap();
-    Command::new("git").arg("-C").arg(&path).arg("add").arg(".").output().unwrap();
-    Command::new("git").arg("-C").arg(&path).args(["commit", "-m", &format!("feat({}): test", global_id)]).output().unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .arg("add")
+        .arg(".")
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(&path)
+        .args(["commit", "-m", &format!("feat({}): test", global_id)])
+        .output()
+        .unwrap();
 
     // Setup registry WITH task definition
     let spec_dir = path.join("forge/registry/specifications/S0001");
@@ -358,7 +435,11 @@ async fn test_process_traceability_bdd_failure() {
         title: "Test".to_string(),
         ..Default::default()
     };
-    fs::write(task_dir.join("T01.json"), serde_json::to_string(&task).unwrap()).unwrap();
+    fs::write(
+        task_dir.join("T01.json"),
+        serde_json::to_string(&task).unwrap(),
+    )
+    .unwrap();
 
     // Setup manifest
     let manifest = r#"{"project":"Test","version":"0.1.0","specifications":[]}"#;
@@ -366,13 +447,25 @@ async fn test_process_traceability_bdd_failure() {
 
     // Setup blueprint WITH INVALID BDD
     // BDD scenarios must follow GIVEN/WHEN/THEN and be in 3.1
-    fs::write(bp_dir.join("blueprint.md"), "# B001\n## 3. BDD SCENARIOS\n### 3.1 Scenarios\n- GIVEN invalid\n## TECHNICAL DESIGN\n").unwrap();
+    fs::write(
+        bp_dir.join("blueprint.md"),
+        "# B001\n## 3. BDD SCENARIOS\n### 3.1 Scenarios\n- GIVEN invalid\n## TECHNICAL DESIGN\n",
+    )
+    .unwrap();
 
     let provider = forge_core::traceability::TraceabilityProvider::new(&path);
-    let result = super::traceability::process_traceability(&provider, &format!("feat({}): test", global_id), &path);
+    let result = super::traceability::process_traceability(
+        &provider,
+        &format!("feat({}): test", global_id),
+        &path,
+    );
     assert!(result.is_err(), "Should have failed for invalid BDD");
     let err_msg = result.unwrap_err().to_string();
-    assert!(err_msg.contains("BDD Scenario check failed"), "Actual error: {}", err_msg);
+    assert!(
+        err_msg.contains("BDD Scenario check failed"),
+        "Actual error: {}",
+        err_msg
+    );
 }
 
 #[tokio::test]

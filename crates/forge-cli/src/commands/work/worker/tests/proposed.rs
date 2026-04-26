@@ -1,24 +1,28 @@
-use super::*;
 use crate::commands::work::worker::TaskPulsePaths;
 use crate::commands::work::worker::WorkerResult;
 use crate::commands::work::worker::proposed::process_proposed_task_inner;
 use forge_core::registry::{Task, TaskPulse, TaskStatus};
+use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use tempfile::tempdir;
-use forge_core::test_utils::SERIAL_TEST;
 
 #[tokio::test]
 async fn test_process_proposed_task_interactive_approve() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    
+
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = "S0001-B001-T01";
 
-    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    let task_dir = root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
@@ -61,13 +65,18 @@ async fn test_process_proposed_task_interactive_reject() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    
+
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = "S0001-B001-T01";
 
-    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    let task_dir = root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
@@ -105,9 +114,7 @@ async fn test_process_proposed_task_interactive_reject() {
     assert_eq!(updated.status, TaskStatus::Ready);
 
     let findings = TaskPulse::read_findings(&root, global_id).unwrap();
-    assert!(
-        findings.iter().any(|f| f.details.contains("Please rework"))
-    );
+    assert!(findings.iter().any(|f| f.details.contains("Please rework")));
 
     let msg = rx.recv().await.unwrap();
     assert!(msg.contains("Task REJECTED by Director (Rework #1)."));
@@ -118,13 +125,18 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    
+
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = "S0001-B001-T01";
 
-    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    let task_dir = root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
@@ -158,7 +170,7 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
         let reader = std::io::Cursor::new("r\nRework 1\n");
         let mut writer = Vec::new();
         process_proposed_task_inner(paths, &tx, &mut writer, reader).unwrap();
-        
+
         let updated_task = forge_core::registry::read_task(&task_path).unwrap();
         assert_eq!(updated_task.status, TaskStatus::Ready);
         let _ = rx.recv().await;
@@ -180,7 +192,7 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
         let reader = std::io::Cursor::new("r\nRework 2\n");
         let mut writer = Vec::new();
         process_proposed_task_inner(paths, &tx, &mut writer, reader).unwrap();
-        
+
         let updated_task = forge_core::registry::read_task(&task_path).unwrap();
         assert_eq!(updated_task.status, TaskStatus::Ready);
         let _ = rx.recv().await;
@@ -202,10 +214,10 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
         let reader = std::io::Cursor::new("r\nRework 3\n");
         let mut writer = Vec::new();
         process_proposed_task_inner(paths, &tx, &mut writer, reader).unwrap();
-        
+
         let updated_task = forge_core::registry::read_task(&task_path).unwrap();
         assert_eq!(updated_task.status, TaskStatus::Stuck);
-        
+
         let msg = rx.recv().await.unwrap();
         assert!(msg.contains("Task REJECTED by Director (Rework #3)."));
     }
@@ -216,13 +228,18 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    
+
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = "S0001-B001-T01";
 
-    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    let task_dir = root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
@@ -258,7 +275,9 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
 
     let findings = TaskPulse::read_findings(&root, global_id).unwrap();
     assert!(
-        findings.iter().any(|f| f.details.contains("without specific comments"))
+        findings
+            .iter()
+            .any(|f| f.details.contains("without specific comments"))
     );
 }
 
@@ -267,13 +286,18 @@ async fn test_process_proposed_task_interactive_decline() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    
+
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = "S0001-B001-T01";
 
-    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    let task_dir = root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
@@ -313,13 +337,18 @@ async fn test_proposed_task_loop_approval() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    
+
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = "S0001-B001-T01";
 
-    let task_dir = root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+    let task_dir = root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));

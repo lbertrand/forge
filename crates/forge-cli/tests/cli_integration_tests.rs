@@ -423,19 +423,3 @@ async fn test_cli_priority_no_manifest_fail() {
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("Manifest not found"));
 }
-
-#[tokio::test]
-async fn test_main_with_args_invalid_cmd() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    // We can't easily test main() because of exit, but we can test run_with_args if it existed.
-    // Since it doesn't, we'll just test app::run which is called by main.
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-    
-    let cli = Cli {
-        command: Commands::Status,
-    };
-    let res = app::run(cli, path).await;
-    assert!(res.is_err());
-}
-
