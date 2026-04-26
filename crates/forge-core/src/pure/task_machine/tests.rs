@@ -401,3 +401,63 @@ fn test_task_machine_recovery_transitions() {
         Some(Foreman)
     ));
 }
+
+#[test]
+fn test_pulse_machine_transitions() {
+    use AgentRole::*;
+    use PulsePhase::*;
+
+    // Initial state
+    assert!(PulseMachine::is_phase_transition_legal(Idle, Implementation, Some(Foreman)));
+    assert!(!PulseMachine::is_phase_transition_legal(Idle, Implementation, Some(Smith)));
+
+    // Smith loop
+    assert!(PulseMachine::is_phase_transition_legal(Implementation, InspectionPending, Some(Smith)));
+    assert!(!PulseMachine::is_phase_transition_legal(Implementation, InspectionPending, Some(Foreman)));
+    assert!(PulseMachine::is_phase_transition_legal(InspectionPending, Inspection, Some(Foreman)));
+
+    // Inspector loop
+    assert!(PulseMachine::is_phase_transition_legal(Inspection, AuditPending, Some(Inspector)));
+    assert!(PulseMachine::is_phase_transition_legal(Inspection, ReworkRequired, Some(Inspector)));
+    assert!(PulseMachine::is_phase_transition_legal(AuditPending, Audit, Some(Foreman)));
+
+    // Auditor loop
+    assert!(PulseMachine::is_phase_transition_legal(Audit, ReviewPending, Some(Auditor)));
+    assert!(PulseMachine::is_phase_transition_legal(Audit, ReworkRequired, Some(Auditor)));
+    assert!(PulseMachine::is_phase_transition_legal(ReviewPending, Review, Some(Foreman)));
+
+    // Chief loop
+    assert!(PulseMachine::is_phase_transition_legal(Review, Proposed, Some(Chief)));
+    assert!(PulseMachine::is_phase_transition_legal(Review, ReworkRequired, Some(Chief)));
+
+    // Rework loop
+    assert!(PulseMachine::is_phase_transition_legal(ReworkRequired, Implementation, Some(Foreman)));
+
+    // Recovery/Reset (Governor only)
+    assert!(PulseMachine::is_phase_transition_legal(Audit, Idle, Some(Governor)));
+    assert!(PulseMachine::is_phase_transition_legal(Audit, Implementation, Some(Governor)));
+    assert!(!PulseMachine::is_phase_transition_legal(Audit, Idle, Some(Foreman)));
+}
+
+#[test]
+fn test_pulse_machine_foreman_recovery() {
+    use AgentRole::*;
+    use PulsePhase::*;
+
+    // Allow Foreman to transition from pending phases to ReworkRequired
+    assert!(PulseMachine::is_phase_transition_legal(InspectionPending, ReworkRequired, Some(Foreman)));
+    assert!(PulseMachine::is_phase_transition_legal(AuditPending, ReworkRequired, Some(Foreman)));
+    assert!(PulseMachine::is_phase_transition_legal(ReviewPending, ReworkRequired, Some(Foreman)));
+
+    // Smith/Inspector/etc should NOT be able to do this
+    assert!(!PulseMachine::is_phase_transition_legal(InspectionPending, ReworkRequired, Some(Smith)));
+    assert!(!PulseMachine::is_phase_transition_legal(AuditPending, ReworkRequired, Some(Inspector)));
+}
+
+#[test]
+fn test_pulse_machine_none_role_compat() {
+    use PulsePhase::*;
+    // Any transition should be allowed if role is None
+    assert!(PulseMachine::is_phase_transition_legal(Audit, Implementation, None));
+    assert!(PulseMachine::is_phase_transition_legal(Idle, Review, None));
+}

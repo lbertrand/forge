@@ -66,6 +66,11 @@ impl PulseMachine {
             return true;
         }
 
+        // Backward compatibility / Administrative override
+        if role.is_none() {
+            return true;
+        }
+
         match (from, to) {
             // Initial state transitions
             (PulsePhase::Idle, PulsePhase::Implementation) => {
@@ -110,6 +115,13 @@ impl PulseMachine {
 
             // Rework loop
             (PulsePhase::ReworkRequired, PulsePhase::Implementation) => {
+                matches!(role, Some(AgentRole::Foreman))
+            }
+
+            // Foreman recovery transitions (Allow aborting pending phases if issues are found)
+            (PulsePhase::InspectionPending, PulsePhase::ReworkRequired)
+            | (PulsePhase::AuditPending, PulsePhase::ReworkRequired)
+            | (PulsePhase::ReviewPending, PulsePhase::ReworkRequired) => {
                 matches!(role, Some(AgentRole::Foreman))
             }
 
