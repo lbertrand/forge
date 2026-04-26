@@ -131,6 +131,27 @@ fn test_agent_role_display() {
 }
 
 #[test]
+fn test_pulse_phase_active_role_exhaustive() {
+    use AgentRole::*;
+    use PulsePhase::*;
+
+    assert_eq!(Idle.active_role(), Foreman);
+    assert_eq!(Implementation.active_role(), Smith);
+    assert_eq!(Inspection.active_role(), Inspector);
+    assert_eq!(Audit.active_role(), Auditor);
+    assert_eq!(Review.active_role(), Chief);
+
+    // Orchestrator/Pending phases
+    assert_eq!(InspectionPending.active_role(), Foreman);
+    assert_eq!(AuditPending.active_role(), Foreman);
+    assert_eq!(ReviewPending.active_role(), Foreman);
+    assert_eq!(ReworkRequired.active_role(), Foreman);
+
+    // Proposed phase should be tied to the Chief (who proposed it) or Foreman
+    assert_eq!(Proposed.active_role(), Chief);
+}
+
+#[test]
 fn test_agent_role_permissions() {
     use AgentRole::*;
 
