@@ -95,7 +95,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
                 paths.task_path,
                 current_task.status,
                 TaskStatus::Stuck,
-                Some(AgentRole::Governor),
+                None,
                 Some(paths.global_id),
             )?;
 
@@ -334,9 +334,9 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
         }
     }
 
-    // Re-read pulse before final write to ensure we don't overwrite status changes
+    // Re-read pulse before final check to ensure we don't overwrite status changes
     // made by transition_task or other tools.
-    let updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
+    let _updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
 
     let _ = ctx.tx.send(format!(
         "[{}] [GOVERNOR] [{}] {} pulse FINISHED (New Status: {})",

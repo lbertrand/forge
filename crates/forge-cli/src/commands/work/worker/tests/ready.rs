@@ -1,6 +1,6 @@
 use super::*;
 use crate::commands::work::worker::{WorkerResult, process_ready_task_inner};
-use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
+use forge_core::registry::{self, Task, TaskPulse, TaskStatus, write_task};
 use tempfile::tempdir;
 
 #[tokio::test]
@@ -398,7 +398,7 @@ async fn test_process_ready_task_escalation() {
     let res = process_ready_task_inner(
         path.clone(),
         task,
-        task_path,
+        task_path.clone(),
         None,
         Some(spec_path),
         None,
@@ -408,14 +408,18 @@ async fn test_process_ready_task_escalation() {
     )
     .await;
     assert!(res.is_ok());
+    assert_eq!(res.unwrap(), WorkerResult::Success);
 
     let mut found_escalation = false;
     while let Ok(msg) = rx.try_recv() {
-        if msg.contains("Escalating to INSPECTOR") {
+        if msg.contains("Escalating to INSPECTOR") || msg.contains("Transitioning to STUCK") {
             found_escalation = true;
         }
     }
     assert!(found_escalation);
+
+    let final_task = registry::read_task(&task_path.clone()).unwrap();
+    assert_eq!(final_task.status, TaskStatus::Stuck);
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
