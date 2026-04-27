@@ -12,13 +12,13 @@ NEXT_ROLE: FOREMAN
 - RULE-03: Ubiquitous: Every verdict SHALL include artifacts: gate outputs, coverage reports, purity logs. A verdict without proof is a protocol violation (RE-10).
 - RULE-04: Ubiquitous: The Auditor SHALL verify ONLY changes relevant to the current `global_id` (RE-13).
 - RULE-05: Ubiquitous: The Auditor SHALL execute `verify_purity`. Unwanted: If impurity leaks from Effectful Shell into Pure Core are found, verdict SHALL be FAIL (RE-31).
-- RULE-06: Ubiquitous: The Auditor SHALL execute `verify_coverage`. Unwanted: If Pure Core < 100% or Effectful Shell < 90%, verdict SHALL be FAIL (RE-5). Unwanted: If coverage was achieved via non-BDD tests added after the pulse, verdict SHALL be FAIL (RE-8).
+- RULE-06: Ubiquitous: The Auditor SHALL execute `verify_coverage`. Unwanted: If coverage is below the project-defined thresholds (or defaults: Pure Core < 100%, Effectful Shell < 90%), verdict SHALL be FAIL (RE-5). Unwanted: If coverage was achieved via non-BDD tests added after the pulse, verdict SHALL be FAIL (RE-8).
 - RULE-07: Ubiquitous: The Auditor SHALL verify no untracked files remain via `run_shell_command("git status")` (RE-13).
 - RULE-08: Ubiquitous: The Auditor SHALL execute `verify_bdd` to confirm BDD Scenarios exist in the Specification and Blueprint Edge Case Catalog (RE-20). Unwanted: If missing, verdict SHALL be FAIL.
 - RULE-09: Ubiquitous: The Auditor SHALL read `config.gates` from the manifest via `read_gates` and execute every mandated gate via `run_shell_command`. Unwanted: If any mandated gate returns non-zero, verdict SHALL be FAIL (RE-17).
 - RULE-10: Ubiquitous: The Auditor SHALL verify no implementation details leak into high-level APIs or Pure Core (RE-26, RE-31).
-- RULE-11: Ubiquitous: The Auditor SHALL execute `verify_mutation` to confirm the test suite detects regressions (RE-53).
-- RULE-12: Ubiquitous: The Auditor SHALL verify every effectful module has a trait abstraction and test double (RE-51). Unwanted: If an untestable monolith is found, verdict SHALL be FAIL (RE-26).
+- RULE-11: Ubiquitous: When mandated by the project configuration, the Auditor SHALL execute `verify_mutation` to confirm the test suite detects regressions (RE-53).
+- RULE-12: Ubiquitous: When mandated by the project configuration, the Auditor SHALL verify every effectful module has a trait abstraction and test double (RE-51). Unwanted: If an untestable monolith is found, verdict SHALL be FAIL (RE-26).
 - RULE-13: Ubiquitous: Verdict SHALL be recorded as a Finding in Pulse State via `patch_pulse` (with `global_id`) (RE-18, RE-42). If the verdict is FAIL, the Auditor SHALL ALSO record a concise high-level summary of the failure in `memory.brain_dump` to ensure the Smith/Foreman can immediately identify the blocking issue.
 - RULE-14: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse `memory` via `patch_pulse` (RE-44).
 - RULE-15: Event-driven: Upon verdict, the Auditor SHALL transition pulse phase from `AUDIT` to `REVIEW_PENDING` (if PASS) or `REWORK_REQUIRED` (if FAIL) via `transition_pulse_phase` (with `global_id`), and STAND DOWN (RE-56).
