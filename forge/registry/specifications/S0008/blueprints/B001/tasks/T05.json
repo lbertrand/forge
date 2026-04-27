@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0008",
   "title": "Architectural Analysis: Evaluate Rust-Native Sandboxing Libraries (Zerobox, Birdcage)",
-  "status": "READY",
   "depends_on": [],
   "blocks": [
     "T01"
@@ -16,5 +15,6 @@
   "bdd_scenarios": [
     "GIVEN the current Forge security requirements, WHEN Zerobox and Birdcage are audited, THEN a definitive technical recommendation is recorded in the Registry.",
     "GIVEN a pivot decision, WHEN the S0008 blueprint is updated, THEN all dependent tasks (T01-T04) are refined to match the chosen library."
-  ]
+  ],
+  "status": "IN_PROGRESS"
 }
