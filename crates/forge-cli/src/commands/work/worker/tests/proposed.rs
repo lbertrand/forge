@@ -38,6 +38,13 @@ async fn test_process_proposed_task_interactive_approve() {
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Proposed,
+        ..Default::default()
+    });
+    pulse.write(&root, global_id).unwrap();
+
     let paths = TaskPulsePaths {
         cwd: &root,
         task_id,
@@ -91,6 +98,13 @@ async fn test_process_proposed_task_interactive_reject() {
 
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Proposed,
+        ..Default::default()
+    });
+    pulse.write(&root, global_id).unwrap();
 
     let paths = TaskPulsePaths {
         cwd: &root,
@@ -151,6 +165,13 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
 
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Proposed,
+        ..Default::default()
+    });
+    pulse.write(&root, global_id).unwrap();
 
     let paths = TaskPulsePaths {
         cwd: &root,
@@ -255,6 +276,13 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Proposed,
+        ..Default::default()
+    });
+    pulse.write(&root, global_id).unwrap();
+
     let paths = TaskPulsePaths {
         cwd: &root,
         task_id,
@@ -313,6 +341,13 @@ async fn test_process_proposed_task_interactive_decline() {
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Proposed,
+        ..Default::default()
+    });
+    pulse.write(&root, global_id).unwrap();
+
     let paths = TaskPulsePaths {
         cwd: &root,
         task_id,
@@ -363,6 +398,13 @@ async fn test_proposed_task_loop_approval() {
 
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::pulse::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Proposed,
+        ..Default::default()
+    });
+    pulse.write(&root, global_id).unwrap();
 
     let paths = TaskPulsePaths {
         cwd: &root,

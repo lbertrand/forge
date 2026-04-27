@@ -10,11 +10,6 @@ impl TaskMachine {
             return true;
         }
 
-        // Backward compatibility / Administrative override
-        if role.is_none() {
-            return true;
-        }
-
         // Governor escape hatches
         if matches!(role, Some(AgentRole::Governor))
             && matches!(to, TaskStatus::Deprecated | TaskStatus::DeadLetter)
@@ -25,6 +20,7 @@ impl TaskMachine {
         match (from, to) {
             (TaskStatus::Pending, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::Ready, TaskStatus::InProgress) => matches!(role, Some(AgentRole::Foreman)),
+            (TaskStatus::Ready, TaskStatus::Stuck) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::InProgress, TaskStatus::Review) => {
                 matches!(role, Some(AgentRole::Foreman))
             }
@@ -68,11 +64,6 @@ impl PulseMachine {
         role: Option<AgentRole>,
     ) -> bool {
         if from == to {
-            return true;
-        }
-
-        // Backward compatibility / Administrative override
-        if role.is_none() {
             return true;
         }
 
@@ -121,6 +112,9 @@ impl PulseMachine {
             // Rework loop
             (PulsePhase::ReworkRequired, PulsePhase::Implementation) => {
                 matches!(role, Some(AgentRole::Foreman))
+            }
+            (PulsePhase::Proposed, PulsePhase::ReworkRequired) => {
+                matches!(role, Some(AgentRole::Governor))
             }
 
             // Foreman recovery transitions (Allow aborting pending phases if issues are found)

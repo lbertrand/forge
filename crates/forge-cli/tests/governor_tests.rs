@@ -244,3 +244,75 @@ async fn test_governor_rework_loop() {
     );
     assert_eq!(ctx.rework_count, 1);
 }
+
+#[tokio::test]
+async fn test_governor_stuck_recovery() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path();
+
+    // 1. Setup git and manifest
+    Command::new("git")
+        .arg("init")
+        .current_dir(path)
+        .output()
+        .unwrap();
+    fs::create_dir_all(path.join("forge/registry/specifications/S0001/blueprints/B001/tasks"))
+        .unwrap();
+
+    let manifest = registry::Manifest {
+        project: "Test".to_string(),
+        specifications: vec![registry::SpecificationEntry {
+            id: "S0001".to_string(),
+            blueprints: vec![registry::BlueprintEntry {
+                id: "B001".to_string(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    registry::write_manifest(&path.join("forge/registry/manifest.json"), &manifest).unwrap();
+
+    // 2. Setup Task in STUCK status
+    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    let t1 = registry::Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        status: registry::TaskStatus::Stuck,
+        ..Default::default()
+    };
+    registry::write_task(&task_path, &t1, None).unwrap();
+
+    // 3. Setup Pulse state
+    let pulse_dir = path.join("forge/.runtime/tasks/S0001-B001-T01");
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse_path = pulse_dir.join("pulse.json");
+    let pulse = registry::TaskPulse {
+        context: Some(registry::pulse::PulseContext {
+            status: Some(registry::TaskStatus::Stuck),
+            phase: forge_core::pure::task_machine::PulsePhase::Idle,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    fs::write(&pulse_path, serde_json::to_string(&pulse).unwrap()).unwrap();
+
+    // 4. Manually verify transition_task(STUCK -> IN_PROGRESS) with Governor role
+    // In a real Governor loop, this would happen if a Planner marked it ready or if forced.
+    // Here we just verify the tool-layer allows it for Governor.
+
+    // We can use the forge_core function directly since furnace also uses it.
+    registry::transition_task(
+        &task_path,
+        registry::TaskStatus::Stuck,
+        registry::TaskStatus::InProgress,
+        Some(registry::AgentRole::Governor),
+        Some("S0001-B001-T01"),
+    )
+    .expect("Governor should be able to recover STUCK task");
+
+    let updated_task = registry::read_task(&task_path).unwrap();
+    assert_eq!(updated_task.status, registry::TaskStatus::InProgress);
+}

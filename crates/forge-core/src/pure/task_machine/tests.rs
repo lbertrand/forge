@@ -66,6 +66,23 @@ fn test_terminal_status() {
 }
 
 #[test]
+fn test_pulse_phase_display() {
+    assert_eq!(PulsePhase::Idle.to_string(), "IDLE");
+    assert_eq!(PulsePhase::Implementation.to_string(), "IMPLEMENTATION");
+    assert_eq!(
+        PulsePhase::InspectionPending.to_string(),
+        "INSPECTION_PENDING"
+    );
+    assert_eq!(PulsePhase::Inspection.to_string(), "INSPECTION");
+    assert_eq!(PulsePhase::AuditPending.to_string(), "AUDIT_PENDING");
+    assert_eq!(PulsePhase::Audit.to_string(), "AUDIT");
+    assert_eq!(PulsePhase::ReviewPending.to_string(), "REVIEW_PENDING");
+    assert_eq!(PulsePhase::Review.to_string(), "REVIEW");
+    assert_eq!(PulsePhase::ReworkRequired.to_string(), "REWORK_REQUIRED");
+    assert_eq!(PulsePhase::Proposed.to_string(), "PROPOSED");
+}
+
+#[test]
 fn test_project_phase_variants() {
     assert_eq!(ProjectPhase::Vision.to_string(), "VISION");
     assert_eq!(ProjectPhase::Stabilization.to_string(), "STABILIZATION");
@@ -190,7 +207,7 @@ fn test_task_machine_transitions() {
         Ready,
         Some(Foreman)
     ));
-    assert!(TaskMachine::is_transition_legal(Pending, Ready, None));
+    assert!(!TaskMachine::is_transition_legal(Pending, Ready, None));
 
     // READY -> IN_PROGRESS (Foreman only)
     assert!(TaskMachine::is_transition_legal(
@@ -203,7 +220,7 @@ fn test_task_machine_transitions() {
         InProgress,
         Some(Governor)
     ));
-    assert!(TaskMachine::is_transition_legal(Ready, InProgress, None));
+    assert!(!TaskMachine::is_transition_legal(Ready, InProgress, None));
 
     // IN_PROGRESS -> REVIEW (Foreman only)
     assert!(TaskMachine::is_transition_legal(
@@ -336,7 +353,7 @@ fn test_task_machine_transitions() {
     ));
 
     // APPROVED -> COMPLETED (Governor only, usually forge merge)
-    assert!(TaskMachine::is_transition_legal(Approved, Completed, None));
+    assert!(!TaskMachine::is_transition_legal(Approved, Completed, None));
     assert!(TaskMachine::is_transition_legal(
         Approved,
         Completed,
@@ -366,10 +383,10 @@ fn test_task_machine_transitions() {
     ));
 
     // Test administrative override with None role
-    assert!(TaskMachine::is_transition_legal(Pending, Ready, None));
-    assert!(TaskMachine::is_transition_legal(Ready, InProgress, None));
-    assert!(TaskMachine::is_transition_legal(InProgress, Review, None));
-    assert!(TaskMachine::is_transition_legal(Review, Approved, None));
+    assert!(!TaskMachine::is_transition_legal(Pending, Ready, None));
+    assert!(!TaskMachine::is_transition_legal(Ready, InProgress, None));
+    assert!(!TaskMachine::is_transition_legal(InProgress, Review, None));
+    assert!(!TaskMachine::is_transition_legal(Review, Approved, None));
 }
 
 #[test]
@@ -545,13 +562,13 @@ fn test_pulse_machine_foreman_recovery() {
 #[test]
 fn test_pulse_machine_none_role_compat() {
     use PulsePhase::*;
-    // Any transition should be allowed if role is None
-    assert!(PulseMachine::is_phase_transition_legal(
+    // None role is no longer allowed to bypass transitions
+    assert!(!PulseMachine::is_phase_transition_legal(
         Audit,
         Implementation,
         None
     ));
-    assert!(PulseMachine::is_phase_transition_legal(Idle, Review, None));
+    assert!(!PulseMachine::is_phase_transition_legal(Idle, Review, None));
 }
 
 #[test]

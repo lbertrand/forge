@@ -95,7 +95,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
                 paths.task_path,
                 current_task.status,
                 TaskStatus::Stuck,
-                None,
+                Some(AgentRole::Governor),
                 Some(paths.global_id),
             )?;
 

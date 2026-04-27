@@ -90,6 +90,7 @@ impl Arbitrary for PulsePhase {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         prop_oneof![
+            Just(PulsePhase::Idle),
             Just(PulsePhase::Implementation),
             Just(PulsePhase::InspectionPending),
             Just(PulsePhase::Inspection),
@@ -98,6 +99,7 @@ impl Arbitrary for PulsePhase {
             Just(PulsePhase::ReviewPending),
             Just(PulsePhase::Review),
             Just(PulsePhase::ReworkRequired),
+            Just(PulsePhase::Proposed),
         ]
         .boxed()
     }
@@ -136,5 +138,25 @@ proptest! {
         let serialized = serde_json::to_string(&role).unwrap();
         let deserialized: AgentRole = serde_json::from_str(&serialized).unwrap();
         assert_eq!(role, deserialized);
+    }
+
+    #[test]
+    fn test_task_machine_identity_always_legal(status in any::<TaskStatus>(), role in any::<Option<AgentRole>>()) {
+        assert!(TaskMachine::is_transition_legal(status, status, role));
+    }
+
+    #[test]
+    fn test_pulse_machine_identity_always_legal(phase in any::<PulsePhase>(), role in any::<Option<AgentRole>>()) {
+        assert!(PulseMachine::is_phase_transition_legal(phase, phase, role));
+    }
+
+    #[test]
+    fn test_task_machine_transitions_no_panic(from in any::<TaskStatus>(), to in any::<TaskStatus>(), role in any::<Option<AgentRole>>()) {
+        TaskMachine::is_transition_legal(from, to, role);
+    }
+
+    #[test]
+    fn test_pulse_machine_transitions_no_panic(from in any::<PulsePhase>(), to in any::<PulsePhase>(), role in any::<Option<AgentRole>>()) {
+        PulseMachine::is_phase_transition_legal(from, to, role);
     }
 }

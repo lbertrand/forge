@@ -1459,7 +1459,7 @@ async fn test_transition_inprogress_to_review_foreman() {
 }
 
 #[tokio::test]
-async fn test_transition_review_to_proposed_chief() {
+async fn test_transition_review_to_approved_chief() {
     let temp = tempdir().unwrap();
     setup_task(&temp, "REVIEW");
 
@@ -1470,7 +1470,7 @@ async fn test_transition_review_to_proposed_chief() {
             "blueprint_id": "B001",
             "task_id": "T01",
             "from_status": "REVIEW",
-            "to_status": "PROPOSED",
+            "to_status": "APPROVED",
             "role": "CHIEF"
         }),
         temp.path(),
