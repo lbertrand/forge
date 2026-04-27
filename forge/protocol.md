@@ -7,7 +7,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-2 (The Prove-It Pattern): Bug fixing requires a strict sequence: reproduce the bug with a failing test *before* implementing the fix.
 - RE-3 (The GREEN Phase): The Smith SHALL write only the minimal implementation code required to satisfy the failing test (Exit Code 0).
 - RE-4 (The REFACTOR Phase): The Smith SHALL optimize passing code. The Inspector and Auditor SHALL then perform an Adversarial Review for logic, performance, and protocol compliance.
-- RE-5 (Coverage Gate): Pure Core (`crates/*/src/pure/`) MUST maintain 100% line coverage. The Effectful Shell MUST maintain >= 90% aggregate coverage. Gaps MUST be justified as "Pragmatic Exclusions" — specifically, lines that are structurally unreachable without spawning live processes or external infrastructure (e.g., agent spawning loops, OS process management). Coverage is a byproduct of exhaustive testing, not a target: agents SHALL NOT stop adding tests once the 90% floor is reached if uncovered branches remain reachable via unit tests.
+- RE-5 (Coverage Gate): Pure Core (`crates/*/src/pure/`) and the Effectful Shell MUST maintain line coverage levels as defined in the project's mandated quality gates. In the absence of specific overrides, the default thresholds are 100% for Pure Core and >= 90% aggregate coverage for the Effectful Shell. Gaps MUST be justified as "Pragmatic Exclusions" — specifically, lines that are structurally unreachable without spawning live processes or external infrastructure (e.g., agent spawning loops, OS process management). Coverage is a byproduct of exhaustive testing, not a target: agents SHALL NOT stop adding tests once the floors are reached if uncovered branches remain reachable via unit tests.
 - RE-6 (Verification Strategy): The Smith SHALL document a "Verification Strategy" (BDD scenarios, edge cases, property tests) in the Pulse State BEFORE writing implementation code.
 - RE-7 (Adversarial Skepticism): The Inspector and Auditor SHALL operate as "Skeptical Staff Engineers," actively seeking to disprove the implementation rather than merely verifying success.
 - RE-8 (TDD Integrity): Coverage MUST be a byproduct of the RED-GREEN-REFACTOR cycle. Adding "coverage-only" tests at the conclusion of a pulse is a Protocol violation. Agents SHALL cover all reachable branches, error paths, and edge cases discoverable via unit tests — the 90% floor is a safety net, not a stopping point.
@@ -21,7 +21,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-14 (Commit Cadence): The Smith SHALL commit changes at the conclusion of every Green and Refactor phase.
 - RE-15 (Conventional Commits): Commit messages SHALL follow the format: `type(global_id): description` (Imperative mood).
 - RE-16 (Atomic Improvements): Improvements made under the Boy Scout Rule (RE-32) SHALL be committed separately from primary feature work.
-- RE-17 (Pre-Commit Gate): The Smith SHALL NOT commit changes if mandated quality gates (clippy, fmt, etc.) or tests fail. Every commit MUST represent a "Green" state.
+- RE-17 (Pre-Commit Gate): The Smith SHALL NOT commit changes if mandated quality gates (as defined in the project configuration) or tests fail. Every commit MUST represent a "Green" state.
 
 ## 3. SPECIFICATIONS & THE REGISTRY
 - RE-18 (Registry Primacy): The Registry JSON is the Primary Source of Truth. Markdown files are secondary views and SHALL NOT contain status fields.
@@ -76,9 +76,9 @@ This document contains the absolute mandates for all agents operating within the
 - RE-50 (Fixed-Width Padding): IDs SHALL use fixed-width padding: Specifications (Sxxxx) = 4 digits, Blueprints (Byyy) = 3 digits, Tasks (Tzz) = 2 digits.
 
 ## 8. FORMAL HARDENING
-- RE-51 (Property-Based Testing): The Smith SHALL apply property-based testing (e.g., Proptest) to all critical Pure Core logic.
-- RE-52 (Formal Verification): Critical logic within the Pure Core SHOULD be hardened via formal verification (e.g., Kani).
-- RE-53 (Mutation Efficacy): The Auditor SHALL verify that the test suite effectively detects regressions via mutation testing tools.
+- RE-51 (Property-Based Testing): When mandated by the project configuration, the Smith SHALL apply property-based testing (e.g., Proptest) to all critical Pure Core logic.
+- RE-52 (Formal Verification): When mandated by the project configuration, critical logic within the Pure Core SHOULD be hardened via formal verification (e.g., Kani).
+- RE-53 (Mutation Efficacy): When mandated by the project configuration, the Auditor SHALL verify that the test suite effectively detects regressions via mutation testing tools.
 
 ## 9. ORCHESTRATION LAYER
 - RE-54 (Human-in-the-Loop Orchestration): The Facility Governor SHALL require explicit Director approval BEFORE spawning any agent persona. Non-interactive mode is PROHIBITED for implementation pulses to ensure safety and alignment.
