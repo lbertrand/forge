@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0015",
   "title": "Define AgentExecutor trait and RealExecutor/MockExecutor impls",
-  "status": "READY",
   "depends_on": [],
   "blocks": [
     "T02"
@@ -18,5 +17,6 @@
     "GIVEN a MockExecutor configured to return Ok(()) WHEN spawn() is called THEN no process is spawned and Ok(()) is returned.",
     "GIVEN a MockExecutor configured to return Err('timeout') WHEN spawn() is called THEN Err('timeout') is returned without spawning any process.",
     "GIVEN RealExecutor WHEN spawn() is called with a valid SpawnConfig THEN tokio::process::Command is invoked with the correct arguments."
-  ]
+  ],
+  "status": "READY"
 }
