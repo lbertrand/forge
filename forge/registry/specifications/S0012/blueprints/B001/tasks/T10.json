@@ -24,5 +24,5 @@
     "GIVEN the Director rejects a proposal WHEN the Governor processes the rejection THEN it transitions the phase to REWORK_REQUIRED.",
     "GIVEN an active pulse WHEN its phase is IMPLEMENTATION THEN its active role is SMITH."
   ],
-  "status": "STUCK"
+  "status": "IN_PROGRESS"
 }
