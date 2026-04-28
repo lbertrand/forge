@@ -25,5 +25,5 @@
     "GIVEN a task with status READY in the manifest but no active pulse WHEN status is resolved THEN the system returns READY.",
     "GIVEN a manifest on disk WHEN inspected THEN no status field exists for specifications or blueprints."
   ],
-  "status": "APPROVED"
+  "status": "COMPLETED"
 }
