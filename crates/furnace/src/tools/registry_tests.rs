@@ -2083,6 +2083,72 @@ async fn test_read_manifest_computed_statuses() {
 }
 
 #[tokio::test]
+async fn test_read_manifest_reports_pulse_authority() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let spec_id = "S0012";
+    let bp_id = "B001";
+    let task_id = "T11";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    // 1. Setup manifest with READY status
+    let manifest_path = root.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    let manifest_json = serde_json::json!({
+        "project": "Forge",
+        "version": "0.1.0",
+        "specifications": [
+            {
+                "id": spec_id,
+                "title": "S12",
+                "blueprints": [
+                    {
+                        "id": bp_id,
+                        "title": "B1",
+                        "tasks": [
+                            { "id": task_id, "title": "T11", "status": "READY" }
+                        ]
+                    }
+                ]
+            }
+        ]
+    });
+    fs::write(
+        &manifest_path,
+        serde_json::to_string(&manifest_json).unwrap(),
+    )
+    .unwrap();
+
+    // 2. Setup pulse with IN_PROGRESS status (Pulse Authority)
+    let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse_json = serde_json::json!({
+        "context": {
+            "status": "IN_PROGRESS"
+        }
+    });
+    fs::write(
+        pulse_dir.join("pulse.json"),
+        serde_json::to_string(&pulse_json).unwrap(),
+    )
+    .unwrap();
+
+    // 3. Call read_manifest
+    let res = call_tool("read_manifest", &serde_json::json!({}), root).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    let manifest_val: serde_json::Value =
+        serde_json::from_str(res["content"][0]["text"].as_str().unwrap()).unwrap();
+
+    // 4. Verify Pulse status wins
+    let task_entry = &manifest_val["specifications"][0]["blueprints"][0]["tasks"][0];
+    assert_eq!(task_entry["status"], "IN_PROGRESS");
+
+    // Blueprint should be in IMPLEMENTATION because of IN_PROGRESS task
+    let bp = &manifest_val["specifications"][0]["blueprints"][0];
+    assert_eq!(bp["effective_status"], "IMPLEMENTATION");
+}
+
+#[tokio::test]
 async fn test_transition_inprogress_to_stuck_governor() {
     let temp = tempdir().unwrap();
     let root = temp.path();

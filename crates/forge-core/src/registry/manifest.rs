@@ -205,16 +205,9 @@ impl Manifest {
                     task_entry.computed_status = get_task_status(&task_path, &global_id);
                     task_entry.computed_phase =
                         crate::registry::task::get_task_phase(&task_path, &global_id);
-                    // Also ensure the persisted status matches if it's terminal or READY (S0011-T13, S0012-T10)
-                    if task_entry.computed_status == TaskStatus::Completed
-                        || task_entry.computed_status == TaskStatus::Deprecated
-                        || task_entry.computed_status == TaskStatus::Ready
-                    {
-                        task_entry.status = task_entry.computed_status;
-                    } else {
-                        // Clear non-authoritative status from manifest to avoid disk drift
-                        task_entry.status = TaskStatus::Pending;
-                    }
+
+                    // Manifest is the unique durable authority for task states (S0012-B001-T11)
+                    task_entry.status = task_entry.computed_status;
                 }
                 bp.computed_status = bp.compute_status();
             }

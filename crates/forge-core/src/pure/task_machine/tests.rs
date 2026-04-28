@@ -592,7 +592,15 @@ fn test_task_machine_ready_to_stuck() {
     use AgentRole::*;
     use TaskStatus::*;
     // Governor only
-    assert!(TaskMachine::is_transition_legal(Ready, Stuck, Some(Governor)));
+    assert!(TaskMachine::is_transition_legal(
+        Ready,
+        Stuck,
+        Some(Governor)
+    ));
     assert!(!TaskMachine::is_transition_legal(Ready, Stuck, Some(Smith)));
-    assert!(!TaskMachine::is_transition_legal(Ready, Stuck, Some(Foreman)));
+    assert!(!TaskMachine::is_transition_legal(
+        Ready,
+        Stuck,
+        Some(Foreman)
+    ));
 }

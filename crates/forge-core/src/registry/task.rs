@@ -180,6 +180,36 @@ pub fn transition_task(
         Ok(())
     })?;
 
+    // Also update the manifest (Durable Authority) (S0012-B001-T11)
+    let manifest_path = forge_root.join("forge/registry/manifest.json");
+    if manifest_path.exists() {
+        let tx = AtomicTransaction::new(&manifest_path);
+        let parts: Vec<&str> = gid.split('-').collect();
+        if parts.len() >= 3 {
+            let spec_id = parts[0];
+            let bp_id = parts[1];
+            let t_id = parts[2];
+
+            let _ = tx.execute(|m: &mut crate::registry::manifest::Manifest| {
+                for spec in &mut m.specifications {
+                    if spec.id == spec_id {
+                        for bp in &mut spec.blueprints {
+                            if bp.id == bp_id {
+                                for task_entry in &mut bp.tasks {
+                                    if task_entry.id == t_id {
+                                        task_entry.status = to_status;
+                                        return Ok(());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Ok(())
+            });
+        }
+    }
+
     // Also update the task file on disk (for migration/tests)
     if let Ok(mut task) = read_registry::<Task>(path) {
         task.status = to_status;
@@ -284,13 +314,7 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
         }
     }
 
-    // If we have a terminal manifest status, it wins immediately
-    if let Some(status) = manifest_status
-        && (status == TaskStatus::Completed || status == TaskStatus::Deprecated)
-    {
-        return status;
-    }
-
+    // Pulse Authority: If an active pulse exists, it is the absolute truth (RE-18, S0012 2.4).
     let pulse_status = if let Some(root) = WorkspaceManager::find_forge_root_from(path)
         && let Ok(pulse) = TaskPulse::read(&root, global_id)
     {
@@ -299,25 +323,23 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
         None
     };
 
-    // If pulse has a status, it generally wins over non-terminal manifest/file status
     if let Some(ps) = pulse_status
         && ps != TaskStatus::Pending
     {
         return ps;
     }
 
+    // Manifest Authority: Durable ledger for non-active states.
     if let Some(status) = manifest_status {
         return status;
     }
 
-    // Fallback to task file status
-    let file_status = if let Ok(task) = read_registry::<Task>(path) {
-        task.status
-    } else {
-        TaskStatus::Pending
-    };
+    // Fallback to task file status (Legacy)
+    if let Ok(task) = read_registry::<Task>(path) {
+        return task.status;
+    }
 
-    crate::pure::graph_solver::StatusEngine::resolve_task_status(pulse_status, file_status)
+    TaskStatus::Pending
 }
 
 pub fn get_task_phase(path: &Path, global_id: &str) -> crate::pure::task_machine::PulsePhase {
