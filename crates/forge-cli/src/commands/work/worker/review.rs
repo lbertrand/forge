@@ -163,13 +163,17 @@ pub async fn process_review_task_inner<R: std::io::Read>(
 
         // Check if task status has transitioned away from review
         let updated_task = registry::read_task(paths.task_path)?;
-        let mut pulse = registry::TaskPulse::read(paths.cwd, &global_id)?;
+        let pulse = registry::TaskPulse::read(paths.cwd, &global_id)?;
         let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
 
         // If Chief finished and task is still in REVIEW, transition to PROPOSED
         if updated_task.status == registry::TaskStatus::Review
             && role == AgentRole::Chief
-            && pulse.context.as_ref().map(|c| c.phase == PulsePhase::Review).unwrap_or(false)
+            && pulse
+                .context
+                .as_ref()
+                .map(|c| c.phase == PulsePhase::Review)
+                .unwrap_or(false)
         {
             registry::transition_task(
                 paths.task_path,
