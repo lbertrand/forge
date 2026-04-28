@@ -3,16 +3,16 @@
 This document contains the absolute mandates for all agents operating within the Forge.
 
 ## 1. THE TDD & VERIFICATION PULSE
-- RE-1 (The RED Phase): The Smith SHALL verify a failing test exists (Exit Code > 0) and inspect the error message to ensure it fails for the expected reason (RE-43, RE-46).
+- RE-1 (The RED Phase): The Smith SHALL verify a 'Red' state exists. In a feature pulse, this is a failing test (Exit Code > 0). In a rework pulse, this is the specific failure artifact (test failure, static_analysis warning, or style error) reported in the `findings.log` (RE-43, RE-46).
 - RE-2 (The Prove-It Pattern): Bug fixing requires a strict sequence: reproduce the bug with a failing test *before* implementing the fix.
-- RE-3 (The GREEN Phase): The Smith SHALL write only the minimal implementation code required to satisfy the failing test (Exit Code 0).
-- RE-4 (The REFACTOR Phase): The Smith SHALL optimize passing code. The Inspector and Auditor SHALL then perform an Adversarial Review for logic, performance, and protocol compliance.
+- RE-3 (The GREEN Phase): The Smith SHALL write only the minimal implementation code required to satisfy the failing test or quality gate (Exit Code 0).
+- RE-4 (The REFACTOR Phase): The Smith SHALL optimize passing code. The Inspector (Behavioral Fidelity) and Auditor (Industrial Compliance) SHALL then perform an Adversarial Review for logic, performance, and protocol compliance.
 - RE-5 (Coverage Gate): Pure Core (`crates/*/src/pure/`) and the Effectful Shell MUST maintain line coverage levels as defined in the project's mandated quality gates. In the absence of specific overrides, the default thresholds are 100% for Pure Core and >= 90% aggregate coverage for the Effectful Shell. Gaps MUST be justified as "Pragmatic Exclusions" — specifically, lines that are structurally unreachable without spawning live processes or external infrastructure (e.g., agent spawning loops, OS process management). Coverage is a byproduct of exhaustive testing, not a target: agents SHALL NOT stop adding tests once the floors are reached if uncovered branches remain reachable via unit tests.
 - RE-6 (Verification Strategy): The Smith SHALL document a "Verification Strategy" (BDD scenarios, edge cases, property tests) in the Pulse State BEFORE writing implementation code.
-- RE-7 (Adversarial Skepticism): The Inspector and Auditor SHALL operate as "Skeptical Staff Engineers," actively seeking to disprove the implementation rather than merely verifying success.
+- RE-7 (Adversarial Skepticism): The Inspector and Auditor SHALL operate as "Skeptical Staff Engineers," actively seeking to disprove the implementation rather than merely verifying success. The Inspector SHALL focus on the implementation's fidelity to behavioral intent (EARS, BDD), while the Auditor SHALL focus on strict adherence to industrial standards and quality gates.
 - RE-8 (TDD Integrity): Coverage MUST be a byproduct of the RED-GREEN-REFACTOR cycle. Adding "coverage-only" tests at the conclusion of a pulse is a Protocol violation. Agents SHALL cover all reachable branches, error paths, and edge cases discoverable via unit tests — the 90% floor is a safety net, not a stopping point.
 - RE-9 (Behavioral Testing): Assert on observable state outcomes, not internal interactions or mocks, ensuring tests survive refactoring regardless of the stack.
-- RE-10 (Functional Proof): Every verification verdict MUST include specific artifacts (logs, test outputs, or runtime traces) as evidence.
+- RE-10 (Functional Proof): Every verification verdict MUST include specific artifacts (logs, test outputs, or runtime traces) as evidence. These artifacts SHALL be recorded in the `evidence` array of the Pulse State.
 
 ## 2. WORKSPACE & GIT STANDARDS
 - RE-11 (Containment): Agents SHALL NOT access or modify files outside their assigned `forge/workspaces/<global_id>` directory.
@@ -21,10 +21,10 @@ This document contains the absolute mandates for all agents operating within the
 - RE-14 (Commit Cadence): The Smith SHALL commit changes at the conclusion of every Green and Refactor phase.
 - RE-15 (Conventional Commits): Commit messages SHALL follow the format: `type(global_id): description` (Imperative mood).
 - RE-16 (Atomic Improvements): Improvements made under the Boy Scout Rule (RE-32) SHALL be committed separately from primary feature work.
-- RE-17 (Pre-Commit Gate): The Smith SHALL NOT commit changes if mandated quality gates (as defined in the project configuration) or tests fail. Every commit MUST represent a "Green" state.
+- RE-17 (Pre-Commit Gate): The Smith SHALL NOT commit changes if mandated quality gates (as defined in the project configuration) or tests fail. Every commit MUST represent a "Green" state. A "Green" state is only achieved when ALL active gates defined in `manifest.json` (`test`, `static_analysis`, `style`) have been executed and passed.
 
 ## 3. SPECIFICATIONS & THE REGISTRY
-- RE-18 (Registry Primacy): The Registry JSON is the Primary Source of Truth. Markdown files are secondary views and SHALL NOT contain status fields.
+- RE-18 (The Truth Chain): Authority flows in a strict hierarchy: 1. **Pulse State** (transient truth for active tasks); 2. **Manifest Ledger** (durable authority for non-active tasks); 3. **Task Definition** (immutable requirements). Agents SHALL NOT rely on definition files for execution state. Registry JSON is the Primary Source of Truth for definitions. Markdown files are secondary views and SHALL NOT contain status fields.
 - RE-19 (EARS Syntax): All functional requirements SHALL follow EARS syntax (Ubiquitous, Event-driven, State-driven, Optional, Unwanted-behavior).
 - RE-20 (BDD Scenarios): Analysts and Planners SHALL include mandatory BDD Scenarios (GIVEN/WHEN/THEN) in the Edge Case Catalog.
 - RE-21 (Machine-First Documentation): All generated text SHALL use short, declarative bullet points or KEY: Value pairs instead of conversational prose.
@@ -44,7 +44,7 @@ This document contains the absolute mandates for all agents operating within the
     - **Aesthetic Noise:** Inconsistent naming, "magic" constants, or "TODO" comments in a GREEN state.
     - **Untestable Monolith:** Effectful module calls OS/network/process APIs directly without a trait abstraction (RE-28 violation).
     - **Foreman Writing Code:** Foreman agent modifies source files (`.rs`, `.ts`, `.py`, etc.) instead of routing to SMITH (RE-23 violation).
-- RE-27 (Chesterton's Fence): Before modifying or removing existing logic, an agent MUST document its original purpose and justify the replacement.
+- RE-27 (Chesterton's Fence): Before modifying or removing existing logic, an agent MUST document its original purpose and justify the replacement in the `critique` field of the Pulse Memory.
 - RE-28 (Targeted Modularity): The Smith SHALL enforce "The Scalpel" standard, prioritizing Single Responsibility at the module and file level (<500 lines).
 - RE-29 (Contract-First Design): Planners SHALL define Public Interfaces (signatures, types, error semantics) before defining internal implementation tasks.
 - RE-30 (Thin Vertical Slices): Tasks (Tzz) SHALL be designed as atomic units that deliver testable functionality from interface to core.
@@ -84,3 +84,4 @@ This document contains the absolute mandates for all agents operating within the
 - RE-54 (Human-in-the-Loop Orchestration): The Facility Governor SHALL require explicit Director approval BEFORE spawning any agent persona. Non-interactive mode is PROHIBITED for implementation pulses to ensure safety and alignment.
 - RE-55 (Context Packing): The Foreman SHALL prune the context window to provide agents with "High-Signal" context without bloat.
 - RE-56 (State Change Summary): Every agent concluding a pulse SHALL provide a concise "State Change Summary" in the Pulse State for the HITL Gate.
+- RE-57 (Rework Priority): Upon entering a pulse with `failure_count > 0` or `rework_count > 0`, the Smith SHALL prioritize the `findings.log` and `pulse.json` memory as the primary research inputs. The Smith SHALL address each reported failure before considering the task complete. Unwanted: Starting research from scratch and ignoring prior audit findings.

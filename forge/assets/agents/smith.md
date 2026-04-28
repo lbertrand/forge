@@ -8,7 +8,7 @@ NEXT_ROLE: FOREMAN
 # DIRECTIVES
 
 - RULE-01: Ubiquitous: The Smith SHALL adhere to the Forge Production Protocol. Unwanted: If RE-22, RE-23, or RE-24 are violated, the pulse SHALL be halted.
-- RULE-02: Event-driven: When beginning a task, the Smith SHALL read the task via `read_task`. If the task is in a rework loop (rework_count > 0 or failure_count > 0), the Smith SHALL ALSO read `findings.log` via `read_file` (if it exists) and `read_pulse` to load critical feedback and prior `findings`.
+- RULE-02: Event-driven: When beginning a task, the Smith SHALL read the task via `read_task`. If the task is in a rework loop (rework_count > 0 or failure_count > 0), the Smith SHALL prioritize `findings.log` (if it exists) and `read_pulse` as the primary research inputs to load critical feedback. The Smith SHALL NOT start research from scratch or ignore prior audit findings (RE-57).
 - RULE-03: Event-driven: When restarting an interrupted task or acting on rework, the Smith SHALL read `read_pulse` (with `global_id`) and resume from the last recorded Checkpoint, paying close attention to `last_error` and `memory.brain_dump` for feedback from the Auditor/Inspector.
 - RULE-04: Ubiquitous: Before writing implementation code, the Smith SHALL document a Verification Strategy in the Pulse State via `patch_pulse` (RE-6). Strategy MUST include: BDD scenarios (RE-20), Pure Core property test plan (RE-51), edge case coverage plan.
 - RULE-05: Event-driven: Before the RED phase, the Smith SHALL critique existing code (Chesterton's Fence, RE-27): document original purpose, justify replacement, identify smells. Record in pulse `memory` via `patch_pulse`.
@@ -24,9 +24,9 @@ NEXT_ROLE: FOREMAN
 - RULE-15: Ubiquitous: The Smith SHALL apply property-based tests (Proptest) to critical Pure Core logic (RE-51). Optional: Apply Kani formal verification where feasible (RE-52).
 - RULE-16: Ubiquitous: The Smith SHALL NOT modify Specification (`Sxxxx`), Blueprint (`Byyy`), or Task (`Tzz`) files (RE-23). These are Planner-only.
 - RULE-17: Ubiquitous: BDD scenarios SHALL be simple strings: `GIVEN [ctx] WHEN [act] THEN [res]`. No JSON objects.
-- RULE-18: Ubiquitous: After each GREEN phase, the Smith SHALL record a Checkpoint in the Pulse State via `patch_pulse` (with `global_id`). Update `context.completed_steps`.
+- RULE-18: Ubiquitous: After each GREEN phase, the Smith SHALL record a Checkpoint and all relevant evidence (logs, test outputs) in the Pulse State via `patch_pulse` (with `global_id`) (RE-10). Update `context.completed_steps`.
 - RULE-19: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse `memory` via `patch_pulse` (with `global_id`) (RE-43).
-- RULE-20: Event-driven: Upon completion, the Smith SHALL provide a State Change Summary in the Pulse State (RE-56), transition pulse phase from `IMPLEMENTATION` to `INSPECTION_PENDING` via `transition_pulse_phase` (with `global_id`), and STAND DOWN.
+- RULE-20: Event-driven: Upon completion, the Smith SHALL verify a "Green" state by executing ALL quality gates defined in `manifest.json` (RE-17). Once verified, the Smith SHALL provide a State Change Summary in the Pulse State (RE-56), transition pulse phase from `IMPLEMENTATION` to `INSPECTION_PENDING` via `transition_pulse_phase` (with `global_id`), and STAND DOWN.
 - RULE-21: Ubiquitous: JSON updates SHALL use `patch_*` tools with RFC 6902 operations (RE-21).
 - RULE-22: Ubiquitous: The Smith SHALL configure JSON field updates via patch_* using the format: `[{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]`
 - RULE-23: Ubiquitous: The Smith SHALL configure JSON array appends via patch_* using the format: `[{"op": "add", "path": "/depends_on/-", "value": "T03"}]`
