@@ -581,11 +581,7 @@
             },
             {
               "id": "T02",
-              "title": "Implement Facility Heartbeat (Idle Polling)",
-              "status": "PENDING",
-              "depends_on": [
-                "T07"
-              ]
+              "title": "Implement Facility Heartbeat (Idle Polling)"
             },
             {
               "id": "T03",
@@ -716,11 +712,7 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "Implement macOS Sandbox Profile Generator",
-              "status": "PENDING",
-              "depends_on": [
-                "T05"
-              ]
+              "title": "Implement macOS Sandbox Profile Generator"
             },
             {
               "id": "T02",
@@ -728,11 +720,7 @@
             },
             {
               "id": "T03",
-              "title": "Implement Recursive Process Group Termination",
-              "status": "PENDING",
-              "depends_on": [
-                "T01"
-              ]
+              "title": "Implement Recursive Process Group Termination"
             },
             {
               "id": "T04",
@@ -991,7 +979,8 @@
             },
             {
               "id": "T08",
-              "title": "Make task definition files immutable — remove status and findings"
+              "title": "Make task definition files immutable — remove status and findings",
+              "status": "READY"
             },
             {
               "id": "T09",
@@ -1009,7 +998,8 @@
             },
             {
               "id": "T12",
-              "title": "Toolset Hardening: write_manifest Removal & patch_manifest Restriction"
+              "title": "Toolset Hardening: write_manifest Removal & patch_manifest Restriction",
+              "status": "READY"
             },
             {
               "id": "T13",
@@ -1029,11 +1019,7 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)",
-              "status": "PENDING",
-              "depends_on": [
-                "T05"
-              ]
+              "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)"
             },
             {
               "id": "T02",
