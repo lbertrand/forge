@@ -1,6 +1,5 @@
 use crate::commands::work::orchestrator::run_with_writer_inner;
 use forge_core::registry::{self, Task, TaskStatus};
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;

@@ -105,217 +105,247 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         }
     }
 
-    let task_map: HashMap<String, registry::Task> = all_tasks
-        .iter()
-        .map(|(global_id, ctx)| (global_id.clone(), ctx.task.clone()))
-        .collect();
+    loop {
+        if *shutdown_rx.borrow() {
+            return Ok(());
+        }
 
-    let _promoted_count = DependencyResolver::identify_promotable_tasks(&task_map)
-        .iter()
-        .map(|id| {
-            let ctx = all_tasks.get_mut(id).unwrap();
-            if let Err(e) = registry::transition_task(
-                &ctx.path,
-                TaskStatus::Pending,
-                TaskStatus::Ready,
-                Some(registry::AgentRole::Governor),
-                Some(id),
-            ) {
-                writeln!(
-                    writer,
-                    "[{}] [GOVERNOR] [{}] Failed to promote task: {}",
-                    timestamp(),
-                    id,
-                    e
-                )
-                .unwrap();
-            } else {
-                ctx.task.status = TaskStatus::Ready;
-                writeln!(
-                    writer,
-                    "[{}] [GOVERNOR] [SYSTEM] Promoted 1 tasks to READY.",
-                    timestamp()
-                )
-                .unwrap();
+        // Re-read tasks to get updated status
+        let mut current_task_map = HashMap::new();
+        for (global_id, ctx) in &all_tasks {
+            if let Ok(task) = registry::read_task(&ctx.path) {
+                current_task_map.insert(global_id.clone(), task);
             }
-        })
-        .count();
+        }
 
-    // Check for DEAD-LETTER tasks that need escalation
-    for (global_id, ctx) in &all_tasks {
-        if ctx.task.status == TaskStatus::DeadLetter {
+        let promoted_count = DependencyResolver::identify_promotable_tasks(&current_task_map)
+            .iter()
+            .map(|id| {
+                let ctx = all_tasks.get(id).unwrap();
+                if let Err(e) = registry::transition_task(
+                    &ctx.path,
+                    TaskStatus::Pending,
+                    TaskStatus::Ready,
+                    Some(registry::AgentRole::Governor),
+                    Some(id),
+                ) {
+                    writeln!(
+                        writer,
+                        "[{}] [GOVERNOR] [{}] Failed to promote task: {}",
+                        timestamp(),
+                        id,
+                        e
+                    )
+                    .unwrap();
+                } else {
+                    // Update map for current iteration
+                    if let Ok(task) = registry::read_task(&ctx.path) {
+                        current_task_map.insert(id.clone(), task);
+                    }
+                }
+            })
+            .count();
+
+        if promoted_count > 0 {
             writeln!(
                 writer,
-                "[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawning Planner for DEAD-LETTER task.",
+                "[{}] [GOVERNOR] [SYSTEM] Promoted {} tasks to READY.",
                 timestamp(),
-                global_id
+                promoted_count
             )?;
-            return escalation::escalate_dead_letter(
-                &cwd,
-                &ctx.task,
-                &ctx.path,
-                &ctx.blueprint_path,
-                &ctx.specification_path,
-                &ctx.vision_path,
-                &ctx.specification_id,
-                writer,
+        }
+
+        // Check for DEAD-LETTER tasks that need escalation
+        for (global_id, task) in &current_task_map {
+            if task.status == TaskStatus::DeadLetter {
+                let ctx = all_tasks.get(global_id).unwrap();
+                writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawning Planner for DEAD-LETTER task.",
+                    timestamp(),
+                    global_id
+                )?;
+                return escalation::escalate_dead_letter(
+                    &cwd,
+                    task,
+                    &ctx.path,
+                    &ctx.blueprint_path,
+                    &ctx.specification_path,
+                    &ctx.vision_path,
+                    &ctx.specification_id,
+                    writer,
+                    shutdown_rx.clone(),
+                )
+                .await;
+            }
+        }
+
+        let proposed_ids: Vec<String> = current_task_map
+            .iter()
+            .filter(|(_, task)| task.status == TaskStatus::Proposed)
+            .map(|(global_id, _)| global_id.clone())
+            .collect();
+
+        let review_ids: Vec<String> = current_task_map
+            .iter()
+            .filter(|(_, task)| task.status == TaskStatus::Review)
+            .map(|(global_id, _)| global_id.clone())
+            .collect();
+        let ready_ids: Vec<String> = current_task_map
+            .iter()
+            .filter(|(_, task)| {
+                task.status == TaskStatus::Ready || task.status == TaskStatus::InProgress
+            })
+            .map(|(global_id, _)| global_id.clone())
+            .collect();
+
+        let proposed_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
+            &proposed_ids,
+            &current_task_map,
+            &manifest.production_schedule,
+        );
+        let review_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
+            &review_ids,
+            &current_task_map,
+            &manifest.production_schedule,
+        );
+        let ready_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
+            &ready_ids,
+            &current_task_map,
+            &manifest.production_schedule,
+        );
+
+        // 1. Prioritize PROPOSED tasks (HITL Approval)
+        if let Some(global_id) = proposed_tasks_sorted.first()
+            && let Some(ctx) = all_tasks.get(global_id)
+        {
+            let workspace_path = cwd.join("forge/.runtime/workspaces").join(global_id);
+            let paths = TaskPulsePaths {
+                cwd: &cwd,
+                task_id: &ctx.task.id,
+                global_id,
+                task_path: &ctx.path,
+                blueprint_path: Some(&ctx.blueprint_path),
+                specification_path: Some(&ctx.specification_path),
+                vision_path: ctx.vision_path.as_deref(),
+                workspace_path: &workspace_path,
+            };
+
+            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
+            let res = process_proposed_task_inner(paths, &tx_p, writer, &mut reader);
+
+            // Drain any messages
+            drop(tx_p);
+            while let Ok(msg) = rx_p.try_recv() {
+                writeln!(writer, "{}", msg)?;
+            }
+
+            match res {
+                Ok(crate::commands::work::worker::WorkerResult::UserDeclined) => return Ok(()),
+                Ok(crate::commands::work::worker::WorkerResult::Shutdown) => return Ok(()),
+                Ok(_) => continue, // Re-evaluate
+                Err(e) => return Err(e),
+            }
+        }
+
+        // 2. Process highest priority REVIEW task
+        if let Some(global_id) = review_tasks_sorted.first()
+            && let Some(ctx) = all_tasks.get(global_id)
+        {
+            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
+            let mut process_fut = Box::pin(process_review_task_inner(
+                cwd.clone(),
+                current_task_map.get(global_id).unwrap().clone(),
+                ctx.path.clone(),
+                Some(ctx.blueprint_path.clone()),
+                Some(ctx.specification_path.clone()),
+                ctx.vision_path.clone(),
+                tx_p,
+                &mut reader,
                 shutdown_rx.clone(),
-            )
-            .await;
-        }
-    }
+            ));
 
-    let proposed_ids: Vec<String> = all_tasks
-        .iter()
-        .filter(|(_, ctx)| ctx.task.status == TaskStatus::Proposed)
-        .map(|(global_id, _)| global_id.clone())
-        .collect();
-
-    let review_ids: Vec<String> = all_tasks
-        .iter()
-        .filter(|(_, ctx)| ctx.task.status == TaskStatus::Review)
-        .map(|(global_id, _)| global_id.clone())
-        .collect();
-    let ready_ids: Vec<String> = all_tasks
-        .iter()
-        .filter(|(_, ctx)| {
-            ctx.task.status == TaskStatus::Ready || ctx.task.status == TaskStatus::InProgress
-        })
-        .map(|(global_id, _)| global_id.clone())
-        .collect();
-
-    let proposed_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
-        &proposed_ids,
-        &task_map,
-        &manifest.production_schedule,
-    );
-    let review_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
-        &review_ids,
-        &task_map,
-        &manifest.production_schedule,
-    );
-    let ready_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
-        &ready_ids,
-        &task_map,
-        &manifest.production_schedule,
-    );
-
-    // 1. Prioritize PROPOSED tasks (HITL Approval)
-    if let Some(global_id) = proposed_tasks_sorted.first()
-        && let Some(ctx) = all_tasks.get(global_id)
-    {
-        let workspace_path = cwd.join("forge/.runtime/workspaces").join(global_id);
-        let paths = TaskPulsePaths {
-            cwd: &cwd,
-            task_id: &ctx.task.id,
-            global_id,
-            task_path: &ctx.path,
-            blueprint_path: Some(&ctx.blueprint_path),
-            specification_path: Some(&ctx.specification_path),
-            vision_path: ctx.vision_path.as_deref(),
-            workspace_path: &workspace_path,
-        };
-
-        let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-
-        // process_proposed_task_inner is synchronous for the user input part.
-        // We'll call it directly and then handle messages.
-        let res = process_proposed_task_inner(paths, &tx_p, writer, &mut reader);
-
-        // Drain any messages
-        drop(tx_p);
-        while let Ok(msg) = rx_p.try_recv() {
-            writeln!(writer, "{}", msg)?;
-        }
-
-        return res.map(|_| ());
-    }
-
-    // 2. Process highest priority REVIEW task
-    if let Some(global_id) = review_tasks_sorted.first()
-        && let Some(ctx) = all_tasks.get(global_id)
-    {
-        let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-        let mut process_fut = Box::pin(process_review_task_inner(
-            cwd.clone(),
-            ctx.task.clone(),
-            ctx.path.clone(),
-            Some(ctx.blueprint_path.clone()),
-            Some(ctx.specification_path.clone()),
-            ctx.vision_path.clone(),
-            tx_p,
-            &mut reader,
-            shutdown_rx.clone(),
-        ));
-
-        loop {
-            tokio::select! {
-                _ = shutdown_rx.changed() => {
-                    if *shutdown_rx.borrow() {
-                        return Ok(()); // Shutdown requested
+            let result = loop {
+                tokio::select! {
+                    _ = shutdown_rx.changed() => {
+                        if *shutdown_rx.borrow() {
+                            return Ok(()); // Shutdown requested
+                        }
+                    }
+                    res = &mut process_fut => {
+                        match res {
+                            Ok(r) => break r,
+                            Err(e) => return Err(e),
+                        }
+                    }
+                    msg = rx_p.recv() => {
+                        if let Some(msg) = msg {
+                            writeln!(writer, "{}", msg)?;
+                        }
                     }
                 }
-                res = &mut process_fut => {
-                    match res {
-                        Ok(_) => break,
-                        Err(e) => return Err(e),
-                    }
-                }
-                msg = rx_p.recv() => {
-                    if let Some(msg) = msg {
-                        writeln!(writer, "{}", msg)?;
-                    }
-                }
+            };
+
+            match result {
+                crate::commands::work::worker::WorkerResult::UserDeclined => return Ok(()),
+                crate::commands::work::worker::WorkerResult::Shutdown => return Ok(()),
+                _ => continue, // Re-evaluate (e.g. might have transitioned to READY)
             }
         }
-        return Ok(());
-    }
 
-    // 3. Process highest priority READY/IN_PROGRESS task
-    if let Some(global_id) = ready_tasks_sorted.first()
-        && let Some(ctx) = all_tasks.get(global_id)
-    {
-        let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-        let mut process_fut = Box::pin(process_ready_task_inner(
-            cwd.clone(),
-            ctx.task.clone(),
-            ctx.path.clone(),
-            Some(ctx.blueprint_path.clone()),
-            Some(ctx.specification_path.clone()),
-            ctx.vision_path.clone(),
-            tx_p,
-            &mut reader,
-            shutdown_rx.clone(),
-        ));
+        // 3. Process highest priority READY/IN_PROGRESS task
+        if let Some(global_id) = ready_tasks_sorted.first()
+            && let Some(ctx) = all_tasks.get(global_id)
+        {
+            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
+            let mut process_fut = Box::pin(process_ready_task_inner(
+                cwd.clone(),
+                current_task_map.get(global_id).unwrap().clone(),
+                ctx.path.clone(),
+                Some(ctx.blueprint_path.clone()),
+                Some(ctx.specification_path.clone()),
+                ctx.vision_path.clone(),
+                tx_p,
+                &mut reader,
+                shutdown_rx.clone(),
+            ));
 
-        loop {
-            tokio::select! {
-                _ = shutdown_rx.changed() => {
-                    if *shutdown_rx.borrow() {
-                        return Ok(()); // Shutdown requested
+            let result = loop {
+                tokio::select! {
+                    _ = shutdown_rx.changed() => {
+                        if *shutdown_rx.borrow() {
+                            return Ok(()); // Shutdown requested
+                        }
+                    }
+                    res = &mut process_fut => {
+                        match res {
+                            Ok(r) => break r,
+                            Err(e) => return Err(e),
+                        }
+                    }
+                    msg = rx_p.recv() => {
+                        if let Some(msg) = msg {
+                            writeln!(writer, "{}", msg)?;
+                        }
                     }
                 }
-                res = &mut process_fut => {
-                    match res {
-                        Ok(_) => break,
-                        Err(e) => return Err(e),
-                    }
-                }
-                msg = rx_p.recv() => {
-                    if let Some(msg) = msg {
-                        writeln!(writer, "{}", msg)?;
-                    }
-                }
+            };
+
+            match result {
+                crate::commands::work::worker::WorkerResult::UserDeclined => return Ok(()),
+                crate::commands::work::worker::WorkerResult::Shutdown => return Ok(()),
+                _ => continue, // Re-evaluate
             }
         }
-        return Ok(());
-    }
 
-    writeln!(
-        writer,
-        "[{}] [GOVERNOR] [SYSTEM] No READY, REVIEW, or PROPOSED tasks found. Facility IDLE.",
-        timestamp()
-    )?;
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [SYSTEM] No READY, REVIEW, or PROPOSED tasks found. Facility IDLE.",
+            timestamp()
+        )?;
+
+        break;
+    }
 
     Ok(())
 }

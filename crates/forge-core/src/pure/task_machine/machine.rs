@@ -25,6 +25,7 @@ impl TaskMachine {
         match (from, to) {
             (TaskStatus::Pending, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::Ready, TaskStatus::InProgress) => matches!(role, Some(AgentRole::Foreman)),
+            (TaskStatus::Ready, TaskStatus::Stuck) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::InProgress, TaskStatus::Review) => {
                 matches!(role, Some(AgentRole::Foreman))
             }

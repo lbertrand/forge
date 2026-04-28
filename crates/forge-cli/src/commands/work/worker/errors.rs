@@ -91,18 +91,21 @@ pub async fn handle_task_error(
             paths.global_id,
             error
         ));
-// RE-38: Crisis Escalation
-// Log Crisis Details
-if let Ok(crisis) = registry::read_crisis(paths.cwd, paths.global_id) {
-    eprintln!(
-        "{}",
-        console::style(format!("CRISIS DETECTED for {}: {:?}", paths.global_id, crisis))
-            .red()
-            .bold()
-    );
-}
+        // RE-38: Crisis Escalation
+        // Log Crisis Details
+        if let Ok(crisis) = registry::read_crisis(paths.cwd, paths.global_id) {
+            eprintln!(
+                "{}",
+                console::style(format!(
+                    "CRISIS DETECTED for {}: {:?}",
+                    paths.global_id, crisis
+                ))
+                .red()
+                .bold()
+            );
+        }
 
-// Crisis Escalation Pass: Spawn Planner
+        // Crisis Escalation Pass: Spawn Planner
         let instruction = format!(
             "TASK STUCK: Task {} reached failure threshold (3). Manual intervention or blueprint revision required. Error: {}",
             paths.global_id, error
