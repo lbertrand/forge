@@ -281,7 +281,7 @@ async fn test_spawn_agent_env_vars() {
 
     // Check logs for env vars
     let log_dir = root.join("forge/.runtime/tasks").join(global_id);
-    let logs = fs::read_dir(log_dir).unwrap();
+    let logs = fs::read_dir(&log_dir).unwrap();
     let mut found_scope = false;
     let mut found_global = false;
 
