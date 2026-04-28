@@ -92,13 +92,21 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
         let mut context = pulse.context.unwrap_or_default();
         context.rework_count += 1;
         let rework_count = context.rework_count;
+        let original_phase = context.phase;
+
+        pulse.context = Some(context);
+        pulse.write(paths.cwd, paths.global_id)?;
 
         // Signal Foreman for rework
         if rework_count < 3 {
-            context.phase = PulsePhase::ReworkRequired;
+            registry::TaskPulse::transition_phase(
+                paths.cwd,
+                paths.global_id,
+                original_phase,
+                PulsePhase::ReworkRequired,
+                Some(registry::AgentRole::Governor),
+            )?;
         }
-        pulse.context = Some(context);
-        pulse.write(paths.cwd, paths.global_id)?;
 
         // Mandate rework via transition_task
         let final_status = if rework_count >= 3 {

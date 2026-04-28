@@ -68,12 +68,66 @@ fn test_status_run_success() {
     assert!(res.is_ok());
 }
 
-#[test]
-fn test_status_run_comprehensive() {
+#[tokio::test]
+async fn test_status_run_comprehensive() {
+    let _guard = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
+
+    // Setup specifications and blueprints on disk for populate_computed_statuses
+    let s1_tasks = reg_dir.join("specifications/S1/blueprints/B1/tasks");
+    fs::create_dir_all(&s1_tasks).unwrap();
+    let t1 = forge_core::registry::Task {
+        id: "T1".to_string(),
+        status: TaskStatus::InProgress,
+        ..Default::default()
+    };
+    fs::write(
+        s1_tasks.join("T1.json"),
+        serde_json::to_string(&t1).unwrap(),
+    )
+    .unwrap();
+
+    let s2_tasks = reg_dir.join("specifications/S2/blueprints/B2/tasks");
+    fs::create_dir_all(&s2_tasks).unwrap();
+    let t2 = forge_core::registry::Task {
+        id: "T2".to_string(),
+        status: TaskStatus::Completed,
+        ..Default::default()
+    };
+    fs::write(
+        s2_tasks.join("T2.json"),
+        serde_json::to_string(&t2).unwrap(),
+    )
+    .unwrap();
+
+    let s3_tasks = reg_dir.join("specifications/S3/blueprints/B3/tasks");
+    fs::create_dir_all(&s3_tasks).unwrap();
+    let t3 = forge_core::registry::Task {
+        id: "T3".to_string(),
+        status: TaskStatus::Pending,
+        ..Default::default()
+    };
+    fs::write(
+        s3_tasks.join("T3.json"),
+        serde_json::to_string(&t3).unwrap(),
+    )
+    .unwrap();
+
+    let s4_tasks = reg_dir.join("specifications/S4/blueprints/B4/tasks");
+    fs::create_dir_all(&s4_tasks).unwrap();
+    let t4 = forge_core::registry::Task {
+        id: "T4".to_string(),
+        status: TaskStatus::Completed,
+        ..Default::default()
+    };
+    fs::write(
+        s4_tasks.join("T4.json"),
+        serde_json::to_string(&t4).unwrap(),
+    )
+    .unwrap();
 
     let manifest = Manifest {
         project: "Full Test".to_string(),
@@ -85,6 +139,10 @@ fn test_status_run_comprehensive() {
                 title: "Focus".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B1".to_string(),
+                    tasks: vec![TaskEntry {
+                        id: "T1".to_string(),
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -94,6 +152,10 @@ fn test_status_run_comprehensive() {
                 title: "Backlog".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B2".to_string(),
+                    tasks: vec![TaskEntry {
+                        id: "T2".to_string(),
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -101,7 +163,14 @@ fn test_status_run_comprehensive() {
             SpecificationEntry {
                 id: "S3".to_string(),
                 title: "Strategic".to_string(),
-                blueprints: vec![],
+                blueprints: vec![BlueprintEntry {
+                    id: "B3".to_string(),
+                    tasks: vec![TaskEntry {
+                        id: "T3".to_string(),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
                 ..Default::default()
             },
             SpecificationEntry {
@@ -109,6 +178,10 @@ fn test_status_run_comprehensive() {
                 title: "Completed".to_string(),
                 blueprints: vec![BlueprintEntry {
                     id: "B4".to_string(),
+                    tasks: vec![TaskEntry {
+                        id: "T4".to_string(),
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -124,6 +197,53 @@ fn test_status_run_comprehensive() {
     .unwrap();
 
     let res = super::run(path);
+    assert!(res.is_ok());
+}
+
+#[test]
+fn test_display_spec_detail_exhaustive() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+
+    let spec = SpecificationEntry {
+        id: "S1".to_string(),
+        title: "T1".to_string(),
+        blueprints: vec![BlueprintEntry {
+            id: "B1".to_string(),
+            title: "B1 Title".to_string(),
+            tasks: vec![
+                TaskEntry {
+                    id: "T01".to_string(),
+                    title: "Ready Task".to_string(),
+                    computed_status: TaskStatus::Ready,
+                    ..Default::default()
+                },
+                TaskEntry {
+                    id: "T02".to_string(),
+                    title: "InProgress Task".to_string(),
+                    computed_status: TaskStatus::InProgress,
+                    computed_phase: PulsePhase::Implementation,
+                    ..Default::default()
+                },
+                TaskEntry {
+                    id: "T03".to_string(),
+                    title: "Completed Task".to_string(),
+                    computed_status: TaskStatus::Completed,
+                    ..Default::default()
+                },
+                TaskEntry {
+                    id: "T04".to_string(),
+                    title: "Stuck Task".to_string(),
+                    computed_status: TaskStatus::Stuck,
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+
+    let res = display_spec_detail(path, &spec);
     assert!(res.is_ok());
 }
 

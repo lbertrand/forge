@@ -69,36 +69,39 @@ exit {}"#,
     gemini_path
 }
 
+pub fn setup_test_repo(path: &Path) {
+    Command::new("git")
+        .arg("init")
+        .current_dir(path)
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.email", "test@example.com"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "user.name", "test"])
+        .output()
+        .unwrap();
+    Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["commit", "--allow-empty", "-m", "init"])
+        .output()
+        .unwrap();
+}
+
 #[tokio::test]
 async fn test_governor_pulse_integration() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
     setup_test_agents(&path);
-
-    Command::new("git")
-        .arg("init")
-        .current_dir(&path)
-        .output()
-        .unwrap();
-    Command::new("git")
-        .arg("-C")
-        .arg(&path)
-        .args(["config", "user.email", "test@example.com"])
-        .output()
-        .unwrap();
-    Command::new("git")
-        .arg("-C")
-        .arg(&path)
-        .args(["config", "user.name", "test"])
-        .output()
-        .unwrap();
-    Command::new("git")
-        .arg("-C")
-        .arg(&path)
-        .args(["commit", "--allow-empty", "-m", "init"])
-        .output()
-        .unwrap();
+    setup_test_repo(&path);
 
     let reg_dir = path.join("forge/registry");
     let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
@@ -136,4 +139,176 @@ async fn test_governor_pulse_integration() {
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
+}
+
+#[tokio::test]
+async fn test_orchestrator_proposed_integration() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    setup_test_agents(&path);
+    setup_test_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
+    fs::create_dir_all(bp_dir.join("tasks")).unwrap();
+
+    let manifest = r#"{
+        "project":"T",
+        "version":"1",
+        "specifications":[
+            {
+                "id":"S0001",
+                "title":"S1",
+                "blueprints":[
+                    {
+                        "id":"B001",
+                        "title":"B1",
+                        "tasks":[{"id":"T01","title":"T1"}]
+                    }
+                ]
+            }
+        ]
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    let task = Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        status: TaskStatus::Proposed,
+        ..Default::default()
+    };
+    registry::write_task(&bp_dir.join("tasks/T01.json"), &task, None).unwrap();
+
+    let mut buffer: Vec<u8> = Vec::new();
+    let reader = std::io::Cursor::new(b"y\n");
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let result = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
+    assert!(result.is_ok());
+
+    let updated = registry::read_task(&bp_dir.join("tasks/T01.json")).unwrap();
+    assert_eq!(updated.status, TaskStatus::Approved);
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_orchestrator_review_integration() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    setup_test_agents(&path);
+    setup_test_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
+    fs::create_dir_all(bp_dir.join("tasks")).unwrap();
+
+    let manifest = r#"{
+        "project":"T",
+        "version":"1",
+        "specifications":[
+            {
+                "id":"S0001",
+                "title":"S1",
+                "blueprints":[
+                    {
+                        "id":"B001",
+                        "title":"B1",
+                        "tasks":[{"id":"T01","title":"T1"}]
+                    }
+                ]
+            }
+        ]
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    let task = Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        status: TaskStatus::Review,
+        ..Default::default()
+    };
+    registry::write_task(&bp_dir.join("tasks/T01.json"), &task, None).unwrap();
+
+    let mut buffer: Vec<u8> = Vec::new();
+    let reader = std::io::Cursor::new(b"y\n"); // Chief approves
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let result = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
+    assert!(result.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_orchestrator_dead_letter_integration() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    setup_test_agents(&path);
+    setup_test_repo(&path);
+
+    let reg_dir = path.join("forge/registry");
+    let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
+    fs::create_dir_all(bp_dir.join("tasks")).unwrap();
+
+    let manifest = r#"{
+        "project":"T",
+        "version":"1",
+        "specifications":[
+            {
+                "id":"S0001",
+                "title":"S1",
+                "blueprints":[
+                    {
+                        "id":"B001",
+                        "title":"B1",
+                        "tasks":[{"id":"T01","title":"T1"}]
+                    }
+                ]
+            }
+        ]
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    let task = Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        status: TaskStatus::DeadLetter,
+        ..Default::default()
+    };
+    registry::write_task(&bp_dir.join("tasks/T01.json"), &task, None).unwrap();
+
+    let mut buffer: Vec<u8> = Vec::new();
+    let reader = std::io::Cursor::new(b"y\n"); // Accept escalation
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let result = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
+    assert!(result.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_orchestrator_shutdown_integration() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    let mut buffer: Vec<u8> = Vec::new();
+    let reader = std::io::Cursor::new(b"");
+    let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let _ = tx.send(true); // Immediate shutdown
+
+    let result = run_with_writer_inner(path, &mut buffer, reader, shutdown_rx).await;
+    assert!(result.is_ok());
+    assert!(String::from_utf8_lossy(&buffer).contains("Shutdown requested"));
 }

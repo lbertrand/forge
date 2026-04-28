@@ -185,6 +185,7 @@ impl PulsePhase {
             PulsePhase::Inspection => super::AgentRole::Inspector,
             PulsePhase::Audit => super::AgentRole::Auditor,
             PulsePhase::Review => super::AgentRole::Chief,
+            PulsePhase::Proposed => super::AgentRole::Chief,
             _ => super::AgentRole::Foreman,
         }
     }
