@@ -18,5 +18,5 @@
     "GIVEN a MockExecutor configured to return Err('timeout') WHEN spawn() is called THEN Err('timeout') is returned without spawning any process.",
     "GIVEN RealExecutor WHEN spawn() is called with a valid SpawnConfig THEN tokio::process::Command is invoked with the correct arguments."
   ],
-  "status": "READY"
+  "status": "IN_PROGRESS"
 }
