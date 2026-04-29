@@ -3,7 +3,6 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Industrial Hardening: Type-Safe Enums & Schema Sync",
-  "status": "DEPRECATED",
   "depends_on": [
     "T02",
     "T07"
@@ -18,6 +17,5 @@
     "GIVEN a struct with an invalid phase string, WHEN deserialized from JSON, THEN the operation SHALL fail with a type mismatch error.",
     "GIVEN a valid Rust enum variant, WHEN written to disk, THEN the resulting JSON SHALL validate against the canonical schema enum.",
     "GIVEN a patch attempt with a non-existent status variant, WHEN speculative validation runs, THEN the operation SHALL be rejected with a descriptive schema error."
-  ],
-  "findings": []
+  ]
 }

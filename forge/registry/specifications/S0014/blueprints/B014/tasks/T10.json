@@ -3,7 +3,6 @@
   "blueprint": "B014",
   "specification": "S0014",
   "title": "Update Agent Instructions for RFC 6902 (JSON Patch) Standards",
-  "status": "COMPLETED",
   "depends_on": [
     "T09"
   ],
@@ -16,39 +15,5 @@
   ],
   "bdd_scenarios": [
     "GIVEN a requirement to update a task status or append a dependency, WHEN an agent refers to its instructions, THEN it SHALL find clear examples of RFC 6902 'replace' and 'add' operations."
-  ],
-  "findings": [
-    {
-      "agent": "INSPECTOR",
-      "timestamp_secs": 1775920000,
-      "verdict": "PASS",
-      "details": "Both EARS requirements satisfied. All 7 agent files updated with RFC 6902 mandate. Both 'replace' and 'add' operations explicitly demonstrated. '/-' array append syntax shown. Concrete bad example (object-style on arrays) added as Unwanted. BDD scenario satisfied."
-    },
-    {
-      "agent": "AUDITOR",
-      "timestamp_secs": 1775920100,
-      "verdict": "PASS",
-      "details": "Documentation-only task — no code changes, no coverage delta. Build passes (agent files embedded at compile time via include_str!). All 7 agent files syntactically valid. RFC 6902 examples are correct operations. No quality gate failures."
-    },
-    {
-      "agent": "CHIEF",
-      "timestamp_secs": 1775920200,
-      "verdict": "PASS",
-      "details": "All EARS requirements satisfied. BDD scenario covered. Cohesion: identical RFC 6902 rule format across all 7 agents — consistent. Post-Pulse Lesson: the concrete bad example (object-style on arrays) is the most important addition — agents previously knew what to do but not what NOT to do."
-    }
-  ],
-  "review": {
-    "summary": "All 7 agent instruction files updated with RFC 6902 mandate. Both 'replace' and 'add' operations demonstrated with concrete examples. Object-style array patching explicitly prohibited with a bad example. Build passes.",
-    "traceability": {
-      "BDD": "Both replace and add examples present in every agent file.",
-      "EARS-1": "RFC 6902 mandate added to Smith RULE-17, Foreman RULE-18, Inspector RULE-14, Auditor RULE-16, Chief RULE-11, Analyst RULE-15, Planner RULE-14.",
-      "EARS-2": "Array append via '/-' path shown in every agent: [{\"op\":\"add\",\"path\":\"/depends_on/-\",\"value\":\"T03\"}]"
-    },
-    "quality_gates": {
-      "build": "PASS (forge-cli compiles with embedded agent files)",
-      "rfc6902_examples": "PASS (replace, add/-, nested replace all valid operations)",
-      "syntax": "PASS (all 7 agent files valid markdown)"
-    },
-    "verdict": "PASS"
-  }
+  ]
 }

@@ -24,6 +24,12 @@ pub fn setup_test_hierarchy(path: &Path) {
             blueprints: vec![BlueprintEntry {
                 id: "B001".to_string(),
                 title: "B1".to_string(),
+                tasks: vec![forge_core::registry::TaskEntry {
+                    id: "T01".to_string(),
+                    title: "T1".to_string(),
+                    status: TaskStatus::Pending,
+                    ..Default::default()
+                }],
                 ..Default::default()
             }],
             ..Default::default()

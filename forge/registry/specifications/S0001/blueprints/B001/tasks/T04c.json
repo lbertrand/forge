@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0001",
   "title": "Atomic Transaction Wrapper",
-  "status": "COMPLETED",
   "depends_on": [
     "T04b"
   ],

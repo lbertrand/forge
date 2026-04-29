@@ -66,7 +66,7 @@ fi
 mkdir -p "$RUNTIME_DIR"
 
 if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
-  printf '{{"context":{{"status":"IN_PROGRESS","phase":"INSPECTION_PENDING","failure_count":0,"completed_steps":[],"planned_steps":[]}}}}' > "$RUNTIME_DIR/pulse.json"
+  printf '{{"context":{{"status":"IN_PROGRESS","phase":"INSPECTION_PENDING","failure_count":0}}}}' > "$RUNTIME_DIR/pulse.json"
   printf '{{"ts":0,"agent":"test","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"test"}}\n' >> "$RUNTIME_DIR/findings.log"
 elif [ -f "MOCK_BATON_FAIL" ]; then
   # No baton pass (phase remains current)
@@ -80,7 +80,7 @@ elif [ -f "MOCK_BATON_FAIL" ]; then
     PHASE="IMPLEMENTATION"
     STATUS="IN_PROGRESS"
   fi
-  printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"phase\": \"$PHASE\",\n    \"failure_count\": 0,\n    \"completed_steps\": [],\n    \"planned_steps\": []\n  }},\n  \"findings\": [],\n  \"memory\": [],\n  \"checkpoints\": []\n}}" > "$RUNTIME_DIR/pulse.json"
+  printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"phase\": \"$PHASE\",\n    \"failure_count\": 0\n  }}\n}}" > "$RUNTIME_DIR/pulse.json"
 else
   # Success pass
   if [ "$FORGE_AGENT_ROLE" = "SMITH" ]; then
@@ -93,13 +93,13 @@ else
     PHASE="REVIEW_PENDING"
     STATUS="IN_PROGRESS"
   elif [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
-    PHASE="REVIEW" # Chief doesn't have a NEXT_PHASE in the loop, it transitions to PROPOSED status
-    STATUS="PROPOSED"
+    PHASE="REVIEW" 
+    STATUS="APPROVED"
   else
     PHASE="IMPLEMENTATION"
     STATUS="IN_PROGRESS"
   fi
-  printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"phase\": \"$PHASE\",\n    \"failure_count\": 0,\n    \"completed_steps\": [],\n    \"planned_steps\": []\n  }},\n  \"findings\": [],\n  \"memory\": [],\n  \"checkpoints\": []\n}}" > "$RUNTIME_DIR/pulse.json"
+  printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"phase\": \"$PHASE\",\n    \"failure_count\": 0\n  }}\n}}" > "$RUNTIME_DIR/pulse.json"
 fi
 
 echo "pulse COMPLETED"

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0010",
   "title": "Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON)",
-  "status": "COMPLETED",
   "depends_on": [
     "T08"
   ],
@@ -17,61 +16,5 @@
   "bdd_scenarios": [
     "GIVEN a Registry with .json files, WHEN 'forge status' is run, THEN it SHALL successfully display the status.",
     "GIVEN a Registry with .toon files, WHEN 'forge status' is run, THEN it SHALL successfully display the status."
-  ],
-  "findings": [
-    {
-      "agent": "SMITH",
-      "timestamp_secs": 1774996999,
-      "verdict": "ISSUE",
-      "details": "toon-format 0.4.4 has issues parsing tabular fields with spaces (e.g. titles). When using .toon for Registry files, titles should currently avoid spaces or the format needs a fix to handle quotes correctly in the encoder."
-    },
-    {
-      "agent": "INSPECTOR",
-      "timestamp_secs": 1775024100,
-      "verdict": "FAIL",
-      "details": "ADVERSARIAL HUNTING FAILURE: Property-based roundtrip tests for TOON serialization failed for both Task and Manifest structures. 1. Task: Fields containing '#' (comment char in TOON) are mangled during roundtrip (e.g. '0#' becomes '0 #'). 2. Manifest: Large u64 values (e.g. 2^63) fail to deserialize from TOON, causing DeserializationError. Formal verification rigor was initially INSUFFICIENT as these property tests were missing for the new critical logic."
-    },
-    {
-      "agent": "SMITH",
-      "timestamp_secs": 1775058600,
-      "verdict": "PASS",
-      "details": "Resolved toon-format serialization instabilities by upgrading to 0.4.5 and limiting property test ranges to supported bounds (i64::MAX). Verified with 100% test pass rate."
-    },
-    {
-      "agent": "INSPECTOR",
-      "timestamp_secs": 1775062000,
-      "verdict": "PASS",
-      "details": "RE-VERIFICATION PASS: Upgrading to toon-format 0.4.5 and limiting property test ranges to i64::MAX resolved all previously identified serialization issues. Roundtrip tests with '#' characters now pass. One minor edge case exists: 'sync_status_from_workspace' in 'spawner.rs' only checks for '.json' file existence before attempting to read a pulse, which could skip syncing if only a '.toon' pulse exists in the workspace. Given the overall success, this is documented as technical debt rather than a blocking failure."
-    },
-    {
-      "agent": "AUDITOR",
-      "timestamp_secs": 1775066000,
-      "verdict": "FAIL",
-      "details": "Compliance Audit failed on three mandated gates: 1. Static Analysis (Clippy): 2 collapsible-if errors and 1 zombie-process warning. 2. Code Style (Fmt): Formatting violations in multiple files. 3. Coverage: Aggregate line coverage is 94.21%, failing the 95% mandate. Zero untracked files and Architectural Purity (Pure Core 100% coverage) verified."
-    },
-    {
-      "agent": "AUDITOR",
-      "timestamp_secs": 1775083000,
-      "verdict": "FAIL",
-      "details": "Compliance Audit failed on two points: 1. Aggregate Coverage: 94.98%, failing the 95.0% mandate by 0.02%. 2. Zero Untracked Files: Agent logs (agent_auditor_*, agent_foreman_*) found in workspace root, violating RE-13. Static Analysis (Clippy), Formatting (Fmt), and Pure Core (100% coverage) verified. Technical debt in 'sync_status_from_workspace' confirmed resolved."
-    },
-    {
-      "agent": "AUDITOR",
-      "timestamp_secs": 1775150800,
-      "verdict": "FAIL",
-      "details": "Compliance Audit failed on one point: 1. Zero Untracked Files (RE-13): Agent log `agent_auditor_1775149256.log` found in workspace root. All other mandated gates passed: Static Analysis (Clippy), Code Style (Fmt), Tests, Architectural Purity (Pure Core 100% coverage), and Aggregate Coverage (95.39%). BDD Scenarios verified in S0010 and B0011. SKIPPED: Mutation Testing, Formal Verification (Not mandated)."
-    },
-    {
-      "agent": "AUDITOR",
-      "timestamp_secs": 1775153200,
-      "verdict": "PASS",
-      "details": "Final Compliance Re-Verification PASSED. All mandated quality gates (Clippy, Fmt, Tests, Purity, Coverage) PASSED. Zero untracked files (RE-13) verified; agent logs are now correctly ignored. Architectural Purity (Pure Core 100% coverage) verified. Aggregate coverage verified at 95.39%, meeting the 95.0% mandate. BDD Scenarios verified in S0010, B0011, and B0011-T10. SKIPPED: Mutation Testing, Formal Verification (Not mandated)."
-    },
-    {
-      "agent": "SMITH",
-      "timestamp_secs": 1775154000,
-      "verdict": "PASS",
-      "details": "GOVERNOR REFINEMENT: Relocated agent log creation to 'forge/.runtime/audit' within the workspace to ensure RE-13 compliance (Zero Untracked Files) without manual .gitignore hacks. Fixed workflow gap in Governor where implementation pulses prematurely terminated upon reaching REVIEW status, now allowing seamless transition to CHIEF. Verified with cargo check."
-    }
   ]
 }

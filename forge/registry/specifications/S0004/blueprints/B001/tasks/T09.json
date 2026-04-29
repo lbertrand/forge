@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0004",
   "title": "Implement Asynchronous Subagent Management",
-  "status": "DEPRECATED",
   "depends_on": [
     "T08"
   ],

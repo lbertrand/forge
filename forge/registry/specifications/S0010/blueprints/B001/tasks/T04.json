@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0010",
   "title": "Execute the Registry migration (one-off conversion and deletion)",
-  "status": "DEPRECATED",
   "depends_on": [
     "T03"
   ],
@@ -14,13 +13,5 @@
     "Event-driven: When the transition is initiated, the system SHALL convert all .json files in the Registry to .toon format using the verified transition utility.",
     "Ubiquitous: After successful conversion and structural validation against TOON-Logic definitions, the source .json files SHALL be deleted."
   ],
-  "bdd_scenarios": [],
-  "findings": [
-    {
-      "agent": "GOVERNOR",
-      "timestamp_secs": 1775297400,
-      "verdict": "DEPRECATED",
-      "details": "S0010 (TOON Migration) deprecated in favor of JSON Schema Governance (S0014)."
-    }
-  ]
+  "bdd_scenarios": []
 }

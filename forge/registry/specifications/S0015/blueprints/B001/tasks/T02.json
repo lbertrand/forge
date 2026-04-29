@@ -3,8 +3,9 @@
   "blueprint": "B001",
   "specification": "S0015",
   "title": "Inject AgentExecutor into spawner, ready, review, orchestrator and add unit tests",
-  "status": "PENDING",
-  "depends_on": ["T01"],
+  "depends_on": [
+    "T01"
+  ],
   "blocks": [],
   "ears_requirements": [
     "Ubiquitous: `spawner.rs` SHALL be refactored so `spawn_agent()` delegates to an injected `AgentExecutor` instead of calling `tokio::process::Command` directly.",

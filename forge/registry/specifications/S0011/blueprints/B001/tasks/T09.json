@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0011",
   "title": "Make environment verification respect 'NOT MANDATED' gates",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

@@ -134,9 +134,19 @@ async fn test_process_review_task_baton_not_passed() {
         spec_id, bp_id
     ));
     fs::create_dir_all(&ws_task_dir).unwrap();
+    let task_json = serde_json::json!({
+        "id": task_id,
+        "blueprint": bp_id,
+        "specification": spec_id,
+        "title": "Test Task",
+        "status": "REVIEW",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
     fs::write(
         ws_task_dir.join(format!("{}.json", task_id)),
-        serde_json::to_string(&task).unwrap(),
+        serde_json::to_string(&task_json).unwrap(),
     )
     .unwrap();
 

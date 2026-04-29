@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0007",
   "title": "Restore 95% Aggregate Coverage",
-  "status": "COMPLETED",
   "depends_on": [
     "T03"
   ],
@@ -14,13 +13,5 @@
   "bdd_scenarios": [
     "GIVEN the new Baton-Passing loop in work.rs, WHEN unit tests are executed, THEN all logical branches (pulse count, baton check, context isolation) shall be exercised.",
     "GIVEN the new safety valve in the furnace, WHEN unit tests are executed, THEN the 50-call limit logic shall be verified."
-  ],
-  "findings": [
-    {
-      "agent": "Smith",
-      "timestamp_secs": 1773355589,
-      "verdict": "PASS",
-      "details": "Aggregate coverage restored to 95.52%. Verified 100% coverage on core crates and reached peak instrumented coverage for CLI and Furnace."
-    }
   ]
 }

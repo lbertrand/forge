@@ -42,15 +42,17 @@ if [ -z "$GLOBAL_ID" ]; then
   GLOBAL_ID=$(echo "$@" | grep -o 'task_id: [A-Z0-9-]*' | cut -d' ' -f2)
 fi
 
-mkdir -p forge/.runtime/pulses
+mkdir -p "forge/.runtime/tasks/$GLOBAL_ID"
 
 if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
-  echo '{{"context":{{"assigned_role":"FOREMAN","current_phase":"COMPLETED"}},"findings":[{{"agent":"test","verdict":"LOGICALLY_IMPOSSIBLE","requirement_id":null,"rationale":"test"}}],"memory":[]}}' > "forge/.runtime/pulses/$GLOBAL_ID.json"
+  # Findings are now in a separate log file
+  mkdir -p "forge/.runtime/tasks/$GLOBAL_ID"
+  echo "{{\"ts\":$(date +%s),\"agent\":\"test\",\"type\":\"VERDICT\",\"verdict\":\"LOGICALLY_IMPOSSIBLE\",\"details\":\"test\"}}" > "forge/.runtime/tasks/$GLOBAL_ID/findings.log"
+  echo '{{"context":{{"phase":"PROPOSED","status":"DEAD_LETTER"}}}}' > "forge/.runtime/tasks/$GLOBAL_ID/pulse.json"
 elif [ -f "MOCK_BATON_FAIL" ]; then
-  ROLE=$FORGE_AGENT_ROLE
-  echo "{{\"context\":{{\"assigned_role\":\"$ROLE\",\"current_phase\":\"IMPLEMENTATION\"}},\"findings\":[],\"memory\":[]}}" > "forge/.runtime/pulses/$GLOBAL_ID.json"
+  echo "{{\"context\":{{\"phase\":\"IMPLEMENTATION\"}}}}" > "forge/.runtime/tasks/$GLOBAL_ID/pulse.json"
 else
-  echo '{{"context":{{"assigned_role":"FOREMAN","current_phase":"COMPLETED"}},"findings":[],"memory":[]}}' > "forge/.runtime/pulses/$GLOBAL_ID.json"
+  echo '{{"context":{{"phase":"PROPOSED","status":"APPROVED"}}}}' > "forge/.runtime/tasks/$GLOBAL_ID/pulse.json"
 fi
 
 echo "pulse COMPLETED"
@@ -122,13 +124,16 @@ async fn test_governor_pulse_integration() {
     }"#;
     fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-    let task = Task {
-        id: "T01".to_string(),
-        blueprint: "B001".to_string(),
-        status: TaskStatus::Ready,
-        ..Default::default()
-    };
-    registry::write_task(&bp_dir.join("tasks/T01.json"), &task, None).unwrap();
+    let task_path = bp_dir.join("tasks/T01.json");
+    let task_json = serde_json::json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "status": "READY",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": []
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n");
@@ -164,7 +169,7 @@ async fn test_orchestrator_proposed_integration() {
                     {
                         "id":"B001",
                         "title":"B1",
-                        "tasks":[{"id":"T01","title":"T1"}]
+                        "tasks":[{"id":"T01","title":"T1","status":"PROPOSED"}]
                     }
                 ]
             }
@@ -172,14 +177,19 @@ async fn test_orchestrator_proposed_integration() {
     }"#;
     fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-    let task = Task {
-        id: "T01".to_string(),
-        blueprint: "B001".to_string(),
-        specification: "S0001".to_string(),
-        status: TaskStatus::Proposed,
-        ..Default::default()
-    };
-    registry::write_task(&bp_dir.join("tasks/T01.json"), &task, None).unwrap();
+    let task_path = bp_dir.join("tasks/T01.json");
+    let task_json = serde_json::json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "Test Task",
+        "status": "PROPOSED",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n");
@@ -226,14 +236,17 @@ async fn test_orchestrator_review_integration() {
     }"#;
     fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-    let task = Task {
-        id: "T01".to_string(),
-        blueprint: "B001".to_string(),
-        specification: "S0001".to_string(),
-        status: TaskStatus::Review,
-        ..Default::default()
-    };
-    registry::write_task(&bp_dir.join("tasks/T01.json"), &task, None).unwrap();
+    let task_path = bp_dir.join("tasks/T01.json");
+    let task_json = serde_json::json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "status": "REVIEW",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": []
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n"); // Chief approves

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0006",
   "title": "Audit forge-core for Impurity Leaks",
-  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
     "T02",

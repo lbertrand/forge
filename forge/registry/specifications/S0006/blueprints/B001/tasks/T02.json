@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0006",
   "title": "Refactor Task State Machine to Pure Core",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0011",
   "title": "Update Manifest data structure to include production_schedule",
-  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
     "T02",

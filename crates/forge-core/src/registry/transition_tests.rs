@@ -19,7 +19,14 @@ fn setup_test_env(temp: &tempfile::TempDir, _global_id: &str) -> std::path::Path
         specification: "S0001".to_string(),
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task.id,
+        "blueprint": task.blueprint,
+        "specification": task.specification,
+        "title": task.title,
+        "status": "PENDING"
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     task_path
 }
@@ -348,10 +355,10 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     };
     t1_pulse.write(root, "S0001-B001-T1").unwrap();
 
-    // Attempt T2 PENDING -> READY
+    // Attempt T2 PROPOSED -> READY
     let res = transition_task(
         &t2_path,
-        TaskStatus::Pending,
+        TaskStatus::Proposed,
         TaskStatus::Ready,
         Some(AgentRole::Governor),
         Some("S0001-B001-T2"),
@@ -359,7 +366,7 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
 
     assert!(
         res.is_err(),
-        "PENDING -> READY should fail if dependency is not COMPLETED"
+        "PROPOSED -> READY should fail if dependency is not COMPLETED"
     );
     assert!(res.unwrap_err().to_string().contains("is not COMPLETED"));
 
@@ -370,14 +377,10 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     t1_pulse.context = Some(ctx);
     t1_pulse.write(root, "S0001-B001-T1").unwrap();
 
-    let mut t1_registry = t1;
-    t1_registry.status = TaskStatus::Completed;
-    fs::write(&t1_path, serde_json::to_string(&t1_registry).unwrap()).unwrap();
-
-    // Retry T2 PENDING -> READY
+    // Retry T2 PROPOSED -> READY
     transition_task(
         &t2_path,
-        TaskStatus::Pending,
+        TaskStatus::Proposed,
         TaskStatus::Ready,
         Some(AgentRole::Governor),
         Some("S0001-B001-T2"),

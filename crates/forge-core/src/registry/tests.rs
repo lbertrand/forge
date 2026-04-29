@@ -603,7 +603,17 @@ fn test_read_registry_edge_cases() {
         title: "T".to_string(),
         ..Default::default()
     };
-    fs::write(&path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task.id,
+        "blueprint": task.blueprint,
+        "specification": task.specification,
+        "title": task.title,
+        "status": "PENDING",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    fs::write(&path, serde_json::to_string(&task_json).unwrap()).unwrap();
     let res: Task = read_registry(&path).unwrap();
     assert_eq!(res.id, "T1");
 
@@ -728,10 +738,11 @@ fn test_manifest_serialization_removes_status() {
         "Blueprint status should be removed from disk"
     );
 
+    // Task status SHOULD be preserved in manifest as durable authority (S0012)
     let task = &bp["tasks"][0];
     assert!(
-        task.get("status").is_none(),
-        "Task status should be removed from disk"
+        task.get("status").is_some(),
+        "Task status should be preserved in manifest"
     );
 }
 
@@ -772,7 +783,17 @@ fn test_get_task_status_pulse_primacy() {
         status: TaskStatus::Pending,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task.id,
+        "blueprint": task.blueprint,
+        "specification": task.specification,
+        "title": task.title,
+        "status": "PENDING",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     // 2. Setup pulse file with status READY
     let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);

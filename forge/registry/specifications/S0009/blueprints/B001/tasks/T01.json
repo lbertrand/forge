@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0009",
   "title": "Update Forge Protocol with SCALPEL requirements",
-  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [

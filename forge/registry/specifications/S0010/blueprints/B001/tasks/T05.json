@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0010",
   "title": "Refactor core tools to exclusively use TOON for Registry I/O",
-  "status": "DEPRECATED",
   "depends_on": [
     "T04"
   ],
@@ -14,13 +13,5 @@
   "ears_requirements": [
     "Ubiquitous: All core facility commands shall be updated to read from and write to .toon files exclusively."
   ],
-  "bdd_scenarios": [],
-  "findings": [
-    {
-      "agent": "GOVERNOR",
-      "timestamp_secs": 1775297400,
-      "verdict": "DEPRECATED",
-      "details": "S0010 (TOON Migration) deprecated in favor of JSON Schema Governance (S0014)."
-    }
-  ]
+  "bdd_scenarios": []
 }

@@ -2,7 +2,7 @@
   "id": "T04",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ — eliminate worktree sync",
+  "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ \u2014 eliminate worktree sync",
   "depends_on": [
     "T01",
     "T02",
@@ -12,23 +12,23 @@
     "T05"
   ],
   "ears_requirements": [
-    "Ubiquitous: ALL runtime state for a task SHALL reside in `forge/.runtime/tasks/<global_id>/` in the main repository — this directory is the single source of truth for all task execution state.",
+    "Ubiquitous: ALL runtime state for a task SHALL reside in `forge/.runtime/tasks/<global_id>/` in the main repository \u2014 this directory is the single source of truth for all task execution state.",
     "Ubiquitous: The directory structure SHALL be: `pulse.json` (coordination), `findings.log` (append-only findings), `audit.log` (general audit trail), `crisis.json` (crisis context, optional), `agent_<role>_<timestamp>.log` (agent execution logs).",
-    "Ubiquitous: Worktrees SHALL contain source code only — no `forge/.runtime/` directory SHALL be created in a worktree.",
+    "Ubiquitous: Worktrees SHALL contain source code only \u2014 no `forge/.runtime/` directory SHALL be created in a worktree.",
     "Ubiquitous: The Furnace and spawner SHALL resolve all runtime paths relative to `FORGE_ROOT` (main repo root) + `global_id`, regardless of which worktree the agent runs in.",
     "Ubiquitous: The pulse state schema SHALL contain only: assigned_role, failure_count, rework_count, current_phase.",
     "Ubiquitous: failure_count SHALL increment on Smith test failure, Inspector FAIL, or Auditor FAIL; at 3 the Governor transitions the task to STUCK.",
     "Ubiquitous: rework_count SHALL increment on Director N (rework) at the HITL gate; at 3 the Governor transitions the task to STUCK instead of READY.",
-    "Ubiquitous: The existing `audit.log` MCP tool-call trace format SHALL be preserved as-is (tool, parameters, result, duration_ms, global_id, requirement_id, caller) — it moves to `forge/.runtime/tasks/<global_id>/audit.log` in the main repo.",
+    "Ubiquitous: The existing `audit.log` MCP tool-call trace format SHALL be preserved as-is (tool, parameters, result, duration_ms, global_id, requirement_id, caller) \u2014 it moves to `forge/.runtime/tasks/<global_id>/audit.log` in the main repo.",
     "Ubiquitous: The `AuditLog` struct SHALL be refactored to route each tool call to `forge/.runtime/tasks/<global_id>/audit.log` using the `global_id` field already present in `AuditLog::record()`. When `global_id` is None (e.g., non-task tool calls), it SHALL fall back to `forge/.runtime/audit/audit.log`.",
-    "Ubiquitous: The Furnace `AppState` SHALL no longer hold a single global `AuditLog` instance — routing SHALL be done per-call based on the `global_id` extracted from the tool arguments.",
+    "Ubiquitous: The Furnace `AppState` SHALL no longer hold a single global `AuditLog` instance \u2014 routing SHALL be done per-call based on the `global_id` extracted from the tool arguments.",
     "Ubiquitous: The `forge merge` truncation of the global `audit.log` SHALL be updated to archive the per-task `forge/.runtime/tasks/<global_id>/audit.log` instead.",
     "Ubiquitous: The Furnace SHALL expose an append_finding tool that atomically appends a NDJSON entry to `forge/.runtime/tasks/<global_id>/findings.log`. Entry schema: {\"ts\":<unix_secs>,\"agent\":\"<ROLE>\",\"type\":\"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\",\"verdict\":\"PASS|FAIL|REWORK (required for VERDICT type)\",\"details\":\"<summary>\"}.",
     "Ubiquitous: Agent execution logs SHALL be written to `forge/.runtime/tasks/<global_id>/agent_<role>_<timestamp>.log` by the spawner using `FORGE_ROOT` + `global_id`.",
-    "Ubiquitous: Crisis files SHALL be written to `forge/.runtime/tasks/<global_id>/crisis.json` — same single-location rule.",
-    "Ubiquitous: The `sync_status_from_workspace` function SHALL be removed entirely — nothing to sync.",
-    "Ubiquitous: `forge merge` archival SHALL move `forge/.runtime/tasks/<global_id>/` to `forge/archives/<global_id>/` atomically — no worktree traversal needed.",
-    "Ubiquitous: The memory, findings, checkpoints, and review fields SHALL be removed from the pulse schema — these live in the task runtime directory.",
+    "Ubiquitous: Crisis files SHALL be written to `forge/.runtime/tasks/<global_id>/crisis.json` \u2014 same single-location rule.",
+    "Ubiquitous: The `sync_status_from_workspace` function SHALL be removed entirely \u2014 nothing to sync.",
+    "Ubiquitous: `forge merge` archival SHALL move `forge/.runtime/tasks/<global_id>/` to `forge/archives/<global_id>/` atomically \u2014 no worktree traversal needed.",
+    "Ubiquitous: The memory, findings, checkpoints, and review fields SHALL be removed from the pulse schema \u2014 these live in the task runtime directory.",
     "Ubiquitous: The Governor's synchronization loop SHALL implement \"Lax Validation\" for transient state (`pulse.json`, `crisis.json`). It SHALL successfully parse pulses containing unknown fields, preserving them during write-back without failing the pulse.",
     "Ubiquitous: The Furnace SHALL expose an append_audit tool that atomically appends a NDJSON entry to `forge/.runtime/tasks/<global_id>/audit.log`. Entry schema: {\"ts\":<unix_secs>,\"agent\":\"<ROLE>\",\"details\":\"<summary>\",\"type\":\"AUDIT\"}."
   ],
@@ -42,22 +42,5 @@
     "GIVEN forge merge runs after task integration WHEN archival executes THEN forge/.runtime/tasks/<global_id>/ is moved to forge/archives/<global_id>/ atomically.",
     "GIVEN a pulse.json with an unknown field 'traceability' WHEN the Governor synchronizes THEN the field is preserved in the write-back and synchronization succeeds (Lax Validation).",
     "GIVEN any agent WHEN it calls append_audit THEN the entry is appended to the task-specific audit.log."
-  ],
-  "status": "COMPLETED",
-  "findings": [],
-  "review": {
-    "summary": "Task T04 implementation is fully verified against all EARS requirements and BDD scenarios. Centralization of runtime state was achieved. `transition_task` state machine is fully functioning and tested. `append_finding` and `append_audit` logic implemented and test coverage is extensive.",
-    "traceability": {
-      "B001": "Tool-Enforced Industrial Flow",
-      "T04": "Centralize all runtime state"
-    },
-    "quality_gates": {
-      "audit_log": "Verified: audit log routes correctly and preserves MCP trace format",
-      "findings_log": "Verified: findings log appended correctly with verdict and details",
-      "pulse_schema": "Verified: pulse schema updated to only include context and lease. Lax validation implemented",
-      "status_computed": "Verified: task statuses are computed from authoritative json files and transitioned exclusively via transition_task",
-      "tests": "Verified: 100% test passing, covering archival, discovery and transitions"
-    },
-    "verdict": "PASS"
-  }
+  ]
 }

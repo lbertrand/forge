@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0004",
   "title": "Implement Agent-Led Conflict Resolution (RE-39)",
-  "status": "READY",
   "depends_on": [
     "T08",
     "T01"

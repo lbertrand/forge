@@ -2,8 +2,7 @@
   "id": "T09",
   "blueprint": "B001",
   "specification": "S0012",
-  "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task",
-  "status": "PENDING",
+  "title": "Migrate task files from JSON to Markdown \u2014 coherent definition format across spec/blueprint/task",
   "depends_on": [
     "T08"
   ],
@@ -15,13 +14,13 @@
     "Ubiquitous: The `Txxx.md` file SHALL contain only human-authored definition content: title, EARS requirements, and BDD scenarios.",
     "Ubiquitous: The dependency graph fields (`depends_on`, `blocks`) SHALL be moved from the task file to the manifest task ledger entry: `{id, title, depends_on, blocks}`.",
     "Ubiquitous: A `task.md.template` SHALL be created in `forge/assets/templates/` defining the canonical Markdown format for task files.",
-    "Ubiquitous: The `task.json` schema SHALL be removed from `forge/assets/schemas/` — task files are no longer JSON and are not schema-validated.",
+    "Ubiquitous: The `task.json` schema SHALL be removed from `forge/assets/schemas/` \u2014 task files are no longer JSON and are not schema-validated.",
     "Ubiquitous: The manifest JSON schema SHALL be updated to include `depends_on` and `blocks` arrays in the task ledger entry definition.",
     "Ubiquitous: The `write_task` and `read_task` MCP tools SHALL be updated to read/write `Txxx.md` files instead of `Txxx.json`.",
     "Ubiquitous: The `DependencyResolver` SHALL read `depends_on` and `blocks` from the manifest task ledger, not from task files.",
     "Ubiquitous: The `SchemaValidator.get_entity_type_for_path` SHALL be updated to no longer detect task JSON files.",
     "Ubiquitous: All existing `Txxx.json` files in the registry SHALL be migrated to `Txxx.md` with their dependency data moved to the manifest.",
-    "Ubiquitous: The `assets.rs` SCHEMAS array SHALL remove the `task.json` embed and add no replacement — task files are Markdown, not schema-validated."
+    "Ubiquitous: The `assets.rs` SCHEMAS array SHALL remove the `task.json` embed and add no replacement \u2014 task files are Markdown, not schema-validated."
   ],
   "bdd_scenarios": [
     "GIVEN a Planner creating a new task WHEN it calls write_task THEN a Txxx.md file is created with title, EARS requirements, and BDD scenarios.",

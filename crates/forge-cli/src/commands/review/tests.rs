@@ -257,9 +257,19 @@ async fn test_process_traceability() {
         specification: "S0001".to_string(),
         ..Default::default()
     };
+    let task_json = serde_json::json!({
+        "id": task.id,
+        "blueprint": task.blueprint,
+        "specification": task.specification,
+        "title": "Test Task",
+        "status": "PENDING",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
     fs::write(
         task_dir.join("T01.json"),
-        serde_json::to_string(&task).unwrap(),
+        serde_json::to_string(&task_json).unwrap(),
     )
     .unwrap();
 
@@ -347,9 +357,19 @@ async fn test_process_traceability_missing_technical_design() {
         title: "Test".to_string(),
         ..Default::default()
     };
+    let task_json = serde_json::json!({
+        "id": task.id,
+        "blueprint": task.blueprint,
+        "specification": task.specification,
+        "title": "Test Task",
+        "status": "PENDING",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
     fs::write(
         task_dir.join("T01.json"),
-        serde_json::to_string(&task).unwrap(),
+        serde_json::to_string(&task_json).unwrap(),
     )
     .unwrap();
 
@@ -435,9 +455,19 @@ async fn test_process_traceability_bdd_failure() {
         title: "Test".to_string(),
         ..Default::default()
     };
+    let task_json = serde_json::json!({
+        "id": task.id,
+        "blueprint": task.blueprint,
+        "specification": task.specification,
+        "title": "Test Task",
+        "status": "PENDING",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
     fs::write(
         task_dir.join("T01.json"),
-        serde_json::to_string(&task).unwrap(),
+        serde_json::to_string(&task_json).unwrap(),
     )
     .unwrap();
 

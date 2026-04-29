@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0005",
   "title": "Implement the Forge Floor TUI for Real-Time Observability",
-  "status": "PENDING",
   "depends_on": [
     "T01",
     "T07"

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0011",
   "title": "Implement 'Single Truth' status model (remove Markdown status, move locks to manifests)",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0004",
   "title": "Agentize the Facility Governor",
-  "status": "PENDING",
   "depends_on": [
     "T13",
     "T12"

@@ -1,5 +1,5 @@
 use crate::commands::work::worker::{TaskPulsePaths, WorkerResult, process_proposed_task_inner};
-use forge_core::registry::{Task, TaskStatus, write_task};
+use forge_core::registry::TaskStatus;
 use std::io::Cursor;
 use tempfile::tempdir;
 
@@ -12,14 +12,19 @@ fn test_orchestrator_handles_proposed_task_approve() {
     let task_dir = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     std::fs::create_dir_all(&task_dir).unwrap();
 
-    let task = Task {
-        id: "T01".to_string(),
-        blueprint: "B001".to_string(),
-        status: TaskStatus::Proposed,
-        ..Default::default()
-    };
     let task_path = task_dir.join("T01.json");
-    write_task(&task_path, &task, None).unwrap();
+    let task_json = serde_json::json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "Test Task",
+        "status": "PROPOSED",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    std::fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let workspace_path = path.join("forge/.runtime/workspaces/S0001-B001-T01");
     std::fs::create_dir_all(&workspace_path).unwrap();
@@ -56,14 +61,19 @@ fn test_orchestrator_handles_proposed_task_decline() {
     let task_dir = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     std::fs::create_dir_all(&task_dir).unwrap();
 
-    let task = Task {
-        id: "T01".to_string(),
-        blueprint: "B001".to_string(),
-        status: TaskStatus::Proposed,
-        ..Default::default()
-    };
     let task_path = task_dir.join("T01.json");
-    write_task(&task_path, &task, None).unwrap();
+    let task_json = serde_json::json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "Test Task",
+        "status": "PROPOSED",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    std::fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let workspace_path = path.join("forge/.runtime/workspaces/S0001-B001-T01");
     std::fs::create_dir_all(&workspace_path).unwrap();

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0002",
   "title": "Implement Post-Pulse Reflection logic",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

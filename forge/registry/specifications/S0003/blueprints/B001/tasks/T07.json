@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0003",
   "title": "Implement Project Phase transition tool (DEPRECATED: Superseded by S0012 computed status)",
-  "status": "DEPRECATED",
   "depends_on": [
     "T08",
     "T17",

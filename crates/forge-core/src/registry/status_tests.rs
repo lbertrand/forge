@@ -65,8 +65,8 @@ fn test_manifest_computed_blueprint_status() {
                         "id": "B001",
                         "title": "Enforcement",
                         "tasks": [
-                            { "id": "T01", "title": "Task 1" },
-                            { "id": "T02", "title": "Task 2" }
+                            { "id": "T01", "title": "Task 1", "status": "COMPLETED" },
+                            { "id": "T02", "title": "Task 2", "status": "COMPLETED" }
                         ]
                     }
                 ]
@@ -79,7 +79,7 @@ fn test_manifest_computed_blueprint_status() {
     )
     .unwrap();
 
-    // Create task files
+    // Create task files (without status)
     let tasks_dir = project_root.join("forge/registry/specifications/S0012/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
 
@@ -90,8 +90,7 @@ fn test_manifest_computed_blueprint_status() {
         "title": "Task 1",
         "depends_on": [],
         "blocks": [],
-        "ears_requirements": [],
-        "status": "COMPLETED"
+        "ears_requirements": []
     });
     let t02_json = serde_json::json!({
         "id": "T02",
@@ -100,8 +99,7 @@ fn test_manifest_computed_blueprint_status() {
         "title": "Task 2",
         "depends_on": [],
         "blocks": [],
-        "ears_requirements": [],
-        "status": "COMPLETED"
+        "ears_requirements": []
     });
     fs::write(
         tasks_dir.join("T01.json"),
@@ -206,7 +204,7 @@ fn test_read_manifest_multiple_specs_computed_status() {
                     {
                         "id": "B001",
                         "title": "BP 1",
-                        "tasks": [{ "id": "T01", "title": "Task 1" }]
+                        "tasks": [{ "id": "T01", "title": "Task 1", "status": "COMPLETED" }]
                     }
                 ]
             },
@@ -217,7 +215,7 @@ fn test_read_manifest_multiple_specs_computed_status() {
                     {
                         "id": "B001",
                         "title": "BP 2",
-                        "tasks": [{ "id": "T01", "title": "Task 1" }]
+                        "tasks": [{ "id": "T01", "title": "Task 1", "status": "PENDING" }]
                     }
                 ]
             }
@@ -229,12 +227,12 @@ fn test_read_manifest_multiple_specs_computed_status() {
     )
     .unwrap();
 
-    // S0001-B001-T01 is COMPLETED
+    // S0001-B001-T01 (No status in file)
     let s1_t01_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&s1_t01_dir).unwrap();
     let s1_t01_json = serde_json::json!({
         "id": "T01", "blueprint": "B001", "specification": "S0001", "title": "T1",
-        "depends_on": [], "blocks": [], "ears_requirements": [], "status": "COMPLETED"
+        "depends_on": [], "blocks": [], "ears_requirements": []
     });
     fs::write(
         s1_t01_dir.join("T01.json"),
@@ -242,12 +240,12 @@ fn test_read_manifest_multiple_specs_computed_status() {
     )
     .unwrap();
 
-    // S0002-B001-T01 is PENDING
+    // S0002-B001-T01 (No status in file)
     let s2_t01_dir = project_root.join("forge/registry/specifications/S0002/blueprints/B001/tasks");
     fs::create_dir_all(&s2_t01_dir).unwrap();
     let s2_t01_json = serde_json::json!({
         "id": "T01", "blueprint": "B001", "specification": "S0002", "title": "T1",
-        "depends_on": [], "blocks": [], "ears_requirements": [], "status": "PENDING"
+        "depends_on": [], "blocks": [], "ears_requirements": []
     });
     fs::write(
         s2_t01_dir.join("T01.json"),

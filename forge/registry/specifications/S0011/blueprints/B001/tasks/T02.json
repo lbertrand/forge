@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0011",
   "title": "Update Governor orchestration to respect production_schedule",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

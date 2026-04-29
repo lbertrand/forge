@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0003",
   "title": "Eliminate Mutation Survivors in Tool Listing",
-  "status": "READY",
   "depends_on": [
     "T15"
   ],

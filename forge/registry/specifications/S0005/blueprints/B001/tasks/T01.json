@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0005",
   "title": "Implement Task Leasing (Mutex) Logic",
-  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
     "T07"

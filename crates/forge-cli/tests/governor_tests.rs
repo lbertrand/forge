@@ -55,6 +55,12 @@ async fn test_governor_prioritization() {
                 blueprints: vec![registry::BlueprintEntry {
                     id: "B001".to_string(),
                     title: "B1".to_string(),
+                    tasks: vec![registry::TaskEntry {
+                        id: "T01".to_string(),
+                        title: "T1".to_string(),
+                        status: TaskStatus::Ready,
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -65,6 +71,12 @@ async fn test_governor_prioritization() {
                 blueprints: vec![registry::BlueprintEntry {
                     id: "B001".to_string(),
                     title: "B1".to_string(),
+                    tasks: vec![registry::TaskEntry {
+                        id: "T01".to_string(),
+                        title: "T1".to_string(),
+                        status: TaskStatus::Ready,
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -190,6 +202,11 @@ async fn test_governor_rework_loop() {
             id: "S0001".to_string(),
             blueprints: vec![registry::BlueprintEntry {
                 id: "B001".to_string(),
+                tasks: vec![registry::manifest::TaskEntry {
+                    id: "T01".to_string(),
+                    status: registry::TaskStatus::Proposed,
+                    ..Default::default()
+                }],
                 ..Default::default()
             }],
             ..Default::default()
@@ -210,17 +227,15 @@ async fn test_governor_rework_loop() {
     registry::write_task(&task_path, &t1, None).unwrap();
 
     // 3. Setup Pulse state
-    let pulse_dir = path.join("forge/.runtime/tasks/S0001-B001-T01");
-    fs::create_dir_all(&pulse_dir).unwrap();
-    let pulse_path = pulse_dir.join("pulse.json");
     let pulse = registry::TaskPulse {
         context: Some(registry::pulse::PulseContext {
             phase: forge_core::pure::task_machine::PulsePhase::Proposed,
+            status: Some(registry::TaskStatus::Proposed),
             ..Default::default()
         }),
         ..Default::default()
     };
-    fs::write(&pulse_path, serde_json::to_string(&pulse).unwrap()).unwrap();
+    pulse.write(&path, "S0001-B001-T01").unwrap();
 
     // 4. Run Governor with 'r' input (rework)
     let mut buffer = Vec::new();
@@ -235,8 +250,7 @@ async fn test_governor_rework_loop() {
     let updated_task = registry::read_task(&task_path).unwrap();
     assert_eq!(updated_task.status, registry::TaskStatus::Ready);
 
-    let updated_pulse: registry::TaskPulse =
-        serde_json::from_str(&fs::read_to_string(&pulse_path).unwrap()).unwrap();
+    let updated_pulse = registry::TaskPulse::read(&path, "S0001-B001-T01").unwrap();
     let ctx = updated_pulse.context.unwrap();
     assert_eq!(
         ctx.phase,
@@ -266,6 +280,11 @@ async fn test_governor_stuck_recovery() {
             id: "S0001".to_string(),
             blueprints: vec![registry::BlueprintEntry {
                 id: "B001".to_string(),
+                tasks: vec![registry::manifest::TaskEntry {
+                    id: "T01".to_string(),
+                    status: registry::TaskStatus::Proposed,
+                    ..Default::default()
+                }],
                 ..Default::default()
             }],
             ..Default::default()

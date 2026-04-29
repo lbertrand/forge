@@ -23,10 +23,6 @@
     },
     "title": { "type": "string" },
     "description": { "type": "string", "description": "Optional detailed narrative for the task." },
-    "status": {
-      "enum": ["PENDING", "PROPOSED", "APPROVED", "READY", "IN_PROGRESS", "REVIEW", "VERIFIED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"],
-      "description": "Current lifecycle status of the task."
-    },
     "depends_on": {
       "type": "array",
       "description": "List of task IDs that must be COMPLETED before this task can start.",
@@ -47,39 +43,7 @@
       "description": "GIVEN/WHEN/THEN scenarios for verification.",
       "items": { "type": "string" }
     },
-    "findings": {
-      "type": "array",
-      "description": "Detailed evidence and verdicts from agent pulses.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["agent", "timestamp_secs", "verdict", "details"],
-        "properties": {
-          "agent": { "type": "string" },
-          "timestamp_secs": { "type": "integer" },
-          "verdict": { "type": "string" },
-          "details": { "type": "string" },
-          "data": { "description": "Arbitrary metadata associated with the finding." }
-        }
-      }
-    },
-    "review": {
-      "type": "object",
-      "description": "Quality Gate summary for the Chief.",
-      "additionalProperties": false,
-      "required": ["summary", "traceability", "quality_gates", "verdict"],
-      "properties": {
-        "summary": { "type": "string" },
-        "traceability": {
-          "type": "object",
-          "additionalProperties": { "type": "string" }
-        },
-        "quality_gates": {
-          "type": "object",
-          "additionalProperties": { "type": "string" }
-        },
-        "verdict": { "type": "string" }
-      }
-    }
+    "status": { "not": {}, "description": "DEPRECATED: Status is now stored in pulse and manifest." },
+    "findings": { "not": {}, "description": "DEPRECATED: Findings are now stored in findings.log." }
   }
 }

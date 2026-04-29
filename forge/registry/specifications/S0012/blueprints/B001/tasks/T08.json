@@ -20,6 +20,5 @@
     "GIVEN a task definition file WHEN read by the system THEN it contains zero execution state.",
     "GIVEN a task transition WHEN transition_task is called THEN the status is updated in pulse and manifest, but the task JSON remains untouched (Double-Write).",
     "GIVEN a worktree branch where agents implemented a feature WHEN forge merge runs THEN no merge conflict occurs on any task definition file."
-  ],
-  "status": "IN_PROGRESS"
+  ]
 }

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0013",
   "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)",
-  "status": "PENDING",
   "depends_on": [
     "T05"
   ],

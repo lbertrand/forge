@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0011",
   "title": "Formalize and enforce quality gate thresholds (95% coverage, 500 lines)",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

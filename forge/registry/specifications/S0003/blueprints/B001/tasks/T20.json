@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0003",
   "title": "Final Compliance Verification for Audit Traceability",
-  "status": "READY",
   "depends_on": [
     "T17",
     "T18",

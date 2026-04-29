@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0011",
   "title": "Implement automatic production_schedule pruning in Sync Tool",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

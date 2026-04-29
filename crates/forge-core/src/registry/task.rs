@@ -21,8 +21,8 @@ pub struct Task {
     #[serde(default)]
     pub bdd_scenarios: Vec<String>,
 
-    /// Computed at runtime from pulse state. Persisted for terminal states.
-    #[serde(default)]
+    /// Computed at runtime from pulse state. Not persisted in task file (S0012).
+    #[serde(skip_serializing, default)]
     pub status: TaskStatus,
 }
 
@@ -95,8 +95,8 @@ pub fn transition_task(
         return Err(anyhow::anyhow!("global_id is required for transition_task"));
     };
 
-    // Verify dependency constraints for PENDING -> READY (S0012 2.6)
-    if from_status == TaskStatus::Pending
+    // Verify dependency constraints for PENDING/PROPOSED -> READY (S0012 2.6)
+    if (from_status == TaskStatus::Pending || from_status == TaskStatus::Proposed)
         && to_status == TaskStatus::Ready
         && let Ok(task) = read_registry::<Task>(path)
     {
@@ -136,12 +136,8 @@ pub fn transition_task(
     tx.execute(|p: &mut TaskPulse| {
         let mut ctx = p.context.take().unwrap_or_default();
         let current_status = ctx.status.unwrap_or_else(|| {
-            // If not in pulse, fallback to task file status
-            if let Ok(task) = read_registry::<Task>(path) {
-                task.status
-            } else {
-                TaskStatus::Pending
-            }
+            // If not in pulse, fallback to Manifest/File authority
+            get_task_status(path, gid)
         });
 
         if current_status != from_status {
@@ -152,29 +148,6 @@ pub fn transition_task(
         }
 
         ctx.status = Some(to_status);
-
-        // Ground the pulse phase for non-loop statuses (S0012)
-        match to_status {
-            TaskStatus::Ready
-                if ctx.phase == crate::pure::task_machine::PulsePhase::Idle
-                    || ctx.phase == crate::pure::task_machine::PulsePhase::Proposed =>
-            {
-                ctx.phase = crate::pure::task_machine::PulsePhase::Idle;
-            }
-            TaskStatus::Proposed => {
-                ctx.phase = crate::pure::task_machine::PulsePhase::Proposed;
-            }
-            TaskStatus::Completed
-            | TaskStatus::Deprecated
-            | TaskStatus::DeadLetter
-            | TaskStatus::Stuck
-            | TaskStatus::Approved => {
-                ctx.phase = crate::pure::task_machine::PulsePhase::Idle;
-            }
-            _ => {
-                // For IN_PROGRESS and REVIEW, the internal PulseMachine handles phase transitions
-            }
-        }
 
         p.context = Some(ctx);
         Ok(())
@@ -209,14 +182,6 @@ pub fn transition_task(
             });
         }
     }
-
-    // Also update the task file on disk (for migration/tests)
-    if let Ok(mut task) = read_registry::<Task>(path) {
-        task.status = to_status;
-        let _ = write_task(path, &task, global_id);
-    }
-
-    commit_task_promotion(path, gid, to_status, global_id)?;
 
     Ok(())
 }
@@ -297,15 +262,9 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
                     for task_entry in &bp.tasks {
                         let gid = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);
                         if gid == global_id {
-                            // If manifest says COMPLETED or DEPRECATED, it is authoritative (RE-11)
-                            if task_entry.status == TaskStatus::Completed
-                                || task_entry.status == TaskStatus::Deprecated
-                            {
-                                manifest_status = Some(task_entry.status);
-                            } else if task_entry.status == TaskStatus::Ready {
-                                // READY in manifest is a candidate, but can be overridden by pulse IN_PROGRESS
-                                manifest_status = Some(TaskStatus::Ready);
-                            }
+                            // Manifest is authoritative for non-active states (RE-11, S0012 2.4).
+                            // Active states (Pulse) are handled first and override this if they exist.
+                            manifest_status = Some(task_entry.status);
                             break;
                         }
                     }
@@ -334,12 +293,12 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
         return status;
     }
 
-    // Fallback to task file status (Legacy)
-    if let Ok(task) = read_registry::<Task>(path) {
-        return task.status;
+    // Final Fallback: If the file exists but no record in pulse or manifest, it is effectively PROPOSED (RE-11).
+    if path.exists() {
+        TaskStatus::Proposed
+    } else {
+        TaskStatus::Pending
     }
-
-    TaskStatus::Pending
 }
 
 pub fn get_task_phase(path: &Path, global_id: &str) -> crate::pure::task_machine::PulsePhase {
@@ -411,16 +370,16 @@ pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str
 
     let tx = AtomicTransaction::new(path);
 
-    // Reject status patches via patch_task (RE-2.1, T03)
-    let status_locked_msg = "STATUS_FIELD_LOCKED: status modification prohibited in patch_task. Use transition_task instead.";
+    // Reject status and findings patches via patch_task (RE-2.1, T03)
+    let restricted_msg = "STATUS_FIELD_LOCKED: status or findings modification prohibited in patch_task. Use transition_task or append_finding instead.";
     if let Some(obj) = patch.as_object()
-        && obj.contains_key("status")
+        && (obj.contains_key("status") || obj.contains_key("findings"))
     {
-        return Err(anyhow::anyhow!(status_locked_msg));
+        return Err(anyhow::anyhow!(restricted_msg));
     } else if let Some(arr) = patch.as_array()
-        && arr.iter().any(|op| op["path"] == "/status")
+        && arr.iter().any(|op| op["path"] == "/status" || op["path"] == "/findings")
     {
-        return Err(anyhow::anyhow!(status_locked_msg));
+        return Err(anyhow::anyhow!(restricted_msg));
     }
 
     tx.execute_patch(patch)?;

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0011",
   "title": "Refactor forge status to provide a high-signal dashboard view",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

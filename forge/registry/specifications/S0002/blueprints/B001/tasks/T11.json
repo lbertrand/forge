@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0002",
   "title": "Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34)",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],
@@ -12,32 +11,6 @@
     "Ubiquitous: The system shall provide a shared `test_utils` module in `forge-core` to standardize binary path resolution and SERIAL_TEST lock management.",
     "Ubiquitous: The system shall ensure `subagent` tool accept an optional `timeout_minutes` parameter to allow the Foreman to override the default 5-minute limit.",
     "Ubiquitous: The system shall ensure Foreman spec be updated to automatically double the timeout for tasks in the REWORK current_phase."
-  ],
-  "findings": [
-    {
-      "agent": "Smith",
-      "timestamp_secs": 1771286000,
-      "verdict": "PASS",
-      "details": "Verified forge-core provides shared test_utils with get_forge_cli_bin, get_the_furnace_bin, and SERIAL_TEST lock. Verified subagent tool in furnace accepts optional timeout_minutes. Verified Foreman spec update."
-    },
-    {
-      "agent": "Inspector",
-      "timestamp_secs": 1771372200,
-      "verdict": "PASS",
-      "details": "Functional logic verified. forge-core/test_utils.rs implements SERIAL_TEST with file-based exclusive locking for cross-process safety. furnace/tools.rs correctly integrates tokio::time::timeout with configurable timeout_minutes. foreman.md spec includes the ADAPTIVE TIMEOUT instruction for REWORK phase. All unit tests pass."
-    },
-    {
-      "agent": "Auditor",
-      "timestamp_secs": 1771372500,
-      "verdict": "PASS",
-      "details": "Technical audit passed. cargo clippy and cargo fmt --check pass without warnings. All implementation changes were committed with appropriate task prefixes. No untracked files in the workspace (except logs)."
-    },
-    {
-      "agent": "Chief",
-      "timestamp_secs": 1771373100,
-      "verdict": "PASS",
-      "details": "### Review Package for Task B0002-T11\n\n#### Summary\nStandardized test utilities in `forge-core` and implemented adaptive timeouts for sub-agents. This task resolves critical bottlenecks in our automated testing and delegation pipelines.\n\n#### Verification of EARS Requirements\n1. **Standardized Test Utilities**: `forge-core::test_utils` now provides cross-platform binary resolution and a cross-process `SERIAL_TEST` lock using `fs2` for file-level mutual exclusion. Verified via unit tests in `forge-core`.\n2. **Configurable Sub-agent Timeouts**: The `subagent` tool in `furnace` now accepts an optional `timeout_minutes` parameter, allowing for flexible execution limits. Verified via functional tests in `furnace`.\n3. **Adaptive Foreman Timeouts**: The `foreman` spec now instructs the agent to double timeouts during `REWORK` phases, enhancing the reliability of the recovery loop. Verified via spec inspection.\n\n#### Quality Gates\n- **TDD Pulse**: Verified atomic commits (Red-Green-Refactor) in git history.\n- **Static Analysis**: `cargo clippy` and `cargo fmt` pass without warnings.\n- **Test Coverage**: All relevant modules show 100% pass rate. Hermeticity (RE-4) maintained via binary existence check guards during coverage runs.\n- **Compliance**: Adheres to Forge Production Protocol (RE-1 through RE-25).\n\n#### Verdict\n**READY FOR MERGE** pending Director approval."
-    }
   ],
   "bdd_scenarios": []
 }

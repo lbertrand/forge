@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0001",
   "title": "Implement Subagent Spawn MCP Tool",
-  "status": "COMPLETED",
   "depends_on": [
     "T13"
   ],

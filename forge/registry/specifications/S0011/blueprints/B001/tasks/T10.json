@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0011",
   "title": "Improve code coverage for prioritization and status to meet 95% target",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

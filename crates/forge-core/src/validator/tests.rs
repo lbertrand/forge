@@ -301,7 +301,16 @@ fn test_validate_task() {
         ],
         ..Default::default()
     };
-    std::fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task.id,
+        "blueprint": task.blueprint,
+        "specification": task.specification,
+        "title": task.title,
+        "ears_requirements": task.ears_requirements,
+        "bdd_scenarios": task.bdd_scenarios,
+        "status": "PENDING"
+    });
+    std::fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let report = SpecificationValidator::validate_task(&task, &task_path, project_root).unwrap();
     assert_eq!(report.ears_warnings.len(), 1);

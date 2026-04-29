@@ -218,6 +218,10 @@ impl TaskPulse {
         use crate::pure::task_machine::PulseMachine;
 
         if !PulseMachine::is_phase_transition_legal(from_phase, to_phase, role) {
+            eprintln!(
+                "[DEBUG] transition_phase: ILLEGAL TRANSITION {} -> {} by {:?}",
+                from_phase, to_phase, role
+            );
             return Err(anyhow::anyhow!(
                 "INVALID_PHASE_TRANSITION: {} -> {} by {:?}",
                 from_phase,

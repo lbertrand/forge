@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0007",
   "title": "Implement the Archival Sweep in forge merge",
-  "status": "COMPLETED",
   "depends_on": [
     "T02"
   ],
@@ -11,14 +10,6 @@
   "ears_requirements": [
     "Event-driven: When the Governor successfully merges a task to COMPLETED, the system shall autonomously perform an Archival Sweep.",
     "Ubiquitous: The system shall move the task's active audit log, crisis dashboard, and post-pulse reflection to `forge/archives/{BlueprintID}/` during the sweep."
-  ],
-  "findings": [
-    {
-      "agent": "Smith",
-      "timestamp_secs": 1773359548,
-      "verdict": "PASS",
-      "details": "Archival Sweep successfully implemented in 'forge merge'. Operational artifacts (Audit Logs, Crisis Dashboards, Reflections) are now autonomously moved to 'forge/archives/' upon task completion. Verified via test_merge_archives_artifacts."
-    }
   ],
   "bdd_scenarios": []
 }

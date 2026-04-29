@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0009",
   "title": "Integrate Modularity Verification into Auditor spec",
-  "status": "COMPLETED",
   "depends_on": [
     "T02"
   ],

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0012",
   "title": "Data cleaning and end-to-end enforcement verification",
-  "status": "PENDING",
   "depends_on": [
     "T06"
   ],
