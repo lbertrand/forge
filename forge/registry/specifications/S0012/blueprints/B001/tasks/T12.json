@@ -18,5 +18,5 @@
     "GIVEN an agent calls write_manifest THEN the Furnace returns TOOL_REMOVED.",
     "GIVEN an agent calls patch_manifest with a path targeting specifications[0].status THEN the Furnace returns RESTRICTED_PATH."
   ],
-  "status": "READY"
+  "status": "IN_PROGRESS"
 }
