@@ -69,11 +69,6 @@ impl AgentRole {
                     | "read_blueprint"
                     | "append_audit"
                     | "patch_crisis"
-                    | "list_directory"
-                    | "read_file"
-                    | "run_shell_command"
-                    | "grep_search"
-                    | "glob"
                     | "verify_ears"
                     | "verify_bdd"
                     | "verify_coverage"
@@ -81,6 +76,9 @@ impl AgentRole {
                     | "verify_purity"
                     | "verify_modularity"
                     | "verify_module_health"
+                    | "read_crisis"
+                    | "read_audit_log"
+                    | "list_directory"
             ),
             AgentRole::Foreman => matches!(
                 name,
@@ -131,6 +129,7 @@ impl AgentRole {
                     | "read_pulse"
                     | "patch_pulse"
                     | "transition_pulse_phase"
+                    | "transition_task"
                     | "write_task"
                     | "patch_task"
                     | "write_blueprint"
@@ -294,10 +293,11 @@ mod tests {
         assert!(role.is_tool_permitted("verify_ears"));
         assert!(role.is_tool_permitted("verify_bdd"));
         assert!(role.is_tool_permitted("patch_crisis"));
+        assert!(role.is_tool_permitted("transition_task"));
 
         // Denied
-        assert!(!role.is_tool_permitted("transition_task"));
         assert!(!role.is_tool_permitted("append_finding"));
+        assert!(!role.is_tool_permitted("add_worktree"));
     }
 
     #[test]
@@ -349,6 +349,9 @@ mod tests {
             assert!(role.is_tool_permitted("patch_pulse"));
             assert!(role.is_tool_permitted("read_gates"));
             assert!(role.is_tool_permitted("patch_crisis"));
+            assert!(role.is_tool_permitted("read_crisis"));
+            assert!(role.is_tool_permitted("read_audit_log"));
+            assert!(role.is_tool_permitted("list_directory"));
 
             // Denied
             assert!(!role.is_tool_permitted("read_manifest"));
@@ -356,6 +359,10 @@ mod tests {
             assert!(!role.is_tool_permitted("write_task"));
             assert!(!role.is_tool_permitted("patch_task"));
             assert!(!role.is_tool_permitted("transition_task"));
+            assert!(!role.is_tool_permitted("run_shell_command"));
+            assert!(!role.is_tool_permitted("read_file"));
+            assert!(!role.is_tool_permitted("grep_search"));
+            assert!(!role.is_tool_permitted("glob"));
         }
     }
 }

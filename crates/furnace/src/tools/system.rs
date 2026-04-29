@@ -256,7 +256,11 @@ pub async fn call_tool(
             };
             let patch = arguments["patch"].clone();
 
-            match registry::TaskPulse::write_patch(project_root, global_id, patch) {
+            let role = std::env::var("FORGE_AGENT_ROLE")
+                .ok()
+                .and_then(|s| serde_json::from_value(serde_json::json!(s)).ok());
+
+            match registry::TaskPulse::write_patch(project_root, global_id, patch, role) {
                 Ok(_) => tool_result("Pulse state patched successfully"),
                 Err(e) => tool_error(format!("Failed to patch pulse state: {}", e)),
             }

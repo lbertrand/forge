@@ -158,6 +158,7 @@ impl TaskPulse {
         project_root: &Path,
         global_id: &str,
         patch: serde_json::Value,
+        role: Option<crate::pure::task_machine::AgentRole>,
     ) -> Result<()> {
         let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
         std::fs::create_dir_all(&pulse_dir)?;
@@ -195,9 +196,16 @@ impl TaskPulse {
             false
         };
 
-        if is_restricted_mod {
+        if is_restricted_mod
+            && !matches!(
+                role,
+                Some(crate::pure::task_machine::AgentRole::Governor)
+                    | Some(crate::pure::task_machine::AgentRole::Planner)
+            )
+        {
             return Err(anyhow::anyhow!(
-                "ACCESS_DENIED: status or phase modification prohibited in patch_pulse. Use transition_task or transition_phase."
+                "ACCESS_DENIED: Role {:?} is not permitted to modify status or phase in patch_pulse. Use transition_task or transition_phase.",
+                role
             ));
         }
 
@@ -350,7 +358,7 @@ mod tests {
         let patch = serde_json::json!([
             { "op": "replace", "path": "/context/extra/status", "value": "COMPLETED" }
         ]);
-        let res = TaskPulse::write_patch(temp.path(), global_id, patch);
+        let res = TaskPulse::write_patch(temp.path(), global_id, patch, None);
 
         assert!(
             res.is_err(),
