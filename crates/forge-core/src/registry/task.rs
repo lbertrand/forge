@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[serde(deny_unknown_fields)]
 pub struct Task {
     pub id: String,
     pub blueprint: String,
@@ -22,7 +23,7 @@ pub struct Task {
     pub bdd_scenarios: Vec<String>,
 
     /// Computed at runtime from pulse state. Not persisted in task file (S0012).
-    #[serde(skip_serializing, default)]
+    #[serde(skip, default)]
     pub status: TaskStatus,
 }
 
@@ -335,21 +336,6 @@ pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<
             if !dep_path.exists() {
                 return Err(anyhow::anyhow!("DANGLING_REFERENCE"));
             }
-        }
-    }
-
-    // Status Field Locking (T03)
-    // We compute the current effective status (from pulse/archive/file)
-    // and reject attempts to change it in the struct via write_task.
-    if path.exists() {
-        let gid_to_use = _global_id.unwrap_or("");
-        let current_status = get_task_status(path, gid_to_use);
-        if task.status != current_status {
-            return Err(anyhow::anyhow!(
-                "STATUS_FIELD_LOCKED: status modification prohibited in write_task. Use transition_task instead. (current: {}, requested: {})",
-                current_status,
-                task.status
-            ));
         }
     }
 

@@ -43,7 +43,7 @@
       "description": "GIVEN/WHEN/THEN scenarios for verification.",
       "items": { "type": "string" }
     },
-    "status": { "not": {}, "description": "DEPRECATED: Status is now stored in pulse and manifest." },
-    "findings": { "not": {}, "description": "DEPRECATED: Findings are now stored in findings.log." }
+    "status": false,
+    "findings": false
   }
 }

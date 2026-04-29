@@ -117,7 +117,7 @@ async fn test_governor_pulse_integration() {
                 "id":"S0001",
                 "title":"S1",
                 "blueprints": [
-                    { "id": "B001", "title": "B1", "status": "VERIFIED" }
+                    { "id": "B001", "title": "B1" }
                 ]
             }
         ]
@@ -128,7 +128,6 @@ async fn test_governor_pulse_integration() {
     let task_json = serde_json::json!({
         "id": "T01",
         "blueprint": "B001",
-        "status": "READY",
         "description": "Test task",
         "depends_on": [],
         "blocks": []
@@ -183,7 +182,6 @@ async fn test_orchestrator_proposed_integration() {
         "blueprint": "B001",
         "specification": "S0001",
         "title": "Test Task",
-        "status": "PROPOSED",
         "description": "Test task",
         "depends_on": [],
         "blocks": [],
@@ -241,7 +239,6 @@ async fn test_orchestrator_review_integration() {
         "id": "T01",
         "blueprint": "B001",
         "specification": "S0001",
-        "status": "REVIEW",
         "description": "Test task",
         "depends_on": [],
         "blocks": []

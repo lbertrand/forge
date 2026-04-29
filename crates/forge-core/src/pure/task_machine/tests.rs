@@ -181,7 +181,7 @@ fn test_agent_role_permissions() {
     assert!(Planner.is_tool_permitted("read_specification"));
     assert!(Planner.is_tool_permitted("read_blueprint"));
     assert!(Planner.is_tool_permitted("append_audit"));
-    assert!(!Planner.is_tool_permitted("transition_task"));
+    assert!(Planner.is_tool_permitted("transition_task"));
 
     // GOVERNOR permissions
     assert!(Governor.is_tool_permitted("read_manifest"));

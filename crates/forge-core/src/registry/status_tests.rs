@@ -387,7 +387,7 @@ fn test_ready_task_sorting_priority() {
     fs::create_dir_all(&s08_dir).unwrap();
     let s08_t01_json = serde_json::json!({
         "id": "T01", "blueprint": "B001", "specification": "S0008", "title": "T01",
-        "depends_on": [], "blocks": [], "ears_requirements": [], "status": "READY"
+        "depends_on": [], "blocks": [], "ears_requirements": []
     });
     fs::write(
         s08_dir.join("T01.json"),
