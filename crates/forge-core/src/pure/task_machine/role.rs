@@ -103,6 +103,7 @@ impl AgentRole {
                     | "run_shell_command"
                     | "grep_search"
                     | "glob"
+                    | "read_audit_log"
             ),
             AgentRole::Chief => matches!(
                 name,
@@ -245,6 +246,7 @@ mod tests {
         assert!(role.is_tool_permitted("prune_worktree"));
         assert!(role.is_tool_permitted("write_crisis"));
         assert!(role.is_tool_permitted("patch_crisis"));
+        assert!(role.is_tool_permitted("read_audit_log"));
         assert!(!role.is_tool_permitted("patch_manifest"));
 
         // Denied
