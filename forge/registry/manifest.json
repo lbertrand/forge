@@ -999,7 +999,7 @@
             {
               "id": "T12",
               "title": "Toolset Hardening: write_manifest Removal & patch_manifest Restriction",
-              "status": "IN_PROGRESS"
+              "status": "READY"
             },
             {
               "id": "T13",
