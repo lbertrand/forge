@@ -44,10 +44,12 @@ impl TaskMachine {
                 matches!(role, Some(AgentRole::Governor))
             }
             (TaskStatus::Stuck, TaskStatus::Ready) => {
-                matches!(role, Some(AgentRole::Governor)) || matches!(role, Some(AgentRole::Planner))
+                matches!(role, Some(AgentRole::Governor))
+                    || matches!(role, Some(AgentRole::Planner))
             }
             (TaskStatus::Stuck, TaskStatus::InProgress) => {
-                matches!(role, Some(AgentRole::Governor)) || matches!(role, Some(AgentRole::Planner))
+                matches!(role, Some(AgentRole::Governor))
+                    || matches!(role, Some(AgentRole::Planner))
             }
             (TaskStatus::Approved, TaskStatus::Completed) => {
                 matches!(role, Some(AgentRole::Governor))
@@ -129,7 +131,8 @@ impl PulseMachine {
 
             // Recovery/Reset (Governor and Planner)
             (_, PulsePhase::Idle) => {
-                matches!(role, Some(AgentRole::Governor)) || matches!(role, Some(AgentRole::Planner))
+                matches!(role, Some(AgentRole::Governor))
+                    || matches!(role, Some(AgentRole::Planner))
             }
             (_, PulsePhase::Implementation)
                 if matches!(role, Some(AgentRole::Governor))

@@ -319,7 +319,10 @@ fn test_task_schema_forbids_status_and_findings() {
 
     // Copy the real task schema
     let real_schema_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent().unwrap().parent().unwrap()
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
         .join("forge/assets/schemas/task.json");
     fs::copy(real_schema_path, schema_dir.join("task.json")).unwrap();
 
@@ -345,8 +348,15 @@ fn test_task_schema_forbids_status_and_findings() {
         Ok(())
     });
 
-    assert!(res.is_err(), "Writing task with 'status' should fail validation");
-    assert!(res.unwrap_err().to_string().contains("Validation failed for task"));
+    assert!(
+        res.is_err(),
+        "Writing task with 'status' should fail validation"
+    );
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("Validation failed for task")
+    );
 
     // Attempt to write a task with "findings" field
     let task_with_findings = serde_json::json!({
@@ -365,8 +375,15 @@ fn test_task_schema_forbids_status_and_findings() {
         Ok(())
     });
 
-    assert!(res2.is_err(), "Writing task with 'findings' should fail validation");
-    assert!(res2.unwrap_err().to_string().contains("Validation failed for task"));
+    assert!(
+        res2.is_err(),
+        "Writing task with 'findings' should fail validation"
+    );
+    assert!(
+        res2.unwrap_err()
+            .to_string()
+            .contains("Validation failed for task")
+    );
 }
 
 #[test]
@@ -390,7 +407,11 @@ fn test_task_struct_denies_unknown_fields() {
     // read_task should fail because of deny_unknown_fields
     let res = read_task(&path);
     assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("unknown field `unknown_field`"));
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("unknown field `unknown_field`")
+    );
 
     // Even "status" or "findings" should fail if they are in the JSON file
     let task_with_status = serde_json::json!({
@@ -406,7 +427,11 @@ fn test_task_struct_denies_unknown_fields() {
     fs::write(&path, serde_json::to_string(&task_with_status).unwrap()).unwrap();
     let res2 = read_task(&path);
     assert!(res2.is_err());
-    assert!(res2.unwrap_err().to_string().contains("unknown field `status`"));
+    assert!(
+        res2.unwrap_err()
+            .to_string()
+            .contains("unknown field `status`")
+    );
 }
 
 #[test]

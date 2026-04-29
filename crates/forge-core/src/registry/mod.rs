@@ -13,8 +13,8 @@ pub use self::crisis::{
 };
 pub use self::manifest::{
     BlueprintEntry, FacilityConfig, GateDefinition, Manifest, ModularityConfig, PurityConfig,
-    RetentionPolicy, SpecificationEntry, StackDependency, TaskEntry, TechnologyStack, patch_manifest,
-    read_manifest, write_manifest,
+    RetentionPolicy, SpecificationEntry, StackDependency, TaskEntry, TechnologyStack,
+    patch_manifest, read_manifest, write_manifest,
 };
 pub use self::pulse::{ErrorContext, Lease, PulseContext, TaskPulse};
 pub use self::specification::{read_specification, write_specification};
@@ -29,6 +29,8 @@ pub use crate::pure::task_machine::{
 #[cfg(test)]
 mod coverage_tests;
 #[cfg(test)]
+mod fallback_tests;
+#[cfg(test)]
 mod property_tests;
 #[cfg(test)]
 mod schema_tests;
@@ -42,5 +44,3 @@ mod tests;
 mod transition_tests;
 #[cfg(test)]
 mod truth_chain_tests;
-#[cfg(test)]
-mod fallback_tests;

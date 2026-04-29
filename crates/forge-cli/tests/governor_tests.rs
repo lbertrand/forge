@@ -235,7 +235,7 @@ async fn test_governor_rework_loop() {
         }),
         ..Default::default()
     };
-    pulse.write(&path, "S0001-B001-T01").unwrap();
+    pulse.write(path, "S0001-B001-T01").unwrap();
 
     // 4. Run Governor with 'r' input (rework)
     let mut buffer = Vec::new();
@@ -250,7 +250,7 @@ async fn test_governor_rework_loop() {
     let updated_task = registry::read_task(&task_path).unwrap();
     assert_eq!(updated_task.status, registry::TaskStatus::Ready);
 
-    let updated_pulse = registry::TaskPulse::read(&path, "S0001-B001-T01").unwrap();
+    let updated_pulse = registry::TaskPulse::read(path, "S0001-B001-T01").unwrap();
     let ctx = updated_pulse.context.unwrap();
     assert_eq!(
         ctx.phase,

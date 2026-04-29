@@ -363,7 +363,9 @@ pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str
     {
         return Err(anyhow::anyhow!(restricted_msg));
     } else if let Some(arr) = patch.as_array()
-        && arr.iter().any(|op| op["path"] == "/status" || op["path"] == "/findings")
+        && arr
+            .iter()
+            .any(|op| op["path"] == "/status" || op["path"] == "/findings")
     {
         return Err(anyhow::anyhow!(restricted_msg));
     }
