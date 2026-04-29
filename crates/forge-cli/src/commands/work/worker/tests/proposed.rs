@@ -1,7 +1,7 @@
 use crate::commands::work::worker::TaskPulsePaths;
 use crate::commands::work::worker::WorkerResult;
 use crate::commands::work::worker::proposed::process_proposed_task_inner;
-use forge_core::registry::{Task, TaskPulse, TaskStatus};
+use forge_core::registry::{TaskPulse, TaskStatus};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use tempfile::tempdir;
@@ -26,14 +26,18 @@ async fn test_process_proposed_task_interactive_approve() {
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
-    let task = Task {
-        id: task_id.to_string(),
-        blueprint: bp_id.to_string(),
-        specification: spec_id.to_string(),
-        status: TaskStatus::Proposed,
-        ..Default::default()
-    };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task_id,
+        "blueprint": bp_id,
+        "specification": spec_id,
+        "title": "Test Task",
+        "status": "PROPOSED",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
@@ -87,14 +91,18 @@ async fn test_process_proposed_task_interactive_reject() {
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
-    let task = Task {
-        id: task_id.to_string(),
-        blueprint: bp_id.to_string(),
-        specification: spec_id.to_string(),
-        status: TaskStatus::Proposed,
-        ..Default::default()
-    };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task_id,
+        "blueprint": bp_id,
+        "specification": spec_id,
+        "title": "Test Task",
+        "status": "PROPOSED",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
@@ -154,14 +162,18 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
-    let task = Task {
-        id: task_id.to_string(),
-        blueprint: bp_id.to_string(),
-        specification: spec_id.to_string(),
-        status: TaskStatus::Proposed,
-        ..Default::default()
-    };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task_id,
+        "blueprint": bp_id,
+        "specification": spec_id,
+        "title": "Test Task",
+        "status": "PROPOSED",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
@@ -264,14 +276,18 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
-    let task = Task {
-        id: task_id.to_string(),
-        blueprint: bp_id.to_string(),
-        specification: spec_id.to_string(),
-        status: TaskStatus::Proposed,
-        ..Default::default()
-    };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task_id,
+        "blueprint": bp_id,
+        "specification": spec_id,
+        "title": "Test Task",
+        "status": "PROPOSED",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
@@ -329,14 +345,18 @@ async fn test_process_proposed_task_interactive_decline() {
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
-    let task = Task {
-        id: task_id.to_string(),
-        blueprint: bp_id.to_string(),
-        specification: spec_id.to_string(),
-        status: TaskStatus::Proposed,
-        ..Default::default()
-    };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task_id,
+        "blueprint": bp_id,
+        "specification": spec_id,
+        "title": "Test Task",
+        "status": "PROPOSED",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
@@ -387,14 +407,18 @@ async fn test_proposed_task_loop_approval() {
     fs::create_dir_all(&task_dir).unwrap();
 
     let task_path = task_dir.join(format!("{}.json", task_id));
-    let task = Task {
-        id: task_id.to_string(),
-        blueprint: bp_id.to_string(),
-        specification: spec_id.to_string(),
-        status: TaskStatus::Proposed,
-        ..Default::default()
-    };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task_id,
+        "blueprint": bp_id,
+        "specification": spec_id,
+        "title": "Test Task",
+        "status": "PROPOSED",
+        "description": "Test task",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();

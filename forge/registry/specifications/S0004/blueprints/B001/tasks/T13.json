@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0004",
   "title": "Implement the Native Anvil Reasoning Engine (rig/async-openai integration)",
-  "status": "READY",
   "depends_on": [
     "T01"
   ],

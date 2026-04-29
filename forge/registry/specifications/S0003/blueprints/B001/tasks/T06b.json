@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0003",
   "title": "Implement automated archive retention pruning",
-  "status": "COMPLETED",
   "depends_on": [
     "T06a"
   ],

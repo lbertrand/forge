@@ -14,7 +14,7 @@
     "Ubiquitous: The `transition_task` tool SHALL validate the transition against a hardcoded state machine and reject invalid transitions with an INVALID_TRANSITION error.",
     "Ubiquitous: The `transition_task` tool SHALL read the current task status and reject the call if it does not match `from_status` (STATUS_MISMATCH error).",
     "Ubiquitous: The `transition_task` tool SHALL use the existing AtomicTransaction file-locking mechanism to serialize concurrent calls.",
-    "Ubiquitous: The `transition_task` tool SHALL also accept an optional `role` parameter to enforce role-specific transition constraints (e.g., only Foreman can do READY→IN_PROGRESS)."
+    "Ubiquitous: The `transition_task` tool SHALL also accept an optional `role` parameter to enforce role-specific transition constraints (e.g., only Foreman can do READY\u2192IN_PROGRESS)."
   ],
   "bdd_scenarios": [
     "GIVEN a task in READY status WHEN transition_task(from=READY, to=IN_PROGRESS, role=FOREMAN) is called THEN the task status is updated to IN_PROGRESS.",
@@ -22,9 +22,8 @@
     "GIVEN a task in IN_PROGRESS status WHEN transition_task(from=READY, to=REVIEW) is called THEN the tool returns STATUS_MISMATCH.",
     "GIVEN two concurrent calls transition_task(from=IN_PROGRESS, to=REVIEW) WHEN both execute THEN exactly one succeeds and the other returns STATUS_MISMATCH.",
     "GIVEN a task in REVIEW status WHEN transition_task(from=REVIEW, to=READY, role=CHIEF) is called THEN the task status is updated to READY (Chief REWORK path).",
-    "GIVEN a task in PROPOSED status WHEN transition_task(from=PROPOSED, to=STUCK, role=GOVERNOR) is called THEN the task status is updated to STUCK (rework_count ≥ 3 escape hatch).",
+    "GIVEN a task in PROPOSED status WHEN transition_task(from=PROPOSED, to=STUCK, role=GOVERNOR) is called THEN the task status is updated to STUCK (rework_count \u2265 3 escape hatch).",
     "GIVEN a task in STUCK status WHEN transition_task(from=STUCK, to=DEAD-LETTER, role=GOVERNOR) is called THEN the task status is updated to DEAD-LETTER.",
     "GIVEN a task in DEAD-LETTER status WHEN transition_task(from=DEAD-LETTER, to=PROPOSED, role=PLANNER) is called THEN the task status is updated to PROPOSED (New task created from failure)."
-  ],
-  "status": "COMPLETED"
+  ]
 }

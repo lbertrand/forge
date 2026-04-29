@@ -4,7 +4,6 @@
   "specification": "S0013",
   "title": "Coverage Integration: LCOV Ingestion & Symbol Mapping",
   "description": "Implement the COVERAGE_MAPPER engine to ingest LCOV/JSON reports and map line/branch coverage data to Tree-Sitter symbol nodes.",
-  "status": "PENDING",
   "depends_on": [
     "T01"
   ],

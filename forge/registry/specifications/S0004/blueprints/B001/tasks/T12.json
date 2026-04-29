@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0004",
   "title": "Implement facility_manage_priority Furnace Tool",
-  "status": "READY",
   "depends_on": [
     "T01"
   ],

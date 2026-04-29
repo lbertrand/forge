@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0003",
   "title": "Address Tiered Coverage Protocol compliance",
-  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
     "T07"
@@ -11,13 +10,5 @@
   "ears_requirements": [
     "Ubiquitous: The system shall ensure the facility complies with the new Tiered Coverage Protocol (P0002)."
   ],
-  "bdd_scenarios": [],
-  "findings": [
-    {
-      "agent": "auditor",
-      "timestamp_secs": 1773080000,
-      "verdict": "PASS",
-      "details": "Facility now complies with P0002. Pure Core modules are verified at 100%. Effectful Shell modules are verified at >= 95% aggregate."
-    }
-  ]
+  "bdd_scenarios": []
 }

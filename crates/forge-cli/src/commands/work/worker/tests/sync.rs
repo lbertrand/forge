@@ -1,4 +1,4 @@
-use forge_core::registry::{PulseContext, Task, TaskPulse, TaskStatus};
+use forge_core::registry::{PulseContext, TaskPulse, TaskStatus};
 use std::fs;
 use tempfile::tempdir;
 
@@ -19,15 +19,16 @@ fn test_read_task_aggregates_pulse_state() {
     fs::create_dir_all(&reg_task_dir).unwrap();
     let task_path = reg_task_dir.join(format!("{}.json", task_id));
 
-    let task = Task {
-        id: task_id.to_string(),
-        blueprint: bp_id.to_string(),
-        specification: spec_id.to_string(),
-        title: "Test Task".to_string(),
-        ..Default::default()
-    };
-    // Status will be skipped during serialization
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task_id,
+        "blueprint": bp_id,
+        "specification": spec_id,
+        "title": "Test Task",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": ["Requirement 1"]
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     // Pulse with status in central repo (S0012)
     let context = PulseContext {

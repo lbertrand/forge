@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0004",
   "title": "Refactor forge plan to Agent Launcher",
-  "status": "READY",
   "depends_on": [
     "T08"
   ],

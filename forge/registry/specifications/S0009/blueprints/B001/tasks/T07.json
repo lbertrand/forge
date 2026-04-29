@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0009",
   "title": "Update Planner Spec for Modular Design (RE-35)",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

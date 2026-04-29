@@ -45,6 +45,26 @@ impl TaskStatus {
     }
 }
 
+impl std::str::FromStr for TaskStatus {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "PENDING" => Ok(TaskStatus::Pending),
+            "READY" => Ok(TaskStatus::Ready),
+            "IN_PROGRESS" => Ok(TaskStatus::InProgress),
+            "REVIEW" => Ok(TaskStatus::Review),
+            "PROPOSED" => Ok(TaskStatus::Proposed),
+            "APPROVED" => Ok(TaskStatus::Approved),
+            "COMPLETED" => Ok(TaskStatus::Completed),
+            "STUCK" => Ok(TaskStatus::Stuck),
+            "DEPRECATED" => Ok(TaskStatus::Deprecated),
+            "DEAD-LETTER" => Ok(TaskStatus::DeadLetter),
+            _ => Err(format!("Unknown TaskStatus: {}", s)),
+        }
+    }
+}
+
 impl std::fmt::Display for TaskStatus {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let s = match self {

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0003",
   "title": "Implement facility_merge_task Furnace Tool",
-  "status": "READY",
   "depends_on": [
     "T01"
   ],

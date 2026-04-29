@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0006",
   "title": "Enforce Context Isolation in Subagent Tooling",
-  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [

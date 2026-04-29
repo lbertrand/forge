@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0013",
   "title": "Architectural Analysis: Evaluate Rust-Native Graph/Vector Engines for ForgeGraph v2",
-  "status": "READY",
   "depends_on": [],
   "blocks": [
     "T01"

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0009",
   "title": "Refactor work.rs into modular sub-modules",
-  "status": "COMPLETED",
   "depends_on": [
     "T02"
   ],

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0003",
   "title": "Refactor Sub-agent Tests for Determinism",
-  "status": "READY",
   "depends_on": [
     "T15"
   ],

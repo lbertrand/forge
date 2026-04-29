@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0004",
   "title": "Implement Centralized Subagent Spawning and Robust Spec Loading",
-  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
     "T08",

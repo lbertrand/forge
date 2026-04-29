@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0003",
   "title": "Implement facility_run_gates Furnace Tool",
-  "status": "READY",
   "depends_on": [
     "T08"
   ],

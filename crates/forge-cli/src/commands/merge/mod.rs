@@ -90,7 +90,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     let sorted_tasks = sort_approved_tasks(&approved_tasks, &all_tasks)?;
 
     for global_id in sorted_tasks {
-        let (mut task, path) = all_tasks.get(&global_id).unwrap().clone();
+        let (task, path) = all_tasks.get(&global_id).unwrap().clone();
 
         // RE-26: Registry Integrity Check (Enforce Local-Only: RE-9, RE-25)
         let mut ready = true;
@@ -203,23 +203,6 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             Some(registry::AgentRole::Governor), // Governor persona performs merge
             Some(&global_id),
         )?;
-
-        // Update other fields in task file (e.g. findings were promoted in older versions,
-        // but now task file is immutable definition data.
-        // We still call write_task to ensure any other allowed changes are saved,
-        // and it will now pass because status matches pulse.
-        task.status = TaskStatus::Completed;
-        registry::write_task(&path, &task, Some(&global_id))?;
-
-        // RE-12: Commit the status transition (using the same logic as furnace tools)
-        if let Err(e) =
-            registry::commit_task_promotion(&path, &global_id, task.status, Some(&global_id))
-        {
-            eprintln!(
-                "Warning: Failed to commit status change for {}: {}",
-                global_id, e
-            );
-        }
 
         // Update in-memory map
         if let Some(entry) = all_tasks.get_mut(&global_id) {

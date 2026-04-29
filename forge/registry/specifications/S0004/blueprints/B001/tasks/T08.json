@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0004",
   "title": "Enable Subagent Feedback and Enforce Foreman Delegation Protocol",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

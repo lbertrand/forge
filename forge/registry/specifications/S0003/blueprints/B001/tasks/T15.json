@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0003",
   "title": "Harden Observability & Audit Visibility",
-  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [
     "T17",
@@ -14,24 +13,5 @@
   "ears_requirements": [
     "Ubiquitous: The system shall provide a unified view of the facility audit logs, linking task execution to requirement IDs."
   ],
-  "bdd_scenarios": [],
-  "findings": [
-    {
-      "agent": "CHIEF",
-      "timestamp_secs": 1773686400,
-      "verdict": "PASS",
-      "details": "Final review confirms that audit logs now include task and requirement IDs, satisfying RE-15 traceability requirements."
-    }
-  ],
-  "review": {
-    "summary": "Implementation provides unified audit visibility with filtering and fallback mechanisms for robust traceability. All tests pass.",
-    "traceability": {
-      "RE-15": "AuditEntry includes task_id and requirement_id"
-    },
-    "quality_gates": {
-      "BDD": "Satisfied",
-      "Tests": "100% pass"
-    },
-    "verdict": "APPROVED_PROPOSED"
-  }
+  "bdd_scenarios": []
 }

@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0004",
   "title": "Implement Agent-led HITL Approval Gate (DEPRECATED: Superseded by S0012 transition_task HITL gate)",
-  "status": "DEPRECATED",
   "depends_on": [
     "T08"
   ],

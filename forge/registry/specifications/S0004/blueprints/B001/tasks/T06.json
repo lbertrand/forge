@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0004",
   "title": "Refactor forge sync to Agent Launcher",
-  "status": "PENDING",
   "depends_on": [
     "T13"
   ],

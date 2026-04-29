@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0012",
   "title": "Harden orchestrator: automatic release and HITL gate flow",
-  "status": "PENDING",
   "depends_on": [
     "T05",
     "T11",
@@ -21,7 +20,7 @@
     "Ubiquitous: Strategic sub-agents (Planner, Analyst) SHALL inherit the Governor's TTY for interactive dialogue.",
     "Ubiquitous: The Governor SHALL be re-entrant; restarting `forge work` SHALL resume from current registry state via the Truth Chain.",
     "Ubiquitous: The spawner SHALL inject FORGE_AGENT_ROLE and FORGE_TASK_SCOPE environment variables into every spawned agent process.",
-    "State-driven: When Director approval (Y) is recorded for a PROPOSED task, the Governor SHALL call transition_task(PROPOSED → APPROVED)."
+    "State-driven: When Director approval (Y) is recorded for a PROPOSED task, the Governor SHALL call transition_task(PROPOSED \u2192 APPROVED)."
   ],
   "bdd_scenarios": [
     "GIVEN a task in `PENDING` status WHEN its last dependency is merged (`COMPLETED`) THEN the Governor prompts the Director to transition it to `READY`.",

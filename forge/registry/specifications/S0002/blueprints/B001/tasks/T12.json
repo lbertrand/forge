@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0002",
   "title": "Integrate Mutation Testing into Auditor Workflow",
-  "status": "COMPLETED",
   "depends_on": [
     "T04"
   ],

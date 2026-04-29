@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0001",
   "title": "Registry Writing",
-  "status": "COMPLETED",
   "depends_on": [
     "T04a"
   ],

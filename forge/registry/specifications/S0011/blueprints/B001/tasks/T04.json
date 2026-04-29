@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0011",
   "title": "Implement interactive forge priority command with status filtering",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],

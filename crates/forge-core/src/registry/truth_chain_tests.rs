@@ -85,7 +85,14 @@ fn test_transition_task_multi_write_to_manifest() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    let task_json = serde_json::json!({
+        "id": task.id,
+        "blueprint": task.blueprint,
+        "specification": task.specification,
+        "title": task.title,
+        "status": "READY"
+    });
+    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
 
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();

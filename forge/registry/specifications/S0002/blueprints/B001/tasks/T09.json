@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0002",
   "title": "Implement forge vision command",
-  "status": "COMPLETED",
   "depends_on": [],
   "blocks": [],
   "ears_requirements": [

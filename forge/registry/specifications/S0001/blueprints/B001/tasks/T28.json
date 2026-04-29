@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0001",
   "title": "Standardize Task Statuses across Registry and Code",
-  "status": "COMPLETED",
   "depends_on": [
     "T24"
   ],

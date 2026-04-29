@@ -3,7 +3,6 @@
   "blueprint": "B001",
   "specification": "S0006",
   "title": "Implement automated Purity Check in Auditor",
-  "status": "COMPLETED",
   "depends_on": [
     "T01"
   ],
