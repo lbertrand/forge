@@ -980,7 +980,7 @@
             {
               "id": "T08",
               "title": "Make task definition files immutable — remove status and findings",
-              "status": "READY"
+              "status": "COMPLETED"
             },
             {
               "id": "T09",
