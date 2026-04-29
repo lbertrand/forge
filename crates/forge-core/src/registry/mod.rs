@@ -42,3 +42,5 @@ mod tests;
 mod transition_tests;
 #[cfg(test)]
 mod truth_chain_tests;
+#[cfg(test)]
+mod fallback_tests;

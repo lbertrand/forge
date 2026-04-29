@@ -48,7 +48,6 @@ async fn test_review_success() {
         "blueprint": "{}",
         "specification": "{}",
         "title": "Test Title",
-        "status": "READY",
         "depends_on": [],
         "blocks": [],
         "ears_requirements": ["Ubiquitous: test"]
@@ -262,7 +261,6 @@ async fn test_process_traceability() {
         "blueprint": task.blueprint,
         "specification": task.specification,
         "title": "Test Task",
-        "status": "PENDING",
         "depends_on": [],
         "blocks": [],
         "ears_requirements": ["Requirement 1"]
@@ -362,7 +360,6 @@ async fn test_process_traceability_missing_technical_design() {
         "blueprint": task.blueprint,
         "specification": task.specification,
         "title": "Test Task",
-        "status": "PENDING",
         "depends_on": [],
         "blocks": [],
         "ears_requirements": ["Requirement 1"]
@@ -460,7 +457,6 @@ async fn test_process_traceability_bdd_failure() {
         "blueprint": task.blueprint,
         "specification": task.specification,
         "title": "Test Task",
-        "status": "PENDING",
         "depends_on": [],
         "blocks": [],
         "ears_requirements": ["Requirement 1"]

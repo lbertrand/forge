@@ -31,7 +31,6 @@ async fn test_process_proposed_task_interactive_approve() {
         "blueprint": bp_id,
         "specification": spec_id,
         "title": "Test Task",
-        "status": "PROPOSED",
         "description": "Test task",
         "depends_on": [],
         "blocks": [],
@@ -96,7 +95,6 @@ async fn test_process_proposed_task_interactive_reject() {
         "blueprint": bp_id,
         "specification": spec_id,
         "title": "Test Task",
-        "status": "PROPOSED",
         "description": "Test task",
         "depends_on": [],
         "blocks": [],
@@ -167,7 +165,6 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
         "blueprint": bp_id,
         "specification": spec_id,
         "title": "Test Task",
-        "status": "PROPOSED",
         "description": "Test task",
         "depends_on": [],
         "blocks": [],
@@ -211,16 +208,11 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
 
     // Rework #2
     {
-        // Reset status to Proposed in BOTH pulse and file to avoid mismatch
         let mut pulse = TaskPulse::read(&root, global_id).unwrap();
         let mut context = pulse.context.unwrap_or_default();
         context.status = Some(TaskStatus::Proposed);
         pulse.context = Some(context);
         pulse.write(&root, global_id).unwrap();
-
-        let mut task = forge_core::registry::read_task(&task_path).unwrap();
-        task.status = TaskStatus::Proposed;
-        fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
         let reader = std::io::Cursor::new("r\nRework 2\n");
         let mut writer = Vec::new();
@@ -233,16 +225,11 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
 
     // Rework #3 -> STUCK
     {
-        // Reset status to Proposed in BOTH pulse and file
         let mut pulse = TaskPulse::read(&root, global_id).unwrap();
         let mut context = pulse.context.unwrap_or_default();
         context.status = Some(TaskStatus::Proposed);
         pulse.context = Some(context);
         pulse.write(&root, global_id).unwrap();
-
-        let mut task = forge_core::registry::read_task(&task_path).unwrap();
-        task.status = TaskStatus::Proposed;
-        fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
         let reader = std::io::Cursor::new("r\nRework 3\n");
         let mut writer = Vec::new();
@@ -281,7 +268,6 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
         "blueprint": bp_id,
         "specification": spec_id,
         "title": "Test Task",
-        "status": "PROPOSED",
         "description": "Test task",
         "depends_on": [],
         "blocks": [],
@@ -350,7 +336,6 @@ async fn test_process_proposed_task_interactive_decline() {
         "blueprint": bp_id,
         "specification": spec_id,
         "title": "Test Task",
-        "status": "PROPOSED",
         "description": "Test task",
         "depends_on": [],
         "blocks": [],
@@ -412,7 +397,6 @@ async fn test_proposed_task_loop_approval() {
         "blueprint": bp_id,
         "specification": spec_id,
         "title": "Test Task",
-        "status": "PROPOSED",
         "description": "Test task",
         "depends_on": [],
         "blocks": [],

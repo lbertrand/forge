@@ -4,8 +4,10 @@ use crate::pure::task_machine::{
 };
 use crate::registry::manifest::TaskEntry;
 use crate::registry::utils::read_registry;
+use crate::transaction::AtomicTransaction;
 use std::fs;
 use std::io::Write;
+use std::path::Path;
 use tempfile::{NamedTempFile, tempdir};
 
 #[test]
@@ -304,6 +306,107 @@ fn test_write_task_referential_integrity() {
     // 4. Success case
     fs::write(bp_dir.join("T1.json"), "{}").unwrap();
     write_task(&path, &t2, None).unwrap();
+}
+
+#[test]
+fn test_task_schema_forbids_status_and_findings() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    // Setup standard hierarchy so SchemaValidator can find the schema
+    let schema_dir = root.join("forge/assets/schemas");
+    fs::create_dir_all(&schema_dir).unwrap();
+
+    // Copy the real task schema
+    let real_schema_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent().unwrap().parent().unwrap()
+        .join("forge/assets/schemas/task.json");
+    fs::copy(real_schema_path, schema_dir.join("task.json")).unwrap();
+
+    let task_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let path = task_dir.join("T01.json");
+
+    // Attempt to write a task with "status" field via raw JSON (to bypass Rust struct skip)
+    let task_with_status = serde_json::json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T1",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": [],
+        "status": "READY"
+    });
+
+    let tx = AtomicTransaction::new(&path);
+    let res = tx.execute(|t: &mut serde_json::Value| {
+        *t = task_with_status;
+        Ok(())
+    });
+
+    assert!(res.is_err(), "Writing task with 'status' should fail validation");
+    assert!(res.unwrap_err().to_string().contains("Validation failed for task"));
+
+    // Attempt to write a task with "findings" field
+    let task_with_findings = serde_json::json!({
+        "id": "T01",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T1",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": [],
+        "findings": []
+    });
+
+    let res2 = tx.execute(|t: &mut serde_json::Value| {
+        *t = task_with_findings;
+        Ok(())
+    });
+
+    assert!(res2.is_err(), "Writing task with 'findings' should fail validation");
+    assert!(res2.unwrap_err().to_string().contains("Validation failed for task"));
+}
+
+#[test]
+fn test_task_struct_denies_unknown_fields() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("T1.json");
+
+    // Manually write a JSON with an unknown field
+    let task_json = serde_json::json!({
+        "id": "T1",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T1",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": [],
+        "unknown_field": "some value"
+    });
+    fs::write(&path, serde_json::to_string(&task_json).unwrap()).unwrap();
+
+    // read_task should fail because of deny_unknown_fields
+    let res = read_task(&path);
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("unknown field `unknown_field`"));
+
+    // Even "status" or "findings" should fail if they are in the JSON file
+    let task_with_status = serde_json::json!({
+        "id": "T1",
+        "blueprint": "B001",
+        "specification": "S0001",
+        "title": "T1",
+        "depends_on": [],
+        "blocks": [],
+        "ears_requirements": [],
+        "status": "READY"
+    });
+    fs::write(&path, serde_json::to_string(&task_with_status).unwrap()).unwrap();
+    let res2 = read_task(&path);
+    assert!(res2.is_err());
+    assert!(res2.unwrap_err().to_string().contains("unknown field `status`"));
 }
 
 #[test]
@@ -608,7 +711,6 @@ fn test_read_registry_edge_cases() {
         "blueprint": task.blueprint,
         "specification": task.specification,
         "title": task.title,
-        "status": "PENDING",
         "depends_on": [],
         "blocks": [],
         "ears_requirements": ["Requirement 1"]
@@ -788,7 +890,6 @@ fn test_get_task_status_pulse_primacy() {
         "blueprint": task.blueprint,
         "specification": task.specification,
         "title": task.title,
-        "status": "PENDING",
         "depends_on": [],
         "blocks": [],
         "ears_requirements": ["Requirement 1"]
