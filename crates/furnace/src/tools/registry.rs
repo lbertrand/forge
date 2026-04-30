@@ -340,7 +340,12 @@ pub async fn call_tool(
                 let is_restricted = arr.iter().any(|op| {
                     op["path"]
                         .as_str()
-                        .map(|p| p.contains("/status") || p.contains("/effective_status"))
+                        .map(|p| {
+                            p.contains("/status")
+                                || p.contains("/effective_status")
+                                || p.contains("/computed_status")
+                                || p.contains("/computed_phase")
+                        })
                         .unwrap_or(false)
                 });
                 if is_restricted {
