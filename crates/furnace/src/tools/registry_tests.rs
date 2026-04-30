@@ -1483,7 +1483,13 @@ async fn test_transition_review_to_approved_chief() {
     )
     .await;
 
-    assert!(!res["isError"].as_bool().unwrap());
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("INVALID_TRANSITION")
+    );
 }
 
 #[tokio::test]
