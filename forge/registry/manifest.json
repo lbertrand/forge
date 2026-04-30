@@ -985,7 +985,7 @@
             {
               "id": "T09",
               "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task",
-              "status": "STUCK"
+              "status": "READY"
             },
             {
               "id": "T10",
@@ -1004,7 +1004,8 @@
             },
             {
               "id": "T13",
-              "title": "Read-Only Sync Command Refactor"
+              "title": "Read-Only Sync Command Refactor",
+              "status": "READY"
             }
           ]
         }
