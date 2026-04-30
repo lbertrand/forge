@@ -15,7 +15,7 @@ fn test_rfc6902_add_operation() {
         { "op": "add", "path": "/items/-", "value": "c" }
     ]);
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -35,7 +35,7 @@ fn test_rfc6902_remove_operation() {
         { "op": "remove", "path": "/items/1" }
     ]);
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -55,7 +55,7 @@ fn test_rfc6902_replace_operation() {
         { "op": "replace", "path": "/status", "value": "IN_PROGRESS" }
     ]);
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -76,7 +76,7 @@ fn test_rfc6902_move_operation() {
         { "op": "move", "from": "/source", "path": "/target" }
     ]);
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -97,7 +97,7 @@ fn test_rfc6902_copy_operation() {
         { "op": "copy", "from": "/source", "path": "/target" }
     ]);
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -119,7 +119,7 @@ fn test_rfc6902_test_operation_success() {
         { "op": "replace", "path": "/status", "value": "IN_PROGRESS" }
     ]);
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -140,7 +140,7 @@ fn test_rfc6902_test_operation_failure() {
         { "op": "replace", "path": "/status", "value": "IN_PROGRESS" }
     ]);
 
-    let result = tx.execute_patch(patch);
+    let result = tx.execute_patch::<serde_json::Value>(patch);
     assert!(result.is_err());
 
     // File should remain unchanged
@@ -162,7 +162,7 @@ fn test_rfc6902_invalid_path_failure() {
         { "op": "replace", "path": "/non_existent", "value": "VAL" }
     ]);
 
-    let result = tx.execute_patch(patch);
+    let result = tx.execute_patch::<serde_json::Value>(patch);
     assert!(result.is_err());
 
     // File should remain unchanged

@@ -30,6 +30,7 @@ fn test_sync_audit_consistency() -> Result<()> {
                     status: TaskStatus::Completed,
                     computed_status: TaskStatus::Completed,
                     computed_phase: PulsePhase::Idle,
+                    ..Default::default()
                 }],
                 ..Default::default()
             }],

@@ -341,8 +341,22 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
         ..Default::default()
     };
 
-    fs::write(&t1_path, serde_json::to_string(&t1).unwrap()).unwrap();
-    fs::write(&t2_path, serde_json::to_string(&t2).unwrap()).unwrap();
+    let manifest_path = root.join("forge/registry/manifest.json");
+    let manifest = crate::registry::manifest::Manifest {
+        specifications: vec![crate::registry::manifest::SpecificationEntry {
+            id: "S0001".to_string(),
+            blueprints: vec![crate::registry::manifest::BlueprintEntry {
+                id: "B001".to_string(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    crate::registry::manifest::write_manifest(&manifest_path, &manifest).unwrap();
+
+    write_task(&t1_path, &t1, Some("S0001-B001-T1")).unwrap();
+    write_task(&t2_path, &t2, Some("S0001-B001-T2")).unwrap();
 
     // Set T1 to InProgress via pulse
     let ctx = PulseContext {

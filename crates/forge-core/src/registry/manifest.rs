@@ -17,6 +17,11 @@ pub struct TaskEntry {
     #[serde(default, skip_serializing_if = "is_pending")]
     pub status: TaskStatus,
 
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub depends_on: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blocks: Vec<String>,
+
     /// Computed at runtime from pulse state. Not persisted in manifest.
     #[serde(skip)]
     pub computed_status: TaskStatus,
@@ -179,6 +184,8 @@ pub struct Manifest {
     pub specifications: Vec<SpecificationEntry>,
 }
 
+impl crate::transaction::RegistryData for Manifest {}
+
 impl Manifest {
     pub fn compute_status(&self) -> ProjectPhase {
         let mut statuses = Vec::new();
@@ -194,13 +201,26 @@ impl Manifest {
             for bp in &mut spec.blueprints {
                 for task_entry in &mut bp.tasks {
                     let global_id = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);
-                    let task_path = project_root
+                    let task_path_json = project_root
                         .join("forge/registry/specifications")
                         .join(&spec.id)
                         .join("blueprints")
                         .join(&bp.id)
                         .join("tasks")
                         .join(format!("{}.json", task_entry.id));
+                    let task_path_md = project_root
+                        .join("forge/registry/specifications")
+                        .join(&spec.id)
+                        .join("blueprints")
+                        .join(&bp.id)
+                        .join("tasks")
+                        .join(format!("{}.md", task_entry.id));
+
+                    let task_path = if task_path_md.exists() {
+                        task_path_md
+                    } else {
+                        task_path_json
+                    };
 
                     task_entry.computed_status = get_task_status(&task_path, &global_id);
                     task_entry.computed_phase =
@@ -275,7 +295,7 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
 
     let tx = AtomicTransaction::new(path);
 
-    tx.execute_patch(patch)?;
+    tx.execute_patch::<Manifest>(patch)?;
 
     // Purge blueprint/spec status fields by round-tripping through Manifest struct (RE-16, S0012 2.4)
     // read_manifest will read from disk, and write_manifest will write it back

@@ -373,7 +373,6 @@ fn test_evolve_creates_schemas() {
     let schema_dir = path.join("forge/assets/schemas");
     assert!(schema_dir.exists());
     assert!(schema_dir.join("manifest.json").exists());
-    assert!(schema_dir.join("task.json").exists());
     assert!(schema_dir.join("pulse.json").exists());
     assert!(schema_dir.join("crisis.json").exists());
 }
@@ -385,14 +384,14 @@ fn test_evolve_overwrites_outdated_schemas() {
 
     bootstrap(path).unwrap();
 
-    let task_schema_path = path.join("forge/assets/schemas/task.json");
-    fs::write(&task_schema_path, "OUTDATED").unwrap();
+    let manifest_schema_path = path.join("forge/assets/schemas/manifest.json");
+    fs::write(&manifest_schema_path, "OUTDATED").unwrap();
 
     evolve(path).unwrap();
 
-    let content = fs::read_to_string(task_schema_path).unwrap();
+    let content = fs::read_to_string(manifest_schema_path).unwrap();
     assert_ne!(content, "OUTDATED");
-    assert!(content.contains("\"title\": \"Forge Task\""));
+    assert!(content.contains("\"title\": \"Forge Manifest\""));
 }
 
 #[test]

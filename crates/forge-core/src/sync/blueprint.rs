@@ -38,7 +38,7 @@ impl SyncTool {
                 let entry = entry?;
                 let path = entry.path();
                 let ext = path.extension().and_then(|s| s.to_str());
-                if ext == Some("json")
+                if (ext == Some("json") || ext == Some("md"))
                     && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
                     && let Ok(task) = crate::registry::read_task(&path)
                 {
@@ -65,6 +65,8 @@ impl SyncTool {
                             } else {
                                 crate::pure::task_machine::TaskStatus::Pending
                             },
+                            depends_on: task.depends_on.clone(),
+                            blocks: task.blocks.clone(),
                             computed_status,
                             computed_phase,
                         },

@@ -23,6 +23,8 @@ proptest! {
     fn test_task_serialization_roundtrip(mut task in any::<Task>()) {
         // Clear fields that are #[serde(skip)]
         task.status = crate::pure::task_machine::TaskStatus::default();
+        task.depends_on = Vec::new();
+        task.blocks = Vec::new();
 
         let serialized = serde_json::to_string(&task).unwrap();
         let deserialized: Task = serde_json::from_str(&serialized).unwrap();

@@ -416,6 +416,7 @@ async fn test_merge_missing_dependency() {
                 id: "B1".to_string(),
                 tasks: vec![TaskEntry {
                     id: "T1".to_string(),
+                    depends_on: vec!["MISSING".to_string()],
                     ..Default::default()
                 }],
                 ..Default::default()

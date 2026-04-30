@@ -353,7 +353,7 @@ async fn test_transition_task_approved() {
 }
 
 #[tokio::test]
-async fn test_write_task_preserves_format() {
+async fn test_write_task_migrates_to_markdown() {
     let temp = tempdir().unwrap();
     let task_dir = temp
         .path()
@@ -372,7 +372,7 @@ async fn test_write_task_preserves_format() {
 
     // 2. Write update via tool
     let mut updated_task_val = serde_json::to_value(&task).unwrap();
-    updated_task_val["title"] = json!("Updated JSON");
+    updated_task_val["title"] = json!("Updated to MD");
     updated_task_val.as_object_mut().unwrap().remove("status");
 
     let res = call_tool(
@@ -388,10 +388,12 @@ async fn test_write_task_preserves_format() {
     .await;
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 
-    // Verify it's still JSON and updated
-    assert!(task_json_path.exists());
-    let content = fs::read_to_string(&task_json_path).unwrap();
-    assert!(content.contains("Updated JSON"));
+    // Verify it's now Markdown and JSON is gone
+    let task_md_path = task_dir.join("T01.md");
+    assert!(task_md_path.exists());
+    assert!(!task_json_path.exists());
+    let content = fs::read_to_string(&task_md_path).unwrap();
+    assert!(content.contains("Updated to MD"));
 }
 
 #[tokio::test]
@@ -787,7 +789,7 @@ async fn test_write_task_fail_io() {
         .path()
         .join("forge/registry/specifications/S1/blueprints/B1/tasks");
     std::fs::create_dir_all(&spec_dir).unwrap();
-    std::fs::create_dir(spec_dir.join("T1.json")).unwrap();
+    std::fs::create_dir(spec_dir.join("T1.md")).unwrap();
 
     let mut task_val = serde_json::to_value(&task).unwrap();
     task_val.as_object_mut().unwrap().remove("status");
@@ -930,69 +932,6 @@ async fn test_patch_tools_missing_params() {
             params
         );
     }
-}
-
-#[tokio::test]
-async fn test_patch_task_schema_violation() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-
-    // 1. Create task JSON
-    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
-    fs::create_dir_all(&task_dir).unwrap();
-    let task_path = task_dir.join("T1.json");
-    let initial_task = r#"{"id":"T1","blueprint":"B1","specification":"S1","title":"Initial","status":"READY","depends_on":[],"blocks":[],"ears_requirements":[]}"#;
-    fs::write(&task_path, initial_task).unwrap();
-
-    // 2. Create schema in forge/assets/schemas/task.json
-    let schema_dir = root.join("forge/assets/schemas");
-    fs::create_dir_all(&schema_dir).unwrap();
-    let task_schema = json!({
-        "type": "object",
-        "required": ["id", "status"],
-        "properties": {
-            "id": { "type": "string" },
-            "status": { "type": "string", "enum": ["READY", "IN_PROGRESS", "COMPLETED"] }
-        }
-    });
-    fs::write(schema_dir.join("task.json"), task_schema.to_string()).unwrap();
-
-    // 3. Attempt invalid patch (id as integer)
-    let res = call_tool(
-        "patch_task",
-        &json!({
-            "specification_id": "S1",
-            "blueprint_id": "B1",
-            "task_id": "T1",
-            "patch": {"id": 123}
-        }),
-        root,
-    )
-    .await;
-
-    // 4. Verify failure
-    assert!(
-        res["isError"].as_bool().unwrap(),
-        "Patch should have failed due to schema violation"
-    );
-    let error_msg = res["content"][0]["text"].as_str().unwrap();
-    assert!(
-        error_msg.contains("Validation failed for task"),
-        "Error message should contain validation failure: {}",
-        error_msg
-    );
-    assert!(
-        error_msg.contains("123 is not of type \"string\""),
-        "Error message should mention the type mismatch: {}",
-        error_msg
-    );
-
-    // 5. Verify file on disk is unchanged
-    let final_content = fs::read_to_string(&task_path).unwrap();
-    assert_eq!(
-        serde_json::from_str::<serde_json::Value>(&final_content).unwrap()["status"],
-        "READY"
-    );
 }
 
 #[tokio::test]

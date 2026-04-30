@@ -37,22 +37,17 @@ impl SchemaValidator {
 
         let path_str = path.to_str()?;
 
-        // Task detection: either in /registry/specifications/.../tasks/ or matching T[0-9]+.json
-        if filename.ends_with(".json")
-            && (path_str.contains("/registry/specifications/") && path_str.contains("/tasks/")
-                || (filename.starts_with('T')
-                    && filename[1..filename.len() - 5]
-                        .chars()
-                        .all(|c| c.is_ascii_digit())))
+        if path_str.contains("/blueprints/")
+            && !path_str.contains("/tasks/")
+            && filename.ends_with(".json")
         {
-            return Some("task".to_string());
-        }
-
-        if path_str.contains("/blueprints/") && filename.ends_with(".json") {
             return Some("blueprint".to_string());
         }
 
-        if path_str.contains("/specifications/") && filename.ends_with(".json") {
+        if path_str.contains("/specifications/")
+            && !path_str.contains("/tasks/")
+            && filename.ends_with(".json")
+        {
             return Some("specification".to_string());
         }
 

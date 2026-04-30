@@ -158,7 +158,19 @@ async fn test_merge_dependency_not_completed() {
             blueprints: vec![BlueprintEntry {
                 id: "B1".to_string(),
                 title: "B1".to_string(),
-                tasks: vec![],
+                tasks: vec![
+                    TaskEntry {
+                        id: "T1".to_string(),
+                        status: TaskStatus::Pending,
+                        ..Default::default()
+                    },
+                    TaskEntry {
+                        id: "T2".to_string(),
+                        status: TaskStatus::Approved,
+                        depends_on: vec!["T1".to_string()],
+                        ..Default::default()
+                    },
+                ],
                 ..Default::default()
             }],
             ..Default::default()

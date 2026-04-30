@@ -47,6 +47,8 @@ pub struct Crisis {
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
+impl crate::transaction::RegistryData for Crisis {}
+
 pub fn read_crisis(project_root: &Path, global_id: &str) -> Result<Crisis> {
     let task_dir = project_root.join("forge/.runtime/tasks").join(global_id);
     let json_path = task_dir.join("crisis.json");
@@ -85,7 +87,7 @@ pub fn patch_crisis(project_root: &Path, global_id: &str, patch: serde_json::Val
 
     let tx = AtomicTransaction::new(&json_path);
 
-    tx.execute_patch(patch)
+    tx.execute_patch::<Crisis>(patch)
 }
 
 #[cfg(test)]

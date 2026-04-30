@@ -139,6 +139,7 @@ mod tests {
                             status: TaskStatus::InProgress,
                             computed_status: TaskStatus::InProgress,
                             computed_phase: PulsePhase::Implementation,
+                            ..Default::default()
                         },
                         TaskEntry {
                             id: "T2".to_string(),
@@ -146,6 +147,7 @@ mod tests {
                             status: TaskStatus::Completed,
                             computed_status: TaskStatus::Completed,
                             computed_phase: PulsePhase::Idle,
+                            ..Default::default()
                         },
                     ],
                     ..Default::default()
@@ -159,6 +161,7 @@ mod tests {
                         status: TaskStatus::Completed,
                         computed_status: TaskStatus::Completed,
                         computed_phase: PulsePhase::Idle,
+                        ..Default::default()
                     }],
                     ..Default::default()
                 },

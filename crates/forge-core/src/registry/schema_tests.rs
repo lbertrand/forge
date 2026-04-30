@@ -1,5 +1,5 @@
 use crate::pure::task_machine::TaskStatus;
-use crate::registry::{Crisis, Manifest, Task, TaskPulse};
+use crate::registry::{Crisis, Manifest, TaskPulse};
 use jsonschema::Validator;
 use std::path::PathBuf;
 
@@ -29,32 +29,6 @@ fn test_manifest_schema_compiles_and_validates_default() {
         version: "0.0.0".to_string(),
         ..Default::default()
     };
-    let instance_json = serde_json::to_value(default_instance).unwrap();
-
-    if !validator.is_valid(&instance_json) {
-        println!(
-            "Instance: {}",
-            serde_json::to_string_pretty(&instance_json).unwrap()
-        );
-        let error = validator.validate(&instance_json).unwrap_err();
-        println!("Validation error: {}", error);
-        panic!("Validation failed");
-    }
-}
-
-#[test]
-fn test_task_schema_compiles_and_validates_default() {
-    let schema_json = load_schema("task");
-    let validator = Validator::new(&schema_json).expect("Invalid JSON schema for task");
-
-    let default_instance = Task {
-        id: "T01".to_string(),
-        blueprint: "B001".to_string(),
-        specification: "S0001".to_string(),
-        title: "Sample Task".to_string(),
-        ..Default::default()
-    };
-
     let instance_json = serde_json::to_value(default_instance).unwrap();
 
     if !validator.is_valid(&instance_json) {
@@ -146,54 +120,20 @@ fn test_actual_registry_manifest_validates() {
 }
 
 #[test]
-fn test_all_tasks_validate() {
-    let schema_json = load_schema("task");
-    let validator = Validator::new(&schema_json).expect("Invalid JSON schema for task");
-
-    let spec_dir = project_root().join("forge/registry/specifications");
-    let mut tasks_found = 0;
-
-    for entry in walkdir::WalkDir::new(&spec_dir) {
-        let entry = entry.unwrap();
-        if entry.file_type().is_file()
-            && entry.path().extension().is_some_and(|e| e == "json")
-            && entry
-                .path()
-                .file_name()
-                .unwrap()
-                .to_str()
-                .unwrap()
-                .starts_with('T')
-        {
-            tasks_found += 1;
-            let content = std::fs::read_to_string(entry.path()).unwrap();
-            let instance_json: serde_json::Value = serde_json::from_str(&content).unwrap();
-
-            if !validator.is_valid(&instance_json) {
-                let error = validator.validate(&instance_json).unwrap_err();
-                println!("Validation error for task {:?}: {}", entry.path(), error);
-                panic!("Task at {:?} is invalid against the schema", entry.path());
-            }
-        }
-    }
-    assert!(tasks_found > 0, "No tasks were found to validate");
-}
-
-#[test]
 fn test_all_pulses_validate() {
     let schema_json = load_schema("pulse");
     let validator = Validator::new(&schema_json).expect("Invalid JSON schema for pulse");
 
-    let pulse_dir = project_root().join("forge/.runtime/pulses");
+    let pulse_dir = project_root().join("forge/.runtime/tasks");
     if !pulse_dir.exists() {
         return;
     }
 
     let mut pulses_found = 0;
-    for entry in std::fs::read_dir(pulse_dir).unwrap() {
+    for entry in walkdir::WalkDir::new(pulse_dir) {
         let entry = entry.unwrap();
-        if entry.file_type().unwrap().is_file()
-            && entry.path().extension().is_some_and(|e| e == "json")
+        if entry.file_type().is_file()
+            && entry.path().file_name().is_some_and(|n| n == "pulse.json")
         {
             pulses_found += 1;
             let content = std::fs::read_to_string(entry.path()).unwrap();

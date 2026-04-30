@@ -31,6 +31,8 @@ mod coverage_tests;
 #[cfg(test)]
 mod fallback_tests;
 #[cfg(test)]
+mod migration_tests;
+#[cfg(test)]
 mod property_tests;
 #[cfg(test)]
 mod schema_tests;

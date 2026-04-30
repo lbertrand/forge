@@ -8,6 +8,8 @@ struct TestData {
     name: String,
 }
 
+impl RegistryData for TestData {}
+
 #[test]
 fn test_atomic_transaction_success() {
     let file = NamedTempFile::new().unwrap();
@@ -177,7 +179,7 @@ fn test_atomic_transaction_patch_success() {
     let tx = AtomicTransaction::new(file.path());
     let patch = json!({"name": "updated"});
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -196,7 +198,7 @@ fn test_atomic_transaction_patch_non_existent_field_success() {
     let tx = AtomicTransaction::new(file.path());
     let patch = json!({"missing": "new_field"});
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let current: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -219,7 +221,7 @@ fn test_atomic_transaction_patch_nested_success() {
     let tx = AtomicTransaction::new(file.path());
     let patch = json!({"context.status": "READY"});
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -242,7 +244,7 @@ fn test_atomic_transaction_patch_nested_deep_success() {
     let tx = AtomicTransaction::new(file.path());
     let patch = json!({"a.b.c": 2});
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -260,7 +262,7 @@ fn test_atomic_transaction_patch_nested_intermediate_not_object() {
     let tx = AtomicTransaction::new(file.path());
     let patch = json!({"a.b": 2});
 
-    let result = tx.execute_patch(patch);
+    let result = tx.execute_patch::<serde_json::Value>(patch);
     assert!(result.is_err());
     assert!(result.unwrap_err().to_string().contains("field_not_found"));
 }
@@ -276,7 +278,7 @@ fn test_atomic_transaction_patch_nested_missing_intermediate_success() {
     let tx = AtomicTransaction::new(file.path());
     let patch = json!({"a.b.c": 2});
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -292,7 +294,7 @@ fn test_atomic_transaction_patch_nested_create_missing_intermediate() {
     let tx = AtomicTransaction::new(file.path());
     let patch = json!({"a.b.c": 2});
 
-    let result = tx.execute_patch(patch);
+    let result = tx.execute_patch::<serde_json::Value>(patch);
     assert!(result.is_ok(), "Error: {:?}", result.err());
 
     let content = std::fs::read_to_string(file.path()).unwrap();
@@ -324,7 +326,7 @@ fn test_atomic_transaction_patch_validation_failure() {
     let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
     let patch = json!({"name": "bad"}); // Too short
 
-    let result = tx.execute_patch(patch);
+    let result = tx.execute_patch::<serde_json::Value>(patch);
     assert!(result.is_err());
     assert!(
         result
@@ -361,7 +363,7 @@ fn test_atomic_transaction_patch_type_mismatch_validation() {
     let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
     let patch = json!({"count": "not an integer"});
 
-    let result = tx.execute_patch(patch);
+    let result = tx.execute_patch::<serde_json::Value>(patch);
     assert!(result.is_err());
     assert!(
         result
@@ -383,13 +385,13 @@ fn test_atomic_transaction_patch_non_object() {
     let tx = AtomicTransaction::new(file.path());
     let patch = json!({"name": "updated"});
 
-    let result = tx.execute_patch(patch);
+    let result = tx.execute_patch::<serde_json::Value>(patch);
     assert!(result.is_err());
     assert!(
         result
             .unwrap_err()
             .to_string()
-            .contains("File is not a JSON object")
+            .contains("Data is not a JSON object")
     );
 }
 
@@ -406,7 +408,7 @@ fn test_atomic_transaction_patch_rfc6902_success() {
         { "op": "add", "path": "/depends_on/-", "value": "T03" }
     ]);
 
-    tx.execute_patch(patch).unwrap();
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
 
     let content = std::fs::read_to_string(file.path()).unwrap();
     let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
@@ -457,7 +459,7 @@ fn test_atomic_transaction_patch_last_component_not_object() {
     // "a" is an array, not an object — trying to set "a.key" should fail
     let patch = json!({"a.key": "value"});
 
-    let result = tx.execute_patch(patch);
+    let result = tx.execute_patch::<serde_json::Value>(patch);
     assert!(result.is_err());
     assert!(result.unwrap_err().to_string().contains("field_not_found"));
 }
@@ -473,7 +475,8 @@ fn test_auto_vivify_rfc6902_deep_array_append() {
         { "op": "add", "path": "/memory/lessons/-", "value": "lesson 2" }
     ]);
 
-    tx.execute_patch(patch).expect("Patch should succeed");
+    tx.execute_patch::<serde_json::Value>(patch)
+        .expect("Patch should succeed");
 
     // Read back and verify
     let content = std::fs::read_to_string(file.path()).unwrap();
@@ -493,7 +496,8 @@ fn test_auto_vivify_mixed_nested_structure() {
         { "op": "add", "path": "/context/stats/daily/0", "value": {"count": 1} }
     ]);
 
-    tx.execute_patch(patch).expect("Patch should succeed");
+    tx.execute_patch::<serde_json::Value>(patch)
+        .expect("Patch should succeed");
 
     // Read back and verify
     let content = std::fs::read_to_string(file.path()).unwrap();
@@ -530,7 +534,7 @@ fn test_atomic_transaction_patch_lax_validation() {
     let patch = json!({"unknown_field": "some_value"});
 
     // This SHOULD succeed because AtomicTransaction should use validate_lax for "pulse"
-    let result = tx.execute_patch(patch);
+    let result = tx.execute_patch::<serde_json::Value>(patch);
     assert!(
         result.is_ok(),
         "Lax validation should have allowed unknown_field for pulse. Entity: pulse, Error: {:?}",

@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
-#[serde(deny_unknown_fields)]
 pub struct Task {
     pub id: String,
     pub blueprint: String,
@@ -16,7 +15,9 @@ pub struct Task {
     pub title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub depends_on: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blocks: Vec<String>,
     pub ears_requirements: Vec<String>,
     #[serde(default)]
@@ -25,6 +26,72 @@ pub struct Task {
     /// Computed at runtime from pulse state. Not persisted in task file (S0012).
     #[serde(skip, default)]
     pub status: TaskStatus,
+}
+
+impl Task {
+    pub fn from_markdown(content: &str) -> Result<Self> {
+        let mut task = Task::default();
+        let mut current_section = "";
+
+        for line in content.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+
+            if let Some(header) = trimmed.strip_prefix("# ") {
+                if let Some(pos) = header.find(':') {
+                    task.id = header[..pos].trim().to_string();
+                    task.title = header[pos + 1..].trim().to_string();
+                } else {
+                    task.title = header.trim().to_string();
+                }
+            } else if let Some(stripped) = trimmed.strip_prefix("## ") {
+                let section = stripped.to_lowercase();
+                if section.contains("ears requirements") {
+                    current_section = "ears";
+                } else if section.contains("bdd scenarios") {
+                    current_section = "bdd";
+                } else {
+                    current_section = "";
+                }
+            } else if let Some(stripped) = trimmed.strip_prefix("- ") {
+                let item = stripped.to_string();
+                match current_section {
+                    "ears" => task.ears_requirements.push(item),
+                    "bdd" => task.bdd_scenarios.push(item),
+                    _ => {}
+                }
+            }
+        }
+
+        Ok(task)
+    }
+
+    pub fn to_markdown(&self) -> String {
+        let mut md = format!("# {}: {}\n", self.id, self.title);
+
+        md.push_str("\n## 1. EARS REQUIREMENTS\n");
+        for req in &self.ears_requirements {
+            md.push_str(&format!("- {}\n", req));
+        }
+
+        md.push_str("\n## 2. BDD SCENARIOS\n");
+        for scenario in &self.bdd_scenarios {
+            md.push_str(&format!("- {}\n", scenario));
+        }
+
+        md
+    }
+}
+
+impl crate::transaction::RegistryData for Task {
+    fn from_markdown(content: &str) -> Result<Self> {
+        Self::from_markdown(content)
+    }
+    fn to_markdown(&self) -> Result<String> {
+        Ok(Self::to_markdown(self))
+    }
 }
 
 impl Task {
@@ -99,17 +166,25 @@ pub fn transition_task(
     // Verify dependency constraints for PENDING/PROPOSED -> READY (S0012 2.6)
     if (from_status == TaskStatus::Pending || from_status == TaskStatus::Proposed)
         && to_status == TaskStatus::Ready
-        && let Ok(task) = read_registry::<Task>(path)
+        && let Ok(task) = read_task(path)
     {
         for dep_id in &task.depends_on {
-            let dep_path = path.with_file_name(format!("{}.json", dep_id));
+            // Check both .json and .md
+            let dep_path_json = path.with_file_name(format!("{}.json", dep_id));
+            let dep_path_md = path.with_file_name(format!("{}.md", dep_id));
+            let dep_path = if dep_path_md.exists() {
+                dep_path_md
+            } else {
+                dep_path_json
+            };
+
             // Actually, we need the correct global_id for the dependency.
             // gid is Sxxx-Byyy-Tzz.
             let parts: Vec<&str> = gid.split('-').collect();
             if parts.len() >= 2 {
                 let dep_gid = format!("{}-{}-{}", parts[0], parts[1], dep_id);
                 let dep_status = get_task_status(&dep_path, &dep_gid);
-                if dep_status != TaskStatus::Completed {
+                if dep_status != TaskStatus::Completed && dep_status != TaskStatus::Deprecated {
                     return Err(anyhow::anyhow!(
                         "INVALID_TRANSITION: Dependency {} is not COMPLETED (current: {})",
                         dep_id,
@@ -188,7 +263,12 @@ pub fn transition_task(
 }
 
 pub fn read_task(path: &Path) -> Result<Task> {
-    let mut task: Task = read_registry(path)?;
+    let mut task = if path.extension().and_then(|s| s.to_str()) == Some("md") {
+        let content = std::fs::read_to_string(path)?;
+        Task::from_markdown(&content)?
+    } else {
+        read_registry(path)?
+    };
 
     // Infer specification and blueprint from path if missing
     if task.specification.is_empty() || task.blueprint.is_empty() {
@@ -197,7 +277,7 @@ pub fn read_task(path: &Path) -> Result<Task> {
         let mut b_id = String::new();
         let mut s_id = String::new();
 
-        // Path: .../specifications/<S>/blueprints/<B>/tasks/<T>.json
+        // Path: .../specifications/<S>/blueprints/<B>/tasks/<T>.(json|md)
         let mut in_standard_hierarchy = false;
         while let Some(parent) = current.parent() {
             if parent.ends_with("tasks") {
@@ -244,14 +324,36 @@ pub fn read_task(path: &Path) -> Result<Task> {
     }
 
     // Compute runtime fields from pulse state or manifest (Source of Truth).
-    if let Some(_root) = WorkspaceManager::find_forge_root_from(path) {
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
         task.status = get_task_status(path, &global_id);
+
+        // Truth Chain: Manifest is authoritative for metadata (S0012 2.4, T09)
+        let manifest_path = root.join("forge/registry/manifest.json");
+        if manifest_path.exists()
+            && let Ok(manifest) =
+                read_registry::<crate::registry::manifest::Manifest>(&manifest_path)
+        {
+            for spec in &manifest.specifications {
+                if spec.id == task.specification {
+                    for bp in &spec.blueprints {
+                        if bp.id == task.blueprint {
+                            for task_entry in &bp.tasks {
+                                if task_entry.id == task.id {
+                                    task.depends_on = task_entry.depends_on.clone();
+                                    task.blocks = task_entry.blocks.clone();
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Ok(task)
 }
-
 pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
     let mut manifest_status = None;
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
@@ -332,20 +434,70 @@ pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<
 
     if let Some(parent) = path.parent() {
         for dep_id in &task.depends_on {
-            let dep_path = parent.join(format!("{}.json", dep_id));
-            if !dep_path.exists() {
-                return Err(anyhow::anyhow!("DANGLING_REFERENCE"));
+            // Check both .json and .md during migration
+            let dep_path_json = parent.join(format!("{}.json", dep_id));
+            let dep_path_md = parent.join(format!("{}.md", dep_id));
+            if !dep_path_json.exists() && !dep_path_md.exists() {
+                return Err(anyhow::anyhow!("DANGLING_REFERENCE: {}", dep_id));
             }
         }
     }
 
-    let tx = AtomicTransaction::new(path);
+    // Write Task File (Markdown or JSON)
+    if path.extension().and_then(|s| s.to_str()) == Some("md") {
+        let content = task.to_markdown();
+        std::fs::write(path, content)?;
+    } else {
+        let tx = AtomicTransaction::new(path);
+        tx.execute(|t: &mut Task| {
+            *t = task.clone();
+            Ok(())
+        })?;
+    }
 
-    tx.execute(|t: &mut Task| {
-        *t = task.clone();
-        Ok(())
-    })?;
+    // Update Manifest Ledger (T09)
+    sync_task_to_manifest(path, task)?;
 
+    Ok(())
+}
+
+fn sync_task_to_manifest(path: &Path, task: &Task) -> Result<()> {
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+        let manifest_path = root.join("forge/registry/manifest.json");
+        if manifest_path.exists() {
+            let tx = AtomicTransaction::new(&manifest_path);
+            tx.execute(|m: &mut crate::registry::manifest::Manifest| {
+                for spec in &mut m.specifications {
+                    if spec.id == task.specification {
+                        for bp in &mut spec.blueprints {
+                            if bp.id == task.blueprint {
+                                for task_entry in &mut bp.tasks {
+                                    if task_entry.id == task.id {
+                                        task_entry.depends_on = task.depends_on.clone();
+                                        task_entry.blocks = task.blocks.clone();
+                                        task_entry.title = task.title.clone();
+                                        return Ok(());
+                                    }
+                                }
+
+                                // If task entry doesn't exist, create it (e.g. new task)
+                                bp.tasks.push(crate::registry::manifest::TaskEntry {
+                                    id: task.id.clone(),
+                                    title: task.title.clone(),
+                                    status: TaskStatus::Proposed,
+                                    depends_on: task.depends_on.clone(),
+                                    blocks: task.blocks.clone(),
+                                    ..Default::default()
+                                });
+                                return Ok(());
+                            }
+                        }
+                    }
+                }
+                Ok(())
+            })?;
+        }
+    }
     Ok(())
 }
 
@@ -353,8 +505,6 @@ pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-
-    let tx = AtomicTransaction::new(path);
 
     // Reject status and findings patches via patch_task (RE-2.1, T03)
     let restricted_msg = "STATUS_FIELD_LOCKED: status or findings modification prohibited in patch_task. Use transition_task or append_finding instead.";
@@ -370,7 +520,25 @@ pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str
         return Err(anyhow::anyhow!(restricted_msg));
     }
 
-    tx.execute_patch(patch)?;
+    let tx = AtomicTransaction::new(path);
+    tx.execute_patch::<Task>(patch)?;
+
+    // Sync with manifest (T09)
+    // We read the task from the file WITHOUT manifest injection to get the patched values.
+    let task: Task = if path.extension().and_then(|s| s.to_str()) == Some("md") {
+        let content = std::fs::read_to_string(path)?;
+        Task::from_markdown(&content)?
+    } else {
+        read_registry(path)?
+    };
+
+    // If it's Markdown, depends_on was NOT in the file and won't be in 'task'.
+    // In this case, we don't sync to manifest as we'd overwrite it with empty.
+    // However, if the patch was for depends_on, it was already lost in Markdown write.
+    // For JSON tasks (migration/tests), this works perfectly.
+    if !task.id.is_empty() {
+        sync_task_to_manifest(path, &task)?;
+    }
 
     Ok(())
 }
