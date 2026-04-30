@@ -287,3 +287,13 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
 
     Ok(())
 }
+
+pub fn commit_manifest(path: &Path, global_id: &str, status: TaskStatus) -> Result<()> {
+    let message = format!("merge({}): transition to {}", global_id, status);
+
+    if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
+        let ws = WorkspaceManager::new(&repo_root);
+        let _ = ws.commit_file(path, &message);
+    }
+    Ok(())
+}

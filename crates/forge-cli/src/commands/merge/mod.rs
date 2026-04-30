@@ -204,6 +204,9 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             Some(&global_id),
         )?;
 
+        // Commit manifest change (RE-3.1, S0012-B001-T11)
+        registry::commit_manifest(&manifest_path, &global_id, TaskStatus::Completed)?;
+
         // Update in-memory map
         if let Some(entry) = all_tasks.get_mut(&global_id) {
             entry.0.status = TaskStatus::Completed;

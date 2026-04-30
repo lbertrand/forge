@@ -231,12 +231,23 @@ fn test_transition_task_review_paths() {
     )
     .unwrap();
 
-    // REVIEW -> APPROVED (Chief)
+    // REVIEW -> PROPOSED (Chief)
     transition_task(
         &task_path,
         TaskStatus::Review,
-        TaskStatus::Approved,
+        TaskStatus::Proposed,
         Some(AgentRole::Chief),
+        Some(global_id),
+    )
+    .unwrap();
+    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Proposed);
+
+    // PROPOSED -> APPROVED (Governor)
+    transition_task(
+        &task_path,
+        TaskStatus::Proposed,
+        TaskStatus::Approved,
+        Some(AgentRole::Governor),
         Some(global_id),
     )
     .unwrap();

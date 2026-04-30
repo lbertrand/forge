@@ -14,7 +14,7 @@ pub use self::crisis::{
 pub use self::manifest::{
     BlueprintEntry, FacilityConfig, GateDefinition, Manifest, ModularityConfig, PurityConfig,
     RetentionPolicy, SpecificationEntry, StackDependency, TaskEntry, TechnologyStack,
-    patch_manifest, read_manifest, write_manifest,
+    commit_manifest, patch_manifest, read_manifest, write_manifest,
 };
 pub use self::pulse::{ErrorContext, Lease, PulseContext, TaskPulse};
 pub use self::specification::{read_specification, write_specification};
