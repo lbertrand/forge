@@ -255,10 +255,8 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
     } else if let Some(arr) = patch.as_array() {
         for op in arr {
             if let Some(path_str) = op["path"].as_str() {
-                // Block BP and Spec status, but ALLOW Task status (which is nested deeper e.g. /tasks/0/status)
-                if (path_str.contains("/status") || path_str.contains("/effective_status"))
-                    && !path_str.contains("/tasks/")
-                {
+                // Block all status fields in manifest (S0012 2.1, T12)
+                if path_str.contains("/status") || path_str.contains("/effective_status") {
                     return Err(anyhow::anyhow!(status_restricted_msg));
                 }
                 let is_config = path_str == "/config" || path_str.starts_with("/config/");

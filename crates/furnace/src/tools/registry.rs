@@ -329,6 +329,25 @@ pub async fn call_tool(
         "patch_manifest" => {
             let path = project_root.join("forge/registry/manifest.json");
             let patch = arguments["patch"].clone();
+
+            // Status lock check (S0012 2.1, T12)
+            let status_locked_msg = "RESTRICTED_PATH: status modification prohibited in patch_manifest. Use transition_task instead.";
+            if let Some(obj) = patch.as_object() {
+                if obj.contains_key("specifications") {
+                    return tool_error(status_locked_msg);
+                }
+            } else if let Some(arr) = patch.as_array() {
+                let is_restricted = arr.iter().any(|op| {
+                    op["path"]
+                        .as_str()
+                        .map(|p| p.contains("/status") || p.contains("/effective_status"))
+                        .unwrap_or(false)
+                });
+                if is_restricted {
+                    return tool_error(status_locked_msg);
+                }
+            }
+
             match registry::patch_manifest(&path, patch) {
                 Ok(_) => tool_result("Manifest patched"),
                 Err(e) => tool_error(format!("Error patching manifest: {}", e)),
