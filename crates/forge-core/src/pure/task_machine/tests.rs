@@ -258,8 +258,8 @@ fn test_task_machine_transitions() {
         Some(Foreman)
     ));
 
-    // REVIEW -> APPROVED (Chief only)
-    assert!(TaskMachine::is_transition_legal(
+    // REVIEW -> APPROVED (Chief no longer allowed, RE-38)
+    assert!(!TaskMachine::is_transition_legal(
         Review,
         Approved,
         Some(Chief)
@@ -575,7 +575,8 @@ fn test_pulse_machine_none_role_compat() {
 fn test_task_machine_review_to_approved() {
     use AgentRole::*;
     use TaskStatus::*;
-    assert!(TaskMachine::is_transition_legal(
+    // CHIEF is NO LONGER allowed to transition directly to APPROVED (RE-38)
+    assert!(!TaskMachine::is_transition_legal(
         Review,
         Approved,
         Some(Chief)

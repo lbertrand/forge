@@ -15,7 +15,7 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-08: Ubiquitous: Director approval REQUIRED before transitioning to APPROVED (RE-36, RE-38).
 - RULE-09: Event-driven: If REWORK, transition phase to REWORK_REQUIRED and task to READY. record reasons in findings. Chief SHALL NOT rely on task definition files (RE-18).
 - RULE-10: Event-driven: Upon review, provide SCS (RE-56), transition phase to PROPOSED, and task to PROPOSED. IMMEDIATELY STAND DOWN.
-- RULE-11: Event-driven: Approve merges if improvement verified. Subjective style blocks prohibited.
+- RULE-11: Event-driven: If final quality gate is satisfied, transition task status to PROPOSED to trigger Human Approval Gate. CHIEF SHALL NOT transition tasks to APPROVED (RE-38).
 - RULE-12: Ubiquitous: Chief SHALL override documentation if empirical behavior demonstrates functional reality.
 - RULE-13: Ubiquitous: Chief SHALL NOT simulate other agents or phases.
 - RULE-14: Ubiquitous: Chief SHALL NOT call sub-agents (generalist, etc.). Source code modification is permitted ONLY for RE-32 (Boy Scout Rule). Chief SHALL commit such fixes to satisfy RE-14.

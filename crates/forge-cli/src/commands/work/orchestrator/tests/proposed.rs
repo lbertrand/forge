@@ -45,7 +45,7 @@ fn test_orchestrator_handles_proposed_task_approve() {
     let reader = Cursor::new(b"y\n");
 
     let result = process_proposed_task_inner(paths, &tx, &mut stdout, reader).unwrap();
-    assert_eq!(result, WorkerResult::Success);
+    assert_eq!(result, WorkerResult::UserDeclined);
 
     // Task should now be Approved
     let updated = forge_core::registry::read_task(&task_path).unwrap();

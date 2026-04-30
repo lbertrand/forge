@@ -1639,6 +1639,7 @@
             {
               "id": "T09",
               "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task",
+              "status": "STUCK",
               "depends_on": [
                 "T08"
               ],
@@ -1677,7 +1678,7 @@
             {
               "id": "T12",
               "title": "Toolset Hardening: write_manifest Removal & patch_manifest Restriction",
-              "status": "READY",
+              "status": "COMPLETED",
               "depends_on": [
                 "T11"
               ],

@@ -148,6 +148,19 @@ fn test_patch_manifest_restrictions() {
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("RESTRICTED_PATH"));
 
+    // Patching nested task status should also fail (S0012 2.1, T12)
+    let patch_nested = serde_json::json!([
+        { "op": "replace", "path": "/specifications/0/blueprints/0/tasks/0/status", "value": "APPROVED" }
+    ]);
+    let res_nested = crate::registry::manifest::patch_manifest(&manifest_path, patch_nested);
+    assert!(res_nested.is_err());
+    assert!(
+        res_nested
+            .unwrap_err()
+            .to_string()
+            .contains("RESTRICTED_PATH")
+    );
+
     // Patching non-config/schedule should fail
     let patch2 = serde_json::json!([
         { "op": "replace", "path": "/project", "value": "New Name" }

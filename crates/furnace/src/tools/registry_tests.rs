@@ -6,6 +6,73 @@ use std::fs;
 use tempfile::tempdir;
 
 #[tokio::test]
+async fn test_write_manifest_via_global_dispatcher() {
+    let temp = tempdir().unwrap();
+    // Use the main dispatcher, not registry::call_tool
+    let res =
+        crate::tools::call_tool("write_manifest", &json!({"manifest": {}}), temp.path()).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert_eq!(res["content"][0]["text"], "TOOL_REMOVED");
+}
+
+#[tokio::test]
+async fn test_patch_manifest_blueprint_status_restricted() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let manifest_path = root.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    fs::write(
+        &manifest_path,
+        r#"{"project":"Test","version":"0.1.0","config":{},"specifications":[{"id":"S1","title":"S1","blueprints":[{"id":"B1","title":"B1","tasks":[]}]}]}"#,
+    )
+    .unwrap();
+
+    // JSON patch on blueprint status (restricted)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": [{"op": "replace", "path": "/specifications/0/blueprints/0/status", "value": "APPROVED"}]}),
+        root,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("RESTRICTED_PATH")
+    );
+}
+
+#[tokio::test]
+async fn test_patch_manifest_task_status_restricted() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let manifest_path = root.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    fs::write(
+        &manifest_path,
+        r#"{"project":"Test","version":"0.1.0","config":{},"specifications":[{"id":"S1","title":"S1","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"PENDING"}]}]}]}"#,
+    )
+    .unwrap();
+
+    // JSON patch on task status in manifest (restricted per S0012 2.1)
+    let res = call_tool(
+        "patch_manifest",
+        &json!({"patch": [{"op": "replace", "path": "/specifications/0/blueprints/0/tasks/0/status", "value": "APPROVED"}]}),
+        root,
+    )
+    .await;
+
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("RESTRICTED_PATH")
+    );
+}
+
+#[tokio::test]
 async fn test_read_manifest_with_effective_status() {
     let temp = tempdir().unwrap();
     let manifest_path = temp.path().join("forge/registry/manifest.json");
