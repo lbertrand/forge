@@ -1691,7 +1691,7 @@
             },
             {
               "id": "T13",
-              "title": "Read-Only Sync Command Refactor",
+              "title": "Read-Only Sync Command Refactor & Integration",
               "status": "READY",
               "depends_on": [
                 "T12"
