@@ -1,6 +1,6 @@
 use crate::sync::SyncTool;
 use crate::validator::{SpecificationValidator, ValidationReport};
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 
 impl SyncTool {
     pub fn sync_specification(
@@ -14,7 +14,7 @@ impl SyncTool {
             specification_id
         ));
         if !full_path.exists() {
-            return Err(anyhow!("Specification file not found: {:?}", full_path));
+            return Ok(true); // Missing
         }
 
         // Validate using consolidated validator

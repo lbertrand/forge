@@ -9,7 +9,7 @@ impl SyncTool {
         specification_id: &str,
         blueprint_id: &str,
         report: &mut ValidationReport,
-    ) -> Result<Vec<TaskEntry>> {
+    ) -> Result<(bool, Vec<TaskEntry>)> {
         let blueprint_dir = self
             .project_root
             .join("forge/registry/specifications")
@@ -20,14 +20,13 @@ impl SyncTool {
         let blueprint_path = blueprint_dir.join("blueprint.md");
 
         // Semantic Validation (Design Doc)
-        if blueprint_path.exists() {
-            let val_report = SpecificationValidator::validate_markdown(
-                &blueprint_path,
-                true,
-                &self.project_root,
-            )?;
-            report.append(val_report);
+        if !blueprint_path.exists() {
+            return Ok((true, Vec::new()));
         }
+
+        let val_report =
+            SpecificationValidator::validate_markdown(&blueprint_path, true, &self.project_root)?;
+        report.append(val_report);
 
         let tasks_dir = blueprint_dir.join("tasks");
         let mut task_entries = Vec::new();
@@ -77,6 +76,6 @@ impl SyncTool {
             task_entries.sort_by(|a, b| a.id.cmp(&b.id));
         }
 
-        Ok(task_entries)
+        Ok((false, task_entries))
     }
 }

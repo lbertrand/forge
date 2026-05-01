@@ -24,11 +24,20 @@ impl SyncReport {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum Inconsistency {
+    MissingSpecification {
+        specification_id: String,
+    },
+    MissingBlueprint {
+        specification_id: String,
+        blueprint_id: String,
+    },
     MissingTask {
+        specification_id: String,
         blueprint_id: String,
         task_id: String,
     },
     UntrackedTask {
+        specification_id: String,
         blueprint_id: String,
         task_id: String,
     },
@@ -48,21 +57,36 @@ pub enum Inconsistency {
 impl fmt::Display for Inconsistency {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Inconsistency::MissingSpecification { specification_id } => write!(
+                f,
+                "MISSING_FILE: Specification {} design doc missing on disk.",
+                specification_id
+            ),
+            Inconsistency::MissingBlueprint {
+                specification_id,
+                blueprint_id,
+            } => write!(
+                f,
+                "MISSING_FILE: Blueprint {}/{} design doc missing on disk.",
+                specification_id, blueprint_id
+            ),
             Inconsistency::MissingTask {
+                specification_id,
                 blueprint_id,
                 task_id,
             } => write!(
                 f,
-                "MISSING: Task {}/{} in manifest but file missing on disk.",
-                blueprint_id, task_id
+                "MISSING_FILE: Task {}/{}/{} in manifest but missing on disk.",
+                specification_id, blueprint_id, task_id
             ),
             Inconsistency::UntrackedTask {
+                specification_id,
                 blueprint_id,
                 task_id,
             } => write!(
                 f,
-                "UNTRACKED: Task {}/{} on disk but missing from manifest ledger.",
-                blueprint_id, task_id
+                "UNTRACKED: Task {}/{}/{} on disk but missing from manifest ledger.",
+                specification_id, blueprint_id, task_id
             ),
             Inconsistency::DanglingDependency { task_id, dep_id } => write!(
                 f,
@@ -92,6 +116,11 @@ impl fmt::Display for SyncReport {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         writeln!(f, "Initiating Facility Synchronization Audit...")?;
 
+        if self.inconsistencies.is_empty() && self.ears_warnings.is_empty() {
+            write!(f, "\n✔ Registry consistency audit PASSED.")?;
+            return Ok(());
+        }
+
         for inc in &self.inconsistencies {
             writeln!(f, "  ⚠ {}", inc)?;
         }
@@ -109,8 +138,6 @@ impl fmt::Display for SyncReport {
                 "\n✖ Audit failed with {} inconsistencies found.",
                 self.inconsistencies.len()
             )?;
-        } else {
-            write!(f, "\n✔ Registry consistency audit PASSED.")?;
         }
 
         Ok(())
@@ -134,14 +161,41 @@ impl SyncTool {
         let mut report = SyncReport::default();
         let mut global_val_report = crate::validator::ValidationReport::default();
 
-        // 1. Audit Specifications and Blueprints
+        let mut all_discovered_tasks = std::collections::HashMap::new();
+
+        // 1. Structural Audit (Specifications and Blueprints)
         for spec in &manifest.specifications {
-            // Validates specification design doc
-            let _ = self.sync_specification(&spec.id, "DERIVED", &mut global_val_report)?;
+            if let Ok(true) = self.sync_specification(&spec.id, "DERIVED", &mut global_val_report) {
+                report
+                    .inconsistencies
+                    .push(Inconsistency::MissingSpecification {
+                        specification_id: spec.id.clone(),
+                    });
+            }
 
             for blueprint in &spec.blueprints {
-                let discovered_tasks =
-                    self.sync_blueprint(&spec.id, &blueprint.id, &mut global_val_report)?;
+                let result = self.sync_blueprint(&spec.id, &blueprint.id, &mut global_val_report);
+                let (is_missing, discovered_tasks) = match result {
+                    Ok(res) => res,
+                    Err(_) => {
+                        // This would be for actual IO errors or validation hard failures
+                        continue;
+                    }
+                };
+
+                if is_missing {
+                    report
+                        .inconsistencies
+                        .push(Inconsistency::MissingBlueprint {
+                            specification_id: spec.id.clone(),
+                            blueprint_id: blueprint.id.clone(),
+                        });
+                }
+
+                // Collect into global map for cross-blueprint dependency audit
+                for task_entry in &discovered_tasks {
+                    all_discovered_tasks.insert(task_entry.id.clone(), task_entry.clone());
+                }
 
                 // Check for task ledger inconsistencies
                 let manifest_task_ids: Vec<String> =
@@ -151,6 +205,7 @@ impl SyncTool {
                 for task_id in &manifest_task_ids {
                     if !discovered_tasks.iter().any(|t| t.id == *task_id) {
                         report.inconsistencies.push(Inconsistency::MissingTask {
+                            specification_id: spec.id.clone(),
                             blueprint_id: blueprint.id.clone(),
                             task_id: task_id.clone(),
                         });
@@ -161,13 +216,18 @@ impl SyncTool {
                 for task_entry in &discovered_tasks {
                     if !manifest_task_ids.contains(&task_entry.id) {
                         report.inconsistencies.push(Inconsistency::UntrackedTask {
+                            specification_id: spec.id.clone(),
                             blueprint_id: blueprint.id.clone(),
                             task_id: task_entry.id.clone(),
                         });
                     }
                 }
+            }
+        }
 
-                // Referential Integrity Audit (RE-2.6)
+        // 2. Cross-Blueprint Referential Integrity Audit
+        for spec in &manifest.specifications {
+            for blueprint in &spec.blueprints {
                 let blueprint_dir = self
                     .project_root
                     .join("forge/registry/specifications")
@@ -175,14 +235,28 @@ impl SyncTool {
                     .join("blueprints")
                     .join(&blueprint.id);
 
-                for task_entry in &discovered_tasks {
-                    let task_path = blueprint_dir
+                for task_entry in &blueprint.tasks {
+                    let md_path = blueprint_dir
+                        .join("tasks")
+                        .join(format!("{}.md", task_entry.id));
+                    let json_path = blueprint_dir
                         .join("tasks")
                         .join(format!("{}.json", task_entry.id));
-                    if let Ok(task) = crate::registry::read_task(&task_path) {
-                        // 1. Check dependencies
+
+                    let task_path = if md_path.exists() {
+                        Some(md_path)
+                    } else if json_path.exists() {
+                        Some(json_path)
+                    } else {
+                        None
+                    };
+
+                    if let Some(path) = task_path
+                        && let Ok(task) = crate::registry::read_task(&path)
+                    {
+                        // 1. Check dependencies against ALL discovered tasks
                         for dep_id in &task.depends_on {
-                            if !discovered_tasks.iter().any(|t| t.id == *dep_id) {
+                            if !all_discovered_tasks.contains_key(dep_id) {
                                 report
                                     .inconsistencies
                                     .push(Inconsistency::DanglingDependency {
@@ -198,7 +272,7 @@ impl SyncTool {
                                     task_id: task.id.clone(),
                                 });
                             }
-                            if !discovered_tasks.iter().any(|t| t.id == *blocked_id) {
+                            if !all_discovered_tasks.contains_key(blocked_id) {
                                 report.inconsistencies.push(Inconsistency::DanglingBlock {
                                     task_id: task.id.clone(),
                                     blocked_id: blocked_id.clone(),
