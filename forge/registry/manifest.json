@@ -1639,7 +1639,7 @@
             {
               "id": "T09",
               "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task",
-              "status": "APPROVED",
+              "status": "COMPLETED",
               "depends_on": [
                 "T08"
               ],
