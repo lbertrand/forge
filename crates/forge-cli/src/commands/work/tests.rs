@@ -123,16 +123,15 @@ async fn test_governor_pulse_integration() {
         ]
     }"#;
     fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
-
-    let task_path = bp_dir.join("tasks/T01.json");
-    let task_json = serde_json::json!({
-        "id": "T01",
-        "blueprint": "B001",
-        "description": "Test task",
-        "depends_on": [],
-        "blocks": []
-    });
-    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+    let task_path = bp_dir.join("tasks/T01.md");
+    let task = Task {
+        id: "T01".into(),
+        blueprint: "B001".into(),
+        specification: "S0001".into(),
+        description: Some("Test task".into()),
+        ..Default::default()
+    };
+    registry::write_task(&task_path, &task, None).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n");
@@ -176,18 +175,17 @@ async fn test_orchestrator_proposed_integration() {
     }"#;
     fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-    let task_path = bp_dir.join("tasks/T01.json");
-    let task_json = serde_json::json!({
-        "id": "T01",
-        "blueprint": "B001",
-        "specification": "S0001",
-        "title": "Test Task",
-        "description": "Test task",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": ["Requirement 1"]
-    });
-    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+    let task_path = bp_dir.join("tasks/T01.md");
+    let task = Task {
+        id: "T01".into(),
+        blueprint: "B001".into(),
+        specification: "S0001".into(),
+        title: "Test Task".into(),
+        description: Some("Test task".into()),
+        ears_requirements: vec!["Requirement 1".into()],
+        ..Default::default()
+    };
+    registry::write_task(&task_path, &task, None).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n");
@@ -195,7 +193,7 @@ async fn test_orchestrator_proposed_integration() {
     let result = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
     assert!(result.is_ok());
 
-    let updated = registry::read_task(&bp_dir.join("tasks/T01.json")).unwrap();
+    let updated = registry::read_task(&bp_dir.join("tasks/T01.md")).unwrap();
     assert_eq!(updated.status, TaskStatus::Approved);
 
     unsafe {
@@ -234,16 +232,15 @@ async fn test_orchestrator_review_integration() {
     }"#;
     fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-    let task_path = bp_dir.join("tasks/T01.json");
-    let task_json = serde_json::json!({
-        "id": "T01",
-        "blueprint": "B001",
-        "specification": "S0001",
-        "description": "Test task",
-        "depends_on": [],
-        "blocks": []
-    });
-    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+    let task_path = bp_dir.join("tasks/T01.md");
+    let task = Task {
+        id: "T01".into(),
+        blueprint: "B001".into(),
+        specification: "S0001".into(),
+        description: Some("Test task".into()),
+        ..Default::default()
+    };
+    registry::write_task(&task_path, &task, None).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n"); // Chief approves
@@ -294,7 +291,7 @@ async fn test_orchestrator_dead_letter_integration() {
         status: TaskStatus::DeadLetter,
         ..Default::default()
     };
-    registry::write_task(&bp_dir.join("tasks/T01.json"), &task, None).unwrap();
+    registry::write_task(&bp_dir.join("tasks/T01.md"), &task, None).unwrap();
 
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n"); // Accept escalation

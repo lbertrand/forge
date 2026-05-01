@@ -87,7 +87,8 @@ pub fn patch_crisis(project_root: &Path, global_id: &str, patch: serde_json::Val
 
     let tx = AtomicTransaction::new(&json_path);
 
-    tx.execute_patch::<Crisis>(patch)
+    tx.execute_patch::<Crisis>(patch)?;
+    Ok(())
 }
 
 #[cfg(test)]

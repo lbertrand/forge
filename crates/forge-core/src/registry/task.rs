@@ -46,40 +46,40 @@ impl Task {
             if let Some(metadata) = trimmed.strip_prefix("<!-- FORGE_METADATA:") {
                 if let Some(end_pos) = metadata.find("-->") {
                     let json_str = metadata[..end_pos].trim();
-                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
-                        if let Some(obj) = val.as_object() {
-                            for (k, v) in obj {
-                                match k.as_str() {
-                                    "id" => task.id = v.as_str().unwrap_or("").to_string(),
-                                    "blueprint" => {
-                                        task.blueprint = v.as_str().unwrap_or("").to_string()
-                                    }
-                                    "specification" => {
-                                        task.specification = v.as_str().unwrap_or("").to_string()
-                                    }
-                                    "depends_on" => {
-                                        task.depends_on = v
-                                            .as_array()
-                                            .map(|a| {
-                                                a.iter()
-                                                    .filter_map(|x| x.as_str().map(|s| s.to_string()))
-                                                    .collect()
-                                            })
-                                            .unwrap_or_default();
-                                    }
-                                    "blocks" => {
-                                        task.blocks = v
-                                            .as_array()
-                                            .map(|a| {
-                                                a.iter()
-                                                    .filter_map(|x| x.as_str().map(|s| s.to_string()))
-                                                    .collect()
-                                            })
-                                            .unwrap_or_default();
-                                    }
-                                    _ => {
-                                        task.extra.insert(k.clone(), v.clone());
-                                    }
+                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str)
+                        && let Some(obj) = val.as_object()
+                    {
+                        for (k, v) in obj {
+                            match k.as_str() {
+                                "id" => task.id = v.as_str().unwrap_or("").to_string(),
+                                "blueprint" => {
+                                    task.blueprint = v.as_str().unwrap_or("").to_string()
+                                }
+                                "specification" => {
+                                    task.specification = v.as_str().unwrap_or("").to_string()
+                                }
+                                "depends_on" => {
+                                    task.depends_on = v
+                                        .as_array()
+                                        .map(|a| {
+                                            a.iter()
+                                                .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                                                .collect()
+                                        })
+                                        .unwrap_or_default();
+                                }
+                                "blocks" => {
+                                    task.blocks = v
+                                        .as_array()
+                                        .map(|a| {
+                                            a.iter()
+                                                .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                                                .collect()
+                                        })
+                                        .unwrap_or_default();
+                                }
+                                _ => {
+                                    task.extra.insert(k.clone(), v.clone());
                                 }
                             }
                         }
@@ -393,23 +393,23 @@ pub fn read_task(path: &Path) -> Result<Task> {
 
         // Truth Chain: Manifest is authoritative for metadata (S0012 2.4, T09)
         let manifest_path = root.join("forge/registry/manifest.json");
-        if manifest_path.exists() {
-            if let Ok(manifest) =
-                read_registry::<crate::registry::manifest::Manifest>(&manifest_path) {
-                for spec in &manifest.specifications {
-                    if spec.id == task.specification {
-                        for bp in &spec.blueprints {
-                            if bp.id == task.blueprint {
-                                for task_entry in &bp.tasks {
-                                    if task_entry.id == task.id {
-                                        if task.depends_on.is_empty() {
-                                            task.depends_on = task_entry.depends_on.clone();
-                                        }
-                                        if task.blocks.is_empty() {
-                                            task.blocks = task_entry.blocks.clone();
-                                        }
-                                        break;
+        if manifest_path.exists()
+            && let Ok(manifest) =
+                read_registry::<crate::registry::manifest::Manifest>(&manifest_path)
+        {
+            for spec in &manifest.specifications {
+                if spec.id == task.specification {
+                    for bp in &spec.blueprints {
+                        if bp.id == task.blueprint {
+                            for task_entry in &bp.tasks {
+                                if task_entry.id == task.id {
+                                    if task.depends_on.is_empty() {
+                                        task.depends_on = task_entry.depends_on.clone();
                                     }
+                                    if task.blocks.is_empty() {
+                                        task.blocks = task_entry.blocks.clone();
+                                    }
+                                    break;
                                 }
                             }
                         }

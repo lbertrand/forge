@@ -109,7 +109,7 @@ async fn test_merge_review_task() {
     let _ = run(path.clone());
     let _ = run(path.clone());
 
-    let t1_up = forge_core::registry::read_task(&b_dir.join("T1.json")).unwrap();
+    let t1_up = forge_core::registry::read_task(&b_dir.join("T1.md")).unwrap();
     assert_eq!(t1_up.status, TaskStatus::Review);
 }
 
@@ -516,7 +516,7 @@ async fn test_merge_idempotency() {
     let _ = run(path.clone());
     let _ = run(path.clone());
 
-    let t1_up = forge_core::registry::read_task(&b_dir.join("T1.json")).unwrap();
+    let t1_up = forge_core::registry::read_task(&b_dir.join("T1.md")).unwrap();
     assert_eq!(t1_up.status, TaskStatus::Completed);
 }
 
@@ -662,7 +662,7 @@ async fn test_merge_critical_read_failure() {
 
     let b_dir = reg_dir.join("specifications/S1/blueprints/B1/tasks");
     fs::create_dir_all(&b_dir).unwrap();
-    fs::write(b_dir.join("T1.json"), "invalid json").unwrap();
+    fs::write(b_dir.join("T1.md"), "invalid json").unwrap();
 
     let res = run(path);
     assert!(res.is_err());

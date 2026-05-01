@@ -26,7 +26,7 @@ async fn test_process_ready_task_basic() {
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -63,7 +63,7 @@ async fn test_process_ready_task_basic() {
         "status": "COMPLETED"
     });
     fs::write(
-        ws_task_dir.join(format!("{}.json", task_id)),
+        ws_task_dir.join(format!("{}.md", task_id)),
         serde_json::to_string(&ws_task_json).unwrap(),
     )
     .unwrap();
@@ -112,7 +112,7 @@ async fn test_logical_impossibility_dead_letter() {
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -152,7 +152,7 @@ async fn test_logical_impossibility_dead_letter() {
         "ears_requirements": ["Requirement 1"]
     });
     fs::write(
-        ws_task_dir.join(format!("{}.json", task_id)),
+        ws_task_dir.join(format!("{}.md", task_id)),
         serde_json::to_string(&task_json).unwrap(),
     )
     .unwrap();
@@ -210,7 +210,7 @@ async fn test_process_ready_task_incomplete_bail() {
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -248,7 +248,7 @@ async fn test_process_ready_task_incomplete_bail() {
         "ears_requirements": ["Requirement 1"]
     });
     fs::write(
-        ws_task_dir.join(format!("{}.json", task_id)),
+        ws_task_dir.join(format!("{}.md", task_id)),
         serde_json::to_string(&task_json).unwrap(),
     )
     .unwrap();
@@ -312,7 +312,7 @@ async fn test_process_ready_task_user_decline() {
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -390,7 +390,7 @@ async fn test_process_ready_task_escalation() {
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -473,7 +473,7 @@ async fn test_process_ready_task_assigned_role() {
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -545,7 +545,7 @@ async fn test_process_ready_task_stem_splitting() {
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -614,7 +614,7 @@ async fn test_process_ready_task_baton_fail() {
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -688,7 +688,7 @@ async fn test_process_ready_task_remains_in_progress() {
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),

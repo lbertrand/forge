@@ -12,19 +12,17 @@ fn test_orchestrator_main_loop_proposed_branch() {
     let task_dir = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     std::fs::create_dir_all(&task_dir).unwrap();
 
-    let task_path = task_dir.join("T01.json");
-    let task_json = serde_json::json!({
-        "id": "T01",
-        "blueprint": "B001",
-        "specification": "S0001",
-        "title": "Test Task",
-        "status": "PROPOSED",
-        "description": "Test task",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": ["Requirement 1"]
-    });
-    std::fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+    let task_path = task_dir.join("T01.md");
+    let task = forge_core::registry::Task {
+        id: "T01".into(),
+        blueprint: "B001".into(),
+        specification: "S0001".into(),
+        title: "Test Task".into(),
+        description: Some("Test task".into()),
+        ears_requirements: vec!["Requirement 1".into()],
+        ..Default::default()
+    };
+    forge_core::registry::write_task(&task_path, &task, None).unwrap();
 
     let workspace_path = path.join("forge/.runtime/workspaces/S0001-B001-T01");
     std::fs::create_dir_all(&workspace_path).unwrap();

@@ -169,6 +169,8 @@ pub async fn spawn_agent(
     let mut stdout_done = false;
     let mut stderr_done = false;
 
+    let mut child_status = None;
+
     loop {
         tokio::select! {
             _ = shutdown_rx.changed() => {
@@ -238,29 +240,45 @@ pub async fn spawn_agent(
                     ));
                 }
             }
-            status = guard.child.wait() => {
-                let duration = start_instant.elapsed();
-                let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
+            status = guard.child.wait(), if child_status.is_none() => {
+                child_status = Some(status?);
+            }
+        }
 
-                if *shutdown_rx.borrow() {
-                    return Err(anyhow::anyhow!("Shutdown requested by user"));
-                }
+        if stdout_done
+            && stderr_done
+            && let Some(status) = child_status
+        {
+            let duration = start_instant.elapsed();
+            let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
 
-                match status {
-                    Ok(s) if s.success() => {
-                        println!("[{}] [{}] [{}] pulse COMPLETED (Duration: {})", timestamp(), agent_tag, config.global_id, duration_str);
-                        return Ok(());
-                    }
-                    Ok(s) => {
-                        let mut msg = format!("{} subagent exited with status: {}", agent_tag, s);
-                        if let Ok(content) = std::fs::read_to_string(&log_path) {
-                            let tail = content.chars().rev().take(2000).collect::<String>().chars().rev().collect::<String>();
-                            msg.push_str(&format!("\nTail:\n{}", tail));
-                        }
-                        return Err(anyhow::anyhow!(msg));
-                    }
-                    Err(e) => return Err(e.into()),
+            if *shutdown_rx.borrow() {
+                return Err(anyhow::anyhow!("Shutdown requested by user"));
+            }
+
+            if status.success() {
+                println!(
+                    "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
+                    timestamp(),
+                    agent_tag,
+                    config.global_id,
+                    duration_str
+                );
+                return Ok(());
+            } else {
+                let mut msg = format!("{} subagent exited with status: {}", agent_tag, status);
+                if let Ok(content) = std::fs::read_to_string(&log_path) {
+                    let tail = content
+                        .chars()
+                        .rev()
+                        .take(2000)
+                        .collect::<String>()
+                        .chars()
+                        .rev()
+                        .collect::<String>();
+                    msg.push_str(&format!("\nTail:\n{}", tail));
                 }
+                return Err(anyhow::anyhow!(msg));
             }
         }
     }

@@ -140,7 +140,7 @@ impl<'a> AtomicTransaction<'a> {
         Ok(result)
     }
 
-    pub fn execute_patch<D>(&self, patch: serde_json::Value) -> Result<()>
+    pub fn execute_patch<D>(&self, patch: serde_json::Value) -> Result<D>
     where
         D: RegistryData,
     {
@@ -238,7 +238,7 @@ impl<'a> AtomicTransaction<'a> {
         file.sync_all()?;
 
         file.unlock()?;
-        Ok(())
+        Ok(data)
     }
 
     fn auto_vivify(data: &mut serde_json::Value, path: &str) {
@@ -285,7 +285,7 @@ impl<'a> AtomicTransaction<'a> {
         }
     }
 
-    fn apply_nested_patch(
+    pub fn apply_nested_patch(
         data: &mut serde_json::Value,
         path: &str,
         value: serde_json::Value,

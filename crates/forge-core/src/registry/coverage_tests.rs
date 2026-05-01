@@ -353,20 +353,20 @@ fn test_blueprint_io_errors_exhaustive() {
 }
 
 #[test]
-fn test_blueprint_data_skips_non_json_and_dirs() {
+fn test_blueprint_data_skips_non_md_and_dirs() {
     let temp = tempdir().unwrap();
     let root = temp.path();
     let tasks_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
     std::fs::create_dir_all(&tasks_dir).unwrap();
 
-    // Valid json task
-    std::fs::write(tasks_dir.join("T1.json"), "{}").unwrap();
-    // Non-json task
+    // Valid md task
+    std::fs::write(tasks_dir.join("T1.md"), "# T1: Title").unwrap();
+    // Non-md task
     std::fs::write(tasks_dir.join("T2.txt"), "{}").unwrap();
     // No extension
     std::fs::write(tasks_dir.join("T3"), "{}").unwrap();
     // A directory
-    std::fs::create_dir(tasks_dir.join("T4.json")).unwrap();
+    std::fs::create_dir(tasks_dir.join("T4.md")).unwrap();
 
     let bp = get_blueprint_data(root, "S1", "B1").unwrap();
     assert_eq!(bp.tasks.len(), 1);

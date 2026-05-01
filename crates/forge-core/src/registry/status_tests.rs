@@ -13,15 +13,9 @@ fn test_get_task_status_pulse_primacy() {
     let tasks_dir = project_root.join("forge/registry/specifications/S0012/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
 
-    let task_path = tasks_dir.join("T01.json");
-    let task_json = serde_json::json!({
-        "id": "T01",
-        "blueprint": "B001",
-        "specification": "S0012",
-        "title": "Test Task",
-        "status": "PENDING"
-    });
-    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+    let task_path = tasks_dir.join("T01.md");
+    let task_content = "# T01: Test Task\n\n## 1. EARS REQUIREMENTS\n- Req 1\n";
+    fs::write(&task_path, task_content).unwrap();
 
     // Create pulse.json with READY status
     let pulse_dir = project_root.join("forge/.runtime/tasks/S0012-B001-T01");
@@ -83,34 +77,8 @@ fn test_manifest_computed_blueprint_status() {
     let tasks_dir = project_root.join("forge/registry/specifications/S0012/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
 
-    let t01_json = serde_json::json!({
-        "id": "T01",
-        "blueprint": "B001",
-        "specification": "S0012",
-        "title": "Task 1",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": []
-    });
-    let t02_json = serde_json::json!({
-        "id": "T02",
-        "blueprint": "B001",
-        "specification": "S0012",
-        "title": "Task 2",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": []
-    });
-    fs::write(
-        tasks_dir.join("T01.json"),
-        serde_json::to_string(&t01_json).unwrap(),
-    )
-    .unwrap();
-    fs::write(
-        tasks_dir.join("T02.json"),
-        serde_json::to_string(&t02_json).unwrap(),
-    )
-    .unwrap();
+    fs::write(tasks_dir.join("T01.md"), "# T01: Task 1\n").unwrap();
+    fs::write(tasks_dir.join("T02.md"), "# T02: Task 2\n").unwrap();
 
     let manifest = read_manifest(&manifest_path).unwrap();
     let spec = &manifest.specifications[0];
@@ -243,28 +211,12 @@ fn test_read_manifest_multiple_specs_computed_status() {
     // S0001-B001-T01 (No status in file)
     let s1_t01_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&s1_t01_dir).unwrap();
-    let s1_t01_json = serde_json::json!({
-        "id": "T01", "blueprint": "B001", "specification": "S0001", "title": "T1",
-        "depends_on": [], "blocks": [], "ears_requirements": []
-    });
-    fs::write(
-        s1_t01_dir.join("T01.json"),
-        serde_json::to_string(&s1_t01_json).unwrap(),
-    )
-    .unwrap();
+    fs::write(s1_t01_dir.join("T01.md"), "# T01: T1\n").unwrap();
 
     // S0002-B001-T01 (No status in file)
     let s2_t01_dir = project_root.join("forge/registry/specifications/S0002/blueprints/B001/tasks");
     fs::create_dir_all(&s2_t01_dir).unwrap();
-    let s2_t01_json = serde_json::json!({
-        "id": "T01", "blueprint": "B001", "specification": "S0002", "title": "T1",
-        "depends_on": [], "blocks": [], "ears_requirements": []
-    });
-    fs::write(
-        s2_t01_dir.join("T01.json"),
-        serde_json::to_string(&s2_t01_json).unwrap(),
-    )
-    .unwrap();
+    fs::write(s2_t01_dir.join("T01.md"), "# T01: T1\n").unwrap();
 
     let manifest = read_manifest(&manifest_path).unwrap();
 
@@ -316,23 +268,15 @@ fn test_read_task_manifest_status_inconsistency() {
     // Task file has NO status (or Pending)
     let tasks_dir = project_root.join("forge/registry/specifications/S0012/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
-    let t10_json = serde_json::json!({
-        "id": "T10", "blueprint": "B001", "specification": "S0012", "title": "Task 10",
-        "depends_on": [], "blocks": [], "ears_requirements": []
-    });
-    fs::write(
-        tasks_dir.join("T10.json"),
-        serde_json::to_string(&t10_json).unwrap(),
-    )
-    .unwrap();
+    fs::write(tasks_dir.join("T10.md"), "# T10: Task 10\n").unwrap();
 
     // 1. get_task_status SHOULD see READY from manifest
     let status =
-        crate::registry::task::get_task_status(&tasks_dir.join("T10.json"), "S0012-B001-T10");
+        crate::registry::task::get_task_status(&tasks_dir.join("T10.md"), "S0012-B001-T10");
     assert_eq!(status, TaskStatus::Ready);
 
     // 2. read_task SHOULD also see READY
-    let task = crate::registry::task::read_task(&tasks_dir.join("T10.json")).unwrap();
+    let task = crate::registry::task::read_task(&tasks_dir.join("T10.md")).unwrap();
     assert_eq!(
         task.status,
         TaskStatus::Ready,
@@ -386,43 +330,21 @@ fn test_ready_task_sorting_priority() {
     // Create task files
     let s12_dir = project_root.join("forge/registry/specifications/S0012/blueprints/B001/tasks");
     fs::create_dir_all(&s12_dir).unwrap();
-    let s12_t10_json = serde_json::json!({
-        "id": "T10", "blueprint": "B001", "specification": "S0012", "title": "T10",
-        "depends_on": [], "blocks": [], "ears_requirements": []
-    });
-    fs::write(
-        s12_dir.join("T10.json"),
-        serde_json::to_string(&s12_t10_json).unwrap(),
-    )
-    .unwrap();
+    fs::write(s12_dir.join("T10.md"), "# T10: T10\n").unwrap();
 
     let s08_dir = project_root.join("forge/registry/specifications/S0008/blueprints/B001/tasks");
     fs::create_dir_all(&s08_dir).unwrap();
-    let s08_t01_json = serde_json::json!({
-        "id": "T01", "blueprint": "B001", "specification": "S0008", "title": "T01",
-        "depends_on": [], "blocks": [], "ears_requirements": []
-    });
-    fs::write(
-        s08_dir.join("T01.json"),
-        serde_json::to_string(&s08_t01_json).unwrap(),
-    )
-    .unwrap();
+    fs::write(s08_dir.join("T01.md"), "# T01: T01\n").unwrap();
 
-    // Load tasks using read_task
-    let t10 = crate::registry::read_task(&s12_dir.join("T10.json")).unwrap();
-    let t01 = crate::registry::read_task(&s08_dir.join("T01.json")).unwrap();
-
-    let mut task_map = std::collections::HashMap::new();
-    task_map.insert("S0012-B001-T10".to_string(), t10);
-    task_map.insert("S0008-B001-T01".to_string(), t01);
+    let manifest = crate::registry::read_manifest(&manifest_path).unwrap();
+    let resolver_map = manifest.to_resolver_map();
 
     let ready_ids = vec!["S0008-B001-T01".to_string(), "S0012-B001-T10".to_string()];
-    let manifest = crate::registry::read_manifest(&manifest_path).unwrap();
 
     let sorted =
         crate::pure::graph_solver::DependencyResolver::sort_tasks_for_execution_with_schedule(
             &ready_ids,
-            &task_map,
+            &resolver_map,
             &manifest.production_schedule,
         );
 

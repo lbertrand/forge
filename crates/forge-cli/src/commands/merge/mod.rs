@@ -54,7 +54,8 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("json") {
+                let ext = path.extension().and_then(|s| s.to_str());
+                if path.is_file() && (ext == Some("json") || ext == Some("md")) {
                     let task = match registry::read_task(&path) {
                         Ok(task) => task,
                         Err(e) => {

@@ -1,4 +1,4 @@
-use crate::pure::graph_solver::StatusEngine;
+use crate::pure::graph_solver::{ResolverTask, StatusEngine};
 use crate::pure::task_machine::{
     BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus, VisionStatus,
 };
@@ -187,6 +187,29 @@ pub struct Manifest {
 impl crate::transaction::RegistryData for Manifest {}
 
 impl Manifest {
+    pub fn to_resolver_map(&self) -> std::collections::HashMap<String, ResolverTask> {
+        let mut map = std::collections::HashMap::new();
+        for spec in &self.specifications {
+            for bp in &spec.blueprints {
+                for task in &bp.tasks {
+                    let global_id = format!("{}-{}-{}", spec.id, bp.id, task.id);
+                    map.insert(
+                        global_id,
+                        ResolverTask {
+                            id: task.id.clone(),
+                            status: task.status,
+                            depends_on: task.depends_on.clone(),
+                            blocks: task.blocks.clone(),
+                            specification: spec.id.clone(),
+                            blueprint: bp.id.clone(),
+                        },
+                    );
+                }
+            }
+        }
+        map
+    }
+
     pub fn compute_status(&self) -> ProjectPhase {
         let mut statuses = Vec::new();
         for spec in &self.specifications {
@@ -201,26 +224,13 @@ impl Manifest {
             for bp in &mut spec.blueprints {
                 for task_entry in &mut bp.tasks {
                     let global_id = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);
-                    let task_path_json = project_root
-                        .join("forge/registry/specifications")
-                        .join(&spec.id)
-                        .join("blueprints")
-                        .join(&bp.id)
-                        .join("tasks")
-                        .join(format!("{}.json", task_entry.id));
-                    let task_path_md = project_root
+                    let task_path = project_root
                         .join("forge/registry/specifications")
                         .join(&spec.id)
                         .join("blueprints")
                         .join(&bp.id)
                         .join("tasks")
                         .join(format!("{}.md", task_entry.id));
-
-                    let task_path = if task_path_md.exists() {
-                        task_path_md
-                    } else {
-                        task_path_json
-                    };
 
                     task_entry.computed_status = get_task_status(&task_path, &global_id);
                     task_entry.computed_phase =

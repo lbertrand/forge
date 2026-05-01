@@ -26,7 +26,7 @@ async fn test_process_review_task_basic() {
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -57,7 +57,7 @@ async fn test_process_review_task_basic() {
     let mut ws_task = task.clone();
     ws_task.status = TaskStatus::Completed;
     fs::write(
-        ws_task_dir.join(format!("{}.json", task_id)),
+        ws_task_dir.join(format!("{}.md", task_id)),
         serde_json::to_string(&ws_task).unwrap(),
     )
     .unwrap();
@@ -106,7 +106,7 @@ async fn test_process_review_task_baton_not_passed() {
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -145,7 +145,7 @@ async fn test_process_review_task_baton_not_passed() {
         "ears_requirements": ["Requirement 1"]
     });
     fs::write(
-        ws_task_dir.join(format!("{}.json", task_id)),
+        ws_task_dir.join(format!("{}.md", task_id)),
         serde_json::to_string(&task_json).unwrap(),
     )
     .unwrap();
@@ -205,7 +205,7 @@ async fn test_process_review_task_logical_impossibility() {
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
 
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),

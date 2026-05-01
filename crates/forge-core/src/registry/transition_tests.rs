@@ -12,21 +12,8 @@ fn setup_test_env(temp: &tempfile::TempDir, _global_id: &str) -> std::path::Path
     let pulse_dir = root.join("forge/.runtime/pulses");
     fs::create_dir_all(&pulse_dir).unwrap();
 
-    let task_path = tasks_dir.join("T1.json");
-    let task = Task {
-        id: "T1".to_string(),
-        blueprint: "B001".to_string(),
-        specification: "S0001".to_string(),
-        ..Default::default()
-    };
-    let task_json = serde_json::json!({
-        "id": task.id,
-        "blueprint": task.blueprint,
-        "specification": task.specification,
-        "title": task.title,
-        "status": "PENDING"
-    });
-    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+    let task_path = tasks_dir.join("T1.md");
+    fs::write(&task_path, "# T1: Test Title").unwrap();
 
     task_path
 }
@@ -335,8 +322,8 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
 
-    let t1_path = tasks_dir.join("T1.json");
-    let t2_path = tasks_dir.join("T2.json");
+    let t1_path = tasks_dir.join("T1.md");
+    let t2_path = tasks_dir.join("T2.md");
 
     let t1 = Task {
         id: "T1".to_string(),

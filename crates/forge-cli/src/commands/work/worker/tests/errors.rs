@@ -18,7 +18,7 @@ async fn test_handle_task_error_basic() {
         spec_id, bp_id
     ));
     fs::create_dir_all(&b_dir).unwrap();
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -86,7 +86,7 @@ async fn test_handle_task_error_dead_letter() {
         spec_id, bp_id
     ));
     fs::create_dir_all(&b_dir).unwrap();
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -153,7 +153,7 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
         spec_id, bp_id
     ));
     fs::create_dir_all(&b_dir).unwrap();
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -243,7 +243,7 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
         spec_id, bp_id
     ));
     fs::create_dir_all(&b_dir).unwrap();
-    let task_path = b_dir.join(format!("{}.json", task_id));
+    let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),

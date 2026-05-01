@@ -92,8 +92,8 @@ async fn test_merge_order_dependencies() {
     assert!(res.is_ok());
 
     // T1 and T2 should now be Completed
-    let t1_up = forge_core::registry::read_task(&b_dir.join("T1.json")).unwrap();
-    let t2_up = forge_core::registry::read_task(&b_dir.join("T2.json")).unwrap();
+    let t1_up = forge_core::registry::read_task(&b_dir.join("T1.md")).unwrap();
+    let t2_up = forge_core::registry::read_task(&b_dir.join("T2.md")).unwrap();
     assert_eq!(t1_up.status, TaskStatus::Completed);
     assert_eq!(t2_up.status, TaskStatus::Completed);
 }
@@ -187,7 +187,7 @@ async fn test_merge_dependency_not_completed() {
     assert!(res.is_ok());
 
     // T2 should still be Approved (skipped)
-    let t2_up = forge_core::registry::read_task(&b_dir.join("T2.json")).unwrap();
+    let t2_up = forge_core::registry::read_task(&b_dir.join("T2.md")).unwrap();
     assert_eq!(t2_up.status, TaskStatus::Approved);
 }
 
@@ -266,7 +266,7 @@ async fn test_merge_deprecated_dependency() {
     let res = run(path.clone());
     assert!(res.is_ok());
 
-    let t2_up = forge_core::registry::read_task(&b_dir.join("T2.json")).unwrap();
+    let t2_up = forge_core::registry::read_task(&b_dir.join("T2.md")).unwrap();
     assert_eq!(t2_up.status, TaskStatus::Completed);
 }
 
@@ -419,12 +419,12 @@ async fn test_merge_cycle_detection_logic() {
         ..Default::default()
     };
 
-    fs::write(b_dir.join("T1.json"), serde_json::to_string(&t1).unwrap()).unwrap();
-    fs::write(b_dir.join("T2.json"), serde_json::to_string(&t2).unwrap()).unwrap();
+    fs::write(b_dir.join("T1.md"), serde_json::to_string(&t1).unwrap()).unwrap();
+    fs::write(b_dir.join("T2.md"), serde_json::to_string(&t2).unwrap()).unwrap();
 
     let mut all_tasks = HashMap::new();
-    all_tasks.insert("S1-B1-T1".to_string(), (t1, b_dir.join("T1.json")));
-    all_tasks.insert("S1-B1-T2".to_string(), (t2, b_dir.join("T2.json")));
+    all_tasks.insert("S1-B1-T1".to_string(), (t1, b_dir.join("T1.md")));
+    all_tasks.insert("S1-B1-T2".to_string(), (t2, b_dir.join("T2.md")));
 
     let approved = vec!["S1-B1-T1".to_string(), "S1-B1-T2".to_string()];
     let res = sort_approved_tasks(&approved, &all_tasks);

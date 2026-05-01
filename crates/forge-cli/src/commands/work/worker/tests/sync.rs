@@ -17,7 +17,7 @@ fn test_read_task_aggregates_pulse_state() {
         spec_id, bp_id
     ));
     fs::create_dir_all(&reg_task_dir).unwrap();
-    let task_path = reg_task_dir.join(format!("{}.json", task_id));
+    let task_path = reg_task_dir.join(format!("{}.md", task_id));
 
     let task_json = serde_json::json!({
         "id": task_id,

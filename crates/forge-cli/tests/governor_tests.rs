@@ -106,8 +106,8 @@ async fn test_governor_prioritization() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    registry::write_task(&b1_tasks.join("T01.json"), &t1, None).unwrap();
-    registry::write_task(&b2_tasks.join("T01.json"), &t2, None).unwrap();
+    registry::write_task(&b1_tasks.join("T01.md"), &t1, None).unwrap();
+    registry::write_task(&b2_tasks.join("T01.md"), &t2, None).unwrap();
 
     // Commit tasks so they are in the worktree
     Command::new("git")
@@ -216,7 +216,7 @@ async fn test_governor_rework_loop() {
     registry::write_manifest(&path.join("forge/registry/manifest.json"), &manifest).unwrap();
 
     // 2. Setup Task in PROPOSED status
-    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
     let t1 = registry::Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
@@ -294,7 +294,7 @@ async fn test_governor_stuck_recovery() {
     registry::write_manifest(&path.join("forge/registry/manifest.json"), &manifest).unwrap();
 
     // 2. Setup Task in STUCK status
-    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
     let t1 = registry::Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),

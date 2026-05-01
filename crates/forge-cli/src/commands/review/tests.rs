@@ -54,7 +54,7 @@ async fn test_review_success() {
     }}"#,
         task_id, bp_id, spec_id
     );
-    std::fs::write(bp_dir.join(format!("tasks/{}.json", task_id)), task).unwrap();
+    std::fs::write(bp_dir.join(format!("tasks/{}.md", task_id)), task).unwrap();
 
     // Create pulse for T01 to set status to READY
     let pulse_dir = path.join(format!("forge/.runtime/tasks/{}", global_id));
@@ -144,7 +144,7 @@ async fn test_review_gate_failure() {
     let bp_dir = reg_dir.join(format!("specifications/{}/blueprints/{}", spec_id, bp_id));
     std::fs::create_dir_all(bp_dir.join("tasks")).unwrap();
     std::fs::write(
-        bp_dir.join(format!("tasks/{}.json", task_id)),
+        bp_dir.join(format!("tasks/{}.md", task_id)),
         r#"{"id":"T01","blueprint":"B001","specification":"S0001","title":"Test"}"#,
     )
     .unwrap();
@@ -266,7 +266,7 @@ async fn test_process_traceability() {
         "ears_requirements": ["Requirement 1"]
     });
     fs::write(
-        task_dir.join("T01.json"),
+        task_dir.join("T01.md"),
         serde_json::to_string(&task_json).unwrap(),
     )
     .unwrap();
@@ -365,7 +365,7 @@ async fn test_process_traceability_missing_technical_design() {
         "ears_requirements": ["Requirement 1"]
     });
     fs::write(
-        task_dir.join("T01.json"),
+        task_dir.join("T01.md"),
         serde_json::to_string(&task_json).unwrap(),
     )
     .unwrap();
@@ -462,7 +462,7 @@ async fn test_process_traceability_bdd_failure() {
         "ears_requirements": ["Requirement 1"]
     });
     fs::write(
-        task_dir.join("T01.json"),
+        task_dir.join("T01.md"),
         serde_json::to_string(&task_json).unwrap(),
     )
     .unwrap();

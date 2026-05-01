@@ -286,8 +286,14 @@ impl Arbitrary for crate::registry::Blueprint {
 proptest! {
     #[test]
     fn prop_patch_task_integrity(mut task in any::<Task>(), new_title in "[a-zA-Z0-9 _-]*") {
+        if task.id.is_empty() {
+            task.id = "T01".to_string();
+        }
+        if task.title.is_empty() {
+            task.title = "Test Task".to_string();
+        }
         let temp = tempdir().unwrap();
-        let task_path = temp.path().join("task.json");
+        let task_path = temp.path().join("task.md");
 
         // Clear dependencies and blocks to avoid DANGLING_REFERENCE/SELF_REFERENCE validation (T03)
         task.depends_on.clear();
@@ -300,7 +306,7 @@ proptest! {
         patch_task(&task_path, patch, None).unwrap();
 
         let updated = read_task(&task_path).unwrap();
-        assert_eq!(updated.title, new_title);
+        assert_eq!(updated.title, new_title.trim());
         assert_eq!(updated.id, task.id);
     }
 
