@@ -23,12 +23,6 @@ pub trait RegistryData: Serialize + DeserializeOwned + Default {
     fn default_value() -> serde_json::Value {
         serde_json::to_value(Self::default()).unwrap_or(serde_json::Value::Null)
     }
-    fn from_markdown(_content: &str) -> Result<Self> {
-        Err(anyhow::anyhow!("Markdown not supported for this type"))
-    }
-    fn to_markdown(&self) -> Result<String> {
-        Err(anyhow::anyhow!("Markdown not supported for this type"))
-    }
 }
 
 impl RegistryData for serde_json::Value {
@@ -101,12 +95,8 @@ impl<'a> AtomicTransaction<'a> {
         let mut f_read = &file;
         f_read.read_to_string(&mut content)?;
 
-        let is_markdown = actual_path.extension().and_then(|s| s.to_str()) == Some("md");
-
         let mut data: D = if content.trim().is_empty() {
             D::default()
-        } else if is_markdown {
-            D::from_markdown(&content)?
         } else {
             serde_json::from_str(&content)?
         };
@@ -127,13 +117,9 @@ impl<'a> AtomicTransaction<'a> {
         let mut f_write = &file;
         f_write.seek(SeekFrom::Start(0))?;
 
-        if is_markdown {
-            let md = data.to_markdown()?;
-            f_write.write_all(md.as_bytes())?;
-        } else {
-            serde_json::to_writer_pretty(&mut f_write, &data)?;
-            writeln!(&mut f_write)?;
-        }
+        serde_json::to_writer_pretty(&mut f_write, &data)?;
+        writeln!(&mut f_write)?;
+
         file.sync_all()?;
 
         file.unlock()?;
@@ -170,20 +156,15 @@ impl<'a> AtomicTransaction<'a> {
         let mut f_read = &file;
         f_read.read_to_string(&mut content)?;
 
-        let is_markdown = actual_path.extension().and_then(|s| s.to_str()) == Some("md");
-
         let mut data_val: serde_json::Value = if content.trim().is_empty() {
             D::default_value()
-        } else if is_markdown {
-            let d = D::from_markdown(&content)?;
-            serde_json::to_value(d)?
         } else {
             serde_json::from_str(&content)?
         };
 
         if !data_val.is_object() {
             return Err(anyhow::anyhow!(
-                "Data is not a JSON object (or parsed Markdown failed to produce one): {:?}",
+                "Data is not a JSON object: {:?}",
                 actual_path
             ));
         }
@@ -228,13 +209,9 @@ impl<'a> AtomicTransaction<'a> {
         let mut f_write = &file;
         f_write.seek(SeekFrom::Start(0))?;
 
-        if is_markdown {
-            let md = data.to_markdown()?;
-            f_write.write_all(md.as_bytes())?;
-        } else {
-            serde_json::to_writer_pretty(&mut f_write, &data_val)?;
-            writeln!(&mut f_write)?;
-        }
+        serde_json::to_writer_pretty(&mut f_write, &data_val)?;
+        writeln!(&mut f_write)?;
+
         file.sync_all()?;
 
         file.unlock()?;

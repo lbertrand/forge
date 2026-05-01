@@ -21,7 +21,7 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-14: Ubiquitous: Chief SHALL NOT call sub-agents (generalist, etc.). Source code modification is permitted ONLY for RE-32 (Boy Scout Rule). Chief SHALL commit such fixes to satisfy RE-14.
 
 # TOOLSET
-- MANDATED: [read_task, transition_task, transition_pulse_phase, read_specification, read_blueprint, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree, append_finding, append_audit]
+- MANDATED: [read_task_definition, transition_task, transition_pulse_phase, read_specification, read_blueprint, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree, append_finding, append_audit]
 - SYSTEM: [list_directory, read_file, run_shell_command, grep_search, glob]
 - PROHIBITED: [generalist, codebase_investigator, cli_help, subagent, smith, foreman, inspector, auditor, planner, analyst]
 

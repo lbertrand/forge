@@ -329,25 +329,6 @@ fn test_write_task_referential_integrity() {
 }
 
 #[test]
-fn test_patch_task_status_lock() {
-    let temp = tempdir().unwrap();
-    let path = temp.path().join("T1.md");
-    fs::write(&path, "# T1: Title").unwrap();
-
-    // Patch status should fail
-    let patch = serde_json::json!({"status": "COMPLETED"});
-    let res = patch_task(&path, patch, None);
-    assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("STATUS_FIELD_LOCKED"));
-
-    // JSON Patch style
-    let patch = serde_json::json!([{"op": "replace", "path": "/status", "value": "COMPLETED"}]);
-    let res = patch_task(&path, patch, None);
-    assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("STATUS_FIELD_LOCKED"));
-}
-
-#[test]
 fn test_specification_io() {
     let temp = tempdir().unwrap();
     let root = temp.path();

@@ -110,9 +110,6 @@ pub fn evolve(path: &Path) -> Result<()> {
         patch_manifest(manifest_json)?;
     }
 
-    // 6. Migrate legacy task files to Markdown (T09)
-    registry::migrate_all_tasks(path)?;
-
     Ok(())
 }
 

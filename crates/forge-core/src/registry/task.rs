@@ -146,13 +146,47 @@ impl Task {
     }
 }
 
-impl crate::transaction::RegistryData for Task {
-    fn from_markdown(content: &str) -> Result<Self> {
-        Self::from_markdown(content)
+pub fn read_task_definition(
+    project_root: &Path,
+    spec_id: &str,
+    bp_id: &str,
+    task_id: &str,
+) -> Result<String> {
+    let path = project_root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks")
+        .join(format!("{}.md", task_id));
+
+    if !path.exists() {
+        return Err(anyhow::anyhow!("Task definition not found at {:?}", path));
     }
-    fn to_markdown(&self) -> Result<String> {
-        Ok(Self::to_markdown(self))
-    }
+
+    std::fs::read_to_string(path)
+        .map_err(|e| anyhow::anyhow!("Error reading task definition: {}", e))
+}
+
+pub fn write_task_definition(
+    project_root: &Path,
+    spec_id: &str,
+    bp_id: &str,
+    task_id: &str,
+    content: &str,
+) -> Result<()> {
+    let task_dir = project_root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
+
+    std::fs::create_dir_all(&task_dir)?;
+    let path = task_dir.join(format!("{}.md", task_id));
+
+    std::fs::write(path, content)
+        .map_err(|e| anyhow::anyhow!("Error writing task definition: {}", e))
 }
 
 impl Task {
@@ -602,63 +636,6 @@ fn sync_task_to_manifest(path: &Path, task: &Task, update_dependencies: bool) ->
             })?;
         }
     }
-    Ok(())
-}
-
-pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str>) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-
-    // Reject status and findings patches via patch_task (RE-2.1, T03)
-    let restricted_msg = "STATUS_FIELD_LOCKED: status or findings modification prohibited in patch_task. Use transition_task or append_finding instead.";
-    if let Some(obj) = patch.as_object()
-        && (obj.contains_key("status") || obj.contains_key("findings"))
-    {
-        return Err(anyhow::anyhow!(restricted_msg));
-    } else if let Some(arr) = patch.as_array()
-        && arr
-            .iter()
-            .any(|op| op["path"] == "/status" || op["path"] == "/findings")
-    {
-        return Err(anyhow::anyhow!(restricted_msg));
-    }
-
-    let enriched_task = read_task(path)?;
-    let tx = AtomicTransaction::new(path);
-    let patched_task = tx.execute(|task: &mut Task| {
-        // Ensure manifest-authoritative fields (depends_on, blocks) are present
-        // even if they were missing from the Markdown file.
-        task.depends_on = enriched_task.depends_on.clone();
-        task.blocks = enriched_task.blocks.clone();
-        task.status = enriched_task.status;
-        task.specification = enriched_task.specification.clone();
-        task.blueprint = enriched_task.blueprint.clone();
-
-        let mut data_val = serde_json::to_value(&task)?;
-
-        if let Some(arr) = patch.as_array() {
-            // RFC 6902
-            let patch_obj: json_patch::Patch =
-                serde_json::from_value(serde_json::Value::Array(arr.clone()))?;
-            json_patch::patch(&mut data_val, &patch_obj)?;
-        } else if let Some(obj) = patch.as_object() {
-            // Field-level patch
-            for (p, v) in obj {
-                AtomicTransaction::apply_nested_patch(&mut data_val, p, v.clone())?;
-            }
-        }
-
-        let new_task: Task = serde_json::from_value(data_val)?;
-        *task = new_task.clone();
-        Ok(new_task)
-    })?;
-
-    // Sync with manifest (T09)
-    if !patched_task.id.is_empty() {
-        sync_task_to_manifest(path, &patched_task, true)?;
-    }
-
     Ok(())
 }
 

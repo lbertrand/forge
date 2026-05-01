@@ -70,8 +70,8 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "read_task",
-                "description": "Read a specific task document (Markdown or JSON) by ID",
+                "name": "read_task_definition",
+                "description": "Read a specific task document (Markdown) by ID",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -83,7 +83,7 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "write_task",
+                "name": "write_task_definition",
                 "description": "Write a specific task document (Markdown) by ID",
                 "inputSchema": {
                     "type": "object",
@@ -91,9 +91,9 @@ pub fn list_tools() -> serde_json::Value {
                         "specification_id": { "type": "string" },
                         "blueprint_id": { "type": "string" },
                         "task_id": { "type": "string" },
-                        "task": { "type": "object" }
+                        "content": { "type": "string" }
                     },
-                    "required": ["specification_id", "blueprint_id", "task_id", "task"]
+                    "required": ["specification_id", "blueprint_id", "task_id", "content"]
                 }
             },
             {
@@ -110,25 +110,6 @@ pub fn list_tools() -> serde_json::Value {
                         }
                     },
                     "required": ["patch"]
-                }
-            },
-            {
-                "name": "patch_task",
-                "description": "Patch a specific task document (Markdown or JSON) by ID",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "specification_id": { "type": "string" },
-                        "blueprint_id": { "type": "string" },
-                        "task_id": { "type": "string" },
-                        "patch": {
-                            "anyOf": [
-                                { "type": "object" },
-                                { "type": "array" }
-                            ]
-                        }
-                    },
-                    "required": ["specification_id", "blueprint_id", "task_id", "patch"]
                 }
             },
             {
@@ -263,7 +244,7 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Error writing blueprint doc {}: {}", bp_id, e)),
             }
         }
-        "read_task" => {
+        "read_task_definition" => {
             let Some(spec_id) = arguments["specification_id"].as_str() else {
                 return tool_error("Missing required parameter: specification_id");
             };
@@ -273,30 +254,13 @@ pub async fn call_tool(
             let Some(task_id) = arguments["task_id"].as_str() else {
                 return tool_error("Missing required parameter: task_id");
             };
-            let task_dir = project_root
-                .join("forge/registry/specifications")
-                .join(spec_id)
-                .join("blueprints")
-                .join(bp_id)
-                .join("tasks");
-            let path_json = task_dir.join(format!("{}.json", task_id));
-            let path_md = task_dir.join(format!("{}.md", task_id));
-            let path = if path_md.exists() { path_md } else { path_json };
 
-            match registry::read_task(&path) {
-                Ok(t) => {
-                    let mut val = serde_json::to_value(&t).unwrap();
-                    // Inject runtime fields that are marked as #[serde(skip)]
-                    val["status"] = serde_json::to_value(t.status).unwrap();
-                    // Inject dependency fields which are now manifest-authoritative but skipped in task file serialization
-                    val["depends_on"] = serde_json::to_value(&t.depends_on).unwrap();
-                    val["blocks"] = serde_json::to_value(&t.blocks).unwrap();
-                    tool_result(serde_json::to_string_pretty(&val).unwrap())
-                }
+            match registry::read_task_definition(project_root, spec_id, bp_id, task_id) {
+                Ok(content) => tool_result(content),
                 Err(e) => tool_error(format!("Error reading task {}: {}", task_id, e)),
             }
         }
-        "write_task" => {
+        "write_task_definition" => {
             let Some(spec_id) = arguments["specification_id"].as_str() else {
                 return tool_error("Missing required parameter: specification_id");
             };
@@ -306,37 +270,16 @@ pub async fn call_tool(
             let Some(task_id) = arguments["task_id"].as_str() else {
                 return tool_error("Missing required parameter: task_id");
             };
-            let task_dir = project_root
-                .join("forge/registry/specifications")
-                .join(spec_id)
-                .join("blueprints")
-                .join(bp_id)
-                .join("tasks");
-            // write_task always writes Markdown now (T09)
-            let path = task_dir.join(format!("{}.md", task_id));
-
-            let task_val = arguments["task"].clone();
-            if task_val.get("status").is_some() {
-                return tool_error(
-                    "STATUS_FIELD_LOCKED: status modification prohibited in write_task. Use transition_task instead.",
-                );
-            }
-
-            let task: registry::Task = match serde_json::from_value(task_val) {
-                Ok(t) => t,
-                Err(e) => return tool_error(format!("Invalid task format: {}", e)),
+            let Some(content) = arguments["content"].as_str() else {
+                return tool_error("Missing required parameter: content");
             };
-            let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
-            match registry::write_task(&path, &task, Some(&global_id)) {
+
+            match registry::write_task_definition(project_root, spec_id, bp_id, task_id, content) {
                 Ok(_) => {
-                    // If a legacy JSON file exists, remove it after successful Markdown write
-                    let path_json = task_dir.join(format!("{}.json", task_id));
-                    if path_json.exists() {
-                        let _ = std::fs::remove_file(path_json);
-                    }
+                    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
                     tool_result(format!("Task {} updated", global_id))
                 }
-                Err(e) => tool_error(format!("Error writing task {}: {}", global_id, e)),
+                Err(e) => tool_error(format!("Error writing task {}: {}", task_id, e)),
             }
         }
         "patch_manifest" => {
@@ -369,51 +312,6 @@ pub async fn call_tool(
             match registry::patch_manifest(&path, patch) {
                 Ok(_) => tool_result("Manifest patched"),
                 Err(e) => tool_error(format!("Error patching manifest: {}", e)),
-            }
-        }
-        "patch_task" => {
-            let Some(spec_id) = arguments["specification_id"].as_str() else {
-                return tool_error("Missing required parameter: specification_id");
-            };
-            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-                return tool_error("Missing required parameter: blueprint_id");
-            };
-            let Some(task_id) = arguments["task_id"].as_str() else {
-                return tool_error("Missing required parameter: task_id");
-            };
-            let task_dir = project_root
-                .join("forge/registry/specifications")
-                .join(spec_id)
-                .join("blueprints")
-                .join(bp_id)
-                .join("tasks");
-            let path_json = task_dir.join(format!("{}.json", task_id));
-            let path_md = task_dir.join(format!("{}.md", task_id));
-            let path = if path_md.exists() { path_md } else { path_json };
-
-            let patch = arguments["patch"].clone();
-
-            // Status lock check (S0012 2.1, T03)
-            let status_locked_msg = "STATUS_FIELD_LOCKED: status modification prohibited in patch_task. Use transition_task instead.";
-            if let Some(obj) = patch.as_object()
-                && obj.contains_key("status")
-            {
-                return tool_error(status_locked_msg);
-            } else if let Some(arr) = patch.as_array()
-                && arr.iter().any(|op| {
-                    op["path"]
-                        .as_str()
-                        .map(|p| p == "/status" || p.starts_with("/status/"))
-                        .unwrap_or(false)
-                })
-            {
-                return tool_error(status_locked_msg);
-            }
-
-            let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
-            match registry::patch_task(&path, patch, Some(&global_id)) {
-                Ok(_) => tool_result(format!("Task {} patched", global_id)),
-                Err(e) => tool_error(format!("Error patching task {}: {}", global_id, e)),
             }
         }
         "transition_task" => {

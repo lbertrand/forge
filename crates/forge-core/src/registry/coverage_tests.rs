@@ -165,45 +165,6 @@ fn test_task_pulse_delete_exhaustive() {
 }
 
 #[test]
-fn test_patch_task_status_locked() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-
-    let tasks_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
-    std::fs::create_dir_all(&tasks_dir).unwrap();
-    let path = tasks_dir.join("T1.json");
-
-    let t1 = Task {
-        id: "T1".to_string(),
-        status: TaskStatus::Pending,
-        ..Default::default()
-    };
-    std::fs::write(&path, serde_json::to_string(&t1).unwrap()).unwrap();
-
-    // 1. Status change -> should FAIL with STATUS_FIELD_LOCKED
-    let patch = serde_json::json!({ "status": "IN_PROGRESS" });
-    let res = patch_task(&path, patch, Some("S1-B1-T1"));
-    assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("STATUS_FIELD_LOCKED"));
-
-    // 2. RFC 6902 status change -> should FAIL with STATUS_FIELD_LOCKED
-    let patch2 = serde_json::json!([
-        { "op": "replace", "path": "/status", "value": "IN_PROGRESS" }
-    ]);
-    let res2 = patch_task(&path, patch2, Some("S1-B1-T1"));
-    assert!(res2.is_err());
-    assert!(
-        res2.unwrap_err()
-            .to_string()
-            .contains("STATUS_FIELD_LOCKED")
-    );
-
-    // 3. Non-status field -> should succeed
-    let patch3 = serde_json::json!({ "title": "New Title" });
-    patch_task(&path, patch3, Some("S1-B1-T1")).unwrap();
-}
-
-#[test]
 fn test_specification_io_errors_exhaustive() {
     let temp = tempdir().unwrap();
     let root = temp.path();

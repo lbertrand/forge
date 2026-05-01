@@ -19,7 +19,7 @@ async fn test_list_tools() {
         .map(|t| t["name"].as_str().unwrap())
         .collect();
 
-    assert!(names.contains(&"read_task"));
+    assert!(names.contains(&"read_task_definition"));
     assert!(names.contains(&"write_pulse"));
     assert!(names.contains(&"verify_ears"));
     assert!(names.contains(&"add_worktree"));

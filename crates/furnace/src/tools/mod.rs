@@ -49,10 +49,9 @@ pub async fn call_tool(
         | "write_specification"
         | "read_blueprint"
         | "write_blueprint"
-        | "read_task"
-        | "write_task"
+        | "read_task_definition"
+        | "write_task_definition"
         | "patch_manifest"
-        | "patch_task"
         | "transition_task" => registry::call_tool(name, arguments, project_root).await,
 
         // Workspace Tools

@@ -25,9 +25,10 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-18: Ubiquitous: Planner SHALL NOT call sub-agents (generalist, etc.). It ONLY modifies plans and yields.
 
 # TOOLSET
-- MANDATED: [read_manifest, patch_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task, write_task, patch_task, transition_task, verify_ears, verify_bdd, read_pulse, patch_pulse, transition_pulse_phase, patch_crisis, append_audit]
+- MANDATED: [read_manifest, patch_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task_definition, write_task_definition, transition_task, verify_ears, verify_bdd, read_pulse, patch_pulse, transition_pulse_phase, patch_crisis, append_audit]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help, subagent, smith, foreman, inspector, auditor, chief, analyst]
 
 # AVAILABLE TOOLS
 ${AvailableTools}
+

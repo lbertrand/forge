@@ -40,8 +40,7 @@ pub async fn call_tool(
         if role != AgentRole::Governor
             && matches!(
                 name,
-                "patch_task"
-                    | "write_task"
+                "write_task_definition"
                     | "transition_task"
                     | "patch_pulse"
                     | "write_pulse"
@@ -103,7 +102,7 @@ mod tests {
         let temp = tempdir().unwrap();
         let args = serde_json::json!({});
         let res = call_tool(
-            "read_task",
+            "read_task_definition",
             &args,
             temp.path(),
             Some(AgentRole::Smith),
@@ -137,11 +136,14 @@ mod tests {
         let args = serde_json::json!({
             "specification_id": "S0014",
             "blueprint_id": "B014",
-            "task_id": "T09"
+            "task_id": "T09",
+            "from_status": "READY",
+            "to_status": "IN_PROGRESS",
+            "role": "FOREMAN"
         });
         let scope = Some("S0003-B001-T07".to_string());
         let res = call_tool(
-            "patch_task",
+            "transition_task",
             &args,
             temp.path(),
             Some(AgentRole::Planner),
@@ -170,7 +172,7 @@ mod tests {
         std::fs::write(task_dir.join("T07.json"), "{}").unwrap();
 
         let res = call_tool(
-            "read_task",
+            "read_task_definition",
             &args,
             temp.path(),
             Some(AgentRole::Foreman),
@@ -316,7 +318,7 @@ mod tests {
 
         // Smith should be denied
         let res = call_tool(
-            "write_task",
+            "write_task_definition",
             &args,
             temp.path(),
             Some(AgentRole::Smith),
@@ -362,7 +364,7 @@ mod tests {
         let scope = Some("S0003-B001-T07".to_string());
 
         let res = call_tool(
-            "write_task",
+            "write_task_definition",
             &args,
             temp.path(),
             Some(AgentRole::Planner),
@@ -393,12 +395,12 @@ mod tests {
             .any(|t| t["name"] == "patch_manifest");
         assert!(!has_patch_manifest);
 
-        // Verify read_task IS in Smith's list
+        // Verify read_task_definition IS in Smith's list
         let has_read_task = smith_tools["tools"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|t| t["name"] == "read_task");
+            .any(|t| t["name"] == "read_task_definition");
         assert!(has_read_task);
     }
 }

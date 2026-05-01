@@ -30,7 +30,7 @@ NEXT_PHASE: IMPLEMENTATION | INSPECTION | AUDIT | REVIEW | STUCK
 - RULE-23: Ubiquitous: Read-only shell commands (git log, cargo check) are permitted. Write operations are not.
 
 # TOOLSET
-- MANDATED: [read_task, transition_task, transition_pulse_phase, read_specification, read_blueprint, sync_facility, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree, append_finding, append_audit, read_audit_log]
+- MANDATED: [read_task_definition, transition_task, transition_pulse_phase, read_specification, read_blueprint, sync_facility, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree, append_finding, append_audit, read_audit_log]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help, subagent, smith, inspector, auditor, planner, chief, analyst]
 
