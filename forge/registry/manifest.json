@@ -1616,7 +1616,8 @@
               ],
               "blocks": [
                 "T07"
-              ]
+              ],
+              "status": "DEPRECATED"
             },
             {
               "id": "T07",
