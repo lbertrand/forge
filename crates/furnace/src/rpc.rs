@@ -82,10 +82,17 @@ pub async fn process_jsonrpc(
             let caller = role.map(|r| r.to_string());
 
             let audit_log = forge_core::audit::AuditLog::new(project_root);
+            
+            let audit_res = if name == "read_audit_log" {
+                serde_json::json!({"content": [{"type": "text", "text": "<OMITTED TO PREVENT RECURSIVE SNOWBALL>"}], "isError": res.get("isError").and_then(|v| v.as_bool()).unwrap_or(false)})
+            } else {
+                res.clone()
+            };
+
             let _ = audit_log.record(
                 name,
                 arguments,
-                &res,
+                &audit_res,
                 duration,
                 global_id,
                 requirement_id,
