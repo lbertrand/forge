@@ -12,21 +12,8 @@ fn setup_test_env(temp: &tempfile::TempDir, _global_id: &str) -> std::path::Path
     let pulse_dir = root.join("forge/.runtime/pulses");
     fs::create_dir_all(&pulse_dir).unwrap();
 
-    let task_path = tasks_dir.join("T1.json");
-    let task = Task {
-        id: "T1".to_string(),
-        blueprint: "B001".to_string(),
-        specification: "S0001".to_string(),
-        ..Default::default()
-    };
-    let task_json = serde_json::json!({
-        "id": task.id,
-        "blueprint": task.blueprint,
-        "specification": task.specification,
-        "title": task.title,
-        "status": "PENDING"
-    });
-    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+    let task_path = tasks_dir.join("T1.md");
+    fs::write(&task_path, "# T1: Test Title").unwrap();
 
     task_path
 }
@@ -335,8 +322,8 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
 
-    let t1_path = tasks_dir.join("T1.json");
-    let t2_path = tasks_dir.join("T2.json");
+    let t1_path = tasks_dir.join("T1.md");
+    let t2_path = tasks_dir.join("T2.md");
 
     let t1 = Task {
         id: "T1".to_string(),
@@ -352,8 +339,22 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
         ..Default::default()
     };
 
-    fs::write(&t1_path, serde_json::to_string(&t1).unwrap()).unwrap();
-    fs::write(&t2_path, serde_json::to_string(&t2).unwrap()).unwrap();
+    let manifest_path = root.join("forge/registry/manifest.json");
+    let manifest = crate::registry::manifest::Manifest {
+        specifications: vec![crate::registry::manifest::SpecificationEntry {
+            id: "S0001".to_string(),
+            blueprints: vec![crate::registry::manifest::BlueprintEntry {
+                id: "B001".to_string(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    crate::registry::manifest::write_manifest(&manifest_path, &manifest).unwrap();
+
+    write_task(&t1_path, &t1, Some("S0001-B001-T1")).unwrap();
+    write_task(&t2_path, &t2, Some("S0001-B001-T2")).unwrap();
 
     // Set T1 to InProgress via pulse
     let ctx = PulseContext {

@@ -15,7 +15,7 @@ async fn test_orchestrator_promotes_task() {
         status: TaskStatus::Pending,
         ..Default::default()
     };
-    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
     write_task(&task_path, &task, None).unwrap();
 
     let mut buffer = Vec::new();

@@ -128,167 +128,334 @@
             {
               "id": "T01",
               "title": "Initialize Rust Multi-Crate Workspace",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T02",
+                "T04a",
+                "T09",
+                "T14",
+                "T16",
+                "T17",
+                "T18",
+                "T31"
+              ]
             },
             {
               "id": "T02",
               "title": "Implement forge init command",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T03",
+                "T20"
+              ]
             },
             {
               "id": "T03",
               "title": "Implement Smart Launcher logic",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T02"
+              ],
+              "blocks": [
+                "T04a",
+                "T05",
+                "T07",
+                "T12",
+                "T23"
+              ]
             },
             {
               "id": "T04a",
               "title": "Registry Reading & Schema Validation",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T04b",
+                "T11",
+                "T19",
+                "T24"
+              ]
             },
             {
               "id": "T04b",
               "title": "Registry Writing",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04a"
+              ],
+              "blocks": [
+                "T04c"
+              ]
             },
             {
               "id": "T04c",
               "title": "Atomic Transaction Wrapper",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04b"
+              ],
+              "blocks": [
+                "T06"
+              ]
             },
             {
               "id": "T05",
               "title": "Implement workspace_ops and Audit Trail",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T03"
+              ],
+              "blocks": [
+                "T06"
+              ]
             },
             {
               "id": "T06",
               "title": "Implement forge status command",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04c",
+                "T05"
+              ]
             },
             {
               "id": "T07",
               "title": "Refactor CLI for Subcommand Modularity",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T03"
+              ],
+              "blocks": [
+                "T06"
+              ]
             },
             {
               "id": "T08",
               "title": "Specification-Registry Sync Tool",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04b"
+              ],
+              "blocks": [
+                "T06"
+              ]
             },
             {
               "id": "T09",
               "title": "Implement Test Sandbox Helper",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T04a"
+              ]
             },
             {
               "id": "T10",
               "title": "Implement Workspace Sanitization",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T05"
+              ]
             },
             {
               "id": "T11",
               "title": "Dynamic Task Discovery",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04a"
+              ]
             },
             {
               "id": "T12",
               "title": "Furnace Persistence & Cleanup",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T03"
+              ]
             },
             {
               "id": "T13",
               "title": "Implement MCP Server Core (JSON-RPC/SSE)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T12"
+              ],
+              "blocks": [
+                "T14",
+                "T15",
+                "T16",
+                "T17",
+                "T23"
+              ]
             },
             {
               "id": "T14",
               "title": "Implement Registry MCP Tools",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T13"
+              ],
+              "blocks": [
+                "T01"
+              ]
             },
             {
               "id": "T15",
               "title": "Implement Workspace MCP Tools",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T13"
+              ]
             },
             {
               "id": "T16",
               "title": "Implement Subagent Spawn MCP Tool",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T13"
+              ],
+              "blocks": [
+                "T01"
+              ]
             },
             {
               "id": "T17",
               "title": "Implement MCP Audit Trail",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T13"
+              ],
+              "blocks": [
+                "T01"
+              ]
             },
             {
               "id": "T18",
               "title": "Implement Protocol Validator",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T19",
               "title": "Implement EARS Syntax Validation",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04a"
+              ]
             },
             {
               "id": "T20",
               "title": "Implement Spec Embedding",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T02"
+              ]
             },
             {
               "id": "T21",
               "title": "Implement Orchestration Subcommands",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T07"
+              ]
             },
             {
               "id": "T22",
               "title": "Implement Traceability Logic",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T18"
+              ]
             },
             {
               "id": "T23",
               "title": "Implement Registry Stress Testing & Heartbeat Verification",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04c",
+                "T13"
+              ],
+              "blocks": [
+                "T21"
+              ]
             },
             {
               "id": "T24",
               "title": "Refactor SyncTool for Computed Registry State",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04a",
+                "T11"
+              ]
             },
             {
               "id": "T25",
               "title": "Restore 100% Code Coverage",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T16",
+                "T20"
+              ]
             },
             {
               "id": "T26",
               "title": "Implement Facility Asset Embedding",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T20"
+              ]
             },
             {
               "id": "T27",
               "title": "Implement Facility Update/Migration Logic",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T26"
+              ]
             },
             {
               "id": "T28",
               "title": "Standardize Task Statuses across Registry and Code",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T24"
+              ]
             },
             {
               "id": "T29",
               "title": "Harden Test Sandbox for Worktree Environments",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T09"
+              ],
+              "blocks": [
+                "T25"
+              ]
             },
             {
               "id": "T30",
               "title": "Refine EARS Validation & Standardize Specifications",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T19"
+              ]
             },
             {
               "id": "T31",
               "title": "Implement Technology Stack Manifest and Environment Verification",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             }
           ]
         }
@@ -305,42 +472,82 @@
             {
               "id": "T01",
               "title": "Define Foreman spec (Delegation & Versioning)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T03"
+              ]
             },
             {
               "id": "T02",
               "title": "Define Smith spec",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T03"
+              ]
             },
             {
               "id": "T03",
               "title": "Implement Facility Governor (Autonomous Orchestration)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01",
+                "T02"
+              ],
+              "blocks": [
+                "T06"
+              ]
             },
             {
               "id": "T04",
               "title": "Define Inspector and Auditor specs",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T03"
+              ],
+              "blocks": [
+                "T06"
+              ]
             },
             {
               "id": "T05",
               "title": "Define Chief spec (HITL Gate)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04"
+              ],
+              "blocks": [
+                "T06"
+              ]
             },
             {
               "id": "T06",
               "title": "Implement forge review command",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T05"
+              ]
             },
             {
               "id": "T07",
               "title": "Implement Post-Pulse Reflection logic",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T03"
+              ]
             },
             {
               "id": "T08",
               "title": "Implement Analyst Strategic Sync logic",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T03"
+              ]
             },
             {
               "id": "T09",
@@ -355,12 +562,18 @@
             {
               "id": "T11",
               "title": "Standardize Test Utilities and implement Adaptive Timeouts (RE-33, RE-34)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T12",
               "title": "Integrate Mutation Testing into Auditor Workflow",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04"
+              ]
             }
           ]
         }
@@ -377,12 +590,21 @@
             {
               "id": "T01",
               "title": "Implement forge merge command",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T02",
+                "T05a",
+                "T09",
+                "T13"
+              ]
             },
             {
               "id": "T02",
               "title": "Implement Worktree pruning safety",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T03",
@@ -397,52 +619,93 @@
             {
               "id": "T05a",
               "title": "Enforce Registry-First state protocol",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T06a",
               "title": "Implement Blueprint-linked Audit Archiving",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T17"
+              ],
+              "blocks": [
+                "T06b"
+              ]
             },
             {
               "id": "T06b",
               "title": "Implement automated archive retention pruning",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T06a"
+              ]
             },
             {
               "id": "T07",
               "title": "Implement Project Phase transition tool (DEPRECATED: Superseded by S0012 computed status)",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T08",
+                "T17",
+                "T16"
+              ]
             },
             {
               "id": "T08",
               "title": "Implement --continuous mode for non-interactive operation",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T07",
+                "T10",
+                "T11",
+                "T12"
+              ]
             },
             {
               "id": "T09",
               "title": "Implement automated Git commits for Registry status transitions",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T10",
               "title": "Implement facility_run_gates Furnace Tool",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T08"
+              ]
             },
             {
               "id": "T11",
               "title": "Implement facility_get_ready_tasks Furnace Tool",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T08"
+              ],
+              "blocks": [
+                "T02"
+              ]
             },
             {
               "id": "T12",
               "title": "Implement facility_sync_registry Furnace Tool",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T08"
+              ]
             },
             {
               "id": "T13",
               "title": "Implement facility_merge_task Furnace Tool",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T14",
@@ -452,42 +715,74 @@
             {
               "id": "T15",
               "title": "Harden Observability & Audit Visibility",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T17",
+                "T18",
+                "T19",
+                "T21"
+              ]
             },
             {
               "id": "T16",
               "title": "Address Tiered Coverage Protocol compliance",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T07"
+              ]
             },
             {
               "id": "T17",
               "title": "Refactor Sub-agent Tests for Determinism",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T15"
+              ]
             },
             {
               "id": "T18",
               "title": "Eliminate Mutation Survivors in Tool Listing",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T15"
+              ]
             },
             {
               "id": "T19",
               "title": "Stream Audit Log for Efficiency",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T15"
+              ]
             },
             {
               "id": "T20",
               "title": "Final Compliance Verification for Audit Traceability",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T17",
+                "T18",
+                "T19"
+              ]
             },
             {
               "id": "T21",
               "title": "Implement Pulse Heartbeat Mechanism",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T15"
+              ],
+              "blocks": [
+                "T22"
+              ]
             },
             {
               "id": "T22",
               "title": "Implement Differential Quality Gates for Fast Feedback",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T21"
+              ]
             }
           ]
         }
@@ -504,63 +799,126 @@
             {
               "id": "T01",
               "title": "Implement Centralized Subagent Spawning and Robust Spec Loading",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T08",
+                "T11",
+                "T12",
+                "T13"
+              ]
             },
             {
               "id": "T02",
-              "title": "Agentize the Facility Governor"
+              "title": "Agentize the Facility Governor",
+              "depends_on": [
+                "T13",
+                "T12"
+              ]
             },
             {
               "id": "T03",
               "title": "Refactor forge vision to Agent Launcher",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T08"
+              ]
             },
             {
               "id": "T04",
               "title": "Refactor forge plan to Agent Launcher",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T08"
+              ]
             },
             {
               "id": "T05",
-              "title": "Refactor forge review to Agent Launcher"
+              "title": "Refactor forge review to Agent Launcher",
+              "depends_on": [
+                "T13"
+              ]
             },
             {
               "id": "T06",
-              "title": "Refactor forge sync to Agent Launcher"
+              "title": "Refactor forge sync to Agent Launcher",
+              "depends_on": [
+                "T13"
+              ]
             },
             {
               "id": "T07",
-              "title": "Refactor forge merge to Integrator Launcher"
+              "title": "Refactor forge merge to Integrator Launcher",
+              "depends_on": [
+                "T13"
+              ]
             },
             {
               "id": "T08",
               "title": "Enable Subagent Feedback and Enforce Foreman Delegation Protocol",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T02",
+                "T03",
+                "T04"
+              ]
             },
             {
               "id": "T09",
               "title": "Implement Asynchronous Subagent Management",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T08"
+              ],
+              "blocks": [
+                "T02"
+              ]
             },
             {
               "id": "T10",
               "title": "Implement Agent-led HITL Approval Gate (DEPRECATED: Superseded by S0012 transition_task HITL gate)",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T08"
+              ]
             },
             {
               "id": "T11",
-              "title": "Implement Autonomous Conflict Resolution (RE-39)",
-              "status": "READY"
+              "title": "Implement Agent-Led Conflict Resolution (RE-39)",
+              "status": "READY",
+              "depends_on": [
+                "T08",
+                "T01"
+              ]
             },
             {
               "id": "T12",
               "title": "Implement facility_manage_priority Furnace Tool",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T02"
+              ]
             },
             {
               "id": "T13",
               "title": "Implement the Native Anvil Reasoning Engine (rig/async-openai integration)",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T02",
+                "T03",
+                "T04",
+                "T05",
+                "T06",
+                "T07"
+              ]
             }
           ]
         }
@@ -577,42 +935,75 @@
             {
               "id": "T01",
               "title": "Implement Task Leasing (Mutex) Logic",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T07"
+              ]
             },
             {
               "id": "T02",
-              "title": "Implement Facility Heartbeat (Idle Polling)"
+              "title": "Implement Facility Heartbeat (Idle Polling)",
+              "depends_on": [
+                "T07"
+              ]
             },
             {
               "id": "T03",
               "title": "Implement Autonomous Escalation (Governor-to-Planner)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T09",
+                "T03"
+              ]
             },
             {
               "id": "T04",
-              "title": "Implement Priority-Driven Orchestration and Emergency Escalation"
+              "title": "Implement Priority-Driven Orchestration and Emergency Escalation",
+              "depends_on": [
+                "T02"
+              ]
             },
             {
               "id": "T05",
-              "title": "Implement Recursive Vision escalation (Planner-to-Analyst)"
+              "title": "Implement Recursive Vision escalation (Planner-to-Analyst)",
+              "depends_on": [
+                "T08",
+                "T07"
+              ]
             },
             {
               "id": "T06",
-              "title": "Implement autonomous Governor activation trigger"
+              "title": "Implement autonomous Governor activation trigger",
+              "depends_on": [
+                "T07"
+              ]
             },
             {
               "id": "T07",
               "title": "Implement Task Status Leasing in Registry",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T08"
+              ]
             },
             {
               "id": "T08",
               "title": "Implement Role-Specific Polling Domains (DEPRECATED: Superseded by S0012 role-gated access control)",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T07"
+              ]
             },
             {
               "id": "T09",
-              "title": "Implement the Forge Floor TUI for Real-Time Observability"
+              "title": "Implement the Forge Floor TUI for Real-Time Observability",
+              "depends_on": [
+                "T01",
+                "T07"
+              ]
             }
           ]
         }
@@ -629,32 +1020,58 @@
             {
               "id": "T01",
               "title": "Audit forge-core for Impurity Leaks",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T02",
+                "T03",
+                "T04"
+              ]
             },
             {
               "id": "T02",
               "title": "Refactor Task State Machine to Pure Core",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T05"
+              ]
             },
             {
               "id": "T03",
               "title": "Refactor EARS Parser to Pure Core",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T04",
               "title": "Refactor Dependency Resolver to Pure Core",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T01"
+              ]
             },
             {
               "id": "T05",
               "title": "Implement Kani Harnesses for Task State Machine",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T02"
+              ]
             },
             {
               "id": "T06",
               "title": "Implement Proptests for Registry Serialization",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T07",
@@ -664,7 +1081,10 @@
             {
               "id": "T08",
               "title": "Implement automated Purity Check in Auditor",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             }
           ]
         }
@@ -681,22 +1101,37 @@
             {
               "id": "T01",
               "title": "Dismantle Legacy Proposal Architecture",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T02"
+              ]
             },
             {
               "id": "T02",
               "title": "Establish the Runtime Namespace",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T03"
+              ]
             },
             {
               "id": "T03",
               "title": "Implement the Archival Sweep in forge merge",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T02"
+              ]
             },
             {
               "id": "T04",
               "title": "Restore 95% Aggregate Coverage",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T03"
+              ]
             }
           ]
         }
@@ -712,24 +1147,49 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "Implement macOS Sandbox Profile Generator"
+              "title": "Implement macOS Sandbox Profile Generator",
+              "depends_on": [
+                "T05"
+              ],
+              "blocks": [
+                "T02"
+              ]
             },
             {
               "id": "T02",
-              "title": "Integrate sandbox-exec into Agent Spawner"
+              "title": "Integrate sandbox-exec into Agent Spawner",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T04"
+              ]
             },
             {
               "id": "T03",
-              "title": "Implement Recursive Process Group Termination"
+              "title": "Implement Recursive Process Group Termination",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T04"
+              ]
             },
             {
               "id": "T04",
-              "title": "Verify Isolation via Security Integration Tests"
+              "title": "Verify Isolation via Security Integration Tests",
+              "depends_on": [
+                "T02",
+                "T03"
+              ]
             },
             {
               "id": "T05",
               "title": "Architectural Analysis: Evaluate Rust-Native Sandboxing Libraries (Zerobox, Birdcage)",
-              "status": "READY"
+              "status": "READY",
+              "blocks": [
+                "T01"
+              ]
             }
           ]
         }
@@ -751,32 +1211,50 @@
             {
               "id": "T02",
               "title": "Implement check_module_health tool in The Furnace",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T03",
               "title": "Integrate Modularity Verification into Auditor spec",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T02"
+              ]
             },
             {
               "id": "T04",
               "title": "Refactor tools.rs into modular sub-modules",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T02"
+              ]
             },
             {
               "id": "T05",
               "title": "Refactor work.rs into modular sub-modules",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T02"
+              ]
             },
             {
               "id": "T06",
               "title": "Refactor workspace.rs into modular sub-modules",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T02"
+              ]
             },
             {
               "id": "T07",
               "title": "Update Planner Spec for Modular Design (RE-35)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             }
           ]
         }
@@ -793,67 +1271,140 @@
             {
               "id": "T01",
               "title": "Add toon-format dependency to the workspace",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T02",
+                "T03"
+              ]
             },
             {
               "id": "T02",
               "title": "Update Registry data structures in forge-core for TOON compatibility (DECOMPOSED)",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T05"
+              ]
             },
             {
               "id": "T03",
               "title": "Implement the temporary transition utility for one-off conversion",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T11",
+                "T07"
+              ],
+              "blocks": [
+                "T04"
+              ]
             },
             {
               "id": "T04",
               "title": "Execute the Registry migration (one-off conversion and deletion)",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T03"
+              ],
+              "blocks": [
+                "T05"
+              ]
             },
             {
               "id": "T05",
               "title": "Refactor core tools to exclusively use TOON for Registry I/O",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T04"
+              ],
+              "blocks": [
+                "T06",
+                "T12"
+              ]
             },
             {
               "id": "T06",
               "title": "Verify global facility stability and token savings",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T05"
+              ]
             },
             {
               "id": "T07",
               "title": "Implement TOON-Logic Schema Registry and Furnace (MCP) integration",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T11"
+              ],
+              "blocks": [
+                "T03"
+              ]
             },
             {
               "id": "T08",
               "title": "Implement Dual-Format (JSON/TOON) Support in forge-core Registry I/O",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T09",
+                "T10",
+                "T11"
+              ]
             },
             {
               "id": "T09",
               "title": "Refactor furnace (MCP) Registry Tools for Dual-Format Compatibility",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T08"
+              ],
+              "blocks": [
+                "T11"
+              ]
             },
             {
               "id": "T10",
               "title": "Refactor forge-cli commands for Dual-Format Compatibility (JSON/TOON)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T08"
+              ],
+              "blocks": [
+                "T11"
+              ]
             },
             {
               "id": "T11",
               "title": "Verify Dual-Format Facility Integration and Operation",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T08",
+                "T09",
+                "T10"
+              ],
+              "blocks": [
+                "T03"
+              ]
             },
             {
               "id": "T12",
               "title": "Phase-out JSON support and purge dependencies from forge-core",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T05"
+              ]
             },
             {
               "id": "T13",
               "title": "Purge TOON dependencies and restore JSON-exclusive registry I/O",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T11"
+              ]
             }
           ]
         }
@@ -870,67 +1421,118 @@
             {
               "id": "T01",
               "title": "Update Manifest data structure to include production_schedule",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T02",
+                "T03"
+              ]
             },
             {
               "id": "T02",
               "title": "Update Governor orchestration to respect production_schedule",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T04"
+              ]
             },
             {
               "id": "T03",
               "title": "Update Status command to respect production_schedule in the UI",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T04"
+              ]
             },
             {
               "id": "T04",
               "title": "Implement interactive forge priority command with status filtering",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T05"
+              ]
             },
             {
               "id": "T05",
               "title": "Verify prioritization via integration test",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T02",
+                "T03",
+                "T04"
+              ]
             },
             {
               "id": "T06",
               "title": "Implement automatic production_schedule pruning in Sync Tool",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T07",
               "title": "Refactor forge status to provide a high-signal dashboard view",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T08",
               "title": "Implement improved sync output and automatic status commits",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T09",
               "title": "Make environment verification respect 'NOT MANDATED' gates",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T10",
               "title": "Improve code coverage for prioritization and status to meet 95% target",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T11",
               "title": "Refactor forge review to provide a high-signal dashboard output",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T12",
               "title": "Formalize and enforce quality gate thresholds (95% coverage, 500 lines)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T13",
               "title": "Implement 'Single Truth' status model (remove Markdown status, move locks to manifests)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             }
           ]
         }
@@ -947,65 +1549,154 @@
             {
               "id": "T01",
               "title": "Implement transition_task tool with hardcoded state machine",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T03",
+                "T04",
+                "T10"
+              ]
             },
             {
               "id": "T02",
               "title": "Implement role-gated access control middleware in the Furnace",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T04",
+                "T10"
+              ]
             },
             {
               "id": "T03",
               "title": "Implement scope-gated isolation and lock status field out of patch_task/write_task",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01",
+                "T02"
+              ],
+              "blocks": [
+                "T04"
+              ]
             },
             {
               "id": "T04",
               "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ — eliminate worktree sync",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01",
+                "T02",
+                "T03"
+              ],
+              "blocks": [
+                "T05"
+              ]
             },
             {
               "id": "T05",
               "title": "Fix AuditLog path bug, add read_gates routing, and reach 100% StatusEngine coverage",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04"
+              ],
+              "blocks": [
+                "T06",
+                "T10",
+                "T11"
+              ]
             },
             {
               "id": "T06",
-              "title": "Harden orchestrator: automatic release and HITL gate flow"
+              "title": "Harden orchestrator: automatic release and HITL gate flow",
+              "depends_on": [
+                "T05",
+                "T11",
+                "T12",
+                "T13",
+                "T09",
+                "T10"
+              ],
+              "blocks": [
+                "T07"
+              ]
             },
             {
               "id": "T07",
-              "title": "Data cleaning and end-to-end enforcement verification"
+              "title": "Data cleaning and end-to-end enforcement verification",
+              "depends_on": [
+                "T06"
+              ]
             },
             {
               "id": "T08",
               "title": "Make task definition files immutable — remove status and findings",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T11"
+              ],
+              "blocks": [
+                "T09"
+              ]
             },
             {
               "id": "T09",
               "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task",
-              "status": "READY"
+              "status": "APPROVED",
+              "depends_on": [
+                "T08"
+              ],
+              "blocks": [
+                "T06"
+              ]
             },
             {
               "id": "T10",
               "title": "Implement Facility Schema Resilience & Recovery Protocol",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01",
+                "T02",
+                "T05"
+              ],
+              "blocks": [
+                "T11",
+                "T06"
+              ]
             },
             {
               "id": "T11",
               "title": "Establish the Truth Chain & Durable Manifest Status",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T05",
+                "T10"
+              ],
+              "blocks": [
+                "T12",
+                "T08",
+                "T06"
+              ]
             },
             {
               "id": "T12",
               "title": "Toolset Hardening: write_manifest Removal & patch_manifest Restriction",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T11"
+              ],
+              "blocks": [
+                "T13",
+                "T06"
+              ]
             },
             {
               "id": "T13",
               "title": "Read-Only Sync Command Refactor",
-              "status": "READY"
+              "status": "READY",
+              "depends_on": [
+                "T12"
+              ],
+              "blocks": [
+                "T06"
+              ]
             }
           ]
         }
@@ -1021,24 +1712,50 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)"
+              "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)",
+              "depends_on": [
+                "T05"
+              ],
+              "blocks": [
+                "T02",
+                "T04"
+              ]
             },
             {
               "id": "T02",
-              "title": "The Furnace: ForgeGraph MCP Tool Integration"
+              "title": "The Furnace: ForgeGraph MCP Tool Integration",
+              "depends_on": [
+                "T01",
+                "T04"
+              ],
+              "blocks": [
+                "T03"
+              ]
             },
             {
               "id": "T03",
-              "title": "Agent Evolution: ForgeGraph Mandates & Directives"
+              "title": "Agent Evolution: ForgeGraph Mandates & Directives",
+              "depends_on": [
+                "T02"
+              ]
             },
             {
               "id": "T04",
-              "title": "Coverage Integration: LCOV Ingestion & Symbol Mapping"
+              "title": "Coverage Integration: LCOV Ingestion & Symbol Mapping",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T02"
+              ]
             },
             {
               "id": "T05",
               "title": "Architectural Analysis: Evaluate Rust-Native Graph/Vector Engines for ForgeGraph v2",
-              "status": "READY"
+              "status": "READY",
+              "blocks": [
+                "T01"
+              ]
             }
           ]
         }
@@ -1055,52 +1772,103 @@
             {
               "id": "T01",
               "title": "Define Canonical JSON Schemas for Registry and Runtime State",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "blocks": [
+                "T02"
+              ]
             },
             {
               "id": "T02",
               "title": "Implement Validation Middleware and State Migration (Logic Only)",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T05"
+              ]
             },
             {
               "id": "T03",
               "title": "Implement Atomic Partial Updates (execute_patch) logic in forge-core",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T02"
+              ],
+              "blocks": [
+                "T05"
+              ]
             },
             {
               "id": "T04",
               "title": "Embed and Distribute JSON Schemas via Facility Evolution",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
             },
             {
               "id": "T05",
               "title": "Implement \"patch_*\" MCP tools in the Furnace Toolserver",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T03"
+              ],
+              "blocks": [
+                "T06"
+              ]
             },
             {
               "id": "T06",
               "title": "Update Agent Instructions for JSON Patching Tools",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T05"
+              ]
             },
             {
               "id": "T07",
               "title": "Migrate Crisis and Pulse State to Schema-Governed JSON in per-task runtime directory",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T02",
+                "T09",
+                "T10"
+              ],
+              "blocks": [
+                "T08"
+              ]
             },
             {
               "id": "T08",
               "title": "Industrial Hardening: Type-Safe Enums & Schema Sync",
-              "status": "DEPRECATED"
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T02",
+                "T07"
+              ]
             },
             {
               "id": "T09",
               "title": "Implement RFC 6902 (JSON Patch) Support in patch_* MCP Tools",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T05"
+              ],
+              "blocks": [
+                "T07"
+              ]
             },
             {
               "id": "T10",
               "title": "Update Agent Instructions for RFC 6902 (JSON Patch) Standards",
-              "status": "COMPLETED"
+              "status": "COMPLETED",
+              "depends_on": [
+                "T09"
+              ],
+              "blocks": [
+                "T07"
+              ]
             }
           ]
         }
@@ -1117,11 +1885,17 @@
             {
               "id": "T01",
               "title": "Define AgentExecutor trait and RealExecutor/MockExecutor impls",
-              "status": "READY"
+              "status": "READY",
+              "blocks": [
+                "T02"
+              ]
             },
             {
               "id": "T02",
-              "title": "Inject AgentExecutor into spawner, ready, review, orchestrator and add unit tests"
+              "title": "Inject AgentExecutor into spawner, ready, review, orchestrator and add unit tests",
+              "depends_on": [
+                "T01"
+              ]
             }
           ]
         }

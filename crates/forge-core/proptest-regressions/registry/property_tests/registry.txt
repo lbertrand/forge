@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 03a738d2a9ed4bed3f462ca05fd5fae5856106b7447c4e760a10c6c1e0a04792 # shrinks to task = Task { id: "", blueprint: "", specification: "", title: "", description: None, depends_on: [], blocks: [], ears_requirements: [], bdd_scenarios: [], status: Pending, findings: [], review: None }, new_title = ""
+cc ecc768d95210006fe84e8ac53655d3f08312ad4f78248aeecc14bfa95bcadd10 # shrinks to mut task = Task { id: "", blueprint: "", specification: "", title: "", description: None, depends_on: [], blocks: [], ears_requirements: [], bdd_scenarios: [], status: Pending, extra: {} }, new_title = ""

@@ -1,6 +1,6 @@
 use super::*;
+use crate::pure::graph_solver::ResolverTask;
 use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus};
-use crate::registry::Task;
 use std::collections::HashMap;
 
 #[test]
@@ -176,19 +176,24 @@ fn test_identify_promotable_tasks() {
     let mut all_tasks = HashMap::new();
     all_tasks.insert(
         "T1".to_string(),
-        Task {
+        ResolverTask {
             id: "T1".to_string(),
             status: TaskStatus::Completed,
-            ..Default::default()
+            depends_on: vec![],
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
     all_tasks.insert(
         "T2".to_string(),
-        Task {
+        ResolverTask {
             id: "T2".to_string(),
             status: TaskStatus::Pending,
             depends_on: vec!["T1".to_string()],
-            ..Default::default()
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
 
@@ -201,17 +206,24 @@ fn test_sort_tasks_for_execution() {
     let mut all_tasks = HashMap::new();
     all_tasks.insert(
         "T1".to_string(),
-        Task {
+        ResolverTask {
             id: "T1".to_string(),
-            ..Default::default()
+            status: TaskStatus::Pending,
+            depends_on: vec![],
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
     all_tasks.insert(
         "T2".to_string(),
-        Task {
+        ResolverTask {
             id: "T2".to_string(),
+            status: TaskStatus::Pending,
             depends_on: vec!["T1".to_string()],
-            ..Default::default()
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
 
@@ -225,19 +237,24 @@ fn test_identify_promotable_tasks_deprecated() {
     let mut all_tasks = HashMap::new();
     all_tasks.insert(
         "T1".to_string(),
-        Task {
+        ResolverTask {
             id: "T1".to_string(),
             status: TaskStatus::Deprecated,
-            ..Default::default()
+            depends_on: vec![],
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
     all_tasks.insert(
         "T2".to_string(),
-        Task {
+        ResolverTask {
             id: "T2".to_string(),
             status: TaskStatus::Pending,
             depends_on: vec!["T1".to_string()],
-            ..Default::default()
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
 
@@ -250,11 +267,13 @@ fn test_identify_promotable_tasks_missing() {
     let mut all_tasks = HashMap::new();
     all_tasks.insert(
         "T2".to_string(),
-        Task {
+        ResolverTask {
             id: "T2".to_string(),
             status: TaskStatus::Pending,
             depends_on: vec!["MISSING".to_string()],
-            ..Default::default()
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
 
@@ -267,19 +286,24 @@ fn test_identify_promotable_tasks_unsatisfied() {
     let mut all_tasks = HashMap::new();
     all_tasks.insert(
         "T1".to_string(),
-        Task {
+        ResolverTask {
             id: "T1".to_string(),
             status: TaskStatus::InProgress,
-            ..Default::default()
+            depends_on: vec![],
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
     all_tasks.insert(
         "T2".to_string(),
-        Task {
+        ResolverTask {
             id: "T2".to_string(),
             status: TaskStatus::Pending,
             depends_on: vec!["T1".to_string()],
-            ..Default::default()
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
 
@@ -297,22 +321,23 @@ fn test_resolve_dependency_relative() {
 
     all_tasks.insert(
         t1_id.clone(),
-        Task {
+        ResolverTask {
             id: "T1".to_string(),
             blueprint: bp.to_string(),
             specification: spec.to_string(),
             status: TaskStatus::Completed,
-            ..Default::default()
+            depends_on: vec![],
+            blocks: vec![],
         },
     );
 
-    let t2 = Task {
+    let t2 = ResolverTask {
         id: "T2".to_string(),
         blueprint: bp.to_string(),
         specification: spec.to_string(),
         status: TaskStatus::Pending,
         depends_on: vec!["T1".to_string()], // Relative ID
-        ..Default::default()
+        blocks: vec![],
     };
     all_tasks.insert(t2_id.clone(), t2.clone());
 
@@ -323,8 +348,28 @@ fn test_resolve_dependency_relative() {
 #[test]
 fn test_sort_tasks_with_schedule() {
     let mut all_tasks = HashMap::new();
-    all_tasks.insert("S1-B1-T1".to_string(), Task::default());
-    all_tasks.insert("S2-B1-T1".to_string(), Task::default());
+    all_tasks.insert(
+        "S1-B1-T1".to_string(),
+        ResolverTask {
+            id: "T1".to_string(),
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec![],
+            blocks: vec![],
+        },
+    );
+    all_tasks.insert(
+        "S2-B1-T1".to_string(),
+        ResolverTask {
+            id: "T1".to_string(),
+            specification: "S2".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec![],
+            blocks: vec![],
+        },
+    );
 
     let target = vec!["S2-B1-T1".to_string(), "S1-B1-T1".to_string()];
     let schedule = Some(vec!["S1".to_string(), "S2".to_string()]);
@@ -348,18 +393,24 @@ fn test_sort_tasks_cycle() {
     let mut all_tasks = HashMap::new();
     all_tasks.insert(
         "T1".to_string(),
-        Task {
+        ResolverTask {
             id: "T1".to_string(),
             depends_on: vec!["T2".to_string()],
-            ..Default::default()
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Pending,
         },
     );
     all_tasks.insert(
         "T2".to_string(),
-        Task {
+        ResolverTask {
             id: "T2".to_string(),
             depends_on: vec!["T1".to_string()],
-            ..Default::default()
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Pending,
         },
     );
 
@@ -384,19 +435,24 @@ fn test_identify_promotable_tasks_with_deprecated_dependency() {
     let mut all_tasks = HashMap::new();
     all_tasks.insert(
         "T1".to_string(),
-        Task {
+        ResolverTask {
             id: "T1".to_string(),
             status: TaskStatus::Deprecated,
-            ..Default::default()
+            depends_on: vec![],
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
     all_tasks.insert(
         "T2".to_string(),
-        Task {
+        ResolverTask {
             id: "T2".to_string(),
             status: TaskStatus::Pending,
             depends_on: vec!["T1".to_string()],
-            ..Default::default()
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
         },
     );
     let promotable = DependencyResolver::identify_promotable_tasks(&all_tasks);
@@ -408,10 +464,13 @@ fn test_sort_tasks_with_missing_dependency() {
     let mut all_tasks = HashMap::new();
     all_tasks.insert(
         "T1".to_string(),
-        Task {
+        ResolverTask {
             id: "T1".to_string(),
             depends_on: vec!["T_MISSING".to_string()],
-            ..Default::default()
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
+            status: TaskStatus::Pending,
         },
     );
     let target = vec!["T1".to_string(), "T_MISSING".to_string()];

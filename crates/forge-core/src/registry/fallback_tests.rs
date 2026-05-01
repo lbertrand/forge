@@ -15,7 +15,7 @@ mod tests {
         fs::create_dir_all(&forge_dir).unwrap();
 
         let task_path =
-            forge_dir.join("registry/specifications/S0001/blueprints/B001/tasks/T99.json");
+            forge_dir.join("registry/specifications/S0001/blueprints/B001/tasks/T99.md");
         fs::create_dir_all(task_path.parent().unwrap()).unwrap();
 
         // 1. File does not exist -> Pending

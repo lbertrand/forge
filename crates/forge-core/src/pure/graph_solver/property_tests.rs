@@ -28,6 +28,32 @@ fn any_task_status() -> impl Strategy<Value = TaskStatus> {
     ]
 }
 
+impl Arbitrary for ResolverTask {
+    type Parameters = ();
+    type Strategy = BoxedStrategy<Self>;
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        (
+            "[a-zA-Z0-9_-]*",                              // id
+            any_task_status(),                             // status
+            prop::collection::vec("[a-zA-Z0-9_-]*", 0..3), // depends_on
+            prop::collection::vec("[a-zA-Z0-9_-]*", 0..3), // blocks
+            "[a-zA-Z0-9_-]*",                              // specification
+            "[a-zA-Z0-9_-]*",                              // blueprint
+        )
+            .prop_map(
+                |(id, status, depends_on, blocks, specification, blueprint)| ResolverTask {
+                    id,
+                    status,
+                    depends_on,
+                    blocks,
+                    specification,
+                    blueprint,
+                },
+            )
+            .boxed()
+    }
+}
+
 proptest! {
     #[test]
     fn test_project_phase_invariants(statuses in prop::collection::vec(any_specification_status(), 1..20)) {
@@ -53,7 +79,7 @@ proptest! {
 
     #[test]
     fn test_identify_promotable_tasks_invariants(
-        task_map in prop::collection::hash_map(".*", any::<crate::registry::Task>(), 0..10)
+        task_map in prop::collection::hash_map(".*", any::<ResolverTask>(), 0..10)
     ) {
         let promotable = DependencyResolver::identify_promotable_tasks(&task_map);
 
@@ -64,6 +90,8 @@ proptest! {
 
             // INVARIANT: All dependencies must be Completed or Deprecated
             for dep_id in &task.depends_on {
+                // DependencyResolver::resolve_dependency is used internally, but for proptests
+                // we assume simple ID matches for basic invariants.
                 if let Some(dep) = task_map.get(dep_id) {
                     assert!(dep.status == TaskStatus::Completed || dep.status == TaskStatus::Deprecated);
                 }

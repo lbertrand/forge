@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
-#[serde(deny_unknown_fields)]
 pub struct Task {
     pub id: String,
     pub blueprint: String,
@@ -16,7 +15,9 @@ pub struct Task {
     pub title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(default)]
     pub depends_on: Vec<String>,
+    #[serde(default)]
     pub blocks: Vec<String>,
     pub ears_requirements: Vec<String>,
     #[serde(default)]
@@ -25,6 +26,133 @@ pub struct Task {
     /// Computed at runtime from pulse state. Not persisted in task file (S0012).
     #[serde(skip, default)]
     pub status: TaskStatus,
+
+    /// Extra fields for machine-readable metadata. Persisted in MD comment (T09).
+    #[serde(flatten, default)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+impl Task {
+    pub fn from_markdown(content: &str) -> Result<Self> {
+        let mut task = Task::default();
+        let mut current_section = "";
+
+        for line in content.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+
+            if let Some(metadata) = trimmed.strip_prefix("<!-- FORGE_METADATA:") {
+                if let Some(end_pos) = metadata.find("-->") {
+                    let json_str = metadata[..end_pos].trim();
+                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str)
+                        && let Some(obj) = val.as_object()
+                    {
+                        for (k, v) in obj {
+                            match k.as_str() {
+                                "id" => task.id = v.as_str().unwrap_or("").to_string(),
+                                "blueprint" => {
+                                    task.blueprint = v.as_str().unwrap_or("").to_string()
+                                }
+                                "specification" => {
+                                    task.specification = v.as_str().unwrap_or("").to_string()
+                                }
+                                "depends_on" => {
+                                    task.depends_on = v
+                                        .as_array()
+                                        .map(|a| {
+                                            a.iter()
+                                                .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                                                .collect()
+                                        })
+                                        .unwrap_or_default();
+                                }
+                                "blocks" => {
+                                    task.blocks = v
+                                        .as_array()
+                                        .map(|a| {
+                                            a.iter()
+                                                .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                                                .collect()
+                                        })
+                                        .unwrap_or_default();
+                                }
+                                _ => {
+                                    task.extra.insert(k.clone(), v.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+
+            if let Some(header) = trimmed.strip_prefix("# ") {
+                if let Some(pos) = header.find(':') {
+                    task.id = header[..pos].trim().to_string();
+                    task.title = header[pos + 1..].trim().to_string();
+                } else {
+                    task.title = header.trim().to_string();
+                }
+            } else if let Some(stripped) = trimmed.strip_prefix("## ") {
+                let section = stripped.to_lowercase();
+                if section.contains("ears requirements") {
+                    current_section = "ears";
+                } else if section.contains("bdd scenarios") {
+                    current_section = "bdd";
+                } else {
+                    current_section = "";
+                }
+            } else if let Some(stripped) = trimmed.strip_prefix("- ") {
+                let item = stripped.to_string();
+                match current_section {
+                    "ears" => task.ears_requirements.push(item),
+                    "bdd" => task.bdd_scenarios.push(item),
+                    _ => {}
+                }
+            }
+        }
+
+        Ok(task)
+    }
+
+    pub fn to_markdown(&self) -> String {
+        let mut md = format!("# {}: {}\n", self.id, self.title);
+
+        // Metadata block (T09) - Only include truly extra metadata.
+        // id, specification, blueprint, depends_on, and blocks are omitted
+        // as they are either in the header, inferred from path, or authoritative in the manifest.
+        let metadata = self.extra.clone();
+
+        if !metadata.is_empty() {
+            md.push_str(&format!(
+                "\n<!-- FORGE_METADATA: {} -->\n",
+                serde_json::to_string(&metadata).unwrap()
+            ));
+        }
+
+        md.push_str("\n## 1. EARS REQUIREMENTS\n");
+        for req in &self.ears_requirements {
+            md.push_str(&format!("- {}\n", req));
+        }
+
+        md.push_str("\n## 2. BDD SCENARIOS\n");
+        for scenario in &self.bdd_scenarios {
+            md.push_str(&format!("- {}\n", scenario));
+        }
+
+        md
+    }
+}
+
+impl crate::transaction::RegistryData for Task {
+    fn from_markdown(content: &str) -> Result<Self> {
+        Self::from_markdown(content)
+    }
+    fn to_markdown(&self) -> Result<String> {
+        Ok(Self::to_markdown(self))
+    }
 }
 
 impl Task {
@@ -99,17 +227,18 @@ pub fn transition_task(
     // Verify dependency constraints for PENDING/PROPOSED -> READY (S0012 2.6)
     if (from_status == TaskStatus::Pending || from_status == TaskStatus::Proposed)
         && to_status == TaskStatus::Ready
-        && let Ok(task) = read_registry::<Task>(path)
     {
+        let task = read_task(path)?;
         for dep_id in &task.depends_on {
-            let dep_path = path.with_file_name(format!("{}.json", dep_id));
+            let dep_path = path.with_file_name(format!("{}.md", dep_id));
+
             // Actually, we need the correct global_id for the dependency.
             // gid is Sxxx-Byyy-Tzz.
             let parts: Vec<&str> = gid.split('-').collect();
             if parts.len() >= 2 {
                 let dep_gid = format!("{}-{}-{}", parts[0], parts[1], dep_id);
                 let dep_status = get_task_status(&dep_path, &dep_gid);
-                if dep_status != TaskStatus::Completed {
+                if dep_status != TaskStatus::Completed && dep_status != TaskStatus::Deprecated {
                     return Err(anyhow::anyhow!(
                         "INVALID_TRANSITION: Dependency {} is not COMPLETED (current: {})",
                         dep_id,
@@ -188,7 +317,21 @@ pub fn transition_task(
 }
 
 pub fn read_task(path: &Path) -> Result<Task> {
-    let mut task: Task = read_registry(path)?;
+    let content = std::fs::read_to_string(path)?;
+
+    let mut task = if content.trim_start().starts_with('{') {
+        serde_json::from_str::<Task>(&content)?
+    } else {
+        // Fallback to Markdown (S0012-B001-T09)
+        let t = Task::from_markdown(&content)?;
+        if t.id.is_empty() && t.title.is_empty() {
+            return Err(anyhow::anyhow!(
+                "Invalid task format at {:?}: Missing ID and Title",
+                path
+            ));
+        }
+        t
+    };
 
     // Infer specification and blueprint from path if missing
     if task.specification.is_empty() || task.blueprint.is_empty() {
@@ -197,7 +340,7 @@ pub fn read_task(path: &Path) -> Result<Task> {
         let mut b_id = String::new();
         let mut s_id = String::new();
 
-        // Path: .../specifications/<S>/blueprints/<B>/tasks/<T>.json
+        // Path: .../specifications/<S>/blueprints/<B>/tasks/<T>.(json|md)
         let mut in_standard_hierarchy = false;
         while let Some(parent) = current.parent() {
             if parent.ends_with("tasks") {
@@ -244,14 +387,40 @@ pub fn read_task(path: &Path) -> Result<Task> {
     }
 
     // Compute runtime fields from pulse state or manifest (Source of Truth).
-    if let Some(_root) = WorkspaceManager::find_forge_root_from(path) {
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
         task.status = get_task_status(path, &global_id);
+
+        // Truth Chain: Manifest is authoritative for metadata (S0012 2.4, T09)
+        let manifest_path = root.join("forge/registry/manifest.json");
+        if manifest_path.exists()
+            && let Ok(manifest) =
+                read_registry::<crate::registry::manifest::Manifest>(&manifest_path)
+        {
+            for spec in &manifest.specifications {
+                if spec.id == task.specification {
+                    for bp in &spec.blueprints {
+                        if bp.id == task.blueprint {
+                            for task_entry in &bp.tasks {
+                                if task_entry.id == task.id {
+                                    if task.depends_on.is_empty() {
+                                        task.depends_on = task_entry.depends_on.clone();
+                                    }
+                                    if task.blocks.is_empty() {
+                                        task.blocks = task_entry.blocks.clone();
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Ok(task)
 }
-
 pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
     let mut manifest_status = None;
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
@@ -332,20 +501,107 @@ pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<
 
     if let Some(parent) = path.parent() {
         for dep_id in &task.depends_on {
-            let dep_path = parent.join(format!("{}.json", dep_id));
-            if !dep_path.exists() {
-                return Err(anyhow::anyhow!("DANGLING_REFERENCE"));
+            let dep_path_md = parent.join(format!("{}.md", dep_id));
+            if !dep_path_md.exists() {
+                return Err(anyhow::anyhow!("DANGLING_REFERENCE: {}", dep_id));
             }
         }
     }
 
-    let tx = AtomicTransaction::new(path);
+    // Write Task File (Markdown Only - S0012-B001-T09)
+    let content = task.to_markdown();
+    std::fs::write(path, content)?;
 
-    tx.execute(|t: &mut Task| {
-        *t = task.clone();
-        Ok(())
-    })?;
+    // Update Manifest Ledger (T09)
+    sync_task_to_manifest(path, task, true)?;
 
+    Ok(())
+}
+
+fn sync_task_to_manifest(path: &Path, task: &Task, update_dependencies: bool) -> Result<()> {
+    let mut task = task.clone();
+
+    // Infer IDs from path if missing (T09)
+    if task.specification.is_empty() || task.blueprint.is_empty() {
+        let mut current = path;
+        let mut b_id = String::new();
+        let mut s_id = String::new();
+
+        while let Some(parent) = current.parent() {
+            if let Some(grandparent) = parent.parent() {
+                if grandparent.ends_with("blueprints") {
+                    b_id = parent
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("")
+                        .to_string();
+                } else if let Some(greatgrandparent) = grandparent.parent()
+                    && greatgrandparent.ends_with("specifications")
+                {
+                    s_id = grandparent
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("")
+                        .to_string();
+                }
+            }
+            current = parent;
+        }
+
+        if task.specification.is_empty() {
+            task.specification = s_id;
+        }
+        if task.blueprint.is_empty() {
+            task.blueprint = b_id;
+        }
+    }
+
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+        let manifest_path = root.join("forge/registry/manifest.json");
+        if manifest_path.exists() {
+            let tx = AtomicTransaction::new(&manifest_path);
+            tx.execute(|m: &mut crate::registry::manifest::Manifest| {
+                for spec in &mut m.specifications {
+                    if spec.id == task.specification {
+                        for bp in &mut spec.blueprints {
+                            if bp.id == task.blueprint {
+                                for task_entry in &mut bp.tasks {
+                                    if task_entry.id == task.id {
+                                        if update_dependencies {
+                                            task_entry.depends_on = task.depends_on.clone();
+                                            task_entry.blocks = task.blocks.clone();
+                                        }
+                                        task_entry.title = task.title.clone();
+                                        return Ok(());
+                                    }
+                                }
+
+                                // If task entry doesn't exist, create it (e.g. new task)
+                                bp.tasks.push(crate::registry::manifest::TaskEntry {
+                                    id: task.id.clone(),
+                                    title: task.title.clone(),
+                                    status: TaskStatus::Proposed,
+                                    depends_on: if update_dependencies {
+                                        task.depends_on.clone()
+                                    } else {
+                                        vec![]
+                                    },
+                                    blocks: if update_dependencies {
+                                        task.blocks.clone()
+                                    } else {
+                                        vec![]
+                                    },
+                                    ..Default::default()
+                                });
+                                return Ok(());
+                            }
+                        }
+                    }
+                }
+                Ok(())
+            })?;
+        }
+    }
     Ok(())
 }
 
@@ -353,8 +609,6 @@ pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-
-    let tx = AtomicTransaction::new(path);
 
     // Reject status and findings patches via patch_task (RE-2.1, T03)
     let restricted_msg = "STATUS_FIELD_LOCKED: status or findings modification prohibited in patch_task. Use transition_task or append_finding instead.";
@@ -370,7 +624,40 @@ pub fn patch_task(path: &Path, patch: serde_json::Value, _global_id: Option<&str
         return Err(anyhow::anyhow!(restricted_msg));
     }
 
-    tx.execute_patch(patch)?;
+    let enriched_task = read_task(path)?;
+    let tx = AtomicTransaction::new(path);
+    let patched_task = tx.execute(|task: &mut Task| {
+        // Ensure manifest-authoritative fields (depends_on, blocks) are present
+        // even if they were missing from the Markdown file.
+        task.depends_on = enriched_task.depends_on.clone();
+        task.blocks = enriched_task.blocks.clone();
+        task.status = enriched_task.status;
+        task.specification = enriched_task.specification.clone();
+        task.blueprint = enriched_task.blueprint.clone();
+
+        let mut data_val = serde_json::to_value(&task)?;
+
+        if let Some(arr) = patch.as_array() {
+            // RFC 6902
+            let patch_obj: json_patch::Patch =
+                serde_json::from_value(serde_json::Value::Array(arr.clone()))?;
+            json_patch::patch(&mut data_val, &patch_obj)?;
+        } else if let Some(obj) = patch.as_object() {
+            // Field-level patch
+            for (p, v) in obj {
+                AtomicTransaction::apply_nested_patch(&mut data_val, p, v.clone())?;
+            }
+        }
+
+        let new_task: Task = serde_json::from_value(data_val)?;
+        *task = new_task.clone();
+        Ok(new_task)
+    })?;
+
+    // Sync with manifest (T09)
+    if !patched_task.id.is_empty() {
+        sync_task_to_manifest(path, &patched_task, true)?;
+    }
 
     Ok(())
 }
@@ -384,15 +671,11 @@ pub fn commit_task_promotion(
     let id_for_commit = global_id.unwrap_or(task_id);
     let message = format!("docs({}): promote to {}", id_for_commit, status);
 
-    // Find the actual path that was written to
-    let json_path = path.with_extension("json");
-    let actual_path = if json_path.exists() { &json_path } else { path };
-
     // Attempt to commit
-    if let Some(repo_root) = WorkspaceManager::find_git_root_from(actual_path) {
+    if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
         let ws = WorkspaceManager::new(&repo_root);
         // We ignore errors here as per requirement: "gracefully skip commits... or when no changes are detected"
-        let _ = ws.commit_file(actual_path, &message);
+        let _ = ws.commit_file(path, &message);
     }
     Ok(())
 }

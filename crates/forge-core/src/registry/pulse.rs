@@ -48,6 +48,8 @@ pub struct TaskPulse {
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
+impl crate::transaction::RegistryData for TaskPulse {}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum FindingType {
@@ -210,7 +212,7 @@ impl TaskPulse {
         }
 
         let tx = crate::transaction::AtomicTransaction::new(&json_path);
-        tx.execute_patch(patch)?;
+        tx.execute_patch::<TaskPulse>(patch)?;
 
         Ok(())
     }

@@ -1,4 +1,4 @@
-use crate::pure::graph_solver::StatusEngine;
+use crate::pure::graph_solver::{ResolverTask, StatusEngine};
 use crate::pure::task_machine::{
     BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus, VisionStatus,
 };
@@ -16,6 +16,11 @@ pub struct TaskEntry {
     pub title: String,
     #[serde(default, skip_serializing_if = "is_pending")]
     pub status: TaskStatus,
+
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub depends_on: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blocks: Vec<String>,
 
     /// Computed at runtime from pulse state. Not persisted in manifest.
     #[serde(skip)]
@@ -179,7 +184,32 @@ pub struct Manifest {
     pub specifications: Vec<SpecificationEntry>,
 }
 
+impl crate::transaction::RegistryData for Manifest {}
+
 impl Manifest {
+    pub fn to_resolver_map(&self) -> std::collections::HashMap<String, ResolverTask> {
+        let mut map = std::collections::HashMap::new();
+        for spec in &self.specifications {
+            for bp in &spec.blueprints {
+                for task in &bp.tasks {
+                    let global_id = format!("{}-{}-{}", spec.id, bp.id, task.id);
+                    map.insert(
+                        global_id,
+                        ResolverTask {
+                            id: task.id.clone(),
+                            status: task.status,
+                            depends_on: task.depends_on.clone(),
+                            blocks: task.blocks.clone(),
+                            specification: spec.id.clone(),
+                            blueprint: bp.id.clone(),
+                        },
+                    );
+                }
+            }
+        }
+        map
+    }
+
     pub fn compute_status(&self) -> ProjectPhase {
         let mut statuses = Vec::new();
         for spec in &self.specifications {
@@ -200,7 +230,7 @@ impl Manifest {
                         .join("blueprints")
                         .join(&bp.id)
                         .join("tasks")
-                        .join(format!("{}.json", task_entry.id));
+                        .join(format!("{}.md", task_entry.id));
 
                     task_entry.computed_status = get_task_status(&task_path, &global_id);
                     task_entry.computed_phase =
@@ -277,7 +307,7 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
 
     let tx = AtomicTransaction::new(path);
 
-    tx.execute_patch(patch)?;
+    tx.execute_patch::<Manifest>(patch)?;
 
     // Purge blueprint/spec status fields by round-tripping through Manifest struct (RE-16, S0012 2.4)
     // read_manifest will read from disk, and write_manifest will write it back

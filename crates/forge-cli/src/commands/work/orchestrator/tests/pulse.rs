@@ -48,7 +48,7 @@ async fn test_orchestrator_pulse_cycle() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.json");
+    let task_path = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
     write_task(&task_path, &task, None).unwrap();
 
     // Commit the task file so it exists in the worktree

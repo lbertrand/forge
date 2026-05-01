@@ -44,6 +44,16 @@ pub fn setup_test_hierarchy(path: &Path) {
 
     fs::write(spec_dir.join("specification.md"), "# S1").unwrap();
     fs::write(bp_dir.join("blueprint.md"), "# B1").unwrap();
+
+    let task = forge_core::registry::Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        title: "T1".to_string(),
+        ..Default::default()
+    };
+    let task_path = bp_dir.join("tasks/T01.md");
+    forge_core::registry::write_task(&task_path, &task, None).unwrap();
 }
 
 pub fn setup_furnace_lock(path: &Path) {

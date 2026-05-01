@@ -19,6 +19,24 @@ pub(crate) fn get_thread_lock(path: &Path) -> Arc<Mutex<()>> {
         .clone()
 }
 
+pub trait RegistryData: Serialize + DeserializeOwned + Default {
+    fn default_value() -> serde_json::Value {
+        serde_json::to_value(Self::default()).unwrap_or(serde_json::Value::Null)
+    }
+    fn from_markdown(_content: &str) -> Result<Self> {
+        Err(anyhow::anyhow!("Markdown not supported for this type"))
+    }
+    fn to_markdown(&self) -> Result<String> {
+        Err(anyhow::anyhow!("Markdown not supported for this type"))
+    }
+}
+
+impl RegistryData for serde_json::Value {
+    fn default_value() -> serde_json::Value {
+        serde_json::json!({})
+    }
+}
+
 pub struct AtomicTransaction<'a> {
     path: &'a Path,
     validator: Option<(SchemaValidator, String)>,
@@ -54,7 +72,7 @@ impl<'a> AtomicTransaction<'a> {
 
     pub fn execute<D, T, F>(&self, f: F) -> Result<T>
     where
-        D: Serialize + DeserializeOwned + Default,
+        D: RegistryData,
         F: FnOnce(&mut D) -> Result<T>,
     {
         let json_path = self.path.with_extension("json");
@@ -65,8 +83,8 @@ impl<'a> AtomicTransaction<'a> {
             self.path.to_path_buf()
         };
 
-        // Thread-level synchronization using the JSON path as the canonical lock key
-        let lock = get_thread_lock(&self.path.with_extension("json"));
+        // Thread-level synchronization using the path as the canonical lock key
+        let lock = get_thread_lock(&actual_path);
         let _guard = lock.lock().unwrap();
 
         // Process-level synchronization
@@ -83,8 +101,12 @@ impl<'a> AtomicTransaction<'a> {
         let mut f_read = &file;
         f_read.read_to_string(&mut content)?;
 
+        let is_markdown = actual_path.extension().and_then(|s| s.to_str()) == Some("md");
+
         let mut data: D = if content.trim().is_empty() {
             D::default()
+        } else if is_markdown {
+            D::from_markdown(&content)?
         } else {
             serde_json::from_str(&content)?
         };
@@ -104,15 +126,24 @@ impl<'a> AtomicTransaction<'a> {
         file.set_len(0)?;
         let mut f_write = &file;
         f_write.seek(SeekFrom::Start(0))?;
-        serde_json::to_writer_pretty(&mut f_write, &data)?;
-        writeln!(&mut f_write)?;
+
+        if is_markdown {
+            let md = data.to_markdown()?;
+            f_write.write_all(md.as_bytes())?;
+        } else {
+            serde_json::to_writer_pretty(&mut f_write, &data)?;
+            writeln!(&mut f_write)?;
+        }
         file.sync_all()?;
 
         file.unlock()?;
         Ok(result)
     }
 
-    pub fn execute_patch(&self, patch: serde_json::Value) -> Result<()> {
+    pub fn execute_patch<D>(&self, patch: serde_json::Value) -> Result<D>
+    where
+        D: RegistryData,
+    {
         let json_path = self.path.with_extension("json");
 
         let actual_path = if json_path.exists() {
@@ -121,8 +152,8 @@ impl<'a> AtomicTransaction<'a> {
             self.path.to_path_buf()
         };
 
-        // Thread-level synchronization using the JSON path as the canonical lock key
-        let lock = get_thread_lock(&self.path.with_extension("json"));
+        // Thread-level synchronization using the path as the canonical lock key
+        let lock = get_thread_lock(&actual_path);
         let _guard = lock.lock().unwrap();
 
         // Process-level synchronization
@@ -139,61 +170,75 @@ impl<'a> AtomicTransaction<'a> {
         let mut f_read = &file;
         f_read.read_to_string(&mut content)?;
 
-        let mut data: serde_json::Value = if content.trim().is_empty() {
-            serde_json::Value::Object(serde_json::Map::new())
+        let is_markdown = actual_path.extension().and_then(|s| s.to_str()) == Some("md");
+
+        let mut data_val: serde_json::Value = if content.trim().is_empty() {
+            D::default_value()
+        } else if is_markdown {
+            let d = D::from_markdown(&content)?;
+            serde_json::to_value(d)?
         } else {
             serde_json::from_str(&content)?
         };
 
-        if !data.is_object() {
+        if !data_val.is_object() {
             return Err(anyhow::anyhow!(
-                "File is not a JSON object: {:?}",
+                "Data is not a JSON object (or parsed Markdown failed to produce one): {:?}",
                 actual_path
             ));
         }
 
-        if let Some(obj) = patch.as_object() {
-            // Backward compatibility: field-level patch (e.g., {"context.status": "READY"})
-            for (path, value) in obj {
-                Self::apply_nested_patch(&mut data, path, value.clone())?;
-            }
-        } else if let Some(arr) = patch.as_array() {
+        if let Some(arr) = patch.as_array() {
             // RFC 6902: array of operations (e.g., [{"op": "add", "path": "/...", "value": "..."}])
             for op in arr {
                 if let Some(path) = op.get("path").and_then(|p| p.as_str()) {
                     let op_type = op.get("op").and_then(|o| o.as_str()).unwrap_or("");
                     if op_type == "add" || op_type == "replace" {
-                        Self::auto_vivify(&mut data, path);
+                        Self::auto_vivify(&mut data_val, path);
                     }
                 }
             }
             let patch_obj: json_patch::Patch =
                 serde_json::from_value(serde_json::Value::Array(arr.clone()))?;
-            json_patch::patch(&mut data, &patch_obj)?;
+            json_patch::patch(&mut data_val, &patch_obj)?;
+        } else if let Some(obj) = patch.as_object() {
+            // Backward compatibility: field-level patch (e.g., {"context.status": "READY"})
+            for (path, value) in obj {
+                Self::apply_nested_patch(&mut data_val, path, value.clone())?;
+            }
         } else {
             return Err(anyhow::anyhow!(
                 "Patch must be an object (legacy field-level) or an array (RFC 6902)"
             ));
         }
 
-        // Validation Gate (RE-31)
+        // Validation Gate (RE-31) - MUST happen before deserialization to T to catch schema violations early
         if let Some((validator, entity_type)) = &self.validator {
             if entity_type == "pulse" || entity_type == "crisis" {
-                validator.validate_lax(entity_type, &data)?;
+                validator.validate_lax(entity_type, &data_val)?;
             } else {
-                validator.validate(entity_type, &data)?;
+                validator.validate(entity_type, &data_val)?;
             }
         }
+
+        // Convert back to D to verify consistency
+        let data: D = serde_json::from_value(data_val.clone())?;
 
         file.set_len(0)?;
         let mut f_write = &file;
         f_write.seek(SeekFrom::Start(0))?;
-        serde_json::to_writer_pretty(&mut f_write, &data)?;
-        writeln!(&mut f_write)?;
+
+        if is_markdown {
+            let md = data.to_markdown()?;
+            f_write.write_all(md.as_bytes())?;
+        } else {
+            serde_json::to_writer_pretty(&mut f_write, &data_val)?;
+            writeln!(&mut f_write)?;
+        }
         file.sync_all()?;
 
         file.unlock()?;
-        Ok(())
+        Ok(data)
     }
 
     fn auto_vivify(data: &mut serde_json::Value, path: &str) {
@@ -240,7 +285,7 @@ impl<'a> AtomicTransaction<'a> {
         }
     }
 
-    fn apply_nested_patch(
+    pub fn apply_nested_patch(
         data: &mut serde_json::Value,
         path: &str,
         value: serde_json::Value,

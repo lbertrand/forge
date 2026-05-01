@@ -79,15 +79,16 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                 continue;
             }
 
-            for entry in std::fs::read_dir(tasks_dir)? {
-                let entry = entry?;
-                let path = entry.path();
+            for task_entry in &bp_entry.tasks {
+                let task_id = &task_entry.id;
+                let path_md = tasks_dir.join(format!("{}.md", task_id));
+                let path_json = tasks_dir.join(format!("{}.json", task_id));
+                let path = if path_md.exists() { path_md } else { path_json };
+
                 if path.is_file()
-                    && path.extension().and_then(|s| s.to_str()) == Some("json")
                     && let Ok(task) = registry::read_task(&path)
                 {
-                    let task_id_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-                    let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id_stem);
+                    let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
 
                     all_tasks.insert(
                         global_id.clone(),
@@ -110,18 +111,16 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
             return Ok(());
         }
 
-        // Re-read tasks to get updated status
-        let mut current_task_map = HashMap::new();
-        for (global_id, ctx) in &all_tasks {
-            if let Ok(task) = registry::read_task(&ctx.path) {
-                current_task_map.insert(global_id.clone(), task);
-            }
-        }
+        // Truth Chain: Manifest is authoritative for all task states (S0012-B001-T09)
+        let mut manifest = registry::read_manifest(&manifest_path)?;
+        let mut current_resolver_map = manifest.to_resolver_map();
 
-        let promoted_count = DependencyResolver::identify_promotable_tasks(&current_task_map)
+        let promoted_count = DependencyResolver::identify_promotable_tasks(&current_resolver_map)
             .iter()
             .map(|id| {
-                let ctx = all_tasks.get(id).unwrap();
+                let ctx = all_tasks
+                    .get(id)
+                    .expect("Task ID not found in all_tasks map");
                 if let Err(e) = registry::transition_task(
                     &ctx.path,
                     TaskStatus::Pending,
@@ -137,11 +136,6 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                         e
                     )
                     .unwrap();
-                } else {
-                    // Update map for current iteration
-                    if let Ok(task) = registry::read_task(&ctx.path) {
-                        current_task_map.insert(id.clone(), task);
-                    }
                 }
             })
             .count();
@@ -153,12 +147,16 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                 timestamp(),
                 promoted_count
             )?;
+            // Refresh manifest/map after promotions
+            manifest = registry::read_manifest(&manifest_path)?;
+            current_resolver_map = manifest.to_resolver_map();
         }
 
         // Check for DEAD-LETTER tasks that need escalation
-        for (global_id, task) in &current_task_map {
-            if task.status == TaskStatus::DeadLetter {
+        for (global_id, resolver_task) in &current_resolver_map {
+            if resolver_task.status == TaskStatus::DeadLetter {
                 let ctx = all_tasks.get(global_id).unwrap();
+                let task = registry::read_task(&ctx.path)?; // Full task for escalation context
                 writeln!(
                     writer,
                     "[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawning Planner for DEAD-LETTER task.",
@@ -167,7 +165,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                 )?;
                 return escalation::escalate_dead_letter(
                     &cwd,
-                    task,
+                    &task,
                     &ctx.path,
                     &ctx.blueprint_path,
                     &ctx.specification_path,
@@ -180,38 +178,36 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
             }
         }
 
-        let proposed_ids: Vec<String> = current_task_map
+        let proposed_ids: Vec<String> = current_resolver_map
             .iter()
-            .filter(|(_, task)| task.status == TaskStatus::Proposed)
+            .filter(|(_, t)| t.status == TaskStatus::Proposed)
             .map(|(global_id, _)| global_id.clone())
             .collect();
 
-        let review_ids: Vec<String> = current_task_map
+        let review_ids: Vec<String> = current_resolver_map
             .iter()
-            .filter(|(_, task)| task.status == TaskStatus::Review)
+            .filter(|(_, t)| t.status == TaskStatus::Review)
             .map(|(global_id, _)| global_id.clone())
             .collect();
-        let ready_ids: Vec<String> = current_task_map
+        let ready_ids: Vec<String> = current_resolver_map
             .iter()
-            .filter(|(_, task)| {
-                task.status == TaskStatus::Ready || task.status == TaskStatus::InProgress
-            })
+            .filter(|(_, t)| t.status == TaskStatus::Ready || t.status == TaskStatus::InProgress)
             .map(|(global_id, _)| global_id.clone())
             .collect();
 
         let proposed_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
             &proposed_ids,
-            &current_task_map,
+            &current_resolver_map,
             &manifest.production_schedule,
         );
         let review_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
             &review_ids,
-            &current_task_map,
+            &current_resolver_map,
             &manifest.production_schedule,
         );
         let ready_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
             &ready_ids,
-            &current_task_map,
+            &current_resolver_map,
             &manifest.production_schedule,
         );
 
@@ -255,7 +251,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
             let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
             let mut process_fut = Box::pin(process_review_task_inner(
                 cwd.clone(),
-                current_task_map.get(global_id).unwrap().clone(),
+                ctx.task.clone(),
                 ctx.path.clone(),
                 Some(ctx.blueprint_path.clone()),
                 Some(ctx.specification_path.clone()),
@@ -300,7 +296,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
             let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
             let mut process_fut = Box::pin(process_ready_task_inner(
                 cwd.clone(),
-                current_task_map.get(global_id).unwrap().clone(),
+                ctx.task.clone(),
                 ctx.path.clone(),
                 Some(ctx.blueprint_path.clone()),
                 Some(ctx.specification_path.clone()),

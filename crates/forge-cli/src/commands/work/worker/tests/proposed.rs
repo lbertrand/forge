@@ -25,7 +25,7 @@ async fn test_process_proposed_task_interactive_approve() {
         .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
-    let task_path = task_dir.join(format!("{}.json", task_id));
+    let task_path = task_dir.join(format!("{}.md", task_id));
     let task_json = serde_json::json!({
         "id": task_id,
         "blueprint": bp_id,
@@ -89,7 +89,7 @@ async fn test_process_proposed_task_interactive_reject() {
         .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
-    let task_path = task_dir.join(format!("{}.json", task_id));
+    let task_path = task_dir.join(format!("{}.md", task_id));
     let task_json = serde_json::json!({
         "id": task_id,
         "blueprint": bp_id,
@@ -159,7 +159,7 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
         .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
-    let task_path = task_dir.join(format!("{}.json", task_id));
+    let task_path = task_dir.join(format!("{}.md", task_id));
     let task_json = serde_json::json!({
         "id": task_id,
         "blueprint": bp_id,
@@ -262,7 +262,7 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
         .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
-    let task_path = task_dir.join(format!("{}.json", task_id));
+    let task_path = task_dir.join(format!("{}.md", task_id));
     let task_json = serde_json::json!({
         "id": task_id,
         "blueprint": bp_id,
@@ -330,7 +330,7 @@ async fn test_process_proposed_task_interactive_decline() {
         .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
-    let task_path = task_dir.join(format!("{}.json", task_id));
+    let task_path = task_dir.join(format!("{}.md", task_id));
     let task_json = serde_json::json!({
         "id": task_id,
         "blueprint": bp_id,
@@ -391,7 +391,7 @@ async fn test_proposed_task_loop_approval() {
         .join("tasks");
     fs::create_dir_all(&task_dir).unwrap();
 
-    let task_path = task_dir.join(format!("{}.json", task_id));
+    let task_path = task_dir.join(format!("{}.md", task_id));
     let task_json = serde_json::json!({
         "id": task_id,
         "blueprint": bp_id,

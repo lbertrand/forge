@@ -1,3 +1,4 @@
+use crate::pure::graph_solver::ResolverTask;
 use crate::pure::task_machine::TaskStatus;
 use std::collections::{HashMap, HashSet};
 
@@ -6,9 +7,7 @@ pub struct DependencyResolver;
 impl DependencyResolver {
     /// Identifies tasks that should be promoted from PENDING to READY.
     /// Returns a list of task IDs that satisfy all their dependencies.
-    pub fn identify_promotable_tasks(
-        all_tasks: &HashMap<String, crate::registry::Task>,
-    ) -> Vec<String> {
+    pub fn identify_promotable_tasks(all_tasks: &HashMap<String, ResolverTask>) -> Vec<String> {
         let mut promotable = Vec::new();
 
         for (id, task) in all_tasks {
@@ -46,8 +45,8 @@ impl DependencyResolver {
 
     fn resolve_dependency(
         dep_id: &str,
-        task: &crate::registry::Task,
-        all_tasks: &HashMap<String, crate::registry::Task>,
+        task: &ResolverTask,
+        all_tasks: &HashMap<String, ResolverTask>,
     ) -> Option<String> {
         // 1. Try exact match (Global ID)
         if all_tasks.contains_key(dep_id) {
@@ -65,14 +64,14 @@ impl DependencyResolver {
 
     pub fn sort_tasks_for_execution(
         task_ids: &[String],
-        all_tasks: &HashMap<String, crate::registry::Task>,
+        all_tasks: &HashMap<String, ResolverTask>,
     ) -> Vec<String> {
         Self::sort_tasks_for_execution_with_schedule(task_ids, all_tasks, &None)
     }
 
     pub fn sort_tasks_for_execution_with_schedule(
         task_ids: &[String],
-        all_tasks: &HashMap<String, crate::registry::Task>,
+        all_tasks: &HashMap<String, ResolverTask>,
         schedule: &Option<Vec<String>>,
     ) -> Vec<String> {
         let mut sorted = Vec::new();
@@ -131,7 +130,7 @@ impl DependencyResolver {
 
     fn visit(
         id: &str,
-        all_tasks: &HashMap<String, crate::registry::Task>,
+        all_tasks: &HashMap<String, ResolverTask>,
         target_ids: &[String],
         sorted: &mut Vec<String>,
         visited: &mut HashSet<String>,
@@ -155,7 +154,7 @@ impl DependencyResolver {
                     )?;
                 } else {
                     // Dependency missing, but we still try to visit it to see if it's in target_ids
-                    Self::visit(dep_id, all_tasks, target_ids, sorted, visited, processing)?;
+                    let _ = Self::visit(dep_id, all_tasks, target_ids, sorted, visited, processing);
                 }
             }
         }

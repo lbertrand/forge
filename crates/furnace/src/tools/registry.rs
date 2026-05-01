@@ -71,7 +71,7 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "read_task",
-                "description": "Read a specific task document (JSON) by ID",
+                "description": "Read a specific task document (Markdown or JSON) by ID",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -84,7 +84,7 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "write_task",
-                "description": "Write a specific task document (JSON) by ID",
+                "description": "Write a specific task document (Markdown) by ID",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -114,7 +114,7 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "patch_task",
-                "description": "Patch a specific task document (JSON) by ID",
+                "description": "Patch a specific task document (Markdown or JSON) by ID",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -279,13 +279,18 @@ pub async fn call_tool(
                 .join("blueprints")
                 .join(bp_id)
                 .join("tasks");
-            let path = task_dir.join(format!("{}.json", task_id));
+            let path_json = task_dir.join(format!("{}.json", task_id));
+            let path_md = task_dir.join(format!("{}.md", task_id));
+            let path = if path_md.exists() { path_md } else { path_json };
 
             match registry::read_task(&path) {
                 Ok(t) => {
                     let mut val = serde_json::to_value(&t).unwrap();
                     // Inject runtime fields that are marked as #[serde(skip)]
                     val["status"] = serde_json::to_value(t.status).unwrap();
+                    // Inject dependency fields which are now manifest-authoritative but skipped in task file serialization
+                    val["depends_on"] = serde_json::to_value(&t.depends_on).unwrap();
+                    val["blocks"] = serde_json::to_value(&t.blocks).unwrap();
                     tool_result(serde_json::to_string_pretty(&val).unwrap())
                 }
                 Err(e) => tool_error(format!("Error reading task {}: {}", task_id, e)),
@@ -307,7 +312,8 @@ pub async fn call_tool(
                 .join("blueprints")
                 .join(bp_id)
                 .join("tasks");
-            let path = task_dir.join(format!("{}.json", task_id));
+            // write_task always writes Markdown now (T09)
+            let path = task_dir.join(format!("{}.md", task_id));
 
             let task_val = arguments["task"].clone();
             if task_val.get("status").is_some() {
@@ -322,7 +328,14 @@ pub async fn call_tool(
             };
             let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
             match registry::write_task(&path, &task, Some(&global_id)) {
-                Ok(_) => tool_result(format!("Task {} updated", global_id)),
+                Ok(_) => {
+                    // If a legacy JSON file exists, remove it after successful Markdown write
+                    let path_json = task_dir.join(format!("{}.json", task_id));
+                    if path_json.exists() {
+                        let _ = std::fs::remove_file(path_json);
+                    }
+                    tool_result(format!("Task {} updated", global_id))
+                }
                 Err(e) => tool_error(format!("Error writing task {}: {}", global_id, e)),
             }
         }
@@ -374,7 +387,9 @@ pub async fn call_tool(
                 .join("blueprints")
                 .join(bp_id)
                 .join("tasks");
-            let path = task_dir.join(format!("{}.json", task_id));
+            let path_json = task_dir.join(format!("{}.json", task_id));
+            let path_md = task_dir.join(format!("{}.md", task_id));
+            let path = if path_md.exists() { path_md } else { path_json };
 
             let patch = arguments["patch"].clone();
 
@@ -447,7 +462,9 @@ pub async fn call_tool(
                 .join("blueprints")
                 .join(bp_id)
                 .join("tasks");
-            let path = task_dir.join(format!("{}.json", task_id));
+            let path_json = task_dir.join(format!("{}.json", task_id));
+            let path_md = task_dir.join(format!("{}.md", task_id));
+            let path = if path_md.exists() { path_md } else { path_json };
 
             let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
             match registry::transition_task(&path, from_status, to_status, role, Some(&global_id)) {

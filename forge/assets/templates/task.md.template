@@ -1,0 +1,7 @@
+# [ID]: [TASK TITLE]
+
+## 1. EARS REQUIREMENTS
+- Ubiquitous: [Requirement] SHALL ...
+
+## 2. BDD SCENARIOS
+- GIVEN [context] WHEN [action] THEN [outcome].

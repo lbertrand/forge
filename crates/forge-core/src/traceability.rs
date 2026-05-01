@@ -32,9 +32,12 @@ impl TraceabilityProvider {
             .join(blueprint_id)
             .join("tasks");
 
+        let task_path_md = task_dir.join(format!("{}.md", task_id));
         let task_path_json = task_dir.join(format!("{}.json", task_id));
 
-        if task_path_json.exists() {
+        if task_path_md.exists() {
+            read_task(&task_path_md)
+        } else if task_path_json.exists() {
             read_task(&task_path_json)
         } else {
             Err(anyhow!(

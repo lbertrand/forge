@@ -363,6 +363,7 @@ fn test_display_spec_detail_mock() {
                 status: TaskStatus::Ready,
                 computed_status: TaskStatus::Ready,
                 computed_phase: PulsePhase::Idle,
+                ..Default::default()
             }],
             ..Default::default()
         }],
