@@ -56,7 +56,6 @@ pub async fn run_internal(
             crate::cli::FurnaceCommands::Start => commands::furnace::run(cwd).await,
             crate::cli::FurnaceCommands::Stop => commands::furnace::stop(cwd),
         },
-        Commands::Sync => commands::sync::run(cwd).await,
         Commands::Status => commands::status::run(cwd),
         Commands::Vision => commands::vision::run(cwd).await,
         Commands::Plan => commands::plan::run(cwd).await,

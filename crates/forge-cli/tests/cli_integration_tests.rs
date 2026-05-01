@@ -72,30 +72,6 @@ async fn test_cli_init_manual_and_status() {
 }
 
 #[tokio::test]
-async fn test_cli_sync_success() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-
-    // Setup minimal environment
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-    let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
-    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
-
-    // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
-    fs::create_dir_all(&runtime_dir).unwrap();
-    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
-
-    let cli = Cli {
-        command: Commands::Sync,
-    };
-    let res = app::run_internal(cli, mock_check_success, path).await;
-    assert!(res.is_ok());
-}
-
-#[tokio::test]
 async fn test_cli_status_comprehensive() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();

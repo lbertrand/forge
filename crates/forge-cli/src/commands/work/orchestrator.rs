@@ -58,7 +58,23 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
 
     let manifest = registry::read_manifest(&manifest_path)?;
 
+    // 1. Pre-flight Registry Consistency Check (RE-01)
+    let sync_tool = forge_core::sync::SyncTool::new(&cwd);
+    let sync_report = sync_tool.sync()?;
+    if !sync_report.inconsistencies.is_empty() {
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [ERROR] Registry inconsistencies detected. Aborting.",
+            timestamp()
+        )?;
+        for inc in sync_report.inconsistencies {
+            writeln!(writer, "  ⚠ {}", inc)?;
+        }
+        return Err(anyhow!("Registry inconsistency audit failed."));
+    }
+
     let mut all_tasks: HashMap<String, TaskContext> = HashMap::new();
+
     let vision_path_root = cwd.join("forge/registry/vision.md");
     let vision_path = if vision_path_root.exists() {
         Some(vision_path_root)

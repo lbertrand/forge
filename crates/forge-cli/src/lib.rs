@@ -103,33 +103,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_run_internal_sync() {
-        let temp_dir = tempdir().unwrap();
-        let path = temp_dir.path().to_path_buf();
-
-        // Setup minimal registry for sync to not fail
-        let manifest_dir = path.join("forge/registry");
-        std::fs::create_dir_all(&manifest_dir).unwrap();
-        let manifest_content = r#"{
-            "project": "Forge",
-            "version": "0.1.0",
-            "specifications": []
-        }"#;
-        std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
-
-        // Mock furnace lock
-        std::fs::create_dir_all(path.join("forge/.runtime")).unwrap();
-        std::fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
-
-        let cli = crate::cli::Cli {
-            command: Commands::Sync,
-        };
-
-        let result = app::run_internal(cli, mock_check_success, path.clone()).await;
-        assert!(result.is_ok());
-    }
-
-    #[tokio::test]
     async fn test_run_internal_status() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
@@ -224,7 +197,6 @@ mod tests {
         let commands = vec![
             Commands::Init,
             Commands::Status,
-            Commands::Sync,
             Commands::Vision,
             Commands::Plan,
             Commands::Update,

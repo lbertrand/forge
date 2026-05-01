@@ -3,7 +3,25 @@ use forge_core::pure::task_machine::TaskStatus;
 use forge_core::registry;
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
+use std::path::Path;
 use std::process::Command;
+
+fn setup_test_specs_and_blueprints(path: &Path, spec_id: &str, bp_id: &str) {
+    let reg_dir = path.join("forge/registry");
+    let spec_dir = reg_dir.join("specifications").join(spec_id);
+    let bp_dir = spec_dir.join("blueprints").join(bp_id);
+    fs::create_dir_all(&bp_dir).unwrap();
+    fs::write(
+        spec_dir.join("specification.md"),
+        format!("# {}\nStatus: APPROVED", spec_id),
+    )
+    .unwrap();
+    fs::write(
+        bp_dir.join("blueprint.md"),
+        format!("# {}\nStatus: APPROVED", bp_id),
+    )
+    .unwrap();
+}
 
 #[tokio::test]
 async fn test_governor_prioritization() {
@@ -91,6 +109,8 @@ async fn test_governor_prioritization() {
     let b2_tasks = reg_dir.join("specifications/S0002/blueprints/B001/tasks");
     fs::create_dir_all(&b1_tasks).unwrap();
     fs::create_dir_all(&b2_tasks).unwrap();
+    setup_test_specs_and_blueprints(path, "S0001", "B001");
+    setup_test_specs_and_blueprints(path, "S0002", "B001");
 
     let t1 = registry::Task {
         id: "T01".to_string(),
@@ -195,6 +215,7 @@ async fn test_governor_rework_loop() {
         .unwrap();
     fs::create_dir_all(path.join("forge/registry/specifications/S0001/blueprints/B001/tasks"))
         .unwrap();
+    setup_test_specs_and_blueprints(path, "S0001", "B001");
 
     let manifest = registry::Manifest {
         project: "Test".to_string(),
@@ -273,6 +294,7 @@ async fn test_governor_stuck_recovery() {
         .unwrap();
     fs::create_dir_all(path.join("forge/registry/specifications/S0001/blueprints/B001/tasks"))
         .unwrap();
+    setup_test_specs_and_blueprints(path, "S0001", "B001");
 
     let manifest = registry::Manifest {
         project: "Test".to_string(),

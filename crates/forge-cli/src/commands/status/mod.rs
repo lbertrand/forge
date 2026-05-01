@@ -1,6 +1,7 @@
 use anyhow::Result;
 use console::style;
 use forge_core::registry;
+use forge_core::sync::SyncTool;
 use std::path::PathBuf;
 
 pub mod dashboard;
@@ -28,6 +29,22 @@ pub fn run(cwd: PathBuf) -> Result<()> {
         style(&manifest.project).bold(),
         manifest.version
     );
+
+    // 1. Run Registry Sync Audit (Read-Only)
+    let sync_tool = SyncTool::new(&cwd);
+    if let Some(report) = sync_tool.sync().ok().filter(|r| !r.is_empty()) {
+        println!(
+            "{}",
+            style("Registry Consistency Warnings:").bold().yellow()
+        );
+        for inc in report.inconsistencies {
+            println!("  {} {}", style("⚠").yellow(), style(inc).yellow());
+        }
+        for warning in report.ears_warnings {
+            println!("  {} {}", style("⚠").yellow(), style(warning).dim());
+        }
+        println!();
+    }
 
     println!(
         "Overall Phase: {}",

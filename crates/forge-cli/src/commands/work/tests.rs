@@ -26,6 +26,19 @@ pub fn setup_test_agents(path: &Path) {
     setup_mock_gemini(path, 0);
 }
 
+pub fn setup_test_specs_and_blueprints(path: &Path) {
+    let reg_dir = path.join("forge/registry");
+    let spec_dir = reg_dir.join("specifications/S0001");
+    let bp_dir = spec_dir.join("blueprints/B001");
+    fs::create_dir_all(&bp_dir).unwrap();
+    fs::write(
+        spec_dir.join("specification.md"),
+        "# S0001\nStatus: APPROVED",
+    )
+    .unwrap();
+    fs::write(bp_dir.join("blueprint.md"), "# B001\nStatus: APPROVED").unwrap();
+}
+
 pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -104,6 +117,7 @@ async fn test_governor_pulse_integration() {
     let path = temp.path().to_path_buf();
     setup_test_agents(&path);
     setup_test_repo(&path);
+    setup_test_specs_and_blueprints(&path);
 
     let reg_dir = path.join("forge/registry");
     let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
@@ -151,6 +165,7 @@ async fn test_orchestrator_proposed_integration() {
     let path = temp.path().to_path_buf();
     setup_test_agents(&path);
     setup_test_repo(&path);
+    setup_test_specs_and_blueprints(&path);
 
     let reg_dir = path.join("forge/registry");
     let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
@@ -208,6 +223,7 @@ async fn test_orchestrator_review_integration() {
     let path = temp.path().to_path_buf();
     setup_test_agents(&path);
     setup_test_repo(&path);
+    setup_test_specs_and_blueprints(&path);
 
     let reg_dir = path.join("forge/registry");
     let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
@@ -260,6 +276,7 @@ async fn test_orchestrator_dead_letter_integration() {
     let path = temp.path().to_path_buf();
     setup_test_agents(&path);
     setup_test_repo(&path);
+    setup_test_specs_and_blueprints(&path);
 
     let reg_dir = path.join("forge/registry");
     let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
