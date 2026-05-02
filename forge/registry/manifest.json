@@ -1606,6 +1606,7 @@
             {
               "id": "T06",
               "title": "Harden orchestrator: automatic release and HITL gate flow",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T05",
                 "T11",
@@ -1616,16 +1617,15 @@
               ],
               "blocks": [
                 "T07"
-              ],
-              "status": "DEPRECATED"
+              ]
             },
             {
               "id": "T07",
               "title": "Data cleaning and end-to-end enforcement verification",
+              "status": "COMPLETED",
               "depends_on": [
                 "T06"
-              ],
-              "status": "COMPLETED"
+              ]
             },
             {
               "id": "T08",
@@ -1691,13 +1691,27 @@
             },
             {
               "id": "T13",
-              "title": "Read-Only Sync Command Refactor & Integration",
+              "title": "SyncTool Read-Only Core Refactor",
               "status": "READY",
               "depends_on": [
                 "T12"
               ],
               "blocks": [
-                "T06"
+                "T14"
+              ]
+            },
+            {
+              "id": "T14",
+              "title": "SyncTool CLI & Orchestrator Integration",
+              "depends_on": [
+                "T13"
+              ]
+            },
+            {
+              "id": "T15",
+              "title": "Sync Command Removal & Dead Code Cleanup",
+              "depends_on": [
+                "T14"
               ]
             }
           ]
@@ -1887,7 +1901,7 @@
             {
               "id": "T01",
               "title": "Define AgentExecutor trait and RealExecutor/MockExecutor impls",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "blocks": [
                 "T02"
               ]

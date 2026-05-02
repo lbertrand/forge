@@ -80,26 +80,44 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
         let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
 
         // Enforce Stop-the-Line mandate (RE-41, S0012 2.1)
-        if let Some(context) = &pulse.context
-            && context.failure_count >= 3
-            && current_task.status != TaskStatus::Stuck
-        {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Failure count reached {}. Transitioning to STUCK.",
-                timestamp(),
-                paths.global_id,
-                context.failure_count
-            ));
+        if let Some(context) = &pulse.context {
+            if context.rework_count >= 5 && current_task.status != TaskStatus::DeadLetter {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Rework count reached {}. Escalating to DEAD-LETTER.",
+                    timestamp(),
+                    paths.global_id,
+                    context.rework_count
+                ));
 
-            registry::transition_task(
-                paths.task_path,
-                current_task.status,
-                TaskStatus::Stuck,
-                Some(AgentRole::Governor),
-                Some(paths.global_id),
-            )?;
+                registry::transition_task(
+                    paths.task_path,
+                    current_task.status,
+                    TaskStatus::DeadLetter,
+                    Some(AgentRole::Governor),
+                    Some(paths.global_id),
+                )?;
 
-            return Ok(WorkerResult::Success);
+                return Ok(WorkerResult::Success);
+            }
+
+            if context.failure_count >= 3 && current_task.status != TaskStatus::Stuck {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Failure count reached {}. Transitioning to STUCK.",
+                    timestamp(),
+                    paths.global_id,
+                    context.failure_count
+                ));
+
+                registry::transition_task(
+                    paths.task_path,
+                    current_task.status,
+                    TaskStatus::Stuck,
+                    Some(AgentRole::Governor),
+                    Some(paths.global_id),
+                )?;
+
+                return Ok(WorkerResult::Success);
+            }
         }
 
         if current_task.status != TaskStatus::Ready

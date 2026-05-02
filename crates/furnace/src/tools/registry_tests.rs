@@ -1,5 +1,5 @@
 use crate::tools::registry::call_tool;
-use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, Task, TaskEntry};
+use forge_core::registry::{Manifest, SpecificationEntry};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs;

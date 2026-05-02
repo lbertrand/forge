@@ -87,15 +87,11 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
             )?;
         }
 
-        let mut pulse = registry::TaskPulse::read(paths.cwd, paths.global_id)?;
+        let pulse = registry::TaskPulse::read(paths.cwd, paths.global_id)?;
 
-        let mut context = pulse.context.unwrap_or_default();
-        context.rework_count += 1;
+        let context = pulse.context.unwrap_or_default();
         let rework_count = context.rework_count;
         let original_phase = context.phase;
-
-        pulse.context = Some(context);
-        pulse.write(paths.cwd, paths.global_id)?;
 
         // Signal Foreman for rework
         if rework_count < 3 {
@@ -109,7 +105,9 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
         }
 
         // Mandate rework via transition_task
-        let final_status = if rework_count >= 3 {
+        let final_status = if rework_count >= 5 {
+            TaskStatus::DeadLetter
+        } else if rework_count >= 3 {
             TaskStatus::Stuck
         } else {
             TaskStatus::Ready

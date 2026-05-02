@@ -11,10 +11,16 @@ impl TaskMachine {
         }
 
         // Governor escape hatches
-        if matches!(role, Some(AgentRole::Governor))
-            && matches!(to, TaskStatus::Deprecated | TaskStatus::DeadLetter)
-        {
-            return true;
+        if matches!(role, Some(AgentRole::Governor)) {
+            if matches!(to, TaskStatus::Deprecated | TaskStatus::DeadLetter) {
+                return true;
+            }
+            // Allow resurrection from DEAD-LETTER (S0012 2.3)
+            if from == TaskStatus::DeadLetter
+                && matches!(to, TaskStatus::Proposed | TaskStatus::Pending)
+            {
+                return true;
+            }
         }
 
         match (from, to) {

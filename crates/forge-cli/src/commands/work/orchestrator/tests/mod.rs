@@ -4,6 +4,7 @@ pub mod idle;
 pub mod promotion;
 pub mod proposed;
 pub mod pulse;
+pub mod stuck_escalation;
 
 use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, TaskStatus};
 use std::fs;

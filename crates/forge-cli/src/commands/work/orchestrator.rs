@@ -152,11 +152,11 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
             current_resolver_map = manifest.to_resolver_map();
         }
 
-        // Check for DEAD-LETTER tasks that need escalation
+        // Check for DEAD-LETTER or STUCK tasks that need escalation
         for (global_id, resolver_task) in &current_resolver_map {
             if resolver_task.status == TaskStatus::DeadLetter {
                 let ctx = all_tasks.get(global_id).unwrap();
-                let task = registry::read_task(&ctx.path)?; // Full task for escalation context
+                let task = registry::read_task(&ctx.path)?;
                 writeln!(
                     writer,
                     "[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawning Planner for DEAD-LETTER task.",
@@ -164,6 +164,29 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     global_id
                 )?;
                 return escalation::escalate_dead_letter(
+                    &cwd,
+                    &task,
+                    &ctx.path,
+                    &ctx.blueprint_path,
+                    &ctx.specification_path,
+                    &ctx.vision_path,
+                    &ctx.specification_id,
+                    writer,
+                    shutdown_rx.clone(),
+                )
+                .await;
+            }
+
+            if resolver_task.status == TaskStatus::Stuck {
+                let ctx = all_tasks.get(global_id).unwrap();
+                let task = registry::read_task(&ctx.path)?;
+                writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [{}] Task is STUCK. Spawning Planner for crisis resolution.",
+                    timestamp(),
+                    global_id
+                )?;
+                return escalation::escalate_stuck_task(
                     &cwd,
                     &task,
                     &ctx.path,

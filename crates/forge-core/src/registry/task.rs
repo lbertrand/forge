@@ -311,6 +311,27 @@ pub fn transition_task(
             return Err(anyhow::anyhow!("STATUS_MISMATCH"));
         }
 
+        // Logic Enhancement: Reset transient failures and track rework cycles (S0012 2.3)
+        if from_status == TaskStatus::Stuck && to_status == TaskStatus::Ready {
+            ctx.failure_count = 0;
+            ctx.rework_count += 1;
+        }
+
+        // Track rework for rejections (REVIEW -> READY, PROPOSED -> READY, etc.)
+        if (from_status == TaskStatus::Review || from_status == TaskStatus::Proposed)
+            && (to_status == TaskStatus::Ready || to_status == TaskStatus::Stuck)
+        {
+            ctx.rework_count += 1;
+        }
+
+        // Logic Enhancement: Reset all counters upon resurrection from DEAD-LETTER (S0012 2.3)
+        if from_status == TaskStatus::DeadLetter
+            && (to_status == TaskStatus::Proposed || to_status == TaskStatus::Pending)
+        {
+            ctx.failure_count = 0;
+            ctx.rework_count = 0;
+        }
+
         ctx.status = Some(to_status);
 
         p.context = Some(ctx);

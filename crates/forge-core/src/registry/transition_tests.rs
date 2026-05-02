@@ -434,3 +434,77 @@ fn test_transition_task_completed_is_terminal() {
     assert!(res.is_err());
     assert_eq!(res.unwrap_err().to_string(), "INVALID_TRANSITION");
 }
+
+#[test]
+fn test_transition_task_stuck_to_ready_reset() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_test_env(&temp, global_id);
+
+    // Initialize pulse with STUCK status and failure count
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Stuck),
+        failure_count: 3,
+        rework_count: 0,
+        ..Default::default()
+    };
+    let pulse = TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    };
+    pulse.write(temp.path(), global_id).unwrap();
+
+    // STUCK -> READY (Planner)
+    transition_task(
+        &task_path,
+        TaskStatus::Stuck,
+        TaskStatus::Ready,
+        Some(AgentRole::Planner),
+        Some(global_id),
+    )
+    .unwrap();
+
+    // Verify reset and increment
+    let updated_pulse = TaskPulse::read(temp.path(), global_id).unwrap();
+    let updated_ctx = updated_pulse.context.unwrap();
+    assert_eq!(updated_ctx.status, Some(TaskStatus::Ready));
+    assert_eq!(updated_ctx.failure_count, 0);
+    assert_eq!(updated_ctx.rework_count, 1);
+}
+
+#[test]
+fn test_transition_task_dead_letter_resurrection() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_test_env(&temp, global_id);
+
+    // Initialize pulse with DEAD-LETTER status and high rework count
+    let ctx = PulseContext {
+        status: Some(TaskStatus::DeadLetter),
+        failure_count: 5,
+        rework_count: 5,
+        ..Default::default()
+    };
+    let pulse = TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    };
+    pulse.write(temp.path(), global_id).unwrap();
+
+    // DEAD-LETTER -> PROPOSED (Governor resurrection)
+    transition_task(
+        &task_path,
+        TaskStatus::DeadLetter,
+        TaskStatus::Proposed,
+        Some(AgentRole::Governor),
+        Some(global_id),
+    )
+    .unwrap();
+
+    // Verify full reset
+    let updated_pulse = TaskPulse::read(temp.path(), global_id).unwrap();
+    let updated_ctx = updated_pulse.context.unwrap();
+    assert_eq!(updated_ctx.status, Some(TaskStatus::Proposed));
+    assert_eq!(updated_ctx.failure_count, 0);
+    assert_eq!(updated_ctx.rework_count, 0);
+}

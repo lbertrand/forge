@@ -69,6 +69,7 @@ pub async fn handle_task_error(
     );
 
     let failure_count = context.failure_count;
+    let rework_count = context.rework_count;
     pulse.context = Some(context);
     pulse.write(paths.cwd, &global_id)?;
 
@@ -83,7 +84,15 @@ pub async fn handle_task_error(
         ));
     }
 
-    let final_status = if failure_count >= 3 {
+    let final_status = if rework_count >= 5 {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] REWORK THRESHOLD REACHED ({}). Moving to DEAD-LETTER.",
+            timestamp(),
+            paths.global_id,
+            rework_count
+        ));
+        TaskStatus::DeadLetter
+    } else if failure_count >= 3 {
         // RE-38: Crisis Escalation
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] FAILURE THRESHOLD REACHED ({}). Moving to STUCK.",
