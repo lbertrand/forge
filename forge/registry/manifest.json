@@ -1703,6 +1703,7 @@
             {
               "id": "T14",
               "title": "SyncTool CLI & Orchestrator Integration",
+              "status": "PENDING",
               "depends_on": [
                 "T13"
               ]
@@ -1710,6 +1711,7 @@
             {
               "id": "T15",
               "title": "Sync Command Removal & Dead Code Cleanup",
+              "status": "PENDING",
               "depends_on": [
                 "T14"
               ]
