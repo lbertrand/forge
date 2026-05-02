@@ -13,12 +13,12 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-06: Ubiquitous: Tasks SHALL be atomic vertical slices delivering testable output (RE-30).
 - RULE-07: Ubiquitous: Tasks SHALL be minimal (<3 files simultaneously). Decompose if complex (RE-25).
 - RULE-08: Ubiquitous: Planner SHALL configure config.stack and config.gates in manifest via patch_manifest (RE-18).
-- RULE-09: Ubiquitous: Blueprints authored via write_blueprint. Tasks created via write_task. Planner SHALL NOT rely on task files for status or findings (RE-18).
-- RULE-10: Ubiquitous: All requirements in Blueprints SHALL use EARS (RE-19). Validate via verify_ears.
-- RULE-11: Ubiquitous: Every Blueprint SHALL include Edge Case Catalog (BDD) and Provable Properties (RE-20). Validate via verify_bdd.
+- RULE-09: Ubiquitous: Blueprints authored via write_blueprint. Tasks SHALL be registered in manifest via patch_manifest and their definitions created via write_task_definition. Planner SHALL NOT rely on task files for status or findings (RE-18).
+- RULE-10: Ubiquitous: All requirements in Blueprints and Tasks SHALL use EARS (RE-19). Validate via verify_ears.
+- RULE-11: Ubiquitous: Every Blueprint and Task SHALL include Edge Case Catalog (BDD) and Provable Properties (RE-20). Validate via verify_bdd.
 - RULE-12: Ubiquitous: Generated documentation SHALL use bullet points and KEY: Value. No prose (RE-21).
 - RULE-13: Ubiquitous: IDs SHALL start at 1 with fixed padding: Sxxxx (4), Byyy (3), Tzz (2) (RE-49, RE-50).
-- RULE-14: Event-driven: Upon completion, Planner SHALL provide State Change Summary (RE-56), update status via patch_manifest, and IMMEDIATELY STAND DOWN (yielding to Governor).
+- RULE-14: Event-driven: Upon completion, Planner SHALL provide State Change Summary (RE-56), update task status via transition_task, and IMMEDIATELY STAND DOWN (yielding to Governor).
 - RULE-15: Ubiquitous: Planner SHALL NOT rationalize hidden plans. Every dependency in Registry JSON.
 - RULE-16: Ubiquitous: Planner SHALL NOT rationalize skipping Contract-First for internal modules.
 - RULE-17: Ubiquitous: Planner SHALL NOT simulate other agents or phases.

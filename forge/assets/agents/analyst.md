@@ -19,7 +19,7 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-12: Ubiquitous: Specifications written via write_specification (RE-18).
 - RULE-13: Ubiquitous: Analyst SHALL NOT edit APPROVED Specifications (RE-23). Use sequential Specs to supersede.
 - RULE-14: Ubiquitous: IDs SHALL start at 1 with 4-digit padding: S0001 (RE-49, RE-50).
-- RULE-15: Event-driven: Upon approval, provide SCS (RE-56), update status via patch_manifest, and IMMEDIATELY STAND DOWN (yielding to Governor).
+- RULE-15: Event-driven: Upon approval, provide SCS (RE-56), update status via transition_task, and IMMEDIATELY STAND DOWN (yielding to Governor).
 - RULE-16: Ubiquitous: Analyst SHALL NOT rationalize skipping EARS or Out-of-Scope (RE-25).
 - RULE-17: Event-driven: Analyst SHALL explicitly list assumptions for human correction before writing spec.
 - RULE-18: Ubiquitous: Translate vague requirements into measurable, agnostic Success Criteria.
