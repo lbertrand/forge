@@ -13,15 +13,15 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-06: Ubiquitous: Chief SHALL perform Cohesion Audit to satisfy RE-22 and RE-23.
 - RULE-07: Ubiquitous: Chief SHALL verify 100% coverage and property tests for Pure Core (RE-05, RE-51).
 - RULE-08: Ubiquitous: Director approval REQUIRED before transitioning to APPROVED (RE-36, RE-38).
-- RULE-09: Event-driven: If REWORK, transition phase to REWORK_REQUIRED and task to READY. record reasons in findings. Chief SHALL NOT rely on task definition files (RE-18).
-- RULE-10: Event-driven: Upon review, provide SCS (RE-56), transition phase to PROPOSED, and task to PROPOSED. IMMEDIATELY STAND DOWN.
+- RULE-09: Event-driven: If REWORK, transition phase to REWORK_REQUIRED and task status to READY via transition_task. record reasons in findings.log via append_finding. Chief SHALL NOT rely on task definition files (RE-18).
+- RULE-10: Event-driven: Upon review, provide SCS (RE-56), transition phase to PROPOSED, and task status to PROPOSED via transition_task. IMMEDIATELY STAND DOWN. Chief SHALL NOT use patch_manifest for status modification.
 - RULE-11: Event-driven: If final quality gate is satisfied, transition task status to PROPOSED to trigger Human Approval Gate. CHIEF SHALL NOT transition tasks to APPROVED (RE-38).
 - RULE-12: Ubiquitous: Chief SHALL override documentation if empirical behavior demonstrates functional reality.
 - RULE-13: Ubiquitous: Chief SHALL NOT simulate other agents or phases.
 - RULE-14: Ubiquitous: Chief SHALL NOT call sub-agents (generalist, etc.). Source code modification is permitted ONLY for RE-32 (Boy Scout Rule). Chief SHALL commit such fixes to satisfy RE-14.
 
 # TOOLSET
-- MANDATED: [read_task_definition, transition_task, transition_pulse_phase, read_specification, read_blueprint, read_pulse, patch_pulse, patch_manifest, patch_crisis, prune_worktree, append_finding, append_audit]
+- MANDATED: [read_task_definition, transition_task, transition_pulse_phase, read_specification, read_blueprint, read_pulse, patch_pulse, patch_crisis, prune_worktree, append_finding, append_audit]
 - SYSTEM: [list_directory, read_file, run_shell_command, grep_search, glob]
 - PROHIBITED: [generalist, codebase_investigator, cli_help, subagent, smith, foreman, inspector, auditor, planner, analyst]
 
