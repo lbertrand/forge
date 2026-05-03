@@ -254,21 +254,19 @@ impl SyncTool {
 
         // 1. Structural Audit (Specifications and Blueprints)
         for spec in &manifest.specifications {
-            if let Some(inc) = self.sync_specification(&spec.id, &mut global_val_report)? {
+            if let Some(inc) = self.sync_specification(&spec.id, &mut global_val_report) {
                 report.inconsistencies.push(inc);
             }
 
             for blueprint in &spec.blueprints {
-                let sync_res =
-                    self.sync_blueprint(&spec.id, &blueprint.id, &mut global_val_report)?;
+                let sync_res = self.sync_blueprint(&spec.id, &blueprint.id, &mut global_val_report);
 
                 if sync_res.is_missing {
-                    report
-                        .inconsistencies
-                        .push(Inconsistency::MissingBlueprint {
-                            specification_id: spec.id.clone(),
-                            blueprint_id: blueprint.id.clone(),
-                        });
+                    let inc = Inconsistency::MissingBlueprint {
+                        specification_id: spec.id.clone(),
+                        blueprint_id: blueprint.id.clone(),
+                    };
+                    report.inconsistencies.push(inc);
                 }
 
                 report.inconsistencies.extend(sync_res.inconsistencies);
@@ -286,22 +284,24 @@ impl SyncTool {
                 // Tasks in manifest but not on disk
                 for task_id in &manifest_task_ids {
                     if !sync_res.task_entries.iter().any(|t| t.id == *task_id) {
-                        report.inconsistencies.push(Inconsistency::MissingTask {
+                        let inc = Inconsistency::MissingTask {
                             specification_id: spec.id.clone(),
                             blueprint_id: blueprint.id.clone(),
                             task_id: task_id.clone(),
-                        });
+                        };
+                        report.inconsistencies.push(inc);
                     }
                 }
 
                 // Tasks on disk but not in manifest
                 for task_entry in &sync_res.task_entries {
                     if !manifest_task_ids.contains(&task_entry.id) {
-                        report.inconsistencies.push(Inconsistency::UntrackedTask {
+                        let inc = Inconsistency::UntrackedTask {
                             specification_id: spec.id.clone(),
                             blueprint_id: blueprint.id.clone(),
                             task_id: task_entry.id.clone(),
-                        });
+                        };
+                        report.inconsistencies.push(inc);
                     }
                 }
             }
@@ -333,86 +333,89 @@ impl SyncTool {
                         None
                     };
 
-                    if let Some(path) = task_path
-                        && let Ok(task) = crate::registry::read_task(&path)
-                    {
-                        let global_id = format!("{}-{}-{}", spec.id, blueprint.id, task.id);
+                    if let Some(path) = task_path {
+                        if let Ok(task) = crate::registry::read_task(&path) {
+                            let global_id = format!("{}-{}-{}", spec.id, blueprint.id, task.id);
 
-                        // 1. Check dependencies against ALL discovered tasks
-                        for dep_id in &task.depends_on {
-                            // Support both local Tzz and global Sxxxx-Byyy-Tzz references
-                            let mut found = all_discovered_tasks.contains_key(dep_id);
+                            // 1. Check dependencies against ALL discovered tasks
+                            for dep_id in &task.depends_on {
+                                // Support both local Tzz and global Sxxxx-Byyy-Tzz references
+                                let mut found = all_discovered_tasks.contains_key(dep_id);
 
-                            if !found && !dep_id.contains('-') {
-                                // 1. Try local blueprint first (Sxxxx-Byyy-Tzz)
-                                let local_global_id =
-                                    format!("{}-{}-{}", spec.id, blueprint.id, dep_id);
-                                if all_discovered_tasks.contains_key(&local_global_id) {
-                                    found = true;
-                                } else {
-                                    // 2. Search across ALL blueprints in the SAME specification (Sxxxx-*-Tzz)
-                                    // This allows cross-blueprint dependencies within a spec using just Tzz
-                                    // if it's unambiguous.
-                                    for other_bp in &spec.blueprints {
-                                        if other_bp.id == blueprint.id {
-                                            continue;
-                                        }
-                                        let cross_bp_id =
-                                            format!("{}-{}-{}", spec.id, other_bp.id, dep_id);
-                                        if all_discovered_tasks.contains_key(&cross_bp_id) {
-                                            found = true;
-                                            break;
+                                if !found && !dep_id.contains('-') {
+                                    // 1. Try local blueprint first (Sxxxx-Byyy-Tzz)
+                                    let local_global_id =
+                                        format!("{}-{}-{}", spec.id, blueprint.id, dep_id);
+                                    if all_discovered_tasks.contains_key(&local_global_id) {
+                                        found = true;
+                                    } else {
+                                        // 2. Search across ALL blueprints in the SAME specification (Sxxxx-*-Tzz)
+                                        // This allows cross-blueprint dependencies within a spec using just Tzz
+                                        // if it's unambiguous.
+                                        for other_bp in &spec.blueprints {
+                                            if other_bp.id == blueprint.id {
+                                                continue;
+                                            }
+                                            let cross_bp_id =
+                                                format!("{}-{}-{}", spec.id, other_bp.id, dep_id);
+                                            if all_discovered_tasks.contains_key(&cross_bp_id) {
+                                                found = true;
+                                                break;
+                                            }
                                         }
                                     }
                                 }
-                            }
 
-                            if !found {
-                                report
-                                    .inconsistencies
-                                    .push(Inconsistency::DanglingDependency {
+                                if !found {
+                                    let inc = Inconsistency::DanglingDependency {
                                         task_id: global_id.clone(),
                                         dep_id: dep_id.clone(),
-                                    });
+                                    };
+                                    report.inconsistencies.push(inc);
+                                }
                             }
-                        }
-                        // 2. Check blocks (Self-reference)
-                        for blocked_id in &task.blocks {
-                            if blocked_id == &task.id || blocked_id == &global_id {
-                                report.inconsistencies.push(Inconsistency::SelfReference {
-                                    task_id: global_id.clone(),
-                                });
-                            }
+                            // 2. Check blocks (Self-reference)
+                            for blocked_id in &task.blocks {
+                                if blocked_id == &task.id || blocked_id == &global_id {
+                                    let inc = Inconsistency::SelfReference {
+                                        task_id: global_id.clone(),
+                                    };
+                                    report.inconsistencies.push(inc);
+                                }
 
-                            let mut found = all_discovered_tasks.contains_key(blocked_id);
+                                let mut found = all_discovered_tasks.contains_key(blocked_id);
 
-                            if !found && !blocked_id.contains('-') {
-                                // 1. Try local blueprint first
-                                let local_global_id =
-                                    format!("{}-{}-{}", spec.id, blueprint.id, blocked_id);
-                                if all_discovered_tasks.contains_key(&local_global_id) {
-                                    found = true;
-                                } else {
-                                    // 2. Search across ALL blueprints in the SAME specification
-                                    for other_bp in &spec.blueprints {
-                                        if other_bp.id == blueprint.id {
-                                            continue;
-                                        }
-                                        let cross_bp_id =
-                                            format!("{}-{}-{}", spec.id, other_bp.id, blocked_id);
-                                        if all_discovered_tasks.contains_key(&cross_bp_id) {
-                                            found = true;
-                                            break;
+                                if !found && !blocked_id.contains('-') {
+                                    // 1. Try local blueprint first
+                                    let local_global_id =
+                                        format!("{}-{}-{}", spec.id, blueprint.id, blocked_id);
+                                    if all_discovered_tasks.contains_key(&local_global_id) {
+                                        found = true;
+                                    } else {
+                                        // 2. Search across ALL blueprints in the SAME specification
+                                        for other_bp in &spec.blueprints {
+                                            if other_bp.id == blueprint.id {
+                                                continue;
+                                            }
+                                            let cross_bp_id = format!(
+                                                "{}-{}-{}",
+                                                spec.id, other_bp.id, blocked_id
+                                            );
+                                            if all_discovered_tasks.contains_key(&cross_bp_id) {
+                                                found = true;
+                                                break;
+                                            }
                                         }
                                     }
                                 }
-                            }
 
-                            if !found {
-                                report.inconsistencies.push(Inconsistency::DanglingBlock {
-                                    task_id: global_id.clone(),
-                                    blocked_id: blocked_id.clone(),
-                                });
+                                if !found {
+                                    let inc = Inconsistency::DanglingBlock {
+                                        task_id: global_id.clone(),
+                                        blocked_id: blocked_id.clone(),
+                                    };
+                                    report.inconsistencies.push(inc);
+                                }
                             }
                         }
                     }

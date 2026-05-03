@@ -28,7 +28,7 @@ fn test_sync_blueprint_task_discovery() -> Result<()> {
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    let res = sync_tool.sync_blueprint(spec_id, bp_id, &mut report)?;
+    let res = sync_tool.sync_blueprint(spec_id, bp_id, &mut report);
 
     assert!(!res.is_missing);
     assert_eq!(res.task_entries.len(), 1);
@@ -50,7 +50,7 @@ fn test_sync_blueprint_not_found() -> Result<()> {
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
     // sync_blueprint returns (true, empty vec, empty vec) if file not found
-    let res = sync_tool.sync_blueprint("S_MISSING", "B_MISSING", &mut report)?;
+    let res = sync_tool.sync_blueprint("S_MISSING", "B_MISSING", &mut report);
     assert!(res.is_missing);
     assert!(res.task_entries.is_empty());
     Ok(())
@@ -78,7 +78,7 @@ fn test_sync_blueprint_invalid_ears_warning() -> Result<()> {
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    sync_tool.sync_blueprint(spec_id, bp_id, &mut report)?;
+    sync_tool.sync_blueprint(spec_id, bp_id, &mut report);
     assert!(!report.ears_warnings.is_empty());
     Ok(())
 }
