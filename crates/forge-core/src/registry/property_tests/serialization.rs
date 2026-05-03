@@ -10,6 +10,7 @@ proptest! {
                 bp.computed_status = crate::pure::task_machine::BlueprintStatus::default();
                 for task in &mut bp.tasks {
                     task.computed_status = crate::pure::task_machine::TaskStatus::default();
+                    task.computed_phase = crate::pure::task_machine::PulsePhase::default();
                 }
             }
         }

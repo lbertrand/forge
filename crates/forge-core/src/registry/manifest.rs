@@ -27,12 +27,8 @@ pub struct TaskEntry {
     pub computed_status: TaskStatus,
 
     /// Computed at runtime from pulse state. Not persisted in manifest.
-    #[serde(default, skip_serializing_if = "is_idle")]
+    #[serde(skip)]
     pub computed_phase: crate::pure::task_machine::PulsePhase,
-}
-
-fn is_idle(phase: &crate::pure::task_machine::PulsePhase) -> bool {
-    *phase == crate::pure::task_machine::PulsePhase::Idle
 }
 
 fn is_pending(status: &TaskStatus) -> bool {
