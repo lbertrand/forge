@@ -120,10 +120,32 @@ impl Task {
     pub fn to_markdown(&self) -> String {
         let mut md = format!("# {}: {}\n", self.id, self.title);
 
-        // Metadata block (T09) - Only include truly extra metadata.
-        // id, specification, blueprint, depends_on, and blocks are omitted
-        // as they are either in the header, inferred from path, or authoritative in the manifest.
-        let metadata = self.extra.clone();
+        // Metadata block (T09)
+        let mut metadata = self.extra.clone();
+        if !self.depends_on.is_empty() {
+            metadata.insert(
+                "depends_on".to_string(),
+                serde_json::to_value(&self.depends_on).unwrap(),
+            );
+        }
+        if !self.blocks.is_empty() {
+            metadata.insert(
+                "blocks".to_string(),
+                serde_json::to_value(&self.blocks).unwrap(),
+            );
+        }
+        if !self.specification.is_empty() {
+            metadata.insert(
+                "specification".to_string(),
+                serde_json::to_value(&self.specification).unwrap(),
+            );
+        }
+        if !self.blueprint.is_empty() {
+            metadata.insert(
+                "blueprint".to_string(),
+                serde_json::to_value(&self.blueprint).unwrap(),
+            );
+        }
 
         if !metadata.is_empty() {
             md.push_str(&format!(

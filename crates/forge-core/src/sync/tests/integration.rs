@@ -52,7 +52,7 @@ fn test_sync_audit_consistency() -> Result<()> {
         specification: "S0001".to_string(),
         ..Default::default()
     };
-    write_task(&tasks_dir.join("T01.json"), &task, None)?;
+    write_task(&tasks_dir.join("T01.md"), &task, None)?;
 
     std::fs::write(spec_dir.join("specification.md"), "# S0001")?;
     std::fs::write(bp_dir.join("blueprint.md"), "# B001")?;
@@ -62,12 +62,12 @@ fn test_sync_audit_consistency() -> Result<()> {
     assert!(res.is_ok());
 
     // Scenario 2: Inconsistent (UNTRACKED - file on disk but not in manifest)
-    std::fs::write(tasks_dir.join("T02.json"), "{}")?;
+    std::fs::write(tasks_dir.join("T02.md"), "{}")?;
     let res2 = sync_tool.sync();
     assert!(res2.is_ok()); // sync returns Ok even if inconsistencies found, it just reports them
 
     // Scenario 3: Inconsistent (MISSING - in manifest but file missing)
-    std::fs::remove_file(tasks_dir.join("T01.json"))?;
+    std::fs::remove_file(tasks_dir.join("T01.md"))?;
     let res3 = sync_tool.sync();
     assert!(res3.is_ok());
 
@@ -81,7 +81,7 @@ fn test_sync_audit_consistency() -> Result<()> {
     };
     // Use direct fs::write to bypass write_task validation
     std::fs::write(
-        tasks_dir.join("T03.json"),
+        tasks_dir.join("T03.md"),
         serde_json::to_string(&task_with_dangling)?,
     )?;
     // Add to manifest to avoid UNTRACKED warning

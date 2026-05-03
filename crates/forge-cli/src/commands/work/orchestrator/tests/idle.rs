@@ -1,4 +1,4 @@
-use super::*;
+use super::setup_test_hierarchy;
 use crate::commands::work::orchestrator::run_with_writer_inner;
 use tempfile::tempdir;
 

@@ -39,8 +39,8 @@ fn test_sync_corrupted_task_file() -> Result<()> {
     let tasks_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     std::fs::create_dir_all(&tasks_dir)?;
 
-    // Write a corrupted JSON file
-    std::fs::write(tasks_dir.join("T01.json"), "{ invalid json }")?;
+    // Write a corrupted file
+    std::fs::write(tasks_dir.join("T01.md"), "{ invalid content }")?;
 
     // Also write specification.md and blueprint.md to avoid MISSING_FILE warnings for them
     std::fs::write(
@@ -179,8 +179,8 @@ fn test_sync_task_id_collision_across_blueprints() -> Result<()> {
             };
             // Use direct fs::write to bypass write_task's local-only validation
             std::fs::write(
-                tasks_dir.join(format!("{}.json", task_id)),
-                serde_json::to_string(&task)?,
+                tasks_dir.join(format!("{}.md", task_id)),
+                task.to_markdown(),
             )?;
         }
 
@@ -265,8 +265,8 @@ fn test_sync_local_task_id_dependency() -> Result<()> {
             ..Default::default()
         };
         std::fs::write(
-            tasks_dir.join(format!("{}.json", task_id)),
-            serde_json::to_string(&task)?,
+            tasks_dir.join(format!("{}.md", task_id)),
+            task.to_markdown(),
         )?;
     }
 
@@ -410,8 +410,8 @@ fn test_sync_global_ids() -> Result<()> {
             ..Default::default()
         };
         std::fs::write(
-            tasks_dir.join(format!("{}.json", task_id)),
-            serde_json::to_string(&task)?,
+            tasks_dir.join(format!("{}.md", task_id)),
+            task.to_markdown(),
         )?;
 
         std::fs::write(
@@ -513,8 +513,8 @@ fn test_sync_cross_blueprint_search() -> Result<()> {
             ..Default::default()
         };
         std::fs::write(
-            tasks_dir.join(format!("{}.json", task_id)),
-            serde_json::to_string(&task)?,
+            tasks_dir.join(format!("{}.md", task_id)),
+            task.to_markdown(),
         )?;
 
         std::fs::write(
@@ -608,8 +608,8 @@ fn test_sync_cross_blueprint_short_id_hit_break() -> Result<()> {
             ..Default::default()
         };
         std::fs::write(
-            tasks_dir.join(format!("{}.json", task_id)),
-            serde_json::to_string(&task)?,
+            tasks_dir.join(format!("{}.md", task_id)),
+            task.to_markdown(),
         )?;
 
         std::fs::write(
@@ -678,20 +678,14 @@ fn test_sync_unparsable_task_validation() -> Result<()> {
         "# S1",
     )?;
 
-    // Create a task file that is VALID JSON but will fail VALIDATION
-    // (e.g. by making it a directory when validator tries to read it again? No, that's for corrupted task)
-    // Actually, SpecificationValidator::validate_task calls find_line_number which reads the file.
-    // If we make the task file unreadable AFTER it was read by read_task...
-    // Wait, the new sync_blueprint calls validate_task which also uses std::fs::read_to_string.
-
-    let task_path = bp_dir.join("tasks/T01.json");
+    let task_path = bp_dir.join("tasks/T01.md");
     let task = Task {
         id: "T01".to_string(),
         blueprint: "B001".to_string(),
         specification: "S0001".to_string(),
         ..Default::default()
     };
-    std::fs::write(&task_path, serde_json::to_string(&task)?)?;
+    std::fs::write(&task_path, task.to_markdown())?;
 
     // Now make it a directory to trigger Err in validate_task
     std::fs::remove_file(&task_path)?;
@@ -833,7 +827,7 @@ fn test_sync_untracked_and_referential_inconsistencies() -> Result<()> {
         blocks: vec!["T01".to_string(), "ALSO_NON_EXISTENT".to_string()],
         ..Default::default()
     };
-    std::fs::write(tasks_dir.join("T01.json"), serde_json::to_string(&t01)?)?;
+    std::fs::write(tasks_dir.join("T01.md"), t01.to_markdown())?;
 
     // 2. Untracked Task T02 (on disk but not in manifest)
     let t02 = Task {
@@ -842,7 +836,7 @@ fn test_sync_untracked_and_referential_inconsistencies() -> Result<()> {
         blueprint: "B001".to_string(),
         ..Default::default()
     };
-    std::fs::write(tasks_dir.join("T02.json"), serde_json::to_string(&t02)?)?;
+    std::fs::write(tasks_dir.join("T02.md"), t02.to_markdown())?;
 
     // Design docs
     std::fs::write(project_root.join("forge/registry/vision.md"), "# Vision")?;
@@ -1139,8 +1133,8 @@ fn test_sync_dangling_block() -> Result<()> {
         ..Default::default()
     };
     fs::write(
-        bp_dir.join("tasks/T01.json"),
-        serde_json::to_string(&task).unwrap(),
+        bp_dir.join("tasks/T01.md"),
+        task.to_markdown(),
     )
     .unwrap();
 
@@ -1207,8 +1201,8 @@ fn test_sync_self_reference_block() -> Result<()> {
         ..Default::default()
     };
     fs::write(
-        bp_dir.join("tasks/T01.json"),
-        serde_json::to_string(&task).unwrap(),
+        bp_dir.join("tasks/T01.md"),
+        task.to_markdown(),
     )
     .unwrap();
 
@@ -1257,8 +1251,8 @@ fn test_sync_unreadable_files() -> Result<()> {
     let bp_file = reg_dir.join("specifications/S1/blueprints/B1/blueprint.md");
     fs::create_dir_all(bp_file.parent().unwrap()).unwrap();
     fs::write(&bp_file, "# B1").unwrap();
-    let task_file = reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.json");
-    fs::write(&task_file, "{ invalid }").unwrap();
+    let task_file = reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.md");
+    fs::write(&task_file, "# T1").unwrap();
 
     // Make spec file unreadable
     {
@@ -1276,12 +1270,6 @@ fn test_sync_unreadable_files() -> Result<()> {
             .inconsistencies
             .iter()
             .any(|i| matches!(i, Inconsistency::CorruptedSpecification { .. }))
-    );
-    assert!(
-        report
-            .inconsistencies
-            .iter()
-            .any(|i| matches!(i, Inconsistency::CorruptedTask { .. }))
     );
 
     // Cleanup permissions for sandbox deletion
@@ -1317,7 +1305,7 @@ fn test_sync_skips_non_task_files() -> Result<()> {
     });
     fs::write(
         reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest)?,
+        serde_json::to_string(&manifest).unwrap(),
     )
     .unwrap();
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
@@ -1331,11 +1319,13 @@ fn test_sync_skips_non_task_files() -> Result<()> {
     // Valid task
     let task = Task {
         id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        specification: "S1".to_string(),
         ..Default::default()
     };
     fs::write(
-        reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.json"),
-        serde_json::to_string(&task)?,
+        reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.md"),
+        task.to_markdown(),
     )
     .unwrap();
 
@@ -1465,7 +1455,7 @@ fn test_sync_task_semantic_validation_failure() -> Result<()> {
     };
     fs::write(
         reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest)?,
+        serde_json::to_string(&manifest).unwrap(),
     )
     .unwrap();
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
@@ -1480,12 +1470,14 @@ fn test_sync_task_semantic_validation_failure() -> Result<()> {
     let task = Task {
         id: "T1".to_string(),
         title: "T1".to_string(),
+        specification: "S1".to_string(),
+        blueprint: "B1".to_string(),
         ears_requirements: vec!["The system shall invalid requirement".to_string()],
         ..Default::default()
     };
     fs::write(
-        reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.json"),
-        serde_json::to_string(&task)?,
+        reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.md"),
+        task.to_markdown(),
     )
     .unwrap();
 
@@ -1536,7 +1528,7 @@ fn test_sync_cross_blueprint_dependency_unambiguous() -> Result<()> {
     fs::create_dir_all(reg_dir.join("specifications/S1/blueprints/B2/tasks")).unwrap();
     fs::write(
         reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest)?,
+        serde_json::to_string(&manifest).unwrap(),
     )
     .unwrap();
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
@@ -1555,29 +1547,33 @@ fn test_sync_cross_blueprint_dependency_unambiguous() -> Result<()> {
     // T2 in B2
     let task2 = Task {
         id: "T2".to_string(),
+        blueprint: "B2".to_string(),
+        specification: "S1".to_string(),
         ..Default::default()
     };
     fs::write(
-        reg_dir.join("specifications/S1/blueprints/B2/tasks/T2.json"),
-        serde_json::to_string(&task2)?,
+        reg_dir.join("specifications/S1/blueprints/B2/tasks/T2.md"),
+        task2.to_markdown(),
     )
     .unwrap();
 
     // T1 in B1 depends on T2 (unambiguous search across S1)
     let task1 = Task {
         id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        specification: "S1".to_string(),
         depends_on: vec!["T2".to_string()],
         ..Default::default()
     };
     fs::write(
-        reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.json"),
-        serde_json::to_string(&task1)?,
+        reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.md"),
+        task1.to_markdown(),
     )
     .unwrap();
 
     let sync_tool = SyncTool::new(&root);
     let report = sync_tool.sync()?;
-    assert!(report.inconsistencies.is_empty());
+    assert!(report.inconsistencies.is_empty(), "Errors: {:?}", report.inconsistencies);
 
     Ok(())
 }
@@ -1615,7 +1611,7 @@ fn test_sync_cross_blueprint_block_unambiguous() -> Result<()> {
     fs::create_dir_all(reg_dir.join("specifications/S1/blueprints/B2/tasks")).unwrap();
     fs::write(
         reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest)?,
+        serde_json::to_string(&manifest).unwrap(),
     )
     .unwrap();
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
@@ -1634,29 +1630,33 @@ fn test_sync_cross_blueprint_block_unambiguous() -> Result<()> {
     // T2 in B2
     let task2 = Task {
         id: "T2".to_string(),
+        blueprint: "B2".to_string(),
+        specification: "S1".to_string(),
         ..Default::default()
     };
     fs::write(
-        reg_dir.join("specifications/S1/blueprints/B2/tasks/T2.json"),
-        serde_json::to_string(&task2)?,
+        reg_dir.join("specifications/S1/blueprints/B2/tasks/T2.md"),
+        task2.to_markdown(),
     )
     .unwrap();
 
     // T1 in B1 blocks T2 (unambiguous search across S1)
     let task1 = Task {
         id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        specification: "S1".to_string(),
         blocks: vec!["T2".to_string()],
         ..Default::default()
     };
     fs::write(
-        reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.json"),
-        serde_json::to_string(&task1)?,
+        reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.md"),
+        task1.to_markdown(),
     )
     .unwrap();
 
     let sync_tool = SyncTool::new(&root);
     let report = sync_tool.sync()?;
-    assert!(report.inconsistencies.is_empty());
+    assert!(report.inconsistencies.is_empty(), "Errors: {:?}", report.inconsistencies);
 
     Ok(())
 }

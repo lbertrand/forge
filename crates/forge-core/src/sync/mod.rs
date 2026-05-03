@@ -385,10 +385,8 @@ impl SyncTool {
                                         if other_bp.id == blueprint.id {
                                             continue;
                                         }
-                                        let cross_bp_id = format!(
-                                            "{}-{}-{}",
-                                            spec.id, other_bp.id, blocked_id
-                                        );
+                                        let cross_bp_id =
+                                            format!("{}-{}-{}", spec.id, other_bp.id, blocked_id);
                                         if all_discovered_tasks.contains_key(&cross_bp_id) {
                                             found = true;
                                             break;

@@ -152,8 +152,8 @@ fn test_sync_blueprint_corrupted_task_discovery() -> Result<()> {
     fs::create_dir_all(&tasks_dir)?;
     fs::write(bp_dir.join("blueprint.md"), "# B001")?;
 
-    // Create a file that fails read_task (e.g. invalid JSON)
-    fs::write(tasks_dir.join("T01.json"), "{ invalid }")?;
+    // Create a file that fails read_task (e.g. invalid content)
+    fs::write(tasks_dir.join("T01.md"), "{ invalid }")?;
 
     let sync_tool = SyncTool::new(&root);
     let mut report = crate::validator::ValidationReport::default();
@@ -176,15 +176,9 @@ fn test_sync_blueprint_validation_failure() -> Result<()> {
     fs::create_dir_all(&tasks_dir)?;
     fs::write(bp_dir.join("blueprint.md"), "# B001")?;
 
-    // Valid JSON but missing required fields for validation
-    let task_json = serde_json::json!({
-        "id": "T01",
-        "title": "Missing fields"
-    });
-    fs::write(
-        tasks_dir.join("T01.json"),
-        serde_json::to_string(&task_json)?,
-    )?;
+    // Empty file triggers read_task error (Missing ID and Title)
+    let task_md = "";
+    fs::write(tasks_dir.join("T01.md"), task_md)?;
 
     let sync_tool = SyncTool::new(&root);
     let mut report = crate::validator::ValidationReport::default();
@@ -220,29 +214,31 @@ fn test_sync_cross_blueprint_dependency_unambiguous() -> Result<()> {
         "# B002",
     )?;
 
-    let task1 = serde_json::json!({
-        "id": "T01",
-        "title": "Task 1",
-        "specification": "S0001",
-        "blueprint": "B001",
-        "depends_on": ["T02"], // Cross-blueprint dependency using short ID
-        "ears_requirements": ["Ubiquitous: The system shall work."]
-    });
-    let task2 = serde_json::json!({
-        "id": "T02",
-        "title": "Task 2",
-        "specification": "S0001",
-        "blueprint": "B002",
-        "ears_requirements": ["Ubiquitous: The system shall work."]
-    });
+    let task1 = crate::registry::Task {
+        id: "T01".to_string(),
+        title: "Task 1".to_string(),
+        specification: "S0001".to_string(),
+        blueprint: "B001".to_string(),
+        depends_on: vec!["T02".to_string()], // Cross-blueprint dependency using short ID
+        ears_requirements: vec!["Ubiquitous: The system shall work.".to_string()],
+        ..Default::default()
+    };
+    let task2 = crate::registry::Task {
+        id: "T02".to_string(),
+        title: "Task 2".to_string(),
+        specification: "S0001".to_string(),
+        blueprint: "B002".to_string(),
+        ears_requirements: vec!["Ubiquitous: The system shall work.".to_string()],
+        ..Default::default()
+    };
 
     fs::write(
-        reg_dir.join("specifications/S0001/blueprints/B001/tasks/T01.json"),
-        serde_json::to_string(&task1)?,
+        reg_dir.join("specifications/S0001/blueprints/B001/tasks/T01.md"),
+        task1.to_markdown(),
     )?;
     fs::write(
-        reg_dir.join("specifications/S0001/blueprints/B002/tasks/T02.json"),
-        serde_json::to_string(&task2)?,
+        reg_dir.join("specifications/S0001/blueprints/B002/tasks/T02.md"),
+        task2.to_markdown(),
     )?;
 
     let manifest = serde_json::json!({
@@ -290,18 +286,19 @@ fn test_sync_referential_integrity_failures() -> Result<()> {
         "# B001",
     )?;
 
-    let task1 = serde_json::json!({
-        "id": "T01",
-        "title": "Task 1",
-        "specification": "S0001",
-        "blueprint": "B001",
-        "depends_on": ["MISSING"],
-        "blocks": ["T01", "MISSING_BLOCK"],
-        "ears_requirements": ["Ubiquitous: The system shall work."]
-    });
+    let task1 = crate::registry::Task {
+        id: "T01".to_string(),
+        title: "Task 1".to_string(),
+        specification: "S0001".to_string(),
+        blueprint: "B001".to_string(),
+        depends_on: vec!["MISSING".to_string()],
+        blocks: vec!["T01".to_string(), "MISSING_BLOCK".to_string()],
+        ears_requirements: vec!["Ubiquitous: The system shall work.".to_string()],
+        ..Default::default()
+    };
     fs::write(
-        reg_dir.join("specifications/S0001/blueprints/B001/tasks/T01.json"),
-        serde_json::to_string(&task1)?,
+        reg_dir.join("specifications/S0001/blueprints/B001/tasks/T01.md"),
+        task1.to_markdown(),
     )?;
 
     let manifest = serde_json::json!({

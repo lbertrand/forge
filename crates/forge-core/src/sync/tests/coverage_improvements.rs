@@ -49,17 +49,18 @@ fn test_sync_completed_task_status() -> Result<()> {
     fs::write(bp_dir.join("blueprint.md"), "# Blueprint").unwrap();
 
     // Create task file
-    let task_json = serde_json::json!({
-        "id": task_id,
-        "blueprint": bp_id,
-        "specification": spec_id,
-        "title": "Task 1",
-        "status": "COMPLETED",
-        "ears_requirements": ["Ubiquitous: The system shall work."]
-    });
+    let task = crate::registry::Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        title: "Task 1".to_string(),
+        status: crate::pure::task_machine::TaskStatus::Completed,
+        ears_requirements: vec!["Ubiquitous: The system shall work.".to_string()],
+        ..Default::default()
+    };
     fs::write(
-        tasks_dir.join(format!("{}.json", task_id)),
-        serde_json::to_string(&task_json)?,
+        tasks_dir.join(format!("{}.md", task_id)),
+        task.to_markdown(),
     )
     .unwrap();
 
@@ -130,10 +131,7 @@ fn test_sync_corrupted_spec_and_blueprint() -> Result<()> {
     .unwrap();
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
 
-    // Corrupted spec (invalid EARS or something that causes validator to fail if we can trigger it)
-    // Actually, SpecificationValidator::validate_markdown returns Err if something fundamental is wrong.
-    // Let's try to make it fail by making it unreadable? No, that might be hard.
-    // How about invalid UTF-8?
+    // Corrupted spec
     use std::io::Write;
     {
         let mut file = fs::File::create(spec_dir.join("specification.md"))?;

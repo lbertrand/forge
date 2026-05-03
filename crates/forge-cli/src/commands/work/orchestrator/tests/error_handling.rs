@@ -1,4 +1,4 @@
-use super::*;
+use super::{setup_test_hierarchy, setup_furnace_lock};
 use crate::commands::work::orchestrator::run_with_writer_inner;
 use forge_core::registry::{Task, TaskStatus, write_task};
 use forge_core::test_utils::SERIAL_TEST;

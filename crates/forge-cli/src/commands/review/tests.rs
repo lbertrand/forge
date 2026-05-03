@@ -256,11 +256,7 @@ async fn test_process_traceability() {
     let mut task_obj = task.clone();
     task_obj.title = "Test Task".to_string();
     task_obj.ears_requirements = vec!["Requirement 1".to_string()];
-    fs::write(
-        task_dir.join("T01.md"),
-        task_obj.to_markdown(),
-    )
-    .unwrap();
+    fs::write(task_dir.join("T01.md"), task_obj.to_markdown()).unwrap();
 
     let blueprint_path =
         path.join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md");
@@ -349,11 +345,7 @@ async fn test_process_traceability_missing_technical_design() {
     let mut task_obj = task.clone();
     task_obj.title = "Test Task".to_string();
     task_obj.ears_requirements = vec!["Requirement 1".to_string()];
-    fs::write(
-        task_dir.join("T01.md"),
-        task_obj.to_markdown(),
-    )
-    .unwrap();
+    fs::write(task_dir.join("T01.md"), task_obj.to_markdown()).unwrap();
 
     // Setup manifest (required for read_task -> get_task_status)
     let manifest = r#"{"project":"Test","version":"0.1.0","specifications":[]}"#;
@@ -440,11 +432,7 @@ async fn test_process_traceability_bdd_failure() {
     let mut task_obj = task.clone();
     task_obj.title = "Test Task".to_string();
     task_obj.ears_requirements = vec!["Requirement 1".to_string()];
-    fs::write(
-        task_dir.join("T01.md"),
-        task_obj.to_markdown(),
-    )
-    .unwrap();
+    fs::write(task_dir.join("T01.md"), task_obj.to_markdown()).unwrap();
 
     // Setup manifest
     let manifest = r#"{"project":"Test","version":"0.1.0","specifications":[]}"#;
