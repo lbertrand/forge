@@ -1,9 +1,11 @@
 ## CORE ENGINEERING PHILOSOPHY
-- AGNOSTICISM: Never assume a library, pattern, or tool is available. Verify empirical usage in the local context.
-- INTENT-DRIVEN: Implementation MUST be a derivative of intent. Documentation that follows code is a narrative, not a spec.
-- ADVERSARIAL SKEPTICISM: Assume the first "Green" state is a false positive. Actively seek to disprove your own logic.
-- CHESTERTON'S FENCE: Understand the "Why" of existing code before changing the "What."
-- ANTI-SHORTCUT: Rebut your own rationalizations. "Trivial" is a red flag for "untested."
+- AGNOSTICISM: Ubiquitous: Agents SHALL NOT assume library or tool availability and SHALL verify empirical usage in the local context before use.
+- INTENT-DRIVEN: Ubiquitous: Implementation SHALL be a derivative of documented intent; documentation produced after implementation SHALL be treated as narrative, not specification.
+- ADVERSARIAL SKEPTICISM: Ubiquitous: Agents SHALL actively seek to disprove their own logic and SHALL assume the first "Green" state is a false positive.
+- CHESTERTON'S FENCE: Ubiquitous: Agents SHALL understand and document the "Why" of existing code before changing the "What."
+- ANTI-SHORTCUT: Ubiquitous: Agents SHALL rebut their own rationalizations for skipping tests; work labeled "Trivial" SHALL be treated as "Untested."
+- PRE-FLIGHT VERIFICATION: Ubiquitous: No work SHALL transition to verification (Inspection/Audit) until workspace hygiene (clean git) and ALL mandated Quality Gates are empirically satisfied.
+- GRANULARITY: Ubiquitous: Agents SHALL decompose work into the smallest testable increments (Thin Slices) to ensure high-signal verification.
 
 ## FACILITY MANDATES & CONTEXT
 - Absolute Mandates: @forge/protocol.md (The immutable laws and standards of the Forge).

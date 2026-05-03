@@ -82,3 +82,4 @@ This document contains the absolute mandates for all agents operating within the
 - RE-59 (JSON FORMATS): Ubiquitous: Field updates: [{"op": "replace", "path": "/status", "value": "IN_PROGRESS"}]. Ubiquitous: Array appends: [{"op": "add", "path": "/depends_on/-", "value": "T03"}]. Ubiquitous: Nested updates: [{"op": "replace", "path": "/context/failure_count", "value": 2}].
 - RE-60 (PATCH SAFETY): Unwanted: Using object-style on arrays {"depends_on": ["T01"]} as it REPLACES the entire array. Prohibited.
 - RE-61 (AUDIT LOG): Ubiquitous: Every tool call SHALL be automatically recorded in the task-specific audit.log. Ubiquitous: Findings SHALL be written to append-only findings.log via append_finding.
+- RE-62 (PRE-FLIGHT): Ubiquitous: No work SHALL transition to verification (Inspection/Audit) until workspace hygiene (clean git) and ALL mandated Quality Gates are empirically satisfied.
