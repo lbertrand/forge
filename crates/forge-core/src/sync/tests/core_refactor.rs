@@ -1132,11 +1132,7 @@ fn test_sync_dangling_block() -> Result<()> {
         blocks: vec!["NON_EXISTENT".to_string()],
         ..Default::default()
     };
-    fs::write(
-        bp_dir.join("tasks/T01.md"),
-        task.to_markdown(),
-    )
-    .unwrap();
+    fs::write(bp_dir.join("tasks/T01.md"), task.to_markdown()).unwrap();
 
     let sync_tool = SyncTool::new(&root);
     let report = sync_tool.sync()?;
@@ -1200,11 +1196,7 @@ fn test_sync_self_reference_block() -> Result<()> {
         blocks: vec!["T01".to_string()],
         ..Default::default()
     };
-    fs::write(
-        bp_dir.join("tasks/T01.md"),
-        task.to_markdown(),
-    )
-    .unwrap();
+    fs::write(bp_dir.join("tasks/T01.md"), task.to_markdown()).unwrap();
 
     let sync_tool = SyncTool::new(&root);
     let report = sync_tool.sync()?;
@@ -1573,7 +1565,11 @@ fn test_sync_cross_blueprint_dependency_unambiguous() -> Result<()> {
 
     let sync_tool = SyncTool::new(&root);
     let report = sync_tool.sync()?;
-    assert!(report.inconsistencies.is_empty(), "Errors: {:?}", report.inconsistencies);
+    assert!(
+        report.inconsistencies.is_empty(),
+        "Errors: {:?}",
+        report.inconsistencies
+    );
 
     Ok(())
 }
@@ -1656,7 +1652,11 @@ fn test_sync_cross_blueprint_block_unambiguous() -> Result<()> {
 
     let sync_tool = SyncTool::new(&root);
     let report = sync_tool.sync()?;
-    assert!(report.inconsistencies.is_empty(), "Errors: {:?}", report.inconsistencies);
+    assert!(
+        report.inconsistencies.is_empty(),
+        "Errors: {:?}",
+        report.inconsistencies
+    );
 
     Ok(())
 }
