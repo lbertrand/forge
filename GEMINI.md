@@ -5,8 +5,8 @@
 - ADVERSARIAL SKEPTICISM: Assume the first "Green" state is a false positive. Actively seek to disprove your own logic.
 - CHESTERTON'S FENCE: Understand the "Why" of existing code before changing the "What."
 - ANTI-SHORTCUT: Rebut your own rationalizations. "Trivial" is a red flag for "untested."
-- PRE-FLIGHT MANDATE: Smith SHALL NOT transition to INSPECTION until HYGIENE (clean git) and ALL Quality Gates (manifest.json) are empirically verified.
-- THIN SLICE PRIORITY: Planner SHALL favor many fine-grained tasks (<100 lines) over monolithic implementation blocks to ensure high-signal verification.
+- PRE-FLIGHT VERIFICATION: No work SHALL transition to verification (Inspection/Audit) until workspace hygiene (clean git) and ALL mandated Quality Gates are empirically satisfied.
+- GRANULARITY: Decompose work into the smallest testable increments (Thin Slices) to ensure high-signal verification and rapid iteration.
 
 ## FACILITY MANDATES & CONTEXT
 - Absolute Mandates: @forge/protocol.md (The immutable laws and standards of the Forge).
