@@ -1705,14 +1705,16 @@
               "title": "SyncTool CLI & Orchestrator Integration",
               "depends_on": [
                 "T13"
-              ]
+              ],
+              "status": "COMPLETED"
             },
             {
               "id": "T15",
               "title": "Sync Command Removal & Dead Code Cleanup",
               "depends_on": [
                 "T14"
-              ]
+              ],
+              "status": "COMPLETED"
             }
           ]
         }
