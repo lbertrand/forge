@@ -26,7 +26,10 @@ impl TaskMachine {
         match (from, to) {
             (TaskStatus::Pending, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
             (TaskStatus::Ready, TaskStatus::InProgress) => matches!(role, Some(AgentRole::Foreman)),
-            (TaskStatus::Ready, TaskStatus::Stuck) => matches!(role, Some(AgentRole::Governor)),
+            (TaskStatus::Ready, TaskStatus::Stuck) => {
+                matches!(role, Some(AgentRole::Governor))
+                    || matches!(role, Some(AgentRole::Foreman))
+            }
             (TaskStatus::InProgress, TaskStatus::Review) => {
                 matches!(role, Some(AgentRole::Foreman))
             }
@@ -35,6 +38,7 @@ impl TaskMachine {
             }
             (TaskStatus::InProgress, TaskStatus::Stuck) => {
                 matches!(role, Some(AgentRole::Governor))
+                    || matches!(role, Some(AgentRole::Foreman))
             }
             (TaskStatus::Review, TaskStatus::Proposed) => matches!(role, Some(AgentRole::Chief)),
             (TaskStatus::Review, TaskStatus::Ready) => {
@@ -44,7 +48,10 @@ impl TaskMachine {
                 matches!(role, Some(AgentRole::Governor))
             }
             (TaskStatus::Proposed, TaskStatus::Ready) => matches!(role, Some(AgentRole::Governor)),
-            (TaskStatus::Proposed, TaskStatus::Stuck) => matches!(role, Some(AgentRole::Governor)),
+            (TaskStatus::Proposed, TaskStatus::Stuck) => {
+                matches!(role, Some(AgentRole::Governor))
+                    || matches!(role, Some(AgentRole::Foreman))
+            }
             (TaskStatus::Proposed, TaskStatus::InProgress) => {
                 matches!(role, Some(AgentRole::Governor))
             }

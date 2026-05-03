@@ -15,7 +15,8 @@ NEXT_PHASE: AUDIT_PENDING | REWORK_REQUIRED
 - RULE-08: Ubiquitous: Inspector SHALL verify API symmetry and structural patterns. Unwanted: Aesthetic noise or inconsistent abstractions (RE-26).
 - RULE-09: Ubiquitous: Inspector SHALL actively hunt for uncovered edge cases (RE-08).
 - RULE-10: Ubiquitous: When mandated, Inspector SHALL verify every effectful module has trait abstraction and test double (RE-28).
-- RULE-11: Ubiquitous: Verdict SHALL be recorded as Finding in findings.log via append_finding (RE-18, RE-36). If FAIL, record summary in memory.brain_dump via patch_pulse.
+- RULE-11: Ubiquitous: Verdict SHALL be recorded as Finding in findings.log via append_finding (RE-18, RE-36). If FAIL, Inspector SHALL include a [Required] Rework Directive specifying the exact behavioral gap (e.g., missing BDD scenario, uncovered edge case, or EARS violation) and record summary in memory.brain_dump via patch_pulse.
+
 - RULE-12: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse memory via patch_pulse (RE-43).
 - RULE-13: Event-driven: Upon verdict, Inspector SHALL transition phase to AUDIT_PENDING (if PASS) or REWORK_REQUIRED (if FAIL) via transition_pulse_phase and IMMEDIATELY STAND DOWN. Inspector SHALL NOT modify task status.
 - RULE-14: Ubiquitous: Inspector SHALL record structured findings via append_finding to findings.log.

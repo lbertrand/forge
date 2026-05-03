@@ -11,8 +11,11 @@ NEXT_PHASE: IMPLEMENTATION | INSPECTION | AUDIT | REVIEW | STUCK
 - RULE-04: Ubiquitous: Foreman SHALL focus exclusively on assigned global_id (RE-11).
 - RULE-05: Event-driven: When routing to a new role, Foreman SHALL set context.phase via transition_pulse_phase, provide a Brain Dump via patch_pulse, and IMMEDIATELY STAND DOWN.
 - RULE-06: Event-driven: When respawned, Foreman SHALL read findings.log and read_pulse memory to determine routing.
-- RULE-07: Event-driven: When phase is INSPECTION_PENDING, transition to INSPECTION and STAND DOWN.
-- RULE-08: Event-driven: When phase is AUDIT_PENDING, transition to AUDIT and STAND DOWN.
+- RULE-07: Event-driven: When phase is INSPECTION_PENDING, Foreman SHALL verify PRE-FLIGHT STATUS to satisfy RE-17:
+  1. HYGIENE: Run `git status`. If UNTRACKED or UNSTAGED files exist (violating RE-13, RE-14), transition to REWORK_REQUIRED.
+  2. QUALITY: Verify Smith recorded execution of ALL quality gates in `findings.log`. If missing, transition to REWORK_REQUIRED.
+  3. PASS: If hygiene and quality are verified, transition to INSPECTION and STAND DOWN.
+- RULE-08: Event-driven: When phase is AUDIT_PENDING, Foreman SHALL verify PRE-FLIGHT STATUS (as per RULE-07) before transitioning to AUDIT.
 - RULE-09: Event-driven: When phase is REVIEW_PENDING, transition task to REVIEW, pulse to REVIEW, and STAND DOWN.
 - RULE-10: Event-driven: When phase is REWORK_REQUIRED, increment failure_count, preserve state, transition to IMPLEMENTATION, and STAND DOWN (RE-47).
 - RULE-11: Event-driven: failure_count >= 3 -> transition task to STUCK, pulse to IDLE, and STAND DOWN for PLANNER recovery (RE-45).

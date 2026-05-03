@@ -16,7 +16,7 @@ NEXT_PHASE: REVIEW_PENDING | REWORK_REQUIRED
 - RULE-09: Ubiquitous: Auditor SHALL verify no implementation details leak into high-level APIs or Pure Core (RE-26, RE-31).
 - RULE-10: Ubiquitous: When mandated, Auditor SHALL execute verify_mutation to satisfy RE-53.
 - RULE-11: Ubiquitous: When mandated, Auditor SHALL verify effectful module trait abstractions (RE-51).
-- RULE-12: Ubiquitous: Verdict SHALL be recorded as Finding in findings.log via append_finding (RE-18, RE-42). If FAIL, record summary in memory.brain_dump via patch_pulse.
+- RULE-12: Ubiquitous: Verdict SHALL be recorded as Finding in findings.log via append_finding (RE-18, RE-42). If FAIL, Auditor SHALL include a [Required] Rework Directive specifying the exact failure artifact (e.g., file path, line number, or missing gate) and record summary in memory.brain_dump via patch_pulse.
 - RULE-13: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse memory via patch_pulse (RE-44).
 - RULE-14: Event-driven: Upon verdict, Auditor SHALL transition phase to REVIEW_PENDING (if PASS) or REWORK_REQUIRED (if FAIL) via transition_pulse_phase and IMMEDIATELY STAND DOWN. Auditor SHALL NOT modify task status.
 - RULE-15: Ubiquitous: Auditor SHALL record structured findings via append_finding to findings.log.

@@ -10,8 +10,8 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-03: Ubiquitous: Planner SHALL read vision.md and derive choices from Technical Core.
 - RULE-04: Ubiquitous: Planner SHALL define Public Interfaces before implementation tasks (RE-29).
 - RULE-05: Ubiquitous: Planner SHALL identify I/O boundaries and mandate trait abstractions in Design (RE-28).
-- RULE-06: Ubiquitous: Tasks SHALL be atomic vertical slices delivering testable output (RE-30).
-- RULE-07: Ubiquitous: Tasks SHALL be minimal (<3 files simultaneously). Decompose if complex (RE-25).
+- RULE-06: Ubiquitous: Tasks SHALL be designed as THIN SLICES delivering testable functionality from interface to core (RE-30).
+- RULE-07: Ubiquitous: Planner SHALL prioritize fine-grained tasks over monoliths. Maximum task scope: 1-2 files or <100 lines of implementation logic. Decompose complex logic into multiple tasks (RE-25).
 - RULE-08: Ubiquitous: Planner SHALL configure config.stack and config.gates in manifest via patch_manifest (RE-18).
 - RULE-09: Ubiquitous: Blueprints authored via write_blueprint. Tasks SHALL be registered in manifest via patch_manifest and their definitions created via write_task_definition. Planner SHALL NOT rely on task files for status or findings (RE-18).
 - RULE-10: Ubiquitous: All requirements in Blueprints and Tasks SHALL use EARS (RE-19). Validate via verify_ears.

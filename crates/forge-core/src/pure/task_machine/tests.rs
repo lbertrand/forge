@@ -246,13 +246,13 @@ fn test_task_machine_transitions() {
         Some(Foreman)
     ));
 
-    // IN_PROGRESS -> STUCK (Governor only)
+    // IN_PROGRESS -> STUCK (Governor and Foreman)
     assert!(TaskMachine::is_transition_legal(
         InProgress,
         Stuck,
         Some(Governor)
     ));
-    assert!(!TaskMachine::is_transition_legal(
+    assert!(TaskMachine::is_transition_legal(
         InProgress,
         Stuck,
         Some(Foreman)
@@ -302,18 +302,28 @@ fn test_task_machine_transitions() {
         Some(Governor)
     ));
 
-    // PROPOSED -> STUCK (Governor only)
+    // PROPOSED -> STUCK (Governor and Foreman)
     assert!(TaskMachine::is_transition_legal(
         Proposed,
         Stuck,
         Some(Governor)
     ));
+    assert!(TaskMachine::is_transition_legal(
+        Proposed,
+        Stuck,
+        Some(Foreman)
+    ));
 
-    // STUCK -> READY (Governor only)
+    // STUCK -> READY (Governor and Planner)
     assert!(TaskMachine::is_transition_legal(
         Stuck,
         Ready,
         Some(Governor)
+    ));
+    assert!(TaskMachine::is_transition_legal(
+        Stuck,
+        Ready,
+        Some(Planner)
     ));
 
     // STUCK -> DEAD-LETTER (Governor only)
@@ -406,11 +416,16 @@ fn test_task_machine_recovery_transitions() {
         Some(Chief)
     ));
 
-    // STUCK -> IN_PROGRESS (Governor only)
+    // STUCK -> IN_PROGRESS (Governor and Planner)
     assert!(TaskMachine::is_transition_legal(
         Stuck,
         InProgress,
         Some(Governor)
+    ));
+    assert!(TaskMachine::is_transition_legal(
+        Stuck,
+        InProgress,
+        Some(Planner)
     ));
     assert!(!TaskMachine::is_transition_legal(
         Stuck,
@@ -592,14 +607,14 @@ fn test_task_machine_review_to_approved() {
 fn test_task_machine_ready_to_stuck() {
     use AgentRole::*;
     use TaskStatus::*;
-    // Governor only
+    // Governor and Foreman
     assert!(TaskMachine::is_transition_legal(
         Ready,
         Stuck,
         Some(Governor)
     ));
     assert!(!TaskMachine::is_transition_legal(Ready, Stuck, Some(Smith)));
-    assert!(!TaskMachine::is_transition_legal(
+    assert!(TaskMachine::is_transition_legal(
         Ready,
         Stuck,
         Some(Foreman)
