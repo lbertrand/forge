@@ -5,8 +5,8 @@
     "status": "APPROVED"
   },
   "production_schedule": [
-    "S0015",
     "S0003",
+    "S0015",
     "S0008",
     "S0013",
     "S0004",
