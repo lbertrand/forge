@@ -1,5 +1,5 @@
 use crate::registry::manifest::TaskEntry;
-use crate::sync::SyncTool;
+use crate::sync::{BlueprintSyncResult, Inconsistency, SyncTool};
 use crate::validator::{SpecificationValidator, ValidationReport};
 use anyhow::Result;
 
@@ -9,7 +9,7 @@ impl SyncTool {
         specification_id: &str,
         blueprint_id: &str,
         report: &mut ValidationReport,
-    ) -> Result<Vec<TaskEntry>> {
+    ) -> Result<BlueprintSyncResult> {
         let blueprint_dir = self
             .project_root
             .join("forge/registry/specifications")
@@ -19,64 +19,113 @@ impl SyncTool {
 
         let blueprint_path = blueprint_dir.join("blueprint.md");
 
+        let mut inconsistencies = Vec::new();
+
         // Semantic Validation (Design Doc)
-        if blueprint_path.exists() {
-            let val_report = SpecificationValidator::validate_markdown(
-                &blueprint_path,
-                true,
-                &self.project_root,
-            )?;
-            report.append(val_report);
+        if !blueprint_path.exists() {
+            return Ok(BlueprintSyncResult {
+                is_missing: true,
+                task_entries: Vec::new(),
+                inconsistencies: Vec::new(),
+            });
+        }
+
+        match SpecificationValidator::validate_markdown(&blueprint_path, true, &self.project_root) {
+            Ok(val_report) => report.append(val_report),
+            Err(e) => {
+                inconsistencies.push(Inconsistency::CorruptedBlueprint {
+                    specification_id: specification_id.to_string(),
+                    blueprint_id: blueprint_id.to_string(),
+                    error: e.to_string(),
+                });
+            }
         }
 
         let tasks_dir = blueprint_dir.join("tasks");
         let mut task_entries = Vec::new();
 
-        if tasks_dir.is_dir() {
+        if tasks_dir.exists() && !tasks_dir.is_dir() {
+            inconsistencies.push(Inconsistency::CorruptedBlueprint {
+                specification_id: specification_id.to_string(),
+                blueprint_id: blueprint_id.to_string(),
+                error: "'tasks' path exists but is not a directory".to_string(),
+            });
+        } else if tasks_dir.is_dir() {
             let mut task_map = std::collections::HashMap::new();
             for entry in std::fs::read_dir(tasks_dir)? {
                 let entry = entry?;
                 let path = entry.path();
                 let ext = path.extension().and_then(|s| s.to_str());
-                if ext == Some("md")
-                    && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
-                    && let Ok(task) = crate::registry::read_task(&path)
-                {
-                    // Technical Validation (Task Record)
-                    let task_report =
-                        SpecificationValidator::validate_task(&task, &path, &self.project_root)?;
-                    report.append(task_report);
+                if ext == Some("md") {
+                    let file_stem = path
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("unknown");
+                    match crate::registry::read_task(&path) {
+                        Ok(task) => {
+                            // Technical Validation (Task Record)
+                            match SpecificationValidator::validate_task(
+                                &task,
+                                &path,
+                                &self.project_root,
+                            ) {
+                                Ok(task_report) => report.append(task_report),
+                                Err(e) => {
+                                    inconsistencies.push(Inconsistency::CorruptedTask {
+                                        specification_id: specification_id.to_string(),
+                                        blueprint_id: blueprint_id.to_string(),
+                                        task_id: file_stem.to_string(),
+                                        error: format!("Validation failed: {}", e),
+                                    });
+                                }
+                            }
 
-                    let global_id = format!("{}-{}-{}", specification_id, blueprint_id, task.id);
-                    let computed_status = crate::registry::get_task_status(&path, &global_id);
-                    let computed_phase = crate::registry::get_task_phase(&path, &global_id);
+                            let global_id =
+                                format!("{}-{}-{}", specification_id, blueprint_id, task.id);
+                            let computed_status =
+                                crate::registry::get_task_status(&path, &global_id);
+                            let computed_phase = crate::registry::get_task_phase(&path, &global_id);
 
-                    task_map.insert(
-                        file_stem.to_string(),
-                        TaskEntry {
-                            id: task.id.clone(),
-                            title: task.title.clone(),
-                            status: if computed_status
-                                == crate::pure::task_machine::TaskStatus::Completed
-                                || computed_status
-                                    == crate::pure::task_machine::TaskStatus::Deprecated
-                            {
-                                computed_status
-                            } else {
-                                crate::pure::task_machine::TaskStatus::Pending
-                            },
-                            depends_on: task.depends_on.clone(),
-                            blocks: task.blocks.clone(),
-                            computed_status,
-                            computed_phase,
-                        },
-                    );
+                            task_map.insert(
+                                file_stem.to_string(),
+                                TaskEntry {
+                                    id: task.id.clone(),
+                                    title: task.title.clone(),
+                                    status: if computed_status
+                                        == crate::pure::task_machine::TaskStatus::Completed
+                                        || computed_status
+                                            == crate::pure::task_machine::TaskStatus::Deprecated
+                                    {
+                                        computed_status
+                                    } else {
+                                        crate::pure::task_machine::TaskStatus::Pending
+                                    },
+                                    depends_on: task.depends_on.clone(),
+                                    blocks: task.blocks.clone(),
+                                    computed_status,
+                                    computed_phase,
+                                },
+                            );
+                        }
+                        Err(e) => {
+                            inconsistencies.push(Inconsistency::CorruptedTask {
+                                specification_id: specification_id.to_string(),
+                                blueprint_id: blueprint_id.to_string(),
+                                task_id: file_stem.to_string(),
+                                error: e.to_string(),
+                            });
+                        }
+                    }
                 }
             }
             task_entries = task_map.into_values().collect();
             task_entries.sort_by(|a, b| a.id.cmp(&b.id));
         }
 
-        Ok(task_entries)
+        Ok(BlueprintSyncResult {
+            is_missing: false,
+            task_entries,
+            inconsistencies,
+        })
     }
 }

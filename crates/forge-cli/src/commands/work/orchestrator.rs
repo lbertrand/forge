@@ -58,8 +58,35 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
 
     let manifest = registry::read_manifest(&manifest_path)?;
 
+    // 1. Pre-flight Registry Consistency Check (RE-01)
+    let sync_tool = forge_core::sync::SyncTool::new(&root);
+    let sync_report = sync_tool.sync()?;
+    if !sync_report.inconsistencies.is_empty() {
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [ERROR] Registry inconsistencies detected. Aborting.",
+            timestamp()
+        )?;
+        for inc in &sync_report.inconsistencies {
+            writeln!(writer, "  ⚠ {}", inc)?;
+        }
+        return Err(anyhow!("Registry inconsistency audit failed."));
+    }
+
+    if !sync_report.ears_warnings.is_empty() {
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [WARNING] EARS syntax warnings detected.",
+            timestamp()
+        )?;
+        for warning in &sync_report.ears_warnings {
+            writeln!(writer, "  ⚠ {}", warning)?;
+        }
+    }
+
     let mut all_tasks: HashMap<String, TaskContext> = HashMap::new();
-    let vision_path_root = cwd.join("forge/registry/vision.md");
+
+    let vision_path_root = root.join("forge/registry/vision.md");
     let vision_path = if vision_path_root.exists() {
         Some(vision_path_root)
     } else {
@@ -67,7 +94,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
     };
 
     for spec in &manifest.specifications {
-        let spec_dir = cwd.join("forge/registry/specifications").join(&spec.id);
+        let spec_dir = root.join("forge/registry/specifications").join(&spec.id);
         let spec_path = spec_dir.join("specification.md");
 
         for bp_entry in &spec.blueprints {
@@ -162,7 +189,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     global_id
                 )?;
                 return escalation::escalate_dead_letter(
-                    &cwd,
+                    &root,
                     &task,
                     &ctx.path,
                     &ctx.blueprint_path,
@@ -236,9 +263,9 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         if let Some(global_id) = proposed_tasks_sorted.first()
             && let Some(ctx) = all_tasks.get(global_id)
         {
-            let workspace_path = cwd.join("forge/.runtime/workspaces").join(global_id);
+            let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
             let paths = TaskPulsePaths {
-                cwd: &cwd,
+                cwd: &root,
                 task_id: &ctx.task.id,
                 global_id,
                 task_path: &ctx.path,
@@ -271,7 +298,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         {
             let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
             let mut process_fut = Box::pin(process_review_task_inner(
-                cwd.clone(),
+                root.clone(),
                 ctx.task.clone(),
                 ctx.path.clone(),
                 Some(ctx.blueprint_path.clone()),
@@ -316,7 +343,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         {
             let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
             let mut process_fut = Box::pin(process_ready_task_inner(
-                cwd.clone(),
+                root.clone(),
                 ctx.task.clone(),
                 ctx.path.clone(),
                 Some(ctx.blueprint_path.clone()),

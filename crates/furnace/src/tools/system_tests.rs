@@ -41,6 +41,7 @@ async fn test_facility_sync_routing() {
         r#"{"project":"T","version":"1","specifications":[]}"#,
     )
     .unwrap();
+    std::fs::write(temp.path().join("forge/registry/vision.md"), "# Vision").unwrap();
 
     let res = call_tool("sync_facility", &json!({}), temp.path()).await;
     assert!(!res["isError"].as_bool().unwrap());

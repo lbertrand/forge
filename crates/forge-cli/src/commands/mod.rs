@@ -5,7 +5,6 @@ pub mod plan;
 pub mod priority;
 pub mod review;
 pub mod status;
-pub mod sync;
 pub mod update;
 pub mod vision;
 pub mod work;

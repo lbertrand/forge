@@ -28,11 +28,12 @@ fn test_sync_blueprint_task_discovery() -> Result<()> {
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    let task_entries = sync_tool.sync_blueprint(spec_id, bp_id, &mut report)?;
+    let res = sync_tool.sync_blueprint(spec_id, bp_id, &mut report)?;
 
-    assert_eq!(task_entries.len(), 1);
-    assert_eq!(task_entries[0].id, "T01");
-    assert_eq!(task_entries[0].title, "Test Task");
+    assert!(!res.is_missing);
+    assert_eq!(res.task_entries.len(), 1);
+    assert_eq!(res.task_entries[0].id, "T01");
+    assert_eq!(res.task_entries[0].title, "Test Task");
 
     // Verify Markdown remained immutable (not patched)
     let content = std::fs::read_to_string(&blueprint_path)?;
@@ -48,9 +49,10 @@ fn test_sync_blueprint_not_found() -> Result<()> {
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    // sync_blueprint returns empty vec if directory not found
+    // sync_blueprint returns (true, empty vec, empty vec) if file not found
     let res = sync_tool.sync_blueprint("S_MISSING", "B_MISSING", &mut report)?;
-    assert!(res.is_empty());
+    assert!(res.is_missing);
+    assert!(res.task_entries.is_empty());
     Ok(())
 }
 

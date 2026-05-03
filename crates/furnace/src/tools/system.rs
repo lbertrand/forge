@@ -184,7 +184,7 @@ pub async fn call_tool(
         "sync_facility" => {
             let sync_tool = SyncTool::new(project_root);
             match sync_tool.sync() {
-                Ok(report) => tool_result(report),
+                Ok(report) => tool_result(report.to_string()),
                 Err(e) => tool_error(format!("Synchronization failure: {}", e)),
             }
         }

@@ -24,8 +24,6 @@ pub enum Commands {
         #[command(subcommand)]
         command: FurnaceCommands,
     },
-    /// Synchronize Specifications and Blueprints with the Registry
-    Sync,
     /// Report the current status of the Forge
     Status,
     /// Initiate the Vision Phase (spawning the Analyst)
