@@ -1,44 +1,36 @@
-# B001: MACOS SECURE SANDBOXING IMPLEMENTATION
+# B001: MACOS SECURE SANDBOXING (GATED EXECUTOR)
 
 ## 1. OBJECTIVE
-- INTENT: Implement the security requirements defined in S0008 using macOS-native isolation.
-- GOAL: Establish a zero-overhead execution environment that protects the host system from unauthorized agent activity.
+Implement the security requirements defined in S0008 by providing a `SandboxedExecutor` that implements the `AgentExecutor` trait, ensuring kernel-level isolation for every agent pulse.
 
 ## 2. TECHNICAL DESIGN
 
-### 2.1 Architecture Overview
-- **SANDBOX GENERATOR:** A Rust module in `forge-core` that dynamically generates Scheme-based `.sb` profiles tailored to the specific task workspace.
-- **PROCESS ISOLATION:** Integration of `sandbox-exec` into the `spawn_agent` loop, wrapping the Gemini/Anvil process within the kernel Seatbelt.
-- **WHIETLISTING LOGIC:** Automated path resolution to allow read/write access only to the assigned `forge/.runtime/workspaces/<global_id>/` and read-only access to system binaries.
-- **GROUP SIGNALING:** Utilization of Unix Process Groups (`setpgid`) to track all descendant processes and ensure 100% cleanup via group-targeted `SIGKILL`.
+### 2.1 The Sandboxed Executor (Decorator Pattern)
+Sandboxing is implemented as a specialized implementation of the `AgentExecutor` trait (S0015):
+- `struct SandboxedExecutor`: Wraps a base execution call and decorates it with macOS Seatbelt constraints.
+- **DYNAMISM:** Generates an ephemeral `.sb` profile for each pulse, whitelisting only the specific `forge/.runtime/workspaces/<global_id>` for write access.
 
-### 2.2 Interface Contracts (RE-29)
-- `SandboxExecutor::spawn(profile_path, workspace_path, cmd) -> Result<Child>`: wraps `sandbox-exec`.
-- `ProcessGroup::kill_all(pgid) -> Result<()>`: wraps `kill(-pgid, SIGKILL)`.
+### 2.2 Security Enforcement Layers
+- **FILE SYSTEM:** Strict whitelisting. Read-only for system binaries and Forge root; Read/Write only for the assigned task workspace.
+- **NETWORK:** Default deny for all outbound traffic. Opt-in whitelisting for LLM provider API endpoints.
+- **PROCESS HYGIENE:** Use of Unix Process Groups (`setpgid`). The executor ensures the child process is a session leader, allowing the orchestrator to perform recursive `SIGKILL` on the entire group.
 
-### 2.3 I/O Boundary & Trait Abstractions (RE-51, RE-52)
-- `sandbox-exec` process spawning: Trait: `SandboxExecutor` | Real impl: `sandbox_exec.rs` | Test double: `MockSandboxExecutor`
-- Unix process group signaling (`setpgid`, `kill`): Trait: `ProcessGroup` | Real impl: `process_group.rs` | Test double: `MockProcessGroup`
+### 2.3 Interface Contracts (RE-29)
+- `SandboxProfileGenerator::generate(config: PulseConfig) -> Result<String>`: Scheme profile generation.
+- `AgentExecutor::spawn(...)`: The `SandboxedExecutor` implementation of the S0015 trait.
 
 ### 2.4 Provable Properties (Invariants)
-- P-1 (Path Containment): No sandboxed process SHALL have write access to any directory outside the task workspace root.
-- P-2 (Network Denial): No unauthorized network packets SHALL egress the sandbox boundary (except for whitelisted API endpoints).
-- P-3 (Zero Orphanage): The system SHALL ensure zero surviving subprocesses in the process group after the primary agent pulse exits.
-
-### 2.5 Hyrum's Law Awareness
-- Sandbox profile path format is observable — callers must not hardcode `.sb` path structure.
-
-### 2.6 External Dependencies (RE-35)
-- macOS `sandbox-exec`: system binary, no Cargo dependency needed.
+- P-1 (Containment): No sandboxed agent SHALL have write access outside its workspace root.
+- P-2 (Zero Leakage): No unauthorized network packets SHALL leave the agent process boundary.
+- P-3 (Recursive Reap): All descendant processes MUST be terminated upon pulse exit.
 
 ## 3. BDD SCENARIOS (RE-20)
 
 ### 3.1 Edge Case Catalog
-- **Unauthorized System Write:** GIVEN a sandboxed agent pulse, WHEN the agent attempts to modify `/etc/ssh/sshd_config`, THEN the macOS kernel SHALL block the syscall.
-- **Outbound Socket Leak:** GIVEN a sandboxed agent, WHEN it attempts to connect to a non-whitelisted IP address, THEN the connection SHALL be refused.
-- **Background Fork:** GIVEN an agent that spawns multiple background processes, WHEN the pulse finishes, THEN all PIDs in the process group SHALL be immediately reaped.
+- **Unauthorized Path Attack:** GIVEN a `SandboxedExecutor`, WHEN the agent pulse attempts to write to `/tmp/poison`, THEN the macOS kernel SHALL return a permission error.
+- **Leaky Child Process:** GIVEN an agent that spawns a background `tail` process, WHEN the pulse finishes, THEN the background process SHALL be reaped within 100ms via PGID signaling.
 
 ## 4. SUCCESS CRITERIA
-- RE-34 Compliance: Zero exposure of secrets or unauthorized host paths to agent pulses.
-- Verified Containment: Automated security tests confirm that unauthorized file and network access attempts are correctly intercepted.
-- Efficiency: Sandbox setup and cleanup adds < 100ms to the total pulse duration.
+- RE-34 Compliance: Zero exposure of secrets or unauthorized host paths.
+- Performance: Sandbox profile generation and launch adds < 100ms overhead.
+- Verified Isolation: Empirical security tests confirm 100% kernel-level enforcement.

@@ -5,22 +5,23 @@
 - PREREQUISITE: S0012 (tool-enforced flow) MUST be completed first — S0015 refactors the same orchestration files and would conflict.
 - PROBLEM: `orchestrator.rs`, `spawner.rs`, `ready.rs`, and `review.rs` collectively have ~200 missed lines (78–88% coverage) because they call `tokio::process::Command` directly. This makes them structurally untestable without spawning real agent processes.
 - PATTERN: Humble Object — isolate the real I/O boundary (`tokio::process::Command` spawning) into one thin file (`executor.rs`). All other orchestration logic depends on the `AgentExecutor` trait and can be tested with a `MockExecutor`.
-- GOAL: Bring the effectful shell to ≥97% coverage. The one file that cannot be tested (`executor.rs` — the real impl) becomes an explicit, documented "Pragmatic Exclusion."
+- GOAL: Perform a Surgical Extraction of the I/O boundary, refactoring each orchestration component individually to ensure zero regressions and high-signal verification.
+- GOAL: Bring the effectful shell to ≥97% aggregate coverage. The one file that cannot be tested (`executor.rs` — the real impl) becomes an explicit, documented "Pragmatic Exclusion."
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 AgentExecutor Trait
-- Ubiquitous: The system SHALL define an `AgentExecutor` trait in `forge-cli/src/commands/work/worker/executor.rs` with a single method: `async fn spawn(config: SpawnConfig) -> Result<()>`.
+- Ubiquitous: The system SHALL define an `AgentExecutor` trait in `forge-cli/src/commands/work/worker/executor.rs` with a single method: `async fn spawn(config: SpawnConfig, shutdown_rx: Receiver<bool>) -> Result<()>`.
 - Ubiquitous: The `RealExecutor` struct SHALL implement `AgentExecutor` using `tokio::process::Command` — this is the only file that touches real process spawning.
 - Ubiquitous: The `MockExecutor` struct SHALL implement `AgentExecutor` for tests, recording calls and returning configurable results without spawning any process.
 
-### 2.2 Injection into Orchestration Layer
-- Ubiquitous: `spawner.rs`, `ready.rs`, `review.rs`, and `orchestrator.rs` SHALL accept `AgentExecutor` as a generic parameter or boxed trait object.
+### 2.2 Surgical Injection
+- Ubiquitous: `spawner.rs`, `ready.rs`, `review.rs`, and `orchestrator.rs` SHALL be refactored sequentially (Surgical Extraction) to accept `AgentExecutor`.
 - Ubiquitous: Production code SHALL inject `RealExecutor`. Test code SHALL inject `MockExecutor`.
 - Ubiquitous: The `MockExecutor` SHALL be defined in a `#[cfg(test)]` module and SHALL NOT be compiled into production binaries.
 
 ### 2.3 Coverage Outcome
-- Ubiquitous: After this refactoring, `orchestrator.rs`, `spawner.rs`, `ready.rs`, and `review.rs` SHALL achieve ≥95% line coverage via unit tests using `MockExecutor`.
+- Ubiquitous: After this refactoring, `orchestrator.rs`, `spawner.rs`, `ready.rs`, and `review.rs` SHALL each achieve ≥95% line coverage via unit tests using `MockExecutor`.
 - Ubiquitous: `executor.rs` (the real impl) SHALL be documented as a "Pragmatic Exclusion" — its untestability is structural, not a gap.
 
 ## 3. VERIFICATION-FIRST DESIGN (RE-20)

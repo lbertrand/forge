@@ -1,53 +1,41 @@
-# B001: HUMBLE OBJECT REFACTORING
+# B001: HUMBLE OBJECT — SURGICAL EXTRACTION
 
 ## 1. OBJECTIVE
-Extract `tokio::process::Command` spawning into a single `AgentExecutor` trait/impl pair, making the orchestration layer fully unit-testable via mock injection.
+Extract the untestable process-spawning boundary into a single `AgentExecutor` trait, making the orchestration layer fully unit-testable via sequential, component-level mock injection.
 
 ## 2. TECHNICAL DESIGN
 
-### 2.1 New File: `executor.rs` — I/O Boundary (RE-51, RE-52)
-```rust
-// forge-cli/src/commands/work/worker/executor.rs
-#[async_trait]
-pub trait AgentExecutor: Send + Sync {
-    async fn spawn(&self, config: SpawnConfig<'_>,
-                   shutdown_rx: tokio::sync::watch::Receiver<bool>) -> Result<()>;
-}
+### 2.1 The I/O Shim: `executor.rs`
+The "Humble Object" is a new file `crates/forge-cli/src/commands/work/worker/executor.rs` containing:
+- `trait AgentExecutor`: The mockable interface for process spawning.
+- `struct RealExecutor`: The production implementation using `tokio::process::Command`.
+- `struct MockExecutor`: The test double for simulating agent behaviors (Success, Timeout, Exit Code).
 
-pub struct RealExecutor;  // calls tokio::process::Command — the ONLY place
+### 2.2 Surgical Extraction Strategy
+Refactoring occurs file-by-file to maintain 100% operational stability:
+1. **Spawner Layer:** Refactor `spawner.rs` to delegate I/O. Add unit tests for log processing and timeouts.
+2. **State Logic:** Refactor `ready.rs` and `review.rs` individually. Add unit tests for state machine transitions using `MockExecutor`.
+3. **The Loop:** Refactor `orchestrator.rs` to hold the executor. Verify the entire facility flow (promotion, escalation) without side effects.
 
-#[cfg(test)]
-pub struct MockExecutor { pub result: Result<()> }
-```
+### 2.3 Interface Contracts (RE-29)
+- `AgentExecutor::spawn(config: SpawnConfig, shutdown_rx: Receiver<bool>) -> Result<()>`
 
-### 2.2 Injection Points
-- `spawner.rs` → `spawn_agent()` becomes `executor.spawn()`
-- `ready.rs` → `try_process_ready_task()` takes `&dyn AgentExecutor`
-- `review.rs` → `process_review_task()` takes `&dyn AgentExecutor`
-- `orchestrator.rs` → `run_with_writer()` takes `E: AgentExecutor`
+### 2.4 Provable Properties (Invariants)
+- P-1 (Boundary Isolation): All `tokio::process::Command` calls SHALL reside exclusively in `executor.rs`.
+- P-2 (Mock Purity): `MockExecutor` SHALL never spawn real processes.
+- P-3 (Coverage): Each refactored orchestration file SHALL achieve ≥95% line coverage.
 
-### 2.3 Pragmatic Exclusion
-`executor.rs` (the `RealExecutor` impl) is the documented Pragmatic Exclusion — it contains only `tokio::process::Command` calls that require a live OS environment. All other files achieve ≥95% via `MockExecutor`.
-
-### 2.4 Hyrum's Law Awareness
-- `MockExecutor` call recording format is observable in tests — keep stable.
-
-### 2.5 External Dependencies (RE-35)
-- No new dependencies. Uses existing `tokio`, `anyhow`.
+### 2.5 Pragmatic Exclusion
+`executor.rs` (the real impl) is the only "Pragmatic Exclusion" from coverage enforcement, as its untestability is structural.
 
 ## 3. BDD SCENARIOS (RE-20)
 
 ### 3.1 Edge Case Catalog
-- GIVEN `MockExecutor::ok()` WHEN `process_ready_task` runs THEN full orchestration logic executes, baton-passing and status sync are verified.
-- GIVEN `MockExecutor::err("silence timeout")` WHEN `process_ready_task` runs THEN `handle_task_error` path is exercised.
-- GIVEN shutdown signal fires WHEN orchestrator loop is running THEN clean exit is verified without spawning any process.
-
-### 3.2 Provable Properties (Invariants)
-- P-1 (Boundary Isolation): All `tokio::process::Command` calls SHALL reside exclusively in `executor.rs`.
-- P-2 (Mock Purity): `MockExecutor` SHALL never spawn real processes.
-- P-3 (Coverage): Orchestration layer (excluding `executor.rs`) SHALL achieve ≥95% line coverage.
+- **Mock Failure Injection:** GIVEN a `MockExecutor` returning a 127 exit code, WHEN `process_ready_task` is called, THEN the orchestration error handling is verified.
+- **Timeout Simulation:** GIVEN a `MockExecutor` that hangs, WHEN the spawner timeout fires, THEN the clean exit path is verified.
+- **Governor Loop Verification:** GIVEN a mock registry, WHEN the orchestrator runs with `MockExecutor`, THEN multiple task promotions are verified in a single unit test.
 
 ## 4. SUCCESS CRITERIA
-- `orchestrator.rs`, `spawner.rs`, `ready.rs`, `review.rs`: ≥95% coverage each.
-- `executor.rs`: documented Pragmatic Exclusion, excluded from threshold.
-- Zero regressions.
+- RE-05 Compliance: Effectful shell aggregate coverage ≥97%.
+- Granularity: Refactoring is completed in testable slices (T03-T08).
+- Zero Regressions: Existing integration tests continue to pass with `RealExecutor`.

@@ -700,8 +700,8 @@
             },
             {
               "id": "T13",
-              "title": "Implement facility_merge_task Furnace Tool",
-              "status": "READY",
+              "title": "(DEPRECATED: Decomposed into T25, T26) Implement Registry Integrity & Self-Healing",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T01"
               ]
@@ -709,7 +709,7 @@
             {
               "id": "T14",
               "title": "Implement Registry Integrity & Self-Healing",
-              "status": "READY"
+              "status": "DEPRECATED"
             },
             {
               "id": "T15",
@@ -732,32 +732,32 @@
             },
             {
               "id": "T17",
-              "title": "Refactor Sub-agent Tests for Determinism",
-              "status": "READY",
+              "title": "(DEPRECATED) Eliminate Mutation Survivors in Tool Listing",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T15"
               ]
             },
             {
               "id": "T18",
-              "title": "Eliminate Mutation Survivors in Tool Listing",
-              "status": "READY",
+              "title": "(DEPRECATED: Decomposed into T28) Stream Audit Log for Efficiency",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T15"
               ]
             },
             {
               "id": "T19",
-              "title": "Stream Audit Log for Efficiency",
-              "status": "READY",
+              "title": "(DEPRECATED) Final Compliance Verification for Audit Traceability",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T15"
               ]
             },
             {
               "id": "T20",
-              "title": "Final Compliance Verification for Audit Traceability",
-              "status": "READY",
+              "title": "(DEPRECATED: Decomposed into T27) Implement Pulse Heartbeat Mechanism",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T17",
                 "T18",
@@ -766,8 +766,8 @@
             },
             {
               "id": "T21",
-              "title": "Implement Pulse Heartbeat Mechanism",
-              "status": "READY",
+              "title": "(DEPRECATED) Implement Differential Quality Gates for Fast Feedback",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T15"
               ],
@@ -778,10 +778,46 @@
             {
               "id": "T22",
               "title": "Implement Differential Quality Gates for Fast Feedback",
-              "status": "READY",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T21"
               ]
+            },
+            {
+              "id": "T23",
+              "title": "Implement Semantic Merge Engine (RFC 6902) for manifest.json",
+              "status": "READY"
+            },
+            {
+              "id": "T24",
+              "title": "Integrate Semantic Merge into forge merge to handle conflicts autonomously",
+              "status": "PENDING",
+              "depends_on": [
+                "T23"
+              ]
+            },
+            {
+              "id": "T25",
+              "title": "Implement Registry Dependency Validator (Detect circular or missing deps)",
+              "status": "READY"
+            },
+            {
+              "id": "T26",
+              "title": "Implement Orphaned Task Sweeper (Workspace cleanup)",
+              "status": "PENDING",
+              "depends_on": [
+                "T25"
+              ]
+            },
+            {
+              "id": "T27",
+              "title": "Implement Asynchronous Facility Heartbeat in Orchestrator Loop",
+              "status": "READY"
+            },
+            {
+              "id": "T28",
+              "title": "Implement Streamed Audit Log Processing for Large Pulses",
+              "status": "READY"
             }
           ]
         }
@@ -810,46 +846,50 @@
               "id": "T02",
               "title": "Agentize the Facility Governor",
               "depends_on": [
-                "T13",
+                "T20",
                 "T12"
-              ]
+              ],
+              "status": "PENDING"
             },
             {
               "id": "T03",
               "title": "Refactor forge vision to Agent Launcher",
-              "status": "READY",
+              "status": "PENDING",
               "depends_on": [
-                "T08"
+                "T20"
               ]
             },
             {
               "id": "T04",
               "title": "Refactor forge plan to Agent Launcher",
-              "status": "READY",
+              "status": "PENDING",
               "depends_on": [
-                "T08"
+                "T20"
               ]
             },
             {
               "id": "T05",
               "title": "Refactor forge review to Agent Launcher",
               "depends_on": [
-                "T13"
-              ]
+                "T20"
+              ],
+              "status": "PENDING"
             },
             {
               "id": "T06",
               "title": "Refactor forge sync to Agent Launcher",
               "depends_on": [
                 "T13"
-              ]
+              ],
+              "status": "PENDING"
             },
             {
               "id": "T07",
               "title": "Refactor forge merge to Integrator Launcher",
               "depends_on": [
                 "T13"
-              ]
+              ],
+              "status": "PENDING"
             },
             {
               "id": "T08",
@@ -886,7 +926,7 @@
             {
               "id": "T11",
               "title": "Implement Agent-Led Conflict Resolution (RE-39)",
-              "status": "READY",
+              "status": "PENDING",
               "depends_on": [
                 "T08",
                 "T01"
@@ -895,7 +935,7 @@
             {
               "id": "T12",
               "title": "Implement facility_manage_priority Furnace Tool",
-              "status": "READY",
+              "status": "PENDING",
               "depends_on": [
                 "T01"
               ],
@@ -905,8 +945,8 @@
             },
             {
               "id": "T13",
-              "title": "Implement the Native Anvil Reasoning Engine (rig/async-openai integration)",
-              "status": "READY",
+              "title": "(DEPRECATED: Decomposed into T18-T20) Implement the Native Anvil Reasoning Engine (rig/async-openai integration)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T01"
               ],
@@ -918,6 +958,36 @@
                 "T06",
                 "T07"
               ]
+            },
+            {
+              "id": "T18",
+              "title": "Implement Provider Client Abstraction (OpenAI/Anthropic/Google)",
+              "status": "PENDING",
+              "depends_on": [
+                "T21"
+              ]
+            },
+            {
+              "id": "T19",
+              "title": "Implement MCP Tool Dispatcher (Request/Response Framing)",
+              "status": "PENDING",
+              "depends_on": [
+                "T18"
+              ]
+            },
+            {
+              "id": "T20",
+              "title": "Implement Stateful Reasoning Loop (The Turn Loop & Stagnation Detection)",
+              "status": "PENDING",
+              "depends_on": [
+                "T19",
+                "T21"
+              ]
+            },
+            {
+              "id": "T21",
+              "title": "Implement Persona System (Injection and Context Management)",
+              "status": "READY"
             }
           ]
         }
@@ -943,7 +1013,8 @@
               "id": "T02",
               "title": "Implement Facility Heartbeat (Idle Polling)",
               "depends_on": [
-                "T07"
+                "T07",
+                "T11"
               ]
             },
             {
@@ -959,7 +1030,8 @@
               "id": "T04",
               "title": "Implement Priority-Driven Orchestration and Emergency Escalation",
               "depends_on": [
-                "T02"
+                "T02",
+                "T11"
               ]
             },
             {
@@ -974,13 +1046,14 @@
               "id": "T06",
               "title": "Implement autonomous Governor activation trigger",
               "depends_on": [
-                "T07"
+                "T07",
+                "T11"
               ]
             },
             {
               "id": "T07",
-              "title": "Implement Task Status Leasing in Registry",
-              "status": "READY",
+              "title": "(DEPRECATED: Superseded by T10) Implement Task Status Leasing in Registry",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T01"
               ],
@@ -998,10 +1071,45 @@
             },
             {
               "id": "T09",
-              "title": "Implement the Forge Floor TUI for Real-Time Observability",
+              "title": "(DEPRECATED: Decomposed into T13, T14) Implement the Forge Floor TUI for Real-Time Observability",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T01",
                 "T07"
+              ]
+            },
+            {
+              "id": "T10",
+              "title": "Implement AtomicTransaction Lease Storage in Registry JSON",
+              "status": "READY"
+            },
+            {
+              "id": "T11",
+              "title": "Implement Choreographer Polling Loop and Lease Acquisition",
+              "status": "PENDING",
+              "depends_on": [
+                "T10"
+              ]
+            },
+            {
+              "id": "T12",
+              "title": "Implement Parallel Safety Verification (Race/Ghosting integration tests)",
+              "status": "PENDING",
+              "depends_on": [
+                "T11"
+              ]
+            },
+            {
+              "id": "T13",
+              "title": "Implement TUI Backend (State Streaming Foundation)",
+              "status": "READY"
+            },
+            {
+              "id": "T14",
+              "title": "Implement TUI Frontend (ratatui Dashboard)",
+              "status": "PENDING",
+              "depends_on": [
+                "T13"
               ]
             }
           ]
@@ -1146,7 +1254,8 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "Implement macOS Sandbox Profile Generator",
+              "title": "(DEPRECATED) Implement macOS Sandbox Profile Generator",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T05"
               ],
@@ -1156,7 +1265,8 @@
             },
             {
               "id": "T02",
-              "title": "Integrate sandbox-exec into Agent Spawner",
+              "title": "(DEPRECATED) Integrate sandbox-exec into Agent Spawner",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T01"
               ],
@@ -1166,7 +1276,8 @@
             },
             {
               "id": "T03",
-              "title": "Implement Recursive Process Group Termination",
+              "title": "(DEPRECATED: Decomposed into T07) Implement Recursive Process Group Termination",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T01"
               ],
@@ -1176,7 +1287,8 @@
             },
             {
               "id": "T04",
-              "title": "Verify Isolation via Security Integration Tests",
+              "title": "(DEPRECATED: Decomposed into T10) Verify Isolation via Security Integration Tests",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T02",
                 "T03"
@@ -1184,10 +1296,48 @@
             },
             {
               "id": "T05",
-              "title": "Architectural Analysis: Evaluate Rust-Native Sandboxing Libraries (Zerobox, Birdcage)",
-              "status": "READY",
+              "title": "(DEPRECATED) Architectural Analysis: Evaluate Rust-Native Sandboxing Libraries (Zerobox, Birdcage)",
+              "status": "DEPRECATED",
               "blocks": [
                 "T01"
+              ]
+            },
+            {
+              "id": "T06",
+              "title": "Feasibility Study: Zerobox/Birdcage vs. Raw Seatbelt for Agent Isolation",
+              "status": "READY"
+            },
+            {
+              "id": "T07",
+              "title": "Implement Unix Process Group (setpgid) recursive termination",
+              "status": "PENDING",
+              "depends_on": [
+                "T06"
+              ]
+            },
+            {
+              "id": "T08",
+              "title": "Implement Dynamic Sandbox Profile Generator (Scheme-based whitelisting)",
+              "status": "PENDING",
+              "depends_on": [
+                "T06"
+              ]
+            },
+            {
+              "id": "T09",
+              "title": "Implement SandboxedExecutor (implementing AgentExecutor from S0015)",
+              "status": "PENDING",
+              "depends_on": [
+                "T07",
+                "T08"
+              ]
+            },
+            {
+              "id": "T10",
+              "title": "Security Integration Tests (Unauthorized Write/Network Leak)",
+              "status": "PENDING",
+              "depends_on": [
+                "T09"
               ]
             }
           ]
@@ -1729,7 +1879,8 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)",
+              "title": "(DEPRECATED: Decomposed into T06-T10) ForgeGraph Engine: Polyglot Tree-Sitter & SQLite Core (Local Persistence)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T05"
               ],
@@ -1742,8 +1893,7 @@
               "id": "T02",
               "title": "The Furnace: ForgeGraph MCP Tool Integration",
               "depends_on": [
-                "T01",
-                "T04"
+                "T07"
               ],
               "blocks": [
                 "T03"
@@ -1760,7 +1910,7 @@
               "id": "T04",
               "title": "Coverage Integration: LCOV Ingestion & Symbol Mapping",
               "depends_on": [
-                "T01"
+                "T07"
               ],
               "blocks": [
                 "T02"
@@ -1772,6 +1922,43 @@
               "status": "READY",
               "blocks": [
                 "T01"
+              ]
+            },
+            {
+              "id": "T06",
+              "title": "Define Relational Schema and SQLite Storage Layer for ForgeGraph",
+              "status": "READY"
+            },
+            {
+              "id": "T07",
+              "title": "Implement Tree-Sitter Ingestion (Rust Baseline)",
+              "status": "PENDING",
+              "depends_on": [
+                "T06"
+              ]
+            },
+            {
+              "id": "T08",
+              "title": "Integrate fastembed-rs for Semantic Vector Search",
+              "status": "PENDING",
+              "depends_on": [
+                "T07"
+              ]
+            },
+            {
+              "id": "T09",
+              "title": "Implement LCOV Ingestion and Symbol-Mapping Logic",
+              "status": "PENDING",
+              "depends_on": [
+                "T07"
+              ]
+            },
+            {
+              "id": "T10",
+              "title": "Polyglot Expansion: Add support for Python and TypeScript",
+              "status": "PENDING",
+              "depends_on": [
+                "T07"
               ]
             }
           ]
@@ -1901,17 +2088,64 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "Define AgentExecutor trait and RealExecutor/MockExecutor impls",
-              "status": "IN_PROGRESS",
+              "title": "(DEPRECATED: Decomposed into T03, T04) Define AgentExecutor trait and RealExecutor/MockExecutor impls",
+              "status": "DEPRECATED",
               "blocks": [
                 "T02"
               ]
             },
             {
               "id": "T02",
-              "title": "Inject AgentExecutor into spawner, ready, review, orchestrator and add unit tests",
+              "title": "(DEPRECATED: Decomposed into T05-T08) Inject AgentExecutor into spawner, ready, review, orchestrator and add unit tests",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Define AgentExecutor trait and RealExecutor/MockExecutor implementation",
+              "status": "READY"
+            },
+            {
+              "id": "T04",
+              "title": "Refactor spawner.rs to use AgentExecutor (The I/O Shim)",
+              "status": "PENDING",
+              "depends_on": [
+                "T03"
+              ]
+            },
+            {
+              "id": "T05",
+              "title": "Refactor ready.rs with MockExecutor unit tests (Ready State Logic)",
+              "status": "PENDING",
+              "depends_on": [
+                "T04"
+              ]
+            },
+            {
+              "id": "T06",
+              "title": "Refactor review.rs with MockExecutor unit tests (Review State Logic)",
+              "status": "PENDING",
+              "depends_on": [
+                "T04"
+              ]
+            },
+            {
+              "id": "T07",
+              "title": "Refactor orchestrator.rs with MockExecutor unit tests (The Governor Loop)",
+              "status": "PENDING",
+              "depends_on": [
+                "T05",
+                "T06"
+              ]
+            },
+            {
+              "id": "T08",
+              "title": "Final Coverage Hardening & Pragmatic Exclusion documentation",
+              "status": "PENDING",
+              "depends_on": [
+                "T07"
               ]
             }
           ]
