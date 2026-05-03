@@ -1692,7 +1692,7 @@
             {
               "id": "T13",
               "title": "SyncTool Read-Only Core Refactor",
-              "status": "PROPOSED",
+              "status": "APPROVED",
               "depends_on": [
                 "T12"
               ],
