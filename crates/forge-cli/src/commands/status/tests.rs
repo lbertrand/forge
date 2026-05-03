@@ -124,8 +124,8 @@ async fn test_status_run_comprehensive() {
         ..Default::default()
     };
     fs::write(
-        s4_tasks.join("T4.json"),
-        serde_json::to_string(&t4).unwrap(),
+        s4_tasks.join("T4.md"),
+        t4.to_markdown(),
     )
     .unwrap();
 

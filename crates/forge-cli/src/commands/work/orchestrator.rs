@@ -81,9 +81,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
 
             for task_entry in &bp_entry.tasks {
                 let task_id = &task_entry.id;
-                let path_md = tasks_dir.join(format!("{}.md", task_id));
-                let path_json = tasks_dir.join(format!("{}.json", task_id));
-                let path = if path_md.exists() { path_md } else { path_json };
+                let path = tasks_dir.join(format!("{}.md", task_id));
 
                 if path.is_file()
                     && let Ok(task) = registry::read_task(&path)

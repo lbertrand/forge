@@ -74,7 +74,7 @@ impl SyncTool {
                 for task_entry in &discovered_tasks {
                     let task_path = blueprint_dir
                         .join("tasks")
-                        .join(format!("{}.json", task_entry.id));
+                        .join(format!("{}.md", task_entry.id));
                     if let Ok(task) = crate::registry::read_task(&task_path) {
                         // 1. Check dependencies
                         for dep_id in &task.depends_on {

@@ -19,16 +19,15 @@ fn test_read_task_aggregates_pulse_state() {
     fs::create_dir_all(&reg_task_dir).unwrap();
     let task_path = reg_task_dir.join(format!("{}.md", task_id));
 
-    let task_json = serde_json::json!({
-        "id": task_id,
-        "blueprint": bp_id,
-        "specification": spec_id,
-        "title": "Test Task",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": ["Requirement 1"]
-    });
-    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+    let task = forge_core::registry::Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        title: "Test Task".to_string(),
+        ears_requirements: vec!["Requirement 1".to_string()],
+        ..Default::default()
+    };
+    fs::write(&task_path, task.to_markdown()).unwrap();
 
     // Pulse with status in central repo (S0012)
     let context = PulseContext {

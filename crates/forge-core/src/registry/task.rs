@@ -374,18 +374,16 @@ pub fn transition_task(
 pub fn read_task(path: &Path) -> Result<Task> {
     let content = std::fs::read_to_string(path)?;
 
-    let mut task = if content.trim_start().starts_with('{') {
-        serde_json::from_str::<Task>(&content)?
-    } else {
-        // Fallback to Markdown (S0012-B001-T09)
-        let t = Task::from_markdown(&content)?;
-        if t.id.is_empty() && t.title.is_empty() {
+    // Only support Markdown (S0012-B001-T09)
+    let task_result = Task::from_markdown(&content);
+    let mut task = match task_result {
+        Ok(t) if !t.id.is_empty() || !t.title.is_empty() => t,
+        _ => {
             return Err(anyhow::anyhow!(
                 "Invalid task format at {:?}: Missing ID and Title",
                 path
             ));
         }
-        t
     };
 
     // Infer specification and blueprint from path if missing
@@ -395,7 +393,7 @@ pub fn read_task(path: &Path) -> Result<Task> {
         let mut b_id = String::new();
         let mut s_id = String::new();
 
-        // Path: .../specifications/<S>/blueprints/<B>/tasks/<T>.(json|md)
+        // Path: .../specifications/<S>/blueprints/<B>/tasks/<T>.md
         let mut in_standard_hierarchy = false;
         while let Some(parent) = current.parent() {
             if parent.ends_with("tasks") {

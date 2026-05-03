@@ -28,7 +28,7 @@ async fn test_handle_task_error_basic() {
     // Status must be Pending for write_task, then set via pulse
     let mut task_for_disk = task.clone();
     task_for_disk.status = TaskStatus::Pending;
-    fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
+    fs::write(&task_path, task_for_disk.to_markdown()).unwrap();
 
     let mut pulse = TaskPulse::default();
     let context = forge_core::registry::pulse::PulseContext {
@@ -96,7 +96,7 @@ async fn test_handle_task_error_dead_letter() {
     // Status must be Pending for write_task, then set via pulse
     let mut task_for_disk = task.clone();
     task_for_disk.status = TaskStatus::Pending;
-    fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
+    fs::write(&task_path, task_for_disk.to_markdown()).unwrap();
 
     let failure_count = 2;
     let mut pulse = TaskPulse::default();
@@ -163,7 +163,7 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
     // Status must be Pending for write_task, then set via pulse
     let mut task_for_disk = task.clone();
     task_for_disk.status = TaskStatus::Pending;
-    fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
+    fs::write(&task_path, task_for_disk.to_markdown()).unwrap();
 
     // Set failure_count to 4 — one more real failure would trigger DEAD-LETTER
     let failure_count = 4;
@@ -253,7 +253,7 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
     // Status must be Pending for write_task, then set via pulse
     let mut task_for_disk = task.clone();
     task_for_disk.status = TaskStatus::Pending;
-    fs::write(&task_path, serde_json::to_string(&task_for_disk).unwrap()).unwrap();
+    fs::write(&task_path, task_for_disk.to_markdown()).unwrap();
 
     let mut pulse = TaskPulse::default();
     let context = forge_core::registry::pulse::PulseContext {

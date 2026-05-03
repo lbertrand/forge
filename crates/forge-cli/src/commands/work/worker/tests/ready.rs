@@ -55,16 +55,9 @@ async fn test_process_ready_task_basic() {
     fs::create_dir_all(&ws_task_dir).unwrap();
     let mut ws_task = task.clone();
     ws_task.status = TaskStatus::Completed;
-    let ws_task_json = serde_json::json!({
-        "id": ws_task.id,
-        "blueprint": ws_task.blueprint,
-        "specification": ws_task.specification,
-        "title": ws_task.title,
-        "status": "COMPLETED"
-    });
     fs::write(
         ws_task_dir.join(format!("{}.md", task_id)),
-        serde_json::to_string(&ws_task_json).unwrap(),
+        ws_task.to_markdown(),
     )
     .unwrap();
 
@@ -141,19 +134,17 @@ async fn test_logical_impossibility_dead_letter() {
         spec_id, bp_id
     ));
     fs::create_dir_all(&ws_task_dir).unwrap();
-    let task_json = serde_json::json!({
-        "id": task_id,
-        "blueprint": bp_id,
-        "specification": spec_id,
-        "title": "Test Task",
-        "status": "READY",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": ["Requirement 1"]
-    });
+    let ws_task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        title: "Test Task".to_string(),
+        ears_requirements: vec!["Requirement 1".to_string()],
+        ..Default::default()
+    };
     fs::write(
         ws_task_dir.join(format!("{}.md", task_id)),
-        serde_json::to_string(&task_json).unwrap(),
+        ws_task.to_markdown(),
     )
     .unwrap();
 
@@ -237,19 +228,17 @@ async fn test_process_ready_task_incomplete_bail() {
         spec_id, bp_id
     ));
     fs::create_dir_all(&ws_task_dir).unwrap();
-    let task_json = serde_json::json!({
-        "id": task_id,
-        "blueprint": bp_id,
-        "specification": spec_id,
-        "title": "Test Task",
-        "status": "READY",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": ["Requirement 1"]
-    });
+    let ws_task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        title: "Test Task".to_string(),
+        ears_requirements: vec!["Requirement 1".to_string()],
+        ..Default::default()
+    };
     fs::write(
         ws_task_dir.join(format!("{}.md", task_id)),
-        serde_json::to_string(&task_json).unwrap(),
+        ws_task.to_markdown(),
     )
     .unwrap();
 

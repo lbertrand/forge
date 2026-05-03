@@ -42,18 +42,15 @@ async fn test_review_success() {
 
     let bp_dir = reg_dir.join(format!("specifications/{}/blueprints/{}", spec_id, bp_id));
     std::fs::create_dir_all(bp_dir.join("tasks")).unwrap();
-    let task = format!(
-        r#"{{
-        "id": "{}",
-        "blueprint": "{}",
-        "specification": "{}",
-        "title": "Test Title",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": ["Ubiquitous: test"]
-    }}"#,
-        task_id, bp_id, spec_id
-    );
+    let task_obj = forge_core::registry::Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        title: "Test Title".to_string(),
+        ears_requirements: vec!["Ubiquitous: test".to_string()],
+        ..Default::default()
+    };
+    let task = task_obj.to_markdown();
     std::fs::write(bp_dir.join(format!("tasks/{}.md", task_id)), task).unwrap();
 
     // Create pulse for T01 to set status to READY
@@ -256,18 +253,12 @@ async fn test_process_traceability() {
         specification: "S0001".to_string(),
         ..Default::default()
     };
-    let task_json = serde_json::json!({
-        "id": task.id,
-        "blueprint": task.blueprint,
-        "specification": task.specification,
-        "title": "Test Task",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": ["Requirement 1"]
-    });
+    let mut task_obj = task.clone();
+    task_obj.title = "Test Task".to_string();
+    task_obj.ears_requirements = vec!["Requirement 1".to_string()];
     fs::write(
         task_dir.join("T01.md"),
-        serde_json::to_string(&task_json).unwrap(),
+        task_obj.to_markdown(),
     )
     .unwrap();
 
@@ -355,18 +346,12 @@ async fn test_process_traceability_missing_technical_design() {
         title: "Test".to_string(),
         ..Default::default()
     };
-    let task_json = serde_json::json!({
-        "id": task.id,
-        "blueprint": task.blueprint,
-        "specification": task.specification,
-        "title": "Test Task",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": ["Requirement 1"]
-    });
+    let mut task_obj = task.clone();
+    task_obj.title = "Test Task".to_string();
+    task_obj.ears_requirements = vec!["Requirement 1".to_string()];
     fs::write(
         task_dir.join("T01.md"),
-        serde_json::to_string(&task_json).unwrap(),
+        task_obj.to_markdown(),
     )
     .unwrap();
 
@@ -452,18 +437,12 @@ async fn test_process_traceability_bdd_failure() {
         title: "Test".to_string(),
         ..Default::default()
     };
-    let task_json = serde_json::json!({
-        "id": task.id,
-        "blueprint": task.blueprint,
-        "specification": task.specification,
-        "title": "Test Task",
-        "depends_on": [],
-        "blocks": [],
-        "ears_requirements": ["Requirement 1"]
-    });
+    let mut task_obj = task.clone();
+    task_obj.title = "Test Task".to_string();
+    task_obj.ears_requirements = vec!["Requirement 1".to_string()];
     fs::write(
         task_dir.join("T01.md"),
-        serde_json::to_string(&task_json).unwrap(),
+        task_obj.to_markdown(),
     )
     .unwrap();
 

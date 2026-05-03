@@ -128,8 +128,8 @@ async fn test_cli_status_comprehensive() {
     let b1_dir = reg_dir.join("specifications/S1/blueprints/B1");
     let tasks_dir = b1_dir.join("tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
-    let t1 = r#"{ "id": "T1", "blueprint": "B1", "specification": "S1", "title": "T1", "ears_requirements": [] }"#;
-    fs::write(tasks_dir.join("T1.json"), t1).unwrap();
+    let t1 = "# T1: T1\n\n## 1. EARS REQUIREMENTS\n";
+    fs::write(tasks_dir.join("T1.md"), t1).unwrap();
 
     // Create pulse for T1 to set status to READY
     let pulse_dir = path.join("forge/.runtime/tasks/S1-B1-T1");

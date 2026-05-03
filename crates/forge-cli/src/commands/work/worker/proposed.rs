@@ -93,6 +93,8 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
         let rework_count = context.rework_count;
         let original_phase = context.phase;
 
+        let next_rework_num = rework_count + 1;
+
         // Signal Foreman for rework
         if rework_count < 3 {
             registry::TaskPulse::transition_phase(
@@ -105,9 +107,9 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
         }
 
         // Mandate rework via transition_task
-        let final_status = if rework_count >= 5 {
+        let final_status = if next_rework_num >= 5 {
             TaskStatus::DeadLetter
-        } else if rework_count >= 3 {
+        } else if next_rework_num >= 3 {
             TaskStatus::Stuck
         } else {
             TaskStatus::Ready
@@ -125,7 +127,7 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
             "[{}] [GOVERNOR] [{}] Task REJECTED by Director (Rework #{}).",
             timestamp(),
             paths.global_id,
-            rework_count
+            next_rework_num
         ));
         Ok(WorkerResult::Success)
     } else {

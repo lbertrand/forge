@@ -106,8 +106,8 @@ mod tests {
             depends_on: vec!["T1".to_string()],
             ..Default::default()
         };
-        all_tasks.insert("S0001-B001-T1".to_string(), (t1, PathBuf::from("T1.json")));
-        all_tasks.insert("S0001-B001-T2".to_string(), (t2, PathBuf::from("T2.json")));
+        all_tasks.insert("S0001-B001-T1".to_string(), (t1, PathBuf::from("T1.md")));
+        all_tasks.insert("S0001-B001-T2".to_string(), (t2, PathBuf::from("T2.md")));
 
         let approved = vec!["S0001-B001-T2".to_string(), "S0001-B001-T1".to_string()];
         let sorted = sort_approved_tasks(&approved, &all_tasks).unwrap();
@@ -130,8 +130,8 @@ mod tests {
             depends_on: vec!["T1".to_string()],
             ..Default::default()
         };
-        all_tasks.insert("S0001-B001-T1".to_string(), (t1, PathBuf::from("T1.json")));
-        all_tasks.insert("S0001-B001-T2".to_string(), (t2, PathBuf::from("T2.json")));
+        all_tasks.insert("S0001-B001-T1".to_string(), (t1, PathBuf::from("T1.md")));
+        all_tasks.insert("S0001-B001-T2".to_string(), (t2, PathBuf::from("T2.md")));
 
         let approved = vec!["S0001-B001-T1".to_string()];
         let res = sort_approved_tasks(&approved, &all_tasks);
@@ -147,7 +147,7 @@ mod tests {
             depends_on: vec!["MISSING".to_string()],
             ..Default::default()
         };
-        all_tasks.insert("S0001-B001-T1".to_string(), (t1, PathBuf::from("T1.json")));
+        all_tasks.insert("S0001-B001-T1".to_string(), (t1, PathBuf::from("T1.md")));
 
         let approved = vec!["S0001-B001-T1".to_string()];
         let res = sort_approved_tasks(&approved, &all_tasks);

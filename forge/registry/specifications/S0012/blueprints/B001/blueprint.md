@@ -83,7 +83,7 @@ REWORK_REQUIRED ─[Director: Y]─────────→ IMPLEMENTATION
 ## 4. SUCCESS CRITERIA
 - 100% of status changes go through `transition_task`.
 - 100% of work-loop transitions go through `transition_pulse_phase`.
-- No `status` field exists in `Txxx.json` or `Txxx.md` files.
+- No `status` field exists in `Txxx.md` files.
 - `forge status` correctly reports `COMPLETED` for archived tasks and surfaces the current `PulsePhase` for active ones.
 - `forge work` prompts the Director to release `READY` tasks based on dependency completion.
 - `transition_task` implements 'Truth Chain Double-Write' (Manifest + Pulse) once task definition files are immutable.
