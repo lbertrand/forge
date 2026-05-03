@@ -5,8 +5,8 @@
     "status": "APPROVED"
   },
   "production_schedule": [
-    "S0003",
     "S0015",
+    "S0003",
     "S0008",
     "S0013",
     "S0004",
@@ -1702,18 +1702,18 @@
             {
               "id": "T14",
               "title": "SyncTool CLI & Orchestrator Integration",
+              "status": "COMPLETED",
               "depends_on": [
                 "T13"
-              ],
-              "status": "COMPLETED"
+              ]
             },
             {
               "id": "T15",
               "title": "Sync Command Removal & Dead Code Cleanup",
+              "status": "COMPLETED",
               "depends_on": [
                 "T14"
-              ],
-              "status": "COMPLETED"
+              ]
             }
           ]
         }
