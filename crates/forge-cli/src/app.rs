@@ -27,7 +27,10 @@ pub async fn run_internal(
     check_deps: fn(&Path) -> Vec<forge_core::init::DependencyCheck>,
     cwd: PathBuf,
 ) -> Result<()> {
-    let runtime_dir = cwd.join("forge/.runtime");
+    let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
+        .unwrap_or_else(|| cwd.clone());
+
+    let runtime_dir = root.join("forge/.runtime");
     if !runtime_dir.exists() {
         std::fs::create_dir_all(&runtime_dir)?;
     }
@@ -46,30 +49,30 @@ pub async fn run_internal(
     });
 
     let _furnace_guard = FurnaceGuard {
-        cwd: cwd.clone(),
+        cwd: root.clone(),
         _usage_lock: usage_file,
     };
 
     match &cli.command {
         Commands::Init => commands::init::run(check_deps, cwd).await,
         Commands::Furnace { command } => match command {
-            crate::cli::FurnaceCommands::Start => commands::furnace::run(cwd).await,
-            crate::cli::FurnaceCommands::Stop => commands::furnace::stop(cwd),
+            crate::cli::FurnaceCommands::Start => commands::furnace::run(root).await,
+            crate::cli::FurnaceCommands::Stop => commands::furnace::stop(root),
         },
-        Commands::Status => commands::status::run(cwd),
-        Commands::Vision => commands::vision::run(cwd).await,
-        Commands::Plan => commands::plan::run(cwd).await,
+        Commands::Status => commands::status::run(root),
+        Commands::Vision => commands::vision::run(root).await,
+        Commands::Plan => commands::plan::run(root).await,
         Commands::Work => {
             crate::commands::work::orchestrator::run_with_writer(
-                cwd,
+                root,
                 &mut std::io::stdout(),
                 shutdown_rx,
             )
             .await
         }
-        Commands::Review => commands::review::run(cwd).await,
-        Commands::Merge => commands::merge::run(cwd),
-        Commands::Update => commands::update::run(cwd).await,
-        Commands::Priority => commands::priority::run(cwd).await,
+        Commands::Review => commands::review::run(root).await,
+        Commands::Merge => commands::merge::run(root),
+        Commands::Update => commands::update::run(root).await,
+        Commands::Priority => commands::priority::run(root).await,
     }
 }

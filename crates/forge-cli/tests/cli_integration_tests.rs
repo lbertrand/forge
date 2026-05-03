@@ -355,6 +355,7 @@ async fn test_cli_work_idle() {
     fs::create_dir_all(&reg_dir).unwrap();
     let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
     fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
 
     // Mock furnace lock
     let runtime_dir = path.join("forge/.runtime");

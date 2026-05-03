@@ -16,6 +16,12 @@ pub struct SyncReport {
     pub ears_warnings: Vec<String>,
 }
 
+pub struct BlueprintSyncResult {
+    pub is_missing: bool,
+    pub task_entries: Vec<crate::registry::manifest::TaskEntry>,
+    pub inconsistencies: Vec<Inconsistency>,
+}
+
 impl SyncReport {
     pub fn is_empty(&self) -> bool {
         self.inconsistencies.is_empty() && self.ears_warnings.is_empty()
@@ -24,17 +30,39 @@ impl SyncReport {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum Inconsistency {
+    MissingVision,
     MissingSpecification {
         specification_id: String,
+    },
+    CorruptedSpecification {
+        specification_id: String,
+        error: String,
     },
     MissingBlueprint {
         specification_id: String,
         blueprint_id: String,
     },
+    CorruptedBlueprint {
+        specification_id: String,
+        blueprint_id: String,
+        error: String,
+    },
     MissingTask {
         specification_id: String,
         blueprint_id: String,
         task_id: String,
+    },
+    CorruptedTask {
+        specification_id: String,
+        blueprint_id: String,
+        task_id: String,
+        error: String,
+    },
+    CorruptedManifest {
+        error: String,
+    },
+    CorruptedVision {
+        error: String,
     },
     UntrackedTask {
         specification_id: String,
@@ -57,10 +85,22 @@ pub enum Inconsistency {
 impl fmt::Display for Inconsistency {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Inconsistency::MissingVision => write!(
+                f,
+                "MISSING_FILE: Product Vision (vision.md) missing on disk."
+            ),
             Inconsistency::MissingSpecification { specification_id } => write!(
                 f,
                 "MISSING_FILE: Specification {} design doc missing on disk.",
                 specification_id
+            ),
+            Inconsistency::CorruptedSpecification {
+                specification_id,
+                error,
+            } => write!(
+                f,
+                "CORRUPTED: Specification {} could not be parsed: {}.",
+                specification_id, error
             ),
             Inconsistency::MissingBlueprint {
                 specification_id,
@@ -69,6 +109,15 @@ impl fmt::Display for Inconsistency {
                 f,
                 "MISSING_FILE: Blueprint {}/{} design doc missing on disk.",
                 specification_id, blueprint_id
+            ),
+            Inconsistency::CorruptedBlueprint {
+                specification_id,
+                blueprint_id,
+                error,
+            } => write!(
+                f,
+                "CORRUPTED: Blueprint {}/{} could not be parsed: {}.",
+                specification_id, blueprint_id, error
             ),
             Inconsistency::MissingTask {
                 specification_id,
@@ -79,6 +128,30 @@ impl fmt::Display for Inconsistency {
                 "MISSING_FILE: Task {}/{}/{} in manifest but missing on disk.",
                 specification_id, blueprint_id, task_id
             ),
+            Inconsistency::CorruptedTask {
+                specification_id,
+                blueprint_id,
+                task_id,
+                error,
+            } => write!(
+                f,
+                "CORRUPTED: Task {}/{}/{} could not be parsed: {}.",
+                specification_id, blueprint_id, task_id, error
+            ),
+            Inconsistency::CorruptedManifest { error } => {
+                write!(
+                    f,
+                    "CORRUPTED: manifest.json could not be parsed: {}.",
+                    error
+                )
+            }
+            Inconsistency::CorruptedVision { error } => {
+                write!(
+                    f,
+                    "CORRUPTED: Product Vision could not be parsed: {}.",
+                    error
+                )
+            }
             Inconsistency::UntrackedTask {
                 specification_id,
                 blueprint_id,
@@ -149,41 +222,47 @@ pub struct SyncTool {
 }
 
 impl SyncTool {
-    pub fn new<P: AsRef<Path>>(project_root: P) -> Self {
-        let root = project_root.as_ref().to_path_buf();
+    pub fn new<P: AsRef<Path>>(search_path: P) -> Self {
+        let root = crate::workspace::WorkspaceManager::find_forge_root_from(&search_path)
+            .unwrap_or_else(|| search_path.as_ref().to_path_buf());
         Self { project_root: root }
     }
 
     pub fn sync(&self) -> Result<SyncReport> {
         let manifest_path = self.project_root.join("forge/registry/manifest.json");
-        let manifest = read_manifest(&manifest_path)?;
+        let manifest = match read_manifest(&manifest_path) {
+            Ok(m) => m,
+            Err(e) => {
+                let mut report = SyncReport::default();
+                report
+                    .inconsistencies
+                    .push(Inconsistency::CorruptedManifest {
+                        error: e.to_string(),
+                    });
+                return Ok(report);
+            }
+        };
 
         let mut report = SyncReport::default();
         let mut global_val_report = crate::validator::ValidationReport::default();
+
+        // 0. Vision Audit
+        let vision_inconsistencies = self.sync_vision(&mut global_val_report);
+        report.inconsistencies.extend(vision_inconsistencies);
 
         let mut all_discovered_tasks = std::collections::HashMap::new();
 
         // 1. Structural Audit (Specifications and Blueprints)
         for spec in &manifest.specifications {
-            if let Ok(true) = self.sync_specification(&spec.id, "DERIVED", &mut global_val_report) {
-                report
-                    .inconsistencies
-                    .push(Inconsistency::MissingSpecification {
-                        specification_id: spec.id.clone(),
-                    });
+            if let Some(inc) = self.sync_specification(&spec.id, &mut global_val_report)? {
+                report.inconsistencies.push(inc);
             }
 
             for blueprint in &spec.blueprints {
-                let result = self.sync_blueprint(&spec.id, &blueprint.id, &mut global_val_report);
-                let (is_missing, discovered_tasks) = match result {
-                    Ok(res) => res,
-                    Err(_) => {
-                        // This would be for actual IO errors or validation hard failures
-                        continue;
-                    }
-                };
+                let sync_res =
+                    self.sync_blueprint(&spec.id, &blueprint.id, &mut global_val_report)?;
 
-                if is_missing {
+                if sync_res.is_missing {
                     report
                         .inconsistencies
                         .push(Inconsistency::MissingBlueprint {
@@ -192,9 +271,12 @@ impl SyncTool {
                         });
                 }
 
+                report.inconsistencies.extend(sync_res.inconsistencies);
+
                 // Collect into global map for cross-blueprint dependency audit
-                for task_entry in &discovered_tasks {
-                    all_discovered_tasks.insert(task_entry.id.clone(), task_entry.clone());
+                for task_entry in &sync_res.task_entries {
+                    let global_id = format!("{}-{}-{}", spec.id, blueprint.id, task_entry.id);
+                    all_discovered_tasks.insert(global_id, task_entry.clone());
                 }
 
                 // Check for task ledger inconsistencies
@@ -203,7 +285,7 @@ impl SyncTool {
 
                 // Tasks in manifest but not on disk
                 for task_id in &manifest_task_ids {
-                    if !discovered_tasks.iter().any(|t| t.id == *task_id) {
+                    if !sync_res.task_entries.iter().any(|t| t.id == *task_id) {
                         report.inconsistencies.push(Inconsistency::MissingTask {
                             specification_id: spec.id.clone(),
                             blueprint_id: blueprint.id.clone(),
@@ -213,7 +295,7 @@ impl SyncTool {
                 }
 
                 // Tasks on disk but not in manifest
-                for task_entry in &discovered_tasks {
+                for task_entry in &sync_res.task_entries {
                     if !manifest_task_ids.contains(&task_entry.id) {
                         report.inconsistencies.push(Inconsistency::UntrackedTask {
                             specification_id: spec.id.clone(),
@@ -254,27 +336,81 @@ impl SyncTool {
                     if let Some(path) = task_path
                         && let Ok(task) = crate::registry::read_task(&path)
                     {
+                        let global_id = format!("{}-{}-{}", spec.id, blueprint.id, task.id);
+
                         // 1. Check dependencies against ALL discovered tasks
                         for dep_id in &task.depends_on {
-                            if !all_discovered_tasks.contains_key(dep_id) {
+                            // Support both local Tzz and global Sxxxx-Byyy-Tzz references
+                            let mut found = all_discovered_tasks.contains_key(dep_id);
+
+                            if !found && !dep_id.contains('-') {
+                                // 1. Try local blueprint first (Sxxxx-Byyy-Tzz)
+                                let local_global_id =
+                                    format!("{}-{}-{}", spec.id, blueprint.id, dep_id);
+                                if all_discovered_tasks.contains_key(&local_global_id) {
+                                    found = true;
+                                } else {
+                                    // 2. Search across ALL blueprints in the SAME specification (Sxxxx-*-Tzz)
+                                    // This allows cross-blueprint dependencies within a spec using just Tzz
+                                    // if it's unambiguous.
+                                    for other_bp in &spec.blueprints {
+                                        if other_bp.id == blueprint.id {
+                                            continue;
+                                        }
+                                        let cross_bp_id =
+                                            format!("{}-{}-{}", spec.id, other_bp.id, dep_id);
+                                        if all_discovered_tasks.contains_key(&cross_bp_id) {
+                                            found = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if !found {
                                 report
                                     .inconsistencies
                                     .push(Inconsistency::DanglingDependency {
-                                        task_id: task.id.clone(),
+                                        task_id: global_id.clone(),
                                         dep_id: dep_id.clone(),
                                     });
                             }
                         }
                         // 2. Check blocks (Self-reference)
                         for blocked_id in &task.blocks {
-                            if blocked_id == &task.id {
+                            if blocked_id == &task.id || blocked_id == &global_id {
                                 report.inconsistencies.push(Inconsistency::SelfReference {
-                                    task_id: task.id.clone(),
+                                    task_id: global_id.clone(),
                                 });
                             }
-                            if !all_discovered_tasks.contains_key(blocked_id) {
+
+                            let mut found = all_discovered_tasks.contains_key(blocked_id);
+
+                            if !found && !blocked_id.contains('-') {
+                                // 1. Try local blueprint first
+                                let local_global_id =
+                                    format!("{}-{}-{}", spec.id, blueprint.id, blocked_id);
+                                if all_discovered_tasks.contains_key(&local_global_id) {
+                                    found = true;
+                                } else {
+                                    // 2. Search across ALL blueprints in the SAME specification
+                                    for other_bp in &spec.blueprints {
+                                        if other_bp.id == blueprint.id {
+                                            continue;
+                                        }
+                                        let cross_bp_id =
+                                            format!("{}-{}-{}", spec.id, other_bp.id, blocked_id);
+                                        if all_discovered_tasks.contains_key(&cross_bp_id) {
+                                            found = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if !found {
                                 report.inconsistencies.push(Inconsistency::DanglingBlock {
-                                    task_id: task.id.clone(),
+                                    task_id: global_id.clone(),
                                     blocked_id: blocked_id.clone(),
                                 });
                             }
@@ -287,5 +423,31 @@ impl SyncTool {
         report.ears_warnings = global_val_report.ears_warnings;
 
         Ok(report)
+    }
+
+    pub fn sync_vision(
+        &self,
+        report: &mut crate::validator::ValidationReport,
+    ) -> Vec<Inconsistency> {
+        let vision_path = self.project_root.join("forge/registry/vision.md");
+        if !vision_path.exists() {
+            return vec![Inconsistency::MissingVision];
+        }
+
+        match crate::validator::SpecificationValidator::validate_markdown(
+            &vision_path,
+            false,
+            &self.project_root,
+        ) {
+            Ok(val_report) => {
+                report.append(val_report);
+                Vec::new()
+            }
+            Err(e) => {
+                vec![Inconsistency::CorruptedVision {
+                    error: e.to_string(),
+                }]
+            }
+        }
     }
 }

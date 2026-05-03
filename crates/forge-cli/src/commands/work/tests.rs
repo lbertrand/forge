@@ -37,6 +37,7 @@ pub fn setup_test_specs_and_blueprints(path: &Path) {
     )
     .unwrap();
     fs::write(bp_dir.join("blueprint.md"), "# B001\nStatus: APPROVED").unwrap();
+    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
 }
 
 pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {

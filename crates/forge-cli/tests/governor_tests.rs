@@ -21,6 +21,7 @@ fn setup_test_specs_and_blueprints(path: &Path, spec_id: &str, bp_id: &str) {
         format!("# {}\nStatus: APPROVED", bp_id),
     )
     .unwrap();
+    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
 }
 
 #[tokio::test]

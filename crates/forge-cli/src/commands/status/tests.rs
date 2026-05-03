@@ -269,6 +269,43 @@ fn test_status_run_invalid_manifest() {
 }
 
 #[test]
+fn test_status_reports_inconsistencies() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+
+    // Manifest with a task that doesn't exist on disk
+    let manifest = r#"{
+        "project":"T",
+        "version":"1",
+        "vision": { "status": "APPROVED" },
+        "specifications":[
+            {
+                "id":"S0001",
+                "title":"S1",
+                "blueprints":[
+                    {
+                        "id":"B001",
+                        "title":"B1",
+                        "tasks":[{"id":"T01","title":"T1"}]
+                    }
+                ]
+            }
+        ]
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    let mut buffer = Vec::new();
+    let res = super::run_with_writer(path, &mut buffer);
+    assert!(res.is_ok());
+
+    let output = String::from_utf8_lossy(&buffer);
+    assert!(output.contains("Registry Consistency Warnings"));
+    assert!(output.contains("MISSING_FILE: Task S0001/B001/T01"));
+}
+
+#[test]
 fn test_get_dashboard_data_complex() {
     let temp = tempdir().unwrap();
     let path = temp.path();

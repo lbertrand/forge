@@ -5,7 +5,15 @@ use forge_core::pure::task_machine::{BlueprintStatus, PulsePhase};
 use forge_core::registry::{self, TaskStatus};
 use std::path::Path;
 
-pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> Result<()> {
+pub fn display_spec_detail(cwd: &Path, spec: &registry::SpecificationEntry) -> Result<()> {
+    display_spec_detail_with_writer(cwd, spec, &mut std::io::stdout())
+}
+
+pub fn display_spec_detail_with_writer<W: std::io::Write>(
+    _cwd: &Path,
+    spec: &registry::SpecificationEntry,
+    writer: &mut W,
+) -> Result<()> {
     let status = spec.compute_status();
 
     // Calculate aggregate spec progress
@@ -23,7 +31,8 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
             .count();
     }
 
-    println!(
+    writeln!(
+        writer,
         "  {} [{}] {} {}",
         style("→").yellow(),
         style_for_status(&status.to_string())
@@ -31,7 +40,7 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
             .bold(),
         style(&spec.title).white().bold(),
         style(render_progress_bar(total_completed, total_tasks)).green()
-    );
+    )?;
 
     let blueprints_count = spec.blueprints.len();
     for (bp_idx, bp_entry) in spec.blueprints.iter().enumerate() {
@@ -55,7 +64,8 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
 
         if bp_status == BlueprintStatus::Implementation {
             // Detailed Implementation view
-            println!(
+            writeln!(
+                writer,
                 "     {} [{}] {} {}",
                 style(bp_connector).dim(),
                 style_for_status(&bp_status.to_string())
@@ -63,7 +73,7 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
                     .bold(),
                 style(&bp_entry.title).white().bold(),
                 style(render_progress_bar(completed_count, bp_entry.tasks.len())).green()
-            );
+            )?;
 
             let active_tasks_count = active_tasks.len();
             for (task_idx, task) in active_tasks.iter().enumerate() {
@@ -76,7 +86,8 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
                     "".to_string()
                 };
 
-                println!(
+                writeln!(
+                    writer,
                     "     {}  {} [{}] {}: {}{}",
                     style(task_indent).dim(),
                     style(task_connector).dim(),
@@ -84,7 +95,7 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
                     style(&task.title).white().bold(),
                     format_status(&task.computed_status.to_string()),
                     style(phase_suffix).dim()
-                );
+                )?;
             }
         } else {
             // Collapsed summary for other states
@@ -98,7 +109,8 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
                 )
             };
 
-            println!(
+            writeln!(
+                writer,
                 "     {} [{}] {} {} {}",
                 style(bp_connector).dim(),
                 style_for_status(&bp_status.to_string())
@@ -107,7 +119,7 @@ pub fn display_spec_detail(_cwd: &Path, spec: &registry::SpecificationEntry) -> 
                 style(&bp_entry.title).white().bold(),
                 style(render_progress_bar(completed_count, bp_entry.tasks.len())).green(),
                 style(summary).white()
-            );
+            )?;
         }
     }
     Ok(())

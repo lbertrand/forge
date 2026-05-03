@@ -4,6 +4,7 @@ pub mod idle;
 pub mod promotion;
 pub mod proposed;
 pub mod pulse;
+pub mod sync_check;
 
 use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, TaskStatus};
 use std::fs;
@@ -44,6 +45,7 @@ pub fn setup_test_hierarchy(path: &Path) {
 
     fs::write(spec_dir.join("specification.md"), "# S1").unwrap();
     fs::write(bp_dir.join("blueprint.md"), "# B1").unwrap();
+    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
 
     let task = forge_core::registry::Task {
         id: "T01".to_string(),

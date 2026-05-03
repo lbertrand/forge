@@ -50,25 +50,18 @@ async fn test_cli_status_warns_on_missing_task() {
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
-    let cli = Cli {
+    let _cli = Cli {
         command: Commands::Status,
     };
 
-    // We need to capture stdout to verify the warning
-    // But app::run_internal prints to stdout directly.
-    // For now, let's just assert it runs successfully,
-    // and I'll check the output manually if I could,
-    // but in TDD I should probably have a way to verify output.
-
-    // I'll use a wrapper or redirect if possible, but let's see if I can use a simpler approach.
-    // Actually, I can't easily capture stdout in a tokio test without some boilerplate.
-
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let mut output = Vec::new();
+    let res = forge_cli::commands::status::run_with_writer(path, &mut output);
     assert!(res.is_ok());
 
-    // Since I can't easily assert on stdout here without refactoring status to take a writer,
-    // and the task says "SHALL run the SyncTool and display any inconsistencies as warnings",
-    // I should probably refactor 'status' to take a writer eventually, but first let's make SyncTool return the report.
+    let output_str = String::from_utf8(output).unwrap();
+    assert!(output_str.contains("Registry Consistency Warnings:"));
+    assert!(output_str.contains("MISSING_FILE: Task S1/B1/T1 in manifest but missing on disk."));
+    assert!(output_str.contains("MISSING_FILE: Product Vision (vision.md) missing on disk."));
 }
 
 #[tokio::test]
@@ -140,6 +133,54 @@ async fn test_cli_work_aborts_on_inconsistency() {
             .to_string()
             .contains("Registry inconsistency audit failed")
     );
+}
+
+#[tokio::test]
+async fn test_cli_work_shows_ears_warnings() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    let reg_dir = path.join("forge/registry");
+    let spec_dir = reg_dir.join("specifications/S1");
+    fs::create_dir_all(&spec_dir).unwrap();
+
+    // Setup manifest
+    let manifest = r#"{
+        "project": "EARS Warning Test",
+        "version": "1.0.0",
+        "specifications": [
+            {
+                "id": "S1",
+                "title": "Spec 1",
+                "file": "S1.md",
+                "blueprints": []
+            }
+        ]
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    // Create vision.md to avoid inconsistency
+    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
+
+    // Create a spec file with EARS warning (missing keyword)
+    fs::write(spec_dir.join("specification.md"), "# S1\n## 2. FUNCTIONAL REQUIREMENTS (EARS)\n- The system shall do something without a keyword.").unwrap();
+
+    // Mock furnace lock
+    let runtime_dir = path.join("forge/.runtime");
+    fs::create_dir_all(&runtime_dir).unwrap();
+    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
+
+    let mut output = Vec::new();
+    let (_tx, rx) = tokio::sync::watch::channel(false);
+    let res = forge_cli::commands::work::orchestrator::run_with_writer(path, &mut output, rx).await;
+
+    // Should NOT fail because it's just a warning
+    assert!(res.is_ok());
+
+    let output_str = String::from_utf8(output).unwrap();
+    assert!(output_str.contains("[GOVERNOR] [WARNING] EARS syntax warnings detected."));
+    assert!(output_str.contains("⚠ Invalid EARS syntax in [2. FUNCTIONAL REQUIREMENTS (EARS)] at forge/registry/specifications/S1/specification.md (line 3): The system shall do something without a keyword."));
 }
 
 #[tokio::test]

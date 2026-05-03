@@ -1,4 +1,4 @@
-use crate::sync::SyncTool;
+use crate::sync::{Inconsistency, SyncTool};
 use crate::validator::{SpecificationValidator, ValidationReport};
 use anyhow::Result;
 
@@ -6,23 +6,28 @@ impl SyncTool {
     pub fn sync_specification(
         &self,
         specification_id: &str,
-        _status: &str,
         report: &mut ValidationReport,
-    ) -> Result<bool> {
+    ) -> Result<Option<Inconsistency>> {
         let full_path = self.project_root.join(format!(
             "forge/registry/specifications/{}/specification.md",
             specification_id
         ));
         if !full_path.exists() {
-            return Ok(true); // Missing
+            return Ok(Some(Inconsistency::MissingSpecification {
+                specification_id: specification_id.to_string(),
+            }));
         }
 
         // Validate using consolidated validator
-        let val_report =
-            SpecificationValidator::validate_markdown(&full_path, false, &self.project_root)?;
-        report.append(val_report);
-
-        // We no longer patch the status line in Markdown as it's now a derived view.
-        Ok(false)
+        match SpecificationValidator::validate_markdown(&full_path, false, &self.project_root) {
+            Ok(val_report) => {
+                report.append(val_report);
+                Ok(None)
+            }
+            Err(e) => Ok(Some(Inconsistency::CorruptedSpecification {
+                specification_id: specification_id.to_string(),
+                error: e.to_string(),
+            })),
+        }
     }
 }

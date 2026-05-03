@@ -106,6 +106,7 @@ async fn test_reproduce_cross_blueprint_dependency_bug() {
         ]
     }"#;
     fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
 
     // B1/T1 depends on B2/T2
     let s1_dir = reg_dir.join("specifications/S1");
