@@ -10,7 +10,8 @@
     "S0003",
     "S0004",
     "S0013",
-    "S0005"
+    "S0005",
+    "S0016"
   ],
   "config": {
     "gates": {
@@ -2118,6 +2119,42 @@
               "depends_on": [
                 "T07"
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0016",
+      "title": "Interactive Agent Shell (The Bridge)",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Interactive Shell Bridge",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Implement is_interactive mode in spawner.rs with TTY inheritance",
+              "status": "READY"
+            },
+            {
+              "id": "T02",
+              "title": "Implement forge vision (Analyst Launcher) using interactive spawn",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Implement forge plan (Planner Launcher) using interactive spawn",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T04",
+              "title": "Author analyst.md and planner.md system personas",
+              "status": "READY"
             }
           ]
         }
