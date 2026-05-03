@@ -14,7 +14,7 @@ fn test_sync_specification_no_status_patch() -> Result<()> {
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    let inc = sync_tool.sync_specification("S0001", &mut report)?;
+    let inc = sync_tool.sync_specification("S0001", &mut report);
     assert!(inc.is_none());
 
     let content = std::fs::read_to_string(&spec_path)?;
@@ -31,7 +31,7 @@ fn test_sync_spec_not_found() -> Result<()> {
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
     // returns Some(MissingSpecification) if missing
-    let inc = sync_tool.sync_specification("missing", &mut report)?;
+    let inc = sync_tool.sync_specification("missing", &mut report);
     assert!(matches!(
         inc,
         Some(crate::sync::Inconsistency::MissingSpecification { .. })
@@ -54,7 +54,7 @@ fn test_sync_specification_invalid_ears_warning() -> Result<()> {
 
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    sync_tool.sync_specification("S0001", &mut report)?;
+    sync_tool.sync_specification("S0001", &mut report);
     assert!(!report.ears_warnings.is_empty());
     Ok(())
 }

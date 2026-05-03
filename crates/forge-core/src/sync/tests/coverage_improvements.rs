@@ -1,5 +1,5 @@
-use crate::sync::{Inconsistency, SyncTool, SyncReport};
 use crate::sandbox::Sandbox;
+use crate::sync::{Inconsistency, SyncReport, SyncTool};
 use anyhow::Result;
 use std::fs;
 
@@ -39,7 +39,11 @@ fn test_sync_completed_task_status() -> Result<()> {
             }
         ]
     });
-    fs::write(reg_dir.join("manifest.json"), serde_json::to_string(&manifest)?).unwrap();
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest)?,
+    )
+    .unwrap();
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
     fs::write(spec_dir.join("specification.md"), "# Spec").unwrap();
     fs::write(bp_dir.join("blueprint.md"), "# Blueprint").unwrap();
@@ -53,7 +57,11 @@ fn test_sync_completed_task_status() -> Result<()> {
         "status": "COMPLETED",
         "ears_requirements": ["Ubiquitous: The system shall work."]
     });
-    fs::write(tasks_dir.join(format!("{}.json", task_id)), serde_json::to_string(&task_json)?).unwrap();
+    fs::write(
+        tasks_dir.join(format!("{}.json", task_id)),
+        serde_json::to_string(&task_json)?,
+    )
+    .unwrap();
 
     let sync_tool = SyncTool::new(&root);
     let report = sync_tool.sync()?;
@@ -115,9 +123,13 @@ fn test_sync_corrupted_spec_and_blueprint() -> Result<()> {
             }
         ]
     });
-    fs::write(reg_dir.join("manifest.json"), serde_json::to_string(&manifest)?).unwrap();
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest)?,
+    )
+    .unwrap();
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
-    
+
     // Corrupted spec (invalid EARS or something that causes validator to fail if we can trigger it)
     // Actually, SpecificationValidator::validate_markdown returns Err if something fundamental is wrong.
     // Let's try to make it fail by making it unreadable? No, that might be hard.
@@ -134,9 +146,19 @@ fn test_sync_corrupted_spec_and_blueprint() -> Result<()> {
 
     let sync_tool = SyncTool::new(&root);
     let report = sync_tool.sync()?;
-    
-    assert!(report.inconsistencies.iter().any(|i| matches!(i, Inconsistency::CorruptedSpecification { .. })));
-    assert!(report.inconsistencies.iter().any(|i| matches!(i, Inconsistency::CorruptedBlueprint { .. })));
+
+    assert!(
+        report
+            .inconsistencies
+            .iter()
+            .any(|i| matches!(i, Inconsistency::CorruptedSpecification { .. }))
+    );
+    assert!(
+        report
+            .inconsistencies
+            .iter()
+            .any(|i| matches!(i, Inconsistency::CorruptedBlueprint { .. }))
+    );
 
     Ok(())
 }
