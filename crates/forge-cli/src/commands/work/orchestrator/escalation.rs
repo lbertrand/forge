@@ -17,7 +17,8 @@ pub async fn escalate_dead_letter<W: Write>(
     writer: &mut W,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
-    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
+    let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
+    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
     std::fs::create_dir_all(&workspace_path)?;
 
     let instruction = format!(
@@ -29,15 +30,12 @@ pub async fn escalate_dead_letter<W: Write>(
         writer,
         "[{}] [GOVERNOR] [{}] Spawning PLANNER for DEAD-LETTER resolution...",
         timestamp(),
-        task.id
+        global_id
     )?;
-
-    let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
     spawn_agent(
         cwd,
         SpawnConfig {
-            project_root: cwd,
             workspace_path: &workspace_path,
             task_id: &task.id,
             global_id: &global_id,
@@ -70,7 +68,8 @@ pub async fn escalate_stuck_task<W: Write>(
     writer: &mut W,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
-    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&task.id);
+    let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
+    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
     std::fs::create_dir_all(&workspace_path)?;
 
     let instruction = format!(
@@ -82,15 +81,12 @@ pub async fn escalate_stuck_task<W: Write>(
         writer,
         "[{}] [GOVERNOR] [{}] Spawning PLANNER for STUCK task resolution...",
         timestamp(),
-        task.id
+        global_id
     )?;
-
-    let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
     spawn_agent(
         cwd,
         SpawnConfig {
-            project_root: cwd,
             workspace_path: &workspace_path,
             task_id: &task.id,
             global_id: &global_id,

@@ -142,6 +142,17 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
+                "name": "read_findings",
+                "description": "Read the findings log for a task. Use global_id (e.g., S0001-B001-T01).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string" }
+                    },
+                    "required": ["global_id"]
+                }
+            },
+            {
                 "name": "append_finding",
                 "description": "Atomically append a finding to the task's findings.log. Type: VERDICT|CHECKPOINT|LESSON|STATE_CHANGE.",
                 "inputSchema": {
@@ -377,6 +388,15 @@ pub async fn call_tool(
                 .map(|entry| serde_json::to_value(entry).unwrap())
                 .collect();
             tool_result(entries)
+        }
+        "read_findings" => {
+            let Some(global_id) = arguments["global_id"].as_str() else {
+                return tool_error("Missing required parameter: global_id");
+            };
+            match registry::TaskPulse::read_findings(project_root, global_id) {
+                Ok(findings) => tool_result(findings),
+                Err(e) => tool_error(format!("Failed to read findings: {}", e)),
+            }
         }
         "append_finding" => {
             let Some(global_id) = arguments["global_id"].as_str() else {
