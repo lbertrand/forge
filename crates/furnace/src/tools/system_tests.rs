@@ -201,6 +201,37 @@ async fn test_pulse_state_tools() {
 }
 
 #[tokio::test]
+async fn test_read_findings() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let forge_dir = temp.path().join("forge");
+    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    std::fs::create_dir_all(&task_dir).unwrap();
+
+    let entry = forge_core::registry::pulse::FindingLogEntry {
+        timestamp_secs: 100,
+        agent: "SMITH".to_string(),
+        entry_type: forge_core::registry::pulse::FindingType::Verdict,
+        verdict: Some("PASS".to_string()),
+        details: "Test finding".to_string(),
+        data: None,
+        extra: std::collections::BTreeMap::new(),
+    };
+    let line = serde_json::to_string(&entry).unwrap() + "\n";
+    std::fs::write(task_dir.join("findings.log"), &line).unwrap();
+
+    let res = call_tool(
+        "read_findings",
+        &json!({"global_id": global_id}),
+        temp.path(),
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+    let output = res["content"][0]["text"].as_str().unwrap();
+    assert!(output.contains("\"details\": \"Test finding\""));
+}
+
+#[tokio::test]
 async fn test_read_audit_log() {
     let temp = tempdir().unwrap();
     let forge_dir = temp.path().join("forge");

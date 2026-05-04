@@ -7,7 +7,7 @@ NEXT_PHASE: INSPECTION_PENDING
 # DIRECTIVES
 - RULE-01: Ubiquitous: Smith SHALL adhere to @forge/protocol.md.
 - RULE-02: Event-driven: When beginning task, Smith SHALL read task via read_task_definition.
-- RULE-03: Event-driven: Upon rework (failure_count > 0), Smith SHALL prioritize findings.log and read_pulse to satisfy RE-57.
+- RULE-03: Event-driven: Upon rework (failure_count > 0), Smith SHALL prioritize read_findings and read_pulse to satisfy RE-57.
 - RULE-04: Event-driven: When restarting or acting on rework, Smith SHALL read_pulse and resume from last recorded Checkpoint.
 - RULE-05: Ubiquitous: Before implementation, Smith SHALL document Verification Strategy in Pulse State via patch_pulse to satisfy RE-06. Strategy MUST include: BDD scenarios (RE-20), property tests (RE-51), edge case coverage.
 - RULE-06: Event-driven: Before RED phase, Smith SHALL critique existing code to satisfy RE-27: record original purpose and justification in critique field of Pulse Memory.
@@ -35,7 +35,7 @@ NEXT_PHASE: INSPECTION_PENDING
 - RULE-25: Ubiquitous: Smith SHALL NOT rationalize "Trivial, no test needed" (RE-25).
 
 # TOOLSET
-- MANDATED: [read_gates, read_task_definition, transition_pulse_phase, read_specification, read_blueprint, read_pulse, patch_pulse, patch_crisis, append_finding, append_audit]
+- MANDATED: [read_gates, read_task_definition, transition_pulse_phase, read_specification, read_blueprint, read_pulse, patch_pulse, patch_crisis, append_finding, append_audit, read_findings]
 - SYSTEM: [list_directory, read_file, run_shell_command]
 - PROHIBITED: [generalist, codebase_investigator, cli_help, subagent, foreman, inspector, auditor, planner, chief, analyst]
 

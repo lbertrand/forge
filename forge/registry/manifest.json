@@ -873,6 +873,7 @@
             {
               "id": "T06",
               "title": "Refactor forge sync to Agent Launcher",
+              "status": "READY",
               "depends_on": [
                 "T13"
               ]
@@ -880,6 +881,7 @@
             {
               "id": "T07",
               "title": "Refactor forge merge to Integrator Launcher",
+              "status": "READY",
               "depends_on": [
                 "T13"
               ]
@@ -919,6 +921,7 @@
             {
               "id": "T11",
               "title": "Implement Agent-Led Conflict Resolution (RE-39)",
+              "status": "READY",
               "depends_on": [
                 "T08",
                 "T01"
@@ -927,6 +930,7 @@
             {
               "id": "T12",
               "title": "Implement facility_manage_priority Furnace Tool",
+              "status": "READY",
               "depends_on": [
                 "T01"
               ],
@@ -1025,6 +1029,7 @@
             {
               "id": "T05",
               "title": "Implement Recursive Vision escalation (Planner-to-Analyst)",
+              "status": "READY",
               "depends_on": [
                 "T08",
                 "T07"
@@ -2082,7 +2087,7 @@
             {
               "id": "T03",
               "title": "Define AgentExecutor trait and RealExecutor/MockExecutor implementation",
-              "status": "READY"
+              "status": "IN_PROGRESS"
             },
             {
               "id": "T04",
