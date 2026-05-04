@@ -104,5 +104,92 @@ async fn test_real_executor_failure() {
 
     let result = executor.spawn(config, rx).await;
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("exited with status"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("exited with status")
+    );
+}
+
+#[test]
+fn test_process_log_line_basic() {
+    use crate::commands::work::worker::executor::process_log_line;
+    use tempfile::tempfile;
+
+    let mut log_file = tempfile().unwrap();
+    let mut suppressing_error = false;
+
+    process_log_line(
+        "Hello World",
+        &mut log_file,
+        "SMITH",
+        "S0015-B001-T03",
+        &mut suppressing_error,
+    );
+    assert!(!suppressing_error);
+}
+
+#[test]
+fn test_process_log_line_suppression() {
+    use crate::commands::work::worker::executor::process_log_line;
+    use tempfile::tempfile;
+
+    let mut log_file = tempfile().unwrap();
+    let mut suppressing_error = false;
+
+    // Trigger suppression
+    process_log_line(
+        "Retrying with backoff... GaxiosError: 500",
+        &mut log_file,
+        "SMITH",
+        "S0015-B001-T03",
+        &mut suppressing_error,
+    );
+    assert!(suppressing_error);
+
+    // Verify it stays suppressed for dumped content
+    process_log_line(
+        "  some dumped data",
+        &mut log_file,
+        "SMITH",
+        "S0015-B001-T03",
+        &mut suppressing_error,
+    );
+    assert!(suppressing_error);
+
+    // Verify it recovers
+    process_log_line(
+        "normal line",
+        &mut log_file,
+        "SMITH",
+        "S0015-B001-T03",
+        &mut suppressing_error,
+    );
+    assert!(!suppressing_error);
+}
+
+#[test]
+fn test_process_log_line_filtering() {
+    use crate::commands::work::worker::executor::process_log_line;
+    use tempfile::tempfile;
+
+    let mut log_file = tempfile().unwrap();
+    let mut suppressing_error = false;
+
+    // These should be ignored (no crash, but they don't print/change state much in a way we easily assert here without mocking println)
+    process_log_line(
+        "yolo mode active",
+        &mut log_file,
+        "SMITH",
+        "S0015-B001-T03",
+        &mut suppressing_error,
+    );
+    process_log_line(
+        "executing tool: write_file",
+        &mut log_file,
+        "SMITH",
+        "S0015-B001-T03",
+        &mut suppressing_error,
+    );
 }
