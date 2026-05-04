@@ -290,6 +290,7 @@ async fn try_process_ready_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
     spawn_agent(
         ctx.paths.cwd,
         SpawnConfig {
+            project_root: ctx.paths.cwd,
             workspace_path: ctx.paths.workspace_path,
             task_id: ctx.paths.task_id,
             global_id: ctx.global_id,
