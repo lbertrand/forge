@@ -31,6 +31,11 @@ pub trait AgentExecutor: Send + Sync {
     async fn spawn(&self, config: SpawnConfig<'_>, shutdown_rx: Receiver<bool>) -> Result<()>;
 }
 
+/// RealExecutor implements AgentExecutor using tokio::process::Command.
+///
+/// PRAGMATIC EXCLUSION: This implementation is untestable without spawning real processes
+/// and is thus excluded from strict coverage enforcement. Its behavior is verified via
+/// integration tests in the effectful shell.
 pub struct RealExecutor;
 
 impl AgentExecutor for RealExecutor {
