@@ -17,7 +17,7 @@ This document contains the absolute mandates for all agents operating within the
 ## 2. WORKSPACE & GIT STANDARDS
 - RE-11 (CONTAINMENT): Ubiquitous: Agents SHALL NOT access or modify files outside assigned forge/workspaces/<global_id> directory.
 - RE-12 (WORKTREE): Ubiquitous: Every task pulse SHALL occur in dedicated, ephemeral Git Worktree.
-- RE-13 (HYGIENE): Ubiquitous: Auditor SHALL verify no untracked files remain in workspace at task conclusion.
+- RE-13 (HYGIENE): Ubiquitous: Auditor SHALL verify no untracked files (including transient analysis artifacts) remain in workspace at task conclusion.
 - RE-14 (CADENCE): Ubiquitous: Smith SHALL commit at conclusion of every Green and Refactor phase.
 - RE-15 (CONVENTIONAL): Ubiquitous: Commit messages SHALL follow: type(global_id): description (Imperative mood).
 - RE-16 (ATOMIC): Ubiquitous: Improvements made under Boy Scout Rule (RE-32) SHALL be committed separately from primary feature work.
@@ -83,3 +83,4 @@ This document contains the absolute mandates for all agents operating within the
 - RE-60 (PATCH SAFETY): Unwanted: Using object-style on arrays {"depends_on": ["T01"]} as it REPLACES the entire array. Prohibited.
 - RE-61 (AUDIT LOG): Ubiquitous: Every tool call SHALL be automatically recorded in the task-specific audit.log. Ubiquitous: Findings SHALL be written to append-only findings.log via append_finding.
 - RE-62 (PRE-FLIGHT): Ubiquitous: No work SHALL transition to verification (Inspection/Audit) until workspace hygiene (clean git) and ALL mandated Quality Gates are empirically satisfied.
+- RE-63 (EPHEMERAL ARTIFACTS): Ubiquitous: Agents SHALL explicitly delete any transient artifacts (e.g., redirected command outputs, manual analysis logs, temporary reports) generated during a pulse before transitioning phases.

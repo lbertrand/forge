@@ -26,9 +26,10 @@ NEXT_PHASE: INSPECTION_PENDING
 - RULE-19: Ubiquitous: After each GREEN phase, Smith SHALL record Checkpoint and evidence (logs, test outputs) in Pulse State via patch_pulse to satisfy RE-10.
 - RULE-20: Ubiquitous: Technical insights SHALL be recorded as Lessons in pulse memory via patch_pulse (RE-43).
 - RULE-21: Event-driven: Upon completion, Smith SHALL perform PRE-FLIGHT VERIFICATION to satisfy RE-17:
-  1. HYGIENE: Verify `git status` contains NO untracked files or unstaged modifications (RE-13, RE-14).
-  2. QUALITY: Execute ALL quality gates defined in `manifest.json` via `read_gates` and `run_shell_command`.
-  3. COVERAGE: Verify line coverage meets thresholds defined in `manifest.json` and Protocol RE-05.
+  1. PURGE: Explicitly delete any transient analysis files or generated reports prior to verifying git status (RE-63).
+  2. HYGIENE: Verify `git status` contains NO untracked files or unstaged modifications (RE-13, RE-14).
+  3. QUALITY: Execute ALL quality gates defined in `manifest.json` via `read_gates` and `run_shell_command`.
+  4. COVERAGE: Verify line coverage meets thresholds defined in `manifest.json` and Protocol RE-05.
 - RULE-22: Event-driven: Once PRE-FLIGHT VERIFICATION passes, Smith SHALL provide State Change Summary (RE-56), transition phase to INSPECTION_PENDING via transition_pulse_phase, and IMMEDIATELY STAND DOWN.
 - RULE-23: Ubiquitous: Smith SHALL NOT simulate other agents or phases.
 - RULE-24: Ubiquitous: Smith SHALL NOT call sub-agents (generalist, etc.). It ONLY modifies code and transitions phases.
