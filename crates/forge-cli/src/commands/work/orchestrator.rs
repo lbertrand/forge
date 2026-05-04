@@ -4,7 +4,7 @@ pub mod tests;
 
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    TaskPulsePaths, process_proposed_task_inner, process_ready_task_inner,
+    RealExecutor, TaskPulsePaths, process_proposed_task_inner, process_ready_task_inner,
     process_review_task_inner,
 };
 use anyhow::{Result, anyhow};
@@ -49,6 +49,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
     let manifest_path = root.join("forge/registry/manifest.json");
+    let executor = RealExecutor;
 
     if !manifest_path.exists() {
         return Err(anyhow!(
@@ -189,6 +190,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     global_id
                 )?;
                 return escalation::escalate_dead_letter(
+                    &executor,
                     &root,
                     &task,
                     &ctx.path,
@@ -212,6 +214,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     global_id
                 )?;
                 return escalation::escalate_stuck_task(
+                    &executor,
                     &cwd,
                     &task,
                     &ctx.path,
@@ -298,6 +301,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         {
             let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
             let mut process_fut = Box::pin(process_review_task_inner(
+                &executor,
                 root.clone(),
                 ctx.task.clone(),
                 ctx.path.clone(),
@@ -343,6 +347,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         {
             let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
             let mut process_fut = Box::pin(process_ready_task_inner(
+                &executor,
                 root.clone(),
                 ctx.task.clone(),
                 ctx.path.clone(),

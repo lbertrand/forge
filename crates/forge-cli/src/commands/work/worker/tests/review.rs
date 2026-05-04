@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::worker::{WorkerResult, process_review_task_inner};
+use crate::commands::work::worker::{MockExecutor, WorkerResult, process_review_task_inner};
 use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use tempfile::tempdir;
 
@@ -65,6 +65,7 @@ async fn test_process_review_task_basic() {
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let reader = std::io::Cursor::new(b"y\n");
     let res: anyhow::Result<WorkerResult> = process_review_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path,
@@ -154,6 +155,7 @@ async fn test_process_review_task_baton_not_passed() {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
     let res: anyhow::Result<WorkerResult> = process_review_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path,
@@ -233,8 +235,11 @@ async fn test_process_review_task_logical_impossibility() {
     let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
     fs::create_dir_all(&ws_path).unwrap();
 
-    // Trigger MOCK_LOGICALLY_IMPOSSIBLE
-    fs::write(ws_path.join("MOCK_LOGICALLY_IMPOSSIBLE"), "").unwrap();
+    // Simulate Agent writing LOGICALLY_IMPOSSIBLE to findings.log
+    let runtime_task_dir = path.join(format!("forge/.runtime/tasks/{}", global_id));
+    fs::create_dir_all(&runtime_task_dir).unwrap();
+    let findings_content = r#"{"ts":1700000000,"agent":"chief","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"Impossible"}"#;
+    fs::write(runtime_task_dir.join("findings.log"), findings_content).unwrap();
 
     let spec_path = spec_dir.join("specification.md");
     fs::write(&spec_path, "# S1").unwrap();
@@ -242,6 +247,7 @@ async fn test_process_review_task_logical_impossibility() {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_review_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path.clone(),

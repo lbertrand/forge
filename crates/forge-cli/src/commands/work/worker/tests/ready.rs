@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::worker::{WorkerResult, process_ready_task_inner};
+use crate::commands::work::worker::{MockExecutor, WorkerResult, process_ready_task_inner};
 use forge_core::registry::{self, Task, TaskPulse, TaskStatus, write_task};
 use tempfile::tempdir;
 
@@ -64,6 +64,7 @@ async fn test_process_ready_task_basic() {
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let reader = std::io::Cursor::new(b"y\n");
     let res: anyhow::Result<WorkerResult> = process_ready_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path,
@@ -148,12 +149,16 @@ async fn test_logical_impossibility_dead_letter() {
     )
     .unwrap();
 
-    // Set trigger file for mock script
-    fs::write(ws_path.join("MOCK_LOGICALLY_IMPOSSIBLE"), "").unwrap();
+    // Simulate Agent writing LOGICALLY_IMPOSSIBLE to findings.log
+    let runtime_task_dir = path.join(format!("forge/.runtime/tasks/{}", global_id));
+    fs::create_dir_all(&runtime_task_dir).unwrap();
+    let findings_content = r#"{"ts":1700000000,"agent":"smith","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"Impossible"}"#;
+    fs::write(runtime_task_dir.join("findings.log"), findings_content).unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let reader = std::io::Cursor::new(b"y\n");
     let res: anyhow::Result<WorkerResult> = process_ready_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path.clone(),
@@ -251,6 +256,7 @@ async fn test_process_ready_task_incomplete_bail() {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\ny\ny\n");
     let res: anyhow::Result<WorkerResult> = process_ready_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task.clone(),
         task_path.clone(),
@@ -332,6 +338,7 @@ async fn test_process_ready_task_user_decline() {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"n\n"); // Decline
     let res = process_ready_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path,
@@ -412,6 +419,7 @@ async fn test_process_ready_task_escalation() {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_ready_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path.clone(),
@@ -496,6 +504,7 @@ async fn test_process_ready_task_assigned_role() {
     let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_ready_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path,
@@ -565,6 +574,7 @@ async fn test_process_ready_task_stem_splitting() {
     let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_ready_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path,
@@ -639,6 +649,7 @@ async fn test_process_ready_task_baton_fail() {
     let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_ready_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path,
@@ -707,6 +718,7 @@ async fn test_process_ready_task_remains_in_progress() {
     let (tx, _) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_ready_task_inner(
+        &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task,
         task_path,

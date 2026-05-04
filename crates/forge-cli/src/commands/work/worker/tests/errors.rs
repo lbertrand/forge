@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::worker::{TaskPulsePaths, handle_task_error};
+use crate::commands::work::worker::{MockExecutor, TaskPulsePaths, handle_task_error};
 use forge_core::registry::{Task, TaskPulse, TaskStatus};
 use tempfile::tempdir;
 
@@ -54,6 +54,7 @@ async fn test_handle_task_error_basic() {
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let res: anyhow::Result<()> = handle_task_error(
+        &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("test"),
         &tx,
@@ -124,6 +125,7 @@ async fn test_handle_task_error_dead_letter() {
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let res: anyhow::Result<()> = handle_task_error(
+        &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("test"),
         &tx,
@@ -199,6 +201,7 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
 
     // Transient rate limit error — should NOT increment failure_count or move to DEAD-LETTER
     let res: anyhow::Result<()> = handle_task_error(
+        &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("rate limit exceeded: 429 Too Many Requests"),
         &tx,
@@ -288,6 +291,7 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
     }
 
     let res: anyhow::Result<()> = handle_task_error(
+        &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("SMITH pulse failed: silence timeout (1200s) exceeded"),
         &tx,

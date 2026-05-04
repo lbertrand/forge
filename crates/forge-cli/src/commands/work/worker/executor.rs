@@ -1,13 +1,8 @@
 use crate::commands::work::utils::timestamp;
 use anyhow::Result;
-use std::collections::HashMap;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Stdio;
-use std::time::Duration;
-use tokio::io::AsyncBufReadExt;
-use tokio::sync::watch::Receiver;
-use tokio::time::Instant;
 
 #[derive(Debug, Clone)]
 pub struct SpawnConfig<'a> {
@@ -28,7 +23,13 @@ pub struct SpawnConfig<'a> {
 
 #[allow(async_fn_in_trait)]
 pub trait AgentExecutor: Send + Sync {
-    async fn spawn(&self, config: SpawnConfig<'_>, shutdown_rx: Receiver<bool>) -> Result<()>;
+    async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess>;
+}
+
+pub struct AgentProcess {
+    pub stdout: Option<Box<dyn tokio::io::AsyncBufRead + Unpin + Send>>,
+    pub stderr: Option<Box<dyn tokio::io::AsyncBufRead + Unpin + Send>>,
+    pub exit_status: tokio::sync::oneshot::Receiver<Result<std::process::ExitStatus>>,
 }
 
 /// RealExecutor implements AgentExecutor using tokio::process::Command.
@@ -39,16 +40,14 @@ pub trait AgentExecutor: Send + Sync {
 pub struct RealExecutor;
 
 impl AgentExecutor for RealExecutor {
-    async fn spawn(&self, config: SpawnConfig<'_>, mut shutdown_rx: Receiver<bool>) -> Result<()> {
-        let agent_tag = config.persona_name.to_uppercase();
+    async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
+        let gemini_bin =
+            std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
 
-        let runtime_dir = config
-            .project_root
-            .join("forge/.runtime/tasks")
-            .join(config.global_id);
-        std::fs::create_dir_all(&runtime_dir)?;
+        // Use relative path for @ referencing as gemini CLI handles it better
+        let rel_agent_md = format!("forge/assets/agents/{}.md", config.persona_name);
 
-        // 1. Generate ephemeral context content for the prompt
+        // Generate ephemeral context content for the prompt
         let mut context_content = format!(
             "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nblueprint_id: {}\nspecification_id: {}\nglobal_id: {}\n",
             config.task_id, config.blueprint_id, config.specification_id, config.global_id
@@ -80,24 +79,6 @@ impl AgentExecutor for RealExecutor {
             ));
         }
 
-        let log_path = runtime_dir.join(format!(
-            "agent_{}_{}.log",
-            config.persona_name,
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_secs()
-        ));
-
-        let log_file = std::fs::File::create(&log_path)?;
-        let start_instant = Instant::now();
-
-        let gemini_bin =
-            std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
-
-        // Use relative path for @ referencing as gemini CLI handles it better
-        let rel_agent_md = format!("forge/assets/agents/{}.md", config.persona_name);
-
         let prompt = if let Some(extra) = config.extra_instruction {
             format!(
                 "@{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
@@ -121,19 +102,6 @@ impl AgentExecutor for RealExecutor {
         // Parse FORGE_MODEL if set
         let forge_model = std::env::var("FORGE_MODEL").ok();
 
-        println!(
-            "[{}] [GOVERNOR] [{}] COMMAND: {}{} -p \"{}\" -y",
-            timestamp(),
-            config.global_id,
-            gemini_bin,
-            if let Some(ref model) = forge_model {
-                format!(" -m {}", model)
-            } else {
-                "".to_string()
-            },
-            prompt
-        );
-
         if let Some(model) = forge_model {
             cmd.arg("-m").arg(model);
         }
@@ -144,160 +112,27 @@ impl AgentExecutor for RealExecutor {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
 
-        let child = cmd.spawn()?;
+        let mut child = cmd.spawn()?;
+        let stdout = child.stdout.take().map(|s| {
+            Box::new(tokio::io::BufReader::new(s))
+                as Box<dyn tokio::io::AsyncBufRead + Unpin + Send>
+        });
+        let stderr = child.stderr.take().map(|s| {
+            Box::new(tokio::io::BufReader::new(s))
+                as Box<dyn tokio::io::AsyncBufRead + Unpin + Send>
+        });
 
-        struct ChildGuard {
-            child: tokio::process::Child,
-        }
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        tokio::spawn(async move {
+            let res = child.wait().await.map_err(|e| anyhow::anyhow!(e));
+            let _ = tx.send(res);
+        });
 
-        impl Drop for ChildGuard {
-            fn drop(&mut self) {
-                let _ = self.child.start_kill();
-            }
-        }
-
-        let mut guard = ChildGuard { child };
-
-        let stdout = guard.child.stdout.take().unwrap();
-        let stderr = guard.child.stderr.take().unwrap();
-
-        let mut stdout_reader = tokio::io::BufReader::new(stdout).lines();
-        let mut stderr_reader = tokio::io::BufReader::new(stderr).lines();
-
-        let timeout_seconds = std::env::var("FORGE_PULSE_TIMEOUT_SECONDS")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(config.timeout_minutes.unwrap_or(60) * 60);
-        let timeout_duration = Duration::from_secs(timeout_seconds);
-
-        let silence_seconds = std::env::var("FORGE_SILENCE_TIMEOUT_SECONDS")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(20 * 60);
-        let silence_duration = Duration::from_secs(silence_seconds);
-        let mut last_activity = Instant::now();
-
-        let mut watched_logs: HashMap<PathBuf, u64> = HashMap::new();
-        let mut log_file_ref = log_file;
-        let mut suppressing_error = false;
-
-        let mut stdout_done = false;
-        let mut stderr_done = false;
-
-        let mut child_status = None;
-
-        loop {
-            tokio::select! {
-                _ = shutdown_rx.changed() => {
-                    if *shutdown_rx.borrow() {
-                        return Err(anyhow::anyhow!("Shutdown requested by user"));
-                    }
-                }
-                line = stdout_reader.next_line(), if !stdout_done => {
-                    match line {
-                        Ok(Some(l)) => {
-                            last_activity = Instant::now();
-                            process_log_line(&l, &mut log_file_ref, &agent_tag, config.global_id, &mut suppressing_error);
-                        }
-                        Ok(None) => {
-                            stdout_done = true;
-                        }
-                        Err(_) => {
-                            stdout_done = true;
-                        }
-                    }
-                }
-                line = stderr_reader.next_line(), if !stderr_done => {
-                    match line {
-                        Ok(Some(l)) => {
-                            last_activity = Instant::now();
-                            process_log_line(&l, &mut log_file_ref, &agent_tag, config.global_id, &mut suppressing_error);
-                        }
-                        Ok(None) => {
-                            stderr_done = true;
-                        },
-                        Err(_) => {
-                            stderr_done = true;
-                        }
-                    }
-                }
-                _ = tokio::time::sleep(Duration::from_secs(5)) => {
-                    // Check if any log files in the workspace have changed
-                    if let Ok(entries) = std::fs::read_dir(config.workspace_path) {
-                        for entry in entries.flatten() {
-                            let path = entry.path();
-                            if path.is_file()
-                                && path.extension().and_then(|s| s.to_str()) == Some("log")
-                                && let Ok(metadata) = std::fs::metadata(&path)
-                            {
-                                let new_len = metadata.len();
-                                let old_len = *watched_logs.get(&path).unwrap_or(&0);
-                                if new_len > old_len {
-                                    last_activity = Instant::now();
-                                    watched_logs.insert(path, new_len);
-                                }
-                            }
-                        }
-                    }
-
-                    if last_activity.elapsed() > silence_duration {
-                        return Err(anyhow::anyhow!(
-                            "{} pulse failed: silence timeout ({}s) exceeded",
-                            agent_tag,
-                            silence_duration.as_secs()
-                        ));
-                    }
-                    if start_instant.elapsed() > timeout_duration {
-                        return Err(anyhow::anyhow!(
-                            "{} pulse failed: hard timed out ({}s)",
-                            agent_tag,
-                            timeout_duration.as_secs()
-                        ));
-                    }
-                }
-                status = guard.child.wait(), if child_status.is_none() => {
-                    child_status = Some(status?);
-                }
-            }
-
-            if stdout_done
-                && stderr_done
-                && let Some(status) = child_status
-            {
-                let duration = start_instant.elapsed();
-                let duration_str =
-                    format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
-
-                if *shutdown_rx.borrow() {
-                    return Err(anyhow::anyhow!("Shutdown requested by user"));
-                }
-
-                if status.success() {
-                    println!(
-                        "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
-                        timestamp(),
-                        agent_tag,
-                        config.global_id,
-                        duration_str
-                    );
-                    return Ok(());
-                } else {
-                    let mut msg = format!("{} subagent exited with status: {}", agent_tag, status);
-                    if let Ok(content) = std::fs::read_to_string(&log_path) {
-                        let tail = content
-                            .chars()
-                            .rev()
-                            .take(2000)
-                            .collect::<String>()
-                            .chars()
-                            .rev()
-                            .collect::<String>();
-                        msg.push_str(&format!("\nTail:\n{}", tail));
-                    }
-                    return Err(anyhow::anyhow!(msg));
-                }
-            }
-        }
+        Ok(AgentProcess {
+            stdout,
+            stderr,
+            exit_status: rx,
+        })
     }
 }
 
@@ -388,6 +223,8 @@ pub struct MockExecutor {
     pub error_message: Option<String>,
     pub call_count: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     pub delay: Option<std::time::Duration>,
+    pub stdout_content: Option<String>,
+    pub stderr_content: Option<String>,
 }
 
 #[cfg(test)]
@@ -398,6 +235,8 @@ impl MockExecutor {
             error_message: None,
             call_count: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             delay: None,
+            stdout_content: None,
+            stderr_content: None,
         }
     }
 
@@ -407,6 +246,8 @@ impl MockExecutor {
             error_message: Some(message.to_string()),
             call_count: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             delay: None,
+            stdout_content: None,
+            stderr_content: None,
         }
     }
 
@@ -414,33 +255,66 @@ impl MockExecutor {
         self.delay = Some(delay);
         self
     }
+
+    pub fn with_stdout(mut self, content: &str) -> Self {
+        self.stdout_content = Some(content.to_string());
+        self
+    }
 }
 
 #[cfg(test)]
 impl AgentExecutor for MockExecutor {
-    async fn spawn(&self, _config: SpawnConfig<'_>, mut shutdown_rx: Receiver<bool>) -> Result<()> {
+    async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
         self.call_count
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
 
-        if let Some(delay) = self.delay {
-            tokio::select! {
-                _ = tokio::time::sleep(delay) => {},
-                _ = shutdown_rx.changed() => {
-                    if *shutdown_rx.borrow() {
-                        return Err(anyhow::anyhow!("Shutdown requested by user"));
-                    }
-                }
-            }
+        if let Some(ref msg) = self.error_message {
+            return Err(anyhow::anyhow!(msg.clone()));
         }
 
-        if self.should_succeed {
-            Ok(())
-        } else {
-            let msg = self
-                .error_message
-                .clone()
-                .unwrap_or_else(|| "Mock failure".to_string());
-            Err(anyhow::anyhow!(msg))
-        }
+        let stdout = self.stdout_content.as_ref().map(|c| {
+            Box::new(tokio::io::BufReader::new(std::io::Cursor::new(
+                c.clone().into_bytes(),
+            ))) as Box<dyn tokio::io::AsyncBufRead + Unpin + Send>
+        });
+
+        let stderr = self.stderr_content.as_ref().map(|c| {
+            Box::new(tokio::io::BufReader::new(std::io::Cursor::new(
+                c.clone().into_bytes(),
+            ))) as Box<dyn tokio::io::AsyncBufRead + Unpin + Send>
+        });
+
+        #[cfg(unix)]
+        let exit_status_val = {
+            use std::os::unix::process::ExitStatusExt;
+            if self.should_succeed {
+                std::process::ExitStatus::from_raw(0)
+            } else {
+                std::process::ExitStatus::from_raw(1)
+            }
+        };
+        #[cfg(windows)]
+        let exit_status_val = {
+            if self.should_succeed {
+                unsafe { std::mem::transmute(0i32) }
+            } else {
+                unsafe { std::mem::transmute(1i32) }
+            }
+        };
+
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let delay = self.delay;
+        tokio::spawn(async move {
+            if let Some(d) = delay {
+                tokio::time::sleep(d).await;
+            }
+            let _ = tx.send(Ok(exit_status_val));
+        });
+
+        Ok(AgentProcess {
+            stdout,
+            stderr,
+            exit_status: rx,
+        })
     }
 }

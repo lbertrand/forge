@@ -1,15 +1,202 @@
-use crate::commands::work::worker::executor::{AgentExecutor, RealExecutor, SpawnConfig};
+use crate::commands::work::utils::timestamp;
+use crate::commands::work::worker::executor::{AgentExecutor, SpawnConfig, process_log_line};
 use anyhow::Result;
-use std::path::Path;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::time::Duration;
+use tokio::io::AsyncBufReadExt;
+use tokio::time::Instant;
 
 pub async fn spawn_agent(
-    _project_root: &Path,
+    executor: &impl AgentExecutor,
     config: SpawnConfig<'_>,
-    shutdown_rx: tokio::sync::watch::Receiver<bool>,
+    mut shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
-    let executor = RealExecutor;
-    executor.spawn(config, shutdown_rx).await
-}
+    let agent_tag = config.persona_name.to_uppercase();
 
-#[cfg(test)]
-pub use crate::commands::work::worker::executor::process_log_line;
+    let runtime_dir = config
+        .project_root
+        .join("forge/.runtime/tasks")
+        .join(config.global_id);
+    std::fs::create_dir_all(&runtime_dir)?;
+
+    let log_path = runtime_dir.join(format!(
+        "agent_{}_{}.log",
+        config.persona_name,
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+    ));
+
+    let log_file = std::fs::File::create(&log_path)?;
+    let start_instant = Instant::now();
+
+    // Parse FORGE_MODEL if set for logging
+    let forge_model = std::env::var("FORGE_MODEL").ok();
+    let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
+
+    println!(
+        "[{}] [GOVERNOR] [{}] COMMAND: {}{} ...",
+        timestamp(),
+        config.global_id,
+        gemini_bin,
+        if let Some(ref model) = forge_model {
+            format!(" -m {}", model)
+        } else {
+            "".to_string()
+        }
+    );
+
+    let mut agent_process = executor.start(config.clone()).await?;
+
+    let mut stdout_reader = agent_process.stdout.take().map(|s| s.lines());
+    let mut stderr_reader = agent_process.stderr.take().map(|s| s.lines());
+    let mut exit_status_rx = agent_process.exit_status;
+
+    let timeout_seconds = std::env::var("FORGE_PULSE_TIMEOUT_SECONDS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(config.timeout_minutes.unwrap_or(60) * 60);
+    let timeout_duration = Duration::from_secs(timeout_seconds);
+
+    let silence_seconds = std::env::var("FORGE_SILENCE_TIMEOUT_SECONDS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(20 * 60);
+    let silence_duration = Duration::from_secs(silence_seconds);
+    let mut last_activity = Instant::now();
+
+    let mut watched_logs: HashMap<PathBuf, u64> = HashMap::new();
+    let mut log_file_ref = log_file;
+    let mut suppressing_error = false;
+
+    let mut stdout_done = stdout_reader.is_none();
+    let mut stderr_done = stderr_reader.is_none();
+
+    let mut child_status = None;
+
+    loop {
+        tokio::select! {
+            _ = shutdown_rx.changed() => {
+                if *shutdown_rx.borrow() {
+                    return Err(anyhow::anyhow!("Shutdown requested by user"));
+                }
+            }
+            line_res = async {
+                if let Some(ref mut r) = stdout_reader {
+                    r.next_line().await
+                } else {
+                    std::future::pending().await
+                }
+            }, if !stdout_done => {
+                match line_res {
+                    Ok(Some(l)) => {
+                        last_activity = Instant::now();
+                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.global_id, &mut suppressing_error);
+                    }
+                    Ok(None) => {
+                        stdout_done = true;
+                    }
+                    Err(_) => {
+                        stdout_done = true;
+                    }
+                }
+            }
+            line_res = async {
+                if let Some(ref mut r) = stderr_reader {
+                    r.next_line().await
+                } else {
+                    std::future::pending().await
+                }
+            }, if !stderr_done => {
+                match line_res {
+                    Ok(Some(l)) => {
+                        last_activity = Instant::now();
+                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.global_id, &mut suppressing_error);
+                    }
+                    Ok(None) => {
+                        stderr_done = true;
+                    },
+                    Err(_) => {
+                        stderr_done = true;
+                    }
+                }
+            }
+            _ = tokio::time::sleep(Duration::from_secs(5)) => {
+                // Check if any log files in the workspace have changed
+                if let Ok(entries) = std::fs::read_dir(config.workspace_path) {
+                    for entry in entries.flatten() {
+                        let path = entry.path();
+                        if path.is_file()
+                            && path.extension().and_then(|s| s.to_str()) == Some("log")
+                            && let Ok(metadata) = std::fs::metadata(&path)
+                        {
+                            let new_len = metadata.len();
+                            let old_len = *watched_logs.get(&path).unwrap_or(&0);
+                            if new_len > old_len {
+                                last_activity = Instant::now();
+                                watched_logs.insert(path, new_len);
+                            }
+                        }
+                    }
+                }
+
+                if last_activity.elapsed() > silence_duration {
+                    return Err(anyhow::anyhow!(
+                        "{} pulse failed: silence timeout ({}s) exceeded",
+                        agent_tag,
+                        silence_duration.as_secs()
+                    ));
+                }
+                if start_instant.elapsed() > timeout_duration {
+                    return Err(anyhow::anyhow!(
+                        "{} pulse failed: hard timed out ({}s)",
+                        agent_tag,
+                        timeout_duration.as_secs()
+                    ));
+                }
+            }
+            status_res = &mut exit_status_rx, if child_status.is_none() => {
+                child_status = Some(status_res??);
+            }
+        }
+
+        if stdout_done
+            && stderr_done
+            && let Some(status) = child_status
+        {
+            let duration = start_instant.elapsed();
+            let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
+
+            if *shutdown_rx.borrow() {
+                return Err(anyhow::anyhow!("Shutdown requested by user"));
+            }
+
+            if status.success() {
+                println!(
+                    "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
+                    timestamp(),
+                    agent_tag,
+                    config.global_id,
+                    duration_str
+                );
+                return Ok(());
+            } else {
+                let mut msg = format!("{} subagent exited with status: {}", agent_tag, status);
+                if let Ok(content) = std::fs::read_to_string(&log_path) {
+                    let tail = content
+                        .chars()
+                        .rev()
+                        .take(2000)
+                        .collect::<String>()
+                        .chars()
+                        .rev()
+                        .collect::<String>();
+                    msg.push_str(&format!("\nTail:\n{}", tail));
+                }
+                return Err(anyhow::anyhow!(msg));
+            }
+        }
+    }
+}
