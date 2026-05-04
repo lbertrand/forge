@@ -21,6 +21,7 @@ async fn test_spawn_agent_mock() {
     let res = spawn_agent(
         path,
         SpawnConfig {
+            project_root: path,
             workspace_path: temp.path(),
             task_id: "T01",
             global_id: "S0001-B001-T01",
@@ -60,6 +61,7 @@ async fn test_spawn_agent_binary_not_found() {
     let res = spawn_agent(
         root,
         SpawnConfig {
+            project_root: root,
             workspace_path: temp.path(),
             task_id: "T01",
             global_id: "S0001-B001-T01",
@@ -110,6 +112,7 @@ async fn test_spawn_agent_hard_timeout() {
     }
 
     let config = SpawnConfig {
+        project_root: root,
         workspace_path: temp.path(),
         task_id: "T01",
         global_id: "S0001-B001-T01",
@@ -149,6 +152,7 @@ async fn test_spawn_agent_config_write_fail() {
     fs::write(root.join("forge"), "NOT A DIR").unwrap();
 
     let config = SpawnConfig {
+        project_root: root,
         workspace_path: root,
         task_id: "T01",
         global_id: "S0001-B001-T01",
@@ -200,6 +204,7 @@ async fn test_spawn_agent_log_heartbeat() {
     }
 
     let config = SpawnConfig {
+        project_root: root,
         workspace_path: temp.path(),
         task_id: "T01",
         global_id: "S0001-B001-T01",
@@ -261,6 +266,7 @@ async fn test_spawn_agent_env_vars() {
 
     let global_id = "S9999-B999-T99";
     let config = SpawnConfig {
+        project_root: root,
         workspace_path: ws.as_path(),
         task_id: "T99",
         global_id,

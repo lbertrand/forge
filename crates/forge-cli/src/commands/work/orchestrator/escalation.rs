@@ -36,6 +36,7 @@ pub async fn escalate_dead_letter<W: Write>(
     spawn_agent(
         cwd,
         SpawnConfig {
+            project_root: cwd,
             workspace_path: &workspace_path,
             task_id: &task.id,
             global_id: &global_id,
@@ -87,6 +88,7 @@ pub async fn escalate_stuck_task<W: Write>(
     spawn_agent(
         cwd,
         SpawnConfig {
+            project_root: cwd,
             workspace_path: &workspace_path,
             task_id: &task.id,
             global_id: &global_id,

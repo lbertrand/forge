@@ -123,6 +123,7 @@ pub async fn handle_task_error(
         let _ = spawn_agent(
             paths.cwd,
             SpawnConfig {
+                project_root: paths.cwd,
                 workspace_path: paths.workspace_path,
                 task_id: paths.global_id,
                 global_id: &global_id,
