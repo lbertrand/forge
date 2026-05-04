@@ -2087,7 +2087,7 @@
             {
               "id": "T03",
               "title": "Define AgentExecutor trait and RealExecutor/MockExecutor implementation",
-              "status": "IN_PROGRESS"
+              "status": "COMPLETED"
             },
             {
               "id": "T04",
