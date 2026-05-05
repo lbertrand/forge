@@ -1,6 +1,4 @@
-use crate::commands::work::utils::timestamp;
 use anyhow::Result;
-use std::io::Write;
 use std::path::Path;
 use std::process::Stdio;
 
@@ -136,87 +134,6 @@ impl AgentExecutor for RealExecutor {
     }
 }
 
-pub fn process_log_line(
-    line: &str,
-    log_file: &mut std::fs::File,
-    agent_tag: &str,
-    global_id: &str,
-    suppressing_error: &mut bool,
-) {
-    let _ = writeln!(log_file, "{}", line);
-    let _ = log_file.flush();
-    let trimmed = line.trim();
-    if trimmed.is_empty() {
-        return;
-    }
-
-    if trimmed.contains("Retrying with backoff...") && trimmed.contains("GaxiosError:") {
-        *suppressing_error = true;
-        let summary = line.split("GaxiosError:").next().unwrap_or(line).trim();
-        println!(
-            "[{}] [{}] [{}] {}",
-            timestamp(),
-            agent_tag,
-            global_id,
-            summary
-        );
-        return;
-    }
-
-    if *suppressing_error {
-        let is_error_dump = line.starts_with(' ')
-            || trimmed.starts_with('}')
-            || trimmed.starts_with(']')
-            || trimmed.starts_with('{')
-            || trimmed.starts_with('[')
-            || trimmed.starts_with('"')
-            || trimmed.starts_with('\'')
-            || trimmed.starts_with("config:")
-            || trimmed.starts_with("response:")
-            || trimmed.starts_with("error:")
-            || trimmed.starts_with("status:")
-            || trimmed.starts_with("statusText:")
-            || trimmed.starts_with("request:")
-            || trimmed.starts_with("headers:")
-            || trimmed.starts_with("data:")
-            || trimmed.starts_with("Symbol(")
-            || trimmed.starts_with("retry:");
-
-        if is_error_dump {
-            return;
-        } else {
-            *suppressing_error = false;
-        }
-    }
-
-    let lower = trimmed.to_lowercase();
-    if lower.contains("yolo mode")
-        || lower.contains("cached credentials")
-        || lower.contains("automatically approved")
-    {
-        return;
-    }
-    if lower.contains("jsonrpc") || lower.contains("executing tool") || trimmed.starts_with("●") {
-        return;
-    }
-    if trimmed.contains("pulse FINISHED")
-        || trimmed.contains("pulse COMPLETED")
-        || trimmed.contains("pulse FAILED")
-    {
-        return;
-    }
-    if trimmed.ends_with("()") && !trimmed.contains(' ') {
-        return;
-    }
-    println!(
-        "[{}] [{}] [{}] {}",
-        timestamp(),
-        agent_tag,
-        global_id,
-        trimmed
-    );
-}
-
 #[cfg(test)]
 pub struct MockExecutor {
     pub should_succeed: bool,
@@ -258,6 +175,11 @@ impl MockExecutor {
 
     pub fn with_stdout(mut self, content: &str) -> Self {
         self.stdout_content = Some(content.to_string());
+        self
+    }
+
+    pub fn with_stderr(mut self, content: &str) -> Self {
+        self.stderr_content = Some(content.to_string());
         self
     }
 }

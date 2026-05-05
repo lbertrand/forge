@@ -1,6 +1,8 @@
 use crate::commands::work::tests::setup_mock_gemini;
 use crate::commands::work::worker::tests::setup_agent_assets;
-use crate::commands::work::worker::{MockExecutor, RealExecutor, SpawnConfig, spawn_agent};
+use crate::commands::work::worker::{
+    MockExecutor, RealExecutor, SpawnConfig, process_log_line, spawn_agent,
+};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::time::Duration;
@@ -59,6 +61,7 @@ async fn test_spawn_agent_mock_success() {
 
 #[tokio::test]
 async fn test_spawn_agent_mock_timeout() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path();
     let global_id = "S0001-B001-T01";
@@ -155,7 +158,8 @@ async fn test_process_log_line_exhaustive() {
     let mut suppressing_error = false;
 
     let cases = vec![
-        ("Normal line", false, false),
+        ("", false, false),
+        ("   ", false, false),
         ("Retrying with backoff... GaxiosError: testing", true, true),
         ("  nested detail", true, false),    // Still suppressing
         ("New starting line", false, false), // Stops suppression
@@ -173,7 +177,7 @@ async fn test_process_log_line_exhaustive() {
     ];
 
     for (line, expect_suppressing, _expect_output) in cases {
-        crate::commands::work::worker::executor::process_log_line(
+        process_log_line(
             line,
             &mut log_file,
             "TEST",
@@ -186,4 +190,241 @@ async fn test_process_log_line_exhaustive() {
             line
         );
     }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_with_model() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let global_id = "S0001-B001-T01";
+    let config = create_test_config(path, global_id);
+
+    unsafe {
+        std::env::set_var("FORGE_MODEL", "gpt-4");
+    }
+
+    let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
+
+    let (_tx, rx) = tokio::sync::watch::channel(false);
+    let res = spawn_agent(&executor, config, rx).await;
+
+    assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_MODEL");
+    }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_hard_timeout() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let global_id = "S0001-B001-T01";
+    let config = create_test_config(path, global_id);
+
+    unsafe {
+        std::env::set_var("FORGE_PULSE_TIMEOUT_SECONDS", "1");
+        std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "10");
+    }
+
+    let executor = MockExecutor::new(true).with_delay(Duration::from_secs(7));
+
+    let (_tx, rx) = tokio::sync::watch::channel(false);
+    let res = spawn_agent(&executor, config, rx).await;
+
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("hard timed out"));
+
+    unsafe {
+        std::env::remove_var("FORGE_PULSE_TIMEOUT_SECONDS");
+        std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
+    }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_log_file_watching() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let global_id = "S0001-B001-T01";
+    let config = create_test_config(path, global_id);
+
+    unsafe {
+        std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "3");
+    }
+
+    let executor = MockExecutor::new(true).with_delay(Duration::from_secs(8));
+
+    let (_tx, rx) = tokio::sync::watch::channel(false);
+
+    let ws_path = path.to_path_buf();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let log_file = ws_path.join("activity.log");
+        fs::write(log_file, "some activity").unwrap();
+    });
+
+    let res = spawn_agent(&executor, config, rx).await;
+    res.expect("spawn_agent failed in log_file_watching test");
+
+    unsafe {
+        std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
+    }
+}
+
+#[tokio::test]
+async fn test_spawn_agent_stdout_error() {
+    use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
+    use anyhow::Result;
+    use tokio::io::AsyncRead;
+
+    struct ErrorReader;
+    impl AsyncRead for ErrorReader {
+        fn poll_read(
+            self: std::pin::Pin<&mut Self>,
+            _cx: &mut std::task::Context<'_>,
+            _buf: &mut tokio::io::ReadBuf<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            std::task::Poll::Ready(Err(std::io::Error::new(
+                std::io::ErrorKind::Other,
+                "mock error",
+            )))
+        }
+    }
+
+    struct ErrorExecutor;
+    impl AgentExecutor for ErrorExecutor {
+        async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            #[cfg(unix)]
+            let status = {
+                use std::os::unix::process::ExitStatusExt;
+                std::process::ExitStatus::from_raw(0)
+            };
+            #[cfg(windows)]
+            let status = { unsafe { std::mem::transmute(0i32) } };
+
+            tx.send(Ok(status)).unwrap();
+
+            Ok(AgentProcess {
+                stdout: Some(Box::new(tokio::io::BufReader::new(ErrorReader))),
+                stderr: None,
+                exit_status: rx,
+            })
+        }
+    }
+
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let config = create_test_config(path, "S1-B1-T1");
+
+    let executor = ErrorExecutor;
+    let (_tx, rx) = tokio::sync::watch::channel(false);
+    let res = spawn_agent(&executor, config, rx).await;
+    assert!(res.is_ok());
+}
+
+#[tokio::test]
+async fn test_spawn_agent_no_readers() {
+    use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
+    use anyhow::Result;
+
+    struct EmptyExecutor;
+    impl AgentExecutor for EmptyExecutor {
+        async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            #[cfg(unix)]
+            let status = {
+                use std::os::unix::process::ExitStatusExt;
+                std::process::ExitStatus::from_raw(0)
+            };
+            #[cfg(windows)]
+            let status = { unsafe { std::mem::transmute(0i32) } };
+
+            tx.send(Ok(status)).unwrap();
+
+            Ok(AgentProcess {
+                stdout: None,
+                stderr: None,
+                exit_status: rx,
+            })
+        }
+    }
+
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let config = create_test_config(path, "S1-B1-T1");
+
+    let executor = EmptyExecutor;
+    let (_tx, rx) = tokio::sync::watch::channel(false);
+    let res = spawn_agent(&executor, config, rx).await;
+    assert!(res.is_ok());
+}
+
+#[tokio::test]
+async fn test_spawn_agent_stderr_output() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let config = create_test_config(path, "S1-B1-T1");
+
+    let executor = MockExecutor::new(true).with_stderr("Error from mock agent\n");
+
+    let (_tx, rx) = tokio::sync::watch::channel(false);
+    let res = spawn_agent(&executor, config, rx).await;
+
+    assert!(res.is_ok());
+}
+
+#[tokio::test]
+async fn test_spawn_agent_stderr_error() {
+    use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
+    use anyhow::Result;
+    use tokio::io::AsyncRead;
+
+    struct ErrorReader;
+    impl AsyncRead for ErrorReader {
+        fn poll_read(
+            self: std::pin::Pin<&mut Self>,
+            _cx: &mut std::task::Context<'_>,
+            _buf: &mut tokio::io::ReadBuf<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            std::task::Poll::Ready(Err(std::io::Error::new(
+                std::io::ErrorKind::Other,
+                "mock error",
+            )))
+        }
+    }
+
+    struct ErrorExecutor;
+    impl AgentExecutor for ErrorExecutor {
+        async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            #[cfg(unix)]
+            let status = {
+                use std::os::unix::process::ExitStatusExt;
+                std::process::ExitStatus::from_raw(0)
+            };
+            #[cfg(windows)]
+            let status = { unsafe { std::mem::transmute(0i32) } };
+
+            tx.send(Ok(status)).unwrap();
+
+            Ok(AgentProcess {
+                stdout: None,
+                stderr: Some(Box::new(tokio::io::BufReader::new(ErrorReader))),
+                exit_status: rx,
+            })
+        }
+    }
+
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let config = create_test_config(path, "S1-B1-T1");
+
+    let executor = ErrorExecutor;
+    let (_tx, rx) = tokio::sync::watch::channel(false);
+    let res = spawn_agent(&executor, config, rx).await;
+    assert!(res.is_ok());
 }
