@@ -154,8 +154,8 @@ pub async fn spawn_agent(
     let mut log_file_ref = log_file;
     let mut suppressing_error = false;
 
-    let mut stdout_done = stdout_reader.is_none();
-    let mut stderr_done = stderr_reader.is_none();
+    let mut stdout_done = false;
+    let mut stderr_done = false;
 
     let mut child_status = None;
 
@@ -170,7 +170,7 @@ pub async fn spawn_agent(
                 if let Some(ref mut r) = stdout_reader {
                     r.next_line().await
                 } else {
-                    std::future::pending().await
+                    Ok(None)
                 }
             }, if !stdout_done => {
                 match line_res {
@@ -178,10 +178,7 @@ pub async fn spawn_agent(
                         last_activity = Instant::now();
                         process_log_line(&l, &mut log_file_ref, &agent_tag, config.global_id, &mut suppressing_error);
                     }
-                    Ok(None) => {
-                        stdout_done = true;
-                    }
-                    Err(_) => {
+                    _ => {
                         stdout_done = true;
                     }
                 }
@@ -190,7 +187,7 @@ pub async fn spawn_agent(
                 if let Some(ref mut r) = stderr_reader {
                     r.next_line().await
                 } else {
-                    std::future::pending().await
+                    Ok(None)
                 }
             }, if !stderr_done => {
                 match line_res {
@@ -198,10 +195,7 @@ pub async fn spawn_agent(
                         last_activity = Instant::now();
                         process_log_line(&l, &mut log_file_ref, &agent_tag, config.global_id, &mut suppressing_error);
                     }
-                    Ok(None) => {
-                        stderr_done = true;
-                    },
-                    Err(_) => {
+                    _ => {
                         stderr_done = true;
                     }
                 }
@@ -252,7 +246,7 @@ pub async fn spawn_agent(
             let duration = start_instant.elapsed();
             let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
 
-            #[cfg(not(coverage))]
+            #[cfg(not(tarpaulin_include))]
             if *shutdown_rx.borrow() {
                 return Err(anyhow::anyhow!("Shutdown requested by user"));
             }
