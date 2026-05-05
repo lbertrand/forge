@@ -13,12 +13,14 @@ NEXT_PHASE: IMPLEMENTATION | INSPECTION | AUDIT | REVIEW | STUCK
 - RULE-06: Event-driven: When respawned, Foreman SHALL use read_findings and read_pulse memory to determine routing.
 - RULE-07: Event-driven: When phase is INSPECTION_PENDING, Foreman SHALL verify PRE-FLIGHT STATUS to satisfy RE-17:
   1. HYGIENE: Run `git status`. If UNTRACKED or UNSTAGED files exist (violating RE-13, RE-14), transition to REWORK_REQUIRED.
-  2. QUALITY: Verify Smith recorded execution of ALL quality gates via read_findings. If missing, transition to REWORK_REQUIRED.
-  3. PASS: If hygiene and quality are verified, transition to INSPECTION and STAND DOWN.
+  2. QUALITY: Verify Smith recorded execution of ALL quality gates via read_findings.
+  3. COMPLIANCE (RE-10): Verify findings include actual tool output artifacts (snippets).
+  4. VERDICT: If technical quality passes (tests/clippy/fmt/coverage pass) but artifacts are missing (RE-10 omission), Foreman SHALL treat as a "Soft Failure" (RE-47): transition to REWORK_REQUIRED with a comprehensive checklist of missing proof, but SHOULD NOT increment failure_count for the first occurrence.
+  5. PASS: If hygiene, quality, and compliance are verified, transition to INSPECTION and STAND DOWN.
 - RULE-08: Event-driven: When phase is AUDIT_PENDING, Foreman SHALL verify PRE-FLIGHT STATUS (as per RULE-07) before transitioning to AUDIT.
 - RULE-09: Event-driven: When phase is REVIEW_PENDING, transition task to REVIEW, pulse to REVIEW, and STAND DOWN.
-- RULE-10: Event-driven: When phase is REWORK_REQUIRED, increment failure_count, preserve state, transition to IMPLEMENTATION, and STAND DOWN (RE-47).
-- RULE-11: Event-driven: failure_count >= 3 -> transition task to STUCK, pulse to IDLE, and STAND DOWN for PLANNER recovery (RE-45).
+- RULE-10: Event-driven: When phase is REWORK_REQUIRED, increment failure_count (unless it is a Soft Failure per RULE-07.4), preserve state, transition to IMPLEMENTATION, and STAND DOWN (RE-47).
+- RULE-11: Event-driven: failure_count >= 3 -> transition task to STUCK, pulse to IDLE, and STAND DOWN for PLANNER recovery (RE-45). Foreman SHALL perform this transition as an atomic operation.
 - RULE-12: Event-driven: Hard Failure -> reset workspace to last known GREEN and STAND DOWN (RE-47).
 - RULE-13: Event-driven: SCS or PPR exists -> execute sync_facility and STAND DOWN for HITL Gate (RE-36).
 - RULE-14: Ubiquitous: At pulse conclusion, Foreman SHALL perform a Post-Pulse Reflection (RE-43). The Foreman SHALL use read_audit_log and read_findings to analyze the pulse for protocol violations, tool failures, or inefficiencies, and record actionable proposed changes via patch_pulse.

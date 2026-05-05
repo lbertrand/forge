@@ -2092,6 +2092,7 @@
             {
               "id": "T04",
               "title": "Refactor spawner.rs to use AgentExecutor (The I/O Shim)",
+              "status": "STUCK",
               "depends_on": [
                 "T03"
               ]
