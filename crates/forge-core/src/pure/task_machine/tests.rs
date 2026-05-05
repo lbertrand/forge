@@ -521,21 +521,21 @@ fn test_pulse_machine_transitions_standard() {
         Some(Foreman)
     ));
 
-    // Recovery/Reset (Governor only)
+    // Recovery/Reset (Governor, Planner, and Foreman)
     assert!(PulseMachine::is_phase_transition_legal(
         Audit,
         Idle,
         Some(Governor)
+    ));
+    assert!(PulseMachine::is_phase_transition_legal(
+        Audit,
+        Idle,
+        Some(Foreman)
     ));
     assert!(PulseMachine::is_phase_transition_legal(
         Audit,
         Implementation,
         Some(Governor)
-    ));
-    assert!(!PulseMachine::is_phase_transition_legal(
-        Audit,
-        Idle,
-        Some(Foreman)
     ));
 }
 

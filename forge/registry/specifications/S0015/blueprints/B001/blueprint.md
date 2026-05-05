@@ -10,6 +10,7 @@ The "Humble Object" is a new file `crates/forge-cli/src/commands/work/worker/exe
 - `trait AgentExecutor`: The mockable interface for process spawning.
 - `struct RealExecutor`: The production implementation using `tokio::process::Command`.
 - `struct MockExecutor`: The test double for simulating agent behaviors (Success, Timeout, Exit Code).
+- `struct AgentProcess`: SHALL implement `Debug` to facilitate test assertions (e.g., `unwrap_err()`).
 
 ### 2.2 Surgical Extraction Strategy
 Refactoring occurs file-by-file to maintain 100% operational stability:
@@ -18,7 +19,7 @@ Refactoring occurs file-by-file to maintain 100% operational stability:
 3. **The Loop:** Refactor `orchestrator.rs` to hold the executor. Verify the entire facility flow (promotion, escalation) without side effects.
 
 ### 2.3 Interface Contracts (RE-29)
-- `AgentExecutor::spawn(config: SpawnConfig, shutdown_rx: Receiver<bool>) -> Result<()>`
+- `AgentExecutor::start(config: SpawnConfig) -> Result<AgentProcess>`
 
 ### 2.4 Provable Properties (Invariants)
 - P-1 (Boundary Isolation): All `tokio::process::Command` calls SHALL reside exclusively in `executor.rs`.
@@ -27,6 +28,7 @@ Refactoring occurs file-by-file to maintain 100% operational stability:
 
 ### 2.5 Pragmatic Exclusion
 `executor.rs` (the real impl) is the only "Pragmatic Exclusion" from coverage enforcement, as its untestability is structural.
+Async artifacts in `spawner.rs` (e.g., `pending().await` in dead branches of `select!`) MAY be excluded using `#[cfg(not(tarpaulin_include))]` if they prevent hitting the 95% threshold.
 
 ## 3. BDD SCENARIOS (RE-20)
 

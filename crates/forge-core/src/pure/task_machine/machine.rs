@@ -141,10 +141,11 @@ impl PulseMachine {
                 matches!(role, Some(AgentRole::Foreman))
             }
 
-            // Recovery/Reset (Governor and Planner)
+            // Recovery/Reset (Governor, Planner, and Foreman)
             (_, PulsePhase::Idle) => {
                 matches!(role, Some(AgentRole::Governor))
                     || matches!(role, Some(AgentRole::Planner))
+                    || matches!(role, Some(AgentRole::Foreman))
             }
             (_, PulsePhase::Implementation)
                 if matches!(role, Some(AgentRole::Governor))
