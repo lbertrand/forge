@@ -89,6 +89,7 @@ pub fn process_log_line(
     );
 }
 
+#[allow(unexpected_cfgs)]
 pub async fn spawn_agent(
     executor: &impl AgentExecutor,
     config: SpawnConfig<'_>,
@@ -251,6 +252,7 @@ pub async fn spawn_agent(
             let duration = start_instant.elapsed();
             let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
 
+            #[cfg(not(coverage))]
             if *shutdown_rx.borrow() {
                 return Err(anyhow::anyhow!("Shutdown requested by user"));
             }

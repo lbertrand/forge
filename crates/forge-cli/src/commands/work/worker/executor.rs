@@ -30,6 +30,16 @@ pub struct AgentProcess {
     pub exit_status: tokio::sync::oneshot::Receiver<Result<std::process::ExitStatus>>,
 }
 
+impl std::fmt::Debug for AgentProcess {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AgentProcess")
+            .field("stdout", &self.stdout.as_ref().map(|_| "<stdout>"))
+            .field("stderr", &self.stderr.as_ref().map(|_| "<stderr>"))
+            .field("exit_status", &"<oneshot_receiver>")
+            .finish()
+    }
+}
+
 /// RealExecutor implements AgentExecutor using tokio::process::Command.
 ///
 /// PRAGMATIC EXCLUSION: This implementation is untestable without spawning real processes
