@@ -1,5 +1,5 @@
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{SpawnConfig, spawn_agent};
+use crate::commands::work::worker::{AgentExecutor, SpawnConfig, spawn_agent};
 use anyhow::Result;
 use forge_core::registry::Task;
 use std::io::Write;
@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 #[allow(clippy::too_many_arguments)]
 pub async fn escalate_dead_letter<W: Write>(
+    executor: &impl AgentExecutor,
     cwd: &Path,
     task: &Task,
     task_path: &Path,
@@ -34,7 +35,7 @@ pub async fn escalate_dead_letter<W: Write>(
     )?;
 
     spawn_agent(
-        cwd,
+        executor,
         SpawnConfig {
             project_root: cwd,
             workspace_path: &workspace_path,
@@ -59,6 +60,7 @@ pub async fn escalate_dead_letter<W: Write>(
 
 #[allow(clippy::too_many_arguments)]
 pub async fn escalate_stuck_task<W: Write>(
+    executor: &impl AgentExecutor,
     cwd: &Path,
     task: &Task,
     task_path: &Path,
@@ -86,7 +88,7 @@ pub async fn escalate_stuck_task<W: Write>(
     )?;
 
     spawn_agent(
-        cwd,
+        executor,
         SpawnConfig {
             project_root: cwd,
             workspace_path: &workspace_path,

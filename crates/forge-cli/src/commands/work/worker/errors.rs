@@ -1,5 +1,5 @@
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{SpawnConfig, TaskPulsePaths, spawn_agent};
+use crate::commands::work::worker::{AgentExecutor, SpawnConfig, TaskPulsePaths, spawn_agent};
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 
@@ -22,6 +22,7 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
 }
 
 pub async fn handle_task_error(
+    executor: &impl AgentExecutor,
     paths: TaskPulsePaths<'_>,
     error: anyhow::Error,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
@@ -121,7 +122,7 @@ pub async fn handle_task_error(
         );
 
         let _ = spawn_agent(
-            paths.cwd,
+            executor,
             SpawnConfig {
                 project_root: paths.cwd,
                 workspace_path: paths.workspace_path,

@@ -1,6 +1,6 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error, spawn_agent,
+    AgentExecutor, SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error, spawn_agent,
 };
 use anyhow::Result;
 use forge_core::pure::task_machine::PulsePhase;
@@ -11,6 +11,7 @@ use forge_core::workspace::WorkspaceManager;
 
 #[allow(clippy::too_many_arguments)]
 pub async fn process_review_task(
+    executor: &impl AgentExecutor,
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
@@ -21,6 +22,7 @@ pub async fn process_review_task(
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<WorkerResult> {
     process_review_task_inner(
+        executor,
         cwd,
         task,
         task_path,
@@ -36,6 +38,7 @@ pub async fn process_review_task(
 
 #[allow(clippy::too_many_arguments)]
 pub async fn process_review_task_inner<R: std::io::Read>(
+    executor: &impl AgentExecutor,
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
@@ -130,6 +133,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
         };
 
         if let Err(e) = try_process_review_task(TaskProcessingContext {
+            executor,
             paths,
             task: &current_task,
             tx: &tx,
@@ -150,6 +154,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
                 return Ok(WorkerResult::Shutdown);
             }
             handle_task_error(
+                executor,
                 paths,
                 e,
                 &tx,
@@ -199,7 +204,8 @@ pub async fn process_review_task_inner<R: std::io::Read>(
     }
 }
 
-struct TaskProcessingContext<'a> {
+struct TaskProcessingContext<'a, E: AgentExecutor> {
+    executor: &'a E,
     paths: TaskPulsePaths<'a>,
     task: &'a registry::Task,
     tx: &'a tokio::sync::mpsc::UnboundedSender<String>,
@@ -210,7 +216,9 @@ struct TaskProcessingContext<'a> {
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 }
 
-async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
+async fn try_process_review_task<E: AgentExecutor>(
+    ctx: TaskProcessingContext<'_, E>,
+) -> Result<()> {
     let _ = ctx.tx.send(format!(
         "[{}] [GOVERNOR] [{}] Review pulse START",
         timestamp(),
@@ -218,7 +226,7 @@ async fn try_process_review_task(ctx: TaskProcessingContext<'_>) -> Result<()> {
     ));
 
     spawn_agent(
-        ctx.paths.cwd,
+        ctx.executor,
         SpawnConfig {
             project_root: ctx.paths.cwd,
             workspace_path: ctx.paths.workspace_path,
