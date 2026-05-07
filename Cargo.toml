@@ -11,6 +11,9 @@ edition = "2024"
 version = "0.1.0"
 authors = ["The Forge Agency"]
 
+[workspace.lints.rust]
+unexpected_cfgs = "warn"
+
 [workspace.dependencies]
 # CLI
 clap = { version = "4.6", features = ["derive"] }
