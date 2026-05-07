@@ -2100,6 +2100,7 @@
             {
               "id": "T05",
               "title": "Refactor ready.rs with MockExecutor unit tests (Ready State Logic)",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T04"
               ]
@@ -2107,6 +2108,7 @@
             {
               "id": "T06",
               "title": "Refactor review.rs with MockExecutor unit tests (Review State Logic)",
+              "status": "READY",
               "depends_on": [
                 "T04"
               ]
