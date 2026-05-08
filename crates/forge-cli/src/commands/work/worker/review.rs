@@ -54,12 +54,13 @@ pub async fn process_review_task_inner<R: std::io::Read>(
         .and_then(|p| {
             let stem = p.file_stem()?.to_str()?;
             if stem == "specification" {
-                p.parent()?.file_name()?.to_str()
+                let name = p.parent()?.file_name()?.to_str()?.to_string();
+                Some(name)
             } else {
-                Some(stem.split('_').next().unwrap_or(stem))
+                Some(stem.split('_').next().unwrap_or(stem).to_string())
             }
         })
-        .unwrap_or("UNKNOWN");
+        .unwrap_or_else(|| "UNKNOWN".to_string());
     let global_id = format!("{}-{}-{}", spec_id, task.blueprint, task.id);
 
     let ws_manager = WorkspaceManager::new(cwd.clone());
@@ -140,7 +141,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
             role,
             persona,
             global_id: &global_id,
-            spec_id,
+            spec_id: &spec_id,
             shutdown_rx: shutdown_rx.clone(),
         })
         .await
@@ -171,34 +172,8 @@ pub async fn process_review_task_inner<R: std::io::Read>(
         let pulse = registry::TaskPulse::read(paths.cwd, &global_id)?;
         let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
 
-        // If Chief finished and task is still in REVIEW, transition to PROPOSED
-        if updated_task.status == registry::TaskStatus::Review
-            && role == AgentRole::Chief
-            && pulse
-                .context
-                .as_ref()
-                .map(|c| c.phase == PulsePhase::Review)
-                .unwrap_or(false)
-        {
-            registry::transition_task(
-                paths.task_path,
-                updated_task.status,
-                registry::TaskStatus::Proposed,
-                Some(AgentRole::Chief),
-                Some(&global_id),
-            )?;
-
-            // Transition pulse phase to PROPOSED as well
-            registry::TaskPulse::transition_phase(
-                paths.cwd,
-                &global_id,
-                PulsePhase::Review,
-                PulsePhase::Proposed,
-                Some(AgentRole::Chief),
-            )?;
-        }
         // Check if baton exists for next agent
-        if next_role.is_none() {
+        if next_role.is_none() || updated_task.status != TaskStatus::Review {
             return Ok(WorkerResult::Success);
         }
     }
@@ -273,8 +248,44 @@ async fn try_process_review_task<E: AgentExecutor>(
         return Ok(());
     }
 
+    // Handle routing based on PulsePhase (RE-47, S0015 T06)
+    if let Some(context) = &updated_pulse.context {
+        match context.phase {
+            PulsePhase::Proposed => {
+                let _ = ctx.tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Review APPROVED. Transitioning to APPROVED.",
+                    timestamp(),
+                    ctx.paths.global_id
+                ));
+                registry::transition_task(
+                    ctx.paths.task_path,
+                    updated_task.status,
+                    TaskStatus::Approved,
+                    Some(AgentRole::Governor),
+                    Some(ctx.global_id),
+                )?;
+            }
+            PulsePhase::ReworkRequired => {
+                let _ = ctx.tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Review REJECTED. Transitioning to READY for rework.",
+                    timestamp(),
+                    ctx.paths.global_id
+                ));
+                registry::transition_task(
+                    ctx.paths.task_path,
+                    updated_task.status,
+                    TaskStatus::Ready,
+                    Some(AgentRole::Governor),
+                    Some(ctx.global_id),
+                )?;
+            }
+            _ => {}
+        }
+    }
+
+    let updated_task = registry::read_task(ctx.paths.task_path)?;
     let baton_passed = if let Some(context) = &updated_pulse.context {
-        context.phase.active_role() != ctx.role
+        context.phase.active_role() != ctx.role || updated_task.status != TaskStatus::Review
     } else {
         false
     };

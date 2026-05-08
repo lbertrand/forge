@@ -205,6 +205,9 @@ async fn test_process_review_task_logical_impossibility() {
     let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
     fs::create_dir_all(&b_dir).unwrap();
 
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S1").unwrap();
+
     let task_path = b_dir.join(format!("{}.md", task_id));
     let task = Task {
         id: task_id.to_string(),
@@ -271,6 +274,178 @@ async fn test_process_review_task_logical_impossibility() {
 
     let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::DeadLetter);
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_review_task_approval_path() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
+    let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S1").unwrap();
+
+    let task_path = b_dir.join(format!("{}.md", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        status: TaskStatus::Review,
+        ..Default::default()
+    };
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    // Set phase to REVIEW
+    let mut context = forge_core::registry::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Review,
+        ..Default::default()
+    };
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Review).unwrap(),
+    );
+    let pulse = TaskPulse {
+        context: Some(context),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    fs::create_dir_all(&ws_path).unwrap();
+
+    // Mock Chief transitions pulse to PROPOSED
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let reader = std::io::Cursor::new(b"y\n");
+    
+    let res = process_review_task_inner(
+        &MockExecutor::new(true).with_side_effect(|config| {
+            let mut pulse = TaskPulse::read(config.project_root, config.global_id).unwrap();
+            let mut context = pulse.context.unwrap();
+            context.phase = forge_core::pure::task_machine::PulsePhase::Proposed;
+            pulse.context = Some(context);
+            pulse.write(config.project_root, config.global_id).unwrap();
+        }),
+        path.clone(),
+        task,
+        task_path.clone(),
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+    assert!(res.is_ok(), "Error: {:?}", res.err());
+
+    let updated = forge_core::registry::read_task(&task_path).unwrap();
+    assert_eq!(updated.status, TaskStatus::Approved);
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_process_review_task_rework_path() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
+    let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+    fs::create_dir_all(&b_dir).unwrap();
+
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S1").unwrap();
+
+    let task_path = b_dir.join(format!("{}.md", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        status: TaskStatus::Review,
+        ..Default::default()
+    };
+    let mut task_for_disk = task.clone();
+    task_for_disk.status = TaskStatus::Pending;
+    write_task(&task_path, &task_for_disk, None).unwrap();
+
+    // Set phase to REVIEW
+    let mut context = forge_core::registry::PulseContext {
+        phase: forge_core::pure::task_machine::PulsePhase::Review,
+        ..Default::default()
+    };
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Review).unwrap(),
+    );
+    let pulse = TaskPulse {
+        context: Some(context),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    fs::create_dir_all(&ws_path).unwrap();
+
+    // Mock Chief transitions pulse to REWORK_REQUIRED
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let reader = std::io::Cursor::new(b"y\n");
+    
+    let res = process_review_task_inner(
+        &MockExecutor::new(true).with_side_effect(|config| {
+            let mut pulse = TaskPulse::read(config.project_root, config.global_id).unwrap();
+            let mut context = pulse.context.unwrap();
+            context.phase = forge_core::pure::task_machine::PulsePhase::ReworkRequired;
+            pulse.context = Some(context);
+            pulse.write(config.project_root, config.global_id).unwrap();
+        }),
+        path.clone(),
+        task,
+        task_path.clone(),
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+    assert!(res.is_ok());
+
+    let updated = forge_core::registry::read_task(&task_path).unwrap();
+    assert_eq!(updated.status, TaskStatus::Ready);
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");

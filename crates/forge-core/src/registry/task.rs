@@ -341,7 +341,7 @@ pub fn transition_task(
         // Ensure certain status transitions are only legal in appropriate pulse phases.
         // This prevents Foreman or other agents from bypassing the Auditor/Inspector.
         use crate::pure::task_machine::PulsePhase;
-        if to_status == TaskStatus::Review
+        if from_status != to_status && to_status == TaskStatus::Review
             && !matches!(
                 ctx.phase,
                 PulsePhase::Audit | PulsePhase::ReviewPending | PulsePhase::Review
