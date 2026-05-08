@@ -13,10 +13,14 @@ The "Humble Object" is a new file `crates/forge-cli/src/commands/work/worker/exe
 - `struct AgentProcess`: SHALL implement `Debug` to facilitate test assertions (e.g., `unwrap_err()`).
 
 ### 2.2 Surgical Extraction Strategy
-Refactoring occurs file-by-file to maintain 100% operational stability:
-1. **Spawner Layer:** Refactor `spawner.rs` to delegate I/O. Add unit tests for log processing and timeouts.
-2. **State Logic:** Refactor `ready.rs` and `review.rs` individually. Add unit tests for state machine transitions using `MockExecutor`.
-3. **The Loop:** Refactor `orchestrator.rs` to hold the executor. Verify the entire facility flow (promotion, escalation) without side effects.
+Refactoring occurs file-by-file with high granularity to ensure stability (RE-30):
+1. **Spawner Layer (T04):** Refactor `spawner.rs` to delegate I/O.
+2. **Ready Core (T05):** Refactor `ready.rs` for primary transitions (READY -> REVIEW/STUCK).
+3. **Ready Edge Cases (T09):** Refactor `ready.rs` for escalation (DEAD-LETTER) and impossible states.
+4. **Review Core (T06):** Refactor `review.rs` for primary transitions (REVIEW -> APPROVED/STUCK).
+5. **Review Edge Cases (T10):** Refactor `review.rs` for escalation and impossible states.
+6. **The Loop (T07):** Refactor `orchestrator.rs` to hold the executor.
+7. **Hardening (T08):** Final aggregate coverage and documentation.
 
 ### 2.3 Interface Contracts (RE-29)
 - `AgentExecutor::start(config: SpawnConfig) -> Result<AgentProcess>`
@@ -27,8 +31,7 @@ Refactoring occurs file-by-file to maintain 100% operational stability:
 - P-3 (Coverage): Each refactored orchestration file SHALL achieve ≥95% line coverage.
 
 ### 2.5 Pragmatic Exclusion
-`executor.rs` (the real impl) is the only "Pragmatic Exclusion" from coverage enforcement, as its untestability is structural.
-Async artifacts in `spawner.rs` (e.g., `pending().await` in dead branches of `select!`) MAY be excluded using `#[cfg(not(tarpaulin_include))]` if they prevent hitting the 95% threshold.
+`executor.rs` (the real impl) is the only "Pragmatic Exclusion" from coverage enforcement.
 
 ## 3. BDD SCENARIOS (RE-20)
 
@@ -39,5 +42,5 @@ Async artifacts in `spawner.rs` (e.g., `pending().await` in dead branches of `se
 
 ## 4. SUCCESS CRITERIA
 - RE-05 Compliance: Effectful shell aggregate coverage ≥97%.
-- Granularity: Refactoring is completed in testable slices (T03-T08).
+- Granularity: Refactoring is completed in thin slices (T03-T10).
 - Zero Regressions: Existing integration tests continue to pass with `RealExecutor`.
