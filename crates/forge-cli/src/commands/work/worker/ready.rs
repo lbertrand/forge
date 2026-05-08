@@ -101,7 +101,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
                 ) {
                     Ok(_) => {}
                     #[cfg(not(tarpaulin_include))]
-                    Err(e) => return Err(e.into()),
+                    Err(e) => return Err(e),
                     #[cfg(tarpaulin_include)]
                     Err(_) => unreachable!(),
                 }
@@ -126,7 +126,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
                 ) {
                     Ok(_) => {}
                     #[cfg(not(tarpaulin_include))]
-                    Err(e) => return Err(e.into()),
+                    Err(e) => return Err(e),
                     #[cfg(tarpaulin_include)]
                     Err(_) => unreachable!(),
                 }
@@ -194,7 +194,15 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
         let persona = persona_string.as_str();
 
         let processing_ctx = TaskProcessingContext {
-            executor, paths, task: &current_task, tx: &tx, role, persona, global_id: &global_id, spec_id, shutdown_rx: shutdown_rx.clone()
+            executor,
+            paths,
+            task: &current_task,
+            tx: &tx,
+            role,
+            persona,
+            global_id: &global_id,
+            spec_id,
+            shutdown_rx: shutdown_rx.clone(),
         };
 
         if let Err(e) = try_process_ready_task(processing_ctx).await {
@@ -254,7 +262,6 @@ struct TaskProcessingContext<'a, E: AgentExecutor> {
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 }
 
-#[cfg_attr(coverage_nightly, coverage(off))]
 #[cfg(not(tarpaulin_include))]
 async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_, E>) -> Result<()> {
     let phase = if ctx.task.status == TaskStatus::Review {
@@ -321,7 +328,7 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
         ) {
             Ok(_) => {}
             #[cfg(not(tarpaulin_include))]
-            Err(e) => return Err(e.into()),
+            Err(e) => return Err(e),
             #[cfg(tarpaulin_include)]
             Err(_) => unreachable!(),
         }

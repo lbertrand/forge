@@ -1,3 +1,4 @@
+#![allow(clippy::permissions_set_readonly_false)]
 use super::*;
 use crate::commands::work::worker::executor::{
     AgentExecutor, AgentProcess, MockExecutor, SpawnConfig,
@@ -702,7 +703,10 @@ async fn test_process_ready_task_transition_error() {
         rework_count: 5,
         ..Default::default()
     };
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()
@@ -710,7 +714,10 @@ async fn test_process_ready_task_transition_error() {
     pulse.write(&path, &global_id).unwrap();
 
     // Make pulse.json read-only so AtomicTransaction fails
-    let pulse_path = path.join("forge/.runtime/tasks").join(&global_id).join("pulse.json");
+    let pulse_path = path
+        .join("forge/.runtime/tasks")
+        .join(&global_id)
+        .join("pulse.json");
     let mut perms = std::fs::metadata(&pulse_path).unwrap().permissions();
     perms.set_readonly(true);
     std::fs::set_permissions(&pulse_path, perms.clone()).unwrap();
@@ -785,7 +792,10 @@ async fn test_process_ready_task_failure_count_stuck() {
         rework_count: 0,
         ..Default::default()
     };
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()
@@ -854,7 +864,10 @@ async fn test_process_ready_task_failure_count_stuck_error() {
         rework_count: 0,
         ..Default::default()
     };
-    context.extra.insert("status".to_string(), serde_json::to_value(TaskStatus::Ready).unwrap());
+    context.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()
@@ -862,7 +875,10 @@ async fn test_process_ready_task_failure_count_stuck_error() {
     pulse.write(&path, &global_id).unwrap();
 
     // Make pulse.json read-only to trigger error on transition_task
-    let pulse_path = path.join("forge/.runtime/tasks").join(&global_id).join("pulse.json");
+    let pulse_path = path
+        .join("forge/.runtime/tasks")
+        .join(&global_id)
+        .join("pulse.json");
     let mut perms = std::fs::metadata(&pulse_path).unwrap().permissions();
     perms.set_readonly(true);
     std::fs::set_permissions(&pulse_path, perms.clone()).unwrap();
@@ -894,7 +910,3 @@ async fn test_process_ready_task_failure_count_stuck_error() {
         std::env::remove_var("FORGE_GEMINI_BINARY");
     }
 }
-
-
-
-
