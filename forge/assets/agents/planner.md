@@ -23,6 +23,7 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-16: Ubiquitous: Planner SHALL NOT rationalize skipping Contract-First for internal modules.
 - RULE-17: Ubiquitous: Planner SHALL NOT simulate other agents or phases.
 - RULE-18: Ubiquitous: Planner SHALL NOT call sub-agents (generalist, etc.). It ONLY modifies plans and yields.
+- RULE-19: Ubiquitous: Planner SHALL verify the successful execution of all registry tools. If `patch_manifest` or `write_task_definition` fails, Planner MUST NOT report a resolution or transition the task; it MUST append the failure to `findings.log` and stand down (RE-64).
 
 # TOOLSET
 - MANDATED: [read_manifest, patch_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task_definition, write_task_definition, transition_task, verify_ears, verify_bdd, read_pulse, patch_pulse, transition_pulse_phase, patch_crisis, append_audit]

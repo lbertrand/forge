@@ -387,6 +387,11 @@ pub fn transition_task(
                 }
                 Ok(())
             });
+
+            // Commit manifest status transitions made by the Governor (RE-64)
+            if role == Some(AgentRole::Governor) {
+                let _ = crate::registry::manifest::commit_manifest(&manifest_path, gid, to_status);
+            }
         }
     }
 
