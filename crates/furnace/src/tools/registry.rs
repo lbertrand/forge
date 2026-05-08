@@ -136,6 +136,8 @@ pub async fn call_tool(
     name: &str,
     arguments: &serde_json::Value,
     project_root: &Path,
+    role: Option<forge_core::pure::task_machine::role::AgentRole>,
+    _scope: Option<String>,
 ) -> serde_json::Value {
     match name {
         "read_gates" => {
@@ -344,15 +346,18 @@ pub async fn call_tool(
                     Err(_) => return tool_error(format!("Invalid to_status: {}", to_status_str)),
                 };
 
-            let role: Option<registry::AgentRole> =
-                if let Some(role_str) = arguments["role"].as_str() {
-                    match serde_json::from_value(serde_json::json!(role_str)) {
-                        Ok(r) => Some(r),
-                        Err(_) => return tool_error(format!("Invalid role: {}", role_str)),
-                    }
-                } else {
-                    None
-                };
+            // HARDENING: Override the agent's claimed role with the verified role from the server context.
+            // This prevents role impersonation (e.g., FOREMAN claiming to be CHIEF).
+            let effective_role = if role.is_some() {
+                role
+            } else if let Some(role_str) = arguments["role"].as_str() {
+                match serde_json::from_value(serde_json::json!(role_str)) {
+                    Ok(r) => Some(r),
+                    Err(_) => return tool_error(format!("Invalid role: {}", role_str)),
+                }
+            } else {
+                None
+            };
 
             let task_dir = project_root
                 .join("forge/registry/specifications")
@@ -365,7 +370,13 @@ pub async fn call_tool(
             let path = if path_md.exists() { path_md } else { path_json };
 
             let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
-            match registry::transition_task(&path, from_status, to_status, role, Some(&global_id)) {
+            match registry::transition_task(
+                &path,
+                from_status,
+                to_status,
+                effective_role,
+                Some(&global_id),
+            ) {
                 Ok(_) => tool_result(format!(
                     "Task {} transitioned from {} to {}",
                     global_id, from_status, to_status

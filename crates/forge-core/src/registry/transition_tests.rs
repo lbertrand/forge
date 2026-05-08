@@ -1,5 +1,5 @@
 use super::*;
-use crate::pure::task_machine::{AgentRole, TaskStatus};
+use crate::pure::task_machine::{AgentRole, PulsePhase, TaskStatus};
 use crate::registry::pulse::{PulseContext, TaskPulse};
 use crate::registry::task::{Task, get_task_status};
 use std::fs;
@@ -107,7 +107,7 @@ fn test_transition_task_status_mismatch() {
     );
 
     assert!(res.is_err());
-    assert_eq!(res.unwrap_err().to_string(), "STATUS_MISMATCH");
+    assert!(res.unwrap_err().to_string().contains("STATUS_MISMATCH"));
 
     let status = get_task_status(&task_path, global_id);
     assert_eq!(status, TaskStatus::InProgress);
@@ -182,7 +182,9 @@ fn test_transition_task_atomic_locking() {
     let success_count = results.iter().filter(|r| r.is_ok()).count();
     let mismatch_count = results
         .iter()
-        .filter(|r| r.is_err() && r.as_ref().unwrap_err().to_string() == "STATUS_MISMATCH")
+        .filter(|r| {
+            r.is_err() && r.as_ref().unwrap_err().to_string().contains("STATUS_MISMATCH")
+        })
         .count();
 
     assert_eq!(success_count, 1);
@@ -201,6 +203,7 @@ fn test_transition_task_review_paths() {
     // IN_PROGRESS -> REVIEW (Foreman)
     let ctx = PulseContext {
         status: Some(TaskStatus::InProgress),
+        phase: PulsePhase::Audit,
         ..Default::default()
     };
     let pulse = TaskPulse {
@@ -219,6 +222,12 @@ fn test_transition_task_review_paths() {
     .unwrap();
 
     // REVIEW -> PROPOSED (Chief)
+    let mut pulse = TaskPulse::read(temp.path(), global_id).unwrap();
+    let mut ctx = pulse.context.unwrap();
+    ctx.phase = PulsePhase::Review;
+    pulse.context = Some(ctx);
+    pulse.write(temp.path(), global_id).unwrap();
+
     transition_task(
         &task_path,
         TaskStatus::Review,
@@ -481,6 +490,7 @@ fn test_transition_task_dead_letter_resurrection() {
     // Initialize pulse with DEAD-LETTER status and high rework count
     let ctx = PulseContext {
         status: Some(TaskStatus::DeadLetter),
+        phase: PulsePhase::Review,
         failure_count: 5,
         rework_count: 5,
         ..Default::default()

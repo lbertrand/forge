@@ -10,7 +10,7 @@ async fn test_write_manifest_via_global_dispatcher() {
     let temp = tempdir().unwrap();
     // Use the main dispatcher, not registry::call_tool
     let res =
-        crate::tools::call_tool("write_manifest", &json!({"manifest": {}}), temp.path()).await;
+        crate::tools::call_tool("write_manifest", &json!({"manifest": {}}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert_eq!(res["content"][0]["text"], "TOOL_REMOVED");
 }
@@ -30,10 +30,7 @@ async fn test_patch_manifest_blueprint_status_restricted() {
     // JSON patch on blueprint status (restricted)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": [{"op": "replace", "path": "/specifications/0/blueprints/0/status", "value": "APPROVED"}]}),
-        root,
-    )
-    .await;
+        &json!({"patch": [{"op": "replace", "path": "/specifications/0/blueprints/0/status", "value": "APPROVED"}]}), root, None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -58,10 +55,7 @@ async fn test_patch_manifest_task_status_restricted() {
     // JSON patch on task status in manifest (restricted per S0012 2.1)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": [{"op": "replace", "path": "/specifications/0/blueprints/0/tasks/0/status", "value": "APPROVED"}]}),
-        root,
-    )
-    .await;
+        &json!({"patch": [{"op": "replace", "path": "/specifications/0/blueprints/0/tasks/0/status", "value": "APPROVED"}]}), root, None, None).await;
 
     assert!(res["isError"].as_bool().unwrap());
     assert!(
@@ -96,7 +90,7 @@ async fn test_read_manifest_with_effective_status() {
     };
     std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-    let res = call_tool("read_manifest", &json!({}), temp.path()).await;
+    let res = call_tool("read_manifest", &json!({}), temp.path(), None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     let text = res["content"][0]["text"].as_str().unwrap();
     let val: serde_json::Value = serde_json::from_str(text).unwrap();
@@ -131,7 +125,7 @@ async fn test_read_gates() {
     });
     std::fs::write(&manifest_path, manifest_json.to_string()).unwrap();
 
-    let res = call_tool("read_gates", &json!({}), temp.path()).await;
+    let res = call_tool("read_gates", &json!({}), temp.path(), None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     let text = res["content"][0]["text"].as_str().unwrap();
     let gates: serde_json::Value = serde_json::from_str(text).unwrap();
@@ -142,7 +136,7 @@ async fn test_read_gates() {
 #[tokio::test]
 async fn test_write_manifest_removed() {
     let temp = tempdir().unwrap();
-    let res = call_tool("write_manifest", &json!({"manifest": {}}), temp.path()).await;
+    let res = call_tool("write_manifest", &json!({"manifest": {}}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert_eq!(res["content"][0]["text"], "TOOL_REMOVED");
 }
@@ -169,10 +163,7 @@ async fn test_read_specification() {
 
     let res = call_tool(
         "read_specification",
-        &json!({ "specification_id": "S0001" }),
-        temp.path(),
-    )
-    .await;
+        &json!({ "specification_id": "S0001" }), temp.path(), None, None).await;
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
     assert_eq!(
         res["content"][0]["text"].as_str().unwrap(),
@@ -191,10 +182,7 @@ async fn test_read_blueprint_doc() {
 
     let res = call_tool(
         "read_blueprint",
-        &json!({ "specification_id": "S0001", "blueprint_id": "B001" }),
-        temp.path(),
-    )
-    .await;
+        &json!({ "specification_id": "S0001", "blueprint_id": "B001" }), temp.path(), None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert_eq!(res["content"][0]["text"].as_str().unwrap(), "# Design");
 }
@@ -206,10 +194,7 @@ async fn test_read_task_definition() {
 
     let res = call_tool(
         "read_task_definition",
-        &json!({ "specification_id": "S0001", "blueprint_id": "B001", "task_id": "T01" }),
-        temp.path(),
-    )
-    .await;
+        &json!({ "specification_id": "S0001", "blueprint_id": "B001", "task_id": "T01" }), temp.path(), None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     let text = res["content"][0]["text"].as_str().unwrap();
     assert!(text.contains("# T01: T01"));
@@ -229,10 +214,7 @@ async fn test_transition_task_success() {
             "from_status": "READY",
             "to_status": "IN_PROGRESS",
             "role": "FOREMAN"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
     assert!(
@@ -249,10 +231,7 @@ async fn test_transition_task_success() {
             "specification_id": "S0001",
             "blueprint_id": "B001",
             "task_id": "T01"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
     let text = read_res["content"][0]["text"].as_str().unwrap();
     assert!(text.contains("# T01: T01"));
 }
@@ -276,10 +255,7 @@ async fn test_transition_task_invalid_transition() {
             "from_status": "READY",
             "to_status": "COMPLETED",
             "role": "FOREMAN"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(res["isError"].as_bool().unwrap());
     assert!(
@@ -304,10 +280,7 @@ async fn test_transition_task_status_mismatch() {
             "from_status": "READY",
             "to_status": "IN_PROGRESS",
             "role": "FOREMAN"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(
         res["isError"].as_bool().unwrap(),
@@ -341,10 +314,7 @@ async fn test_transition_task_role_violation() {
             "from_status": "READY",
             "to_status": "IN_PROGRESS",
             "role": "SMITH" // Smith cannot transition
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(res["isError"].as_bool().unwrap());
     assert!(
@@ -369,10 +339,7 @@ async fn test_transition_task_approved() {
             "from_status": "PROPOSED",
             "to_status": "APPROVED",
             "role": "GOVERNOR"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
     assert!(
@@ -389,10 +356,7 @@ async fn test_transition_task_approved() {
             "specification_id": "S0001",
             "blueprint_id": "B001",
             "task_id": "T01"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
     let text = read_res["content"][0]["text"].as_str().unwrap();
     assert!(text.contains("# T01: T01"));
 }
@@ -406,6 +370,8 @@ async fn test_invalid_json_formats() {
         "read_task_definition",
         &json!({"specification_id": 123}), // Should be string
         temp.path(),
+        None,
+        None,
     )
     .await;
     assert!(res["isError"].as_bool().unwrap());
@@ -426,28 +392,19 @@ async fn test_patch_manifest_restriction() {
     // 1. Patch config (permitted)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": {"config": {"modularity": {"max_file_lines": 100}}}}),
-        root,
-    )
-    .await;
+        &json!({"patch": {"config": {"modularity": {"max_file_lines": 100}}}}), root, None, None).await;
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 
     // 2. Patch production_schedule (permitted)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": {"production_schedule": ["T1"]}}),
-        root,
-    )
-    .await;
+        &json!({"patch": {"production_schedule": ["T1"]}}), root, None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
 
     // 3. Patch project (denied)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": {"project": "New Name"}}),
-        root,
-    )
-    .await;
+        &json!({"patch": {"project": "New Name"}}), root, None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -459,10 +416,7 @@ async fn test_patch_manifest_restriction() {
     // 4. JSON Patch on specifications (permitted)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": [{"op": "add", "path": "/specifications/-", "value": {"id": "S1", "title": "New Spec"}}]}),
-        root,
-    )
-    .await;
+        &json!({"patch": [{"op": "add", "path": "/specifications/-", "value": {"id": "S1", "title": "New Spec"}}]}), root, None, None).await;
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 }
 
@@ -481,10 +435,7 @@ async fn test_patch_manifest_status_restricted() {
     // 1. Object patch on specifications (restricted status path)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": {"specifications": []}}),
-        root,
-    )
-    .await;
+        &json!({"patch": {"specifications": []}}), root, None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -496,10 +447,7 @@ async fn test_patch_manifest_status_restricted() {
     // 2. JSON patch on status (restricted)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": [{"op": "replace", "path": "/specifications/0/status", "value": "APPROVED"}]}),
-        root,
-    )
-    .await;
+        &json!({"patch": [{"op": "replace", "path": "/specifications/0/status", "value": "APPROVED"}]}), root, None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -512,7 +460,7 @@ async fn test_patch_manifest_status_restricted() {
 #[tokio::test]
 async fn test_unknown_tool() {
     let temp = tempdir().unwrap();
-    let res = call_tool("unknown_tool", &json!({}), temp.path()).await;
+    let res = call_tool("unknown_tool", &json!({}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -525,7 +473,7 @@ async fn test_unknown_tool() {
 #[tokio::test]
 async fn test_read_manifest_fail() {
     let temp = tempdir().unwrap();
-    let res = call_tool("read_manifest", &json!({}), temp.path()).await;
+    let res = call_tool("read_manifest", &json!({}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -540,10 +488,7 @@ async fn test_read_specification_fail() {
     let temp = tempdir().unwrap();
     let res = call_tool(
         "read_specification",
-        &json!({"specification_id": "MISSING"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "MISSING"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -558,10 +503,7 @@ async fn test_write_specification_success() {
     let temp = tempdir().unwrap();
     let res = call_tool(
         "write_specification",
-        &json!({"specification_id": "S1", "content": "# S1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1", "content": "# S1"}), temp.path(), None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(
         temp.path()
@@ -575,10 +517,7 @@ async fn test_read_blueprint_fail() {
     let temp = tempdir().unwrap();
     let res = call_tool(
         "read_blueprint",
-        &json!({"specification_id": "S1", "blueprint_id": "B1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1", "blueprint_id": "B1"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -593,10 +532,7 @@ async fn test_write_blueprint_success() {
     let temp = tempdir().unwrap();
     let res = call_tool(
         "write_blueprint",
-        &json!({"specification_id": "S1", "blueprint_id": "B1", "content": "# B1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1", "blueprint_id": "B1", "content": "# B1"}), temp.path(), None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(
         temp.path()
@@ -610,7 +546,7 @@ async fn test_registry_tool_missing_params() {
     let temp = tempdir().unwrap();
 
     // read_specification
-    let res = call_tool("read_specification", &json!({}), temp.path()).await;
+    let res = call_tool("read_specification", &json!({}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -622,10 +558,7 @@ async fn test_registry_tool_missing_params() {
     // write_specification
     let res = call_tool(
         "write_specification",
-        &json!({"specification_id": "S1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -634,16 +567,13 @@ async fn test_registry_tool_missing_params() {
             .contains("Missing required parameter: content")
     );
 
-    let res = call_tool("write_specification", &json!({"content": "#"}), temp.path()).await;
+    let res = call_tool("write_specification", &json!({"content": "#"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
 
     // read_blueprint
     let res = call_tool(
         "read_blueprint",
-        &json!({"specification_id": "S1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -654,19 +584,13 @@ async fn test_registry_tool_missing_params() {
 
     let res = call_tool(
         "read_blueprint",
-        &json!({"blueprint_id": "B1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"blueprint_id": "B1"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
 
     // write_blueprint
     let res = call_tool(
         "write_blueprint",
-        &json!({"specification_id": "S1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -677,10 +601,7 @@ async fn test_registry_tool_missing_params() {
 
     let res = call_tool(
         "write_blueprint",
-        &json!({"specification_id": "S1", "blueprint_id": "B1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1", "blueprint_id": "B1"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -692,10 +613,7 @@ async fn test_registry_tool_missing_params() {
     // read_task_definition
     let res = call_tool(
         "read_task_definition",
-        &json!({"specification_id": "S1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -706,10 +624,7 @@ async fn test_registry_tool_missing_params() {
 
     let res = call_tool(
         "read_task_definition",
-        &json!({"specification_id": "S1", "blueprint_id": "B1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1", "blueprint_id": "B1"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -721,18 +636,12 @@ async fn test_registry_tool_missing_params() {
     // write_task_definition
     let res = call_tool(
         "write_task_definition",
-        &json!({"specification_id": "S1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
 
     let res = call_tool(
         "write_task_definition",
-        &json!({"specification_id": "S1", "blueprint_id": "B1", "task_id": "T1"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1", "blueprint_id": "B1", "task_id": "T1"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -760,10 +669,7 @@ async fn test_write_task_fail_io() {
             "blueprint_id": "B1",
             "task_id": "T1",
             "content": "# T1 Content"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -782,10 +688,7 @@ async fn test_write_specification_fail_io() {
 
     let res = call_tool(
         "write_specification",
-        &json!({"specification_id": "S1", "content": "#"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1", "content": "#"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -813,10 +716,7 @@ async fn test_write_blueprint_fail_io() {
 
     let res = call_tool(
         "write_blueprint",
-        &json!({"specification_id": "S1", "blueprint_id": "B1", "content": "#"}),
-        temp.path(),
-    )
-    .await;
+        &json!({"specification_id": "S1", "blueprint_id": "B1", "content": "#"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -838,10 +738,7 @@ async fn test_patch_tools_success() {
 
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": {"config": {"modularity": {"max_file_lines": 600}}}}),
-        root,
-    )
-    .await;
+        &json!({"patch": {"config": {"modularity": {"max_file_lines": 600}}}}), root, None, None).await;
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 }
 
@@ -864,7 +761,7 @@ async fn test_patch_tools_missing_params() {
     ];
 
     for (tool, params) in cases {
-        let res = call_tool(tool, &params, root).await;
+        let res = call_tool(tool, &params, root, None, None).await;
         assert!(
             res["isError"].as_bool().unwrap(),
             "Tool {} should have failed with params {}",
@@ -912,10 +809,7 @@ async fn test_patch_manifest_schema_violation() {
     // 3. Attempt invalid patch (max_file_lines too small)
     let res = call_tool(
         "patch_manifest",
-        &json!({"patch": {"config": {"modularity": {"max_file_lines": 50}}}}),
-        root,
-    )
-    .await;
+        &json!({"patch": {"config": {"modularity": {"max_file_lines": 50}}}}), root, None, None).await;
 
     // 4. Verify failure
     assert!(res["isError"].as_bool().unwrap(), "Error: {:?}", res);
@@ -1173,7 +1067,7 @@ async fn test_read_manifest_computed_statuses() {
     .unwrap();
 
     // 4. Call read_manifest
-    let res = call_tool("read_manifest", &serde_json::json!({}), root).await;
+    let res = call_tool("read_manifest", &serde_json::json!({}), root, None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
 
     let content_str = res["content"][0]["text"].as_str().unwrap();
@@ -1242,7 +1136,7 @@ async fn test_read_manifest_reports_pulse_authority() {
     .unwrap();
 
     // 3. Call read_manifest
-    let res = call_tool("read_manifest", &serde_json::json!({}), root).await;
+    let res = call_tool("read_manifest", &serde_json::json!({}), root, None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     let manifest_val: serde_json::Value =
         serde_json::from_str(res["content"][0]["text"].as_str().unwrap()).unwrap();
@@ -1275,10 +1169,7 @@ async fn test_transition_inprogress_to_stuck_governor() {
             "from_status": "IN_PROGRESS",
             "to_status": "STUCK",
             "role": "GOVERNOR"
-        }),
-        root,
-    )
-    .await;
+        }), root, None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 
@@ -1289,10 +1180,7 @@ async fn test_transition_inprogress_to_stuck_governor() {
             "specification_id": "S0001",
             "blueprint_id": "B001",
             "task_id": "T01"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
     let text = read_res["content"][0]["text"].as_str().unwrap();
     assert!(text.contains("# T01: T01"));
 }
@@ -1311,10 +1199,7 @@ async fn test_transition_ready_to_inprogress_foreman() {
             "from_status": "READY",
             "to_status": "IN_PROGRESS",
             "role": "FOREMAN"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 }
@@ -1332,10 +1217,7 @@ async fn test_transition_ready_to_inprogress_no_role_fails() {
             "task_id": "T01",
             "from_status": "READY",
             "to_status": "IN_PROGRESS"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(res["isError"].as_bool().unwrap());
 }
@@ -1344,6 +1226,17 @@ async fn test_transition_ready_to_inprogress_no_role_fails() {
 async fn test_transition_inprogress_to_review_foreman() {
     let temp = tempdir().unwrap();
     setup_task(&temp, "IN_PROGRESS");
+
+    // HARDENING: Must set phase to AUDIT for REVIEW transition (S0015)
+    let pulse_path = temp
+        .path()
+        .join("forge/.runtime/tasks/S0001-B001-T01/pulse.json");
+    fs::create_dir_all(pulse_path.parent().unwrap()).unwrap();
+    fs::write(
+        pulse_path,
+        r#"{"context":{"status":"IN_PROGRESS","phase":"AUDIT"}}"#,
+    )
+    .unwrap();
 
     let res = call_tool(
         "transition_task",
@@ -1356,10 +1249,12 @@ async fn test_transition_inprogress_to_review_foreman() {
             "role": "FOREMAN"
         }),
         temp.path(),
+        None,
+        None,
     )
     .await;
 
-    assert!(!res["isError"].as_bool().unwrap());
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 }
 
 #[tokio::test]
@@ -1381,10 +1276,7 @@ async fn test_transition_review_to_approved_chief() {
             "from_status": "REVIEW",
             "to_status": "APPROVED",
             "role": "CHIEF"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     // Based on previous test output, it failed with INVALID_TRANSITION before.
     // Let's see.
@@ -1405,10 +1297,7 @@ async fn test_transition_any_to_dead_letter_governor() {
             "from_status": "IN_PROGRESS",
             "to_status": "DEAD-LETTER",
             "role": "GOVERNOR"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap());
 }
@@ -1427,10 +1316,7 @@ async fn test_transition_any_to_deprecated_governor() {
             "from_status": "READY",
             "to_status": "DEPRECATED",
             "role": "GOVERNOR"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap());
 }
@@ -1439,6 +1325,17 @@ async fn test_transition_any_to_deprecated_governor() {
 async fn test_transition_task_concurrency() {
     let temp = tempdir().unwrap();
     setup_task(&temp, "IN_PROGRESS");
+
+    // HARDENING: Must set phase to AUDIT for REVIEW transition (S0015)
+    let pulse_path = temp
+        .path()
+        .join("forge/.runtime/tasks/S0001-B001-T01/pulse.json");
+    fs::create_dir_all(pulse_path.parent().unwrap()).unwrap();
+    fs::write(
+        pulse_path,
+        r#"{"context":{"status":"IN_PROGRESS","phase":"AUDIT"}}"#,
+    )
+    .unwrap();
 
     let root = temp.path().to_path_buf();
     let mut handles = vec![];
@@ -1455,10 +1352,7 @@ async fn test_transition_task_concurrency() {
                     "from_status": "IN_PROGRESS",
                     "to_status": "REVIEW",
                     "role": "FOREMAN"
-                }),
-                &root,
-            )
-            .await
+                }), &root, None, None).await
         }));
     }
 
@@ -1487,10 +1381,7 @@ async fn test_transition_review_to_ready_chief() {
             "from_status": "REVIEW",
             "to_status": "READY",
             "role": "CHIEF"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap());
 }
@@ -1509,10 +1400,7 @@ async fn test_transition_stuck_to_dead_letter_governor() {
             "from_status": "STUCK",
             "to_status": "DEAD-LETTER",
             "role": "GOVERNOR"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap());
 }
@@ -1535,10 +1423,7 @@ async fn test_transition_dead_letter_to_deprecated_governor() {
             "from_status": "DEAD-LETTER",
             "to_status": "DEPRECATED",
             "role": "GOVERNOR"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap());
 }
@@ -1561,10 +1446,7 @@ async fn test_transition_stuck_to_ready_governor() {
             "from_status": "STUCK",
             "to_status": "READY",
             "role": "GOVERNOR"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap());
 }
@@ -1587,10 +1469,7 @@ async fn test_transition_approved_to_completed_governor() {
             "from_status": "APPROVED",
             "to_status": "COMPLETED",
             "role": "GOVERNOR"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap());
 }
@@ -1612,10 +1491,7 @@ async fn test_transition_approved_to_completed_no_role_fails() {
             "task_id": "T01",
             "from_status": "APPROVED",
             "to_status": "COMPLETED"
-        }),
-        temp.path(),
-    )
-    .await;
+        }), temp.path(), None, None).await;
 
     assert!(res["isError"].as_bool().unwrap());
 }
@@ -1682,10 +1558,7 @@ async fn test_transition_pending_to_ready_dependency_fails() {
             "from_status": "PENDING",
             "to_status": "READY",
             "role": "GOVERNOR"
-        }),
-        root,
-    )
-    .await;
+        }), root, None, None).await;
 
     assert!(res["isError"].as_bool().unwrap());
     assert!(
@@ -1758,10 +1631,7 @@ async fn test_transition_pending_to_ready_dependency_success() {
             "from_status": "PENDING",
             "to_status": "READY",
             "role": "GOVERNOR"
-        }),
-        root,
-    )
-    .await;
+        }), root, None, None).await;
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 }

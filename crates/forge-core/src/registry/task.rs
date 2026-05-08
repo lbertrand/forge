@@ -330,7 +330,33 @@ pub fn transition_task(
             // Re-insert context before failing
             ctx.status = Some(current_status);
             p.context = Some(ctx);
-            return Err(anyhow::anyhow!("STATUS_MISMATCH"));
+            return Err(anyhow::anyhow!(
+                "STATUS_MISMATCH: Current status is {}, but expected {}",
+                current_status,
+                from_status
+            ));
+        }
+
+        // HARDENING: Phase Integrity (S0015)
+        // Ensure certain status transitions are only legal in appropriate pulse phases.
+        // This prevents Foreman or other agents from bypassing the Auditor/Inspector.
+        use crate::pure::task_machine::PulsePhase;
+        if to_status == TaskStatus::Review
+            && !matches!(
+                ctx.phase,
+                PulsePhase::Audit | PulsePhase::ReviewPending | PulsePhase::Review
+            )
+        {
+            return Err(anyhow::anyhow!(
+                "PHASE_VIOLATION: Transition to REVIEW requires pulse phase AUDIT or REVIEW_PENDING (current: {})",
+                ctx.phase
+            ));
+        }
+        if to_status == TaskStatus::Proposed && ctx.phase != PulsePhase::Review {
+            return Err(anyhow::anyhow!(
+                "PHASE_VIOLATION: Transition to PROPOSED requires pulse phase REVIEW (current: {})",
+                ctx.phase
+            ));
         }
 
         // Logic Enhancement: Reset transient failures and track rework cycles (S0012 2.3)

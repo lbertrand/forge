@@ -30,7 +30,7 @@ async fn test_workspace_sanitize() {
     let temp = tempdir().unwrap();
     setup_basic_repo(temp.path());
     std::fs::write(temp.path().join("untracked.txt"), "noise").unwrap();
-    let res = call_tool("sanitize", &json!({}), temp.path()).await;
+    let res = call_tool("sanitize", &json!({}), temp.path(), None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(!temp.path().join("untracked.txt").exists());
 }
@@ -43,6 +43,8 @@ async fn test_add_worktree_error() {
         "add_worktree",
         &json!({"branch": "b", "path": "p"}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     assert!(res["isError"].as_bool().unwrap());
@@ -58,7 +60,14 @@ async fn test_add_worktree_error() {
 async fn test_remove_worktree_error() {
     let temp = tempdir().unwrap();
     // No git repo, so remove_worktree will fail
-    let res = call_tool("remove_worktree", &json!({"path": "p"}), temp.path()).await;
+    let res = call_tool(
+        "remove_worktree",
+        &json!({"path": "p"}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -78,6 +87,8 @@ async fn test_add_worktree() {
         "add_worktree",
         &json!({"branch": "feat", "path": "wt"}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
@@ -92,6 +103,8 @@ async fn test_remove_worktree_routing() {
         "remove_worktree",
         &json!({"path": "nonexistent"}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     // Error expected because path is not a worktree
@@ -112,6 +125,8 @@ async fn test_prune_worktree_routing() {
         "prune_worktree",
         &json!({"path": "nonexistent", "mainBranch": "master"}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     // Error expected
@@ -127,7 +142,7 @@ async fn test_prune_worktree_routing() {
 #[tokio::test]
 async fn test_workspace_unknown_tool() {
     let temp = tempdir().unwrap();
-    let res = call_tool("unknown_tool", &json!({}), temp.path()).await;
+    let res = call_tool("unknown_tool", &json!({}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -153,7 +168,14 @@ async fn test_remove_worktree_success() {
 
     assert!(wt_path.exists());
 
-    let res = call_tool("remove_worktree", &json!({"path": "wt"}), temp.path()).await;
+    let res = call_tool(
+        "remove_worktree",
+        &json!({"path": "wt"}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -168,7 +190,7 @@ async fn test_remove_worktree_success() {
 async fn test_workspace_sanitize_fail() {
     let temp = tempdir().unwrap();
     // No git repo, sanitize will fail
-    let res = call_tool("sanitize", &json!({}), temp.path()).await;
+    let res = call_tool("sanitize", &json!({}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -177,3 +199,4 @@ async fn test_workspace_sanitize_fail() {
             .contains("Error sanitizing workspace")
     );
 }
+

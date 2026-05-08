@@ -41,6 +41,8 @@ mod stress_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod hardening_tests;
+#[cfg(test)]
 mod transition_tests;
 #[cfg(test)]
 mod truth_chain_tests;

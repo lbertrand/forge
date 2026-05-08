@@ -56,6 +56,8 @@ pub async fn call_tool(
     name: &str,
     arguments: &serde_json::Value,
     project_root: &Path,
+    _role: Option<forge_core::pure::task_machine::role::AgentRole>,
+    _scope: Option<String>,
 ) -> serde_json::Value {
     let manager = WorkspaceManager::new(project_root);
 

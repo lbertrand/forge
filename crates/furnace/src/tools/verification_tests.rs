@@ -9,6 +9,8 @@ async fn test_ears_validate() {
         "verify_ears",
         &json!({"text": "Ubiquitous: The system shall work."}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
@@ -17,7 +19,7 @@ async fn test_ears_validate() {
 #[tokio::test]
 async fn test_ears_validate_error() {
     let temp = tempdir().unwrap();
-    let res = call_tool("verify_ears", &json!({"text": "Invalid"}), temp.path()).await;
+    let res = call_tool("verify_ears", &json!({"text": "Invalid"}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -36,6 +38,8 @@ async fn test_bdd_validate() {
         "verify_bdd",
         &json!({"text": "GIVEN a WHEN b THEN c"}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
@@ -45,6 +49,8 @@ async fn test_bdd_validate() {
         "verify_bdd",
         &json!({"text": "GIVEN a THEN c"}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     assert!(res["isError"].as_bool().unwrap());
@@ -77,6 +83,8 @@ async fn test_modularity_check_routing() {
         "verify_modularity",
         &json!({"path": "test.rs"}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
@@ -89,6 +97,8 @@ async fn test_coverage_check_invalid() {
         "verify_coverage",
         &json!({"path": "missing.lcov"}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     // Coverage validator returns a result string even on error in some cases, let's verify routing
@@ -101,7 +111,7 @@ async fn test_coverage_check_invalid() {
 
     // Malformed file
     std::fs::write(temp.path().join("bad.lcov"), "invalid content").unwrap();
-    let res = call_tool("verify_coverage", &json!({"path": "bad.lcov"}), temp.path()).await;
+    let res = call_tool("verify_coverage", &json!({"path": "bad.lcov"}), temp.path(), None, None).await;
     assert!(res["content"][0]["text"].as_str().is_some());
 }
 
@@ -112,6 +122,8 @@ async fn test_mutation_check_invalid() {
         "verify_mutation",
         &json!({"path": "missing.json"}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     assert!(
@@ -123,14 +135,14 @@ async fn test_mutation_check_invalid() {
 
     // Malformed JSON
     std::fs::write(temp.path().join("bad.json"), "{not json}").unwrap();
-    let res = call_tool("verify_mutation", &json!({"path": "bad.json"}), temp.path()).await;
+    let res = call_tool("verify_mutation", &json!({"path": "bad.json"}), temp.path(), None, None).await;
     assert!(res["content"][0]["text"].as_str().is_some());
 }
 
 #[tokio::test]
 async fn test_purity_check_routing() {
     let temp = tempdir().unwrap();
-    let res = call_tool("verify_purity", &json!({}), temp.path()).await;
+    let res = call_tool("verify_purity", &json!({}), temp.path(), None, None).await;
     // Purity check may succeed or fail depending on the temp dir content (likely succeed if empty)
     assert!(res["content"][0]["text"].as_str().is_some());
 }
@@ -150,6 +162,8 @@ async fn test_mutation_check_success() {
         "verify_mutation",
         &json!({"path": "mutation.json"}),
         temp.path(),
+        None,
+        None,
     )
     .await;
     assert!(!res["isError"].as_bool().unwrap());
@@ -194,7 +208,7 @@ async fn test_purity_check_success() {
     std::fs::create_dir_all(temp.path().join("src/pure")).unwrap();
     std::fs::write(temp.path().join("src/pure/mod.rs"), "// Pure code").unwrap();
 
-    let res = call_tool("verify_purity", &json!({}), temp.path()).await;
+    let res = call_tool("verify_purity", &json!({}), temp.path(), None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -207,7 +221,7 @@ async fn test_purity_check_success() {
 #[tokio::test]
 async fn test_verification_unknown_tool() {
     let temp = tempdir().unwrap();
-    let res = call_tool("unknown_tool", &json!({}), temp.path()).await;
+    let res = call_tool("unknown_tool", &json!({}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]

@@ -14,6 +14,7 @@ mod verification_tests;
 #[cfg(test)]
 mod workspace_tests;
 
+use forge_core::pure::task_machine::role::AgentRole;
 use std::path::Path;
 
 pub fn list_tools() -> serde_json::Value {
@@ -39,6 +40,8 @@ pub async fn call_tool(
     name: &str,
     arguments: &serde_json::Value,
     project_root: &Path,
+    role: Option<AgentRole>,
+    scope: Option<String>,
 ) -> serde_json::Value {
     match name {
         // Registry Tools
@@ -52,16 +55,18 @@ pub async fn call_tool(
         | "read_task_definition"
         | "write_task_definition"
         | "patch_manifest"
-        | "transition_task" => registry::call_tool(name, arguments, project_root).await,
+        | "transition_task" => registry::call_tool(name, arguments, project_root, role, scope).await,
 
         // Workspace Tools
         "add_worktree" | "remove_worktree" | "prune_worktree" | "sanitize" => {
-            workspace::call_tool(name, arguments, project_root).await
+            workspace::call_tool(name, arguments, project_root, role, scope).await
         }
 
         // Validation Tools
         "verify_ears" | "verify_bdd" | "verify_coverage" | "verify_mutation" | "verify_purity"
-        | "verify_modularity" => verification::call_tool(name, arguments, project_root).await,
+        | "verify_modularity" => {
+            verification::call_tool(name, arguments, project_root, role, scope).await
+        }
 
         // System Tools
         "sync_facility"
@@ -75,8 +80,9 @@ pub async fn call_tool(
         | "write_crisis"
         | "patch_crisis"
         | "read_audit_log"
+        | "read_findings"
         | "append_finding"
-        | "append_audit" => system::call_tool(name, arguments, project_root).await,
+        | "append_audit" => system::call_tool(name, arguments, project_root, role, scope).await,
 
         _ => tool_error(format!("Unknown tool: {}", name)),
     }

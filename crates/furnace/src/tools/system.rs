@@ -190,6 +190,8 @@ pub async fn call_tool(
     name: &str,
     arguments: &serde_json::Value,
     project_root: &Path,
+    role: Option<forge_core::pure::task_machine::role::AgentRole>,
+    _scope: Option<String>,
 ) -> serde_json::Value {
     match name {
         "sync_facility" => {
@@ -267,10 +269,6 @@ pub async fn call_tool(
             };
             let patch = arguments["patch"].clone();
 
-            let role = std::env::var("FORGE_AGENT_ROLE")
-                .ok()
-                .and_then(|s| serde_json::from_value(serde_json::json!(s)).ok());
-
             match registry::TaskPulse::write_patch(project_root, global_id, patch, role) {
                 Ok(_) => tool_result("Pulse state patched successfully"),
                 Err(e) => tool_error(format!("Failed to patch pulse state: {}", e)),
@@ -290,10 +288,6 @@ pub async fn call_tool(
                     Ok(p) => p,
                     Err(e) => return tool_error(format!("Invalid to_phase: {}", e)),
                 };
-
-            let role = std::env::var("FORGE_AGENT_ROLE")
-                .ok()
-                .and_then(|s| serde_json::from_value(serde_json::json!(s)).ok());
 
             match registry::TaskPulse::transition_phase(
                 project_root,
@@ -427,7 +421,8 @@ pub async fn call_tool(
                 .as_str()
                 .map(|s| s.to_string())
                 .unwrap_or_else(|| {
-                    std::env::var("FORGE_AGENT_ROLE").unwrap_or_else(|_| "UNKNOWN".to_string())
+                    role.map(|r| r.to_string())
+                        .unwrap_or_else(|| "UNKNOWN".to_string())
                 });
 
             let timestamp_secs = std::time::SystemTime::now()
@@ -462,7 +457,8 @@ pub async fn call_tool(
                 .as_str()
                 .map(|s| s.to_string())
                 .unwrap_or_else(|| {
-                    std::env::var("FORGE_AGENT_ROLE").unwrap_or_else(|_| "UNKNOWN".to_string())
+                    role.map(|r| r.to_string())
+                        .unwrap_or_else(|| "UNKNOWN".to_string())
                 });
 
             let audit_type = arguments["type"].as_str().unwrap_or("AUDIT");

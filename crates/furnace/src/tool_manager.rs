@@ -48,7 +48,7 @@ pub async fn call_tool(
                     | "write_crisis"
                     | "append_finding"
             )
-            && let Some(scope) = scope
+            && let Some(ref scope) = scope
         {
             let target_global_id = if matches!(
                 name,
@@ -68,7 +68,7 @@ pub async fn call_tool(
             };
 
             if let Some(target) = target_global_id
-                && target != scope
+                && target != *scope
             {
                 return tools::tool_error(format!(
                     "SCOPE_VIOLATION: Agent scoped to {} cannot modify {}.",
@@ -78,7 +78,7 @@ pub async fn call_tool(
         }
     }
 
-    tools::call_tool(name, arguments, project_root).await
+    tools::call_tool(name, arguments, project_root, role, scope).await
 }
 
 #[cfg(test)]
