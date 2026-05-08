@@ -336,7 +336,7 @@ async fn test_process_review_task_approval_path() {
     // Mock Chief transitions pulse to PROPOSED
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
-    
+
     let res = process_review_task_inner(
         &MockExecutor::new(true).with_side_effect(|config| {
             let mut pulse = TaskPulse::read(config.project_root, config.global_id).unwrap();
@@ -422,7 +422,7 @@ async fn test_process_review_task_rework_path() {
     // Mock Chief transitions pulse to REWORK_REQUIRED
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
-    
+
     let res = process_review_task_inner(
         &MockExecutor::new(true).with_side_effect(|config| {
             let mut pulse = TaskPulse::read(config.project_root, config.global_id).unwrap();

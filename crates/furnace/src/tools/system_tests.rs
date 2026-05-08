@@ -19,7 +19,11 @@ async fn test_facility_set_phase() {
     let res = call_tool(
         "set_facility_phase",
         &json!({"phase": "PLANNING"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -57,7 +61,11 @@ async fn test_check_module_health_not_found() {
     let res = call_tool(
         "verify_module_health",
         &json!({"path": "missing.rs"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -87,7 +95,11 @@ async fn test_facility_set_phase_no_op() {
     let res = call_tool(
         "set_facility_phase",
         &json!({"phase": "PLANNING"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -124,7 +136,11 @@ async fn test_check_module_health_success() {
     let res = call_tool(
         "verify_module_health",
         &json!({"path": "test.rs"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("\"structs\": 1"));
@@ -165,14 +181,28 @@ async fn test_pulse_state_tools() {
     assert!(!res["isError"].as_bool().unwrap());
 
     // 2. Read pulse state and verify merge
-    let res = call_tool("read_pulse", &json!({"global_id": global_id}), temp.path(), None, None).await;
+    let res = call_tool(
+        "read_pulse",
+        &json!({"global_id": global_id}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("failure_count"));
     assert!(output.contains("step1"));
 
     // 3. Read missing pulse state
-    let res = call_tool("read_pulse", &json!({"global_id": "MISSING"}), temp.path(), None, None).await;
+    let res = call_tool(
+        "read_pulse",
+        &json!({"global_id": "MISSING"}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(res["content"][0]["text"].as_str().unwrap().contains("{}")); // Default TaskPulse serializes to {}
 
@@ -180,7 +210,11 @@ async fn test_pulse_state_tools() {
     let res = call_tool(
         "write_pulse",
         &json!({"global_id": global_id, "state": "invalid"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -213,7 +247,11 @@ async fn test_read_findings() {
     let res = call_tool(
         "read_findings",
         &json!({"global_id": global_id}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("\"details\": \"Test finding\""));
@@ -243,7 +281,11 @@ async fn test_read_audit_log() {
     let res = call_tool(
         "read_audit_log",
         &json!({"global_id": "S0001-B001-T1"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("\"global_id\": \"S0001-B001-T1\""));
@@ -256,13 +298,24 @@ async fn test_read_audit_log() {
     let res = call_tool(
         "read_audit_log",
         &json!({"requirement_id": "RE-01"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("\"requirement_id\": \"RE-01\""));
 
     // 3. Read by caller
-    let res = call_tool("read_audit_log", &json!({"caller": "SMITH"}), temp.path(), None, None).await;
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"caller": "SMITH"}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     let output = res["content"][0]["text"].as_str().unwrap();
     assert!(output.contains("\"caller\": \"SMITH\""));
@@ -271,7 +324,11 @@ async fn test_read_audit_log() {
     let res = call_tool(
         "read_audit_log",
         &json!({"global_id": "MISSING"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert_eq!(res["content"][0]["text"].as_str().unwrap(), "[]");
 
@@ -291,7 +348,14 @@ async fn test_read_pulse_state_invalid_json() {
     std::fs::create_dir_all(&task_dir).unwrap();
     std::fs::write(task_dir.join("pulse.json"), "INVALID JSON").unwrap();
 
-    let res = call_tool("read_pulse", &json!({"global_id": global_id}), temp.path(), None, None).await;
+    let res = call_tool(
+        "read_pulse",
+        &json!({"global_id": global_id}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -348,7 +412,14 @@ async fn test_write_pulse_state_metadata_injection() {
     assert!(!res["isError"].as_bool().unwrap());
 
     // Read it back
-    let res = call_tool("read_pulse", &json!({"global_id": global_id}), temp.path(), None, None).await;
+    let res = call_tool(
+        "read_pulse",
+        &json!({"global_id": global_id}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     let pulse_str = res["content"][0]["text"].as_str().unwrap();
     let pulse: forge_core::registry::TaskPulse = serde_json::from_str(pulse_str).unwrap();
 
@@ -389,7 +460,11 @@ async fn test_check_module_health_violation() {
     let res = call_tool(
         "verify_module_health",
         &json!({"path": "test.rs"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -435,7 +510,14 @@ async fn test_read_crisis() {
     )
     .unwrap();
 
-    let res = call_tool("read_crisis", &json!({"global_id": global_id}), temp.path(), None, None).await;
+    let res = call_tool(
+        "read_crisis",
+        &json!({"global_id": global_id}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     if res["isError"].as_bool().unwrap() {
         println!("Error: {}", res["content"][0]["text"]);
     }
@@ -454,7 +536,11 @@ async fn test_write_crisis_success() {
     let res = call_tool(
         "write_crisis",
         &json!({"global_id": global_id, "crisis": crisis}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     if res["isError"].as_bool().unwrap() {
         println!("Error: {}", res["content"][0]["text"]);
     }
@@ -489,7 +575,11 @@ async fn test_patch_crisis_success() {
     let res = call_tool(
         "patch_crisis",
         &json!({"global_id": global_id, "patch": {"status": "STUCK"}}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     if res["isError"].as_bool().unwrap() {
         println!("Error: {}", res["content"][0]["text"]);
     }
@@ -529,7 +619,11 @@ async fn test_patch_pulse_and_crisis_success() {
     let res = call_tool(
         "patch_pulse",
         &json!({"global_id": global_id, "patch": {"checkpoints": []}}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     if res["isError"].as_bool().unwrap() {
         println!("Error: {}", res["content"][0]["text"]);
     }
@@ -556,7 +650,11 @@ async fn test_patch_pulse_rfc6902_success() {
                 { "op": "add", "path": "/context/completed_steps/-", "value": "step1" }
             ]
         }),
-        root, None, None).await;
+        root,
+        None,
+        None,
+    )
+    .await;
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 
@@ -585,7 +683,11 @@ async fn test_patch_crisis_rfc6902_success() {
                 { "op": "replace", "path": "/status", "value": "STUCK" }
             ]
         }),
-        root, None, None).await;
+        root,
+        None,
+        None,
+    )
+    .await;
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 
@@ -602,28 +704,44 @@ async fn test_invalid_json_formats() {
     let res = call_tool(
         "write_pulse",
         &json!({"global_id": "G1", "state": "not-an-object"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 
     // Invalid patch (not a map)
     let res = call_tool(
         "patch_pulse",
         &json!({"global_id": "G1", "patch": "not-a-map"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 
     // Invalid crisis (not an object)
     let res = call_tool(
         "write_crisis",
         &json!({"global_id": "G1", "crisis": "not-an-object"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 
     // Invalid crisis patch
     let res = call_tool(
         "patch_crisis",
         &json!({"global_id": "G1", "patch": "not-a-map"}),
-        temp.path(), None, None).await;
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 }
 
@@ -667,7 +785,11 @@ async fn test_patch_pulse_schema_violation() {
             "global_id": global_id,
             "patch": {"context.failure_count": "many"}
         }),
-        root, None, None).await;
+        root,
+        None,
+        None,
+    )
+    .await;
 
     // 4. Verify failure
     assert!(
@@ -729,7 +851,11 @@ async fn test_patch_crisis_schema_violation() {
             "global_id": global_id,
             "patch": {"status": 999}
         }),
-        root, None, None).await;
+        root,
+        None,
+        None,
+    )
+    .await;
 
     // 4. Verify failure
     assert!(res["isError"].as_bool().unwrap());
@@ -779,7 +905,14 @@ async fn test_transition_pulse_phase_success() {
     );
 
     // 3. Verify phase in pulse
-    let read_res = call_tool("read_pulse", &json!({"global_id": global_id}), root, None, None).await;
+    let read_res = call_tool(
+        "read_pulse",
+        &json!({"global_id": global_id}),
+        root,
+        None,
+        None,
+    )
+    .await;
     let pulse_str = read_res["content"][0]["text"].as_str().unwrap();
     let updated_pulse: serde_json::Value = serde_json::from_str(pulse_str).unwrap();
     assert_eq!(updated_pulse["context"]["phase"], "IMPLEMENTATION");
@@ -795,7 +928,14 @@ async fn test_patch_pulse_missing_params() {
     assert!(res["isError"].as_bool().unwrap());
 
     // 2. Missing global_id
-    let res = call_tool("patch_pulse", &json!({"patch": {"status": "READY"}}), root, None, None).await;
+    let res = call_tool(
+        "patch_pulse",
+        &json!({"patch": {"status": "READY"}}),
+        root,
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 }
 
@@ -805,10 +945,24 @@ async fn test_patch_crisis_missing_params() {
     let root = temp.path();
 
     // 1. Missing patch
-    let res = call_tool("patch_crisis", &json!({"global_id": "G1"}), root, None, None).await;
+    let res = call_tool(
+        "patch_crisis",
+        &json!({"global_id": "G1"}),
+        root,
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 
     // 2. Missing global_id
-    let res = call_tool("patch_crisis", &json!({"patch": {"status": "READY"}}), root, None, None).await;
+    let res = call_tool(
+        "patch_crisis",
+        &json!({"patch": {"status": "READY"}}),
+        root,
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 }

@@ -183,7 +183,11 @@ fn test_transition_task_atomic_locking() {
     let mismatch_count = results
         .iter()
         .filter(|r| {
-            r.is_err() && r.as_ref().unwrap_err().to_string().contains("STATUS_MISMATCH")
+            r.is_err()
+                && r.as_ref()
+                    .unwrap_err()
+                    .to_string()
+                    .contains("STATUS_MISMATCH")
         })
         .count();
 

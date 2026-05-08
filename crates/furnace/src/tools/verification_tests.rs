@@ -19,7 +19,14 @@ async fn test_ears_validate() {
 #[tokio::test]
 async fn test_ears_validate_error() {
     let temp = tempdir().unwrap();
-    let res = call_tool("verify_ears", &json!({"text": "Invalid"}), temp.path(), None, None).await;
+    let res = call_tool(
+        "verify_ears",
+        &json!({"text": "Invalid"}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -111,7 +118,14 @@ async fn test_coverage_check_invalid() {
 
     // Malformed file
     std::fs::write(temp.path().join("bad.lcov"), "invalid content").unwrap();
-    let res = call_tool("verify_coverage", &json!({"path": "bad.lcov"}), temp.path(), None, None).await;
+    let res = call_tool(
+        "verify_coverage",
+        &json!({"path": "bad.lcov"}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["content"][0]["text"].as_str().is_some());
 }
 
@@ -135,7 +149,14 @@ async fn test_mutation_check_invalid() {
 
     // Malformed JSON
     std::fs::write(temp.path().join("bad.json"), "{not json}").unwrap();
-    let res = call_tool("verify_mutation", &json!({"path": "bad.json"}), temp.path(), None, None).await;
+    let res = call_tool(
+        "verify_mutation",
+        &json!({"path": "bad.json"}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["content"][0]["text"].as_str().is_some());
 }
 

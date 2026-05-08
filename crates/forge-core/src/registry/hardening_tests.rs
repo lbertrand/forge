@@ -1,5 +1,5 @@
 use super::*;
-use crate::pure::task_machine::{AgentRole, TaskStatus, PulsePhase};
+use crate::pure::task_machine::{AgentRole, PulsePhase, TaskStatus};
 use crate::registry::pulse::{PulseContext, TaskPulse};
 use crate::registry::task::get_task_status;
 use std::fs;
@@ -108,7 +108,8 @@ fn test_transition_task_phase_success_review() {
         TaskStatus::Review,
         Some(AgentRole::Foreman),
         Some(global_id),
-    ).unwrap();
+    )
+    .unwrap();
 
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Review);
 }
