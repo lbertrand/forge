@@ -1,6 +1,7 @@
+#![allow(clippy::permissions_set_readonly_false)]
 use super::*;
-use crate::commands::work::worker::executor::{MockExecutor};
-use crate::commands::work::worker::{WorkerResult, process_ready_task_inner};
+use crate::commands::work::worker::executor::MockExecutor;
+use crate::commands::work::worker::process_ready_task_inner;
 use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use std::fs;
 use tempfile::tempdir;
@@ -67,16 +68,16 @@ async fn test_coverage_ready_path_parsing_no_parent() {
 
     let task_id = "T01";
     let bp_id = "B001";
-    
+
     // specification_path has "specification" as stem but no parent or weird parent
     // Hits lines 54-56
     let spec_path = path.join("specification.md");
     fs::write(&spec_path, "# S15").unwrap();
-    
-    // global_id will be UNKNOWN because p.parent() will return path, 
+
+    // global_id will be UNKNOWN because p.parent() will return path,
     // and p.parent().file_name() will return "s0015-..." (the temp dir name).
     // Let's just use what it derives.
-    
+
     let task_path = path.join("task.md");
     let task = Task {
         id: task_id.to_string(),
@@ -92,7 +93,7 @@ async fn test_coverage_ready_path_parsing_no_parent() {
 
     // We don't setup the pulse here, so it might fail on TaskPulse::read.
     // Let's setup a dummy pulse in a few places it might derive.
-    
+
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
         path.clone(),
@@ -108,7 +109,7 @@ async fn test_coverage_ready_path_parsing_no_parent() {
     .await;
 
     // It might return Err if pulse not found, which is fine for coverage.
-    let _ = res; 
+    let _ = res;
 }
 
 #[tokio::test]
@@ -134,7 +135,7 @@ async fn test_coverage_ready_foreman_transitions() {
     fs::write(&spec_path, "# S15").unwrap();
 
     let task_path = b_dir.join(format!("{}.md", task_id));
-    
+
     // Case: Task is PROPOSED and next role is FOREMAN (hits line 143 and 240)
     let task = Task {
         id: task_id.to_string(),
