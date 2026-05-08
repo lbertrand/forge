@@ -2137,6 +2137,7 @@
             {
               "id": "T09",
               "title": "Refactor ready.rs Edge Cases (Escalation & Impossible States)",
+              "status": "READY",
               "depends_on": [
                 "T05"
               ],
