@@ -3,6 +3,10 @@ name = "forge-cli"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
+build = "build.rs"
+
+[lints]
+workspace = true
 
 [dependencies]
 forge-core = { path = "../forge-core" }

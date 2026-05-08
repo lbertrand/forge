@@ -321,11 +321,10 @@ async fn test_process_ready_task_user_decline() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
-    let mut context = forge_core::registry::PulseContext::default();
-    context.extra.insert(
-        "status".to_string(),
-        serde_json::to_value(TaskStatus::Ready).unwrap(),
-    );
+    let context = forge_core::registry::PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()
@@ -556,11 +555,10 @@ async fn test_process_ready_task_stem_splitting() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
-    let mut context = forge_core::registry::PulseContext::default();
-    context.extra.insert(
-        "status".to_string(),
-        serde_json::to_value(TaskStatus::Ready).unwrap(),
-    );
+    let context = forge_core::registry::PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()
@@ -626,11 +624,10 @@ async fn test_process_ready_task_baton_fail() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
-    let mut context = forge_core::registry::PulseContext::default();
-    context.extra.insert(
-        "status".to_string(),
-        serde_json::to_value(TaskStatus::Ready).unwrap(),
-    );
+    let context = forge_core::registry::PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()
@@ -701,11 +698,10 @@ async fn test_process_ready_task_remains_in_progress() {
     write_task(&task_path, &task_for_disk, None).unwrap();
 
     // Set status via pulse
-    let mut context = forge_core::registry::PulseContext::default();
-    context.extra.insert(
-        "status".to_string(),
-        serde_json::to_value(TaskStatus::Ready).unwrap(),
-    );
+    let context = forge_core::registry::PulseContext {
+        status: Some(TaskStatus::Ready),
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()
