@@ -20,7 +20,7 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "phase": { "type": "string" }
+                        "phase": { "enum": ["BOOTSTRAPPING", "VISION", "PLANNING", "IMPLEMENTATION", "REVIEW", "STABILIZATION", "IDLE"] }
                     },
                     "required": ["phase"]
                 }
@@ -137,7 +137,7 @@ pub fn list_tools() -> serde_json::Value {
                     "properties": {
                         "global_id": { "type": "string" },
                         "requirement_id": { "type": "string" },
-                        "caller": { "type": "string" }
+                        "caller": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR"] }
                     }
                 }
             },
@@ -159,7 +159,7 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "global_id": { "type": "string" },
-                        "agent": { "type": "string" },
+                        "agent": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR"] },
                         "type": { "enum": ["VERDICT", "CHECKPOINT", "LESSON", "STATE_CHANGE"] },
                         "verdict": { "enum": ["PASS", "FAIL", "REWORK"] },
                         "details": { "type": "string" },
@@ -175,7 +175,7 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "global_id": { "type": "string" },
-                        "agent": { "type": "string" },
+                        "agent": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR"] },
                         "details": { "type": "string" },
                         "type": { "type": "string", "default": "AUDIT" }
                     },

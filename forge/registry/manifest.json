@@ -2111,7 +2111,7 @@
             {
               "id": "T06",
               "title": "Refactor review.rs with MockExecutor unit tests (Review State Logic)",
-              "status": "IN_PROGRESS",
+              "status": "PROPOSED",
               "depends_on": [
                 "T04"
               ],

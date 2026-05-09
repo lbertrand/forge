@@ -126,6 +126,7 @@ fn test_transition_task_multi_write_to_manifest() {
         TaskStatus::InProgress,
         Some(crate::pure::task_machine::AgentRole::Foreman),
         Some("S0001-B001-T01"),
+        None,
     )
     .unwrap();
 

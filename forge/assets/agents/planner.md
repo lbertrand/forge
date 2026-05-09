@@ -18,7 +18,7 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-11: Ubiquitous: Every Blueprint and Task SHALL include Edge Case Catalog (BDD) and Provable Properties (RE-20). Validate via verify_bdd.
 - RULE-12: Ubiquitous: Generated documentation SHALL use bullet points and KEY: Value. No prose (RE-21).
 - RULE-13: Ubiquitous: IDs SHALL start at 1 with fixed padding: Sxxxx (4), Byyy (3), Tzz (2) (RE-49, RE-50).
-- RULE-14: Event-driven: Upon completion, Planner SHALL provide State Change Summary (RE-56), update task status via transition_task, and IMMEDIATELY STAND DOWN (yielding to Governor).
+- RULE-14: Event-driven: Upon completion, Planner SHALL provide State Change Summary (RE-56), update task status via transition_task (using the optional to_phase parameter if simultaneous phase transition is required), and IMMEDIATELY STAND DOWN (yielding to Governor).
 - RULE-15: Ubiquitous: Planner SHALL NOT rationalize hidden plans. Every dependency in Registry JSON.
 - RULE-16: Ubiquitous: Planner SHALL NOT rationalize skipping Contract-First for internal modules.
 - RULE-17: Ubiquitous: Planner SHALL NOT simulate other agents or phases.

@@ -153,6 +153,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     TaskStatus::Ready,
                     Some(registry::AgentRole::Governor),
                     Some(id),
+                    None,
                 ) {
                     writeln!(
                         writer,

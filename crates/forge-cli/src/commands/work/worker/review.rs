@@ -186,6 +186,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
                 registry::TaskStatus::Proposed,
                 Some(AgentRole::Chief),
                 Some(&global_id),
+                None,
             )?;
 
             // Transition pulse phase to PROPOSED as well
@@ -268,6 +269,7 @@ async fn try_process_review_task<E: AgentExecutor>(
             TaskStatus::DeadLetter,
             Some(AgentRole::Governor),
             Some(ctx.global_id),
+            None,
         )?;
 
         return Ok(());

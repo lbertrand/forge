@@ -199,4 +199,3 @@ async fn test_workspace_sanitize_fail() {
             .contains("Error sanitizing workspace")
     );
 }
-

@@ -55,7 +55,9 @@ pub async fn call_tool(
         | "read_task_definition"
         | "write_task_definition"
         | "patch_manifest"
-        | "transition_task" => registry::call_tool(name, arguments, project_root, role, scope).await,
+        | "transition_task" => {
+            registry::call_tool(name, arguments, project_root, role, scope).await
+        }
 
         // Workspace Tools
         "add_worktree" | "remove_worktree" | "prune_worktree" | "sanitize" => {

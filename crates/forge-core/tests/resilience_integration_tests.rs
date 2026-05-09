@@ -80,6 +80,7 @@ fn test_task_machine_recovery_transitions_integration() {
         TaskStatus::InProgress,
         Some(AgentRole::Governor),
         Some(global_id),
+        None,
     )
     .expect("Governor should be able to recover STUCK task to IN_PROGRESS");
 
@@ -101,6 +102,7 @@ fn test_task_machine_recovery_transitions_integration() {
         TaskStatus::InProgress,
         Some(AgentRole::Governor),
         Some(global_id),
+        None,
     )
     .expect("Governor should be able to transition PROPOSED task directly to IN_PROGRESS");
 

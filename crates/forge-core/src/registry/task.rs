@@ -1,4 +1,4 @@
-use crate::pure::task_machine::{AgentRole, TaskStatus};
+use crate::pure::task_machine::{AgentRole, PulsePhase, TaskStatus};
 use crate::registry::pulse::{Lease, TaskPulse};
 use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
@@ -265,6 +265,7 @@ pub fn transition_task(
     to_status: TaskStatus,
     role: Option<AgentRole>,
     global_id: Option<&str>,
+    to_phase: Option<PulsePhase>,
 ) -> Result<()> {
     use crate::pure::task_machine::TaskMachine;
 
@@ -325,6 +326,7 @@ pub fn transition_task(
             // If not in pulse, fallback to Manifest/File authority
             get_task_status(path, gid)
         });
+        let original_phase = ctx.phase;
 
         if current_status != from_status {
             // Re-insert context before failing
@@ -337,25 +339,39 @@ pub fn transition_task(
             ));
         }
 
+        // Atomic Phase Transition (S0015 Enhancement)
+        if let Some(target_phase) = to_phase {
+            use crate::pure::task_machine::PulseMachine;
+            if !PulseMachine::is_phase_transition_legal(original_phase, target_phase, role) {
+                return Err(anyhow::anyhow!(
+                    "INVALID_PHASE_TRANSITION: {} -> {} by {:?}",
+                    original_phase,
+                    target_phase,
+                    role
+                ));
+            }
+            ctx.phase = target_phase;
+        }
+
         // HARDENING: Phase Integrity (S0015)
         // Ensure certain status transitions are only legal in appropriate pulse phases.
         // This prevents Foreman or other agents from bypassing the Auditor/Inspector.
         use crate::pure::task_machine::PulsePhase;
         if to_status == TaskStatus::Review
             && !matches!(
-                ctx.phase,
+                original_phase,
                 PulsePhase::Audit | PulsePhase::ReviewPending | PulsePhase::Review
             )
         {
             return Err(anyhow::anyhow!(
                 "PHASE_VIOLATION: Transition to REVIEW requires pulse phase AUDIT or REVIEW_PENDING (current: {})",
-                ctx.phase
+                original_phase
             ));
         }
-        if to_status == TaskStatus::Proposed && ctx.phase != PulsePhase::Review {
+        if to_status == TaskStatus::Proposed && original_phase != PulsePhase::Review {
             return Err(anyhow::anyhow!(
                 "PHASE_VIOLATION: Transition to PROPOSED requires pulse phase REVIEW (current: {})",
-                ctx.phase
+                original_phase
             ));
         }
 

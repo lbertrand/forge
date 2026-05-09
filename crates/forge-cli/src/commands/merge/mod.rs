@@ -203,6 +203,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             TaskStatus::Completed,
             Some(registry::AgentRole::Governor), // Governor persona performs merge
             Some(&global_id),
+            None,
         )?;
 
         // Update in-memory map
