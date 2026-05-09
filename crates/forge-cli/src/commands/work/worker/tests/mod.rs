@@ -4,6 +4,7 @@ pub mod proposed;
 pub mod ready;
 pub mod ready_bdd;
 pub mod ready_coverage;
+pub mod ready_edge_cases;
 pub mod ready_final_coverage;
 pub mod ready_more_coverage;
 pub mod review;
