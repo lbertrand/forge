@@ -78,8 +78,32 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
     let mut line_reader = std::io::BufReader::new(reader);
 
     loop {
-        let current_task = registry::read_task(paths.task_path)?;
-        let pulse = TaskPulse::read(paths.cwd, &global_id)?;
+        let current_task = match registry::read_task(paths.task_path) {
+            Ok(t) => t,
+            Err(e) => {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Failed to read task: {}. Skipping task.",
+                    timestamp(),
+                    paths.global_id,
+                    e
+                ));
+                return Ok(WorkerResult::Success);
+            }
+        };
+
+        let pulse = match TaskPulse::read(paths.cwd, &global_id) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Failed to read pulse: {}. Skipping task.",
+                    timestamp(),
+                    paths.global_id,
+                    e
+                ));
+                return Ok(WorkerResult::Success);
+            }
+        };
+
         let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
 
         // Enforce Stop-the-Line mandate (RE-41, S0012 2.1)
