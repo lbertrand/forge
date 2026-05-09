@@ -145,9 +145,6 @@ impl AgentExecutor for RealExecutor {
 }
 
 #[cfg(test)]
-type SideEffect = std::sync::Arc<dyn Fn(&SpawnConfig<'_>) + Send + Sync>;
-
-#[cfg(test)]
 pub struct MockExecutor {
     pub should_succeed: bool,
     pub error_message: Option<String>,
@@ -155,7 +152,6 @@ pub struct MockExecutor {
     pub delay: Option<std::time::Duration>,
     pub stdout_content: Option<String>,
     pub stderr_content: Option<String>,
-    pub side_effect: Option<SideEffect>,
 }
 
 #[cfg(test)]
@@ -168,16 +164,7 @@ impl MockExecutor {
             delay: None,
             stdout_content: None,
             stderr_content: None,
-            side_effect: None,
         }
-    }
-
-    pub fn with_side_effect<F>(mut self, f: F) -> Self
-    where
-        F: Fn(&SpawnConfig<'_>) + Send + Sync + 'static,
-    {
-        self.side_effect = Some(std::sync::Arc::new(f));
-        self
     }
 
     pub fn with_error(message: &str) -> Self {
@@ -188,7 +175,6 @@ impl MockExecutor {
             delay: None,
             stdout_content: None,
             stderr_content: None,
-            side_effect: None,
         }
     }
 
@@ -210,13 +196,9 @@ impl MockExecutor {
 
 #[cfg(test)]
 impl AgentExecutor for MockExecutor {
-    async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
+    async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
         self.call_count
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-
-        if let Some(ref side_effect) = self.side_effect {
-            side_effect(&config);
-        }
 
         if let Some(ref msg) = self.error_message {
             return Err(anyhow::anyhow!(msg.clone()));
