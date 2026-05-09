@@ -42,6 +42,7 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
             TaskStatus::Approved,
             Some(registry::AgentRole::Governor),
             Some(paths.global_id),
+            None,
         )?;
 
         let _ = tx.send(format!(
@@ -121,6 +122,7 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
             final_status,
             Some(registry::AgentRole::Governor),
             Some(paths.global_id),
+            None,
         )?;
 
         let _ = tx.send(format!(

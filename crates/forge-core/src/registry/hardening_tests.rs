@@ -41,6 +41,7 @@ fn test_transition_task_status_mismatch_detailed() {
         TaskStatus::InProgress,
         Some(AgentRole::Foreman),
         Some(global_id),
+        None,
     );
 
     assert!(res.is_err());
@@ -75,6 +76,7 @@ fn test_transition_task_phase_violation_review() {
         TaskStatus::Review,
         Some(AgentRole::Foreman),
         Some(global_id),
+        None,
     );
 
     assert!(res.is_err());
@@ -108,6 +110,7 @@ fn test_transition_task_phase_success_review() {
         TaskStatus::Review,
         Some(AgentRole::Foreman),
         Some(global_id),
+        None,
     )
     .unwrap();
 
@@ -139,6 +142,7 @@ fn test_transition_task_phase_violation_proposed() {
         TaskStatus::Proposed,
         Some(AgentRole::Chief),
         Some(global_id),
+        None,
     );
 
     assert!(res.is_err());

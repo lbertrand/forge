@@ -98,6 +98,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
                     TaskStatus::DeadLetter,
                     Some(AgentRole::Governor),
                     Some(paths.global_id),
+                    None,
                 ) {
                     Ok(_) => {}
                     #[cfg(not(tarpaulin_include))]
@@ -123,6 +124,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
                     TaskStatus::Stuck,
                     Some(AgentRole::Governor),
                     Some(paths.global_id),
+                    None,
                 ) {
                     Ok(_) => {}
                     #[cfg(not(tarpaulin_include))]
@@ -325,6 +327,7 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
             TaskStatus::DeadLetter,
             Some(AgentRole::Governor),
             Some(ctx.global_id),
+            None,
         ) {
             Ok(_) => {}
             #[cfg(not(tarpaulin_include))]

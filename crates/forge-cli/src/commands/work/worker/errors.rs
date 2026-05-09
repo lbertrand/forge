@@ -162,6 +162,7 @@ pub async fn handle_task_error(
         final_status,
         Some(registry::AgentRole::Governor),
         Some(paths.global_id),
+        None,
     )?;
     Ok(())
 }

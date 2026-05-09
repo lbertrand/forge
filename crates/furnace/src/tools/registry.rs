@@ -114,16 +114,17 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "transition_task",
-                "description": "Transition a task to a new status",
+                "description": "Transition a task to a new status, optionally updating the pulse phase atomically.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "specification_id": { "type": "string" },
                         "blueprint_id": { "type": "string" },
                         "task_id": { "type": "string" },
-                        "from_status": { "type": "string" },
-                        "to_status": { "type": "string" },
-                        "role": { "type": "string" }
+                        "from_status": { "enum": ["PENDING", "READY", "IN_PROGRESS", "REVIEW", "PROPOSED", "APPROVED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"] },
+                        "to_status": { "enum": ["PENDING", "READY", "IN_PROGRESS", "REVIEW", "PROPOSED", "APPROVED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"] },
+                        "to_phase": { "enum": ["IDLE", "IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED", "PROPOSED"] },
+                        "role": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR"] }
                     },
                     "required": ["specification_id", "blueprint_id", "task_id", "from_status", "to_status"]
                 }
@@ -346,6 +347,16 @@ pub async fn call_tool(
                     Err(_) => return tool_error(format!("Invalid to_status: {}", to_status_str)),
                 };
 
+            let to_phase: Option<registry::PulsePhase> =
+                if let Some(phase_str) = arguments["to_phase"].as_str() {
+                    match serde_json::from_value(serde_json::json!(phase_str)) {
+                        Ok(p) => Some(p),
+                        Err(_) => return tool_error(format!("Invalid to_phase: {}", phase_str)),
+                    }
+                } else {
+                    None
+                };
+
             // HARDENING: Override the agent's claimed role with the verified role from the server context.
             // This prevents role impersonation (e.g., FOREMAN claiming to be CHIEF).
             let effective_role = if role.is_some() {
@@ -376,11 +387,18 @@ pub async fn call_tool(
                 to_status,
                 effective_role,
                 Some(&global_id),
+                to_phase,
             ) {
-                Ok(_) => tool_result(format!(
-                    "Task {} transitioned from {} to {}",
-                    global_id, from_status, to_status
-                )),
+                Ok(_) => {
+                    let mut msg = format!(
+                        "Task {} transitioned from {} to {}",
+                        global_id, from_status, to_status
+                    );
+                    if let Some(p) = to_phase {
+                        msg.push_str(&format!(" and pulse phase to {}", p));
+                    }
+                    tool_result(msg)
+                }
                 Err(e) => tool_error(format!("Error transitioning task {}: {}", global_id, e)),
             }
         }

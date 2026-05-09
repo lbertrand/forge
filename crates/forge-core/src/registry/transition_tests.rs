@@ -42,6 +42,7 @@ fn test_transition_task_success() {
         TaskStatus::InProgress,
         Some(AgentRole::Foreman),
         Some(global_id),
+        None,
     )
     .unwrap();
 
@@ -72,6 +73,7 @@ fn test_transition_task_invalid_transition() {
         TaskStatus::Completed,
         Some(AgentRole::Foreman),
         Some(global_id),
+        None,
     );
 
     assert!(res.is_err());
@@ -104,6 +106,7 @@ fn test_transition_task_status_mismatch() {
         TaskStatus::InProgress,
         Some(AgentRole::Foreman),
         Some(global_id),
+        None,
     );
 
     assert!(res.is_err());
@@ -136,6 +139,7 @@ fn test_transition_task_role_enforcement() {
         TaskStatus::InProgress,
         Some(AgentRole::Smith),
         Some(global_id),
+        None,
     );
 
     assert!(res.is_err());
@@ -173,6 +177,7 @@ fn test_transition_task_atomic_locking() {
                 TaskStatus::InProgress,
                 Some(AgentRole::Foreman),
                 Some(&gid),
+                None,
             )
         }));
     }
@@ -222,6 +227,7 @@ fn test_transition_task_review_paths() {
         TaskStatus::Review,
         Some(AgentRole::Foreman),
         Some(global_id),
+        None,
     )
     .unwrap();
 
@@ -238,6 +244,7 @@ fn test_transition_task_review_paths() {
         TaskStatus::Proposed,
         Some(AgentRole::Chief),
         Some(global_id),
+        None,
     )
     .unwrap();
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Proposed);
@@ -249,6 +256,7 @@ fn test_transition_task_review_paths() {
         TaskStatus::Approved,
         Some(AgentRole::Governor),
         Some(global_id),
+        None,
     )
     .unwrap();
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Approved);
@@ -266,6 +274,7 @@ fn test_transition_task_review_paths() {
         TaskStatus::Ready,
         Some(AgentRole::Chief),
         Some(global_id),
+        None,
     )
     .unwrap();
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Ready);
@@ -295,6 +304,7 @@ fn test_transition_task_governor_escape_hatches() {
         TaskStatus::Stuck,
         Some(AgentRole::Governor),
         Some(global_id),
+        None,
     )
     .unwrap();
     assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Stuck);
@@ -306,6 +316,7 @@ fn test_transition_task_governor_escape_hatches() {
         TaskStatus::DeadLetter,
         Some(AgentRole::Governor),
         Some(global_id),
+        None,
     )
     .unwrap();
     assert_eq!(
@@ -320,6 +331,7 @@ fn test_transition_task_governor_escape_hatches() {
         TaskStatus::Deprecated,
         Some(AgentRole::Governor),
         Some(global_id),
+        None,
     )
     .unwrap();
     assert_eq!(
@@ -387,6 +399,7 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
         TaskStatus::Ready,
         Some(AgentRole::Governor),
         Some("S0001-B001-T2"),
+        None,
     );
 
     assert!(
@@ -409,6 +422,7 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
         TaskStatus::Ready,
         Some(AgentRole::Governor),
         Some("S0001-B001-T2"),
+        None,
     )
     .unwrap();
 
@@ -442,6 +456,7 @@ fn test_transition_task_completed_is_terminal() {
         TaskStatus::Ready,
         Some(AgentRole::Governor),
         Some(global_id),
+        None,
     );
 
     assert!(res.is_err());
@@ -474,6 +489,7 @@ fn test_transition_task_stuck_to_ready_reset() {
         TaskStatus::Ready,
         Some(AgentRole::Planner),
         Some(global_id),
+        None,
     )
     .unwrap();
 
@@ -512,6 +528,7 @@ fn test_transition_task_dead_letter_resurrection() {
         TaskStatus::Proposed,
         Some(AgentRole::Governor),
         Some(global_id),
+        None,
     )
     .unwrap();
 
@@ -521,4 +538,139 @@ fn test_transition_task_dead_letter_resurrection() {
     assert_eq!(updated_ctx.status, Some(TaskStatus::Proposed));
     assert_eq!(updated_ctx.failure_count, 0);
     assert_eq!(updated_ctx.rework_count, 0);
+}
+
+#[test]
+fn test_transition_task_atomic_phase_success() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_test_env(&temp, global_id);
+
+    // Initial state: READY / IDLE
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Ready),
+        phase: PulsePhase::Idle,
+        ..Default::default()
+    };
+    TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    }
+    .write(temp.path(), global_id)
+    .unwrap();
+
+    // Atomic: READY -> IN_PROGRESS AND IDLE -> IMPLEMENTATION
+    transition_task(
+        &task_path,
+        TaskStatus::Ready,
+        TaskStatus::InProgress,
+        Some(AgentRole::Foreman),
+        Some(global_id),
+        Some(PulsePhase::Implementation),
+    )
+    .unwrap();
+
+    let updated = TaskPulse::read(temp.path(), global_id)
+        .unwrap()
+        .context
+        .unwrap();
+    assert_eq!(updated.status, Some(TaskStatus::InProgress));
+    assert_eq!(updated.phase, PulsePhase::Implementation);
+}
+
+#[test]
+fn test_transition_task_atomic_phase_violation() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_test_env(&temp, global_id);
+
+    // Initial state: IN_PROGRESS / IMPLEMENTATION
+    // Note: Transition to REVIEW status requires AUDIT or REVIEW_PENDING phase.
+    let ctx = PulseContext {
+        status: Some(TaskStatus::InProgress),
+        phase: PulsePhase::Implementation,
+        ..Default::default()
+    };
+    TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    }
+    .write(temp.path(), global_id)
+    .unwrap();
+
+    // Try to go to REVIEW status. Even if we try to change phase to REVIEW atomically,
+    // the INVALID_PHASE_TRANSITION check triggers first because it validates the phase movement.
+    let res = transition_task(
+        &task_path,
+        TaskStatus::InProgress,
+        TaskStatus::Review,
+        Some(AgentRole::Foreman),
+        Some(global_id),
+        Some(PulsePhase::Review),
+    );
+
+    assert!(res.is_err());
+    let err_msg = res.unwrap_err().to_string();
+    assert!(
+        err_msg.contains("INVALID_PHASE_TRANSITION"),
+        "Expected INVALID_PHASE_TRANSITION, got: {}",
+        err_msg
+    );
+
+    // Verify no side effects (atomic)
+    let updated = TaskPulse::read(temp.path(), global_id)
+        .unwrap()
+        .context
+        .unwrap();
+    assert_eq!(updated.status, Some(TaskStatus::InProgress));
+    assert_eq!(updated.phase, PulsePhase::Implementation);
+}
+
+#[test]
+fn test_transition_task_status_phase_violation_only() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_test_env(&temp, global_id);
+
+    // Initial state: IN_PROGRESS / AUDIT_PENDING
+    // Note: Transition to REVIEW status requires AUDIT or REVIEW_PENDING phase.
+    // AUDIT_PENDING is a legal preceding phase for AUDIT, but not for REVIEW status.
+    let ctx = PulseContext {
+        status: Some(TaskStatus::InProgress),
+        phase: PulsePhase::AuditPending,
+        ..Default::default()
+    };
+    TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    }
+    .write(temp.path(), global_id)
+    .unwrap();
+
+    // Foreman can transition AUDIT_PENDING -> AUDIT (Phase transition is legal)
+    // But transition to REVIEW status is NOT legal from AUDIT_PENDING phase.
+    let res = transition_task(
+        &task_path,
+        TaskStatus::InProgress,
+        TaskStatus::Review,
+        Some(AgentRole::Foreman),
+        Some(global_id),
+        Some(PulsePhase::Audit),
+    );
+
+    assert!(res.is_err());
+    let err_msg = res.unwrap_err().to_string();
+    assert!(
+        err_msg.contains("PHASE_VIOLATION"),
+        "Expected PHASE_VIOLATION, got: {}",
+        err_msg
+    );
+
+    // Verify no side effects (atomic)
+    let updated = TaskPulse::read(temp.path(), global_id)
+        .unwrap()
+        .context
+        .unwrap();
+    assert_eq!(updated.status, Some(TaskStatus::InProgress));
+    assert_eq!(updated.phase, PulsePhase::AuditPending);
 }

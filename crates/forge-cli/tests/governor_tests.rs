@@ -352,6 +352,7 @@ async fn test_governor_stuck_recovery() {
         registry::TaskStatus::InProgress,
         Some(registry::AgentRole::Governor),
         Some("S0001-B001-T01"),
+        None,
     )
     .expect("Governor should be able to recover STUCK task");
 
