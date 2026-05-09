@@ -380,10 +380,10 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     };
     t1_pulse.write(root, "S0001-B001-T1").unwrap();
 
-    // Attempt T2 PROPOSED -> READY
+    // Attempt T2 PENDING -> READY
     let res = transition_task(
         &t2_path,
-        TaskStatus::Proposed,
+        TaskStatus::Pending,
         TaskStatus::Ready,
         Some(AgentRole::Governor),
         Some("S0001-B001-T2"),
@@ -391,7 +391,7 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
 
     assert!(
         res.is_err(),
-        "PROPOSED -> READY should fail if dependency is not COMPLETED"
+        "PENDING -> READY should fail if dependency is not COMPLETED"
     );
     assert!(res.unwrap_err().to_string().contains("is not COMPLETED"));
 
@@ -402,10 +402,10 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
     t1_pulse.context = Some(ctx);
     t1_pulse.write(root, "S0001-B001-T1").unwrap();
 
-    // Retry T2 PROPOSED -> READY
+    // Retry T2 PENDING -> READY
     transition_task(
         &t2_path,
-        TaskStatus::Proposed,
+        TaskStatus::Pending,
         TaskStatus::Ready,
         Some(AgentRole::Governor),
         Some("S0001-B001-T2"),

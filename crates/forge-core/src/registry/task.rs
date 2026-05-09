@@ -352,7 +352,7 @@ pub fn transition_task(
                 ctx.phase
             ));
         }
-        if to_status == TaskStatus::Proposed && ctx.phase != PulsePhase::Review {
+        if from_status != to_status && to_status == TaskStatus::Proposed && ctx.phase != PulsePhase::Review {
             return Err(anyhow::anyhow!(
                 "PHASE_VIOLATION: Transition to PROPOSED requires pulse phase REVIEW (current: {})",
                 ctx.phase
@@ -569,6 +569,22 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
         return status;
     }
 
+    // Task File Fallback: Try reading status from file metadata (S0012)
+    if let Ok(content) = std::fs::read_to_string(path)
+        && let Some(start_pos) = content.find("<!--")
+    {
+        let metadata = &content[start_pos + 4..];
+        if let Some(end_pos) = metadata.find("-->") {
+            let json_str = metadata[..end_pos].trim();
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str)
+                && let Some(status_str) = val.get("status").and_then(|v| v.as_str())
+                && let Ok(status) = status_str.parse::<TaskStatus>()
+            {
+                return status;
+            }
+        }
+    }
+
     // Final Fallback: If the file exists but no record in pulse or manifest, it is effectively PROPOSED (RE-11).
     if path.exists() {
         TaskStatus::Proposed
@@ -686,7 +702,7 @@ fn sync_task_to_manifest(path: &Path, task: &Task, update_dependencies: bool) ->
                                 bp.tasks.push(crate::registry::manifest::TaskEntry {
                                     id: task.id.clone(),
                                     title: task.title.clone(),
-                                    status: TaskStatus::Proposed,
+                                    status: task.status,
                                     depends_on: if update_dependencies {
                                         task.depends_on.clone()
                                     } else {

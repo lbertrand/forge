@@ -308,3 +308,574 @@ async fn try_process_review_task<E: AgentExecutor>(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::commands::work::worker::MockExecutor;
+    use forge_core::registry::{Task, write_task};
+    use tempfile::tempdir;
+    use tokio::sync::mpsc;
+    use tokio::sync::watch;
+
+    fn setup_minimal_repo(path: &std::path::Path) {
+        let _ = std::process::Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .arg("init")
+            .output()
+            .unwrap();
+        let _ = std::process::Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["config", "user.email", "test@example.com"])
+            .output()
+            .unwrap();
+        let _ = std::process::Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["config", "user.name", "Test User"])
+            .output()
+            .unwrap();
+        std::fs::write(path.join("initial.txt"), "init").unwrap();
+        let _ = std::process::Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .arg("add")
+            .arg(".")
+            .output()
+            .unwrap();
+        let _ = std::process::Command::new("git")
+            .arg("-C")
+            .arg(path)
+            .args(["commit", "-m", "initial"])
+            .output()
+            .unwrap();
+        std::fs::create_dir_all(path.join("forge/registry/specifications/S1/blueprints/B1/tasks"))
+            .unwrap();
+        std::fs::create_dir_all(
+            path.join("forge/registry/specifications/S123/blueprints/B1/tasks"),
+        )
+        .unwrap();
+    }
+
+    #[tokio::test]
+    async fn test_try_process_review_task_approved() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_minimal_repo(&path);
+
+        let task_id = "T1";
+        let bp_id = "B1";
+        let spec_id = "S1";
+        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let task_path = path.join(format!(
+            "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+            spec_id, bp_id, task_id
+        ));
+
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: bp_id.to_string(),
+            specification: spec_id.to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        // Use Pending for initial write to satisfy registry constraints if any
+        let mut t_disk = task.clone();
+        t_disk.status = TaskStatus::Pending;
+        write_task(&task_path, &t_disk, None).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(forge_core::registry::PulseContext {
+                phase: PulsePhase::Review,
+                status: Some(TaskStatus::Review),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&path, &global_id).unwrap();
+
+        let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+        std::fs::create_dir_all(&ws_path).unwrap();
+
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_sh_tx, sh_rx) = watch::channel(false);
+
+        let executor = MockExecutor::new(true).with_side_effect({
+            let path = path.clone();
+            let g_id = global_id.clone();
+            move |_| {
+                let mut pulse = TaskPulse::read(&path, &g_id).unwrap();
+                let mut context = pulse.context.unwrap();
+                context.phase = PulsePhase::Proposed;
+                pulse.context = Some(context);
+                pulse.write(&path, &g_id).unwrap();
+            }
+        });
+
+        let paths = TaskPulsePaths {
+            cwd: &path,
+            task_id,
+            global_id: &global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &ws_path,
+        };
+
+        let ctx = TaskProcessingContext {
+            executor: &executor,
+            paths,
+            task: &task,
+            tx: &tx,
+            role: AgentRole::Foreman,
+            persona: "foreman",
+            global_id: &global_id,
+            spec_id: "S1",
+            shutdown_rx: sh_rx,
+        };
+
+        try_process_review_task(ctx).await.unwrap();
+
+        let updated_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(updated_task.status, TaskStatus::Approved);
+    }
+
+    #[tokio::test]
+    async fn test_try_process_review_task_rework() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_minimal_repo(&path);
+
+        let task_id = "T1";
+        let bp_id = "B1";
+        let spec_id = "S1";
+        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let task_path = path.join(format!(
+            "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+            spec_id, bp_id, task_id
+        ));
+
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: bp_id.to_string(),
+            specification: spec_id.to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let mut t_disk = task.clone();
+        t_disk.status = TaskStatus::Pending;
+        write_task(&task_path, &t_disk, None).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(forge_core::registry::PulseContext {
+                phase: PulsePhase::Review,
+                status: Some(TaskStatus::Review),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&path, &global_id).unwrap();
+
+        let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+        std::fs::create_dir_all(&ws_path).unwrap();
+
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_sh_tx, sh_rx) = watch::channel(false);
+
+        let executor = MockExecutor::new(true).with_side_effect({
+            let path = path.clone();
+            let g_id = global_id.clone();
+            move |_| {
+                let mut pulse = TaskPulse::read(&path, &g_id).unwrap();
+                let mut context = pulse.context.unwrap();
+                context.phase = PulsePhase::ReworkRequired;
+                pulse.context = Some(context);
+                pulse.write(&path, &g_id).unwrap();
+            }
+        });
+
+        let paths = TaskPulsePaths {
+            cwd: &path,
+            task_id,
+            global_id: &global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &ws_path,
+        };
+
+        let ctx = TaskProcessingContext {
+            executor: &executor,
+            paths,
+            task: &task,
+            tx: &tx,
+            role: AgentRole::Foreman,
+            persona: "foreman",
+            global_id: &global_id,
+            spec_id: "S1",
+            shutdown_rx: sh_rx,
+        };
+
+        try_process_review_task(ctx).await.unwrap();
+
+        let updated_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(updated_task.status, TaskStatus::Ready);
+    }
+
+    #[tokio::test]
+    async fn test_try_process_review_task_impossible() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_minimal_repo(&path);
+
+        let task_id = "T1";
+        let bp_id = "B1";
+        let spec_id = "S1";
+        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let task_path = path.join(format!(
+            "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+            spec_id, bp_id, task_id
+        ));
+
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: bp_id.to_string(),
+            specification: spec_id.to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let mut t_disk = task.clone();
+        t_disk.status = TaskStatus::Pending;
+        write_task(&task_path, &t_disk, None).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(forge_core::registry::PulseContext {
+                phase: PulsePhase::Review,
+                status: Some(TaskStatus::Review),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&path, &global_id).unwrap();
+
+        let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+        std::fs::create_dir_all(&ws_path).unwrap();
+
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_sh_tx, sh_rx) = watch::channel(false);
+
+        let executor = MockExecutor::new(true).with_side_effect({
+            let path = path.clone();
+            let g_id = global_id.clone();
+            move |_| {
+                let entry = forge_core::registry::pulse::FindingLogEntry {
+                    timestamp_secs: 123,
+                    agent: "inspector".to_string(),
+                    entry_type: forge_core::registry::pulse::FindingType::Verdict,
+                    details: "Impossible".to_string(),
+                    verdict: Some("LOGICALLY_IMPOSSIBLE".to_string()),
+                    data: None,
+                    extra: Default::default(),
+                };
+                TaskPulse::append_finding(&path, &g_id, entry).unwrap();
+            }
+        });
+
+        let paths = TaskPulsePaths {
+            cwd: &path,
+            task_id,
+            global_id: &global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &ws_path,
+        };
+
+        let ctx = TaskProcessingContext {
+            executor: &executor,
+            paths,
+            task: &task,
+            tx: &tx,
+            role: AgentRole::Foreman,
+            persona: "foreman",
+            global_id: &global_id,
+            spec_id: "S1",
+            shutdown_rx: sh_rx,
+        };
+
+        try_process_review_task(ctx).await.unwrap();
+
+        let updated_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(updated_task.status, TaskStatus::DeadLetter);
+    }
+
+    #[tokio::test]
+    async fn test_process_review_task_user_declined() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_minimal_repo(&path);
+
+        let task = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            specification: "S1".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let global_id = "S1-B1-T1";
+        let task_path = path.join("forge/registry/specifications/S1/blueprints/B1/tasks/T1.md");
+        write_task(&task_path, &task, None).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(forge_core::registry::PulseContext {
+                phase: PulsePhase::Review,
+                status: Some(TaskStatus::Review),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&path, global_id).unwrap();
+
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_sh_tx, sh_rx) = watch::channel(false);
+        let executor = MockExecutor::new(true);
+
+        // User says "n"
+        let reader = std::io::Cursor::new(b"n\n");
+
+        let res = process_review_task_inner(
+            &executor,
+            path.clone(),
+            task,
+            task_path,
+            None,
+            None,
+            None,
+            tx,
+            reader,
+            sh_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(res, WorkerResult::UserDeclined);
+    }
+
+    #[tokio::test]
+    async fn test_process_review_task_shutdown() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_minimal_repo(&path);
+
+        let task = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            specification: "S1".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let global_id = "S1-B1-T1";
+        let task_path = path.join("forge/registry/specifications/S1/blueprints/B1/tasks/T1.md");
+        write_task(&task_path, &task, None).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(forge_core::registry::PulseContext {
+                phase: PulsePhase::Review,
+                status: Some(TaskStatus::Review),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&path, global_id).unwrap();
+
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (sh_tx, sh_rx) = watch::channel(false);
+
+        let executor = MockExecutor::new(true).with_side_effect(move |_| {
+            let _ = sh_tx.send(true);
+        });
+
+        let reader = std::io::Cursor::new(b"y\n");
+
+        let res = process_review_task_inner(
+            &executor,
+            path.clone(),
+            task,
+            task_path,
+            None,
+            None,
+            None,
+            tx,
+            reader,
+            sh_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(res, WorkerResult::Shutdown);
+    }
+
+    #[tokio::test]
+    async fn test_process_review_task_spec_id_fallbacks() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_minimal_repo(&path);
+
+        let task = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            specification: "S123".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let global_id = "S123-B1-T1";
+        let task_path = path.join("forge/registry/specifications/S123/blueprints/B1/tasks/T1.md");
+        write_task(&task_path, &task, None).unwrap();
+
+        let spec_path = path.join("forge/registry/specifications/S123/specification.md");
+        std::fs::create_dir_all(spec_path.parent().unwrap()).unwrap();
+        std::fs::write(&spec_path, "# S123").unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(forge_core::registry::PulseContext {
+                phase: PulsePhase::Review,
+                status: Some(TaskStatus::Review),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&path, global_id).unwrap();
+
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_sh_tx, sh_rx) = watch::channel(false);
+        let executor = MockExecutor::new(true).with_side_effect({
+            let path = path.clone();
+            let g_id = global_id;
+            move |_| {
+                let mut pulse = TaskPulse::read(&path, g_id).unwrap();
+                let mut context = pulse.context.unwrap();
+                context.phase = PulsePhase::Proposed;
+                pulse.context = Some(context);
+                pulse.write(&path, g_id).unwrap();
+            }
+        });
+
+        let reader = std::io::Cursor::new(b"y\n");
+
+        // Test "specification.md" path
+        let res = process_review_task_inner(
+            &executor,
+            path.clone(),
+            task.clone(),
+            task_path.clone(),
+            None,
+            Some(spec_path),
+            None,
+            tx.clone(),
+            reader,
+            sh_rx.clone(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(res, WorkerResult::Success);
+
+        // Test named spec file path "S456_something.md"
+        let spec_path_named = path.join("S456_something.md");
+        std::fs::write(&spec_path_named, "# S456").unwrap();
+        let reader = std::io::Cursor::new(b"y\n");
+        let res = process_review_task_inner(
+            &executor,
+            path.clone(),
+            task,
+            task_path,
+            None,
+            Some(spec_path_named),
+            None,
+            tx,
+            reader,
+            sh_rx,
+        )
+        .await
+        .unwrap();
+        assert_eq!(res, WorkerResult::Success);
+    }
+
+    #[tokio::test]
+    async fn test_try_process_review_task_baton_fail() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        setup_minimal_repo(&path);
+
+        let task_id = "T1";
+        let bp_id = "B1";
+        let spec_id = "S1";
+        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let task_path = path.join(format!(
+            "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+            spec_id, bp_id, task_id
+        ));
+
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: bp_id.to_string(),
+            specification: spec_id.to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        write_task(&task_path, &task, None).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(forge_core::registry::PulseContext {
+                phase: PulsePhase::Review,
+                status: Some(TaskStatus::Review),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&path, &global_id).unwrap();
+
+        let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+        std::fs::create_dir_all(&ws_path).unwrap();
+
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_sh_tx, sh_rx) = watch::channel(false);
+
+        let executor = MockExecutor::new(true); // No side effect, baton will not be passed
+
+        let paths = TaskPulsePaths {
+            cwd: &path,
+            task_id,
+            global_id: &global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &ws_path,
+        };
+
+        let ctx = TaskProcessingContext {
+            executor: &executor,
+            paths,
+            task: &task,
+            tx: &tx,
+            role: AgentRole::Chief,
+            persona: "chief",
+            global_id: &global_id,
+            spec_id: "S1",
+            shutdown_rx: sh_rx,
+        };
+
+        let res = try_process_review_task(ctx).await;
+        assert!(res.is_err());
+        assert!(
+            res.unwrap_err()
+                .to_string()
+                .contains("baton was not passed")
+        );
+    }
+}

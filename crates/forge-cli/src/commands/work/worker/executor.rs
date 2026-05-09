@@ -145,6 +145,9 @@ impl AgentExecutor for RealExecutor {
 }
 
 #[cfg(test)]
+type SideEffect = std::sync::Arc<dyn Fn(&SpawnConfig<'_>) + Send + Sync>;
+
+#[cfg(test)]
 pub struct MockExecutor {
     pub should_succeed: bool,
     pub error_message: Option<String>,
@@ -152,7 +155,7 @@ pub struct MockExecutor {
     pub delay: Option<std::time::Duration>,
     pub stdout_content: Option<String>,
     pub stderr_content: Option<String>,
-    pub side_effect: Option<std::sync::Arc<dyn Fn(&SpawnConfig<'_>) + Send + Sync>>,
+    pub side_effect: Option<SideEffect>,
 }
 
 #[cfg(test)]
