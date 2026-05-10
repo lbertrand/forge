@@ -98,7 +98,62 @@ pub async fn process_review_task_inner<R: std::io::Read>(
         // If in REVIEW status but no role assigned, default to FOREMAN for coordination
         let role = role.unwrap_or(AgentRole::Foreman);
 
-        print!(
+        // Enforce Stop-the-Line mandate (RE-41, S0012 2.1)
+        if let Some(context) = &pulse.context {
+            if context.rework_count >= 5 && current_task.status != TaskStatus::DeadLetter {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Rework count reached {}. Escalating to DEAD-LETTER.",
+                    timestamp(),
+                    paths.global_id,
+                    context.rework_count
+                ));
+
+                // Propagate findings before escalation (RE-10)
+                let mut updated_pulse = pulse.clone();
+                let findings = registry::TaskPulse::read_findings(paths.cwd, paths.global_id)?;
+                propagate_findings(&mut updated_pulse, findings);
+                updated_pulse.write(paths.cwd, paths.global_id)?;
+
+                registry::transition_task(
+                    paths.task_path,
+                    current_task.status,
+                    TaskStatus::DeadLetter,
+                    Some(AgentRole::Governor),
+                    Some(paths.global_id),
+                    None,
+                )?;
+
+                return Ok(WorkerResult::Success);
+            }
+
+            if context.failure_count >= 3 && current_task.status != TaskStatus::Stuck {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Failure count reached {}. Transitioning to STUCK.",
+                    timestamp(),
+                    paths.global_id,
+                    context.failure_count
+                ));
+
+                // Propagate findings before escalation (RE-10)
+                let mut updated_pulse = pulse.clone();
+                let findings = registry::TaskPulse::read_findings(paths.cwd, paths.global_id)?;
+                propagate_findings(&mut updated_pulse, findings);
+                updated_pulse.write(paths.cwd, paths.global_id)?;
+
+                registry::transition_task(
+                    paths.task_path,
+                    current_task.status,
+                    TaskStatus::Stuck,
+                    Some(AgentRole::Governor),
+                    Some(paths.global_id),
+                    None,
+                )?;
+
+                return Ok(WorkerResult::Success);
+            }
+        }
+
+        print! (
             "\n[{}] [GOVERNOR] [{}] Task is REVIEW. Spawn {}? (Y/n): ",
             timestamp(),
             paths.global_id,
@@ -316,11 +371,11 @@ async fn check_escalation<E: AgentExecutor>(
         return Ok(true);
     }
 
-    // 2. STUCK: Check for persistent protocol violations (failure_count > 3)
+    // 2. STUCK: Check for persistent protocol violations (failure_count >= 3)
     if let Some(context) = updated_pulse
         .context
         .as_ref()
-        .filter(|c| c.failure_count > 3)
+        .filter(|c| c.failure_count >= 3)
     {
         let _ = ctx.tx.send(format!(
             "[{}] [GOVERNOR] [{}] Persistent failures detected (count: {}). Transitioning to STUCK.",
@@ -449,7 +504,7 @@ mod tests {
             context: Some(PulseContext {
                 phase: PulsePhase::Review,
                 status: Some(TaskStatus::Review),
-                failure_count: 4,
+                failure_count: 3,
                 ..Default::default()
             }),
             ..Default::default()
@@ -721,5 +776,51 @@ mod tests {
 
         let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
         assert_eq!(final_pulse.context.unwrap().phase, PulsePhase::Proposed);
+    }
+
+    #[tokio::test]
+    async fn test_try_process_review_task_escalation_coverage() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+        let task_path = setup_test_env(&cwd, global_id);
+        let task = registry::read_task(&task_path).unwrap();
+
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+        // Set failure_count >= 3 but call try_process_review_task directly
+        let mut pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        if let Some(ctx) = &mut pulse.context {
+            ctx.failure_count = 3;
+        }
+        pulse.write(&cwd, global_id).unwrap();
+
+        let ctx = TaskProcessingContext {
+            executor: &MockExecutor::new(true),
+            paths: TaskPulsePaths {
+                cwd: &cwd,
+                workspace_path: &cwd.join("forge/.runtime/workspaces").join(global_id),
+                task_id: "T01",
+                global_id,
+                task_path: &task_path,
+                blueprint_path: None,
+                specification_path: None,
+                vision_path: None,
+            },
+            task: &task,
+            tx: &tx,
+            role: AgentRole::Foreman,
+            persona: "foreman",
+            global_id,
+            spec_id: "S0001",
+            shutdown_rx,
+        };
+
+        let res = try_process_review_task(ctx).await;
+        assert!(res.is_ok());
+
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::Stuck);
     }
 }

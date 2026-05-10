@@ -204,7 +204,7 @@ async fn test_process_review_task_stuck_escalation() {
         context: Some(PulseContext {
             phase: PulsePhase::Review,
             status: Some(TaskStatus::Review),
-            failure_count: 4, // Protocol RE-45 threshold
+            failure_count: 3, // Protocol RE-45 threshold
             ..Default::default()
         }),
         ..Default::default()
@@ -1041,4 +1041,60 @@ async fn test_process_review_task_full_loop() {
 
     let final_pulse = TaskPulse::read(&path, &global_id).unwrap();
     assert_eq!(final_pulse.context.unwrap().phase, PulsePhase::Proposed);
+}
+
+#[tokio::test]
+async fn test_process_review_task_rework_escalation() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+
+    // Set pulse with high rework count
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            phase: PulsePhase::Review,
+            status: Some(TaskStatus::Review),
+            rework_count: 5,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let reader = std::io::Cursor::new(b"y\n");
+
+    let res = process_review_task_inner(
+        &MockExecutor::new(true),
+        path.clone(),
+        task,
+        task_path.clone(),
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+
+    assert!(res.is_ok());
+
+    let updated = forge_core::registry::get_task_status(&task_path, &global_id);
+    assert_eq!(updated, TaskStatus::DeadLetter);
+
+    let mut found_msg = false;
+    while let Ok(msg) = rx.try_recv() {
+        if msg.contains("DEAD-LETTER") && msg.contains("Rework count reached") {
+            found_msg = true;
+        }
+    }
+    assert!(found_msg);
 }
