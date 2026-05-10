@@ -381,6 +381,33 @@ async fn check_escalation<E: AgentExecutor>(
             context.failure_count
         ));
 
+        // RE-38: Crisis Escalation - Spawn Planner
+        let instruction = format!(
+            "TASK STUCK: Task {} reached failure threshold (3). Manual intervention or blueprint revision required.",
+            ctx.paths.global_id
+        );
+
+        let _ = spawn_agent(
+            ctx.executor,
+            SpawnConfig {
+                project_root: ctx.paths.cwd,
+                workspace_path: ctx.paths.workspace_path,
+                task_id: ctx.paths.task_id,
+                global_id: ctx.global_id,
+                specification_id: ctx.spec_id,
+                blueprint_id: &updated_task.blueprint,
+                persona_name: "planner",
+                extra_instruction: Some(&instruction),
+                timeout_minutes: None,
+                task_path: Some(ctx.paths.task_path),
+                blueprint_path: ctx.paths.blueprint_path,
+                specification_path: ctx.paths.specification_path,
+                vision_path: ctx.paths.vision_path,
+            },
+            ctx.shutdown_rx.clone(),
+        )
+        .await;
+
         registry::transition_task(
             ctx.paths.task_path,
             updated_task.status,
@@ -542,6 +569,14 @@ mod tests {
 
         let final_task = registry::read_task(&task_path).unwrap();
         assert_eq!(final_task.status, TaskStatus::Stuck);
+
+        // Verify planner was spawned (RE-38)
+        assert_eq!(
+            executor
+                .call_count
+                .load(std::sync::atomic::Ordering::SeqCst),
+            1
+        );
     }
 
     #[tokio::test]
