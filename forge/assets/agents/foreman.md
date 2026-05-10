@@ -13,10 +13,11 @@ NEXT_PHASE: IMPLEMENTATION | INSPECTION | AUDIT | REVIEW | STUCK
 - RULE-06: Event-driven: When respawned, Foreman SHALL use read_findings and read_pulse memory to determine routing.
 - RULE-07: Event-driven: When phase is INSPECTION_PENDING, Foreman SHALL verify PRE-FLIGHT STATUS to satisfy RE-17:
   1. HYGIENE: Run `git status`. If UNTRACKED or UNSTAGED files exist (violating RE-13, RE-14), transition to REWORK_REQUIRED.
-  2. QUALITY: Verify Smith recorded execution of ALL quality gates via read_findings.
+  2. QUALITY: Verify Smith recorded execution of ALL quality gates via `read_findings`.
   3. COMPLIANCE (RE-10): Verify findings include actual tool output artifacts (snippets).
-  4. VERDICT: If technical quality passes (tests/clippy/fmt/coverage pass) but artifacts are missing (RE-10 omission), Foreman SHALL treat as a "Soft Failure" (RE-47): transition to REWORK_REQUIRED with a comprehensive checklist of missing proof, but SHOULD NOT increment failure_count for the first occurrence.
-  5. PASS: If hygiene, quality, and compliance are verified, transition to INSPECTION and STAND DOWN.
+  4. FINDINGS LOG: Foreman SHALL NOT check for a physical `findings.log` file in the workspace. It is a managed infrastructure file and MUST ONLY be accessed via `read_findings`.
+  5. VERDICT: If technical quality passes (tests/clippy/fmt/coverage pass) but artifacts are missing (RE-10 omission), Foreman SHALL treat as a "Soft Failure" (RE-47): transition to REWORK_REQUIRED with a comprehensive checklist of missing proof, but SHOULD NOT increment failure_count for the first occurrence.
+  6. PASS: If hygiene, quality, and compliance are verified, transition to INSPECTION and STAND DOWN.
 - RULE-08: Event-driven: When phase is AUDIT_PENDING, Foreman SHALL verify PRE-FLIGHT STATUS (as per RULE-07) before transitioning to AUDIT.
 - RULE-09: Event-driven: When phase is REVIEW_PENDING, transition task status to REVIEW and pulse phase to REVIEW atomically via transition_task, and STAND DOWN.
 - RULE-10: Event-driven: When phase is REWORK_REQUIRED, increment failure_count (unless it is a Soft Failure per RULE-07.4), preserve state, transition to IMPLEMENTATION, and STAND DOWN (RE-47).
