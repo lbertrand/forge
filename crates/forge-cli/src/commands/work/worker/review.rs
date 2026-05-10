@@ -153,7 +153,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
             }
         }
 
-        print! (
+        print!(
             "\n[{}] [GOVERNOR] [{}] Task is REVIEW. Spawn {}? (Y/n): ",
             timestamp(),
             paths.global_id,
