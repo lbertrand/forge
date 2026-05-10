@@ -252,7 +252,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_handle_task_error_findings_propagation() {
+    async fn test_handle_task_error_econnreset() {
         let tmp = tempdir().unwrap();
         let cwd = tmp.path().to_path_buf();
         let global_id = "S0001-B001-T01";
@@ -269,27 +269,14 @@ mod tests {
         let task_path = spec_dir.join("T01.md");
         std::fs::write(&task_path, task.to_markdown()).unwrap();
 
-        let pulse = TaskPulse::default();
-        pulse.write(&cwd, global_id).unwrap();
-
-        // Write a finding to the log
-        let findings_log_dir = cwd.join("forge/.runtime/tasks/S0001-B001-T01");
-        std::fs::create_dir_all(&findings_log_dir).unwrap();
-        let findings_log_path = findings_log_dir.join("findings.log");
-        let finding = registry::pulse::FindingLogEntry {
-            timestamp_secs: 123456,
-            agent: "smith".to_string(),
-            entry_type: registry::pulse::FindingType::Verdict,
-            verdict: None,
-            details: "Test finding".to_string(),
-            data: None,
-            extra: Default::default(),
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                failure_count: 1,
+                ..Default::default()
+            }),
+            ..Default::default()
         };
-        std::fs::write(
-            &findings_log_path,
-            serde_json::to_string(&finding).unwrap() + "\n",
-        )
-        .unwrap();
+        pulse.write(&cwd, global_id).unwrap();
 
         let executor = MockExecutor::new(true);
         let (tx, _rx) = mpsc::unbounded_channel();
@@ -306,8 +293,9 @@ mod tests {
             workspace_path: &cwd,
         };
 
-        let err = anyhow::anyhow!("Critical crash");
-        handle_task_error(
+        // Standard ECONNRESET message
+        let err = anyhow::anyhow!("stream error: ec=1 message=\"ECONNRESET\"");
+        let _ = handle_task_error(
             &executor,
             paths,
             err,
@@ -316,23 +304,138 @@ mod tests {
             TaskStatus::Ready,
             shutdown_rx,
         )
+        .await;
+
+        let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        // Failure count should NOT increment (remain 1)
+        assert_eq!(final_pulse.context.unwrap().failure_count, 1);
+    }
+
+    #[tokio::test]
+    async fn test_handle_task_error_rework_escalation() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+
+        let task = registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0001".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                rework_count: 5,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &cwd,
+        };
+
+        handle_task_error(
+            &executor,
+            paths,
+            anyhow::anyhow!("Failure during rework"),
+            &tx,
+            "smith",
+            TaskStatus::Ready,
+            shutdown_rx,
+        )
         .await
         .unwrap();
 
-        let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
-        let evidence = final_pulse
-            .context
-            .unwrap()
-            .extra
-            .get("evidence")
-            .unwrap()
-            .as_array()
-            .unwrap()
-            .clone();
-        assert_eq!(evidence.len(), 1);
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::DeadLetter);
+        let msg = rx.recv().await.unwrap();
+        assert!(msg.contains("REWORK THRESHOLD REACHED"));
+    }
+
+    #[tokio::test]
+    async fn test_handle_task_error_failure_escalation() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+
+        let task = registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0001".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                failure_count: 2, // Next failure will reach 3
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &cwd,
+        };
+
+        handle_task_error(
+            &executor,
+            paths,
+            anyhow::anyhow!("Third failure"),
+            &tx,
+            "smith",
+            TaskStatus::Ready,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::Stuck);
+        let msg = rx.recv().await.unwrap();
+        assert!(msg.contains("FAILURE THRESHOLD REACHED"));
+
+        // Verify planner was spawned (call_count should be 1)
         assert_eq!(
-            evidence[0].get("details").unwrap().as_str().unwrap(),
-            "Test finding"
+            executor
+                .call_count
+                .load(std::sync::atomic::Ordering::SeqCst),
+            1
         );
     }
 }
