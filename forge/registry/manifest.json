@@ -2148,7 +2148,7 @@
             {
               "id": "T10",
               "title": "Refactor review.rs Edge Cases (Escalation & Impossible States)",
-              "status": "IN_PROGRESS",
+              "status": "READY",
               "depends_on": [
                 "T06"
               ],
