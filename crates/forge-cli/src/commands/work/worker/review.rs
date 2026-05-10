@@ -1,7 +1,7 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    AgentExecutor, SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error, spawn_agent,
-    propagate_findings,
+    AgentExecutor, SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error,
+    propagate_findings, spawn_agent,
 };
 use anyhow::Result;
 use forge_core::pure::task_machine::PulsePhase;

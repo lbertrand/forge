@@ -733,8 +733,10 @@ async fn test_handle_task_error_appends_findings() {
         status: Some(TaskStatus::InProgress),
         ..Default::default()
     };
-    context.extra.insert("evidence".to_string(), serde_json::json!(["old finding"]));
-    
+    context
+        .extra
+        .insert("evidence".to_string(), serde_json::json!(["old finding"]));
+
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()
@@ -779,11 +781,23 @@ async fn test_handle_task_error_appends_findings() {
     .unwrap();
 
     let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
-    let evidence = updated_pulse.context.unwrap().extra.get("evidence").unwrap().as_array().unwrap().clone();
-    
+    let evidence = updated_pulse
+        .context
+        .unwrap()
+        .extra
+        .get("evidence")
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .clone();
+
     // Should contain BOTH old and new findings
     assert!(evidence.iter().any(|v| v.as_str() == Some("old finding")));
-    assert!(evidence.iter().any(|v| v.is_object() && v["details"] == "New finding"));
+    assert!(
+        evidence
+            .iter()
+            .any(|v| v.is_object() && v["details"] == "New finding")
+    );
 }
 
 #[tokio::test]
@@ -841,5 +855,9 @@ async fn test_handle_task_error_connection_reset_is_transient() {
     .await;
 
     assert!(res.is_err(), "Connection reset should be transient");
-    assert!(res.unwrap_err().to_string().contains("transient error reached"));
+    assert!(
+        res.unwrap_err()
+            .to_string()
+            .contains("transient error reached")
+    );
 }
