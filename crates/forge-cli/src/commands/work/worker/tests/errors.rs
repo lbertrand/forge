@@ -317,3 +317,301 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
     let failure_count = updated_pulse.context.map(|c| c.failure_count).unwrap_or(0);
     assert_eq!(failure_count, 0);
 }
+
+#[tokio::test]
+async fn test_handle_task_error_econnreset_is_transient() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let spec_id = "S0015";
+    let bp_id = "B001";
+    let task_id = "T10";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let b_dir = root.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join(format!("{}.md", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        status: TaskStatus::InProgress,
+        ..Default::default()
+    };
+    fs::write(&task_path, task.to_markdown()).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::PulseContext {
+        status: Some(TaskStatus::InProgress),
+        failure_count: 0,
+        ..Default::default()
+    });
+    pulse.write(root, &global_id).unwrap();
+
+    let spec_dir = root.join("forge/registry/specifications/S0015");
+    fs::create_dir_all(&spec_dir).unwrap();
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S0015").unwrap();
+
+    let ws_path = root.join("ws");
+    fs::create_dir_all(&ws_path).unwrap();
+
+    let paths = TaskPulsePaths {
+        cwd: root,
+        task_id,
+        global_id: &global_id,
+        task_path: &task_path,
+        blueprint_path: None,
+        specification_path: Some(&spec_path),
+        vision_path: None,
+        workspace_path: &ws_path,
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    
+    // ECONNRESET should be transient
+    let error = anyhow::anyhow!("request failed, reason: read ECONNRESET");
+    
+    let res = handle_task_error(
+        &MockExecutor::new(true),
+        paths,
+        error,
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+        tokio::sync::watch::channel(false).1,
+    ).await;
+
+    assert!(res.is_err());
+    let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
+    assert_eq!(updated_pulse.context.unwrap().failure_count, 0);
+}
+
+#[tokio::test]
+async fn test_handle_task_error_propagates_findings() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let spec_id = "S0015";
+    let bp_id = "B001";
+    let task_id = "T10";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let b_dir = root.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join(format!("{}.md", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        status: TaskStatus::InProgress,
+        ..Default::default()
+    };
+    fs::write(&task_path, task.to_markdown()).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    });
+    pulse.write(root, &global_id).unwrap();
+
+    // Write a finding to findings.log
+    let runtime_task_dir = root.join(format!("forge/.runtime/tasks/{}", global_id));
+    fs::create_dir_all(&runtime_task_dir).unwrap();
+    let findings_content = r#"{"ts":1700000000,"agent":"smith","type":"VERDICT","verdict":"FAIL","details":"Important finding"}"#;
+    fs::write(runtime_task_dir.join("findings.log"), findings_content).unwrap();
+
+    let spec_dir = root.join("forge/registry/specifications/S0015");
+    fs::create_dir_all(&spec_dir).unwrap();
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S0015").unwrap();
+
+    let paths = TaskPulsePaths {
+        cwd: root,
+        task_id,
+        global_id: &global_id,
+        task_path: &task_path,
+        blueprint_path: None,
+        specification_path: Some(&spec_path),
+        vision_path: None,
+        workspace_path: &root.join("ws"),
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let _ = handle_task_error(
+        &MockExecutor::new(true),
+        paths,
+        anyhow::anyhow!("agent crashed"),
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+        tokio::sync::watch::channel(false).1,
+    ).await;
+
+    let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
+    let evidence = updated_pulse.context.unwrap().extra.get("evidence").cloned();
+    assert!(evidence.is_some());
+    let arr = evidence.unwrap().as_array().unwrap().clone();
+    assert!(arr.iter().any(|e| e["details"] == "Important finding"));
+}
+
+#[tokio::test]
+async fn test_handle_task_error_stuck_escalation_full_coverage() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    setup_mock_gemini(root, 0);
+
+    let spec_id = "S0015";
+    let bp_id = "B001";
+    let task_id = "T10";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let b_dir = root.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join(format!("{}.md", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        status: TaskStatus::InProgress,
+        ..Default::default()
+    };
+    fs::write(&task_path, task.to_markdown()).unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(forge_core::registry::PulseContext {
+        status: Some(TaskStatus::InProgress),
+        failure_count: 2, // Next failure will be 3 -> STUCK
+        ..Default::default()
+    });
+    pulse.write(root, &global_id).unwrap();
+
+    // Create a crisis.json to cover line 114
+    let runtime_task_dir = root.join(format!("forge/.runtime/tasks/{}", global_id));
+    fs::create_dir_all(&runtime_task_dir).unwrap();
+    fs::write(runtime_task_dir.join("crisis.json"), r#"{"reason":"Test crisis"}"#).unwrap();
+
+    let spec_dir = root.join("forge/registry/specifications/S0015");
+    fs::create_dir_all(&spec_dir).unwrap();
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S0015").unwrap();
+
+    let paths = TaskPulsePaths {
+        cwd: root,
+        task_id,
+        global_id: &global_id,
+        task_path: &task_path,
+        blueprint_path: None,
+        specification_path: Some(&spec_path),
+        vision_path: None,
+        workspace_path: &root.join("ws"),
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let res = handle_task_error(
+        &MockExecutor::new(true),
+        paths,
+        anyhow::anyhow!("permanent failure"),
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+        tokio::sync::watch::channel(false).1,
+    ).await;
+
+    assert!(res.is_ok());
+    let updated_task = forge_core::registry::read_task(&task_path).unwrap();
+    assert_eq!(updated_task.status, TaskStatus::Stuck);
+}
+
+#[tokio::test]
+async fn test_is_transient_error_comprehensive() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    let spec_id = "S0015";
+    let bp_id = "B001";
+    let task_id = "T10";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let b_dir = root.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
+    fs::create_dir_all(&b_dir).unwrap();
+    let task_path = b_dir.join(format!("{}.md", task_id));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        status: TaskStatus::InProgress,
+        ..Default::default()
+    };
+    fs::write(&task_path, task.to_markdown()).unwrap();
+
+    let spec_dir = root.join("forge/registry/specifications/S0015");
+    fs::create_dir_all(&spec_dir).unwrap();
+    let spec_path = spec_dir.join("specification.md");
+    fs::write(&spec_path, "# S0015").unwrap();
+
+    let ws_path = root.join("ws");
+    fs::create_dir_all(&ws_path).unwrap();
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let (_, shutdown_rx) = tokio::sync::watch::channel(false);
+
+    let transient_strings = vec![
+        "rate limit",
+        "quota",
+        "429",
+        "gaxioserror",
+        "terminalquotaerror",
+        "quota_exhausted",
+        "silence timeout",
+        "hard timed out",
+        "resource exhausted",
+        "service unavailable",
+        "503",
+        "502",
+        "econnreset",
+    ];
+
+    for s in transient_strings {
+        let mut pulse = TaskPulse::default();
+        pulse.context = Some(forge_core::registry::PulseContext {
+            status: Some(TaskStatus::InProgress),
+            ..Default::default()
+        });
+        pulse.write(root, &global_id).unwrap();
+
+        let paths = TaskPulsePaths {
+            cwd: root,
+            task_id,
+            global_id: &global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: Some(&spec_path),
+            vision_path: None,
+            workspace_path: &ws_path,
+        };
+
+        let res = handle_task_error(
+            &MockExecutor::new(true),
+            paths,
+            anyhow::anyhow!("Error: {}", s),
+            &tx,
+            "smith",
+            TaskStatus::Ready,
+            shutdown_rx.clone(),
+        ).await;
+
+        assert!(res.is_err(), "Error containing '{}' should be transient", s);
+    }
+}

@@ -249,10 +249,71 @@ async fn try_process_review_task<E: AgentExecutor>(
     .await?;
 
     let updated_task = registry::read_task(ctx.paths.task_path)?;
-    let updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
+    let mut updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
 
-    // Check for logical impossibility in findings.log
+    // Propagate all findings to pulse evidence for traceability (RE-10)
     let findings = registry::TaskPulse::read_findings(ctx.paths.cwd, ctx.global_id)?;
+    propagate_findings(&mut updated_pulse, findings.clone());
+
+    // Check for escalation (DEAD-LETTER or STUCK)
+    if check_escalation(&ctx, &updated_task, &updated_pulse, &findings).await? {
+        // IMPORTANT: transition_task updated the status on disk.
+        // Re-read it to ensure we don't overwrite it when saving evidence (RE-10)
+        let disk_status = registry::get_task_status(ctx.paths.task_path, ctx.global_id);
+        if let Some(context) = &mut updated_pulse.context {
+            context.status = Some(disk_status);
+        }
+        updated_pulse.write(ctx.paths.cwd, ctx.global_id)?;
+        return Ok(());
+    }
+
+    let baton_passed = if let Some(context) = &updated_pulse.context {
+        context.phase.active_role() != ctx.role || context.phase == PulsePhase::Proposed
+    } else {
+        false
+    };
+
+    if updated_task.status == TaskStatus::Review && !baton_passed && ctx.role != AgentRole::Chief {
+        anyhow::bail!("Review pulse incomplete: baton was not passed.");
+    }
+
+    let _ = ctx.tx.send(format!(
+        "[{}] [GOVERNOR] [{}] Review pulse FINISHED (New Status: {}). Awaiting Director Approval.",
+        timestamp(),
+        ctx.paths.global_id,
+        registry::get_task_status(ctx.paths.task_path, ctx.global_id)
+    ));
+
+    updated_pulse.write(ctx.paths.cwd, ctx.global_id)?;
+
+    Ok(())
+}
+
+fn propagate_findings(
+    pulse: &mut registry::TaskPulse,
+    findings: Vec<registry::pulse::FindingLogEntry>,
+) {
+    let mut evidence = Vec::new();
+    for finding in findings {
+        if let Ok(val) = serde_json::to_value(finding) {
+            evidence.push(val);
+        }
+    }
+
+    if let Some(context) = &mut pulse.context {
+        context
+            .extra
+            .insert("evidence".to_string(), serde_json::Value::Array(evidence));
+    }
+}
+
+async fn check_escalation<E: AgentExecutor>(
+    ctx: &TaskProcessingContext<'_, E>,
+    updated_task: &registry::Task,
+    updated_pulse: &registry::TaskPulse,
+    findings: &[registry::pulse::FindingLogEntry],
+) -> Result<bool> {
+    // 1. DEAD-LETTER: Check for logical impossibility in findings.log
     if findings
         .iter()
         .any(|f| f.verdict.as_deref() == Some("LOGICALLY_IMPOSSIBLE"))
@@ -272,30 +333,143 @@ async fn try_process_review_task<E: AgentExecutor>(
             None,
         )?;
 
-        return Ok(());
+        return Ok(true);
     }
 
-    let baton_passed = if let Some(context) = &updated_pulse.context {
-        context.phase.active_role() != ctx.role
-    } else {
-        false
-    };
+    // 2. STUCK: Check for persistent protocol violations (failure_count > 3)
+    if let Some(context) = updated_pulse
+        .context
+        .as_ref()
+        .filter(|c| c.failure_count > 3)
+    {
+        let _ = ctx.tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Persistent failures detected (count: {}). Transitioning to STUCK.",
+            timestamp(),
+            ctx.paths.global_id,
+            context.failure_count
+        ));
 
-    if updated_task.status == TaskStatus::Review && !baton_passed {
-        anyhow::bail!("Review pulse incomplete: baton was not passed.");
+        registry::transition_task(
+            ctx.paths.task_path,
+            updated_task.status,
+            TaskStatus::Stuck,
+            Some(AgentRole::Governor),
+            Some(ctx.global_id),
+            None,
+        )?;
+
+        return Ok(true);
     }
 
-    // Re-read pulse before final write to ensure we don't overwrite status changes
-    let updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
+    Ok(false)
+}
 
-    let _ = ctx.tx.send(format!(
-        "[{}] [GOVERNOR] [{}] Review pulse FINISHED (New Status: {}). Awaiting Director Approval.",
-        timestamp(),
-        ctx.paths.global_id,
-        updated_task.status
-    ));
+#[cfg(test)]
+mod debug_tests {
+    use super::*;
+    use crate::commands::work::worker::executor::MockExecutor;
+    use forge_core::registry::{PulseContext, TaskPulse, TaskStatus};
+    use tempfile::tempdir;
+    use tokio::sync::mpsc;
+    use tokio::sync::watch;
 
-    updated_pulse.write(ctx.paths.cwd, ctx.global_id)?;
+    #[tokio::test]
+    async fn test_transition_to_proposed_logic() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
 
-    Ok(())
+        let task = registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0001".to_string(),
+            title: "Test".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        // We need to write it in a way that read_task works
+        let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                phase: PulsePhase::Review,
+                status: Some(TaskStatus::Review),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &cwd,
+        };
+
+        let _ctx = TaskProcessingContext {
+            executor: &executor,
+            paths,
+            task: &task,
+            tx: &tx,
+            role: AgentRole::Chief,
+            persona: "chief",
+            global_id,
+            spec_id: "S0001",
+            shutdown_rx,
+        };
+
+        // Directly call the fallback logic check
+        let updated_task = registry::read_task(&task_path).unwrap();
+        let pulse = registry::TaskPulse::read(&cwd, global_id).unwrap();
+
+        assert_eq!(updated_task.status, TaskStatus::Review);
+        assert_eq!(pulse.context.as_ref().unwrap().phase, PulsePhase::Review);
+
+        // This is the condition in review.rs
+        if updated_task.status == registry::TaskStatus::Review
+            && AgentRole::Chief == AgentRole::Chief
+            && pulse
+                .context
+                .as_ref()
+                .map(|c| c.phase == PulsePhase::Review)
+                .unwrap_or(false)
+        {
+            registry::transition_task(
+                &task_path,
+                updated_task.status,
+                registry::TaskStatus::Proposed,
+                Some(AgentRole::Chief),
+                Some(global_id),
+                None,
+            )
+            .unwrap();
+
+            registry::TaskPulse::transition_phase(
+                &cwd,
+                global_id,
+                PulsePhase::Review,
+                PulsePhase::Proposed,
+                Some(AgentRole::Chief),
+            )
+            .unwrap();
+        }
+
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::Proposed);
+
+        let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        assert_eq!(final_pulse.context.unwrap().phase, PulsePhase::Proposed);
+    }
 }

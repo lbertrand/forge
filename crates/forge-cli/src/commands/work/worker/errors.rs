@@ -19,6 +19,7 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
         || msg.contains("service unavailable")
         || msg.contains("503")
         || msg.contains("502")
+        || msg.contains("econnreset")
 }
 
 pub async fn handle_task_error(
@@ -44,8 +45,6 @@ pub async fn handle_task_error(
             }
         })
         .unwrap_or("UNKNOWN");
-    let global_id = format!("{}-{}-{}", spec_id, updated_task.blueprint, updated_task.id);
-
     let transient = is_transient_error(&error);
 
     // Record error in pulse state — only increment failure_count for real failures
@@ -53,6 +52,20 @@ pub async fn handle_task_error(
     if !transient {
         context.failure_count += 1;
     }
+
+    // Propagate all findings to pulse evidence for traceability (RE-10)
+    // This ensures that even if an agent crashes, we keep its findings.
+    let findings = registry::TaskPulse::read_findings(paths.cwd, paths.global_id)?;
+    let mut evidence = Vec::new();
+    for finding in findings {
+        if let Ok(val) = serde_json::to_value(finding) {
+            evidence.push(val);
+        }
+    }
+    context
+        .extra
+        .insert("evidence".to_string(), serde_json::Value::Array(evidence));
+
     context.extra.insert(
         "last_error".to_string(),
         serde_json::to_value(registry::ErrorContext {
@@ -72,7 +85,7 @@ pub async fn handle_task_error(
     let failure_count = context.failure_count;
     let rework_count = context.rework_count;
     pulse.context = Some(context);
-    pulse.write(paths.cwd, &global_id)?;
+    pulse.write(paths.cwd, paths.global_id)?;
 
     if transient {
         let _ = tx.send(format!(
@@ -127,7 +140,7 @@ pub async fn handle_task_error(
                 project_root: paths.cwd,
                 workspace_path: paths.workspace_path,
                 task_id: paths.global_id,
-                global_id: &global_id,
+                global_id: paths.global_id,
                 specification_id: spec_id,
                 blueprint_id: &updated_task.blueprint,
                 persona_name: "planner",
@@ -154,7 +167,7 @@ pub async fn handle_task_error(
         fallback_status
     };
 
-    pulse.write(paths.cwd, &global_id)?;
+    pulse.write(paths.cwd, paths.global_id)?;
 
     registry::transition_task(
         paths.task_path,
