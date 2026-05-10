@@ -126,11 +126,8 @@ pub async fn process_review_task_inner<R: std::io::Read>(
             return Ok(WorkerResult::UserDeclined);
         }
 
-        let persona = match role {
-            AgentRole::Chief => "chief",
-            AgentRole::Foreman => "foreman",
-            _ => "chief",
-        };
+        let persona_string = role.to_string().to_lowercase();
+        let persona = persona_string.as_str();
 
         if let Err(e) = try_process_review_task(TaskProcessingContext {
             executor,
