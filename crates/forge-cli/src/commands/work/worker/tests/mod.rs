@@ -8,6 +8,7 @@ pub mod ready_edge_cases;
 pub mod ready_final_coverage;
 pub mod ready_more_coverage;
 pub mod review;
+pub mod review_edge_cases;
 pub mod spawner;
 pub mod sync;
 
@@ -82,6 +83,9 @@ elif [ -f "MOCK_BATON_FAIL" ]; then
   elif [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
     PHASE="REVIEW"
     STATUS="REVIEW"
+  elif [ "$FORGE_AGENT_ROLE" = "FOREMAN" ]; then
+    PHASE="REVIEW_PENDING"
+    STATUS="REVIEW"
   else
     PHASE="IMPLEMENTATION"
     STATUS="IN_PROGRESS"
@@ -100,7 +104,7 @@ else
     STATUS="IN_PROGRESS"
   elif [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
     PHASE="REVIEW" 
-    STATUS="APPROVED"
+    STATUS="REVIEW"
   else
     PHASE="IMPLEMENTATION"
     STATUS="IN_PROGRESS"
