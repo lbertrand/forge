@@ -844,7 +844,7 @@ async fn test_process_review_task_shutdown_msg_coverage() {
     .await;
 
     assert!(matches!(res, Ok(WorkerResult::Shutdown)));
-    
+
     let mut found = false;
     while let Ok(msg) = rx.try_recv() {
         if msg.contains("Pulse aborted by user") {
@@ -852,4 +852,193 @@ async fn test_process_review_task_shutdown_msg_coverage() {
         }
     }
     assert!(found);
+}
+
+#[tokio::test]
+async fn test_process_review_task_inspector_persona() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+
+    // Force role to Inspector
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            phase: PulsePhase::Inspection, // Active role: Inspector
+            status: Some(TaskStatus::Review),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    std::fs::create_dir_all(&ws_path).unwrap();
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let reader = std::io::Cursor::new(b"y\n");
+
+    // We need an executor that we can query for the persona used
+    struct PersonaTrackingExecutor {
+        persona: std::sync::Arc<std::sync::Mutex<Option<String>>>,
+    }
+    impl AgentExecutor for PersonaTrackingExecutor {
+        async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
+            let mut p = self.persona.lock().unwrap();
+            *p = Some(config.persona_name.to_string());
+
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            #[cfg(unix)]
+            let status = {
+                use std::os::unix::process::ExitStatusExt;
+                std::process::ExitStatus::from_raw(0)
+            };
+            #[cfg(windows)]
+            let status = unsafe { std::mem::transmute(0i32) };
+            let _ = tx.send(Ok(status));
+            Ok(AgentProcess {
+                stdout: None,
+                stderr: None,
+                exit_status: rx,
+            })
+        }
+    }
+
+    let persona_tracker = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let executor = PersonaTrackingExecutor {
+        persona: persona_tracker.clone(),
+    };
+
+    // We also need the agent to pass the baton or change status to avoid infinite loop or error
+    // In this test, we'll just let it fail the "baton pass" check or succeed once.
+    // If it fails baton pass, it will bail and return Success (via handle_task_error).
+
+    let _ = process_review_task_inner(
+        &executor,
+        path.clone(),
+        task,
+        task_path,
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+
+    let used_persona = persona_tracker.lock().unwrap();
+    assert_eq!(used_persona.as_deref(), Some("inspector"));
+}
+
+#[tokio::test]
+async fn test_process_review_task_full_loop() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+
+    setup_git_repo(&path);
+    setup_mock_gemini(&path, 0);
+    setup_furnace_lock(&path);
+    setup_agent_assets(&path);
+
+    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+
+    // Start with ReviewPending (Foreman)
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            phase: PulsePhase::ReviewPending,
+            status: Some(TaskStatus::Review),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    pulse.write(&path, &global_id).unwrap();
+
+    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    std::fs::create_dir_all(&ws_path).unwrap();
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    // Provide 4 'y' inputs for 4 agents (Foreman, Chief)
+    // Wait, the loop will run multiple times.
+    // 1. Foreman (ReviewPending -> Review)
+    // 2. Chief (Review -> Proposed)
+    let reader = std::io::Cursor::new(b"y\ny\ny\ny\n");
+
+    struct StateTransitionExecutor {
+        project_root: std::path::PathBuf,
+        global_id: String,
+        task_path: std::path::PathBuf,
+    }
+    impl AgentExecutor for StateTransitionExecutor {
+        async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
+            let mut pulse = TaskPulse::read(&self.project_root, &self.global_id)?;
+            let mut task = forge_core::registry::read_task(&self.task_path)?;
+
+            if let Some(ctx) = &mut pulse.context {
+                match ctx.phase {
+                    PulsePhase::ReviewPending => {
+                        ctx.phase = PulsePhase::Review; // Foreman transitions to Chief phase
+                    }
+                    PulsePhase::Review => {
+                        ctx.phase = PulsePhase::Proposed; // Chief transitions to Proposed
+                        ctx.status = Some(TaskStatus::Proposed); // Update pulse status
+                        task.status = TaskStatus::Proposed; // Chief transitions task status
+                        write_task(&self.task_path, &task, None)?;
+                    }
+                    _ => {}
+                }
+            }
+            pulse.write(&self.project_root, &self.global_id)?;
+
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            #[cfg(unix)]
+            let status = {
+                use std::os::unix::process::ExitStatusExt;
+                std::process::ExitStatus::from_raw(0)
+            };
+            #[cfg(windows)]
+            let status = unsafe { std::mem::transmute(0i32) };
+            let _ = tx.send(Ok(status));
+            Ok(AgentProcess {
+                stdout: None,
+                stderr: None,
+                exit_status: rx,
+            })
+        }
+    }
+
+    let executor = StateTransitionExecutor {
+        project_root: path.clone(),
+        global_id: global_id.clone(),
+        task_path: task_path.clone(),
+    };
+
+    let res = process_review_task_inner(
+        &executor,
+        path.clone(),
+        task,
+        task_path.clone(),
+        None,
+        Some(spec_path),
+        None,
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+    )
+    .await;
+
+    assert!(res.is_ok());
+
+    let final_task = forge_core::registry::read_task(&task_path).unwrap();
+    assert_eq!(final_task.status, TaskStatus::Proposed);
+
+    let final_pulse = TaskPulse::read(&path, &global_id).unwrap();
+    assert_eq!(final_pulse.context.unwrap().phase, PulsePhase::Proposed);
 }

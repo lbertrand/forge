@@ -1,6 +1,7 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
     AgentExecutor, SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error, spawn_agent,
+    propagate_findings,
 };
 use anyhow::Result;
 use forge_core::pure::task_machine::PulsePhase;
@@ -284,24 +285,6 @@ async fn try_process_review_task<E: AgentExecutor>(
     updated_pulse.write(ctx.paths.cwd, ctx.global_id)?;
 
     Ok(())
-}
-
-fn propagate_findings(
-    pulse: &mut registry::TaskPulse,
-    findings: Vec<registry::pulse::FindingLogEntry>,
-) {
-    let mut evidence = Vec::new();
-    for finding in findings {
-        if let Ok(val) = serde_json::to_value(finding) {
-            evidence.push(val);
-        }
-    }
-
-    if let Some(context) = &mut pulse.context {
-        context
-            .extra
-            .insert("evidence".to_string(), serde_json::Value::Array(evidence));
-    }
 }
 
 async fn check_escalation<E: AgentExecutor>(

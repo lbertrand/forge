@@ -14,6 +14,32 @@ pub enum WorkerResult {
     Shutdown,
 }
 
+/// Propagates findings from log to pulse evidence (RE-10)
+pub fn propagate_findings(
+    pulse: &mut forge_core::registry::TaskPulse,
+    findings: Vec<forge_core::registry::pulse::FindingLogEntry>,
+) {
+    let mut context = pulse.context.take().unwrap_or_default();
+    let mut evidence = context
+        .extra
+        .remove("evidence")
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default();
+
+    for finding in findings {
+        if let Ok(val) = serde_json::to_value(finding) {
+            if !evidence.contains(&val) {
+                evidence.push(val);
+            }
+        }
+    }
+
+    context
+        .extra
+        .insert("evidence".to_string(), serde_json::Value::Array(evidence));
+    pulse.context = Some(context);
+}
+
 #[derive(Clone, Copy)]
 pub struct TaskPulsePaths<'a> {
     pub cwd: &'a Path,

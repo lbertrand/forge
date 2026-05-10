@@ -20,6 +20,7 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
         || msg.contains("503")
         || msg.contains("502")
         || msg.contains("econnreset")
+        || msg.contains("connection reset by peer")
 }
 
 pub async fn handle_task_error(
@@ -47,24 +48,16 @@ pub async fn handle_task_error(
         .unwrap_or("UNKNOWN");
     let transient = is_transient_error(&error);
 
-    // Record error in pulse state — only increment failure_count for real failures
-    let mut context = pulse.context.unwrap_or_default();
-    if !transient {
-        context.failure_count += 1;
-    }
-
     // Propagate all findings to pulse evidence for traceability (RE-10)
     // This ensures that even if an agent crashes, we keep its findings.
     let findings = registry::TaskPulse::read_findings(paths.cwd, paths.global_id)?;
-    let mut evidence = Vec::new();
-    for finding in findings {
-        if let Ok(val) = serde_json::to_value(finding) {
-            evidence.push(val);
-        }
+    crate::commands::work::worker::propagate_findings(&mut pulse, findings);
+
+    // Record error in pulse state — only increment failure_count for real failures
+    let mut context = pulse.context.take().unwrap_or_default();
+    if !transient {
+        context.failure_count += 1;
     }
-    context
-        .extra
-        .insert("evidence".to_string(), serde_json::Value::Array(evidence));
 
     context.extra.insert(
         "last_error".to_string(),
