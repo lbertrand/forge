@@ -172,3 +172,167 @@ pub async fn handle_task_error(
     )?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::commands::work::worker::executor::MockExecutor;
+    use forge_core::registry::{PulseContext, TaskPulse, TaskStatus};
+    use tempfile::tempdir;
+    use tokio::sync::mpsc;
+    use tokio::sync::watch;
+
+    #[tokio::test]
+    async fn test_handle_task_error_transient() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+
+        let task = registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0001".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                failure_count: 0,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &cwd,
+        };
+
+        let err = anyhow::anyhow!("Connection reset by peer (ECONNRESET)");
+        let result = handle_task_error(
+            &executor,
+            paths,
+            err,
+            &tx,
+            "smith",
+            TaskStatus::Ready,
+            shutdown_rx,
+        )
+        .await;
+
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("API limit or transient error reached")
+        );
+
+        let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        assert_eq!(final_pulse.context.unwrap().failure_count, 0);
+
+        let msg = rx.recv().await.unwrap();
+        assert!(msg.contains("API limit or transient error reached"));
+    }
+
+    #[tokio::test]
+    async fn test_handle_task_error_findings_propagation() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+
+        let task = registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0001".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse::default();
+        pulse.write(&cwd, global_id).unwrap();
+
+        // Write a finding to the log
+        let findings_log_dir = cwd.join("forge/.runtime/tasks/S0001-B001-T01");
+        std::fs::create_dir_all(&findings_log_dir).unwrap();
+        let findings_log_path = findings_log_dir.join("findings.log");
+        let finding = registry::pulse::FindingLogEntry {
+            timestamp_secs: 123456,
+            agent: "smith".to_string(),
+            entry_type: registry::pulse::FindingType::Verdict,
+            verdict: None,
+            details: "Test finding".to_string(),
+            data: None,
+            extra: Default::default(),
+        };
+        std::fs::write(
+            &findings_log_path,
+            serde_json::to_string(&finding).unwrap() + "\n",
+        )
+        .unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &cwd,
+        };
+
+        let err = anyhow::anyhow!("Critical crash");
+        handle_task_error(
+            &executor,
+            paths,
+            err,
+            &tx,
+            "smith",
+            TaskStatus::Ready,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        let evidence = final_pulse
+            .context
+            .unwrap()
+            .extra
+            .get("evidence")
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .clone();
+        assert_eq!(evidence.len(), 1);
+        assert_eq!(
+            evidence[0].get("details").unwrap().as_str().unwrap(),
+            "Test finding"
+        );
+    }
+}

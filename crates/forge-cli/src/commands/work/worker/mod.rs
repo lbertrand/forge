@@ -27,10 +27,10 @@ pub fn propagate_findings(
         .unwrap_or_default();
 
     for finding in findings {
-        if let Ok(val) = serde_json::to_value(finding) {
-            if !evidence.contains(&val) {
-                evidence.push(val);
-            }
+        if let Ok(val) = serde_json::to_value(finding)
+            && !evidence.contains(&val)
+        {
+            evidence.push(val);
         }
     }
 

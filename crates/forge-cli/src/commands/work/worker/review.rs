@@ -345,33 +345,31 @@ async fn check_escalation<E: AgentExecutor>(
 }
 
 #[cfg(test)]
-mod debug_tests {
+mod tests {
     use super::*;
     use crate::commands::work::worker::executor::MockExecutor;
     use forge_core::registry::{PulseContext, TaskPulse, TaskStatus};
+    use std::path::{Path, PathBuf};
     use tempfile::tempdir;
     use tokio::sync::mpsc;
     use tokio::sync::watch;
 
-    #[tokio::test]
-    async fn test_transition_to_proposed_logic() {
-        let tmp = tempdir().unwrap();
-        let cwd = tmp.path().to_path_buf();
-        let global_id = "S0001-B001-T01";
-
+    fn setup_test_env(cwd: &Path, global_id: &str) -> PathBuf {
         let task = registry::Task {
             id: "T01".to_string(),
             blueprint: "B001".to_string(),
             specification: "S0001".to_string(),
-            title: "Test".to_string(),
             status: TaskStatus::Review,
             ..Default::default()
         };
-        // We need to write it in a way that read_task works
         let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
         std::fs::create_dir_all(&spec_dir).unwrap();
         let task_path = spec_dir.join("T01.md");
         std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        // Create workspace directory to bypass git worktree requirement
+        let ws_dir = cwd.join("forge/.runtime/workspaces").join(global_id);
+        std::fs::create_dir_all(&ws_dir).unwrap();
 
         let pulse = TaskPulse {
             context: Some(PulseContext {
@@ -381,12 +379,30 @@ mod debug_tests {
             }),
             ..Default::default()
         };
-        pulse.write(&cwd, global_id).unwrap();
+        pulse.write(cwd, global_id).unwrap();
+        task_path
+    }
+
+    #[tokio::test]
+    async fn test_check_escalation_dead_letter() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+        let task_path = setup_test_env(&cwd, global_id);
+
+        let findings = vec![registry::pulse::FindingLogEntry {
+            timestamp_secs: 123456,
+            agent: "inspector".to_string(),
+            entry_type: registry::pulse::FindingType::Verdict,
+            verdict: Some("LOGICALLY_IMPOSSIBLE".to_string()),
+            details: "This task is impossible".to_string(),
+            data: None,
+            extra: Default::default(),
+        }];
 
         let executor = MockExecutor::new(true);
         let (tx, _rx) = mpsc::unbounded_channel();
         let (_, shutdown_rx) = watch::channel(false);
-
         let paths = TaskPulsePaths {
             cwd: &cwd,
             task_id: "T01",
@@ -398,53 +414,307 @@ mod debug_tests {
             workspace_path: &cwd,
         };
 
-        let _ctx = TaskProcessingContext {
+        let task = registry::read_task(&task_path).unwrap();
+        let pulse = TaskPulse::read(&cwd, global_id).unwrap();
+
+        let ctx = TaskProcessingContext {
             executor: &executor,
             paths,
             task: &task,
             tx: &tx,
-            role: AgentRole::Chief,
-            persona: "chief",
+            role: AgentRole::Inspector,
+            persona: "inspector",
             global_id,
             spec_id: "S0001",
             shutdown_rx,
         };
 
-        // Directly call the fallback logic check
-        let updated_task = registry::read_task(&task_path).unwrap();
-        let pulse = registry::TaskPulse::read(&cwd, global_id).unwrap();
-
-        assert_eq!(updated_task.status, TaskStatus::Review);
-        assert_eq!(pulse.context.as_ref().unwrap().phase, PulsePhase::Review);
-
-        // This is the condition in review.rs
-        if updated_task.status == registry::TaskStatus::Review
-            && AgentRole::Chief == AgentRole::Chief
-            && pulse
-                .context
-                .as_ref()
-                .map(|c| c.phase == PulsePhase::Review)
-                .unwrap_or(false)
-        {
-            registry::transition_task(
-                &task_path,
-                updated_task.status,
-                registry::TaskStatus::Proposed,
-                Some(AgentRole::Chief),
-                Some(global_id),
-                None,
-            )
+        let escalated = check_escalation(&ctx, &task, &pulse, &findings)
+            .await
             .unwrap();
+        assert!(escalated);
 
-            registry::TaskPulse::transition_phase(
-                &cwd,
-                global_id,
-                PulsePhase::Review,
-                PulsePhase::Proposed,
-                Some(AgentRole::Chief),
-            )
-            .unwrap();
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::DeadLetter);
+    }
+
+    #[tokio::test]
+    async fn test_check_escalation_stuck() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+        let task_path = setup_test_env(&cwd, global_id);
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                phase: PulsePhase::Review,
+                status: Some(TaskStatus::Review),
+                failure_count: 4,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &cwd,
+        };
+
+        let task = registry::read_task(&task_path).unwrap();
+        let pulse = TaskPulse::read(&cwd, global_id).unwrap();
+
+        let ctx = TaskProcessingContext {
+            executor: &executor,
+            paths,
+            task: &task,
+            tx: &tx,
+            role: AgentRole::Inspector,
+            persona: "inspector",
+            global_id,
+            spec_id: "S0001",
+            shutdown_rx,
+        };
+
+        let escalated = check_escalation(&ctx, &task, &pulse, &[]).await.unwrap();
+        assert!(escalated);
+
+        let final_task = registry::read_task(&task_path).unwrap();
+        assert_eq!(final_task.status, TaskStatus::Stuck);
+    }
+
+    #[tokio::test]
+    async fn test_try_process_review_task_findings_propagation() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+        let task_path = setup_test_env(&cwd, global_id);
+
+        // Write findings to log
+        let findings_log_dir = cwd.join("forge/.runtime/tasks/S0001-B001-T01");
+        std::fs::create_dir_all(&findings_log_dir).unwrap();
+        let findings_log_path = findings_log_dir.join("findings.log");
+        let finding1 = registry::pulse::FindingLogEntry {
+            timestamp_secs: 123456,
+            agent: "inspector".to_string(),
+            entry_type: registry::pulse::FindingType::Verdict,
+            verdict: None,
+            details: "Finding 1".to_string(),
+            data: None,
+            extra: Default::default(),
+        };
+        let finding2 = registry::pulse::FindingLogEntry {
+            timestamp_secs: 123457,
+            agent: "inspector".to_string(),
+            entry_type: registry::pulse::FindingType::Verdict,
+            verdict: None,
+            details: "Finding 2".to_string(),
+            data: None,
+            extra: Default::default(),
+        };
+        std::fs::write(
+            &findings_log_path,
+            serde_json::to_string(&finding1).unwrap()
+                + "\n"
+                + &serde_json::to_string(&finding2).unwrap()
+                + "\n",
+        )
+        .unwrap();
+
+        let executor = MockExecutor::new(true);
+
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &cwd,
+        };
+
+        let task = registry::read_task(&task_path).unwrap();
+
+        let ctx = TaskProcessingContext {
+            executor: &executor,
+            paths,
+            task: &task,
+            tx: &tx,
+            role: AgentRole::Inspector,
+            persona: "inspector",
+            global_id,
+            spec_id: "S0001",
+            shutdown_rx,
+        };
+
+        // We need to simulate the pulse state change so baton_passed check passes
+        let mut pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        if let Some(c) = &mut pulse.context {
+            c.phase = PulsePhase::Audit; // Baton passed to Audit
         }
+        pulse.write(&cwd, global_id).unwrap();
+
+        try_process_review_task(ctx).await.unwrap();
+
+        let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        let evidence = final_pulse
+            .context
+            .unwrap()
+            .extra
+            .get("evidence")
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .clone();
+        assert_eq!(evidence.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn test_try_process_review_task_baton_not_passed() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+        let task_path = setup_test_env(&cwd, global_id);
+
+        let executor = MockExecutor::new(true);
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            blueprint_path: None,
+            specification_path: None,
+            vision_path: None,
+            workspace_path: &cwd,
+        };
+
+        let task = registry::read_task(&task_path).unwrap();
+
+        // Set pulse phase to Inspection so baton_passed check fails if it remains Inspection
+        let mut pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        if let Some(c) = &mut pulse.context {
+            c.phase = PulsePhase::Inspection;
+        }
+        pulse.write(&cwd, global_id).unwrap();
+
+        let ctx = TaskProcessingContext {
+            executor: &executor,
+            paths,
+            task: &task,
+            tx: &tx,
+            role: AgentRole::Inspector,
+            persona: "inspector",
+            global_id,
+            spec_id: "S0001",
+            shutdown_rx,
+        };
+
+        // Do NOT update pulse, so baton is NOT passed (phase remains Review/Inspector)
+        let result = try_process_review_task(ctx).await;
+        assert!(result.is_err());
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "Review pulse incomplete: baton was not passed."
+        );
+    }
+
+    #[tokio::test]
+    async fn test_process_review_task_shutdown() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+        let task_path = setup_test_env(&cwd, global_id);
+
+        let mut executor = MockExecutor::new(false);
+        executor.error_message = Some("Shutdown requested by user".to_string());
+
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let task = registry::read_task(&task_path).unwrap();
+        let reader = std::io::Cursor::new("y\n");
+
+        let spec_path = cwd.join("forge/registry/specifications/S0001/specification.md");
+        std::fs::create_dir_all(spec_path.parent().unwrap()).unwrap();
+        std::fs::write(&spec_path, "").unwrap();
+
+        let result = process_review_task_inner(
+            &executor,
+            cwd,
+            task,
+            task_path,
+            None,
+            Some(spec_path),
+            None,
+            tx,
+            reader,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(result, WorkerResult::Shutdown);
+        let _msg = rx.recv().await.unwrap(); // Start msg
+        let msg = rx.recv().await.unwrap(); // Shutdown msg
+        assert!(msg.contains("Pulse aborted by user"));
+    }
+
+    #[tokio::test]
+    async fn test_transition_to_proposed_successful() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+        let task_path = setup_test_env(&cwd, global_id);
+
+        let executor = MockExecutor::new(true);
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        // Simulate Chief finished and pulse phase set to Review (waiting for transition to Proposed)
+        let mut pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        if let Some(c) = &mut pulse.context {
+            c.phase = PulsePhase::Review;
+        }
+        pulse.write(&cwd, global_id).unwrap();
+
+        let task = registry::read_task(&task_path).unwrap();
+
+        // Use process_review_task_inner with a reader that accepts to continue
+        let reader = std::io::Cursor::new("y\n");
+
+        // We need a fake specification path to get the correct global_id (S0001-...)
+        let spec_path = cwd.join("forge/registry/specifications/S0001/specification.md");
+        std::fs::create_dir_all(spec_path.parent().unwrap()).unwrap();
+        std::fs::write(&spec_path, "").unwrap();
+
+        process_review_task_inner(
+            &executor,
+            cwd.clone(),
+            task,
+            task_path.clone(),
+            None,
+            Some(spec_path),
+            None,
+            tx,
+            reader,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
 
         let final_task = registry::read_task(&task_path).unwrap();
         assert_eq!(final_task.status, TaskStatus::Proposed);
