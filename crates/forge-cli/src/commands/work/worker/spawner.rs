@@ -120,7 +120,7 @@ pub async fn spawn_agent(
     let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
 
     println!(
-        "[{}] [GOVERNOR] [{}] COMMAND: {}{} ...",
+        "[{}] [GOVERNOR] [{}] COMMAND: {} --skip-trust{}{} ...",
         timestamp(),
         config.global_id,
         gemini_bin,
@@ -128,7 +128,8 @@ pub async fn spawn_agent(
             format!(" -m {}", model)
         } else {
             "".to_string()
-        }
+        },
+        " -p ..."
     );
 
     let mut agent_process = executor.start(config.clone()).await?;

@@ -114,7 +114,8 @@ impl AgentExecutor for RealExecutor {
             cmd.arg("-m").arg(model);
         }
 
-        cmd.arg("-p")
+        cmd.arg("--skip-trust")
+            .arg("-p")
             .arg(&prompt)
             .arg("-y")
             .stdout(Stdio::piped())
