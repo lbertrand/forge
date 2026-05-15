@@ -40,6 +40,57 @@ impl std::fmt::Debug for AgentProcess {
     }
 }
 
+impl<'a> SpawnConfig<'a> {
+    pub fn build_prompt(&self) -> String {
+        // Use relative path for @ referencing as gemini CLI handles it better
+        let rel_agent_md = format!("forge/assets/agents/{}.md", self.persona_name);
+
+        // Generate ephemeral context content for the prompt
+        let mut context_content = format!(
+            "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nblueprint_id: {}\nspecification_id: {}\nglobal_id: {}\n",
+            self.task_id, self.blueprint_id, self.specification_id, self.global_id
+        );
+
+        context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
+        if let Some(v_path) = self.vision_path
+            && let Ok(rel) = v_path.strip_prefix(self.project_root)
+        {
+            context_content.push_str(&format!("@{}\n", rel.display()));
+        }
+        if let Some(s_path) = self.specification_path
+            && let Ok(rel) = s_path.strip_prefix(self.project_root)
+        {
+            context_content.push_str(&format!("@{}\n", rel.display()));
+        }
+        if let Some(bp_path) = self.blueprint_path
+            && let Ok(rel) = bp_path.strip_prefix(self.project_root)
+        {
+            context_content.push_str(&format!("@{}\n", rel.display()));
+        }
+
+        if let Some(t_path) = self.task_path
+            && let Ok(rel) = t_path.strip_prefix(self.project_root)
+        {
+            context_content.push_str(&format!(
+                "\n## Technical Definition (Context Only)\n@{}\n",
+                rel.display()
+            ));
+        }
+
+        if let Some(extra) = self.extra_instruction {
+            format!(
+                "@{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
+                rel_agent_md, extra, context_content
+            )
+        } else {
+            format!(
+                "@{} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
+                rel_agent_md, context_content
+            )
+        }
+    }
+}
+
 /// RealExecutor implements AgentExecutor using tokio::process::Command.
 ///
 /// PRAGMATIC EXCLUSION: This implementation is untestable without spawning real processes
@@ -52,52 +103,7 @@ impl AgentExecutor for RealExecutor {
         let gemini_bin =
             std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
 
-        // Use relative path for @ referencing as gemini CLI handles it better
-        let rel_agent_md = format!("forge/assets/agents/{}.md", config.persona_name);
-
-        // Generate ephemeral context content for the prompt
-        let mut context_content = format!(
-            "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nblueprint_id: {}\nspecification_id: {}\nglobal_id: {}\n",
-            config.task_id, config.blueprint_id, config.specification_id, config.global_id
-        );
-
-        context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
-        if let Some(v_path) = config.vision_path
-            && let Ok(rel) = v_path.strip_prefix(config.project_root)
-        {
-            context_content.push_str(&format!("@{}\n", rel.display()));
-        }
-        if let Some(s_path) = config.specification_path
-            && let Ok(rel) = s_path.strip_prefix(config.project_root)
-        {
-            context_content.push_str(&format!("@{}\n", rel.display()));
-        }
-        if let Some(bp_path) = config.blueprint_path
-            && let Ok(rel) = bp_path.strip_prefix(config.project_root)
-        {
-            context_content.push_str(&format!("@{}\n", rel.display()));
-        }
-
-        if let Some(t_path) = config.task_path
-            && let Ok(rel) = t_path.strip_prefix(config.project_root)
-        {
-            context_content.push_str(&format!(
-                "\n## Technical Definition (Context Only)\n@{}\n",
-                rel.display()
-            ));
-        }
-
-        let prompt = if let Some(extra) = config.extra_instruction {
-            format!(
-                "@{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
-                rel_agent_md, extra, context_content
-            )
-        } else {
-            format!(
-                "@{} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
-                rel_agent_md, context_content
-            )
-        };
+        let prompt = config.build_prompt();
 
         let mut cmd = tokio::process::Command::new(&gemini_bin);
         cmd.kill_on_drop(true)

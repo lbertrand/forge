@@ -10,11 +10,21 @@ impl TaskMachine {
             return true;
         }
 
-        // Governor escape hatches
+        // Governor and Planner escape hatches
+        if matches!(role, Some(AgentRole::Governor)) || matches!(role, Some(AgentRole::Planner)) {
+            if matches!(
+                to,
+                TaskStatus::Deprecated
+            ) {
+                return true;
+            }
+        }
+
+        // Governor-only escape hatches
         if matches!(role, Some(AgentRole::Governor)) {
             if matches!(
                 to,
-                TaskStatus::Deprecated | TaskStatus::DeadLetter | TaskStatus::Stuck
+                TaskStatus::DeadLetter | TaskStatus::Stuck
             ) {
                 return true;
             }

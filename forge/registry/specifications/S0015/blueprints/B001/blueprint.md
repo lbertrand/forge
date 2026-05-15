@@ -19,8 +19,13 @@ Refactoring occurs file-by-file with high granularity to ensure stability (RE-30
 3. **Ready Edge Cases (T09):** Refactor `ready.rs` for escalation (DEAD-LETTER) and impossible states.
 4. **Review Core (T06):** Refactor `review.rs` for primary transitions (REVIEW -> APPROVED/STUCK).
 5. **Review Edge Cases (T10):** Refactor `review.rs` for escalation and impossible states.
-6. **The Loop (T07):** Refactor `orchestrator.rs` to hold the executor.
-7. **Hardening (T08):** Final aggregate coverage and documentation.
+6. **Orchestrator Modularization (T11-T15):** Decompose the monolithic `orchestrator.rs` (580 lines) into testable components to satisfy RE-28 and enable 95% unit coverage.
+   - **T11:** Extract `promoter.rs` (Promotion & Deadlock Detection).
+   - **T12:** Extract `dispatcher.rs` (Task Execution Loop).
+   - **T13:** Unit test `promoter.rs` via `MockExecutor`.
+   - **T14:** Unit test `dispatcher.rs` via `MockExecutor`.
+   - **T15:** Unit test `orchestrator.rs` (Pre-flight & Coordination).
+7. **Hardening (T16):** Final aggregate coverage and documentation.
 
 ### 2.3 Interface Contracts (RE-29)
 - `AgentExecutor::start(config: SpawnConfig) -> Result<AgentProcess>`
@@ -29,6 +34,7 @@ Refactoring occurs file-by-file with high granularity to ensure stability (RE-30
 - P-1 (Boundary Isolation): All `tokio::process::Command` calls SHALL reside exclusively in `executor.rs`.
 - P-2 (Mock Purity): `MockExecutor` SHALL never spawn real processes.
 - P-3 (Coverage): Each refactored orchestration file SHALL achieve ≥95% line coverage.
+- P-4 (Integrity): The Orchestrator SHALL NOT start if the Registry is inconsistent (Pre-flight Sync).
 
 ### 2.5 Pragmatic Exclusion
 `executor.rs` (the real impl) is the only "Pragmatic Exclusion" from coverage enforcement.
@@ -39,8 +45,11 @@ Refactoring occurs file-by-file with high granularity to ensure stability (RE-30
 - **Mock Failure Injection:** GIVEN a `MockExecutor` returning a 127 exit code, WHEN `process_ready_task` is called, THEN the orchestration error handling is verified.
 - **Timeout Simulation:** GIVEN a `MockExecutor` that hangs, WHEN the spawner timeout fires, THEN the clean exit path is verified.
 - **Governor Loop Verification:** GIVEN a mock registry, WHEN the orchestrator runs with `MockExecutor`, THEN multiple task promotions are verified in a single unit test.
+- **In-flight Inconsistency:** GIVEN a consistent registry at start, WHEN a task file disappears during the loop, THEN the orchestrator skips the task gracefully.
 
 ## 4. SUCCESS CRITERIA
 - RE-05 Compliance: Effectful shell aggregate coverage ≥97%.
-- Granularity: Refactoring is completed in thin slices (T03-T10).
+- Granularity: Refactoring is completed in thin slices (T03-T10, T11-T16).
 - Zero Regressions: Existing integration tests continue to pass with `RealExecutor`.
+- Safety: Launch-time Registry Sync is enforced.
+- Scalpel: No single orchestration file (excluding tests) SHALL exceed 500 lines (RE-28).

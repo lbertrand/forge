@@ -36,8 +36,9 @@ pub async fn call_tool(
 
         // Scope enforcement (RE-9)
         // Applies to: patch_task, write_task, transition_task, patch_pulse, append_finding
-        // GOVERNOR is exempt
+        // GOVERNOR and PLANNER (for registry writes) are exempt
         if role != AgentRole::Governor
+            && (role != AgentRole::Planner || name == "transition_task")
             && matches!(
                 name,
                 "write_task_definition"

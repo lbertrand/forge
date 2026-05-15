@@ -2,6 +2,7 @@ mod escalation;
 #[cfg(test)]
 pub mod tests;
 
+use crate::commands::merge::archival::perform_archival_sweep;
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
     RealExecutor, TaskPulsePaths, process_proposed_task_inner, process_ready_task_inner,
@@ -10,6 +11,7 @@ use crate::commands::work::worker::{
 use anyhow::{Result, anyhow};
 use forge_core::pure::graph_solver::DependencyResolver;
 use forge_core::registry::{self, TaskStatus};
+use forge_core::workspace_manager::WorkspaceManager;
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::PathBuf;
@@ -140,6 +142,60 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         // Truth Chain: Manifest is authoritative for all task states (S0012-B001-T09)
         let mut manifest = registry::read_manifest(&manifest_path)?;
         let mut current_resolver_map = manifest.to_resolver_map();
+
+        // 0. Cleanup DEPRECATED tasks (RE-13)
+        for (global_id, resolver_task) in &current_resolver_map {
+            if resolver_task.status == TaskStatus::Deprecated {
+                let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
+                let task_runtime_dir = root.join("forge/.runtime/tasks").join(global_id);
+
+                if workspace_path.exists() || task_runtime_dir.exists() {
+                    writeln!(
+                        writer,
+                        "[{}] [GOVERNOR] [{}] Cleaning up DEPRECATED task...",
+                        timestamp(),
+                        global_id
+                    )?;
+
+                    // 1. Archival Sweep
+                    if let Some(ctx) = all_tasks.get(global_id) {
+                        if let Err(e) = perform_archival_sweep(&root, &ctx.task, global_id) {
+                            writeln!(
+                                writer,
+                                "[{}] [GOVERNOR] [{}] Warning: Archival sweep failed: {}",
+                                timestamp(),
+                                global_id,
+                                e
+                            )?;
+                        }
+                    }
+
+                    // 2. Worktree/Workspace Pruning
+                    if workspace_path.exists() {
+                        let ws_manager = WorkspaceManager::new(&root);
+                        // We use remove_worktree instead of prune_worktree_safe because deprecated
+                        // task branches may not be merged into main.
+                        if let Err(e) = ws_manager.remove_worktree(&workspace_path) {
+                            writeln!(
+                                writer,
+                                "[{}] [GOVERNOR] [{}] Warning: Failed to remove worktree: {}",
+                                timestamp(),
+                                global_id,
+                                e
+                            )?;
+                        }
+
+                        // Also attempt to delete the branch if it follows the convention
+                        let branch_name = format!("task/{}", global_id);
+                        let _ = std::process::Command::new("git")
+                            .arg("-C")
+                            .arg(&root)
+                            .args(["branch", "-D", &branch_name])
+                            .output();
+                    }
+                }
+            }
+        }
 
         let promoted_count = DependencyResolver::identify_promotable_tasks(&current_resolver_map)
             .iter()
