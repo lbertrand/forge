@@ -1,4 +1,5 @@
 mod escalation;
+mod promoter;
 #[cfg(test)]
 pub mod tests;
 
@@ -12,17 +13,18 @@ use anyhow::{Result, anyhow};
 use forge_core::pure::graph_solver::DependencyResolver;
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace_manager::WorkspaceManager;
+use promoter::Promoter;
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::PathBuf;
 
-struct TaskContext {
-    task: registry::Task,
-    path: PathBuf,
-    blueprint_path: PathBuf,
-    specification_path: PathBuf,
-    vision_path: Option<PathBuf>,
-    specification_id: String,
+pub(crate) struct TaskContext {
+    pub(crate) task: registry::Task,
+    pub(crate) path: PathBuf,
+    pub(crate) blueprint_path: PathBuf,
+    pub(crate) specification_path: PathBuf,
+    pub(crate) vision_path: Option<PathBuf>,
+    pub(crate) specification_id: String,
 }
 
 pub async fn run_with_writer<W: Write + Send + 'static>(
@@ -143,7 +145,10 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         let mut manifest = registry::read_manifest(&manifest_path)?;
         let mut current_resolver_map = manifest.to_resolver_map();
 
-        // 0. Cleanup DEPRECATED tasks (RE-13)
+        // 0. Deadlock Detection (S0003 2.4)
+        Promoter::detect_deadlocks(&current_resolver_map)?;
+
+        // 1. Cleanup DEPRECATED tasks (RE-13)
         for (global_id, resolver_task) in &current_resolver_map {
             if resolver_task.status == TaskStatus::Deprecated {
                 let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
@@ -197,39 +202,8 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
             }
         }
 
-        let promoted_count = DependencyResolver::identify_promotable_tasks(&current_resolver_map)
-            .iter()
-            .map(|id| {
-                let ctx = all_tasks
-                    .get(id)
-                    .expect("Task ID not found in all_tasks map");
-                if let Err(e) = registry::transition_task(
-                    &ctx.path,
-                    TaskStatus::Pending,
-                    TaskStatus::Ready,
-                    Some(registry::AgentRole::Governor),
-                    Some(id),
-                    None,
-                ) {
-                    writeln!(
-                        writer,
-                        "[{}] [GOVERNOR] [{}] Failed to promote task: {}",
-                        timestamp(),
-                        id,
-                        e
-                    )
-                    .unwrap();
-                }
-            })
-            .count();
-
-        if promoted_count > 0 {
-            writeln!(
-                writer,
-                "[{}] [GOVERNOR] [SYSTEM] Promoted {} tasks to READY.",
-                timestamp(),
-                promoted_count
-            )?;
+        // 2. Promote PENDING tasks whose dependencies are satisfied
+        if Promoter::promote_tasks(writer, &all_tasks, &current_resolver_map)? > 0 {
             // Refresh manifest/map after promotions
             manifest = registry::read_manifest(&manifest_path)?;
             current_resolver_map = manifest.to_resolver_map();
