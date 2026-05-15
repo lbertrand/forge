@@ -158,16 +158,16 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     )?;
 
                     // 1. Archival Sweep
-                    if let Some(ctx) = all_tasks.get(global_id) {
-                        if let Err(e) = perform_archival_sweep(&root, &ctx.task, global_id) {
-                            writeln!(
-                                writer,
-                                "[{}] [GOVERNOR] [{}] Warning: Archival sweep failed: {}",
-                                timestamp(),
-                                global_id,
-                                e
-                            )?;
-                        }
+                    if let Some(ctx) = all_tasks.get(global_id)
+                        && let Err(e) = perform_archival_sweep(&root, &ctx.task, global_id)
+                    {
+                        writeln!(
+                            writer,
+                            "[{}] [GOVERNOR] [{}] Warning: Archival sweep failed: {}",
+                            timestamp(),
+                            global_id,
+                            e
+                        )?;
                     }
 
                     // 2. Worktree/Workspace Pruning

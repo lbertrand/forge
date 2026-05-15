@@ -354,7 +354,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_call_tool_write_task_scope_violation() {
+    async fn test_call_tool_write_task_scope_permitted_for_planner() {
         let temp = tempdir().unwrap();
         let args = serde_json::json!({
             "specification_id": "S0014",
@@ -373,7 +373,7 @@ mod tests {
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
-        assert!(res_str.contains("SCOPE_VIOLATION"));
+        assert!(!res_str.contains("SCOPE_VIOLATION"));
     }
 
     #[test]

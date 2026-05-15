@@ -11,21 +11,15 @@ impl TaskMachine {
         }
 
         // Governor and Planner escape hatches
-        if matches!(role, Some(AgentRole::Governor)) || matches!(role, Some(AgentRole::Planner)) {
-            if matches!(
-                to,
-                TaskStatus::Deprecated
-            ) {
-                return true;
-            }
+        if (matches!(role, Some(AgentRole::Governor)) || matches!(role, Some(AgentRole::Planner)))
+            && matches!(to, TaskStatus::Deprecated)
+        {
+            return true;
         }
 
         // Governor-only escape hatches
         if matches!(role, Some(AgentRole::Governor)) {
-            if matches!(
-                to,
-                TaskStatus::DeadLetter | TaskStatus::Stuck
-            ) {
+            if matches!(to, TaskStatus::DeadLetter | TaskStatus::Stuck) {
                 return true;
             }
             // Allow resurrection from DEAD-LETTER (S0012 2.3)
