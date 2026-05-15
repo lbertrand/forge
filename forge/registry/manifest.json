@@ -2192,6 +2192,7 @@
             {
               "id": "T14",
               "title": "Unit test: dispatcher.rs via MockExecutor",
+              "status": "READY",
               "depends_on": [
                 "T12"
               ],
