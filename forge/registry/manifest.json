@@ -2131,6 +2131,7 @@
             {
               "id": "T08",
               "title": "(DEPRECATED: Replaced by T16) Final Coverage Hardening & Pragmatic Exclusion documentation",
+              "status": "READY",
               "depends_on": [
                 "T07"
               ]
