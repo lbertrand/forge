@@ -1,10 +1,10 @@
+use super::TaskContext;
+use crate::commands::work::utils::timestamp;
 use anyhow::{Result, anyhow};
+use forge_core::pure::graph_solver::{DependencyResolver, ResolverTask};
+use forge_core::registry::{self, TaskStatus};
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
-use forge_core::registry::{self, TaskStatus};
-use forge_core::pure::graph_solver::{DependencyResolver, ResolverTask};
-use crate::commands::work::utils::timestamp;
-use super::TaskContext;
 
 pub struct Promoter;
 
@@ -22,7 +22,7 @@ impl Promoter {
             let ctx = all_tasks
                 .get(id)
                 .ok_or_else(|| anyhow!("Task ID {} not found in all_tasks map", id))?;
-            
+
             registry::transition_task(
                 &ctx.path,
                 TaskStatus::Pending,
@@ -64,7 +64,10 @@ impl Promoter {
         processing: &mut HashSet<String>,
     ) -> Result<()> {
         if processing.contains(id) {
-            return Err(anyhow!("Circular dependency detected involving task: {}", id));
+            return Err(anyhow!(
+                "Circular dependency detected involving task: {}",
+                id
+            ));
         }
         if visited.contains(id) {
             return Ok(());
@@ -100,5 +103,132 @@ impl Promoter {
             return Some(context_global_id);
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use forge_core::registry::Task;
+    use std::fs;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_detect_deadlocks_no_cycle() {
+        let mut resolver_map = HashMap::new();
+        resolver_map.insert(
+            "T1".to_string(),
+            ResolverTask {
+                id: "T1".to_string(),
+                status: TaskStatus::Pending,
+                depends_on: vec!["T2".to_string()],
+                blocks: vec![],
+                specification: "S1".to_string(),
+                blueprint: "B1".to_string(),
+            },
+        );
+        resolver_map.insert(
+            "T2".to_string(),
+            ResolverTask {
+                id: "T2".to_string(),
+                status: TaskStatus::Pending,
+                depends_on: vec![],
+                blocks: vec!["T1".to_string()],
+                specification: "S1".to_string(),
+                blueprint: "B1".to_string(),
+            },
+        );
+
+        assert!(Promoter::detect_deadlocks(&resolver_map).is_ok());
+    }
+
+    #[test]
+    fn test_detect_deadlocks_with_cycle() {
+        let mut resolver_map = HashMap::new();
+        resolver_map.insert(
+            "T1".to_string(),
+            ResolverTask {
+                id: "T1".to_string(),
+                status: TaskStatus::Pending,
+                depends_on: vec!["T2".to_string()],
+                blocks: vec![],
+                specification: "S1".to_string(),
+                blueprint: "B1".to_string(),
+            },
+        );
+        resolver_map.insert(
+            "T2".to_string(),
+            ResolverTask {
+                id: "T2".to_string(),
+                status: TaskStatus::Pending,
+                depends_on: vec!["T1".to_string()],
+                blocks: vec![],
+                specification: "S1".to_string(),
+                blueprint: "B1".to_string(),
+            },
+        );
+
+        let res = Promoter::detect_deadlocks(&resolver_map);
+        assert!(res.is_err());
+        assert!(res.unwrap_err().to_string().contains("Circular dependency"));
+    }
+
+    #[test]
+    fn test_promote_tasks() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+        let task_dir = path.join("forge/registry/specifications/S1/blueprints/B1/tasks");
+        fs::create_dir_all(&task_dir).unwrap();
+        let task_path = task_dir.join("T1.md");
+
+        let task = Task {
+            id: "T1".to_string(),
+            blueprint: "B1".to_string(),
+            status: registry::TaskStatus::Pending,
+            ..Default::default()
+        };
+        registry::write_task(&task_path, &task, None).unwrap();
+
+        // Create a pulse to set status to Pending (absolute truth in RE-18)
+        let mut pulse = forge_core::registry::pulse::TaskPulse::default();
+        let context = forge_core::registry::pulse::PulseContext {
+            status: Some(registry::TaskStatus::Pending),
+            ..Default::default()
+        };
+        pulse.context = Some(context);
+        pulse.write(path, "S1-B1-T1").unwrap();
+
+        let mut all_tasks = HashMap::new();
+        all_tasks.insert(
+            "S1-B1-T1".to_string(),
+            TaskContext {
+                task,
+                path: task_path.clone(),
+                blueprint_path: path.join("blueprint.md"),
+                specification_path: path.join("specification.md"),
+                vision_path: None,
+                specification_id: "S1".to_string(),
+            },
+        );
+
+        let mut resolver_map = HashMap::new();
+        resolver_map.insert(
+            "S1-B1-T1".to_string(),
+            ResolverTask {
+                id: "S1-B1-T1".to_string(),
+                status: TaskStatus::Pending,
+                depends_on: vec![],
+                blocks: vec![],
+                specification: "S1".to_string(),
+                blueprint: "B1".to_string(),
+            },
+        );
+
+        let mut writer = Vec::new();
+        let count = Promoter::promote_tasks(&mut writer, &all_tasks, &resolver_map).unwrap();
+        assert_eq!(count, 1);
+
+        let updated = registry::read_task(&task_path).unwrap();
+        assert_eq!(updated.status, registry::TaskStatus::Ready);
     }
 }
