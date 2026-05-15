@@ -1012,11 +1012,7 @@
             {
               "id": "T03",
               "title": "Implement Autonomous Escalation (Governor-to-Planner)",
-              "status": "COMPLETED",
-              "depends_on": [
-                "T09",
-                "T03"
-              ]
+              "status": "COMPLETED"
             },
             {
               "id": "T04",
