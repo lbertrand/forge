@@ -2170,6 +2170,7 @@
             {
               "id": "T12",
               "title": "Refactor: Extract dispatcher.rs (Task Execution Loop)",
+              "status": "READY",
               "depends_on": [
                 "T11"
               ],
