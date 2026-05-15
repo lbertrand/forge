@@ -2121,8 +2121,8 @@
             },
             {
               "id": "T07",
-              "title": "Refactor orchestrator.rs with MockExecutor unit tests (The Governor Loop)",
-              "status": "DEAD-LETTER",
+              "title": "(DEAD-LETTER: Decomposed into T11-T15) Refactor orchestrator.rs with MockExecutor unit tests (The Governor Loop)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T09",
                 "T10"
@@ -2130,7 +2130,7 @@
             },
             {
               "id": "T08",
-              "title": "Final Coverage Hardening & Pragmatic Exclusion documentation",
+              "title": "(DEPRECATED: Replaced by T16) Final Coverage Hardening & Pragmatic Exclusion documentation",
               "depends_on": [
                 "T07"
               ]
@@ -2155,6 +2155,66 @@
               ],
               "blocks": [
                 "T07"
+              ]
+            },
+            {
+              "id": "T11",
+              "title": "Refactor: Extract promoter.rs (Promotion & Deadlock Detection)",
+              "depends_on": [
+                "T09",
+                "T10"
+              ],
+              "blocks": [
+                "T12",
+                "T13"
+              ]
+            },
+            {
+              "id": "T12",
+              "title": "Refactor: Extract dispatcher.rs (Task Execution Loop)",
+              "depends_on": [
+                "T11"
+              ],
+              "blocks": [
+                "T14"
+              ]
+            },
+            {
+              "id": "T13",
+              "title": "Unit test: promoter.rs via MockExecutor",
+              "depends_on": [
+                "T11"
+              ],
+              "blocks": [
+                "T15"
+              ]
+            },
+            {
+              "id": "T14",
+              "title": "Unit test: dispatcher.rs via MockExecutor",
+              "depends_on": [
+                "T12"
+              ],
+              "blocks": [
+                "T15"
+              ]
+            },
+            {
+              "id": "T15",
+              "title": "Unit test: orchestrator.rs (Pre-flight & Coordination)",
+              "depends_on": [
+                "T13",
+                "T14"
+              ],
+              "blocks": [
+                "T16"
+              ]
+            },
+            {
+              "id": "T16",
+              "title": "Hardening: Final coverage (≥95%) and ADR documentation",
+              "depends_on": [
+                "T15"
               ]
             }
           ]
