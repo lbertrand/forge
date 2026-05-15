@@ -2161,7 +2161,7 @@
             {
               "id": "T11",
               "title": "Refactor: Extract promoter.rs (Promotion & Deadlock Detection)",
-              "status": "READY",
+              "status": "APPROVED",
               "depends_on": [
                 "T09",
                 "T10"
