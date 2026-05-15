@@ -1,3 +1,4 @@
+mod dispatcher;
 mod escalation;
 mod promoter;
 #[cfg(test)]
@@ -5,12 +6,9 @@ pub mod tests;
 
 use crate::commands::merge::archival::perform_archival_sweep;
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{
-    RealExecutor, TaskPulsePaths, process_proposed_task_inner, process_ready_task_inner,
-    process_review_task_inner,
-};
+use crate::commands::work::worker::{RealExecutor, WorkerResult};
 use anyhow::{Result, anyhow};
-use forge_core::pure::graph_solver::DependencyResolver;
+use dispatcher::Dispatcher;
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace_manager::WorkspaceManager;
 use promoter::Promoter;
@@ -40,7 +38,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
     cwd: PathBuf,
     writer: &mut W,
     mut reader: R,
-    mut shutdown_rx: tokio::sync::watch::Receiver<bool>,
+    shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     if *shutdown_rx.borrow() {
         writeln!(
@@ -262,161 +260,15 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
             }
         }
 
-        let proposed_ids: Vec<String> = current_resolver_map
-            .iter()
-            .filter(|(_, t)| t.status == TaskStatus::Proposed)
-            .map(|(global_id, _)| global_id.clone())
-            .collect();
-
-        let review_ids: Vec<String> = current_resolver_map
-            .iter()
-            .filter(|(_, t)| t.status == TaskStatus::Review)
-            .map(|(global_id, _)| global_id.clone())
-            .collect();
-        let ready_ids: Vec<String> = current_resolver_map
-            .iter()
-            .filter(|(_, t)| t.status == TaskStatus::Ready || t.status == TaskStatus::InProgress)
-            .map(|(global_id, _)| global_id.clone())
-            .collect();
-
-        let proposed_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
-            &proposed_ids,
-            &current_resolver_map,
-            &manifest.production_schedule,
-        );
-        let review_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
-            &review_ids,
-            &current_resolver_map,
-            &manifest.production_schedule,
-        );
-        let ready_tasks_sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
-            &ready_ids,
-            &current_resolver_map,
-            &manifest.production_schedule,
-        );
-
-        // 1. Prioritize PROPOSED tasks (HITL Approval)
-        if let Some(global_id) = proposed_tasks_sorted.first()
-            && let Some(ctx) = all_tasks.get(global_id)
+        let mut dispatcher =
+            Dispatcher::new(&executor, &root, writer, &mut reader, shutdown_rx.clone());
+        if let Some(result) = dispatcher
+            .dispatch(&manifest, &all_tasks, &current_resolver_map)
+            .await?
         {
-            let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
-            let paths = TaskPulsePaths {
-                cwd: &root,
-                task_id: &ctx.task.id,
-                global_id,
-                task_path: &ctx.path,
-                blueprint_path: Some(&ctx.blueprint_path),
-                specification_path: Some(&ctx.specification_path),
-                vision_path: ctx.vision_path.as_deref(),
-                workspace_path: &workspace_path,
-            };
-
-            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-            let res = process_proposed_task_inner(paths, &tx_p, writer, &mut reader);
-
-            // Drain any messages
-            drop(tx_p);
-            while let Ok(msg) = rx_p.try_recv() {
-                writeln!(writer, "{}", msg)?;
-            }
-
-            match res {
-                Ok(crate::commands::work::worker::WorkerResult::UserDeclined) => return Ok(()),
-                Ok(crate::commands::work::worker::WorkerResult::Shutdown) => return Ok(()),
-                Ok(_) => continue, // Re-evaluate
-                Err(e) => return Err(e),
-            }
-        }
-
-        // 2. Process highest priority REVIEW task
-        if let Some(global_id) = review_tasks_sorted.first()
-            && let Some(ctx) = all_tasks.get(global_id)
-        {
-            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-            let mut process_fut = Box::pin(process_review_task_inner(
-                &executor,
-                root.clone(),
-                ctx.task.clone(),
-                ctx.path.clone(),
-                Some(ctx.blueprint_path.clone()),
-                Some(ctx.specification_path.clone()),
-                ctx.vision_path.clone(),
-                tx_p,
-                &mut reader,
-                shutdown_rx.clone(),
-            ));
-
-            let result = loop {
-                tokio::select! {
-                    _ = shutdown_rx.changed() => {
-                        if *shutdown_rx.borrow() {
-                            return Ok(()); // Shutdown requested
-                        }
-                    }
-                    res = &mut process_fut => {
-                        match res {
-                            Ok(r) => break r,
-                            Err(e) => return Err(e),
-                        }
-                    }
-                    msg = rx_p.recv() => {
-                        if let Some(msg) = msg {
-                            writeln!(writer, "{}", msg)?;
-                        }
-                    }
-                }
-            };
-
             match result {
-                crate::commands::work::worker::WorkerResult::UserDeclined => return Ok(()),
-                crate::commands::work::worker::WorkerResult::Shutdown => return Ok(()),
-                _ => continue, // Re-evaluate (e.g. might have transitioned to READY)
-            }
-        }
-
-        // 3. Process highest priority READY/IN_PROGRESS task
-        if let Some(global_id) = ready_tasks_sorted.first()
-            && let Some(ctx) = all_tasks.get(global_id)
-        {
-            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-            let mut process_fut = Box::pin(process_ready_task_inner(
-                &executor,
-                root.clone(),
-                ctx.task.clone(),
-                ctx.path.clone(),
-                Some(ctx.blueprint_path.clone()),
-                Some(ctx.specification_path.clone()),
-                ctx.vision_path.clone(),
-                tx_p,
-                &mut reader,
-                shutdown_rx.clone(),
-            ));
-
-            let result = loop {
-                tokio::select! {
-                    _ = shutdown_rx.changed() => {
-                        if *shutdown_rx.borrow() {
-                            return Ok(()); // Shutdown requested
-                        }
-                    }
-                    res = &mut process_fut => {
-                        match res {
-                            Ok(r) => break r,
-                            Err(e) => return Err(e),
-                        }
-                    }
-                    msg = rx_p.recv() => {
-                        if let Some(msg) = msg {
-                            writeln!(writer, "{}", msg)?;
-                        }
-                    }
-                }
-            };
-
-            match result {
-                crate::commands::work::worker::WorkerResult::UserDeclined => return Ok(()),
-                crate::commands::work::worker::WorkerResult::Shutdown => return Ok(()),
-                _ => continue, // Re-evaluate
+                WorkerResult::UserDeclined | WorkerResult::Shutdown => return Ok(()),
+                WorkerResult::Success => continue,
             }
         }
 
