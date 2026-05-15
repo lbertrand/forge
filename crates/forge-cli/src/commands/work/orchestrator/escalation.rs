@@ -2,11 +2,11 @@ use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{AgentExecutor, SpawnConfig, spawn_agent};
 use anyhow::Result;
 use forge_core::registry::Task;
-use std::io::Write;
+use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 
 #[allow(clippy::too_many_arguments)]
-pub async fn escalate_dead_letter<W: Write>(
+pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
     executor: &impl AgentExecutor,
     cwd: &Path,
     task: &Task,
@@ -16,9 +16,34 @@ pub async fn escalate_dead_letter<W: Write>(
     vision_path: &Option<PathBuf>,
     specification_id: &str,
     writer: &mut W,
+    reader: &mut R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
+
+    print!(
+        "\n[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawn PLANNER for Crisis Dialogue? (Y/n): ",
+        timestamp(),
+        global_id
+    );
+    std::io::stdout().flush()?;
+
+    let mut input = String::new();
+    let mut line_reader = std::io::BufReader::new(reader);
+    if line_reader.read_line(&mut input)? == 0 {
+        return Ok(());
+    }
+    let trimmed = input.trim().to_lowercase();
+    if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [{}] User declined escalation. Facility IDLE.",
+            timestamp(),
+            global_id
+        )?;
+        return Ok(());
+    }
+
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
     std::fs::create_dir_all(&workspace_path)?;
 
@@ -59,7 +84,7 @@ pub async fn escalate_dead_letter<W: Write>(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub async fn escalate_stuck_task<W: Write>(
+pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
     executor: &impl AgentExecutor,
     cwd: &Path,
     task: &Task,
@@ -69,9 +94,34 @@ pub async fn escalate_stuck_task<W: Write>(
     vision_path: &Option<PathBuf>,
     specification_id: &str,
     writer: &mut W,
+    reader: &mut R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
+
+    print!(
+        "\n[{}] [GOVERNOR] [{}] Task is STUCK. Spawn PLANNER for Crisis Dialogue? (Y/n): ",
+        timestamp(),
+        global_id
+    );
+    std::io::stdout().flush()?;
+
+    let mut input = String::new();
+    let mut line_reader = std::io::BufReader::new(reader);
+    if line_reader.read_line(&mut input)? == 0 {
+        return Ok(());
+    }
+    let trimmed = input.trim().to_lowercase();
+    if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] [{}] User declined escalation. Facility IDLE.",
+            timestamp(),
+            global_id
+        )?;
+        return Ok(());
+    }
+
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
     std::fs::create_dir_all(&workspace_path)?;
 

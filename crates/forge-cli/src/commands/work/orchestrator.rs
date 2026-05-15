@@ -256,6 +256,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     &ctx.vision_path,
                     &ctx.specification_id,
                     writer,
+                    &mut reader,
                     shutdown_rx.clone(),
                 )
                 .await;
@@ -280,6 +281,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     &ctx.vision_path,
                     &ctx.specification_id,
                     writer,
+                    &mut reader,
                     shutdown_rx.clone(),
                 )
                 .await;
