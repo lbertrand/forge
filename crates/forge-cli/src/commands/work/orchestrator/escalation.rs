@@ -1,5 +1,5 @@
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{AgentExecutor, SpawnConfig, spawn_agent};
+use crate::commands::work::worker::{AgentExecutor, SpawnConfig, WorkerResult, spawn_agent};
 use anyhow::Result;
 use forge_core::registry::Task;
 use std::io::{BufRead, Write};
@@ -18,7 +18,7 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
     writer: &mut W,
     reader: &mut R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
-) -> Result<()> {
+) -> Result<WorkerResult> {
     let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
     print!(
@@ -31,7 +31,7 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
     let mut input = String::new();
     let mut line_reader = std::io::BufReader::new(reader);
     if line_reader.read_line(&mut input)? == 0 {
-        return Ok(());
+        return Ok(WorkerResult::UserDeclined);
     }
     let trimmed = input.trim().to_lowercase();
     if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
@@ -41,7 +41,7 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
             timestamp(),
             global_id
         )?;
-        return Ok(());
+        return Ok(WorkerResult::UserDeclined);
     }
 
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
@@ -80,7 +80,7 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
     )
     .await?;
 
-    Ok(())
+    Ok(WorkerResult::Success)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -96,7 +96,7 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
     writer: &mut W,
     reader: &mut R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
-) -> Result<()> {
+) -> Result<WorkerResult> {
     let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
     print!(
@@ -109,7 +109,7 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
     let mut input = String::new();
     let mut line_reader = std::io::BufReader::new(reader);
     if line_reader.read_line(&mut input)? == 0 {
-        return Ok(());
+        return Ok(WorkerResult::UserDeclined);
     }
     let trimmed = input.trim().to_lowercase();
     if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
@@ -119,7 +119,7 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
             timestamp(),
             global_id
         )?;
-        return Ok(());
+        return Ok(WorkerResult::UserDeclined);
     }
 
     let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
@@ -158,5 +158,5 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
     )
     .await?;
 
-    Ok(())
+    Ok(WorkerResult::Success)
 }

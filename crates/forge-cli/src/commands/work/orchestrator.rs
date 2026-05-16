@@ -134,7 +134,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         }
     }
 
-    loop {
+    'main_loop: loop {
         if *shutdown_rx.borrow() {
             return Ok(());
         }
@@ -218,7 +218,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     timestamp(),
                     global_id
                 )?;
-                return escalation::escalate_dead_letter(
+                let result = escalation::escalate_dead_letter(
                     &executor,
                     &root,
                     &task,
@@ -231,7 +231,12 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     &mut reader,
                     shutdown_rx.clone(),
                 )
-                .await;
+                .await?;
+
+                match result {
+                    WorkerResult::UserDeclined | WorkerResult::Shutdown => return Ok(()),
+                    WorkerResult::Success => continue 'main_loop,
+                }
             }
 
             if resolver_task.status == TaskStatus::Stuck {
@@ -243,7 +248,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     timestamp(),
                     global_id
                 )?;
-                return escalation::escalate_stuck_task(
+                let result = escalation::escalate_stuck_task(
                     &executor,
                     &cwd,
                     &task,
@@ -256,7 +261,12 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     &mut reader,
                     shutdown_rx.clone(),
                 )
-                .await;
+                .await?;
+
+                match result {
+                    WorkerResult::UserDeclined | WorkerResult::Shutdown => return Ok(()),
+                    WorkerResult::Success => continue 'main_loop,
+                }
             }
         }
 
@@ -268,7 +278,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         {
             match result {
                 WorkerResult::UserDeclined | WorkerResult::Shutdown => return Ok(()),
-                WorkerResult::Success => continue,
+                WorkerResult::Success => continue 'main_loop,
             }
         }
 
