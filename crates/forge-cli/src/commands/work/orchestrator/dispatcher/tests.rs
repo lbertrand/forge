@@ -516,10 +516,7 @@ async fn test_dispatch_receives_messages() {
 struct FailingReader;
 impl std::io::Read for FailingReader {
     fn read(&mut self, _buf: &mut [u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Other,
-            "Forced read error",
-        ))
+        Err(std::io::Error::other("Forced read error"))
     }
 }
 
@@ -607,16 +604,10 @@ async fn test_dispatch_handles_review_error() {
 struct FailingWriter;
 impl std::io::Write for FailingWriter {
     fn write(&mut self, _buf: &[u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Other,
-            "Forced write error",
-        ))
+        Err(std::io::Error::other("Forced write error"))
     }
     fn flush(&mut self) -> std::io::Result<()> {
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Other,
-            "Forced flush error",
-        ))
+        Err(std::io::Error::other("Forced flush error"))
     }
 }
 
@@ -884,4 +875,146 @@ async fn test_dispatch_handles_proposed_decline() {
         .unwrap();
 
     assert_eq!(result.unwrap(), WorkerResult::UserDeclined);
+}
+
+#[tokio::test]
+async fn test_dispatch_skips_proposed_when_context_missing() {
+    let tmp = tempdir().unwrap();
+    let (mut manifest, mut all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Make T1 Proposed but remove context
+    if let Some(t) = resolver_map.get_mut("S0001-B001-T01") {
+        t.status = TaskStatus::Proposed;
+    }
+    manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Proposed;
+    all_tasks.remove("S0001-B001-T01");
+
+    // Update on disk
+    let t1_path = tmp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
+    let mut t1 = registry::read_task(&t1_path).unwrap();
+    t1.status = TaskStatus::Proposed;
+    std::fs::write(&t1_path, t1.to_markdown()).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    // Should skip T1 (Proposed) and hit T2 (Ready)
+    assert!(result.is_some());
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+}
+
+#[tokio::test]
+async fn test_dispatch_skips_review_when_context_missing() {
+    let tmp = tempdir().unwrap();
+    let (mut manifest, mut all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Make T1 Review but remove context
+    if let Some(t) = resolver_map.get_mut("S0001-B001-T01") {
+        t.status = TaskStatus::Review;
+    }
+    manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Review;
+    all_tasks.remove("S0001-B001-T01");
+
+    // Update on disk
+    let t1_path = tmp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
+    let mut t1 = registry::read_task(&t1_path).unwrap();
+    t1.status = TaskStatus::Review;
+    std::fs::write(&t1_path, t1.to_markdown()).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    // Should skip T1 (Review) and hit T2 (Ready)
+    assert!(result.is_some());
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+}
+
+#[tokio::test]
+async fn test_dispatch_handles_shutdown_signal_mid_ready_loop() {
+    let tmp = tempdir().unwrap();
+    let (manifest, all_tasks, resolver_map) = setup_registry(tmp.path());
+
+    // Delay executor to allow shutdown signal to fire
+    let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(500));
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let handle = tokio::spawn(async move {
+        // Wait until dispatcher has likely pinned the process_ready_task_inner future
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        shutdown_tx.send(true).unwrap();
+    });
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+    handle.await.unwrap();
+}
+
+#[tokio::test]
+async fn test_dispatch_handles_writer_error_in_proposed() {
+    let tmp = tempdir().unwrap();
+    let (mut manifest, mut all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Make T1 Proposed
+    if let Some(t) = resolver_map.get_mut("S0001-B001-T01") {
+        t.status = TaskStatus::Proposed;
+    }
+    manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Proposed;
+    if let Some(ctx) = all_tasks.get_mut("S0001-B001-T01") {
+        ctx.task.status = TaskStatus::Proposed;
+    }
+
+    // Update on disk
+    let t1_path = tmp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
+    let mut t1 = registry::read_task(&t1_path).unwrap();
+    t1.status = TaskStatus::Proposed;
+    std::fs::write(&t1_path, t1.to_markdown()).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = FailingWriter;
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await;
+
+    assert!(result.is_err());
 }
