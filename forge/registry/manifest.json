@@ -2181,7 +2181,7 @@
             {
               "id": "T13",
               "title": "Unit test: promoter.rs via MockExecutor",
-              "status": "READY",
+              "status": "APPROVED",
               "depends_on": [
                 "T11"
               ],
