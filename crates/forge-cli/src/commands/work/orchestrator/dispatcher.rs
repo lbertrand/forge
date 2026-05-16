@@ -76,120 +76,137 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
         );
 
         // 1. Prioritize PROPOSED tasks (HITL Approval)
-        if let Some(global_id) = proposed_tasks_sorted.first()
-            && let Some(ctx) = all_tasks.get(global_id)
-        {
-            let workspace_path = self.root.join("forge/.runtime/workspaces").join(global_id);
-            let paths = TaskPulsePaths {
-                cwd: self.root,
-                task_id: &ctx.task.id,
-                global_id,
-                task_path: &ctx.path,
-                blueprint_path: Some(&ctx.blueprint_path),
-                specification_path: Some(&ctx.specification_path),
-                vision_path: ctx.vision_path.as_deref(),
-                workspace_path: &workspace_path,
-            };
+        for global_id in &proposed_tasks_sorted {
+            if let Some(ctx) = all_tasks.get(global_id) {
+                let workspace_path = self.root.join("forge/.runtime/workspaces").join(global_id);
+                let paths = TaskPulsePaths {
+                    cwd: self.root,
+                    task_id: &ctx.task.id,
+                    global_id,
+                    task_path: &ctx.path,
+                    blueprint_path: Some(&ctx.blueprint_path),
+                    specification_path: Some(&ctx.specification_path),
+                    vision_path: ctx.vision_path.as_deref(),
+                    workspace_path: &workspace_path,
+                };
 
-            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-            let res = process_proposed_task_inner(paths, &tx_p, self.writer, &mut *self.reader);
+                let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
+                let res = process_proposed_task_inner(paths, &tx_p, self.writer, &mut *self.reader);
 
-            // Drain any messages
-            drop(tx_p);
-            while let Ok(msg) = rx_p.try_recv() {
-                writeln!(self.writer, "{}", msg)?;
+                // Drain any messages
+                drop(tx_p);
+                while let Ok(msg) = rx_p.try_recv() {
+                    writeln!(self.writer, "{}", msg)?;
+                }
+
+                return match res {
+                    Ok(r) => Ok(Some(r)),
+                    Err(e) => Err(e),
+                };
             }
-
-            return match res {
-                Ok(r) => Ok(Some(r)),
-                Err(e) => Err(e),
-            };
         }
 
         // 2. Process highest priority REVIEW task
-        if let Some(global_id) = review_tasks_sorted.first()
-            && let Some(ctx) = all_tasks.get(global_id)
-        {
-            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-            let mut process_fut = Box::pin(process_review_task_inner(
-                self.executor,
-                self.root.to_path_buf(),
-                ctx.task.clone(),
-                ctx.path.clone(),
-                Some(ctx.blueprint_path.clone()),
-                Some(ctx.specification_path.clone()),
-                ctx.vision_path.clone(),
-                tx_p,
-                &mut *self.reader,
-                self.shutdown_rx.clone(),
-            ));
+        for global_id in &review_tasks_sorted {
+            if let Some(ctx) = all_tasks.get(global_id) {
+                let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
+                let mut process_fut = Box::pin(process_review_task_inner(
+                    self.executor,
+                    self.root.to_path_buf(),
+                    ctx.task.clone(),
+                    ctx.path.clone(),
+                    Some(ctx.blueprint_path.clone()),
+                    Some(ctx.specification_path.clone()),
+                    ctx.vision_path.clone(),
+                    tx_p.clone(),
+                    &mut *self.reader,
+                    self.shutdown_rx.clone(),
+                ));
 
-            let result = loop {
-                tokio::select! {
-                    _ = self.shutdown_rx.changed() => {
-                        if *self.shutdown_rx.borrow() {
-                            return Ok(Some(WorkerResult::Shutdown));
+                let result = loop {
+                    tokio::select! {
+                        _ = self.shutdown_rx.changed() => {
+                            if *self.shutdown_rx.borrow() {
+                                return Ok(Some(WorkerResult::Shutdown));
+                            }
+                        }
+                        res = &mut process_fut => {
+                            match res {
+                                Ok(r) => break r,
+                                Err(e) => return Err(e),
+                            }
+                        }
+                        msg = rx_p.recv() => {
+                            if let Some(msg) = msg {
+                                writeln!(self.writer, "{}", msg)?;
+                            }
                         }
                     }
-                    res = &mut process_fut => {
-                        match res {
-                            Ok(r) => break r,
-                            Err(e) => return Err(e),
-                        }
-                    }
-                    msg = rx_p.recv() => {
-                        if let Some(msg) = msg {
-                            writeln!(self.writer, "{}", msg)?;
-                        }
-                    }
+                };
+
+                drop(process_fut);
+                // Drain any remaining messages (RE-10)
+                drop(tx_p);
+                while let Ok(msg) = rx_p.try_recv() {
+                    writeln!(self.writer, "{}", msg)?;
                 }
-            };
 
-            return Ok(Some(result));
+                return Ok(Some(result));
+            }
         }
 
         // 3. Process highest priority READY/IN_PROGRESS task
-        if let Some(global_id) = ready_tasks_sorted.first()
-            && let Some(ctx) = all_tasks.get(global_id)
-        {
-            let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-            let mut process_fut = Box::pin(process_ready_task_inner(
-                self.executor,
-                self.root.to_path_buf(),
-                ctx.task.clone(),
-                ctx.path.clone(),
-                Some(ctx.blueprint_path.clone()),
-                Some(ctx.specification_path.clone()),
-                ctx.vision_path.clone(),
-                tx_p,
-                &mut *self.reader,
-                self.shutdown_rx.clone(),
-            ));
+        for global_id in &ready_tasks_sorted {
+            if let Some(ctx) = all_tasks.get(global_id) {
+                let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
+                let mut process_fut = Box::pin(process_ready_task_inner(
+                    self.executor,
+                    self.root.to_path_buf(),
+                    ctx.task.clone(),
+                    ctx.path.clone(),
+                    Some(ctx.blueprint_path.clone()),
+                    Some(ctx.specification_path.clone()),
+                    ctx.vision_path.clone(),
+                    tx_p.clone(),
+                    &mut *self.reader,
+                    self.shutdown_rx.clone(),
+                ));
 
-            let result = loop {
-                tokio::select! {
-                    _ = self.shutdown_rx.changed() => {
-                        if *self.shutdown_rx.borrow() {
-                            return Ok(Some(WorkerResult::Shutdown));
+                let result = loop {
+                    tokio::select! {
+                        _ = self.shutdown_rx.changed() => {
+                            if *self.shutdown_rx.borrow() {
+                                return Ok(Some(WorkerResult::Shutdown));
+                            }
+                        }
+                        res = &mut process_fut => {
+                            match res {
+                                Ok(r) => break r,
+                                Err(e) => return Err(e),
+                            }
+                        }
+                        msg = rx_p.recv() => {
+                            if let Some(msg) = msg {
+                                writeln!(self.writer, "{}", msg)?;
+                            }
                         }
                     }
-                    res = &mut process_fut => {
-                        match res {
-                            Ok(r) => break r,
-                            Err(e) => return Err(e),
-                        }
-                    }
-                    msg = rx_p.recv() => {
-                        if let Some(msg) = msg {
-                            writeln!(self.writer, "{}", msg)?;
-                        }
-                    }
+                };
+
+                drop(process_fut);
+                // Drain any remaining messages (RE-10)
+                drop(tx_p);
+                while let Ok(msg) = rx_p.try_recv() {
+                    writeln!(self.writer, "{}", msg)?;
                 }
-            };
 
-            return Ok(Some(result));
+                return Ok(Some(result));
+            }
         }
 
         Ok(None)
     }
 }
+
+#[cfg(test)]
+mod tests;
