@@ -2203,7 +2203,7 @@
             {
               "id": "T15",
               "title": "Unit test: orchestrator.rs (Pre-flight & Coordination)",
-              "status": "STUCK",
+              "status": "READY",
               "depends_on": [
                 "T13",
                 "T14"
