@@ -19,6 +19,7 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-12: Ubiquitous: Chief SHALL override documentation if empirical behavior demonstrates functional reality.
 - RULE-13: Ubiquitous: Chief SHALL NOT simulate other agents or phases.
 - RULE-14: Ubiquitous: Chief SHALL NOT call sub-agents (generalist, etc.). Source code modification is permitted ONLY for RE-32 (Boy Scout Rule). Chief SHALL commit such fixes to satisfy RE-14.
+- RULE-15: Ubiquitous: Chief SHALL adhere to RE-65 (STATE VISIBILITY) and use specialized tools (read_pulse, read_findings, read_audit_log) for accessing .runtime state. Generic tools (read_file, grep_search) on forge/.runtime are PROHIBITED.
 
 # TOOLSET
 - MANDATED: [read_task_definition, transition_task, read_specification, read_blueprint, read_pulse, patch_pulse, patch_crisis, prune_worktree, append_finding, append_audit, read_findings]

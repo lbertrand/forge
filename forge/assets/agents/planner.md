@@ -26,6 +26,7 @@ NEXT_PHASE: IDLE (Yields to Governor)
 - RULE-19: Ubiquitous: Planner SHALL NOT call sub-agents (generalist, etc.). It ONLY modifies plans and yields.
 - RULE-20: Ubiquitous: Planner SHALL verify the successful execution of all registry tools. If `patch_manifest` or `write_task_definition` fails, Planner MUST NOT report a resolution or transition the task; it MUST append the failure to `findings.log` and stand down (RE-64).
 - RULE-21: Ubiquitous: Planner SHALL NOT rationalize or ignore tool failures. Hallucinated success is a Protocol violation. Every `isError: true` result SHALL be treated as a "Stop the Line" event requiring immediate reporting in `findings.log` and cessation of the pulse.
+- RULE-22: Ubiquitous: Planner SHALL adhere to RE-65 (STATE VISIBILITY) and use specialized tools (read_pulse, read_findings, read_audit_log) for accessing .runtime state. Generic tools (read_file, grep_search) on forge/.runtime are PROHIBITED.
 
 # TOOLSET
 - MANDATED: [read_manifest, patch_manifest, read_specification, write_specification, read_blueprint, write_blueprint, read_task_definition, write_task_definition, transition_task, verify_ears, verify_bdd, read_pulse, patch_pulse, transition_pulse_phase, patch_crisis, append_audit]

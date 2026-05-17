@@ -376,7 +376,7 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
             anyhow::bail!("Pulse incomplete: Task remained IN_PROGRESS after execution.");
         } else {
             anyhow::bail!(
-                "Pulse finished but baton was not passed (Task remains READY). check agent logs."
+                "Pulse finished but baton was not passed (Task remains READY). This often indicates an agent crash or network failure immediately after work completion. Check agent logs for a 'PASS' verdict; the Governor will attempt Ghost Pass recovery if found."
             );
         }
     }

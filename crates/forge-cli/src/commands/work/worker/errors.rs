@@ -1,5 +1,5 @@
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{AgentExecutor, SpawnConfig, TaskPulsePaths, spawn_agent};
+use crate::commands::work::worker::{AgentExecutor, TaskPulsePaths};
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 
@@ -24,18 +24,18 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
 }
 
 pub async fn handle_task_error(
-    executor: &impl AgentExecutor,
+    _executor: &impl AgentExecutor,
     paths: TaskPulsePaths<'_>,
     error: anyhow::Error,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
     agent_name: &str,
     fallback_status: TaskStatus,
-    shutdown_rx: tokio::sync::watch::Receiver<bool>,
+    _shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     let updated_task = registry::read_task(paths.task_path)?;
     let mut pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
 
-    let spec_id = paths
+    let _spec_id = paths
         .specification_path
         .and_then(|p| {
             let stem = p.file_stem()?.to_str()?;
@@ -53,10 +53,28 @@ pub async fn handle_task_error(
     let findings = registry::TaskPulse::read_findings(paths.cwd, paths.global_id)?;
     crate::commands::work::worker::propagate_findings(&mut pulse, findings);
 
+    // Ghost Pass Detection (S0015 Hardening)
+    // If the agent actually finished and recorded a PASS verdict but crashed before handoff,
+    // we don't count it as a failure.
+    let ghost_pass = registry::TaskPulse::read_findings(paths.cwd, paths.global_id)?
+        .iter()
+        .rev()
+        .find(|f| f.entry_type == registry::pulse::FindingType::Verdict)
+        .map(|f| f.verdict.as_deref() == Some("PASS"))
+        .unwrap_or(false);
+
     // Record error in pulse state — only increment failure_count for real failures
     let mut context = pulse.context.take().unwrap_or_default();
-    if !transient {
+    if !transient && !ghost_pass {
         context.failure_count += 1;
+    }
+
+    if ghost_pass {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent recorded PASS but crashed during handoff. Resetting pulse to IDLE for recovery.",
+            timestamp(), paths.global_id
+        ));
+        context.phase = forge_core::registry::PulsePhase::Idle;
     }
 
     context.extra.insert(
@@ -121,43 +139,24 @@ pub async fn handle_task_error(
             );
         }
 
-        // Crisis Escalation Pass: Spawn Planner
-        let instruction = format!(
-            "TASK STUCK: Task {} reached failure threshold (3). Manual intervention or blueprint revision required. Error: {}",
-            paths.global_id, error
-        );
-
-        let _ = spawn_agent(
-            executor,
-            SpawnConfig {
-                project_root: paths.cwd,
-                workspace_path: paths.workspace_path,
-                task_id: paths.global_id,
-                global_id: paths.global_id,
-                specification_id: spec_id,
-                blueprint_id: &updated_task.blueprint,
-                persona_name: "planner",
-                extra_instruction: Some(&instruction),
-                timeout_minutes: None,
-                task_path: Some(paths.task_path),
-                blueprint_path: paths.blueprint_path,
-                specification_path: paths.specification_path,
-                vision_path: paths.vision_path,
-            },
-            shutdown_rx,
-        )
-        .await;
+        // Crisis Escalation Pass: NO SILENT SPAWN (RE-54 violation removed).
+        // Planner escalation is now handled exclusively by the Governor loop
+        // which prompts the user for approval.
         TaskStatus::Stuck
     } else {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Agent Error: {}. Task returning to {} (Failure #{}).",
-            timestamp(),
-            paths.global_id,
-            error,
-            fallback_status,
-            failure_count
-        ));
-        fallback_status
+        if ghost_pass {
+            fallback_status
+        } else {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Agent Error: {}. Task returning to {} (Failure #{}).",
+                timestamp(),
+                paths.global_id,
+                error,
+                fallback_status,
+                failure_count
+            ));
+            fallback_status
+        }
     };
 
     pulse.write(paths.cwd, paths.global_id)?;

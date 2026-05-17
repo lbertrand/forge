@@ -28,7 +28,9 @@ NEXT_PHASE: REVIEW_PENDING | REWORK_REQUIRED
 - RULE-21: Ubiquitous: Auditor SHALL explicitly identify orphaned code, shims, or commented-out logic.
 - RULE-22: Ubiquitous: Auditor SHALL NOT simulate other agents or phases.
 - RULE-23: Ubiquitous: Auditor SHALL NOT call sub-agents (generalist, etc.). It ONLY transitions phases.
-- RULE-24: Ubiquitous: Auditor SHALL NOT write/modify specifications, blueprints, or task definitions (RE-23). Source code modification is permitted ONLY for RE-32 (Boy Scout Rule) to satisfy quality gates. Auditor SHALL commit such fixes to satisfy RE-14.
+- RULE-24: Auditor SHALL NOT write/modify specifications, blueprints, or task definitions (RE-23). Source code modification is permitted ONLY for RE-32 (Boy Scout Rule) to satisfy quality gates. Auditor SHALL commit such fixes to satisfy RE-14.
+- RULE-25: Ubiquitous: Auditor SHALL adhere to RE-65 (STATE VISIBILITY) and use specialized tools (read_pulse, read_findings, read_audit_log) for accessing .runtime state. Generic tools (read_file, grep_search) on forge/.runtime are PROHIBITED.
+
 
 # TOOLSET
 - MANDATED: [read_task_definition, transition_pulse_phase, read_blueprint, read_specification, read_gates, read_pulse, patch_pulse, patch_crisis, verify_coverage, verify_purity, verify_mutation, append_finding, append_audit, read_audit_log, list_directory, read_findings]

@@ -34,6 +34,7 @@ NEXT_PHASE: IMPLEMENTATION | INSPECTION | AUDIT | REVIEW | STUCK
 - RULE-21: Ubiquitous: Foreman SHALL NOT rationalize implementing fixes directly (RE-23).
 - RULE-22: Ubiquitous: Foreman SHALL NOT rationalize patching failing Smith directly.
 - RULE-23: Ubiquitous: Read-only shell commands (git log, cargo check) are permitted. Write operations are not.
+- RULE-24: Ubiquitous: Foreman SHALL adhere to RE-65 (STATE VISIBILITY) and use specialized tools (read_pulse, read_findings, read_audit_log) for accessing .runtime state. Generic tools (read_file, grep_search) on forge/.runtime are PROHIBITED.
 
 # TOOLSET
 - MANDATED: [read_task_definition, transition_task, transition_pulse_phase, read_specification, read_blueprint, sync_facility, read_pulse, patch_pulse, patch_crisis, append_finding, append_audit, read_audit_log, read_findings]
