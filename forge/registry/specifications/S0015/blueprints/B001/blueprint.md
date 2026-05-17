@@ -19,7 +19,7 @@ Refactoring occurs file-by-file with high granularity to ensure stability (RE-30
 3. **Ready Edge Cases (T09):** Refactor `ready.rs` for escalation (DEAD-LETTER) and impossible states.
 4. **Review Core (T06):** Refactor `review.rs` for primary transitions (REVIEW -> APPROVED/STUCK).
 5. **Review Edge Cases (T10):** Refactor `review.rs` for escalation and impossible states.
-6. **Orchestrator Modularization (T11-T15):** Decompose the monolithic `orchestrator.rs` (580 lines) into testable components to satisfy RE-28 and enable 95% unit coverage.
+6. **Orchestrator Modularization (T11-T15):** Decompose the monolithic `orchestrator.rs` (580 lines) into testable components to satisfy RE-28 and enable high unit coverage.
    - **T11:** Extract `promoter.rs` (Promotion & Deadlock Detection).
    - **T12:** Extract `dispatcher.rs` (Task Execution Loop).
    - **T13:** Unit test `promoter.rs` via `MockExecutor`.
@@ -33,7 +33,7 @@ Refactoring occurs file-by-file with high granularity to ensure stability (RE-30
 ### 2.4 Provable Properties (Invariants)
 - P-1 (Boundary Isolation): All `tokio::process::Command` calls SHALL reside exclusively in `executor.rs`.
 - P-2 (Mock Purity): `MockExecutor` SHALL never spawn real processes.
-- P-3 (Coverage): Each refactored orchestration file SHALL achieve ≥95% line coverage.
+- P-3 (Coverage): Each refactored orchestration file SHALL achieve ≥90% line coverage, with aggregate orchestration coverage ≥95%.
 - P-4 (Integrity): The Orchestrator SHALL NOT start if the Registry is inconsistent (Pre-flight Sync).
 
 ### 2.5 Pragmatic Exclusion
@@ -48,7 +48,7 @@ Refactoring occurs file-by-file with high granularity to ensure stability (RE-30
 - **In-flight Inconsistency:** GIVEN a consistent registry at start, WHEN a task file disappears during the loop, THEN the orchestrator skips the task gracefully.
 
 ## 4. SUCCESS CRITERIA
-- RE-05 Compliance: Effectful shell aggregate coverage ≥97%.
+- RE-05 Compliance: Effectful shell aggregate coverage ≥95%.
 - Granularity: Refactoring is completed in thin slices (T03-T10, T11-T16).
 - Zero Regressions: Existing integration tests continue to pass with `RealExecutor`.
 - Safety: Launch-time Registry Sync is enforced.

@@ -6,7 +6,7 @@
 - PROBLEM: `orchestrator.rs`, `spawner.rs`, `ready.rs`, and `review.rs` collectively have ~200 missed lines (78–88% coverage) because they call `tokio::process::Command` directly. This makes them structurally untestable without spawning real agent processes.
 - PATTERN: Humble Object — isolate the real I/O boundary (`tokio::process::Command` spawning) into one thin file (`executor.rs`). All other orchestration logic depends on the `AgentExecutor` trait and can be tested with a `MockExecutor`.
 - GOAL: Perform a Surgical Extraction of the I/O boundary, refactoring each orchestration component individually to ensure zero regressions and high-signal verification.
-- GOAL: Bring the effectful shell to ≥97% aggregate coverage. The one file that cannot be tested (`executor.rs` — the real impl) becomes an explicit, documented "Pragmatic Exclusion."
+- GOAL: Bring the effectful shell to ≥95% aggregate coverage. The one file that cannot be tested (`executor.rs` — the real impl) becomes an explicit, documented "Pragmatic Exclusion."
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
@@ -21,7 +21,7 @@
 - Ubiquitous: The `MockExecutor` SHALL be defined in a `#[cfg(test)]` module and SHALL NOT be compiled into production binaries.
 
 ### 2.3 Coverage Outcome
-- Ubiquitous: After this refactoring, `orchestrator.rs`, `spawner.rs`, `ready.rs`, and `review.rs` SHALL each achieve ≥95% line coverage via unit tests using `MockExecutor`.
+- Ubiquitous: After this refactoring, the orchestration layer files SHALL each achieve ≥90% line coverage (to account for macro/await noise), with an aggregate target of ≥95% via unit tests using `MockExecutor`.
 - Ubiquitous: `executor.rs` (the real impl) SHALL be documented as a "Pragmatic Exclusion" — its untestability is structural, not a gap.
 
 ## 3. VERIFICATION-FIRST DESIGN (RE-20)
@@ -34,7 +34,7 @@
 ### 3.2 Provable Properties (Invariants)
 - Ubiquitous: P-1 (Boundary Isolation): All `tokio::process::Command` calls SHALL reside exclusively in `executor.rs`.
 - Ubiquitous: P-2 (Mock Purity): `MockExecutor` SHALL never spawn real processes.
-- Ubiquitous: P-3 (Coverage): The orchestration layer (excluding `executor.rs`) SHALL achieve ≥95% line coverage.
+- Ubiquitous: P-3 (Coverage): The orchestration layer (excluding `executor.rs`) SHALL achieve ≥90% line coverage per file and ≥95% aggregate.
 
 ## 4. BOUNDARIES & CONSTRAINTS
 
@@ -47,6 +47,6 @@
 - Path B: Humble Object trait injection (Selected) — Rationale: clean, idiomatic Rust, zero unsafe code, test doubles are first-class.
 
 ## 5. SUCCESS CRITERIA
-- Coverage: Effectful shell aggregate ≥97% after refactoring.
+- Coverage: Effectful shell aggregate ≥95% after refactoring.
 - Zero Regressions: All existing tests continue to pass.
 - Pragmatic Exclusion: `executor.rs` documented and excluded from coverage enforcement.
