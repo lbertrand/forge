@@ -2215,7 +2215,7 @@
             {
               "id": "T17",
               "title": "Unit test: orchestrator.rs (Escalation & Robustness)",
-              "status": "READY",
+              "status": "APPROVED",
               "depends_on": [
                 "T15"
               ],
