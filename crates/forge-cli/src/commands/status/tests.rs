@@ -493,3 +493,34 @@ fn test_format_status_all_variants() {
     }
     assert_eq!(format_status("UNKNOWN"), "UNKNOWN");
 }
+
+#[tokio::test]
+async fn test_status_run_backlog_and_strategic_complex() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    
+    // Setup registry with multiple specs
+    let registry_dir = root.join("forge/registry");
+    std::fs::create_dir_all(&registry_dir).unwrap();
+    
+    let manifest_content = r#"{
+        "project":"T",
+        "version":"1",
+        "specifications":[
+            {"id":"S1","title":"S1","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"Completed"}]}]},
+            {"id":"S2","title":"S2","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"Ready"}]}]},
+            {"id":"S3","title":"S3","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"Pending"}]}]}
+        ]
+    }"#;
+    std::fs::write(registry_dir.join("manifest.json"), manifest_content).unwrap();
+    std::fs::write(registry_dir.join("vision.md"), "# Vision").unwrap();
+
+    let mut writer = Vec::new();
+    let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
+    assert!(res.is_ok());
+    
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("S1"));
+    assert!(output.contains("S2"));
+    assert!(output.contains("S3"));
+}

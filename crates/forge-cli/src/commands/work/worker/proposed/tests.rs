@@ -1,7 +1,120 @@
 use crate::commands::work::worker::proposed::process_proposed_task_inner;
 use crate::commands::work::worker::{TaskPulsePaths, WorkerResult};
-use std::io::Cursor;
+use std::io::{Cursor, Read, Write};
 use tempfile::tempdir;
+
+struct FailingWriter;
+impl Write for FailingWriter {
+    fn write(&mut self, _buf: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::new(std::io::ErrorKind::Other, "forced write failure"))
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Err(std::io::Error::new(std::io::ErrorKind::Other, "forced flush failure"))
+    }
+}
+
+struct FailingReader;
+impl Read for FailingReader {
+    fn read(&mut self, _buf: &mut [u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::new(std::io::ErrorKind::Other, "forced read failure"))
+    }
+}
+
+#[tokio::test]
+async fn test_process_proposed_task_inner_write_failure() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let task_path = root.join("task.md");
+
+    let paths = TaskPulsePaths {
+        cwd: root,
+        task_id: "T01",
+        global_id: "S0001-B001-T01",
+        task_path: &task_path,
+        blueprint_path: None,
+        specification_path: None,
+        vision_path: None,
+        workspace_path: root,
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let mut writer = FailingWriter;
+    let reader = Cursor::new(b"y\n");
+
+    let result = process_proposed_task_inner(paths, &tx, &mut writer, reader);
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("forced write failure"));
+}
+
+#[tokio::test]
+async fn test_process_proposed_task_inner_read_failure() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let task_path = root.join("task.md");
+
+    let paths = TaskPulsePaths {
+        cwd: root,
+        task_id: "T01",
+        global_id: "S0001-B001-T01",
+        task_path: &task_path,
+        blueprint_path: None,
+        specification_path: None,
+        vision_path: None,
+        workspace_path: root,
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let mut writer = Vec::new();
+    let reader = FailingReader;
+
+    let result = process_proposed_task_inner(paths, &tx, &mut writer, reader);
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("forced read failure"));
+}
+
+#[tokio::test]
+async fn test_process_proposed_task_inner_rework_write_failure() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let task_path = root.join("task.md");
+
+    let paths = TaskPulsePaths {
+        cwd: root,
+        task_id: "T01",
+        global_id: "S0001-B001-T01",
+        task_path: &task_path,
+        blueprint_path: None,
+        specification_path: None,
+        vision_path: None,
+        workspace_path: root,
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    // Wrap a real writer but make it fail after the first prompt
+    struct ReworkFailingWriter {
+        count: usize,
+    }
+    impl Write for ReworkFailingWriter {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.count += 1;
+            if self.count > 1 {
+                Err(std::io::Error::new(std::io::ErrorKind::Other, "rework prompt failure"))
+            } else {
+                Ok(buf.len())
+            }
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    let mut writer = ReworkFailingWriter { count: 0 };
+    let reader = Cursor::new(b"r\n");
+
+    let result = process_proposed_task_inner(paths, &tx, &mut writer, reader);
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("rework prompt failure"));
+}
 
 #[tokio::test]
 async fn test_process_proposed_task_inner_unknown_choice() {
