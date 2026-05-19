@@ -21,12 +21,13 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
 ) -> Result<WorkerResult> {
     let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
-    print!(
+    write!(
+        writer,
         "\n[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawn PLANNER for Crisis Dialogue? (Y/n): ",
         timestamp(),
         global_id
-    );
-    std::io::stdout().flush()?;
+    )?;
+    writer.flush()?;
 
     let mut input = String::new();
     let mut line_reader = std::io::BufReader::new(reader);
@@ -99,12 +100,13 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
 ) -> Result<WorkerResult> {
     let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
-    print!(
+    write!(
+        writer,
         "\n[{}] [GOVERNOR] [{}] Task is STUCK. Spawn PLANNER for Crisis Dialogue? (Y/n): ",
         timestamp(),
         global_id
-    );
-    std::io::stdout().flush()?;
+    )?;
+    writer.flush()?;
 
     let mut input = String::new();
     let mut line_reader = std::io::BufReader::new(reader);

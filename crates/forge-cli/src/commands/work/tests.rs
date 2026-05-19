@@ -1,4 +1,5 @@
 use crate::commands::work::orchestrator::run_with_writer_inner;
+use crate::commands::work::worker::RealExecutor;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -151,7 +152,14 @@ async fn test_governor_pulse_integration() {
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n");
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
+    let result = run_with_writer_inner(
+        &RealExecutor,
+        path.clone(),
+        &mut buffer,
+        reader,
+        shutdown_rx,
+    )
+    .await;
     assert!(result.is_ok(), "Result error: {:?}", result.err());
 
     unsafe {
@@ -206,7 +214,14 @@ async fn test_orchestrator_proposed_integration() {
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n");
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
+    let result = run_with_writer_inner(
+        &RealExecutor,
+        path.clone(),
+        &mut buffer,
+        reader,
+        shutdown_rx,
+    )
+    .await;
     assert!(result.is_ok());
 
     let updated = registry::read_task(&bp_dir.join("tasks/T01.md")).unwrap();
@@ -262,7 +277,14 @@ async fn test_orchestrator_review_integration() {
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n"); // Chief approves
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
+    let result = run_with_writer_inner(
+        &RealExecutor,
+        path.clone(),
+        &mut buffer,
+        reader,
+        shutdown_rx,
+    )
+    .await;
     assert!(result.is_ok());
 
     unsafe {
@@ -314,7 +336,14 @@ async fn test_orchestrator_dead_letter_integration() {
     let mut buffer: Vec<u8> = Vec::new();
     let reader = std::io::Cursor::new(b"y\n"); // Accept escalation
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
+    let result = run_with_writer_inner(
+        &RealExecutor,
+        path.clone(),
+        &mut buffer,
+        reader,
+        shutdown_rx,
+    )
+    .await;
     assert!(result.is_ok());
 
     unsafe {
@@ -333,7 +362,7 @@ async fn test_orchestrator_shutdown_integration() {
     let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let _ = tx.send(true); // Immediate shutdown
 
-    let result = run_with_writer_inner(path, &mut buffer, reader, shutdown_rx).await;
+    let result = run_with_writer_inner(&RealExecutor, path, &mut buffer, reader, shutdown_rx).await;
     assert!(result.is_ok());
     assert!(String::from_utf8_lossy(&buffer).contains("Shutdown requested"));
 }

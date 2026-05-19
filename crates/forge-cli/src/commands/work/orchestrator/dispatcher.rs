@@ -78,6 +78,16 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
         // 1. Prioritize PROPOSED tasks (HITL Approval)
         for global_id in &proposed_tasks_sorted {
             if let Some(ctx) = all_tasks.get(global_id) {
+                if !ctx.path.exists() {
+                    writeln!(
+                        self.writer,
+                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight: {}",
+                        crate::commands::work::utils::timestamp(),
+                        global_id,
+                        ctx.path.display()
+                    )?;
+                    continue;
+                }
                 let workspace_path = self.root.join("forge/.runtime/workspaces").join(global_id);
                 let paths = TaskPulsePaths {
                     cwd: self.root,
@@ -109,6 +119,16 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
         // 2. Process highest priority REVIEW task
         for global_id in &review_tasks_sorted {
             if let Some(ctx) = all_tasks.get(global_id) {
+                if !ctx.path.exists() {
+                    writeln!(
+                        self.writer,
+                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight: {}",
+                        crate::commands::work::utils::timestamp(),
+                        global_id,
+                        ctx.path.display()
+                    )?;
+                    continue;
+                }
                 let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
                 let mut process_fut = Box::pin(process_review_task_inner(
                     self.executor,
@@ -133,6 +153,16 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                         res = &mut process_fut => {
                             match res {
                                 Ok(r) => break r,
+                                Err(e) if e.to_string().contains("No such file or directory") => {
+                                    writeln!(
+                                        self.writer,
+                                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight: {}",
+                                        crate::commands::work::utils::timestamp(),
+                                        global_id,
+                                        ctx.path.display()
+                                    )?;
+                                    break WorkerResult::Success;
+                                }
                                 Err(e) => return Err(e),
                             }
                         }
@@ -158,6 +188,16 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
         // 3. Process highest priority READY/IN_PROGRESS task
         for global_id in &ready_tasks_sorted {
             if let Some(ctx) = all_tasks.get(global_id) {
+                if !ctx.path.exists() {
+                    writeln!(
+                        self.writer,
+                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight: {}",
+                        crate::commands::work::utils::timestamp(),
+                        global_id,
+                        ctx.path.display()
+                    )?;
+                    continue;
+                }
                 let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
                 let mut process_fut = Box::pin(process_ready_task_inner(
                     self.executor,
@@ -182,6 +222,16 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                         res = &mut process_fut => {
                             match res {
                                 Ok(r) => break r,
+                                Err(e) if e.to_string().contains("No such file or directory") => {
+                                    writeln!(
+                                        self.writer,
+                                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight: {}",
+                                        crate::commands::work::utils::timestamp(),
+                                        global_id,
+                                        ctx.path.display()
+                                    )?;
+                                    break WorkerResult::Success;
+                                }
                                 Err(e) => return Err(e),
                             }
                         }

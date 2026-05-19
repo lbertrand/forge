@@ -1,5 +1,6 @@
 use super::*;
 use crate::commands::work::worker::MockExecutor;
+use crate::commands::work::worker::executor::{AgentProcess, SpawnConfig};
 use forge_core::pure::graph_solver::ResolverTask;
 use forge_core::registry::{
     BlueprintEntry, Manifest, PulseContext, SpecificationEntry, Task, TaskEntry, TaskPulse,
@@ -495,7 +496,26 @@ async fn test_dispatch_receives_messages() {
     let tmp = tempdir().unwrap();
     let (manifest, all_tasks, resolver_map) = setup_registry(tmp.path());
 
-    let executor = MockExecutor::new(true);
+    // Use a custom MockExecutor that sends multiple messages
+    struct MsgMock;
+    impl AgentExecutor for MsgMock {
+        async fn start(&self, _config: SpawnConfig<'_>) -> anyhow::Result<AgentProcess> {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            let _ = tx.send(Ok(std::process::ExitStatus::from_raw(0)));
+
+            // We can't easily access the mpsc tx from here in this setup
+            // but the dispatcher sends its own messages
+            Ok(AgentProcess {
+                stdout: None,
+                stderr: None,
+                exit_status: rx,
+            })
+        }
+    }
+    #[cfg(unix)]
+    use std::os::unix::process::ExitStatusExt;
+
+    let executor = MsgMock;
     let mut writer = Vec::new();
     let mut reader = Cursor::new("y\n");
     let (_shutdown_tx, shutdown_rx) = watch::channel(false);
@@ -509,7 +529,7 @@ async fn test_dispatch_receives_messages() {
         .unwrap();
 
     let output = String::from_utf8(writer).unwrap();
-    // Dispatcher sends "pulse START" messages
+    // Dispatcher sends "pulse START" and status messages
     assert!(output.contains("pulse START"));
 }
 
@@ -1017,4 +1037,221 @@ async fn test_dispatch_handles_writer_error_in_proposed() {
         .await;
 
     assert!(result.is_err());
+}
+
+#[tokio::test]
+async fn test_dispatch_robustness_missing_file() {
+    let tmp = tempdir().unwrap();
+    let (manifest, all_tasks, resolver_map) = setup_registry(tmp.path());
+
+    // Task T1 exists in all_tasks but we delete its file
+    let t1_path = tmp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
+    std::fs::remove_file(&t1_path).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    // Should skip T1 (missing file) and process T2 (Ready)
+    assert!(result.is_some());
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(
+        executor
+            .call_count
+            .load(std::sync::atomic::Ordering::SeqCst),
+        1 // Only T2 was processed
+    );
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("Warning: Task file disappeared after pre-flight"));
+}
+
+#[tokio::test]
+async fn test_dispatch_proposed_robustness_missing_file() {
+    let tmp = tempdir().unwrap();
+    let (mut manifest, all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Make T1 Proposed
+    if let Some(t) = resolver_map.get_mut("S0001-B001-T01") {
+        t.status = TaskStatus::Proposed;
+    }
+    manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Proposed;
+
+    // Delete file
+    let t1_path = tmp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
+    std::fs::remove_file(&t1_path).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    // Should skip T1 (Proposed, missing file) and hit T2 (Ready)
+    assert!(result.is_some());
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("Warning: Task file disappeared after pre-flight"));
+}
+
+#[tokio::test]
+async fn test_dispatch_review_robustness_missing_file() {
+    let tmp = tempdir().unwrap();
+    let (mut manifest, all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Make T1 Review
+    if let Some(t) = resolver_map.get_mut("S0001-B001-T01") {
+        t.status = TaskStatus::Review;
+    }
+    manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Review;
+
+    // Delete file
+    let t1_path = tmp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
+    std::fs::remove_file(&t1_path).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    // Should skip T1 (Review, missing file) and hit T2 (Ready)
+    assert!(result.is_some());
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("Warning: Task file disappeared after pre-flight"));
+}
+
+#[tokio::test]
+async fn test_dispatcher_in_flight_deletion_review() {
+    let tmp = tempdir().unwrap();
+    let (mut manifest, all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    if let Some(t) = resolver_map.get_mut("S0001-B001-T01") {
+        t.status = TaskStatus::Review;
+    }
+    manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Review;
+    std::fs::write(
+        tmp.path().join("forge/registry/manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    setup_pulse(
+        tmp.path(),
+        "S0001-B001-T01",
+        forge_core::registry::PulsePhase::Review,
+    );
+
+    struct DeletingExecutor {
+        path: PathBuf,
+    }
+    impl AgentExecutor for DeletingExecutor {
+        async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
+            // Delete the task file mid-flight
+            std::fs::remove_file(&self.path).unwrap();
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            let _ = tx.send(Ok(std::process::ExitStatus::from_raw(0)));
+            Ok(AgentProcess {
+                stdout: None,
+                stderr: None,
+                exit_status: rx,
+            })
+        }
+    }
+    #[cfg(unix)]
+    use std::os::unix::process::ExitStatusExt;
+
+    let executor = DeletingExecutor {
+        path: tmp
+            .path()
+            .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md"),
+    };
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    // Should return success after swallowing the "No such file or directory" error
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+}
+
+#[tokio::test]
+async fn test_dispatcher_in_flight_deletion_ready() {
+    let tmp = tempdir().unwrap();
+    let (manifest, all_tasks, resolver_map) = setup_registry(tmp.path());
+
+    struct DeletingExecutor {
+        path: PathBuf,
+    }
+    impl AgentExecutor for DeletingExecutor {
+        async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
+            // Delete the task file mid-flight
+            std::fs::remove_file(&self.path).unwrap();
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            let _ = tx.send(Ok(std::process::ExitStatus::from_raw(0)));
+            Ok(AgentProcess {
+                stdout: None,
+                stderr: None,
+                exit_status: rx,
+            })
+        }
+    }
+    #[cfg(unix)]
+    use std::os::unix::process::ExitStatusExt;
+
+    let executor = DeletingExecutor {
+        path: tmp
+            .path()
+            .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md"),
+    };
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    // Should return success after swallowing the error
+    assert_eq!(result.unwrap(), WorkerResult::Success);
 }

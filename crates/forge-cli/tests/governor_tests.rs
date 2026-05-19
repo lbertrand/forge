@@ -1,4 +1,5 @@
 use forge_cli::commands::work::orchestrator::run_with_writer_inner;
+use forge_cli::commands::work::worker::RealExecutor;
 use forge_core::pure::task_machine::TaskStatus;
 use forge_core::registry;
 use forge_core::test_utils::SERIAL_TEST;
@@ -179,7 +180,14 @@ async fn test_governor_prioritization() {
     );
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let reader = std::io::Cursor::new(b"y\n");
-    let _result = run_with_writer_inner(path.to_path_buf(), &mut buffer, reader, shutdown_rx).await;
+    let _result = run_with_writer_inner(
+        &RealExecutor,
+        path.to_path_buf(),
+        &mut buffer,
+        reader,
+        shutdown_rx,
+    )
+    .await;
 
     let output = String::from_utf8(buffer).unwrap();
 
@@ -264,9 +272,15 @@ async fn test_governor_rework_loop() {
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let reader = std::io::Cursor::new(b"r\nPlease fix the things\n");
 
-    run_with_writer_inner(path.to_path_buf(), &mut buffer, reader, shutdown_rx)
-        .await
-        .unwrap();
+    run_with_writer_inner(
+        &RealExecutor,
+        path.to_path_buf(),
+        &mut buffer,
+        reader,
+        shutdown_rx,
+    )
+    .await
+    .unwrap();
 
     // 5. Verify results
     let updated_task = registry::read_task(&task_path).unwrap();

@@ -1,14 +1,46 @@
+pub mod coordination;
+pub mod corrupted_manifest;
+pub mod corrupted_task;
+pub mod deprecated;
+pub mod deprecated_cleanup;
+pub mod deprecated_warnings;
+pub mod early_shutdown;
+pub mod ears_warnings;
 pub mod error_handling;
+pub mod escalation_coverage;
+pub mod extra_hardening;
+pub mod final_coverage;
+pub mod final_hardening;
+pub mod hardening_v2;
 pub mod idle;
+pub mod in_flight_robustness;
+pub mod mid_loop_shutdown;
+pub mod missing_vision;
+pub mod more_coverage;
 pub mod promotion;
 pub mod proposed;
+pub mod public_wrapper;
 pub mod pulse;
 pub mod resilience;
+pub mod rework;
+pub mod shutdown;
+pub mod shutdown_hardening;
 pub mod stuck_escalation;
 pub mod sync_check;
+pub mod user_declined;
+pub mod writer_failures;
 
 use std::fs;
 use std::path::Path;
+
+pub fn setup_test_agents(path: &Path) {
+    let agent_dir = path.join("forge/assets/agents");
+    fs::create_dir_all(&agent_dir).unwrap();
+    fs::write(agent_dir.join("smith.md"), "# SMITH").unwrap();
+    fs::write(agent_dir.join("inspector.md"), "# INSPECTOR").unwrap();
+    fs::write(agent_dir.join("auditor.md"), "# AUDITOR").unwrap();
+    fs::write(agent_dir.join("planner.md"), "# PLANNER").unwrap();
+}
 
 pub fn setup_test_hierarchy(path: &Path) {
     let reg_dir = path.join("forge/registry");

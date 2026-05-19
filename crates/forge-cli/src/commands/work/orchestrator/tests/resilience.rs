@@ -76,7 +76,15 @@ async fn test_ghost_pass_recovery() {
     let reader = std::io::Cursor::new(b"y\n");
 
     // Run orchestrator. It should detect Ghost Pass, NOT increment failure_count, and move pulse to Idle.
-    let _ = run_with_writer_inner(path.to_path_buf(), &mut buffer, reader, shutdown_rx).await;
+    let executor = crate::commands::work::worker::MockExecutor::new(true);
+    let _ = run_with_writer_inner(
+        &executor,
+        path.to_path_buf(),
+        &mut buffer,
+        reader,
+        shutdown_rx,
+    )
+    .await;
 
     let pulse = TaskPulse::read(&path, "S0001-B001-T01").unwrap();
     let ctx = pulse.context.unwrap();

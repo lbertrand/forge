@@ -4,6 +4,8 @@ use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use tempfile::tempdir;
 
+use crate::commands::work::worker::RealExecutor;
+
 #[tokio::test]
 async fn test_orchestrator_aborts_on_inconsistency() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
@@ -38,7 +40,14 @@ async fn test_orchestrator_aborts_on_inconsistency() {
     let reader = std::io::Cursor::new(b"");
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
 
-    let result = run_with_writer_inner(path.clone(), &mut buffer, reader, shutdown_rx).await;
+    let result = run_with_writer_inner(
+        &RealExecutor,
+        path.clone(),
+        &mut buffer,
+        reader,
+        shutdown_rx,
+    )
+    .await;
 
     assert!(result.is_err());
     let output = String::from_utf8_lossy(&buffer);

@@ -429,12 +429,12 @@ mod tests {
         let msg = rx.recv().await.unwrap();
         assert!(msg.contains("FAILURE THRESHOLD REACHED"));
 
-        // Verify planner was spawned (call_count should be 1)
+        // Verify planner was NOT spawned (call_count should be 0) - handled by loop now
         assert_eq!(
             executor
                 .call_count
                 .load(std::sync::atomic::Ordering::SeqCst),
-            1
+            0
         );
     }
 

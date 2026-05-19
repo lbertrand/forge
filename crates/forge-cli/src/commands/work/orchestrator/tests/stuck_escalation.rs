@@ -1,5 +1,6 @@
 use super::setup_test_hierarchy;
 use crate::commands::work::orchestrator::run_with_writer_inner;
+use crate::commands::work::worker::MockExecutor;
 use forge_core::registry::{Task, TaskStatus, write_task};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
@@ -11,7 +12,6 @@ async fn test_orchestrator_stuck_escalation() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
     setup_test_hierarchy(&path);
-    crate::commands::work::tests::setup_mock_gemini(&path, 0);
 
     // Create a STUCK task
     let task = Task {
@@ -40,13 +40,10 @@ async fn test_orchestrator_stuck_escalation() {
     // Should return Ok and stop loop because escalation returns Result<()>
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let reader = std::io::Cursor::new(b"y\n");
-    let result = run_with_writer_inner(path, &mut buffer, reader, shutdown_rx).await;
+    let executor = MockExecutor::new(true);
+    let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
     assert!(result.is_ok());
     let output = String::from_utf8_lossy(&buffer);
     assert!(output.contains("Task is STUCK. Spawning Planner for crisis resolution."));
     assert!(output.contains("Spawning PLANNER for STUCK task resolution..."));
-
-    unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
-    }
 }

@@ -6,7 +6,7 @@ pub mod tests;
 
 use crate::commands::merge::archival::perform_archival_sweep;
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{RealExecutor, WorkerResult};
+use crate::commands::work::worker::{AgentExecutor, RealExecutor, WorkerResult};
 use anyhow::{Result, anyhow};
 use dispatcher::Dispatcher;
 use forge_core::registry::{self, TaskStatus};
@@ -30,28 +30,32 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     writer: &mut W,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
-    run_with_writer_inner(cwd, writer, std::io::stdin(), shutdown_rx).await
+    run_with_writer_inner(&RealExecutor, cwd, writer, std::io::stdin(), shutdown_rx).await
 }
 
 #[allow(clippy::too_many_arguments)]
-pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
+pub async fn run_with_writer_inner<
+    E: AgentExecutor,
+    W: Write + Send + 'static,
+    R: std::io::Read,
+>(
+    executor: &E,
     cwd: PathBuf,
     writer: &mut W,
     mut reader: R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     if *shutdown_rx.borrow() {
-        writeln!(
+        let _ = writeln!(
             writer,
             "[{}] [GOVERNOR] [SYSTEM] Shutdown requested by user. Exiting.",
             timestamp()
-        )?;
+        );
         return Ok(());
     }
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
     let manifest_path = root.join("forge/registry/manifest.json");
-    let executor = RealExecutor;
 
     if !manifest_path.exists() {
         return Err(anyhow!(
@@ -65,36 +69,32 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
     let sync_tool = forge_core::sync::SyncTool::new(&root);
     let sync_report = sync_tool.sync()?;
     if !sync_report.inconsistencies.is_empty() {
-        writeln!(
+        let _ = writeln!(
             writer,
             "[{}] [GOVERNOR] [ERROR] Registry inconsistencies detected. Aborting.",
             timestamp()
-        )?;
+        );
         for inc in &sync_report.inconsistencies {
-            writeln!(writer, "  ⚠ {}", inc)?;
+            let _ = writeln!(writer, "  ⚠ {}", inc);
         }
         return Err(anyhow!("Registry inconsistency audit failed."));
     }
 
     if !sync_report.ears_warnings.is_empty() {
-        writeln!(
+        let _ = writeln!(
             writer,
             "[{}] [GOVERNOR] [WARNING] EARS syntax warnings detected.",
             timestamp()
-        )?;
+        );
         for warning in &sync_report.ears_warnings {
-            writeln!(writer, "  ⚠ {}", warning)?;
+            let _ = writeln!(writer, "  ⚠ {}", warning);
         }
     }
 
     let mut all_tasks: HashMap<String, TaskContext> = HashMap::new();
 
     let vision_path_root = root.join("forge/registry/vision.md");
-    let vision_path = if vision_path_root.exists() {
-        Some(vision_path_root)
-    } else {
-        None
-    };
+    let vision_path = Some(vision_path_root);
 
     for spec in &manifest.specifications {
         let spec_dir = root.join("forge/registry/specifications").join(&spec.id);
@@ -134,7 +134,7 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         }
     }
 
-    'main_loop: loop {
+    loop {
         if *shutdown_rx.borrow() {
             return Ok(());
         }
@@ -153,24 +153,24 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                 let task_runtime_dir = root.join("forge/.runtime/tasks").join(global_id);
 
                 if workspace_path.exists() || task_runtime_dir.exists() {
-                    writeln!(
+                    let _ = writeln!(
                         writer,
                         "[{}] [GOVERNOR] [{}] Cleaning up DEPRECATED task...",
                         timestamp(),
                         global_id
-                    )?;
+                    );
 
                     // 1. Archival Sweep
                     if let Some(ctx) = all_tasks.get(global_id)
                         && let Err(e) = perform_archival_sweep(&root, &ctx.task, global_id)
                     {
-                        writeln!(
+                        let _ = writeln!(
                             writer,
                             "[{}] [GOVERNOR] [{}] Warning: Archival sweep failed: {}",
                             timestamp(),
                             global_id,
                             e
-                        )?;
+                        );
                     }
 
                     // 2. Worktree/Workspace Pruning
@@ -179,13 +179,13 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                         // We use remove_worktree instead of prune_worktree_safe because deprecated
                         // task branches may not be merged into main.
                         if let Err(e) = ws_manager.remove_worktree(&workspace_path) {
-                            writeln!(
+                            let _ = writeln!(
                                 writer,
                                 "[{}] [GOVERNOR] [{}] Warning: Failed to remove worktree: {}",
                                 timestamp(),
                                 global_id,
                                 e
-                            )?;
+                            );
                         }
 
                         // Also attempt to delete the branch if it follows the convention
@@ -210,16 +210,39 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
         // Check for DEAD-LETTER or STUCK tasks that need escalation
         for (global_id, resolver_task) in &current_resolver_map {
             if resolver_task.status == TaskStatus::DeadLetter {
-                let ctx = all_tasks.get(global_id).unwrap();
-                let task = registry::read_task(&ctx.path)?;
-                writeln!(
+                let ctx = match all_tasks.get(global_id) {
+                    Some(ctx) => ctx,
+                    None => {
+                        let _ = writeln!(
+                            writer,
+                            "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight.",
+                            timestamp(),
+                            global_id
+                        );
+                        continue;
+                    }
+                };
+                let task = match registry::read_task(&ctx.path) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        let _ = writeln!(
+                            writer,
+                            "[{}] [GOVERNOR] [{}] Warning: Task file disappeared or is unreadable after pre-flight: {}",
+                            timestamp(),
+                            global_id,
+                            e
+                        );
+                        continue;
+                    }
+                };
+                let _ = writeln!(
                     writer,
                     "[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawning Planner for DEAD-LETTER task.",
                     timestamp(),
                     global_id
-                )?;
-                let result = escalation::escalate_dead_letter(
-                    &executor,
+                );
+                escalation::escalate_dead_letter(
+                    executor,
                     &root,
                     &task,
                     &ctx.path,
@@ -232,24 +255,43 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     shutdown_rx.clone(),
                 )
                 .await?;
-
-                match result {
-                    WorkerResult::UserDeclined | WorkerResult::Shutdown => return Ok(()),
-                    WorkerResult::Success => continue 'main_loop,
-                }
+                return Ok(());
             }
 
             if resolver_task.status == TaskStatus::Stuck {
-                let ctx = all_tasks.get(global_id).unwrap();
-                let task = registry::read_task(&ctx.path)?;
-                writeln!(
+                let ctx = match all_tasks.get(global_id) {
+                    Some(ctx) => ctx,
+                    None => {
+                        let _ = writeln!(
+                            writer,
+                            "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight.",
+                            timestamp(),
+                            global_id
+                        );
+                        continue;
+                    }
+                };
+                let task = match registry::read_task(&ctx.path) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        let _ = writeln!(
+                            writer,
+                            "[{}] [GOVERNOR] [{}] Warning: Task file disappeared or is unreadable after pre-flight: {}",
+                            timestamp(),
+                            global_id,
+                            e
+                        );
+                        continue;
+                    }
+                };
+                let _ = writeln!(
                     writer,
                     "[{}] [GOVERNOR] [{}] Task is STUCK. Spawning Planner for crisis resolution.",
                     timestamp(),
                     global_id
-                )?;
-                let result = escalation::escalate_stuck_task(
-                    &executor,
+                );
+                escalation::escalate_stuck_task(
+                    executor,
                     &cwd,
                     &task,
                     &ctx.path,
@@ -262,31 +304,27 @@ pub async fn run_with_writer_inner<W: Write + Send + 'static, R: std::io::Read>(
                     shutdown_rx.clone(),
                 )
                 .await?;
-
-                match result {
-                    WorkerResult::UserDeclined | WorkerResult::Shutdown => return Ok(()),
-                    WorkerResult::Success => continue 'main_loop,
-                }
+                return Ok(());
             }
         }
 
         let mut dispatcher =
-            Dispatcher::new(&executor, &root, writer, &mut reader, shutdown_rx.clone());
+            Dispatcher::new(executor, &root, writer, &mut reader, shutdown_rx.clone());
         if let Some(result) = dispatcher
             .dispatch(&manifest, &all_tasks, &current_resolver_map)
             .await?
         {
             match result {
                 WorkerResult::UserDeclined | WorkerResult::Shutdown => return Ok(()),
-                WorkerResult::Success => continue 'main_loop,
+                WorkerResult::Success => continue,
             }
         }
 
-        writeln!(
+        let _ = writeln!(
             writer,
             "[{}] [GOVERNOR] [SYSTEM] No READY, REVIEW, or PROPOSED tasks found. Facility IDLE.",
             timestamp()
-        )?;
+        );
 
         break;
     }

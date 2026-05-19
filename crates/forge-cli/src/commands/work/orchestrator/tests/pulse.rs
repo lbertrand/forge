@@ -1,5 +1,6 @@
 use super::setup_test_hierarchy;
 use crate::commands::work::orchestrator::run_with_writer_inner;
+use crate::commands::work::worker::MockExecutor;
 use forge_core::pure::task_machine::TaskStatus;
 use forge_core::registry::{Task, write_task};
 use forge_core::test_utils::SERIAL_TEST;
@@ -13,7 +14,6 @@ async fn test_orchestrator_pulse_cycle() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
     setup_test_hierarchy(&path);
-    crate::commands::work::tests::setup_mock_gemini(&path, 0);
 
     // Git repo required for workspace provisioning
     Command::new("git")
@@ -67,10 +67,7 @@ async fn test_orchestrator_pulse_cycle() {
     let mut buffer = Vec::new();
     let reader = std::io::Cursor::new(b"y\n");
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-    let result = run_with_writer_inner(path, &mut buffer, reader, shutdown_rx).await;
+    let executor = MockExecutor::new(true);
+    let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
     assert!(result.is_ok(), "run_with_writer failed: {:?}", result.err());
-
-    unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
-    }
 }

@@ -142,3 +142,6 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
         Ok(WorkerResult::UserDeclined)
     }
 }
+
+#[cfg(test)]
+mod tests;
