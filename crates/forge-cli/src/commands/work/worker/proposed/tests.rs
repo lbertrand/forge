@@ -391,6 +391,45 @@ async fn test_process_proposed_task_inner_rework_dead_letter() {
     assert_eq!(final_status, forge_core::registry::TaskStatus::DeadLetter);
 }
 
+struct FlushFailingWriter;
+impl Write for FlushFailingWriter {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            "forced flush failure",
+        ))
+    }
+}
+
+#[tokio::test]
+async fn test_process_proposed_task_inner_flush_failure() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let task_path = root.join("task.md");
+
+    let paths = TaskPulsePaths {
+        cwd: root,
+        task_id: "T01",
+        global_id: "S0001-B001-T01",
+        task_path: &task_path,
+        blueprint_path: None,
+        specification_path: None,
+        vision_path: None,
+        workspace_path: root,
+    };
+
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let mut writer = FlushFailingWriter;
+    let reader = Cursor::new(b"y\n");
+
+    let result = process_proposed_task_inner(paths, &tx, &mut writer, reader);
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("forced flush failure"));
+}
+
 #[tokio::test]
 async fn test_process_proposed_task_inner_eof() {
     let temp = tempdir().unwrap();
