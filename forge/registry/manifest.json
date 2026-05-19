@@ -2226,7 +2226,7 @@
             {
               "id": "T16",
               "title": "Hardening: Final coverage (≥95%) and ADR documentation",
-              "status": "READY",
+              "status": "DEAD-LETTER",
               "depends_on": [
                 "T17"
               ]
