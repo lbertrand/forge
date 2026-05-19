@@ -333,11 +333,38 @@ fn test_task_machine_transitions() {
         Some(Governor)
     ));
 
-    // DEAD-LETTER -> DEPRECATED (Governor only)
+    // DEAD-LETTER resurrection (Governor and Planner)
+    assert!(TaskMachine::is_transition_legal(
+        DeadLetter,
+        Pending,
+        Some(Governor)
+    ));
+    assert!(TaskMachine::is_transition_legal(
+        DeadLetter,
+        Proposed,
+        Some(Planner)
+    ));
+    assert!(TaskMachine::is_transition_legal(
+        DeadLetter,
+        Ready,
+        Some(Planner)
+    ));
+    assert!(!TaskMachine::is_transition_legal(
+        DeadLetter,
+        Ready,
+        Some(Foreman)
+    ));
+
+    // DEAD-LETTER -> DEPRECATED (Governor and Planner)
     assert!(TaskMachine::is_transition_legal(
         DeadLetter,
         Deprecated,
         Some(Governor)
+    ));
+    assert!(TaskMachine::is_transition_legal(
+        DeadLetter,
+        Deprecated,
+        Some(Planner)
     ));
 
     // Any -> DEPRECATED/DEAD-LETTER (Governor only)
