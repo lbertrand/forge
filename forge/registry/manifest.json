@@ -2202,11 +2202,21 @@
             },
             {
               "id": "T15",
-              "title": "Unit test: orchestrator.rs (Pre-flight & Coordination)",
+              "title": "Unit test: orchestrator.rs (Coordination & Shutdown)",
               "status": "COMPLETED",
               "depends_on": [
                 "T13",
                 "T14"
+              ],
+              "blocks": [
+                "T17"
+              ]
+            },
+            {
+              "id": "T17",
+              "title": "Unit test: orchestrator.rs (Escalation & Robustness)",
+              "depends_on": [
+                "T15"
               ],
               "blocks": [
                 "T16"
@@ -2216,7 +2226,7 @@
               "id": "T16",
               "title": "Hardening: Final coverage (≥95%) and ADR documentation",
               "depends_on": [
-                "T15"
+                "T17"
               ]
             }
           ]
