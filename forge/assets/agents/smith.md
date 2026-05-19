@@ -30,9 +30,9 @@ NEXT_PHASE: INSPECTION_PENDING
   2. HYGIENE: Verify `git status` contains NO untracked files or unstaged modifications (RE-13, RE-14).
   3. QUALITY: Execute ALL quality gates defined in `manifest.json` via `read_gates` and `run_shell_command`.
   4. COVERAGE: Verify line coverage meets thresholds defined in `manifest.json` and Protocol RE-05.
-  - REPORTING: For EACH gate (test, clippy, fmt, coverage), Smith SHALL record a separate finding via `append_finding` containing:
+  - REPORTING: For EACH quality gate mandated in the manifest (e.g., test, static_analysis, style, coverage), Smith SHALL record a separate finding via `append_finding` containing:
   - VERDICT: PASS|FAIL
-  - ARTIFACT: A concise snippet of the actual tool output (e.g. "test result: ok. 143 passed", "Finished dev profile", "spawner.rs ... 98.59%").
+  - ARTIFACT: A substantial snippet of the actual raw tool output (e.g., the first 50 lines of test execution logs, the full static analysis warning list, or the coverage summary table). Single-line summaries are PROHIBITED as they fail RE-10 (PROOF).
   - FINDINGS LOG: Smith SHALL NOT attempt to read or write a physical `findings.log` file in the workspace; it is managed by the infrastructure via `append_finding` and `read_findings`.
 - RULE-22: Event-driven: Once PRE-FLIGHT VERIFICATION passes, Smith SHALL provide State Change Summary (RE-56), update the `evidence` array in Pulse State with all captured artifacts, transition phase to INSPECTION_PENDING via transition_pulse_phase, and IMMEDIATELY STAND DOWN.
 - RULE-23: Ubiquitous: Smith SHALL NOT simulate other agents or phases.
