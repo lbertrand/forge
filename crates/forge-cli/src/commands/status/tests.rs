@@ -498,11 +498,11 @@ fn test_format_status_all_variants() {
 async fn test_status_run_backlog_and_strategic_complex() {
     let tmp = tempdir().unwrap();
     let root = tmp.path();
-    
+
     // Setup registry with multiple specs
     let registry_dir = root.join("forge/registry");
     std::fs::create_dir_all(&registry_dir).unwrap();
-    
+
     let manifest_content = r#"{
         "project":"T",
         "version":"1",
@@ -518,7 +518,7 @@ async fn test_status_run_backlog_and_strategic_complex() {
     let mut writer = Vec::new();
     let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
     assert!(res.is_ok(), "Status run failed with: {:?}", res.err());
-    
+
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("S1"));
     assert!(output.contains("S2"));
@@ -529,12 +529,12 @@ async fn test_status_run_backlog_and_strategic_complex() {
 async fn test_status_run_comprehensive_hardening() {
     let tmp = tempdir().unwrap();
     let root = tmp.path();
-    
+
     // Setup registry
     let registry_dir = root.join("forge/registry");
     let specs_dir = registry_dir.join("specifications");
     std::fs::create_dir_all(&specs_dir).unwrap();
-    
+
     let manifest_content = r#"{
         "project":"Hardening",
         "version":"1.2.3",
@@ -600,7 +600,7 @@ async fn test_status_run_comprehensive_hardening() {
     let mut writer = Vec::new();
     let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
     assert!(res.is_ok(), "Status run failed: {:?}", res.err());
-    
+
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Hardening"));
     assert!(output.contains("v1.2.3"));
@@ -615,9 +615,11 @@ async fn test_status_run_comprehensive_hardening() {
 struct FailingWriter;
 impl std::io::Write for FailingWriter {
     fn write(&mut self, _buf: &[u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::new(std::io::ErrorKind::Other, "forced failure"))
+        Err(std::io::Error::other("forced failure"))
     }
-    fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
 }
 
 #[tokio::test]
@@ -626,7 +628,11 @@ async fn test_status_run_writer_failure() {
     let root = tmp.path();
     let registry_dir = root.join("forge/registry");
     std::fs::create_dir_all(&registry_dir).unwrap();
-    std::fs::write(registry_dir.join("manifest.json"), r#"{"project":"P","version":"1","specifications":[]}"#).unwrap();
+    std::fs::write(
+        registry_dir.join("manifest.json"),
+        r#"{"project":"P","version":"1","specifications":[]}"#,
+    )
+    .unwrap();
 
     let mut writer = FailingWriter;
     let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);

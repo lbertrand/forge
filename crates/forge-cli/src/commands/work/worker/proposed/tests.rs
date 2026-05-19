@@ -6,17 +6,17 @@ use tempfile::tempdir;
 struct FailingWriter;
 impl Write for FailingWriter {
     fn write(&mut self, _buf: &[u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::new(std::io::ErrorKind::Other, "forced write failure"))
+        Err(std::io::Error::other("forced write failure"))
     }
     fn flush(&mut self) -> std::io::Result<()> {
-        Err(std::io::Error::new(std::io::ErrorKind::Other, "forced flush failure"))
+        Err(std::io::Error::other("forced flush failure"))
     }
 }
 
 struct FailingReader;
 impl Read for FailingReader {
     fn read(&mut self, _buf: &mut [u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::new(std::io::ErrorKind::Other, "forced read failure"))
+        Err(std::io::Error::other("forced read failure"))
     }
 }
 
@@ -43,7 +43,12 @@ async fn test_process_proposed_task_inner_write_failure() {
 
     let result = process_proposed_task_inner(paths, &tx, &mut writer, reader);
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("forced write failure"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("forced write failure")
+    );
 }
 
 #[tokio::test]
@@ -69,7 +74,12 @@ async fn test_process_proposed_task_inner_read_failure() {
 
     let result = process_proposed_task_inner(paths, &tx, &mut writer, reader);
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("forced read failure"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("forced read failure")
+    );
 }
 
 #[tokio::test]
@@ -98,7 +108,7 @@ async fn test_process_proposed_task_inner_rework_write_failure() {
         fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
             self.count += 1;
             if self.count > 1 {
-                Err(std::io::Error::new(std::io::ErrorKind::Other, "rework prompt failure"))
+                Err(std::io::Error::other("rework prompt failure"))
             } else {
                 Ok(buf.len())
             }
@@ -112,7 +122,12 @@ async fn test_process_proposed_task_inner_rework_write_failure() {
     let mut writer = ReworkFailingWriter { count: 0 };
     let result = process_proposed_task_inner(paths, &tx, &mut writer, reader);
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("rework prompt failure"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("rework prompt failure")
+    );
 }
 
 #[tokio::test]
@@ -397,10 +412,7 @@ impl Write for FlushFailingWriter {
         Ok(buf.len())
     }
     fn flush(&mut self) -> std::io::Result<()> {
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Other,
-            "forced flush failure",
-        ))
+        Err(std::io::Error::other("forced flush failure"))
     }
 }
 
@@ -427,7 +439,12 @@ async fn test_process_proposed_task_inner_flush_failure() {
 
     let result = process_proposed_task_inner(paths, &tx, &mut writer, reader);
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("forced flush failure"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("forced flush failure")
+    );
 }
 
 #[tokio::test]

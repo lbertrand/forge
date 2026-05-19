@@ -1423,7 +1423,12 @@ async fn test_dispatch_proposed_writer_failure_warning() {
         .await;
 
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("Forced write error"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Forced write error")
+    );
 }
 
 #[tokio::test]
@@ -1453,7 +1458,12 @@ async fn test_dispatch_review_writer_failure_warning() {
         .await;
 
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("Forced write error"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Forced write error")
+    );
 }
 
 #[tokio::test]
@@ -1477,5 +1487,10 @@ async fn test_dispatch_ready_writer_failure_warning() {
         .await;
 
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("Forced write error"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Forced write error")
+    );
 }

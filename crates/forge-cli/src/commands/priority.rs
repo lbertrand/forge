@@ -382,14 +382,14 @@ mod tests {
     async fn test_priority_run_dirty_workspace() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        
+
         // Init git and make it dirty
         let _ = std::process::Command::new("git")
             .arg("init")
             .current_dir(&path)
             .output();
         std::fs::write(path.join("dirty.txt"), "dirty").unwrap();
-        
+
         let res = run(path).await;
         assert!(res.is_err());
         assert!(res.unwrap_err().to_string().contains("⚠"));

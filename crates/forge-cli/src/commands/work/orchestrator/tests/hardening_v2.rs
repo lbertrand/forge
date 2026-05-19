@@ -1,8 +1,8 @@
-use crate::commands::work::orchestrator::dispatcher::Dispatcher;
 use crate::commands::work::orchestrator::TaskContext;
-use crate::commands::work::worker::{MockExecutor};
-use forge_core::registry::{self, TaskStatus, Task};
+use crate::commands::work::orchestrator::dispatcher::Dispatcher;
+use crate::commands::work::worker::MockExecutor;
 use forge_core::pure::graph_solver::ResolverTask;
+use forge_core::registry::{self, Task, TaskStatus};
 use std::collections::HashMap;
 use std::io::{Cursor, Write};
 use tempfile::tempdir;
@@ -11,10 +11,10 @@ use tokio::sync::watch;
 struct FailingWriter;
 impl Write for FailingWriter {
     fn write(&mut self, _buf: &[u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::new(std::io::ErrorKind::Other, "Forced write error"))
+        Err(std::io::Error::other("Forced write error"))
     }
     fn flush(&mut self) -> std::io::Result<()> {
-        Err(std::io::Error::new(std::io::ErrorKind::Other, "Forced flush error"))
+        Err(std::io::Error::other("Forced flush error"))
     }
 }
 
@@ -22,7 +22,7 @@ impl Write for FailingWriter {
 async fn test_dispatcher_writeln_failures_comprehensive() {
     let tmp = tempdir().unwrap();
     let root = tmp.path();
-    
+
     // Setup registry
     let registry_dir = root.join("forge/registry");
     std::fs::create_dir_all(&registry_dir).unwrap();
@@ -39,41 +39,61 @@ async fn test_dispatcher_writeln_failures_comprehensive() {
     // Case 1: Task disappeared in Proposed loop
     let mut all_tasks = HashMap::new();
     let task_path = root.join("missing.md");
-    let mut t1 = Task::default();
-    t1.id = "T1".to_string();
-    t1.status = TaskStatus::Proposed;
-
-    all_tasks.insert("S1-B1-T1".to_string(), TaskContext {
-        task: t1,
-        path: task_path.clone(),
-        blueprint_path: root.join("B1.md"),
-        specification_path: root.join("S1.md"),
-        vision_path: None,
-        specification_id: "S1".into(),
-    });
-    let mut resolver_map = HashMap::new();
-    resolver_map.insert("S1-B1-T1".to_string(), ResolverTask {
-        id: "T1".into(),
+    let t1 = Task {
+        id: "T1".to_string(),
         status: TaskStatus::Proposed,
-        depends_on: vec![],
-        blocks: vec![],
-        specification: "S1".into(),
-        blueprint: "B1".into(),
-    });
+        ..Task::default()
+    };
 
-    let mut dispatcher = Dispatcher::new(&executor, root, &mut writer, &mut reader, shutdown_rx.clone());
-    let res = dispatcher.dispatch(&manifest, &all_tasks, &resolver_map).await;
+    all_tasks.insert(
+        "S1-B1-T1".to_string(),
+        TaskContext {
+            task: t1,
+            path: task_path.clone(),
+            blueprint_path: root.join("B1.md"),
+            specification_path: root.join("S1.md"),
+            vision_path: None,
+            specification_id: "S1".into(),
+        },
+    );
+    let mut resolver_map = HashMap::new();
+    resolver_map.insert(
+        "S1-B1-T1".to_string(),
+        ResolverTask {
+            id: "T1".into(),
+            status: TaskStatus::Proposed,
+            depends_on: vec![],
+            blocks: vec![],
+            specification: "S1".into(),
+            blueprint: "B1".into(),
+        },
+    );
+
+    let mut dispatcher = Dispatcher::new(
+        &executor,
+        root,
+        &mut writer,
+        &mut reader,
+        shutdown_rx.clone(),
+    );
+    let res = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("Forced write error"));
 
     // Case 2: Task disappeared in Review loop
     resolver_map.get_mut("S1-B1-T1").unwrap().status = TaskStatus::Review;
-    let res = dispatcher.dispatch(&manifest, &all_tasks, &resolver_map).await;
+    let res = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await;
     assert!(res.is_err());
 
     // Case 3: Task disappeared in Ready loop
     resolver_map.get_mut("S1-B1-T1").unwrap().status = TaskStatus::Ready;
-    let res = dispatcher.dispatch(&manifest, &all_tasks, &resolver_map).await;
+    let res = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await;
     assert!(res.is_err());
 }
 
@@ -81,9 +101,11 @@ async fn test_dispatcher_writeln_failures_comprehensive() {
 async fn test_dispatcher_shutdown_false_positive() {
     let tmp = tempdir().unwrap();
     let root = tmp.path();
-    let mut manifest = registry::Manifest::default();
-    manifest.project = "T".into();
-    manifest.version = "1".into();
+    let manifest = registry::Manifest {
+        project: "T".into(),
+        version: "1".into(),
+        ..registry::Manifest::default()
+    };
 
     let executor = MockExecutor::new(true);
     let mut writer = Vec::new();
@@ -91,7 +113,10 @@ async fn test_dispatcher_shutdown_false_positive() {
     let (_shutdown_tx, shutdown_rx) = watch::channel(false);
 
     let mut dispatcher = Dispatcher::new(&executor, root, &mut writer, &mut reader, shutdown_rx);
-    
-    let res = dispatcher.dispatch(&manifest, &HashMap::new(), &HashMap::new()).await.unwrap();
+
+    let res = dispatcher
+        .dispatch(&manifest, &HashMap::new(), &HashMap::new())
+        .await
+        .unwrap();
     assert!(res.is_none());
 }
