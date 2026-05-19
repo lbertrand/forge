@@ -138,13 +138,9 @@ fn test_promote_tasks_missing_in_all_tasks() {
     let all_tasks = HashMap::new();
     let mut writer = Vec::new();
     let result = Promoter::promote_tasks(&mut writer, &all_tasks, &resolver_map);
-    assert!(result.is_err());
-    assert!(
-        result
-            .unwrap_err()
-            .to_string()
-            .contains("not found in all_tasks map")
-    );
+    assert!(result.is_ok());
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("Warning: Task context missing during promotion"));
 }
 
 #[test]
@@ -647,11 +643,7 @@ fn test_promote_tasks_transition_fails() {
 
     let mut writer = Vec::new();
     let result = Promoter::promote_tasks(&mut writer, &all_tasks, &resolver_map);
-    assert!(result.is_err());
-    assert!(
-        result
-            .unwrap_err()
-            .to_string()
-            .contains("Task file not found")
-    );
+    assert!(result.is_ok());
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("Warning: Failed to promote task"));
 }

@@ -23,6 +23,7 @@ pub mod public_wrapper;
 pub mod pulse;
 pub mod resilience;
 pub mod rework;
+pub mod robustness_escalation;
 pub mod shutdown;
 pub mod shutdown_hardening;
 pub mod stuck_escalation;

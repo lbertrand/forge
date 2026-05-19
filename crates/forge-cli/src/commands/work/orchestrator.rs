@@ -292,7 +292,7 @@ pub async fn run_with_writer_inner<
                 );
                 escalation::escalate_stuck_task(
                     executor,
-                    &cwd,
+                    &root,
                     &task,
                     &ctx.path,
                     &ctx.blueprint_path,
