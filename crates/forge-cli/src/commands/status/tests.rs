@@ -407,6 +407,70 @@ fn test_display_spec_detail_mock() {
     assert!(res.is_ok());
 }
 
+#[tokio::test]
+async fn test_status_run_backlog_and_strategic() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+
+    let manifest = Manifest {
+        project: "Backlog Test".to_string(),
+        version: "1.0.0".to_string(),
+        production_schedule: Some(vec!["S1".to_string()]),
+        specifications: vec![
+            SpecificationEntry {
+                id: "S1".to_string(),
+                title: "Focus".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    id: "B1".to_string(),
+                    tasks: vec![TaskEntry {
+                        id: "T1".to_string(),
+                        computed_status: TaskStatus::InProgress,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            SpecificationEntry {
+                id: "S2".to_string(),
+                title: "Backlog".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    id: "B2".to_string(),
+                    tasks: vec![TaskEntry {
+                        id: "T2".to_string(),
+                        computed_status: TaskStatus::Pending,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            SpecificationEntry {
+                id: "S3".to_string(),
+                title: "Strategic".to_string(),
+                blueprints: vec![],
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    };
+
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let mut buffer = Vec::new();
+    let res = super::run_with_writer(path, &mut buffer);
+    assert!(res.is_ok());
+    let output = String::from_utf8_lossy(&buffer);
+    assert!(output.contains("Facility Backlog (1)"));
+    assert!(output.contains("Strategic Backlog (1)"));
+}
+
 #[test]
 fn test_format_status_all_variants() {
     let variants = vec![

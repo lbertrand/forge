@@ -56,7 +56,28 @@ Refactoring occurs file-by-file with high granularity to ensure stability (RE-30
 - **Governor Loop Verification:** GIVEN a mock registry, WHEN the orchestrator runs with `MockExecutor`, THEN multiple task promotions are verified in a single unit test.
 - **In-flight Inconsistency:** GIVEN a consistent registry at start, WHEN a task file disappears during the loop, THEN the orchestrator skips the task gracefully.
 
-## 4. SUCCESS CRITERIA
+## 5. ARCHITECTURE DECISION RECORDS (ADR) (RE-24)
+
+### 5.1 ADR-001: Humble Object for Agent Process Spawning
+- **Context:** Agent orchestration logic (spawner, ready, review) was structurally untestable because it directly invoked `tokio::process::Command`. This resulted in 78-88% line coverage and required real agent processes for verification.
+- **Decision:** Apply the "Humble Object" pattern. Extract the I/O boundary into an `AgentExecutor` trait.
+- **Rationale:** Decouples orchestration state transitions from OS-level process management. Enables deterministic unit testing via `MockExecutor`.
+- **Alternatives Considered:**
+  - **Global Mocks:** Overriding `std::process` via linkage. Discarded: Fragile, requires `unsafe`, platform-dependent.
+  - **Integration Only:** Relying on `cli_integration_tests.rs`. Discarded: Fails RE-05 (95% coverage), slow feedback loop, non-deterministic.
+- **Consequences:**
+  - Orchestration files achieved ≥95% unit coverage.
+  - `executor.rs` (Real implementation) is a **Pragmatic Exclusion** from coverage mandates as it contains zero testable logic.
+
+### 5.2 ADR-002: Modular Orchestration Decomposition
+- **Context:** The original `orchestrator.rs` was a 580-line monolithic loop managing task promotion, execution dispatch, and shutdown coordination.
+- **Decision:** Decompose the monolith into discrete, single-responsibility modules: `promoter.rs` (Promotion & Deadlock), `dispatcher.rs` (Execution Loop), and `escalation.rs` (Failure Handling).
+- **Rationale:** Satisfies RE-28 (Scalpel: <500 lines) and improves cognitive load for both humans and agents.
+- **Consequences:**
+  - Promotion logic can be tested for deadlock detection without spawning processes.
+  - Dispatch loop can be tested for shutdown signals and error recovery in isolation.
+
+## 6. SUCCESS CRITERIA
 - RE-05 Compliance: Effectful shell aggregate coverage ≥97%.
 - Granularity: Refactoring is completed in thin slices (T03-T10, T11-T16).
 - Zero Regressions: Existing integration tests continue to pass with `RealExecutor`.

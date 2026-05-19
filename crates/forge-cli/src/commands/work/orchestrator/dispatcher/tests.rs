@@ -492,6 +492,146 @@ async fn test_dispatch_skips_task_when_context_missing() {
 }
 
 #[tokio::test]
+async fn test_dispatch_handles_proposed_task_disappeared() {
+    let tmp = tempdir().unwrap();
+    let (mut manifest, all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Make T1 Proposed
+    if let Some(t) = resolver_map.get_mut("S0001-B001-T01") {
+        t.status = TaskStatus::Proposed;
+    }
+    manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Proposed;
+
+    // DELETE THE FILE
+    std::fs::remove_file(&all_tasks.get("S0001-B001-T01").unwrap().path).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    // Should skip T1 (warning) and move to T2 (Ready)
+    assert!(result.is_some());
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("Warning: Task file disappeared"));
+}
+
+#[tokio::test]
+async fn test_dispatch_handles_review_task_disappeared() {
+    let tmp = tempdir().unwrap();
+    let (mut manifest, all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Make T1 Review
+    if let Some(t) = resolver_map.get_mut("S0001-B001-T01") {
+        t.status = TaskStatus::Review;
+    }
+    manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Review;
+
+    // DELETE THE FILE
+    std::fs::remove_file(&all_tasks.get("S0001-B001-T01").unwrap().path).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    // Should skip T1 (warning) and move to T2 (Ready)
+    assert!(result.is_some());
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("Warning: Task file disappeared"));
+}
+
+#[tokio::test]
+async fn test_dispatch_handles_ready_task_disappeared() {
+    let tmp = tempdir().unwrap();
+    let (manifest, all_tasks, resolver_map) = setup_registry(tmp.path());
+
+    // DELETE THE FILE for T1
+    std::fs::remove_file(&all_tasks.get("S0001-B001-T01").unwrap().path).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    // Should skip T1 (warning) and move to T2 (Ready)
+    assert!(result.is_some());
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("Warning: Task file disappeared"));
+}
+
+#[tokio::test]
+async fn test_dispatch_handles_review_shutdown_mid_loop() {
+    let tmp = tempdir().unwrap();
+    let (mut manifest, all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Make T1 Review
+    if let Some(t) = resolver_map.get_mut("S0001-B001-T01") {
+        t.status = TaskStatus::Review;
+    }
+    manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Review;
+    std::fs::write(
+        tmp.path().join("forge/registry/manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+    setup_pulse(
+        tmp.path(),
+        "S0001-B001-T01",
+        forge_core::registry::PulsePhase::Inspection,
+    );
+
+    // Executor that hangs long enough for shutdown signal
+    let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(2000));
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let handle = tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        shutdown_tx.send(true).unwrap();
+    });
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+    handle.await.unwrap();
+}
+
+#[tokio::test]
 async fn test_dispatch_receives_messages() {
     let tmp = tempdir().unwrap();
     let (manifest, all_tasks, resolver_map) = setup_registry(tmp.path());
