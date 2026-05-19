@@ -250,4 +250,18 @@ mod tests {
         assert!(result.is_ok());
         assert!(!sandbox.exists("forge/.runtime/furnace.lock"));
     }
+
+    #[tokio::test]
+    async fn test_furnace_run_stale_lock() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.path();
+        sandbox.create_dir("forge/.runtime").unwrap();
+        // Use a PID that definitely doesn't exist
+        sandbox
+            .write_file("forge/.runtime/furnace.lock", "999999")
+            .unwrap();
+
+        let res = run_with_termination(path.to_path_buf(), async { Ok(()) }).await;
+        assert!(res.is_ok());
+    }
 }

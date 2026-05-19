@@ -108,9 +108,8 @@ async fn test_process_proposed_task_inner_rework_write_failure() {
         }
     }
 
-    let mut writer = ReworkFailingWriter { count: 0 };
     let reader = Cursor::new(b"r\n");
-
+    let mut writer = ReworkFailingWriter { count: 0 };
     let result = process_proposed_task_inner(paths, &tx, &mut writer, reader);
     assert!(result.is_err());
     assert!(result.unwrap_err().to_string().contains("rework prompt failure"));
