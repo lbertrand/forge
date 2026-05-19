@@ -19,18 +19,36 @@ impl Promoter {
         let promoted_count = promotable.len();
 
         for id in &promotable {
-            let ctx = all_tasks
-                .get(id)
-                .ok_or_else(|| anyhow!("Task ID {} not found in all_tasks map", id))?;
+            let ctx = match all_tasks.get(id) {
+                Some(ctx) => ctx,
+                None => {
+                    writeln!(
+                        writer,
+                        "[{}] [GOVERNOR] [{}] Warning: Task context missing during promotion.",
+                        timestamp(),
+                        id
+                    )?;
+                    continue;
+                }
+            };
 
-            registry::transition_task(
+            if let Err(e) = registry::transition_task(
                 &ctx.path,
                 TaskStatus::Pending,
                 TaskStatus::Ready,
                 Some(registry::AgentRole::Governor),
                 Some(id),
                 None,
-            )?;
+            ) {
+                writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [{}] Warning: Failed to promote task: {}",
+                    timestamp(),
+                    id,
+                    e
+                )?;
+                continue;
+            }
         }
 
         if promoted_count > 0 {
