@@ -1632,7 +1632,7 @@ async fn test_dispatcher_empty_dispatch() {
         .dispatch(&manifest, &all_tasks, &resolver_map)
         .await
         .unwrap();
-    
+
     assert!(result.is_none());
 }
 
@@ -1659,7 +1659,7 @@ async fn test_dispatcher_review_file_disappeared_during_execution() {
 
     // We want to trigger line 128 in dispatcher.rs:
     // Warning: Task file disappeared AFTER pre-flight
-    
+
     std::fs::remove_file(&ctx.path).unwrap();
 
     let executor = MockExecutor::new(true);
@@ -1669,14 +1669,18 @@ async fn test_dispatcher_review_file_disappeared_during_execution() {
 
     let mut dispatcher =
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
-    
+
     let result = dispatcher
         .dispatch(&manifest, &all_tasks, &resolver_map)
         .await
         .unwrap();
-    
+
     assert!(result.is_none());
-    assert!(String::from_utf8(writer).unwrap().contains("Warning: Task file disappeared after pre-flight"));
+    assert!(
+        String::from_utf8(writer)
+            .unwrap()
+            .contains("Warning: Task file disappeared after pre-flight")
+    );
 }
 
 #[tokio::test]
@@ -1694,11 +1698,11 @@ async fn test_dispatch_returns_none_at_end() {
 
     let mut dispatcher =
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
-    
+
     let result = dispatcher
         .dispatch(&manifest, &all_tasks, &resolver_map)
         .await
         .unwrap();
-    
+
     assert!(result.is_none());
 }
