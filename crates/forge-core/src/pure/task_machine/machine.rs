@@ -17,17 +17,20 @@ impl TaskMachine {
             }
             // Allow resurrection from DEAD-LETTER (S0012 2.3)
             if from == TaskStatus::DeadLetter
-                && matches!(to, TaskStatus::Proposed | TaskStatus::Pending | TaskStatus::Ready)
+                && matches!(
+                    to,
+                    TaskStatus::Proposed | TaskStatus::Pending | TaskStatus::Ready
+                )
             {
                 return true;
             }
         }
 
         // Governor-only escape hatches
-        if matches!(role, Some(AgentRole::Governor)) {
-            if matches!(to, TaskStatus::DeadLetter | TaskStatus::Stuck) {
-                return true;
-            }
+        if matches!(role, Some(AgentRole::Governor))
+            && matches!(to, TaskStatus::DeadLetter | TaskStatus::Stuck)
+        {
+            return true;
         }
 
         match (from, to) {
