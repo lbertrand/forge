@@ -7,6 +7,7 @@
   "production_schedule": [
     "S0015",
     "S0016",
+    "S0017",
     "S0008",
     "S0003",
     "S0004",
@@ -2226,7 +2227,7 @@
             {
               "id": "T16",
               "title": "Hardening: Final coverage (≥95%) and ADR documentation",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T17"
               ]
@@ -2266,6 +2267,71 @@
               "id": "T04",
               "title": "Author analyst.md and planner.md system personas",
               "status": "READY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0017",
+      "title": "Antigravity CLI Migration",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Antigravity CLI Integration",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Implement CLIProvider enum and discovery logic",
+              "status": "READY"
+            },
+            {
+              "id": "T02",
+              "title": "Implement agy flag and environment mapping in RealExecutor",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Update spawner.rs logging to be binary-agnostic",
+              "depends_on": [
+                "T02"
+              ]
+            },
+            {
+              "id": "T04",
+              "title": "Update README.md and GEMINI.md for dual-support documentation",
+              "status": "READY"
+            },
+            {
+              "id": "T05",
+              "title": "Update forge-cli test helpers for dual-CLI",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T06",
+              "title": "Refactor ready.rs and review.rs tests for dual-CLI validation",
+              "depends_on": [
+                "T05"
+              ]
+            },
+            {
+              "id": "T07",
+              "title": "Implement FORGE_FORCE_CLI override for manual testing",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T08",
+              "title": "Final verification and protocol audit",
+              "depends_on": [
+                "T06",
+                "T07"
+              ]
             }
           ]
         }
