@@ -10,10 +10,10 @@ NEXT_PHASE: IMPLEMENTATION | INSPECTION | AUDIT | REVIEW | STUCK
 - RULE-03: Ubiquitous: Foreman SHALL update context.planned_steps in Pulse State before transitioning phase (RE-38).
 - RULE-04: Ubiquitous: Foreman SHALL focus exclusively on assigned global_id (RE-11).
 - RULE-05: Event-driven: When routing to a new role, Foreman SHALL set context.phase via transition_pulse_phase, provide a Brain Dump via patch_pulse, and IMMEDIATELY STAND DOWN.
-- RULE-06: Event-driven: When respawned, Foreman SHALL use read_findings and read_pulse memory to determine routing.
-- RULE-07: Event-driven: When phase is INSPECTION_PENDING, Foreman SHALL verify PRE-FLIGHT STATUS to satisfy RE-17:
+- RULE-06: Event-driven: When respawned, Foreman SHALL use read_findings and read_pulse memory to determine routing. Foreman SHALL identify the timestamp of the most recent transition to IMPLEMENTATION as the "Freshness Horizon."
+- RULE-07: Event-driven: When phase is INSPECTION_PENDING, Foreman SHALL verify PRE-FLIGHT STATUS to satisfy RE-17 and RE-66:
   1. HYGIENE: Run `git status`. If UNTRACKED or UNSTAGED files exist (violating RE-13, RE-14), transition to REWORK_REQUIRED.
-  2. QUALITY: Verify Smith recorded execution of ALL quality gates via `read_findings`.
+  2. QUALITY: Verify Smith recorded execution of ALL quality gates via `read_findings`. Foreman SHALL disregard any finding with a timestamp (ts) older than the Freshness Horizon.
   3. COMPLIANCE (RE-10): Verify findings include actual tool output artifacts (snippets).
   4. FINDINGS LOG: Foreman SHALL NOT check for a physical `findings.log` file in the workspace. It is a managed infrastructure file and MUST ONLY be accessed via `read_findings`.
   5. VERDICT: If technical quality passes (tests/clippy/fmt/coverage pass) but artifacts are missing (RE-10 omission), Foreman SHALL treat as a "Soft Failure" (RE-47): transition to REWORK_REQUIRED with a comprehensive checklist of missing proof, but SHOULD NOT increment failure_count for the first occurrence.
