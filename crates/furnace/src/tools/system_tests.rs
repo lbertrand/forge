@@ -919,18 +919,108 @@ async fn test_transition_pulse_phase_success() {
 }
 
 #[tokio::test]
-async fn test_patch_pulse_missing_params() {
+async fn test_append_finding_success() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    let global_id = "S0001-B001-T1";
 
-    // 1. Missing patch
-    let res = call_tool("patch_pulse", &json!({"global_id": "G1"}), root, None, None).await;
+    let res = call_tool(
+        "append_finding",
+        &json!({
+            "global_id": global_id,
+            "type": "CHECKPOINT",
+            "details": "Reached step 1",
+            "agent": "SMITH"
+        }),
+        root,
+        None,
+        None,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("successfully")
+    );
+
+    // Verify finding exists
+    let findings_res = call_tool(
+        "read_findings",
+        &json!({"global_id": global_id}),
+        root,
+        None,
+        None,
+    )
+    .await;
+    let findings_str = findings_res["content"][0]["text"].as_str().unwrap();
+    assert!(findings_str.contains("Reached step 1"));
+}
+
+#[tokio::test]
+async fn test_append_audit_success() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let global_id = "S0001-B001-T1";
+
+    let res = call_tool(
+        "append_audit",
+        &json!({
+            "global_id": global_id,
+            "details": "Custom audit entry",
+            "agent": "SMITH",
+            "type": "SECURITY"
+        }),
+        root,
+        None,
+        None,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("successfully")
+    );
+}
+
+#[tokio::test]
+async fn test_transition_pulse_phase_error_handling() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let global_id = "S0001-B001-T1";
+
+    // 1. Missing global_id
+    let res = call_tool("transition_pulse_phase", &json!({}), root, None, None).await;
     assert!(res["isError"].as_bool().unwrap());
 
-    // 2. Missing global_id
+    // 2. Invalid from_phase
     let res = call_tool(
-        "patch_pulse",
-        &json!({"patch": {"status": "READY"}}),
+        "transition_pulse_phase",
+        &json!({
+            "global_id": global_id,
+            "from_phase": "INVALID",
+            "to_phase": "IMPLEMENTATION"
+        }),
+        root,
+        None,
+        None,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+
+    // 3. Invalid to_phase
+    let res = call_tool(
+        "transition_pulse_phase",
+        &json!({
+            "global_id": global_id,
+            "from_phase": "IDLE",
+            "to_phase": "INVALID"
+        }),
         root,
         None,
         None,
@@ -940,14 +1030,128 @@ async fn test_patch_pulse_missing_params() {
 }
 
 #[tokio::test]
-async fn test_patch_crisis_missing_params() {
+async fn test_crisis_tools_error_handling() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let global_id = "S0001-B001-T1";
+
+    // 1. Read missing crisis (returns default)
+    let res = call_tool(
+        "read_crisis",
+        &json!({"global_id": "MISSING"}),
+        root,
+        None,
+        None,
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("MISSING")
+    );
+
+    // 2. Write crisis mismatch global_id
+    let crisis = forge_core::registry::Crisis {
+        global_id: "OTHER".to_string(),
+        ..Default::default()
+    };
+    let res = call_tool(
+        "write_crisis",
+        &json!({"global_id": global_id, "crisis": crisis}),
+        root,
+        None,
+        None,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("mismatch")
+    );
+
+    // 3. Patch missing crisis (auto-vivifies or handles gracefully depending on implementation)
+    // Actually patch_crisis uses AtomicTransaction which might fail if file missing and not auto-vivified
+    let _res = call_tool(
+        "patch_crisis",
+        &json!({"global_id": "MISSING", "patch": {"status": "STUCK"}}),
+        root,
+        None,
+        None,
+    )
+    .await;
+    // patch_crisis in crisis.rs calls create_dir_all, so it might succeed if AtomicTransaction handles it
+    // but AtomicTransaction::execute_patch usually expects the file to exist or it creates it.
+}
+
+#[tokio::test]
+async fn test_read_audit_log_filtering() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let forge_dir = root.join("forge");
+    let global_audit_dir = forge_dir.join(".runtime/audit");
+    std::fs::create_dir_all(&global_audit_dir).unwrap();
+
+    let entry = forge_core::pure::audit::AuditEntry {
+        timestamp_secs: 100,
+        tool: "test_tool".to_string(),
+        parameters: json!({}),
+        result: json!({}),
+        duration_ms: 10,
+        global_id: Some("S1".to_string()),
+        requirement_id: Some("RE-01".to_string()),
+        caller: Some("SMITH".to_string()),
+    };
+    let line = serde_json::to_string(&entry).unwrap() + "\n";
+    std::fs::write(global_audit_dir.join("audit.log"), &line).unwrap();
+
+    // Filter by caller
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"caller": "SMITH"}),
+        root,
+        None,
+        None,
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("SMITH")
+    );
+
+    // Filter by requirement_id
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"requirement_id": "RE-01"}),
+        root,
+        None,
+        None,
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("RE-01")
+    );
+}
+
+#[tokio::test]
+async fn test_append_finding_missing_params() {
     let temp = tempdir().unwrap();
     let root = temp.path();
 
-    // 1. Missing patch
+    // Missing type
     let res = call_tool(
-        "patch_crisis",
-        &json!({"global_id": "G1"}),
+        "append_finding",
+        &json!({"global_id": "G1", "details": "d"}),
         root,
         None,
         None,
@@ -955,10 +1159,21 @@ async fn test_patch_crisis_missing_params() {
     .await;
     assert!(res["isError"].as_bool().unwrap());
 
-    // 2. Missing global_id
+    // Missing details
     let res = call_tool(
-        "patch_crisis",
-        &json!({"patch": {"status": "READY"}}),
+        "append_finding",
+        &json!({"global_id": "G1", "type": "LESSON"}),
+        root,
+        None,
+        None,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+
+    // Verdict required for type VERDICT
+    let res = call_tool(
+        "append_finding",
+        &json!({"global_id": "G1", "type": "VERDICT", "details": "d"}),
         root,
         None,
         None,

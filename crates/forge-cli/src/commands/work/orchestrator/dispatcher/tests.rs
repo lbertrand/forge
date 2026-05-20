@@ -1494,3 +1494,121 @@ async fn test_dispatch_ready_writer_failure_warning() {
             .contains("Forced write error")
     );
 }
+
+#[tokio::test]
+async fn test_agent_process_debug() {
+    let (_tx, rx) = tokio::sync::oneshot::channel();
+    let process = AgentProcess {
+        stdout: None,
+        stderr: None,
+        exit_status: rx,
+    };
+    let debug = format!("{:?}", process);
+    assert!(debug.contains("AgentProcess"));
+}
+
+#[tokio::test]
+async fn test_dispatcher_immediate_shutdown() {
+    let tmp = tempdir().unwrap();
+    let (manifest, all_tasks, resolver_map) = setup_registry(tmp.path());
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(true); // Pre-asserted
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+}
+
+#[tokio::test]
+async fn test_dispatcher_review_immediate_shutdown() {
+    let tmp = tempdir().unwrap();
+    let (manifest, all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Set T1 to Review
+    let gid = "S0001-B001-T01";
+    resolver_map.get_mut(gid).unwrap().status = TaskStatus::Review;
+    setup_pulse(
+        tmp.path(),
+        gid,
+        forge_core::registry::PulsePhase::ReviewPending,
+    );
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(true); // Pre-asserted
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+}
+
+#[tokio::test]
+async fn test_dispatcher_proposed_disappeared() {
+    let tmp = tempdir().unwrap();
+    let (manifest, all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Set T1 to Proposed and remove T2 to isolate T1
+    let gid = "S0001-B001-T01";
+    resolver_map.get_mut(gid).unwrap().status = TaskStatus::Proposed;
+    resolver_map.remove("S0001-B001-T02");
+    std::fs::remove_file(&all_tasks.get(gid).unwrap().path).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+    assert!(result.is_none());
+    assert!(
+        String::from_utf8(writer)
+            .unwrap()
+            .contains("Warning: Task file disappeared")
+    );
+}
+
+#[tokio::test]
+async fn test_dispatcher_review_disappeared() {
+    let tmp = tempdir().unwrap();
+    let (manifest, all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Set T1 to Review and remove T2 to isolate T1
+    let gid = "S0001-B001-T01";
+    resolver_map.get_mut(gid).unwrap().status = TaskStatus::Review;
+    resolver_map.remove("S0001-B001-T02");
+    std::fs::remove_file(&all_tasks.get(gid).unwrap().path).unwrap();
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("y\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+    assert!(result.is_none());
+    assert!(
+        String::from_utf8(writer)
+            .unwrap()
+            .contains("Warning: Task file disappeared")
+    );
+}

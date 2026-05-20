@@ -47,6 +47,43 @@ fn test_status_display() {
 }
 
 #[test]
+fn test_status_from_str() {
+    use std::str::FromStr;
+    assert_eq!(
+        TaskStatus::from_str("PENDING").unwrap(),
+        TaskStatus::Pending
+    );
+    assert_eq!(TaskStatus::from_str("READY").unwrap(), TaskStatus::Ready);
+    assert_eq!(
+        TaskStatus::from_str("IN_PROGRESS").unwrap(),
+        TaskStatus::InProgress
+    );
+    assert_eq!(TaskStatus::from_str("REVIEW").unwrap(), TaskStatus::Review);
+    assert_eq!(
+        TaskStatus::from_str("PROPOSED").unwrap(),
+        TaskStatus::Proposed
+    );
+    assert_eq!(
+        TaskStatus::from_str("APPROVED").unwrap(),
+        TaskStatus::Approved
+    );
+    assert_eq!(
+        TaskStatus::from_str("COMPLETED").unwrap(),
+        TaskStatus::Completed
+    );
+    assert_eq!(TaskStatus::from_str("STUCK").unwrap(), TaskStatus::Stuck);
+    assert_eq!(
+        TaskStatus::from_str("DEPRECATED").unwrap(),
+        TaskStatus::Deprecated
+    );
+    assert_eq!(
+        TaskStatus::from_str("DEAD-LETTER").unwrap(),
+        TaskStatus::DeadLetter
+    );
+    assert!(TaskStatus::from_str("INVALID").is_err());
+}
+
+#[test]
 fn test_terminal_status() {
     assert!(TaskStatus::Completed.is_terminal());
     assert!(TaskStatus::Deprecated.is_terminal());
