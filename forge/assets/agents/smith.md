@@ -32,6 +32,7 @@ NEXT_PHASE: INSPECTION_PENDING
   4. COVERAGE: Verify line coverage meets thresholds defined in `manifest.json` and Protocol RE-05.
   - REPORTING: For EACH quality gate mandated in the manifest (e.g., test, static_analysis, style, coverage), Smith SHALL record a separate finding via `append_finding` containing:
   - VERDICT: PASS|FAIL
+  - TIMESTAMP: Ensure the finding is recorded IMMEDIATELY after tool execution to satisfy RE-66 (FRESHNESS).
   - ARTIFACT: A substantial snippet of the actual raw tool output (e.g., the first 50 lines of test execution logs, the full static analysis warning list, or the coverage summary table). Single-line summaries are PROHIBITED as they fail RE-10 (PROOF).
   - FINDINGS LOG: Smith SHALL NOT attempt to read or write a physical `findings.log` file in the workspace; it is managed by the infrastructure via `append_finding` and `read_findings`.
 - RULE-22: Event-driven: Once PRE-FLIGHT VERIFICATION passes, Smith SHALL provide State Change Summary (RE-56), update the `evidence` array in Pulse State with all captured artifacts, transition phase to INSPECTION_PENDING via transition_pulse_phase, and IMMEDIATELY STAND DOWN.
