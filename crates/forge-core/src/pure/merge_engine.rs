@@ -1,6 +1,6 @@
+use anyhow::{Result, anyhow};
 use json_patch::{PatchOperation, diff, patch};
 use serde_json::Value;
-use anyhow::{Result, anyhow};
 use std::fmt;
 
 #[derive(Debug, PartialEq)]
@@ -79,8 +79,7 @@ impl SemanticMergeEngine {
         }
 
         let mut result = remote.clone();
-        patch(&mut result, &patch_l)
-            .map_err(|e| anyhow!(MergeError::PatchError(e.to_string())))?;
+        patch(&mut result, &patch_l).map_err(|e| anyhow!(MergeError::PatchError(e.to_string())))?;
         Ok(result)
     }
 }
@@ -109,6 +108,9 @@ fn is_prefix(prefix: &str, path: &str) -> bool {
     if prefix == path {
         return false;
     }
+    if prefix == "/" {
+        return path.starts_with("/");
+    }
     path.starts_with(prefix) && path.as_bytes().get(prefix.len()) == Some(&b'/')
 }
 
@@ -118,9 +120,7 @@ fn is_array_index_path(path: &str, root: &Value) -> bool {
         Some(res) => res,
         None => return false,
     };
-
     let mut current = root;
-
     for part in head {
         if let Some(next) = current.get(*part) {
             current = next;
@@ -134,8 +134,15 @@ fn is_array_index_path(path: &str, root: &Value) -> bool {
             return false;
         }
     }
-
-    current.is_array() && last.parse::<usize>().is_ok()
+    if let Some(arr) = current.as_array() {
+        if *last == "-" {
+            return true;
+        }
+        if let Ok(idx) = last.parse::<usize>() {
+            return idx <= arr.len();
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -260,16 +267,26 @@ mod tests {
     #[test]
     fn test_get_op_path_variants() {
         let path = "/a".to_string();
-        
+
         let ops = vec![
-            PatchOperation::Add(serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap()),
+            PatchOperation::Add(
+                serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap(),
+            ),
             PatchOperation::Remove(serde_json::from_value(json!({ "path": path })).unwrap()),
-            PatchOperation::Replace(serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap()),
-            PatchOperation::Move(serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap()),
-            PatchOperation::Copy(serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap()),
-            PatchOperation::Test(serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap()),
+            PatchOperation::Replace(
+                serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap(),
+            ),
+            PatchOperation::Move(
+                serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap(),
+            ),
+            PatchOperation::Copy(
+                serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap(),
+            ),
+            PatchOperation::Test(
+                serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap(),
+            ),
         ];
-        
+
         for op in ops {
             assert_eq!(get_op_path(&op), "/a");
         }
@@ -279,14 +296,25 @@ mod tests {
     fn test_get_op_value_variants() {
         let val = json!(1);
         let path = "/a".to_string();
-        
-        let add_op = PatchOperation::Add(serde_json::from_value(json!({ "path": path, "value": val })).unwrap());
-        let replace_op = PatchOperation::Replace(serde_json::from_value(json!({ "path": path, "value": val })).unwrap());
-        let test_op = PatchOperation::Test(serde_json::from_value(json!({ "path": path, "value": val })).unwrap());
-        let remove_op = PatchOperation::Remove(serde_json::from_value(json!({ "path": path })).unwrap());
-        let move_op = PatchOperation::Move(serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap());
-        let copy_op = PatchOperation::Copy(serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap());
-        
+
+        let add_op = PatchOperation::Add(
+            serde_json::from_value(json!({ "path": path, "value": val })).unwrap(),
+        );
+        let replace_op = PatchOperation::Replace(
+            serde_json::from_value(json!({ "path": path, "value": val })).unwrap(),
+        );
+        let test_op = PatchOperation::Test(
+            serde_json::from_value(json!({ "path": path, "value": val })).unwrap(),
+        );
+        let remove_op =
+            PatchOperation::Remove(serde_json::from_value(json!({ "path": path })).unwrap());
+        let move_op = PatchOperation::Move(
+            serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap(),
+        );
+        let copy_op = PatchOperation::Copy(
+            serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap(),
+        );
+
         assert_eq!(get_op_value(&add_op), &val);
         assert_eq!(get_op_value(&replace_op), &val);
         assert_eq!(get_op_value(&test_op), &val);
@@ -306,7 +334,7 @@ mod tests {
         assert!(s.contains("Conflict at /a"));
         assert!(s.contains("local=1"));
         assert!(s.contains("remote=2"));
-        
+
         let err2 = MergeError::PatchError("failed".to_string());
         assert_eq!(format!("{}", err2), "Patch error: failed");
     }
@@ -317,17 +345,157 @@ mod tests {
         let err2 = MergeError::PatchError("fail".to_string());
         assert_eq!(err, err2);
         let _ = format!("{:?}", err);
+
+        let conflict = MergeError::MergeConflict {
+            path: "/a".to_string(),
+            local: Box::new(json!(1)),
+            remote: Box::new(json!(2)),
+        };
+        let conflict2 = MergeError::MergeConflict {
+            path: "/a".to_string(),
+            local: Box::new(json!(1)),
+            remote: Box::new(json!(2)),
+        };
+        assert_eq!(conflict, conflict2);
+        let _ = format!("{:?}", conflict);
+        assert_ne!(err, conflict);
     }
 
     #[test]
-    fn test_merge_patch_error_concurrent_remove() {
-        let base = json!({"a": 1});
-        let local = json!({"a": 2}); // Replace a
-        let remote = json!({}); // Remove a
+    fn test_merge_patch_error_out_of_bounds_array() {
+        // Base has 3 elements
+        let base = json!([1, 2, 3]);
+        // Local adds a 4th at index 3
+        let local = json!([1, 2, 3, 4]);
+        // Remote removes the 2nd and 3rd, shrinking to 1 element
+        let remote = json!([1]);
 
-        // Both local and remote modify the same path "/a", so it's a conflict.
+        // Conflict detection:
+        // Local op: Add /3 4
+        // Remote ops: Remove /1, Remove /1 (from base [1, 2, 3])
+        // No path equality or prefix match between /3 and /1.
+        // But patch will fail to add to index 3 of a 1-element array.
         let result = SemanticMergeEngine::resolve(&base, &local, &remote);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Conflict at /a"));
+        assert!(result.unwrap_err().to_string().contains("Patch error"));
+    }
+
+    #[test]
+    fn test_schema_integrity_and_complex_merge() {
+        use jsonschema::Validator;
+
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "tasks": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": { "type": "string" },
+                            "status": { "enum": ["READY", "COMPLETED", "STUCK"] }
+                        },
+                        "required": ["id", "status"]
+                    }
+                }
+            }
+        });
+        let validator = Validator::new(&schema).unwrap();
+
+        let base = json!({
+            "tasks": [{"id": "T1", "status": "READY"}]
+        });
+        let local = json!({
+            "tasks": [
+                {"id": "T1", "status": "READY"},
+                {"id": "T2", "status": "READY"}
+            ]
+        });
+        let remote = json!({
+            "tasks": [
+                {"id": "T1", "status": "COMPLETED"}
+            ]
+        });
+
+        let merged = SemanticMergeEngine::resolve(&base, &local, &remote).expect("Should merge");
+        assert!(
+            validator.is_valid(&merged),
+            "Merged JSON must adhere to schema"
+        );
+
+        let tasks = merged["tasks"].as_array().unwrap();
+        assert_eq!(tasks.len(), 2);
+        assert_eq!(tasks[0]["status"], "COMPLETED");
+        assert_eq!(tasks[1]["id"], "T2");
+    }
+
+    #[test]
+    fn test_is_array_index_path_comprehensive() {
+        let root = json!({
+            "a": [
+                {"b": [10, 20]}
+            ],
+            "c": 1
+        });
+        // Success cases
+        assert!(is_array_index_path("/a/0", &root));
+        assert!(is_array_index_path("/a/0/b/1", &root));
+        assert!(is_array_index_path("/a/1", &root)); // End of array
+        assert!(is_array_index_path("/a/0/b/2", &root)); // End of array
+        assert!(is_array_index_path("/a/-", &root)); // RFC 6902 '-'
+
+        // Failure cases
+        assert!(!is_array_index_path("/a/0/b/3", &root)); // Truly out of bounds in head/last
+        assert!(!is_array_index_path("/c/0", &root)); // Not an array in head
+        assert!(!is_array_index_path("/d/0", &root)); // Missing key in head
+        assert!(!is_array_index_path("/a/x/0", &root)); // Invalid index in head
+        assert!(!is_array_index_path("/a", &root)); // Not pointing to an element
+        assert!(!is_array_index_path("/", &root)); // Root
+    }
+
+    #[test]
+    fn test_merge_conflict_prefix_reverse() {
+        let base = json!({"a": {"b": 1}});
+        let local = json!({"a": {"b": 2}}); // Modifies child
+        let remote = json!({"a": 3}); // Modifies parent
+
+        let result = SemanticMergeEngine::resolve(&base, &local, &remote);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("<->"));
+    }
+
+    #[test]
+    fn test_merge_error_partial_eq() {
+        let e1 = MergeError::PatchError("a".into());
+        let e2 = MergeError::PatchError("b".into());
+        assert_ne!(e1, e2);
+        let c1 = MergeError::MergeConflict {
+            path: "p".into(),
+            local: Box::new(json!(1)),
+            remote: Box::new(json!(2)),
+        };
+        let c2 = MergeError::MergeConflict {
+            path: "p".into(),
+            local: Box::new(json!(1)),
+            remote: Box::new(json!(3)),
+        };
+        assert_ne!(c1, c2);
+    }
+
+    #[test]
+    fn test_is_prefix_root() {
+        assert!(is_prefix("/", "/a"));
+        assert!(is_prefix("/", "/a/b"));
+        assert!(!is_prefix("/a", "/"));
+        assert!(!is_prefix("/", "/"));
+    }
+
+    #[test]
+    fn test_is_prefix_comprehensive() {
+        assert!(is_prefix("/a", "/a/b"));
+        assert!(!is_prefix("/a", "/ab"));
+        assert!(!is_prefix("/a", "/a"));
+        assert!(is_prefix("/a/b", "/a/b/c"));
+        assert!(!is_prefix("/a/b", "/a/c"));
     }
 }
