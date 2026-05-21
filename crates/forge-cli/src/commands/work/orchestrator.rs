@@ -250,12 +250,7 @@ pub async fn run_with_writer_inner<
                         continue;
                     }
                 };
-                let _ = writeln!(
-                    writer,
-                    "[{}] [GOVERNOR] [{}] Logical impossibility detected. Spawning Planner for DEAD-LETTER task.",
-                    timestamp(),
-                    global_id
-                );
+
                 escalation::escalate_dead_letter(
                     executor,
                     &root,
@@ -299,12 +294,7 @@ pub async fn run_with_writer_inner<
                         continue;
                     }
                 };
-                let _ = writeln!(
-                    writer,
-                    "[{}] [GOVERNOR] [{}] Task is STUCK. Spawning Planner for crisis resolution.",
-                    timestamp(),
-                    global_id
-                );
+
                 escalation::escalate_stuck_task(
                     executor,
                     &root,

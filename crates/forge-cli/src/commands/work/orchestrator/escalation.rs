@@ -35,7 +35,7 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
         return Ok(WorkerResult::UserDeclined);
     }
     let trimmed = input.trim().to_lowercase();
-    if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
+    if trimmed != "y" && trimmed != "yes" {
         writeln!(
             writer,
             "[{}] [GOVERNOR] [{}] User declined escalation. Facility IDLE.",
@@ -114,7 +114,7 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
         return Ok(WorkerResult::UserDeclined);
     }
     let trimmed = input.trim().to_lowercase();
-    if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
+    if trimmed != "y" && trimmed != "yes" {
         writeln!(
             writer,
             "[{}] [GOVERNOR] [{}] User declined escalation. Facility IDLE.",

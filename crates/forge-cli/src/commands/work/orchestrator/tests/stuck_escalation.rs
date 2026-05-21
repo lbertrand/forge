@@ -44,6 +44,6 @@ async fn test_orchestrator_stuck_escalation() {
     let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
     assert!(result.is_ok());
     let output = String::from_utf8_lossy(&buffer);
-    assert!(output.contains("Task is STUCK. Spawning Planner for crisis resolution."));
+
     assert!(output.contains("Spawning PLANNER for STUCK task resolution..."));
 }
