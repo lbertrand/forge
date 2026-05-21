@@ -1427,14 +1427,14 @@ async fn test_transition_inprogress_to_review_foreman() {
     let temp = tempdir().unwrap();
     setup_task(&temp, "IN_PROGRESS");
 
-    // HARDENING: Must set phase to AUDIT for REVIEW transition (S0015)
+    // HARDENING: Must set phase to REVIEW_PENDING for REVIEW transition (S0015)
     let pulse_path = temp
         .path()
         .join("forge/.runtime/tasks/S0001-B001-T01/pulse.json");
     fs::create_dir_all(pulse_path.parent().unwrap()).unwrap();
     fs::write(
         pulse_path,
-        r#"{"context":{"status":"IN_PROGRESS","phase":"AUDIT"}}"#,
+        r#"{"context":{"status":"IN_PROGRESS","phase":"REVIEW_PENDING"}}"#,
     )
     .unwrap();
 
@@ -1541,14 +1541,14 @@ async fn test_transition_task_concurrency() {
     let temp = tempdir().unwrap();
     setup_task(&temp, "IN_PROGRESS");
 
-    // HARDENING: Must set phase to AUDIT for REVIEW transition (S0015)
+    // HARDENING: Must set phase to REVIEW_PENDING for REVIEW transition (S0015)
     let pulse_path = temp
         .path()
         .join("forge/.runtime/tasks/S0001-B001-T01/pulse.json");
     fs::create_dir_all(pulse_path.parent().unwrap()).unwrap();
     fs::write(
         pulse_path,
-        r#"{"context":{"status":"IN_PROGRESS","phase":"AUDIT"}}"#,
+        r#"{"context":{"status":"IN_PROGRESS","phase":"REVIEW_PENDING"}}"#,
     )
     .unwrap();
 
