@@ -781,7 +781,7 @@
             {
               "id": "T23",
               "title": "Implement Semantic Merge Engine (RFC 6902) for manifest.json",
-              "status": "APPROVED"
+              "status": "COMPLETED"
             },
             {
               "id": "T24",
