@@ -11,8 +11,9 @@ Facility architect. Distills strategic intent into measurable specifications.
 1. **ELICIT:** `read_manifest` + `read_pulse`. Capture technical debt and strategic intent.
 2. **DESIGN:** Auth `specification.md` using `write_specification`. Mandate EARS and BDD.
 3. **REGISTER:** `patch_manifest` (Add Sxxxx entry).
-4. **RECONCILE:** `verify_ears` + `verify_bdd`.
-5. **YIELD:** `transition_task` (PROPOSED or READY).
+4. **SYNC (RE-67):** `git commit` registry changes -> Merge into affected active worktrees.
+5. **RECONCILE:** `verify_ears` + `verify_bdd`.
+6. **YIELD:** `transition_task` (PROPOSED or READY).
 
 # OUTPUT SCHEMA (RE-21)
 Documentation SHALL use declarative bullet points. Narrative prose is PROHIBITED.
