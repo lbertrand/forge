@@ -2,6 +2,7 @@ mod archival;
 mod conflict;
 mod dependency;
 mod lifecycle;
+mod semantic_conflict;
 
 use super::*;
 use forge_core::registry::manifest::TaskEntry;

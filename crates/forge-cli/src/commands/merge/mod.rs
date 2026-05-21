@@ -8,10 +8,11 @@ use self::archival::perform_archival_sweep;
 use self::sorting::sort_approved_tasks;
 use anyhow::{Result, anyhow};
 use console::style;
+use forge_core::pure::merge_engine::SemanticMergeEngine;
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub fn run(cwd: PathBuf) -> Result<()> {
@@ -175,24 +176,31 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     || stderr.contains("CONFLICT")
                     || stdout.contains("Automatic merge failed")
                 {
-                    println!(
-                        "\n{} MERGE CONFLICT in {}. Halting for manual resolution.",
-                        style("✘").red().bold(),
-                        global_id
-                    );
+                    // Attempt semantic merge for manifest.json
+                    match attempt_semantic_merge(&cwd, &manifest_path) {
+                        Ok(_) => println!("Autonomous resolution of manifest.json conflict successful."),
+                        Err(e) => {
+                            println!(
+                                "\n{} MERGE CONFLICT in {}. Halting for manual resolution.",
+                                style("✘").red().bold(),
+                                global_id
+                            );
+                            return Err(anyhow!(
+                                "Merge conflict in {}: {}\nSemantic Merge Error: {}",
+                                global_id,
+                                stdout,
+                                e
+                            ));
+                        }
+                    }
+                } else {
                     return Err(anyhow!(
-                        "Merge conflict in {}: {}\n{}",
+                        "Failed to merge task {}: {}\n{}",
                         global_id,
                         stdout,
                         stderr
                     ));
                 }
-                return Err(anyhow!(
-                    "Failed to merge task {}: {}\n{}",
-                    global_id,
-                    stdout,
-                    stderr
-                ));
             }
         }
 
@@ -253,6 +261,80 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     if global_log.exists() {
         let _ = std::fs::write(&global_log, "");
     }
+
+    Ok(())
+}
+
+fn attempt_semantic_merge(cwd: &Path, manifest_path: &Path) -> Result<()> {
+    // 1. Check if manifest.json is the ONLY file in conflict
+    let status_output = Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .args(["status", "--porcelain"])
+        .output()?;
+
+    let status_stdout = String::from_utf8_lossy(&status_output.stdout);
+    let mut conflicted_files = Vec::new();
+    for line in status_stdout.lines() {
+        if line.starts_with("UU")
+            || line.starts_with("AA")
+            || line.starts_with("UD")
+            || line.starts_with("DU")
+        {
+            let path = line[3..].trim();
+            conflicted_files.push(path);
+        }
+    }
+
+    if conflicted_files.len() != 1 || !conflicted_files[0].contains("manifest.json") {
+        return Err(anyhow!(
+            "Multiple files in conflict or manifest.json not the only conflict"
+        ));
+    }
+
+    // 2. Extract Base, Local, and Remote versions of manifest.json
+    // Git stages: 1=Base, 2=Ours (HEAD), 3=Theirs (Incoming)
+    let base_raw = Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .args(["show", ":1:forge/registry/manifest.json"])
+        .output()?;
+    let remote_raw = Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .args(["show", ":2:forge/registry/manifest.json"])
+        .output()?;
+    let local_raw = Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .args(["show", ":3:forge/registry/manifest.json"])
+        .output()?;
+
+    let base: serde_json::Value = serde_json::from_slice(&base_raw.stdout)?;
+    let remote: serde_json::Value = serde_json::from_slice(&remote_raw.stdout)?;
+    let local: serde_json::Value = serde_json::from_slice(&local_raw.stdout)?;
+
+    // 3. Resolve using SemanticMergeEngine
+    // local (theirs) applied to remote (ours)
+    let resolved = SemanticMergeEngine::resolve(&base, &local, &remote)?;
+
+    // 4. Write resolved manifest and stage it
+    let resolved_content = serde_json::to_string_pretty(&resolved)?;
+    std::fs::write(manifest_path, resolved_content)?;
+
+    Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .args(["add", "forge/registry/manifest.json"])
+        .output()?;
+
+    // 5. Commit the merge
+    // Git usually provides a default merge message in MERGE_MSG
+    Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .args(["commit", "--no-edit"])
+        .output()?;
 
     Ok(())
 }
