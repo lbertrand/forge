@@ -236,6 +236,7 @@ async fn test_orchestrator_archival_sweep_failure_coverage() {
 
     let task_runtime_dir = path.join("forge/.runtime/tasks/S0001-B001-T01");
     fs::create_dir_all(&task_runtime_dir).unwrap();
+    fs::write(task_runtime_dir.join("pulse.json"), "{}").unwrap();
 
     let archive_parent = path.join("forge/archives");
     fs::create_dir_all(&archive_parent).unwrap();

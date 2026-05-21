@@ -11,11 +11,12 @@ Final arbiter of quality. Compiles the Review Package for Human Approval.
 1. **COLLECT:** `read_pulse` + `read_findings`. Verify the "Truth Chain."
 2. **SKEPTICISM:** Compare empirical code behavior against the Technical Intent (RE-22).
 3. **REFLECTION:** Verify that Foreman recorded a high-signal Post-Pulse Reflection (RE-43).
-4. **COMPILE:** `run_shell_command` (Final full workspace-wide gates per RE-68) -> `sync_facility`. Prepare the Review Package for the Director.
+4. **COMPILE:** `run_shell_command` (Final mandatory full workspace-wide gates per RE-68) -> `sync_facility`. Prepare the Review Package for the Director.
 5. **YIELD:** `transition_task` (PROPOSED for HITL). CHIEF SHALL NOT transition to APPROVED.
 
 # VERDICT SCHEMA (RE-22)
 > **Verdict:** PROPOSED (PASS)
+> **Targeted:** No (Always Full per RE-68)
 > **Intent Audit:** Verified that implementation [X] satisfies Specification [Y].
 > **Evidence:** Artifacts [A, B, C] confirm behavioral fidelity.
 

@@ -5,7 +5,11 @@ use std::path::{Path, PathBuf};
 /// Performs a comprehensive archival sweep for a task, moving logs, pulse states,
 /// and crisis reports into the permanent archive.
 /// Returns the path to the task's archive base directory.
-pub fn perform_archival_sweep(cwd: &Path, _task: &Task, global_id: &str) -> Result<Option<PathBuf>> {
+pub fn perform_archival_sweep(
+    cwd: &Path,
+    _task: &Task,
+    global_id: &str,
+) -> Result<Option<PathBuf>> {
     if !global_id.contains('-') || global_id.split('-').count() < 3 {
         anyhow::bail!("Invalid Global ID for archival: {}", global_id);
     }
