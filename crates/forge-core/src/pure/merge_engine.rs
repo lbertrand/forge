@@ -100,6 +100,7 @@ fn get_op_value(op: &PatchOperation) -> &Value {
     match op {
         PatchOperation::Add(o) => &o.value,
         PatchOperation::Replace(o) => &o.value,
+        PatchOperation::Test(o) => &o.value,
         _ => &Value::Null,
     }
 }
@@ -240,16 +241,93 @@ mod tests {
         assert!(!is_prefix("/a", "/ab"));
         assert!(!is_prefix("/a/b", "/a/c"));
         assert!(is_prefix("/a", "/a/"));
+        assert!(!is_prefix("/a/b", "/a"));
     }
 
     #[test]
     fn test_is_array_index_path_edge_cases() {
-        let root = json!({"tasks": [{"id": "T1"}]});
+        let root = json!({"tasks": [{"id": "T1"}], "nested": {"arr": [1]}});
         assert!(is_array_index_path("/tasks/0", &root));
+        assert!(is_array_index_path("/nested/arr/0", &root));
         assert!(!is_array_index_path("/tasks/id", &root));
         assert!(!is_array_index_path("/missing/0", &root));
         assert!(!is_array_index_path("", &root));
         assert!(!is_array_index_path("/tasks/0/extra", &root));
-        assert!(!is_array_index_path("/b/0", &root));
+        assert!(!is_array_index_path("/tasks/1/extra", &root)); // Out of bounds head
+        assert!(!is_array_index_path("/nested/0", &root)); // Not an array
+    }
+
+    #[test]
+    fn test_get_op_path_variants() {
+        let path = "/a".to_string();
+        
+        let ops = vec![
+            PatchOperation::Add(serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap()),
+            PatchOperation::Remove(serde_json::from_value(json!({ "path": path })).unwrap()),
+            PatchOperation::Replace(serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap()),
+            PatchOperation::Move(serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap()),
+            PatchOperation::Copy(serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap()),
+            PatchOperation::Test(serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap()),
+        ];
+        
+        for op in ops {
+            assert_eq!(get_op_path(&op), "/a");
+        }
+    }
+
+    #[test]
+    fn test_get_op_value_variants() {
+        let val = json!(1);
+        let path = "/a".to_string();
+        
+        let add_op = PatchOperation::Add(serde_json::from_value(json!({ "path": path, "value": val })).unwrap());
+        let replace_op = PatchOperation::Replace(serde_json::from_value(json!({ "path": path, "value": val })).unwrap());
+        let test_op = PatchOperation::Test(serde_json::from_value(json!({ "path": path, "value": val })).unwrap());
+        let remove_op = PatchOperation::Remove(serde_json::from_value(json!({ "path": path })).unwrap());
+        let move_op = PatchOperation::Move(serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap());
+        let copy_op = PatchOperation::Copy(serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap());
+        
+        assert_eq!(get_op_value(&add_op), &val);
+        assert_eq!(get_op_value(&replace_op), &val);
+        assert_eq!(get_op_value(&test_op), &val);
+        assert_eq!(get_op_value(&remove_op), &Value::Null);
+        assert_eq!(get_op_value(&move_op), &Value::Null);
+        assert_eq!(get_op_value(&copy_op), &Value::Null);
+    }
+
+    #[test]
+    fn test_merge_error_display() {
+        let err = MergeError::MergeConflict {
+            path: "/a".to_string(),
+            local: Box::new(json!(1)),
+            remote: Box::new(json!(2)),
+        };
+        let s = format!("{}", err);
+        assert!(s.contains("Conflict at /a"));
+        assert!(s.contains("local=1"));
+        assert!(s.contains("remote=2"));
+        
+        let err2 = MergeError::PatchError("failed".to_string());
+        assert_eq!(format!("{}", err2), "Patch error: failed");
+    }
+
+    #[test]
+    fn test_merge_error_debug_and_eq() {
+        let err = MergeError::PatchError("fail".to_string());
+        let err2 = MergeError::PatchError("fail".to_string());
+        assert_eq!(err, err2);
+        let _ = format!("{:?}", err);
+    }
+
+    #[test]
+    fn test_merge_patch_error_concurrent_remove() {
+        let base = json!({"a": 1});
+        let local = json!({"a": 2}); // Replace a
+        let remote = json!({}); // Remove a
+
+        // Both local and remote modify the same path "/a", so it's a conflict.
+        let result = SemanticMergeEngine::resolve(&base, &local, &remote);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Conflict at /a"));
     }
 }
