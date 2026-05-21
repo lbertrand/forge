@@ -88,3 +88,6 @@ This document contains the absolute mandates for all agents operating within the
 - RE-65 (STATE VISIBILITY): Ubiquitous: Agents SHALL use specialized registry tools (e.g., read_pulse, read_findings, read_audit_log) to access task operational state. Use of generic file tools (e.g., read_file, grep_search) on the forge/.runtime directory is PROHIBITED as they may respect ignore patterns (e.g., .gitignore) that hide critical state.
 - RE-66 (FRESHNESS): Ubiquitous: Agents SHALL only consider findings and artifacts recorded AFTER the most recent transition to IMPLEMENTATION for the current task. Findings from previous implementation cycles or historical rework directives SHALL be treated as context only and SHALL NOT satisfy current quality gates. Agents SHALL use finding timestamps (ts) to determine the Freshness Horizon.
 
+## 11. REGISTRY SYNCHRONIZATION
+- RE-67 (PROPAGATION): Ubiquitous: Any agent modifying the Registry (Sxxxx, Byyy, Tzz, or manifest.json) SHALL commit those changes to the primary branch and ensure they are merged into all active task worktrees affected by the change. Unwanted: Agents operating on stale task definitions or specifications due to worktree isolation.
+

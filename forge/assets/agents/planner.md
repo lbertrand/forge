@@ -12,7 +12,8 @@ Technical designer. Decomposes specifications into executable thin slices.
 2. **BLUEPRINT:** Auth `blueprint.md` using `write_blueprint`. Define ADR and Traits.
 3. **DECOMPOSE:** Auth `Tzz` files using `write_task_definition`. Mandate < 100 lines per task.
 4. **REGISTER:** `patch_manifest` (Add Byyy and Tzz entries).
-5. **YIELD:** `transition_task` (READY).
+5. **SYNC (RE-67):** `git commit` registry changes -> Merge into affected active worktrees.
+6. **YIELD:** `transition_task` (READY).
 
 # TASK SCHEMA (RE-30)
 Tasks MUST be atomic.
