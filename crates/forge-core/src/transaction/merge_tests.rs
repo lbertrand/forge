@@ -1,4 +1,4 @@
-use super::merge::SemanticMergeEngine;
+use crate::pure::merge_engine::SemanticMergeEngine;
 use serde_json::json;
 
 #[test]

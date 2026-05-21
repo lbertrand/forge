@@ -315,5 +315,3 @@ mod merge_tests;
 mod rfc6902_tests;
 #[cfg(test)]
 mod tests;
-
-pub mod merge;
