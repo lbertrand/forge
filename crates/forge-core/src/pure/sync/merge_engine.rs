@@ -110,12 +110,12 @@ fn is_prefix(prefix: &str, path: &str) -> bool {
 
 fn is_array_index_path(path: &str, root: &Value) -> bool {
     let parts: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
-    if parts.is_empty() {
-        return false;
-    }
+    let (last, head) = match parts.split_last() {
+        Some(res) => res,
+        None => return false,
+    };
 
     let mut current = root;
-    let (last, head) = parts.split_last().expect("parts is not empty");
 
     for part in head {
         if let Some(next) = current.get(*part) {
@@ -316,6 +316,8 @@ mod tests {
         assert!(!is_prefix("/a", "/a"));
         assert!(is_prefix("/a", "/a/b"));
         assert!(!is_prefix("/a", "/ab"));
+        assert!(!is_prefix("/a/b", "/a/c"));
+        assert!(is_prefix("/a", "/a/"));
     }
 
     #[test]
@@ -326,6 +328,10 @@ mod tests {
         assert!(!is_array_index_path("/missing/0", &root));
         assert!(!is_array_index_path("", &root));
         assert!(!is_array_index_path("/tasks/0/extra", &root));
+        assert!(!is_array_index_path("/b/0", &root));
+
+        let root2 = json!([[1]]);
+        assert!(!is_array_index_path("/1/0", &root2));
     }
 
     #[test]
@@ -478,5 +484,16 @@ mod tests {
 
         let result = SemanticMergeEngine::merge(&base, &local, &remote);
         assert!(matches!(result, Err(MergeError::PatchError(_))));
+    }
+
+    #[test]
+    fn test_prefix_conflict_reversed() {
+        let base = json!({"a": {"b": 1}});
+        let local = json!({"a": {"b": 2}}); // path_l = /a/b
+        let remote = json!({"a": 3}); // path_r = /a
+        let result = SemanticMergeEngine::merge(&base, &local, &remote);
+        assert!(
+            matches!(result, Err(MergeError::MergeConflict { ref path, .. }) if path.contains("<->"))
+        );
     }
 }
