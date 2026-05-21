@@ -29,5 +29,5 @@ Artifact:
 
 # PROHIBITIONS
 - DO NOT summarize proof.
-- DO NOT transition to REVIEW_PENDING or modify task status.
+- DO NOT use transition_task or modify task status. You may only transition pulse phases (e.g. to INSPECTION_PENDING).
 - DO NOT call sub-agents (generalist, etc.).

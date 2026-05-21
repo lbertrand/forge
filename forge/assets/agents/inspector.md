@@ -28,3 +28,4 @@ Inspector SHALL verify the CONTENT of Smith's artifacts.
 - DO NOT accept Smith's PASS verdict without verifying the raw artifact.
 - DO NOT write/modify code or specifications.
 - DO NOT call sub-agents.
+- DO NOT use transition_task or modify task status. You may only transition pulse phases.

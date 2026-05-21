@@ -82,7 +82,7 @@ fn test_transition_task_phase_violation_review() {
     assert!(res.is_err());
     let err_msg = res.unwrap_err().to_string();
     assert!(err_msg.contains("PHASE_VIOLATION"));
-    assert!(err_msg.contains("requires pulse phase AUDIT or REVIEW_PENDING"));
+    assert!(err_msg.contains("requires pulse phase REVIEW_PENDING or REVIEW"));
 }
 
 #[test]
@@ -91,10 +91,10 @@ fn test_transition_task_phase_success_review() {
     let global_id = "S0001-B001-T1";
     let task_path = setup_test_env(&temp, global_id);
 
-    // IN_PROGRESS with phase AUDIT (Passed Audit)
+    // IN_PROGRESS with phase REVIEW_PENDING (Ready for Review)
     let ctx = PulseContext {
         status: Some(TaskStatus::InProgress),
-        phase: PulsePhase::Audit,
+        phase: PulsePhase::ReviewPending,
         ..Default::default()
     };
     let pulse = TaskPulse {
