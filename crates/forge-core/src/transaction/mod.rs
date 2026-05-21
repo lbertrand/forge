@@ -310,6 +310,10 @@ impl<'a> AtomicTransaction<'a> {
 }
 
 #[cfg(test)]
+mod merge_tests;
+#[cfg(test)]
 mod rfc6902_tests;
 #[cfg(test)]
 mod tests;
+
+pub mod merge;
