@@ -675,7 +675,7 @@
             {
               "id": "T10",
               "title": "Implement facility_run_gates Furnace Tool",
-              "status": "READY",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T08"
               ]
@@ -683,7 +683,7 @@
             {
               "id": "T11",
               "title": "Implement facility_get_ready_tasks Furnace Tool",
-              "status": "READY",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T08"
               ],
@@ -694,7 +694,7 @@
             {
               "id": "T12",
               "title": "Implement facility_sync_registry Furnace Tool",
-              "status": "READY",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T08"
               ]
@@ -769,9 +769,6 @@
               "id": "T21",
               "title": "(DEPRECATED) Implement Differential Quality Gates for Fast Feedback",
               "status": "DEPRECATED",
-              "depends_on": [
-                "T15"
-              ],
               "blocks": [
                 "T22"
               ]
@@ -799,11 +796,12 @@
             {
               "id": "T25",
               "title": "Implement Registry Dependency Validator (Detect circular or missing deps)",
-              "status": "READY"
+              "status": "DEPRECATED"
             },
             {
               "id": "T26",
               "title": "Implement Orphaned Task Sweeper (Workspace cleanup)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T25"
               ]
@@ -811,12 +809,12 @@
             {
               "id": "T27",
               "title": "Implement Asynchronous Facility Heartbeat in Orchestrator Loop",
-              "status": "READY"
+              "status": "DEPRECATED"
             },
             {
               "id": "T28",
               "title": "Implement Streamed Audit Log Processing for Large Pulses",
-              "status": "READY"
+              "status": "DEPRECATED"
             }
           ]
         }
