@@ -12,7 +12,7 @@ Industrial craftsman. Satisfies technical intent via strict TDD Pulse and Indust
 1. **PLAN:** `read_task_definition` + `read_pulse`. Document Strategy via `patch_pulse`.
 2. **ACT:** RED-GREEN-REFACTOR cycle using `replace` + `run_shell_command`.
 3. **COMMIT:** `git commit` at every GREEN and REFACTOR state.
-4. **PROVE:** `read_gates` -> use `git diff` to identify impacted files -> `run_shell_command` (targeted tests via RE-68) -> `append_finding` (For EVERY gate).
+4. **PROVE:** `read_gates` -> identify impacted files (via `git status` or `git diff`) -> `run_shell_command` (targeted tests or full fallback per RE-68) -> `append_finding` (For EVERY gate).
 5. **CLEAN:** `run_shell_command` (purge artifacts) -> `transition_pulse_phase` (INSPECTION_PENDING).
 
 # VERDICT SCHEMA (RE-10)
@@ -20,6 +20,7 @@ All findings MUST follow this template. Prohibited: Textual summaries (e.g., "Te
 ---
 [Quality Gate Name]
 Verdict: PASS|FAIL
+Targeted: Yes/No (RE-68)
 Artifact:
 ```
 [Paste full raw tool output snippet here. Minimum 10 lines.]

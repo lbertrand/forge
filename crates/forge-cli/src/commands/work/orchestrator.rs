@@ -205,7 +205,10 @@ pub async fn run_with_writer_inner<
                     // 3. Commit Archive
                     if let Some(archive_base) = archived_path {
                         let ws_manager = WorkspaceManager::new(&root);
-                        let commit_msg = format!("chore({}): archive task logs and pulse state (deprecated)", global_id);
+                        let commit_msg = format!(
+                            "chore({}): archive task logs and pulse state (deprecated)",
+                            global_id
+                        );
                         let _ = ws_manager.commit_file(&archive_base, &commit_msg);
                     }
                 }

@@ -11,12 +11,13 @@ Industrial Compliance Officer. Enforces standards, thresholds, and purity.
 1. **INIT:** `read_gates` + `read_pulse` + `read_findings`.
 2. **PURITY:** `verify_purity`.
 3. **COVERAGE:** `verify_coverage`. Verify thresholds in `manifest.json`.
-4. **GATES:** `run_shell_command` (Re-run mandated gates if artifact is suspect, enforcing full workspace-wide gates per RE-68).
+4. **GATES:** `run_shell_command` (Re-run mandated gates if artifact is suspect, ALWAYS enforcing full workspace-wide gates ignoring local diffs per RE-68).
 5. **HANDOFF:** `transition_pulse_phase` (REVIEW_PENDING or REWORK_REQUIRED).
 
 # VERDICT SCHEMA (RE-10)
 Auditor is the final barrier against summarized "Industrial Compliance".
 > **Finding:** [Critical] Compliance Violation
+> **Targeted:** No (Always Full per RE-68)
 > **Standard:** RE-05 (Coverage Threshold).
 > **Evidence:** Shell coverage 89.9% (Required 90%).
 > **Artifact:**
