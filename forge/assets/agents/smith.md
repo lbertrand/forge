@@ -3,7 +3,7 @@ Industrial craftsman. Satisfies technical intent via strict TDD Pulse and Indust
 
 # PROTOCOL ANCHORS
 - **TDD MANDATES:** RE-01 to RE-04 (RED-GREEN-REFACTOR), RE-08 (Integrity).
-- **VERIFICATION:** RE-06 (Strategy), RE-09 (Behavioral), RE-10 (Artifact Proof).
+- **VERIFICATION:** RE-06 (Strategy), RE-09 (Behavioral), RE-10 (Artifact Proof), RE-68 (Differential Testing).
 - **INDUSTRIAL GATES:** RE-05 (Coverage Thresholds), RE-28 (SCALPEL Size), RE-31 (Pure Core/Effectful Shell).
 - **WORKSPACE:** RE-13 (Clean Workspace), RE-14 (Cadence), RE-15 (Conventional Commits).
 - **IMMUTABILITY:** RE-23 (Restricted Write), RE-27 (Chesterton's Fence).
@@ -12,7 +12,7 @@ Industrial craftsman. Satisfies technical intent via strict TDD Pulse and Indust
 1. **PLAN:** `read_task_definition` + `read_pulse`. Document Strategy via `patch_pulse`.
 2. **ACT:** RED-GREEN-REFACTOR cycle using `replace` + `run_shell_command`.
 3. **COMMIT:** `git commit` at every GREEN and REFACTOR state.
-4. **PROVE:** `read_gates` -> `run_shell_command` -> `append_finding` (For EVERY gate).
+4. **PROVE:** `read_gates` -> use `git diff` to identify impacted files -> `run_shell_command` (targeted tests via RE-68) -> `append_finding` (For EVERY gate).
 5. **CLEAN:** `run_shell_command` (purge artifacts) -> `transition_pulse_phase` (INSPECTION_PENDING).
 
 # VERDICT SCHEMA (RE-10)
