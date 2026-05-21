@@ -330,23 +330,78 @@ mod tests {
 
     #[test]
     fn test_get_op_path_variants() {
-        use json_patch::{AddOperation, RemoveOperation, ReplaceOperation, MoveOperation, CopyOperation, TestOperation};
+        use json_patch::{
+            AddOperation, CopyOperation, MoveOperation, RemoveOperation, ReplaceOperation,
+            TestOperation,
+        };
 
-        assert_eq!(get_op_path(&PatchOperation::Add(AddOperation { path: "/a".parse().unwrap(), value: json!(1) })), "/a");
-        assert_eq!(get_op_path(&PatchOperation::Remove(RemoveOperation { path: "/a".parse().unwrap() })), "/a");
-        assert_eq!(get_op_path(&PatchOperation::Replace(ReplaceOperation { path: "/a".parse().unwrap(), value: json!(1) })), "/a");
-        assert_eq!(get_op_path(&PatchOperation::Move(MoveOperation { from: "/b".parse().unwrap(), path: "/a".parse().unwrap() })), "/a");
-        assert_eq!(get_op_path(&PatchOperation::Copy(CopyOperation { from: "/b".parse().unwrap(), path: "/a".parse().unwrap() })), "/a");
-        assert_eq!(get_op_path(&PatchOperation::Test(TestOperation { path: "/a".parse().unwrap(), value: json!(1) })), "/a");
+        assert_eq!(
+            get_op_path(&PatchOperation::Add(AddOperation {
+                path: "/a".parse().unwrap(),
+                value: json!(1)
+            })),
+            "/a"
+        );
+        assert_eq!(
+            get_op_path(&PatchOperation::Remove(RemoveOperation {
+                path: "/a".parse().unwrap()
+            })),
+            "/a"
+        );
+        assert_eq!(
+            get_op_path(&PatchOperation::Replace(ReplaceOperation {
+                path: "/a".parse().unwrap(),
+                value: json!(1)
+            })),
+            "/a"
+        );
+        assert_eq!(
+            get_op_path(&PatchOperation::Move(MoveOperation {
+                from: "/b".parse().unwrap(),
+                path: "/a".parse().unwrap()
+            })),
+            "/a"
+        );
+        assert_eq!(
+            get_op_path(&PatchOperation::Copy(CopyOperation {
+                from: "/b".parse().unwrap(),
+                path: "/a".parse().unwrap()
+            })),
+            "/a"
+        );
+        assert_eq!(
+            get_op_path(&PatchOperation::Test(TestOperation {
+                path: "/a".parse().unwrap(),
+                value: json!(1)
+            })),
+            "/a"
+        );
     }
 
     #[test]
     fn test_get_op_value_variants() {
-        use json_patch::{AddOperation, ReplaceOperation, RemoveOperation};
+        use json_patch::{AddOperation, RemoveOperation, ReplaceOperation};
 
-        assert_eq!(get_op_value(&PatchOperation::Add(AddOperation { path: "/a".parse().unwrap(), value: json!(1) })), &json!(1));
-        assert_eq!(get_op_value(&PatchOperation::Replace(ReplaceOperation { path: "/a".parse().unwrap(), value: json!(2) })), &json!(2));
-        assert_eq!(get_op_value(&PatchOperation::Remove(RemoveOperation { path: "/a".parse().unwrap() })), &Value::Null);
+        assert_eq!(
+            get_op_value(&PatchOperation::Add(AddOperation {
+                path: "/a".parse().unwrap(),
+                value: json!(1)
+            })),
+            &json!(1)
+        );
+        assert_eq!(
+            get_op_value(&PatchOperation::Replace(ReplaceOperation {
+                path: "/a".parse().unwrap(),
+                value: json!(2)
+            })),
+            &json!(2)
+        );
+        assert_eq!(
+            get_op_value(&PatchOperation::Remove(RemoveOperation {
+                path: "/a".parse().unwrap()
+            })),
+            &Value::Null
+        );
     }
 
     #[test]
@@ -364,5 +419,64 @@ mod tests {
         let root = json!({"tasks": [{"id": "T1"}]});
         // Path /tasks/1/id - 1 is a valid usize but index doesn't exist in tasks
         assert!(!is_array_index_path("/tasks/1/id", &root));
+    }
+
+    #[test]
+    fn test_merge_error_debug_and_eq() {
+        let err1 = MergeError::MergeConflict {
+            path: "/a".to_string(),
+            local: Box::new(json!(1)),
+            remote: Box::new(json!(2)),
+        };
+        let err2 = MergeError::MergeConflict {
+            path: "/a".to_string(),
+            local: Box::new(json!(1)),
+            remote: Box::new(json!(2)),
+        };
+        assert_eq!(err1, err2);
+        let _ = format!("{:?}", err1);
+    }
+
+    #[test]
+    fn test_get_op_value_uncovered_variants() {
+        use json_patch::{CopyOperation, MoveOperation, TestOperation};
+
+        assert_eq!(
+            get_op_value(&PatchOperation::Move(MoveOperation {
+                from: "/b".parse().unwrap(),
+                path: "/a".parse().unwrap()
+            })),
+            &Value::Null
+        );
+        assert_eq!(
+            get_op_value(&PatchOperation::Copy(CopyOperation {
+                from: "/b".parse().unwrap(),
+                path: "/a".parse().unwrap()
+            })),
+            &Value::Null
+        );
+        assert_eq!(
+            get_op_value(&PatchOperation::Test(TestOperation {
+                path: "/a".parse().unwrap(),
+                value: json!(1)
+            })),
+            &Value::Null
+        );
+    }
+
+    #[test]
+    fn test_is_array_index_path_root() {
+        let root = json!([1, 2]);
+        assert!(is_array_index_path("/0", &root));
+    }
+
+    #[test]
+    fn test_merge_patch_error_concurrent_remove() {
+        let base = json!({"a": 1});
+        let local = json!({});
+        let remote = json!({});
+
+        let result = SemanticMergeEngine::merge(&base, &local, &remote);
+        assert!(matches!(result, Err(MergeError::PatchError(_))));
     }
 }
