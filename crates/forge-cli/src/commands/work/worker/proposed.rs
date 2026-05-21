@@ -5,14 +5,6 @@ use forge_core::pure::task_machine::PulsePhase;
 use forge_core::registry::{self, TaskStatus};
 use std::io::{Read, Write};
 
-pub async fn process_proposed_task(
-    paths: TaskPulsePaths<'_>,
-    tx: &tokio::sync::mpsc::UnboundedSender<String>,
-    _shutdown_rx: tokio::sync::watch::Receiver<bool>,
-) -> Result<WorkerResult> {
-    process_proposed_task_inner(paths, tx, &mut std::io::stdout(), std::io::stdin())
-}
-
 pub fn process_proposed_task_inner<R: Read, W: Write>(
     paths: TaskPulsePaths<'_>,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,

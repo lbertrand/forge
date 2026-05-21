@@ -407,6 +407,70 @@ fn test_display_spec_detail_mock() {
     assert!(res.is_ok());
 }
 
+#[tokio::test]
+async fn test_status_run_backlog_and_strategic() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    let reg_dir = path.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+
+    let manifest = Manifest {
+        project: "Backlog Test".to_string(),
+        version: "1.0.0".to_string(),
+        production_schedule: Some(vec!["S1".to_string()]),
+        specifications: vec![
+            SpecificationEntry {
+                id: "S1".to_string(),
+                title: "Focus".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    id: "B1".to_string(),
+                    tasks: vec![TaskEntry {
+                        id: "T1".to_string(),
+                        computed_status: TaskStatus::InProgress,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            SpecificationEntry {
+                id: "S2".to_string(),
+                title: "Backlog".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    id: "B2".to_string(),
+                    tasks: vec![TaskEntry {
+                        id: "T2".to_string(),
+                        computed_status: TaskStatus::Pending,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            SpecificationEntry {
+                id: "S3".to_string(),
+                title: "Strategic".to_string(),
+                blueprints: vec![],
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    };
+
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let mut buffer = Vec::new();
+    let res = super::run_with_writer(path, &mut buffer);
+    assert!(res.is_ok());
+    let output = String::from_utf8_lossy(&buffer);
+    assert!(output.contains("Facility Backlog (1)"));
+    assert!(output.contains("Strategic Backlog (1)"));
+}
+
 #[test]
 fn test_format_status_all_variants() {
     let variants = vec![
@@ -428,4 +492,149 @@ fn test_format_status_all_variants() {
         assert!(formatted.contains(v));
     }
     assert_eq!(format_status("UNKNOWN"), "UNKNOWN");
+}
+
+#[tokio::test]
+async fn test_status_run_backlog_and_strategic_complex() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+
+    // Setup registry with multiple specs
+    let registry_dir = root.join("forge/registry");
+    std::fs::create_dir_all(&registry_dir).unwrap();
+
+    let manifest_content = r#"{
+        "project":"T",
+        "version":"1",
+        "specifications":[
+            {"id":"S1","title":"S1","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"COMPLETED"}]}]},
+            {"id":"S2","title":"S2","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"READY"}]}]},
+            {"id":"S3","title":"S3","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"PENDING"}]}]}
+        ]
+    }"#;
+    std::fs::write(registry_dir.join("manifest.json"), manifest_content).unwrap();
+    std::fs::write(registry_dir.join("vision.md"), "# Vision").unwrap();
+
+    let mut writer = Vec::new();
+    let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
+    assert!(res.is_ok(), "Status run failed with: {:?}", res.err());
+
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("S1"));
+    assert!(output.contains("S2"));
+    assert!(output.contains("S3"));
+}
+
+#[tokio::test]
+async fn test_status_run_comprehensive_hardening() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+
+    // Setup registry
+    let registry_dir = root.join("forge/registry");
+    let specs_dir = registry_dir.join("specifications");
+    std::fs::create_dir_all(&specs_dir).unwrap();
+
+    let manifest_content = r#"{
+        "project":"Hardening",
+        "version":"1.2.3",
+        "specifications":[
+            {
+                "id":"S1",
+                "title":"Completed Spec",
+                "blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"COMPLETED"}]}]
+            },
+            {
+                "id":"S2",
+                "title":"Focus Spec",
+                "blueprints":[
+                    {
+                        "id":"B1",
+                        "title":"B1",
+                        "tasks":[
+                            {"id":"T1","title":"T1","status":"COMPLETED"},
+                            {"id":"T2","title":"T2","status":"READY"}
+                        ]
+                    }
+                ]
+            },
+            {
+                "id":"S3",
+                "title":"Strategic Spec",
+                "blueprints":[]
+            },
+            {
+                "id":"S4",
+                "title":"Backlog Spec",
+                "blueprints":[
+                    {
+                        "id":"B1",
+                        "title":"B1",
+                        "tasks":[
+                            {"id":"T1","title":"T1","status":"COMPLETED"},
+                            {"id":"T2","title":"T2","status":"PENDING"}
+                        ]
+                    }
+                ]
+            }
+        ],
+        "production_schedule": ["S2"]
+    }"#;
+    std::fs::write(registry_dir.join("manifest.json"), manifest_content).unwrap();
+    std::fs::write(registry_dir.join("vision.md"), "# Vision").unwrap();
+
+    // Create mandatory design docs for S2 to enable task syncing
+    let s2_dir = specs_dir.join("S2");
+    std::fs::create_dir_all(s2_dir.join("blueprints/B1/tasks")).unwrap();
+    std::fs::write(s2_dir.join("specification.md"), "# S2").unwrap();
+    std::fs::write(s2_dir.join("blueprints/B1/blueprint.md"), "# B1").unwrap();
+
+    // Create a task file with invalid EARS to trigger warnings
+    let t2_path = s2_dir.join("blueprints/B1/tasks/T2.md");
+    let invalid_task = r#"# T2: T2
+## 1. EARS REQUIREMENTS
+- The system SHALL fail because this is not EARS compliant.
+"#;
+    std::fs::write(t2_path, invalid_task).unwrap();
+
+    let mut writer = Vec::new();
+    let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
+    assert!(res.is_ok(), "Status run failed: {:?}", res.err());
+
+    let output = String::from_utf8(writer).unwrap();
+    assert!(output.contains("Hardening"));
+    assert!(output.contains("v1.2.3"));
+    assert!(output.contains("Production Focus:")); // S2
+    assert!(output.contains("Facility Archive (1)")); // S1
+    assert!(output.contains("Strategic Spec")); // S3 in Strategic
+    assert!(output.contains("Backlog Spec")); // S4 in Backlog
+    assert!(output.contains("■■■■■")); // Progress bar for S4
+    assert!(output.contains("Invalid EARS syntax"));
+}
+
+struct FailingWriter;
+impl std::io::Write for FailingWriter {
+    fn write(&mut self, _buf: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::other("forced failure"))
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn test_status_run_writer_failure() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    let registry_dir = root.join("forge/registry");
+    std::fs::create_dir_all(&registry_dir).unwrap();
+    std::fs::write(
+        registry_dir.join("manifest.json"),
+        r#"{"project":"P","version":"1","specifications":[]}"#,
+    )
+    .unwrap();
+
+    let mut writer = FailingWriter;
+    let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
+    assert!(res.is_err());
 }

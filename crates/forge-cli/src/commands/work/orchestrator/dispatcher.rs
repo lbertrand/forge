@@ -41,6 +41,10 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
         all_tasks: &HashMap<String, TaskContext>,
         current_resolver_map: &HashMap<String, forge_core::pure::graph_solver::ResolverTask>,
     ) -> Result<Option<WorkerResult>> {
+        if *self.shutdown_rx.borrow() {
+            return Ok(Some(WorkerResult::Shutdown));
+        }
+
         let proposed_ids: Vec<String> = current_resolver_map
             .iter()
             .filter(|(_, t)| t.status == TaskStatus::Proposed)

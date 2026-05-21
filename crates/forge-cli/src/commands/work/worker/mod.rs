@@ -59,7 +59,6 @@ pub use self::errors::handle_task_error;
 #[cfg(test)]
 pub use self::executor::MockExecutor;
 pub use self::executor::{AgentExecutor, RealExecutor, SpawnConfig};
-pub use self::proposed::process_proposed_task;
 pub use self::proposed::process_proposed_task_inner;
 pub use self::ready::process_ready_task;
 pub use self::ready::process_ready_task_inner;
