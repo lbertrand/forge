@@ -115,12 +115,9 @@ fn is_array_index_path(path: &str, root: &Value) -> bool {
     }
 
     let mut current = root;
-    for (i, part) in parts.iter().enumerate() {
-        if i == parts.len() - 1 {
-            // Check if the last part is a number and the parent was an array
-            return current.is_array() && part.parse::<usize>().is_ok();
-        }
+    let (last, head) = parts.split_last().expect("parts is not empty");
 
+    for part in head {
         if let Some(next) = current.get(*part) {
             current = next;
         } else if let Ok(idx) = part.parse::<usize>() {
@@ -133,7 +130,8 @@ fn is_array_index_path(path: &str, root: &Value) -> bool {
             return false;
         }
     }
-    false
+
+    current.is_array() && last.parse::<usize>().is_ok()
 }
 
 #[cfg(test)]
@@ -282,5 +280,89 @@ mod tests {
             "IN_PROGRESS"
         );
         assert_eq!(merged["specifications"][1]["id"], "S0002");
+    }
+
+    #[test]
+    fn test_merge_error_display() {
+        let conflict = MergeError::MergeConflict {
+            path: "/a/b".to_string(),
+            local: Box::new(json!(1)),
+            remote: Box::new(json!(2)),
+        };
+        assert_eq!(
+            format!("{}", conflict),
+            "Conflict at /a/b: local=1, remote=2"
+        );
+
+        let patch_err = MergeError::PatchError("test error".to_string());
+        assert_eq!(format!("{}", patch_err), "Patch error: test error");
+    }
+
+    #[test]
+    fn test_prefix_conflict() {
+        let base = json!({"a": {"b": 1}});
+        let local = json!({"a": 2}); // Modifies parent
+        let remote = json!({"a": {"b": 3}}); // Modifies child
+
+        let result = SemanticMergeEngine::merge(&base, &local, &remote);
+        assert!(matches!(
+            result,
+            Err(MergeError::MergeConflict { ref path, .. }) if path.contains("<->")
+        ));
+    }
+
+    #[test]
+    fn test_is_prefix_edge_cases() {
+        assert!(!is_prefix("/a", "/a"));
+        assert!(is_prefix("/a", "/a/b"));
+        assert!(!is_prefix("/a", "/ab"));
+    }
+
+    #[test]
+    fn test_is_array_index_path_edge_cases() {
+        let root = json!({"tasks": [{"id": "T1"}]});
+        assert!(is_array_index_path("/tasks/0", &root));
+        assert!(!is_array_index_path("/tasks/id", &root));
+        assert!(!is_array_index_path("/missing/0", &root));
+        assert!(!is_array_index_path("", &root));
+        assert!(!is_array_index_path("/tasks/0/extra", &root));
+    }
+
+    #[test]
+    fn test_get_op_path_variants() {
+        use json_patch::{AddOperation, RemoveOperation, ReplaceOperation, MoveOperation, CopyOperation, TestOperation};
+
+        assert_eq!(get_op_path(&PatchOperation::Add(AddOperation { path: "/a".parse().unwrap(), value: json!(1) })), "/a");
+        assert_eq!(get_op_path(&PatchOperation::Remove(RemoveOperation { path: "/a".parse().unwrap() })), "/a");
+        assert_eq!(get_op_path(&PatchOperation::Replace(ReplaceOperation { path: "/a".parse().unwrap(), value: json!(1) })), "/a");
+        assert_eq!(get_op_path(&PatchOperation::Move(MoveOperation { from: "/b".parse().unwrap(), path: "/a".parse().unwrap() })), "/a");
+        assert_eq!(get_op_path(&PatchOperation::Copy(CopyOperation { from: "/b".parse().unwrap(), path: "/a".parse().unwrap() })), "/a");
+        assert_eq!(get_op_path(&PatchOperation::Test(TestOperation { path: "/a".parse().unwrap(), value: json!(1) })), "/a");
+    }
+
+    #[test]
+    fn test_get_op_value_variants() {
+        use json_patch::{AddOperation, ReplaceOperation, RemoveOperation};
+
+        assert_eq!(get_op_value(&PatchOperation::Add(AddOperation { path: "/a".parse().unwrap(), value: json!(1) })), &json!(1));
+        assert_eq!(get_op_value(&PatchOperation::Replace(ReplaceOperation { path: "/a".parse().unwrap(), value: json!(2) })), &json!(2));
+        assert_eq!(get_op_value(&PatchOperation::Remove(RemoveOperation { path: "/a".parse().unwrap() })), &Value::Null);
+    }
+
+    #[test]
+    fn test_identical_concurrent_changes() {
+        let base = json!({"a": 1});
+        let local = json!({"a": 2});
+        let remote = json!({"a": 2});
+
+        let merged = SemanticMergeEngine::merge(&base, &local, &remote).expect("Should merge");
+        assert_eq!(merged["a"], 2);
+    }
+
+    #[test]
+    fn test_is_array_index_path_missing_index() {
+        let root = json!({"tasks": [{"id": "T1"}]});
+        // Path /tasks/1/id - 1 is a valid usize but index doesn't exist in tasks
+        assert!(!is_array_index_path("/tasks/1/id", &root));
     }
 }
