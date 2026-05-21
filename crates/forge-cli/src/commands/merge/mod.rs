@@ -232,7 +232,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
 
         // Archival Sweep (Requires global_id for correct archiving)
         match perform_archival_sweep(&cwd, &task, &global_id) {
-            Ok(archive_base) => {
+            Ok(Some(archive_base)) => {
                 // Commit the archives to the main branch
                 if let Some(repo_root) = WorkspaceManager::find_git_root_from(&archive_base) {
                     let ws = WorkspaceManager::new(&repo_root);
@@ -241,6 +241,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     let _ = ws.commit_file(&archive_base, &commit_msg);
                 }
             }
+            Ok(None) => {}
             Err(e) => eprintln!("Warning: Archival sweep failed for {}: {}", global_id, e),
         }
     }

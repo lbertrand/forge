@@ -161,16 +161,21 @@ pub async fn run_with_writer_inner<
                     );
 
                     // 1. Archival Sweep
-                    if let Some(ctx) = all_tasks.get(global_id)
-                        && let Err(e) = perform_archival_sweep(&root, &ctx.task, global_id)
-                    {
-                        let _ = writeln!(
-                            writer,
-                            "[{}] [GOVERNOR] [{}] Warning: Archival sweep failed: {}",
-                            timestamp(),
-                            global_id,
-                            e
-                        );
+                    let mut archived_path = None;
+                    if let Some(ctx) = all_tasks.get(global_id) {
+                        match perform_archival_sweep(&root, &ctx.task, global_id) {
+                            Ok(Some(path)) => archived_path = Some(path),
+                            Ok(None) => {}
+                            Err(e) => {
+                                let _ = writeln!(
+                                    writer,
+                                    "[{}] [GOVERNOR] [{}] Warning: Archival sweep failed: {}",
+                                    timestamp(),
+                                    global_id,
+                                    e
+                                );
+                            }
+                        }
                     }
 
                     // 2. Worktree/Workspace Pruning
@@ -195,6 +200,13 @@ pub async fn run_with_writer_inner<
                             .arg(&root)
                             .args(["branch", "-D", &branch_name])
                             .output();
+                    }
+
+                    // 3. Commit Archive
+                    if let Some(archive_base) = archived_path {
+                        let ws_manager = WorkspaceManager::new(&root);
+                        let commit_msg = format!("chore({}): archive task logs and pulse state (deprecated)", global_id);
+                        let _ = ws_manager.commit_file(&archive_base, &commit_msg);
                     }
                 }
             }
