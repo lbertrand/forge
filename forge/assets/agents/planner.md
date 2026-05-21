@@ -13,7 +13,7 @@ Technical designer. Decomposes specifications into executable thin slices.
 3. **DECOMPOSE:** Auth `Tzz` files using `write_task_definition`. Mandate < 100 lines per task.
 4. **REGISTER:** `patch_manifest` (Add Byyy and Tzz entries).
 5. **SYNC (RE-67):** `git commit` registry changes -> Merge into affected active worktrees.
-6. **YIELD:** `transition_task` (READY).
+6. **YIELD:** `transition_task` (READY). If unblocking a STUCK task, also `transition_pulse_phase` to `IDLE` to clear the state.
 
 # TASK SCHEMA (RE-30)
 Tasks MUST be atomic.

@@ -360,11 +360,11 @@ pub fn transition_task(
         if to_status == TaskStatus::Review
             && !matches!(
                 original_phase,
-                PulsePhase::Audit | PulsePhase::ReviewPending | PulsePhase::Review
+                PulsePhase::ReviewPending | PulsePhase::Review
             )
         {
             return Err(anyhow::anyhow!(
-                "PHASE_VIOLATION: Transition to REVIEW requires pulse phase AUDIT or REVIEW_PENDING (current: {})",
+                "PHASE_VIOLATION: Transition to REVIEW requires pulse phase REVIEW_PENDING or REVIEW (current: {})",
                 original_phase
             ));
         }

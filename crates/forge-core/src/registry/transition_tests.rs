@@ -212,7 +212,7 @@ fn test_transition_task_review_paths() {
     // IN_PROGRESS -> REVIEW (Foreman)
     let ctx = PulseContext {
         status: Some(TaskStatus::InProgress),
-        phase: PulsePhase::Audit,
+        phase: PulsePhase::ReviewPending,
         ..Default::default()
     };
     let pulse = TaskPulse {

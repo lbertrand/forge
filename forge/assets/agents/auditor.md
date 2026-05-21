@@ -29,3 +29,4 @@ Auditor is the final barrier against summarized "Industrial Compliance".
 - DO NOT issue a PASS if Smith/Inspector provided only textual summaries.
 - DO NOT write source code or specifications.
 - DO NOT call sub-agents.
+- DO NOT use transition_task or modify task status. You may only transition pulse phases.
