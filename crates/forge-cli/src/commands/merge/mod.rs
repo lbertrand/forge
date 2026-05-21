@@ -8,6 +8,7 @@ use self::archival::perform_archival_sweep;
 use self::sorting::sort_approved_tasks;
 use anyhow::{Result, anyhow};
 use console::style;
+use forge_core::audit::AuditLog;
 use forge_core::pure::merge_engine::SemanticMergeEngine;
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace::WorkspaceManager;
@@ -177,8 +178,10 @@ pub fn run(cwd: PathBuf) -> Result<()> {
                     || stdout.contains("Automatic merge failed")
                 {
                     // Attempt semantic merge for manifest.json
-                    match attempt_semantic_merge(&cwd, &manifest_path) {
-                        Ok(_) => println!("Autonomous resolution of manifest.json conflict successful."),
+                    match attempt_semantic_merge(&cwd, &manifest_path, &global_id) {
+                        Ok(_) => {
+                            println!("Autonomous resolution of manifest.json conflict successful.")
+                        }
                         Err(e) => {
                             println!(
                                 "\n{} MERGE CONFLICT in {}. Halting for manual resolution.",
@@ -265,7 +268,7 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     Ok(())
 }
 
-fn attempt_semantic_merge(cwd: &Path, manifest_path: &Path) -> Result<()> {
+fn attempt_semantic_merge(cwd: &Path, manifest_path: &Path, global_id: &str) -> Result<()> {
     // 1. Check if manifest.json is the ONLY file in conflict
     let status_output = Command::new("git")
         .arg("-C")
@@ -335,6 +338,15 @@ fn attempt_semantic_merge(cwd: &Path, manifest_path: &Path) -> Result<()> {
         .arg(cwd)
         .args(["commit", "--no-edit"])
         .output()?;
+
+    // 6. Log to Audit Trail (RE-21, T24)
+    let audit_log = AuditLog::new(cwd);
+    audit_log.append_custom_audit(
+        global_id,
+        "Governor",
+        "Autonomous resolution of manifest.json successful",
+        "INTEGRATION",
+    )?;
 
     Ok(())
 }
