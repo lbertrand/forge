@@ -318,6 +318,7 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
             specification_id: ctx.spec_id,
             blueprint_id: &ctx.task.blueprint,
             persona_name: ctx.persona,
+            is_interactive: false,
 
             extra_instruction: None,
             timeout_minutes: pulse_timeout,

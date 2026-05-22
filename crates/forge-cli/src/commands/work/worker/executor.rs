@@ -11,6 +11,7 @@ pub struct SpawnConfig<'a> {
     pub specification_id: &'a str,
     pub blueprint_id: &'a str,
     pub persona_name: &'a str,
+    pub is_interactive: bool,
     pub extra_instruction: Option<&'a str>,
     pub timeout_minutes: Option<u64>,
     pub task_path: Option<&'a Path>,
@@ -120,12 +121,15 @@ impl AgentExecutor for RealExecutor {
             cmd.arg("-m").arg(model);
         }
 
-        cmd.arg("--skip-trust")
-            .arg("-p")
-            .arg(&prompt)
-            .arg("-y")
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
+        cmd.arg("--skip-trust").arg("-p").arg(&prompt);
+
+        if config.is_interactive {
+            cmd.stdin(Stdio::inherit())
+                .stdout(Stdio::inherit())
+                .stderr(Stdio::inherit());
+        } else {
+            cmd.arg("-y").stdout(Stdio::piped()).stderr(Stdio::piped());
+        }
 
         let mut child = cmd.spawn()?;
         let stdout = child.stdout.take().map(|s| {

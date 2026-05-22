@@ -142,6 +142,25 @@ pub async fn spawn_agent(
 
     let mut agent_process = executor.start(config.clone()).await?;
 
+    if config.is_interactive {
+        let status = agent_process.exit_status.await??;
+        if status.success() {
+            println!(
+                "[{}] [{}] [{}] pulse COMPLETED (Interactive session concluded)",
+                timestamp(),
+                agent_tag,
+                config.global_id
+            );
+            return Ok(());
+        } else {
+            return Err(anyhow::anyhow!(
+                "{} interactive session exited with status: {}",
+                agent_tag,
+                status
+            ));
+        }
+    }
+
     let mut stdout_reader = agent_process.stdout.take().map(|s| s.lines());
     let mut stderr_reader = agent_process.stderr.take().map(|s| s.lines());
     let mut exit_status_rx = agent_process.exit_status;

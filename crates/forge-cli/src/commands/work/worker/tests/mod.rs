@@ -1,5 +1,6 @@
 pub mod errors;
 pub mod executor;
+pub mod interactive_bdd;
 pub mod proposed;
 pub mod ready;
 pub mod ready_bdd;
