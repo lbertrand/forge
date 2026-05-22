@@ -1,8 +1,8 @@
+use crate::commands::work::worker::executor::{AgentExecutor, RealExecutor, SpawnConfig};
+use crate::commands::work::worker::spawner::spawn_agent;
 use anyhow::Result;
 use forge_core::launcher::ensure_furnace_running_in_dir;
 use std::path::PathBuf;
-use crate::commands::work::worker::executor::{AgentExecutor, SpawnConfig, RealExecutor};
-use crate::commands::work::worker::spawner::spawn_agent;
 use tokio::sync::watch::Receiver;
 
 pub async fn run(cwd: PathBuf, shutdown_rx: Receiver<bool>) -> Result<()> {
@@ -36,7 +36,11 @@ pub async fn run_with_executor(
         task_path: None,
         blueprint_path: None,
         specification_path: None,
-        vision_path: if vision_path.exists() { Some(&vision_path) } else { None },
+        vision_path: if vision_path.exists() {
+            Some(&vision_path)
+        } else {
+            None
+        },
     };
 
     spawn_agent(executor, config, shutdown_rx).await
@@ -45,9 +49,9 @@ pub async fn run_with_executor(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::work::worker::executor::AgentProcess;
     use std::fs;
     use tempfile::tempdir;
-    use crate::commands::work::worker::executor::AgentProcess;
 
     #[tokio::test]
     async fn test_vision_run_interactive_spawn() {
@@ -67,7 +71,7 @@ mod tests {
                 assert!(config.is_interactive);
                 assert_eq!(config.persona_name, "analyst");
                 assert_eq!(config.global_id, "S0000-VISION");
-                
+
                 // Return a successful dummy process
                 let (etx, erx) = tokio::sync::oneshot::channel();
                 #[cfg(unix)]
@@ -77,7 +81,7 @@ mod tests {
                 };
                 #[cfg(windows)]
                 let status = unsafe { std::mem::transmute(0i32) };
-                
+
                 let _ = etx.send(Ok(status));
                 Ok(AgentProcess {
                     stdout: None,
