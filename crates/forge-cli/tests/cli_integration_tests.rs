@@ -164,7 +164,9 @@ async fn test_cli_plan_success() {
     .unwrap();
 
     let cli = Cli {
-        command: Commands::Plan,
+        command: Commands::Plan {
+            specification_id: None,
+        },
     };
     let res = app::run_internal(cli, mock_check_success, path).await;
     let _ = res;

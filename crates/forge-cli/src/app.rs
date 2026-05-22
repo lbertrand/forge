@@ -61,7 +61,9 @@ pub async fn run_internal(
         },
         Commands::Status => commands::status::run(root),
         Commands::Vision => commands::vision::run(root, shutdown_rx.clone()).await,
-        Commands::Plan => commands::plan::run(root).await,
+        Commands::Plan { specification_id } => {
+            commands::plan::run(root, specification_id.clone(), shutdown_rx.clone()).await
+        }
         Commands::Work => {
             crate::commands::work::orchestrator::run_with_writer(
                 root,

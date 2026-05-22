@@ -29,7 +29,10 @@ pub enum Commands {
     /// Initiate the Vision Phase (spawning the Analyst)
     Vision,
     /// Transition to the Planning Phase (spawning the Planner)
-    Plan,
+    Plan {
+        /// The Specification ID to plan (e.g., S0001)
+        specification_id: Option<String>,
+    },
     /// Activate the Facility Governor to autonomously manage implementation
     Work,
     /// Initiate the Quality Gate phase (spawning the Chief)
