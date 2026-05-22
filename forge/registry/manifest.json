@@ -842,7 +842,7 @@
               "id": "T02",
               "title": "Agentize the Facility Governor",
               "depends_on": [
-                "T20",
+                "T27",
                 "T12"
               ]
             },
@@ -850,21 +850,21 @@
               "id": "T03",
               "title": "Refactor forge vision to Agent Launcher",
               "depends_on": [
-                "T20"
+                "T27"
               ]
             },
             {
               "id": "T04",
               "title": "Refactor forge plan to Agent Launcher",
               "depends_on": [
-                "T20"
+                "T27"
               ]
             },
             {
               "id": "T05",
               "title": "Refactor forge review to Agent Launcher",
               "depends_on": [
-                "T20"
+                "T27"
               ]
             },
             {
@@ -872,7 +872,7 @@
               "title": "Refactor forge sync to Agent Launcher",
               "status": "READY",
               "depends_on": [
-                "T13"
+                "T27"
               ]
             },
             {
@@ -880,7 +880,7 @@
               "title": "Refactor forge merge to Integrator Launcher",
               "status": "READY",
               "depends_on": [
-                "T13"
+                "T27"
               ]
             },
             {
@@ -953,21 +953,21 @@
             },
             {
               "id": "T18",
-              "title": "Implement Provider Client Abstraction (OpenAI/Anthropic/Google)",
+              "title": "(DEPRECATED) Implement Provider Client Abstraction (OpenAI/Anthropic/Google)",
               "depends_on": [
                 "T21"
               ]
             },
             {
               "id": "T19",
-              "title": "Implement MCP Tool Dispatcher (Request/Response Framing)",
+              "title": "(DEPRECATED) Implement MCP Tool Dispatcher (Request/Response Framing)",
               "depends_on": [
                 "T18"
               ]
             },
             {
               "id": "T20",
-              "title": "Implement Stateful Reasoning Loop (The Turn Loop & Stagnation Detection)",
+              "title": "(DEPRECATED) Implement Stateful Reasoning Loop (The Turn Loop & Stagnation Detection)",
               "depends_on": [
                 "T19",
                 "T21"
@@ -975,8 +975,60 @@
             },
             {
               "id": "T21",
-              "title": "Implement Persona System (Injection and Context Management)",
+              "title": "(DEPRECATED) Implement Persona System (Injection and Context Management)",
               "status": "READY"
+            }
+          ]
+        },
+        {
+          "id": "B002",
+          "title": "Anvil Discovery & PoC",
+          "tasks": [
+            {
+              "id": "T22",
+              "title": "Technical Evaluation: Rig vs Goose vs Zerostack for Anvil Foundation",
+              "status": "READY"
+            },
+            {
+              "id": "T23",
+              "title": "Implement 'Language Proof' PoC (Thin Slice on Python/Pytest)",
+              "depends_on": [
+                "T22"
+              ]
+            },
+            {
+              "id": "T24",
+              "title": "Anvil Engine Selection: Way Forward Memorandum",
+              "depends_on": [
+                "T23"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "B003",
+          "title": "Anvil Integration & Hardening",
+          "tasks": [
+            {
+              "id": "T25",
+              "title": "Selected Engine Integration & Forge Protocol Wrapper",
+              "depends_on": [
+                "T24"
+              ]
+            },
+            {
+              "id": "T26",
+              "title": "Implement Unified Audit Log & Stagnation Detection (Native)",
+              "depends_on": [
+                "T25"
+              ]
+            },
+            {
+              "id": "T27",
+              "title": "Migrate CLI Launchers (vision, plan, work) to Native Anvil Engine",
+              "depends_on": [
+                "T26"
+              ]
             }
           ]
         }
@@ -2338,7 +2390,30 @@
     {
       "id": "S0019",
       "title": "MacOS Packaging & Portable Distribution",
-      "blueprints": []
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "MacOS Portable Distribution",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Refactor dependencies for static linking (vendored-libgit2, rustls)"
+            },
+            {
+              "id": "T02",
+              "title": "Implement asset embedding via rust-embed for personas and protocol"
+            },
+            {
+              "id": "T03",
+              "title": "Implement offline bootstrap logic for 'forge init' using embedded assets"
+            },
+            {
+              "id": "T04",
+              "title": "Verify 'Language Proof' (TDD pulse on Python project) via standalone binary"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
