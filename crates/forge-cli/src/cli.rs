@@ -35,8 +35,6 @@ pub enum Commands {
     },
     /// Activate the Facility Governor to autonomously manage implementation
     Work,
-    /// Initiate the Quality Gate phase (spawning the Chief)
-    Review,
     /// Integrate approved tasks into the main branch
     Merge,
     /// Synchronize existing projects with the latest facility assets

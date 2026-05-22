@@ -173,33 +173,6 @@ async fn test_cli_plan_success() {
 }
 
 #[tokio::test]
-async fn test_cli_review_success() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-
-    // 1. Setup minimal registry
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-    fs::write(
-        reg_dir.join("manifest.json"),
-        r#"{"project":"Test","version":"1","specifications":[]}"#,
-    )
-    .unwrap();
-
-    // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
-    fs::create_dir_all(&runtime_dir).unwrap();
-    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
-
-    let cli = Cli {
-        command: Commands::Review,
-    };
-    let res = app::run_internal(cli, mock_check_success, path).await;
-    let _ = res;
-}
-
-#[tokio::test]
 async fn test_cli_merge_success() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
@@ -219,84 +192,6 @@ async fn test_cli_merge_success() {
     };
     let res = app::run_internal(cli, mock_check_success, path).await;
     assert!(res.is_ok());
-}
-
-#[tokio::test]
-async fn test_cli_review_modularity_violation() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-
-    // Setup manifest with 10-line limit
-    let manifest = r#"{
-        "project": "Mod Test",
-        "version": "1",
-        "config": {
-            "modularity": { "max_file_lines": 10 }
-        },
-        "specifications": []
-    }"#;
-    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
-
-    // Create a 20-line file to trigger violation
-    let big_file = path.join("oversized.rs");
-    let content = (0..20).map(|i| format!("line {}\n", i)).collect::<String>();
-    fs::write(&big_file, content).unwrap();
-
-    // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
-    fs::create_dir_all(&runtime_dir).unwrap();
-    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
-
-    let cli = Cli {
-        command: Commands::Review,
-    };
-    let res = app::run_internal(cli, mock_check_success, path).await;
-    // Should hit violation reporting branch
-    let _ = res;
-}
-
-#[tokio::test]
-async fn test_cli_review_traceability_warning() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-    fs::write(
-        reg_dir.join("manifest.json"),
-        r#"{"project":"Trace Test","version":"1","specifications":[]}"#,
-    )
-    .unwrap();
-
-    // Initialize git and commit with NO task ID
-    let repo = git2::Repository::init(&path).unwrap();
-    let mut index = repo.index().unwrap();
-    index
-        .add_all(["*"].iter(), git2::IndexAddOption::DEFAULT, None)
-        .unwrap();
-    index.write().unwrap();
-    let tree_id = index.write_tree().unwrap();
-    let tree = repo.find_tree(tree_id).unwrap();
-    let sig = repo.signature().unwrap();
-    repo.commit(Some("HEAD"), &sig, &sig, "no task id here", &tree, &[])
-        .unwrap();
-
-    // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
-    fs::create_dir_all(&runtime_dir).unwrap();
-    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
-
-    let cli = Cli {
-        command: Commands::Review,
-    };
-    let res = app::run_internal(cli, mock_check_success, path).await;
-    // Should hit traceability warning branch
-    let _ = res;
 }
 
 #[tokio::test]
