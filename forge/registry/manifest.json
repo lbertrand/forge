@@ -2240,7 +2240,8 @@
             },
             {
               "id": "T04",
-              "title": "Verify 'Language Proof' (TDD pulse on Python project) via standalone binary"
+              "title": "Verify 'Language Proof' (TDD pulse on Python project) via standalone binary",
+              "status": "READY"
             }
           ]
         }
