@@ -17,6 +17,7 @@ fn create_test_config<'a>(path: &'a std::path::Path, global_id: &'a str) -> Spaw
         specification_id: "S0001",
         blueprint_id: "B001",
         persona_name: "smith",
+        is_interactive: false,
         extra_instruction: None,
         timeout_minutes: None,
         task_path: None,

@@ -11,6 +11,7 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
         specification_id: "S0001",
         blueprint_id: "B001",
         persona_name: "smith",
+        is_interactive: false,
         extra_instruction: None,
         timeout_minutes: None,
         task_path: None,

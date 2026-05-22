@@ -261,6 +261,7 @@ async fn try_process_review_task<E: AgentExecutor>(
             specification_id: ctx.spec_id,
             blueprint_id: &ctx.task.blueprint,
             persona_name: ctx.persona,
+            is_interactive: false,
 
             extra_instruction: None,
             timeout_minutes: Some(120),
@@ -397,6 +398,7 @@ async fn check_escalation<E: AgentExecutor>(
                 specification_id: ctx.spec_id,
                 blueprint_id: &updated_task.blueprint,
                 persona_name: "planner",
+                is_interactive: false,
                 extra_instruction: Some(&instruction),
                 timeout_minutes: None,
                 task_path: Some(ctx.paths.task_path),
