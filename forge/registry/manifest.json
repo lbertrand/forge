@@ -2247,7 +2247,7 @@
             {
               "id": "T02",
               "title": "Implement forge vision (Analyst Launcher) using interactive spawn",
-              "status": "APPROVED",
+              "status": "COMPLETED",
               "depends_on": [
                 "T01"
               ]
