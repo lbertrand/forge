@@ -786,7 +786,7 @@
             {
               "id": "T24",
               "title": "Integrate Semantic Merge into forge merge to handle conflicts autonomously",
-              "status": "READY",
+              "status": "APPROVED",
               "depends_on": [
                 "T23"
               ]
