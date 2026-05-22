@@ -2242,7 +2242,7 @@
             {
               "id": "T01",
               "title": "Implement is_interactive mode in spawner.rs with TTY inheritance",
-              "status": "READY"
+              "status": "APPROVED"
             },
             {
               "id": "T02",
