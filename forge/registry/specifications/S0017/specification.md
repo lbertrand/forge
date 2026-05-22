@@ -15,26 +15,23 @@ The Gemini CLI is being retired and replaced by the Antigravity CLI (`agy`). Thi
 - Some legacy `gemini` flags (like `-m`) are removed in favor of environment variables.
 - The `FORGE_GEMINI_BINARY` environment variable will be superseded by `FORGE_AGY_BINARY`.
 
-## 3. Requirements (EARS)
-- RE-01: Ubiquitous: The facility SHALL use `agy` as the default agent execution engine.
-- RE-02: Ubiquitous: The executor SHALL map `FORGE_MODEL` to `ANTIGRAVITY_MODEL` during agent startup.
-- RE-03: Ubiquitous: The executor SHALL use the `--dangerously-skip-permissions` flag to ensure non-interactive operation during task execution.
+## 3. REQUIREMENTS (EARS)
+- RE-01: Ubiquitous: The facility SHALL prioritize `agy` as the agent execution engine, falling back to `gemini` if `agy` is not discovered in the environment.
+- RE-02: Ubiquitous: The executor SHALL map `FORGE_MODEL` to both `ANTIGRAVITY_MODEL` and `GEMINI_MODEL` during agent startup to ensure compatibility across CLI versions.
+- RE-03: Ubiquitous: The executor SHALL use the `--dangerously-skip-permissions` flag (for `agy`) or `--skip-trust` (for `gemini`) to ensure non-interactive operation during task execution.
 - RE-04: Ubiquitous: The executor SHALL use the `--print` flag to pass the generated prompt to the agent.
-- RE-05: Ubiquitous: The system SHALL support overriding the CLI binary path via the `FORGE_AGY_BINARY` environment variable.
+- RE-05: Ubiquitous: The system SHALL support overriding the CLI binary path via `FORGE_AGY_BINARY` (primary) or `FORGE_GEMINI_BINARY` (fallback).
+- RE-06: Ubiquitous: The system SHALL verify the presence of at least one valid agent CLI during environment verification (`forge init`).
 
-## 4. Edge Case Catalog (BDD)
+## 4. EDGE CASE CATALOG (BDD)
 
-### 4.1 Scenario: Environment Variable Inheritance
-- **GIVEN** `FORGE_MODEL` is set to `gemini-2.0-flash-exp`
+### 4.1 Scenario: Dynamic Discovery (Migration Bridge)
+- **GIVEN** `agy` is installed and `gemini` is installed
 - **WHEN** `RealExecutor` starts an agent
-- **THEN** The sub-process environment MUST contain `ANTIGRAVITY_MODEL=gemini-2.0-flash-exp`
+- **THEN** The system MUST prioritize `agy`.
 
-### 4.2 Scenario: Binary Overriding
-- **GIVEN** `FORGE_AGY_BINARY` is set to `/usr/local/bin/agy-custom`
+### 4.2 Scenario: Graceful Fallback
+- **GIVEN** `agy` is missing from the environment
 - **WHEN** `RealExecutor` starts an agent
-- **THEN** The sub-process MUST be spawned using `/usr/local/bin/agy-custom`
+- **THEN** The system MUST fallback to `gemini` and emit a deprecation warning to the facility log.
 
-### 4.3 Scenario: Permission Bypass
-- **GIVEN** A task is being executed non-interactively
-- **WHEN** The agent is spawned
-- **THEN** The command MUST include `--dangerously-skip-permissions` to prevent permission prompts.
