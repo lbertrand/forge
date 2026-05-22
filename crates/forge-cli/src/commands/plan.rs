@@ -31,7 +31,10 @@ pub async fn run_with_executor(
 
     // Resolve specification path if ID provided
     let (spec_id, specification_path) = if let Some(id) = specification_id {
-        let path = root.join(format!("forge/registry/specifications/{}/specification.md", id));
+        let path = root.join(format!(
+            "forge/registry/specifications/{}/specification.md",
+            id
+        ));
         (id, if path.exists() { Some(path) } else { None })
     } else {
         ("S0000".to_string(), None)
@@ -160,9 +163,13 @@ mod tests {
             }
         }
 
-        let result =
-            run_with_executor(path.to_path_buf(), Some("S0001".to_string()), &TestExecutor, rx)
-                .await;
+        let result = run_with_executor(
+            path.to_path_buf(),
+            Some("S0001".to_string()),
+            &TestExecutor,
+            rx,
+        )
+        .await;
         assert!(result.is_ok());
     }
 }
