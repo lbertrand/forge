@@ -1,35 +1,18 @@
-# S0004-B003: Anvil Integration & Hardening
+# S0004-B003: Anvil Integration & Launchers
 
-## 1. Technical Design (ADR)
+## 1. OBJECTIVE
+Fully integrate the selected Anvil engine into the Forge and migrate all CLI subcommands to native agent launchers, achieving zero-dependency autonomous manufacturing.
 
-### 1.1 Context & Intent
-With the foundation selected and the PoC proven (B002), we will now perform the full migration of the Forge orchestration layer to the native Anvil engine.
+## 2. TECHNICAL DESIGN
 
-### 1.2 Decision: Unified Audit & Stagnation Detection
-We will implement a unified audit system that captures every reasoning turn, tool call, and internal state transition. Stagnation detection will be built into the core loop to prevent infinite loops and wasting tokens.
+### 2.1 Engine Integration & Hardening
+Integrate the library into `forge-core` and implement the Forge Protocol wrapper, including unified audit logging and cognitive stagnation detection.
 
-### 1.3 Decision: CLI Launcher Migration
-The existing subcommands (`vision`, `plan`, `work`) will be refactored to use the native Anvil engine instead of spawning external processes. This ensures a consistent, zero-dependency experience.
+### 2.2 Launcher Migration
+Refactor `vision`, `plan`, `work`, and `review` into thin launchers that delegate to internal native agents.
 
-### 1.4 Consequences
-- Full removal of external CLI dependency.
-- Faster pulse initialization (no binary startup overhead).
-- Richer audit traces for debugging.
+## 3. Implementation Plan (Tasks)
 
-## 2. Implementation Plan (Tasks)
-
-- **T25: Selected Engine Integration**: Integrate the selected library into `forge-core` and implement the Forge Protocol wrapper.
-- **T26: Unified Audit & Stagnation Detection**: Implement real-time streaming to `audit.log` and the cognitive stagnation check.
-- **T27: Migrate CLI Launchers**: Refactor `vision`, `plan`, and `work` subcommands to use the native engine.
-
-## 3. Edge Case Catalog (BDD)
-
-### 3.1 Token Limit Reached
-- **GIVEN** A long-running pulse
-- **WHEN** The LLM token limit or turn limit is reached
-- **THEN** The Anvil SHALL gracefully checkpoint the state and report a `Stagnation` or `ResourceExhausted` error.
-
-### 3.2 Protocol Breach Attempt
-- **GIVEN** A native engine agent
-- **WHEN** It attempts an unwhitelisted tool call
-- **THEN** The Forge Protocol Wrapper SHALL block the call and inject a protocol violation message into the agent's context.
+- **T08: Engine Integration**: Integrate the selected engine and Forge Protocol wrapper. (PENDING)
+- **T09: Audit & Stagnation**: Implement unified audit logging and stagnation detection. (PENDING)
+- **T10: Migrate CLI Launchers**: Refactor all primary subcommands to use native agent reasoning. (PENDING)
