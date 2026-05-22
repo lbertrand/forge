@@ -18,6 +18,8 @@ pub struct SpawnConfig<'a> {
     pub blueprint_path: Option<&'a Path>,
     pub specification_path: Option<&'a Path>,
     pub vision_path: Option<&'a Path>,
+    pub facility_context_path: Option<&'a Path>,
+    pub manifest_path: Option<&'a Path>,
 }
 
 #[allow(async_fn_in_trait)]
@@ -55,6 +57,16 @@ impl<'a> SpawnConfig<'a> {
         context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
         if let Some(v_path) = self.vision_path
             && let Ok(rel) = v_path.strip_prefix(self.project_root)
+        {
+            context_content.push_str(&format!("@{}\n", rel.display()));
+        }
+        if let Some(f_path) = self.facility_context_path
+            && let Ok(rel) = f_path.strip_prefix(self.project_root)
+        {
+            context_content.push_str(&format!("@{}\n", rel.display()));
+        }
+        if let Some(m_path) = self.manifest_path
+            && let Ok(rel) = m_path.strip_prefix(self.project_root)
         {
             context_content.push_str(&format!("@{}\n", rel.display()));
         }

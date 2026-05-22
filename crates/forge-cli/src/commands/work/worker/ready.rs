@@ -326,6 +326,8 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
             blueprint_path: ctx.paths.blueprint_path,
             specification_path: ctx.paths.specification_path,
             vision_path: ctx.paths.vision_path,
+            facility_context_path: None,
+            manifest_path: None,
         },
         ctx.shutdown_rx.clone(),
     )

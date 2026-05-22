@@ -269,6 +269,8 @@ async fn try_process_review_task<E: AgentExecutor>(
             blueprint_path: ctx.paths.blueprint_path,
             specification_path: ctx.paths.specification_path,
             vision_path: ctx.paths.vision_path,
+            facility_context_path: None,
+            manifest_path: None,
         },
         ctx.shutdown_rx.clone(),
     )
@@ -405,6 +407,8 @@ async fn check_escalation<E: AgentExecutor>(
                 blueprint_path: ctx.paths.blueprint_path,
                 specification_path: ctx.paths.specification_path,
                 vision_path: ctx.paths.vision_path,
+                facility_context_path: None,
+                manifest_path: None,
             },
             ctx.shutdown_rx.clone(),
         )
