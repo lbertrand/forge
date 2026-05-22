@@ -133,14 +133,20 @@ impl AgentExecutor for RealExecutor {
             cmd.arg("-m").arg(model);
         }
 
-        cmd.arg("--skip-trust").arg("-p").arg(&prompt);
+        cmd.arg("--skip-trust");
 
         if config.is_interactive {
-            cmd.stdin(Stdio::inherit())
+            cmd.arg("-i")
+                .arg(&prompt)
+                .stdin(Stdio::inherit())
                 .stdout(Stdio::inherit())
                 .stderr(Stdio::inherit());
         } else {
-            cmd.arg("-y").stdout(Stdio::piped()).stderr(Stdio::piped());
+            cmd.arg("-p")
+                .arg(&prompt)
+                .arg("-y")
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped());
         }
 
         let mut child = cmd.spawn()?;
