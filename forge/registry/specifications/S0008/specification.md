@@ -15,7 +15,7 @@
 
 ### 2.2 Security Isolation
 - Ubiquitous: The system SHALL enforce mandatory file system whitelisting, permitting read/write access only to the assigned Task Workspace and read-only access to essential system runtimes.
-- Ubiquitous: The `SandboxedExecutor` SHALL dynamically adjust file system whitelists to include the binary paths and essential system libraries required by the project's technology stack (as defined in `manifest.config.stack`).
+- Ubiquitous: The `SandboxedExecutor` SHALL dynamically adjust file system whitelists to include the binary paths and essential system libraries required by the project's technology stack (e.g., Python, Node.js, Go) as defined in `manifest.config.stack`.
 - Ubiquitous: The system SHALL enforce network isolation by blocking all outbound traffic except for permitted API endpoints (via `(allow network-outbound ...)`).
 - Ubiquitous: The system SHALL block all unauthorized system calls, including inter-process communication (IPC) outside the sandbox boundary.
 
@@ -28,7 +28,7 @@
 
 ### 3.1 Edge Case Catalog
 - Unauthorized Write: GIVEN a `SandboxedExecutor`, WHEN the agent attempts to write to a path outside its workspace, THEN the macOS kernel SHALL block the operation.
-- Stack Whitelisting: GIVEN a project with a Python stack, WHEN the `SandboxedExecutor` initializes, THEN the sandbox profile MUST include read-only access to the Python interpreter and its standard libraries.
+- Stack Whitelisting: GIVEN a project with a specific technology stack (e.g., Python), WHEN the `SandboxedExecutor` initializes, THEN the sandbox profile MUST include read-only access to the relevant interpreter and its standard libraries.
 - Network Leak: GIVEN a sandboxed agent, WHEN it attempts to reach an unwhitelisted domain, THEN the connection SHALL be refused.
 - Recursive Kill: GIVEN a sandboxed process group, WHEN the pulse is terminated, THEN the system SHALL ensure all child processes are killed via the process group.
 
