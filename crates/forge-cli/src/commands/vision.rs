@@ -27,10 +27,10 @@ pub async fn run_with_executor(
     let config = SpawnConfig {
         project_root: &root,
         workspace_path: &root,
-        task_id: "VISION",
-        global_id: "S0000-VISION",
-        specification_id: "S0000",
-        blueprint_id: "B000",
+        task_id: None,
+        global_id: None,
+        specification_id: None,
+        blueprint_id: None,
         persona_name: "analyst",
         is_interactive: true,
         extra_instruction: None,
@@ -82,7 +82,7 @@ mod tests {
             async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
                 assert!(config.is_interactive);
                 assert_eq!(config.persona_name, "analyst");
-                assert_eq!(config.global_id, "S0000-VISION");
+                assert!(config.global_id.is_none());
                 assert_eq!(config.workspace_path, config.project_root);
 
                 // Return a successful dummy process

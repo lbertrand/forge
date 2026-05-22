@@ -6,10 +6,10 @@ use std::process::Stdio;
 pub struct SpawnConfig<'a> {
     pub project_root: &'a Path,
     pub workspace_path: &'a Path,
-    pub task_id: &'a str,
-    pub global_id: &'a str,
-    pub specification_id: &'a str,
-    pub blueprint_id: &'a str,
+    pub task_id: Option<&'a str>,
+    pub global_id: Option<&'a str>,
+    pub specification_id: Option<&'a str>,
+    pub blueprint_id: Option<&'a str>,
     pub persona_name: &'a str,
     pub is_interactive: bool,
     pub extra_instruction: Option<&'a str>,
@@ -49,10 +49,27 @@ impl<'a> SpawnConfig<'a> {
         let rel_agent_md = format!("forge/assets/agents/{}.md", self.persona_name);
 
         // Generate ephemeral context content for the prompt
-        let mut context_content = format!(
-            "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: {}\nblueprint_id: {}\nspecification_id: {}\nglobal_id: {}\n",
-            self.task_id, self.blueprint_id, self.specification_id, self.global_id
-        );
+        let mut context_content = String::new();
+
+        if self.task_id.is_some()
+            || self.blueprint_id.is_some()
+            || self.specification_id.is_some()
+            || self.global_id.is_some()
+        {
+            context_content.push_str("# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\n");
+            if let Some(id) = self.task_id {
+                context_content.push_str(&format!("task_id: {}\n", id));
+            }
+            if let Some(id) = self.blueprint_id {
+                context_content.push_str(&format!("blueprint_id: {}\n", id));
+            }
+            if let Some(id) = self.specification_id {
+                context_content.push_str(&format!("specification_id: {}\n", id));
+            }
+            if let Some(id) = self.global_id {
+                context_content.push_str(&format!("global_id: {}\n", id));
+            }
+        }
 
         context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
         if let Some(v_path) = self.vision_path
@@ -122,9 +139,11 @@ impl AgentExecutor for RealExecutor {
         cmd.kill_on_drop(true)
             .current_dir(config.workspace_path)
             .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase())
-            .env("FORGE_TASK_SCOPE", config.global_id)
-            .env("FORGE_GLOBAL_ID", config.global_id)
             .env("FORGE_ROOT", config.project_root);
+
+        if let Some(gid) = config.global_id {
+            cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
+        }
 
         // Parse FORGE_MODEL if set
         let forge_model = std::env::var("FORGE_MODEL").ok();

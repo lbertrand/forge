@@ -108,7 +108,7 @@ async fn test_orchestrator_archival_sweep_failure() {
             &self,
             config: crate::commands::work::worker::executor::SpawnConfig<'_>,
         ) -> anyhow::Result<crate::commands::work::worker::executor::AgentProcess> {
-            if config.task_id == "T01" {
+            if config.task_id == Some("T01") {
                 let mut manifest: forge_core::registry::Manifest =
                     serde_json::from_str(&std::fs::read_to_string(&self.manifest_path).unwrap())
                         .unwrap();
@@ -128,7 +128,14 @@ async fn test_orchestrator_archival_sweep_failure() {
                 };
                 pulse.context = Some(context);
                 let project_root = self.manifest_path.parent().unwrap().parent().unwrap();
-                pulse.write(project_root, config.global_id).unwrap();
+                pulse
+                    .write(
+                        project_root,
+                        config
+                            .global_id
+                            .expect("global_id missing in DeprecateMock"),
+                    )
+                    .unwrap();
             }
 
             let (tx, rx) = tokio::sync::oneshot::channel();

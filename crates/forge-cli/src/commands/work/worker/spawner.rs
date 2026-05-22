@@ -10,13 +10,15 @@ use tokio::time::Instant;
 
 pub fn process_log_line(
     line: &str,
-    log_file: &mut std::fs::File,
+    log_file: &mut Option<std::fs::File>,
     agent_tag: &str,
     global_id: &str,
     suppressing_error: &mut bool,
 ) {
-    let _ = writeln!(log_file, "{}", line);
-    let _ = log_file.flush();
+    if let Some(f) = log_file.as_mut() {
+        let _ = writeln!(f, "{}", line);
+        let _ = f.flush();
+    }
     let trimmed = line.trim();
     if trimmed.is_empty() {
         return;
@@ -96,23 +98,26 @@ pub async fn spawn_agent(
     mut shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     let agent_tag = config.persona_name.to_uppercase();
+    let gid_display = config.global_id.unwrap_or("FORGE");
 
-    let runtime_dir = config
-        .project_root
-        .join("forge/.runtime/tasks")
-        .join(config.global_id);
-    std::fs::create_dir_all(&runtime_dir)?;
+    let mut log_file = if let Some(gid) = config.global_id {
+        let runtime_dir = config.project_root.join("forge/.runtime/tasks").join(gid);
+        std::fs::create_dir_all(&runtime_dir)?;
 
-    let log_path = runtime_dir.join(format!(
-        "agent_{}_{}.log",
-        config.persona_name,
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_secs()
-    ));
+        let log_path = runtime_dir.join(format!(
+            "agent_{}_{}.log",
+            config.persona_name,
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs()
+        ));
 
-    let log_file = std::fs::File::create(&log_path)?;
+        Some(std::fs::File::create(&log_path)?)
+    } else {
+        None
+    };
+
     let start_instant = Instant::now();
 
     // Parse FORGE_MODEL if set for logging
@@ -130,7 +135,7 @@ pub async fn spawn_agent(
     println!(
         "[{}] [GOVERNOR] [{}] COMMAND: {} --skip-trust{} -p \"{}\" ...",
         timestamp(),
-        config.global_id,
+        gid_display,
         gemini_bin,
         if let Some(ref model) = forge_model {
             format!(" -m {}", model)
@@ -140,37 +145,38 @@ pub async fn spawn_agent(
         prompt_display
     );
 
-    let mut log_file_ref = log_file;
-    let _ = writeln!(
-        log_file_ref,
-        "--- AGENT PROMPT ---\n{}\n--------------------",
-        prompt
-    );
+    if let Some(f) = log_file.as_mut() {
+        let _ = writeln!(f, "--- AGENT PROMPT ---\n{}\n--------------------", prompt);
+    }
 
     let mut agent_process = executor.start(config.clone()).await?;
 
     if config.is_interactive {
         let status = agent_process.exit_status.await??;
         if status.success() {
-            let _ = writeln!(
-                log_file_ref,
-                "[{}] pulse COMPLETED (Interactive session concluded)",
-                timestamp()
-            );
+            if let Some(f) = log_file.as_mut() {
+                let _ = writeln!(
+                    f,
+                    "[{}] pulse COMPLETED (Interactive session concluded)",
+                    timestamp()
+                );
+            }
             println!(
                 "[{}] [{}] [{}] pulse COMPLETED (Interactive session concluded)",
                 timestamp(),
                 agent_tag,
-                config.global_id
+                gid_display
             );
             return Ok(());
         } else {
-            let _ = writeln!(
-                log_file_ref,
-                "[{}] pulse FAILED (Interactive session exited with status: {})",
-                timestamp(),
-                status
-            );
+            if let Some(f) = log_file.as_mut() {
+                let _ = writeln!(
+                    f,
+                    "[{}] pulse FAILED (Interactive session exited with status: {})",
+                    timestamp(),
+                    status
+                );
+            }
             return Err(anyhow::anyhow!(
                 "{} interactive session exited with status: {}",
                 agent_tag,
@@ -221,7 +227,7 @@ pub async fn spawn_agent(
                 match line_res {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.global_id, &mut suppressing_error);
+                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error);
                     }
                     _ => {
                         stdout_done = true;
@@ -238,7 +244,7 @@ pub async fn spawn_agent(
                 match line_res {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file_ref, &agent_tag, config.global_id, &mut suppressing_error);
+                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error);
                     }
                     _ => {
                         stderr_done = true;
@@ -301,23 +307,39 @@ pub async fn spawn_agent(
                     "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
                     timestamp(),
                     agent_tag,
-                    config.global_id,
+                    gid_display,
                     duration_str
                 );
                 return Ok(());
             } else {
                 let mut msg = format!("{} subagent exited with status: {}", agent_tag, status);
-                if let Ok(content) = std::fs::read_to_string(&log_path) {
-                    let tail = content
-                        .chars()
-                        .rev()
-                        .take(2000)
-                        .collect::<String>()
-                        .chars()
-                        .rev()
-                        .collect::<String>();
-                    msg.push_str(&format!("\nTail:\n{}", tail));
+                // We don't have a log_path anymore if no log_file was created, but that's only for interactive mode.
+                // For non-interactive mode, global_id will always be Some.
+                if let Some(gid) = config.global_id {
+                    let runtime_dir = config.project_root.join("forge/.runtime/tasks").join(gid);
+                    // This logic is slightly brittle as we don't store the log_path, but non-interactive
+                    // agents will always have a global_id.
+                    if let Ok(entries) = std::fs::read_dir(runtime_dir) {
+                        for entry in entries.flatten() {
+                            let path = entry.path();
+                            if path.is_file()
+                                && path.extension().and_then(|s| s.to_str()) == Some("log")
+                                && let Ok(content) = std::fs::read_to_string(&path)
+                            {
+                                let tail = content
+                                    .chars()
+                                    .rev()
+                                    .take(2000)
+                                    .collect::<String>()
+                                    .chars()
+                                    .rev()
+                                    .collect::<String>();
+                                msg.push_str(&format!("\nTail from {}:\n{}", path.display(), tail));
+                            }
+                        }
+                    }
                 }
+
                 return Err(anyhow::anyhow!(msg));
             }
         }

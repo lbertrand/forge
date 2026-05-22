@@ -30,23 +30,23 @@ pub async fn run_with_executor(
     let manifest_path = root.join("forge/registry/manifest.json");
 
     // Resolve specification path if ID provided
-    let (spec_id, specification_path) = if let Some(id) = specification_id {
+    let (spec_id_opt, specification_path) = if let Some(id) = specification_id {
         let path = root.join(format!(
             "forge/registry/specifications/{}/specification.md",
             id
         ));
-        (id, if path.exists() { Some(path) } else { None })
+        (Some(id), if path.exists() { Some(path) } else { None })
     } else {
-        ("S0000".to_string(), None)
+        (None, None)
     };
 
     let config = SpawnConfig {
         project_root: &root,
         workspace_path: &root,
-        task_id: "PLAN",
-        global_id: "S0000-PLAN",
-        specification_id: &spec_id,
-        blueprint_id: "B000",
+        task_id: None,
+        global_id: None,
+        specification_id: spec_id_opt.as_deref(),
+        blueprint_id: None,
         persona_name: "planner",
         is_interactive: true,
         extra_instruction: None,
@@ -97,7 +97,7 @@ mod tests {
             async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
                 assert!(config.is_interactive);
                 assert_eq!(config.persona_name, "planner");
-                assert_eq!(config.global_id, "S0000-PLAN");
+                assert!(config.global_id.is_none());
 
                 let (etx, erx) = tokio::sync::oneshot::channel();
                 #[cfg(unix)]
@@ -143,7 +143,7 @@ mod tests {
             async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
                 let prompt = config.build_prompt();
                 assert!(prompt.contains("@forge/registry/specifications/S0001/specification.md"));
-                assert_eq!(config.specification_id, "S0001");
+                assert_eq!(config.specification_id, Some("S0001"));
 
                 let (etx, erx) = tokio::sync::oneshot::channel();
                 #[cfg(unix)]

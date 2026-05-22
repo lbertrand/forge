@@ -12,10 +12,10 @@ fn create_test_config<'a>(path: &'a std::path::Path, global_id: &'a str) -> Spaw
     SpawnConfig {
         project_root: path,
         workspace_path: path,
-        task_id: "T01",
-        global_id,
-        specification_id: "S0001",
-        blueprint_id: "B001",
+        task_id: Some("T01"),
+        global_id: Some(global_id),
+        specification_id: Some("S0001"),
+        blueprint_id: Some("B001"),
         persona_name: "smith",
         is_interactive: false,
         extra_instruction: None,
@@ -157,7 +157,7 @@ async fn test_spawn_agent_shutdown() {
 #[tokio::test]
 async fn test_process_log_line_exhaustive() {
     let temp = tempdir().unwrap();
-    let mut log_file = fs::File::create(temp.path().join("test.log")).unwrap();
+    let mut log_file = Some(fs::File::create(temp.path().join("test.log")).unwrap());
     let mut suppressing_error = false;
 
     let cases = vec![

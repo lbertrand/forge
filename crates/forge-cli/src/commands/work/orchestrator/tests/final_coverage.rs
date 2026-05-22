@@ -118,7 +118,7 @@ async fn test_orchestrator_actual_mid_loop_shutdown() {
     }
     impl AgentExecutor for ShutdownTriggerExecutor {
         async fn start(&self, config: SpawnConfig<'_>) -> anyhow::Result<AgentProcess> {
-            if config.task_id == "T01" {
+            if config.task_id == Some("T01") {
                 let mut manifest: forge_core::registry::Manifest =
                     serde_json::from_str(&std::fs::read_to_string(&self.manifest_path).unwrap())
                         .unwrap();

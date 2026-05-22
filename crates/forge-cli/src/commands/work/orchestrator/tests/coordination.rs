@@ -18,13 +18,13 @@ struct InFlightModifierExecutor {
 
 impl AgentExecutor for InFlightModifierExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
-        if config.task_id == "T01" {
+        if config.task_id == Some("T01") {
             registry::transition_task(
                 config.task_path.unwrap(),
                 TaskStatus::Ready,
                 TaskStatus::Deprecated,
                 Some(AgentRole::Governor),
-                Some(config.global_id),
+                config.global_id,
                 None,
             )
             .unwrap();
@@ -88,13 +88,13 @@ struct StuckInFlightModifierExecutor {
 
 impl AgentExecutor for StuckInFlightModifierExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
-        if config.task_id == "T01" {
+        if config.task_id == Some("T01") {
             registry::transition_task(
                 config.task_path.unwrap(),
                 TaskStatus::Ready,
                 TaskStatus::Deprecated,
                 Some(AgentRole::Governor),
-                Some(config.global_id),
+                config.global_id,
                 None,
             )
             .unwrap();
@@ -158,13 +158,13 @@ struct FileCorruptorExecutor {
 
 impl AgentExecutor for FileCorruptorExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
-        if config.task_id == "T01" {
+        if config.task_id == Some("T01") {
             registry::transition_task(
                 config.task_path.unwrap(),
                 TaskStatus::Ready,
                 TaskStatus::Deprecated,
                 Some(AgentRole::Governor),
-                Some(config.global_id),
+                config.global_id,
                 None,
             )
             .unwrap();
@@ -303,7 +303,7 @@ async fn test_orchestrator_loop_shutdown_check() {
         async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
             let _count = self._counter.fetch_add(1, Ordering::SeqCst);
 
-            if config.task_id == "T02" {
+            if config.task_id == Some("T02") {
                 // Send shutdown with delay
                 let tx = self.tx.clone();
                 tokio::spawn(async move {
@@ -312,13 +312,13 @@ async fn test_orchestrator_loop_shutdown_check() {
                 });
             }
 
-            if config.task_id == "T01" {
+            if config.task_id == Some("T01") {
                 registry::transition_task(
                     config.task_path.unwrap(),
                     TaskStatus::Ready,
                     TaskStatus::Completed,
                     Some(AgentRole::Governor),
-                    Some(config.global_id),
+                    config.global_id,
                     None,
                 )
                 .ok();
