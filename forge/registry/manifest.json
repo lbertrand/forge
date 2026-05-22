@@ -2230,7 +2230,8 @@
             },
             {
               "id": "T02",
-              "title": "Implement asset embedding via rust-embed for personas and protocol"
+              "title": "Implement asset embedding via rust-embed for personas and protocol",
+              "status": "READY"
             },
             {
               "id": "T03",
