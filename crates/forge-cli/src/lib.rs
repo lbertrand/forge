@@ -198,7 +198,9 @@ mod tests {
             Commands::Init,
             Commands::Status,
             Commands::Vision,
-            Commands::Plan,
+            Commands::Plan {
+                specification_id: None,
+            },
             Commands::Update,
             Commands::Priority,
             Commands::Merge,
