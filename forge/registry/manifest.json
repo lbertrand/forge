@@ -9,6 +9,7 @@
     "S0016",
     "S0017",
     "S0008",
+    "S0019",
     "S0004",
     "S0013",
     "S0005"
@@ -2333,6 +2334,11 @@
           ]
         }
       ]
+    },
+    {
+      "id": "S0019",
+      "title": "MacOS Packaging & Portable Distribution",
+      "blueprints": []
     }
   ]
 }
