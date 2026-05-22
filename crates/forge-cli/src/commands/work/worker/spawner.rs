@@ -141,14 +141,22 @@ pub async fn spawn_agent(
     );
 
     let mut log_file_ref = log_file;
-    let _ = writeln!(log_file_ref, "--- AGENT PROMPT ---\n{}\n--------------------", prompt);
+    let _ = writeln!(
+        log_file_ref,
+        "--- AGENT PROMPT ---\n{}\n--------------------",
+        prompt
+    );
 
     let mut agent_process = executor.start(config.clone()).await?;
 
     if config.is_interactive {
         let status = agent_process.exit_status.await??;
         if status.success() {
-            let _ = writeln!(log_file_ref, "[{}] pulse COMPLETED (Interactive session concluded)", timestamp());
+            let _ = writeln!(
+                log_file_ref,
+                "[{}] pulse COMPLETED (Interactive session concluded)",
+                timestamp()
+            );
             println!(
                 "[{}] [{}] [{}] pulse COMPLETED (Interactive session concluded)",
                 timestamp(),
@@ -157,7 +165,12 @@ pub async fn spawn_agent(
             );
             return Ok(());
         } else {
-            let _ = writeln!(log_file_ref, "[{}] pulse FAILED (Interactive session exited with status: {})", timestamp(), status);
+            let _ = writeln!(
+                log_file_ref,
+                "[{}] pulse FAILED (Interactive session exited with status: {})",
+                timestamp(),
+                status
+            );
             return Err(anyhow::anyhow!(
                 "{} interactive session exited with status: {}",
                 agent_tag,

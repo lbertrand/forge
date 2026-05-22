@@ -409,8 +409,7 @@ async fn check_escalation<E: AgentExecutor>(
                 vision_path: ctx.paths.vision_path,
                 facility_context_path: None,
                 manifest_path: None,
-                },
-
+            },
             ctx.shutdown_rx.clone(),
         )
         .await;
