@@ -10,20 +10,20 @@ pub enum CLIProvider {
 
 impl CLIProvider {
     pub fn discover() -> Self {
-        if let Ok(bin) = std::env::var("FORGE_AGY_BINARY") {
-            if !bin.is_empty() {
-                return CLIProvider::Antigravity(bin);
-            }
+        if let Ok(bin) = std::env::var("FORGE_AGY_BINARY")
+            && !bin.is_empty()
+        {
+            return CLIProvider::Antigravity(bin);
         }
-        
+
         if is_in_path("agy") {
             return CLIProvider::Antigravity("agy".to_string());
         }
 
-        if let Ok(bin) = std::env::var("FORGE_GEMINI_BINARY") {
-            if !bin.is_empty() {
-                return CLIProvider::Gemini(bin);
-            }
+        if let Ok(bin) = std::env::var("FORGE_GEMINI_BINARY")
+            && !bin.is_empty()
+        {
+            return CLIProvider::Gemini(bin);
         }
 
         CLIProvider::Gemini("gemini".to_string())

@@ -50,7 +50,7 @@ impl Drop for EnvGuard {
 async fn test_discovery_priority_1_forge_agy_binary() {
     let _lock = SERIAL_TEST.lock().await.unwrap();
     let _guard = EnvGuard::new();
-    
+
     unsafe {
         env::set_var("FORGE_AGY_BINARY", "/custom/agy/bin");
         env::remove_var("PATH");
@@ -58,23 +58,26 @@ async fn test_discovery_priority_1_forge_agy_binary() {
     }
 
     let provider = CLIProvider::discover();
-    assert_eq!(provider, CLIProvider::Antigravity("/custom/agy/bin".to_string()));
+    assert_eq!(
+        provider,
+        CLIProvider::Antigravity("/custom/agy/bin".to_string())
+    );
 }
 
 #[tokio::test]
 async fn test_discovery_priority_2_agy_in_path() {
     let _lock = SERIAL_TEST.lock().await.unwrap();
     let _guard = EnvGuard::new();
-    
+
     unsafe {
         env::remove_var("FORGE_AGY_BINARY");
         env::remove_var("FORGE_GEMINI_BINARY");
     }
-    
+
     let dir = tempdir().unwrap();
     let agy_path = dir.path().join("agy");
     File::create(&agy_path).unwrap();
-    
+
     #[cfg(unix)]
     std::fs::set_permissions(&agy_path, std::fs::Permissions::from_mode(0o755)).unwrap();
 
@@ -90,11 +93,11 @@ async fn test_discovery_priority_2_agy_in_path() {
 async fn test_discovery_priority_3_forge_gemini_binary() {
     let _lock = SERIAL_TEST.lock().await.unwrap();
     let _guard = EnvGuard::new();
-    
+
     unsafe {
         env::remove_var("FORGE_AGY_BINARY");
     }
-    
+
     let dir = tempdir().unwrap();
     unsafe {
         env::set_var("PATH", dir.path()); // No agy in path
@@ -102,19 +105,22 @@ async fn test_discovery_priority_3_forge_gemini_binary() {
     }
 
     let provider = CLIProvider::discover();
-    assert_eq!(provider, CLIProvider::Gemini("/custom/gemini/bin".to_string()));
+    assert_eq!(
+        provider,
+        CLIProvider::Gemini("/custom/gemini/bin".to_string())
+    );
 }
 
 #[tokio::test]
 async fn test_discovery_priority_4_gemini_fallback() {
     let _lock = SERIAL_TEST.lock().await.unwrap();
     let _guard = EnvGuard::new();
-    
+
     unsafe {
         env::remove_var("FORGE_AGY_BINARY");
         env::remove_var("FORGE_GEMINI_BINARY");
     }
-    
+
     let dir = tempdir().unwrap();
     unsafe {
         env::set_var("PATH", dir.path()); // No agy in path
