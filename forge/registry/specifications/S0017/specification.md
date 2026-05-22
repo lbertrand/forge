@@ -16,12 +16,12 @@ The Gemini CLI is being retired and replaced by the Antigravity CLI (`agy`). Thi
 - The `FORGE_GEMINI_BINARY` environment variable will be superseded by `FORGE_AGY_BINARY`.
 
 ## 3. REQUIREMENTS (EARS)
-- RE-01: Ubiquitous: The facility SHALL prioritize `agy` as the agent execution engine, falling back to `gemini` if `agy` is not discovered in the environment.
-- RE-02: Ubiquitous: The executor SHALL map `FORGE_MODEL` to both `ANTIGRAVITY_MODEL` and `GEMINI_MODEL` during agent startup to ensure compatibility across CLI versions.
-- RE-03: Ubiquitous: The executor SHALL use the `--dangerously-skip-permissions` flag (for `agy`) or `--skip-trust` (for `gemini`) to ensure non-interactive operation during task execution.
-- RE-04: Ubiquitous: The executor SHALL use the `--print` flag to pass the generated prompt to the agent.
-- RE-05: Ubiquitous: The system SHALL support overriding the CLI binary path via `FORGE_AGY_BINARY` (primary) or `FORGE_GEMINI_BINARY` (fallback).
-- RE-06: Ubiquitous: The system SHALL verify the presence of at least one valid agent CLI during environment verification (`forge init`).
+- Ubiquitous: The facility SHALL prioritize `agy` as the agent execution engine, falling back to `gemini` if `agy` is not discovered in the environment.
+- Ubiquitous: The executor SHALL map `FORGE_MODEL` to both `ANTIGRAVITY_MODEL` and `GEMINI_MODEL` during agent startup to ensure compatibility across CLI versions.
+- Ubiquitous: The executor SHALL use the `--dangerously-skip-permissions` flag (for `agy`) or `--skip-trust` (for `gemini`) to ensure non-interactive operation during task execution.
+- Ubiquitous: The executor SHALL use the `--print` flag to pass the generated prompt to the agent.
+- Ubiquitous: The system SHALL support overriding the CLI binary path via `FORGE_AGY_BINARY` (primary) or `FORGE_GEMINI_BINARY` (fallback).
+- Ubiquitous: The system SHALL verify the presence of at least one valid agent CLI during environment verification (`forge init`).
 
 ## 4. EDGE CASE CATALOG (BDD)
 

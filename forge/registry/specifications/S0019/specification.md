@@ -9,18 +9,18 @@ Current Forge operations are tethered to the source environment and Cargo-driven
 ## 3. REQUIREMENTS (EARS Syntax)
 
 ### 3.1 Static Linking & Portability
-- **RE-1901 (STATIC-GIT)**: Ubiquitous: The Forge SHALL use a vendored version of `libgit2` to eliminate dynamic linking dependencies on the host system.
-- **RE-1902 (STATIC-TLS)**: Ubiquitous: The Forge SHALL use `rustls` instead of native-tls/OpenSSL for all network operations to ensure binary portability across macOS versions.
-- **RE-1903 (ZERO-DEP)**: Ubiquitous: The resulting binary SHALL NOT require any non-standard macOS system libraries to execute.
-- **RE-1908 (SINGLE-BINARY)**: Ubiquitous: The Forge SHALL be functional as a single, standalone binary file that can be moved into the user's PATH without additional installation steps.
+- Ubiquitous: The Forge SHALL use a vendored version of `libgit2` to eliminate dynamic linking dependencies on the host system.
+- Ubiquitous: The Forge SHALL use `rustls` instead of native-tls/OpenSSL for all network operations to ensure binary portability across macOS versions.
+- Ubiquitous: The resulting binary SHALL NOT require any non-standard macOS system libraries to execute.
+- Ubiquitous: The Forge SHALL be functional as a single, standalone binary file that can be moved into the user's PATH without additional installation steps.
 
 ### 3.2 Asset Self-Containment
-- **RE-1904 (EMBED-ASSETS)**: Ubiquitous: The Forge SHALL embed all files in `forge/assets/` into the binary at compile-time using `rust-embed` or similar.
-- **RE-1905 (BOOTSTRAP-OFFLINE)**: State-driven: When the Director issues `forge init` in a fresh repository, the system SHALL bootstrap the facility structure using embedded assets without accessing the source Forge directory.
+- Ubiquitous: The Forge SHALL embed all files in `forge/assets/` into the binary at compile-time using `rust-embed` or similar.
+- Ubiquitous: The system SHALL bootstrap the facility structure using embedded assets without accessing the source Forge directory.
 
 ### 3.3 The Language Proof (Verification)
-- **RE-1906 (FOREIGN-PROJECT)**: Ubiquitous: The system SHALL be verified by successfully executing a task pulse on a project using a non-Rust technology stack (e.g., Python/Pytest) using the standalone binary.
-- **RE-1907 (MANIFEST-STACK)**: Ubiquitous: The system SHALL derive all technology stack verification and quality gate execution from the target project's `manifest.json`.
+- Ubiquitous: The system SHALL be verified by successfully executing a task pulse on a project using a non-Rust technology stack (e.g., Python/Pytest) using the standalone binary.
+- Ubiquitous: The system SHALL derive all technology stack verification and quality gate execution from the target project's `manifest.json`.
 
 ## 4. EDGE CASE CATALOG (BDD)
 
