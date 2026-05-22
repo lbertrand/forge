@@ -21,10 +21,12 @@ pub async fn run_with_executor(
         .unwrap_or_else(|| cwd.clone());
 
     let vision_path = root.join("forge/registry/vision.md");
+    let facility_context_path = root.join("GEMINI.md");
+    let manifest_path = root.join("forge/registry/manifest.json");
 
     let config = SpawnConfig {
         project_root: &root,
-        workspace_path: &cwd,
+        workspace_path: &root,
         task_id: "VISION",
         global_id: "S0000-VISION",
         specification_id: "S0000",
@@ -38,6 +40,16 @@ pub async fn run_with_executor(
         specification_path: None,
         vision_path: if vision_path.exists() {
             Some(&vision_path)
+        } else {
+            None
+        },
+        facility_context_path: if facility_context_path.exists() {
+            Some(&facility_context_path)
+        } else {
+            None
+        },
+        manifest_path: if manifest_path.exists() {
+            Some(&manifest_path)
         } else {
             None
         },
@@ -71,6 +83,7 @@ mod tests {
                 assert!(config.is_interactive);
                 assert_eq!(config.persona_name, "analyst");
                 assert_eq!(config.global_id, "S0000-VISION");
+                assert_eq!(config.workspace_path, config.project_root);
 
                 // Return a successful dummy process
                 let (etx, erx) = tokio::sync::oneshot::channel();
@@ -83,6 +96,49 @@ mod tests {
                 let status = unsafe { std::mem::transmute(0i32) };
 
                 let _ = etx.send(Ok(status));
+                Ok(AgentProcess {
+                    stdout: None,
+                    stderr: None,
+                    exit_status: erx,
+                })
+            }
+        }
+
+        let result = run_with_executor(path.to_path_buf(), &TestExecutor, rx).await;
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_vision_injects_facility_context() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        // Create forge root structure
+        fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+        fs::create_dir_all(path.join("forge/registry")).unwrap();
+        fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+        fs::write(path.join("GEMINI.md"), "# Facility Context").unwrap();
+        fs::write(path.join("forge/registry/manifest.json"), "{}").unwrap();
+
+        let (_tx, rx) = tokio::sync::watch::channel(false);
+
+        struct TestExecutor;
+        impl AgentExecutor for TestExecutor {
+            async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
+                let prompt = config.build_prompt();
+                assert!(prompt.contains("@GEMINI.md"));
+                assert!(prompt.contains("@forge/registry/manifest.json"));
+
+                let (etx, erx) = tokio::sync::oneshot::channel();
+                #[cfg(unix)]
+                let status = {
+                    use std::os::unix::process::ExitStatusExt;
+                    std::process::ExitStatus::from_raw(0)
+                };
+                #[cfg(windows)]
+                let status = unsafe { std::mem::transmute(0i32) };
+                let _ = etx.send(Ok(status));
+
                 Ok(AgentProcess {
                     stdout: None,
                     stderr: None,

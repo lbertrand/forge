@@ -77,6 +77,8 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
             blueprint_path: Some(blueprint_path),
             specification_path: Some(specification_path),
             vision_path: vision_path.as_deref(),
+            facility_context_path: None,
+            manifest_path: None,
         },
         shutdown_rx,
     )
@@ -157,6 +159,8 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
             blueprint_path: Some(blueprint_path),
             specification_path: Some(specification_path),
             vision_path: vision_path.as_deref(),
+            facility_context_path: None,
+            manifest_path: None,
         },
         shutdown_rx,
     )

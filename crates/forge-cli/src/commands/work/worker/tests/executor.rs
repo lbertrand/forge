@@ -18,6 +18,8 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
         blueprint_path: None,
         specification_path: None,
         vision_path: None,
+        facility_context_path: None,
+        manifest_path: None,
     }
 }
 
