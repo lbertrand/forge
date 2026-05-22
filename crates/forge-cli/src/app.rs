@@ -60,7 +60,7 @@ pub async fn run_internal(
             crate::cli::FurnaceCommands::Stop => commands::furnace::stop(root),
         },
         Commands::Status => commands::status::run(root),
-        Commands::Vision => commands::vision::run(root).await,
+        Commands::Vision => commands::vision::run(root, shutdown_rx.clone()).await,
         Commands::Plan => commands::plan::run(root).await,
         Commands::Work => {
             crate::commands::work::orchestrator::run_with_writer(
