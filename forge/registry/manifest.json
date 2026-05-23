@@ -2201,6 +2201,7 @@
             {
               "id": "T07",
               "title": "Implement FORGE_FORCE_CLI override for manual testing",
+              "status": "READY",
               "depends_on": [
                 "T01"
               ]
