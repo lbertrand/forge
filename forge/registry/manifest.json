@@ -2186,6 +2186,7 @@
             {
               "id": "T05",
               "title": "Update forge-cli test helpers for dual-CLI",
+              "status": "READY",
               "depends_on": [
                 "T01"
               ]
