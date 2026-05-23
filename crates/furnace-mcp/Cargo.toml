@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 
+[[bin]]
+name = "furnace"
+path = "src/main.rs"
+
 [dependencies]
 forge-core = { path = "../forge-core" }
 

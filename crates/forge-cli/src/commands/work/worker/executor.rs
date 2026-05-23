@@ -10,6 +10,20 @@ pub enum CLIProvider {
 
 impl CLIProvider {
     pub fn discover() -> Self {
+        if let Ok(force) = std::env::var("FORGE_FORCE_CLI") {
+            match force.to_lowercase().as_str() {
+                "agy" | "antigravity" => {
+                    let bin = std::env::var("FORGE_AGY_BINARY").unwrap_or_else(|_| "agy".to_string());
+                    return CLIProvider::Antigravity(bin);
+                }
+                "gemini" => {
+                    let bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
+                    return CLIProvider::Gemini(bin);
+                }
+                _ => {}
+            }
+        }
+
         if let Ok(bin) = std::env::var("FORGE_AGY_BINARY")
             && !bin.is_empty()
         {
@@ -221,6 +235,7 @@ impl AgentExecutor for RealExecutor {
 
         match provider {
             CLIProvider::Antigravity(_) => {
+                cmd.arg("--log-file").arg("/dev/stderr");
                 if config.is_interactive {
                     cmd.arg("--prompt-interactive")
                         .arg(&prompt)

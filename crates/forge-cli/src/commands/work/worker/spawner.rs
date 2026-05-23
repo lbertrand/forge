@@ -70,7 +70,7 @@ pub fn process_log_line(
     {
         return;
     }
-    if lower.contains("jsonrpc") || lower.contains("executing tool") || trimmed.starts_with("●") {
+    if lower.contains("jsonrpc") || lower.contains("executing tool") || (trimmed.starts_with("●") && !lower.contains("resource_exhausted")) {
         return;
     }
     if trimmed.contains("pulse FINISHED")
@@ -99,6 +99,7 @@ pub async fn spawn_agent(
 ) -> Result<()> {
     let agent_tag = config.persona_name.to_uppercase();
     let gid_display = config.global_id.unwrap_or("FORGE");
+    let provider = crate::commands::work::worker::executor::CLIProvider::discover();
 
     let mut log_file = if let Some(gid) = config.global_id {
         let runtime_dir = config.project_root.join("forge/.runtime/tasks").join(gid);
@@ -122,7 +123,7 @@ pub async fn spawn_agent(
 
     // Parse FORGE_MODEL if set for logging
     let forge_model = std::env::var("FORGE_MODEL").ok();
-    let gemini_bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
+    let bin_name = provider.bin_path();
 
     let prompt = config.build_prompt();
     let prompt_preview = prompt.lines().next().unwrap_or("");
@@ -132,16 +133,27 @@ pub async fn spawn_agent(
         prompt_preview.to_string()
     };
 
+    let skip_flag = match provider {
+        crate::commands::work::worker::executor::CLIProvider::Antigravity(_) => "--dangerously-skip-permissions",
+        crate::commands::work::worker::executor::CLIProvider::Gemini(_) => "--skip-trust",
+    };
+
+    let print_flag = match provider {
+        crate::commands::work::worker::executor::CLIProvider::Antigravity(_) => "--print",
+        crate::commands::work::worker::executor::CLIProvider::Gemini(_) => "-p",
+    };
     println!(
-        "[{}] [GOVERNOR] [{}] COMMAND: {} --skip-trust{} -p \"{}\" ...",
+        "[{}] [GOVERNOR] [{}] COMMAND: {} {} {} {} \"{}\" ...",
         timestamp(),
         gid_display,
-        gemini_bin,
+        bin_name,
+        skip_flag,
         if let Some(ref model) = forge_model {
             format!(" -m {}", model)
         } else {
             "".to_string()
         },
+        print_flag,
         prompt_display
     );
 
