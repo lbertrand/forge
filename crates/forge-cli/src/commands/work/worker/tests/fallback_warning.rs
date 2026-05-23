@@ -36,26 +36,29 @@ async fn test_gemini_fallback_warning_visibility() {
     // Ensure agy is NOT in environment to force fallback to gemini
     unsafe {
         std::env::remove_var("FORGE_AGY_BINARY");
-        // We also need to make sure 'agy' is not in PATH, but setup_mock_gemini 
-        // usually sets FORGE_GEMINI_BINARY. 
+        // We also need to make sure 'agy' is not in PATH, but setup_mock_gemini
+        // usually sets FORGE_GEMINI_BINARY.
         // CLIProvider::discover priorities:
         // 1. FORGE_AGY_BINARY
         // 2. agy in PATH
         // 3. FORGE_GEMINI_BINARY
         // 4. gemini fallback
-        
-        // If we want to hit Gemini(bin) from FORGE_GEMINI_BINARY, we just need to 
+
+        // If we want to hit Gemini(bin) from FORGE_GEMINI_BINARY, we just need to
         // make sure #1 and #2 are missing.
         let old_path = std::env::var("PATH").ok();
         std::env::set_var("PATH", ""); // Clear PATH to avoid finding 'agy'
-        
+
         let executor = RealExecutor;
         let config = create_test_config(path);
 
-        // We can't easily capture println! in unit tests, but we can at least 
+        // We can't easily capture println! in unit tests, but we can at least
         // ensure it runs without panicking and we can see it with --nocapture.
-        let _ = executor.start(config).await.expect("Failed to start executor");
-        
+        let _ = executor
+            .start(config)
+            .await
+            .expect("Failed to start executor");
+
         if let Some(p) = old_path {
             std::env::set_var("PATH", p);
         }
