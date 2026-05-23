@@ -2,6 +2,7 @@ pub mod agy_executor;
 pub mod errors;
 pub mod executor;
 pub mod executor_discovery;
+pub mod fallback_warning;
 pub mod interactive_bdd;
 pub mod proposed;
 pub mod ready;

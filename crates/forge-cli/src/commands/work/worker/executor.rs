@@ -187,6 +187,16 @@ pub struct RealExecutor;
 impl AgentExecutor for RealExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
         let provider = CLIProvider::discover();
+
+        if let CLIProvider::Gemini(_) = provider {
+            let gid = config.global_id.unwrap_or("FORGE");
+            println!(
+                "[{}] [GOVERNOR] [{}] [WARNING] Gemini CLI is deprecated and will be removed in a future version. Please install Antigravity (agy).",
+                crate::commands::work::utils::timestamp(),
+                gid
+            );
+        }
+
         let prompt = config.build_prompt();
 
         let mut cmd = tokio::process::Command::new(provider.bin_path());
