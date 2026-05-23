@@ -87,6 +87,10 @@ mod tests {
             },
         };
 
+        unsafe {
+            std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
+        }
+
         // Run it in the background
         let path_clone = path.clone();
         let handle = tokio::spawn(async move {
@@ -96,9 +100,15 @@ mod tests {
         // Give it some time to start and create the lock file
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
 
-        assert!(path.join("forge/.runtime/furnace.lock").exists());
+        let lock_exists = path.join("forge/.runtime/furnace.lock").exists();
 
         handle.abort();
+
+        unsafe {
+            std::env::remove_var("FORGE_ADDR");
+        }
+
+        assert!(lock_exists);
     }
 
     #[tokio::test]

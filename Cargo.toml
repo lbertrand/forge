@@ -3,7 +3,7 @@ resolver = "2"
 members = [
     "crates/forge-cli",
     "crates/forge-core",
-    "crates/furnace",
+    "crates/furnace-mcp",
 ]
 
 [workspace.package]

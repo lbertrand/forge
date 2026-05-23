@@ -70,10 +70,19 @@ where
 
     let _guard = LockFileGuard::create(lock_file_path)?;
 
+    let addr = std::env::var("FORGE_ADDR").unwrap_or_else(|_| "0.0.0.0:3000".to_string());
+    let state = furnace_mcp::AppState::new(cwd.clone());
+
+    println!("Starting The Furnace on {}...", addr);
     println!("The Furnace is burning. Press Ctrl+C to stop.");
 
-    // Wait for termination signal
+    // Wait for termination signal or server exit
     tokio::select! {
+        res = furnace_mcp::run_server(addr, state) => {
+            if let Err(e) = res {
+                eprintln!("Server error: {}", e);
+            }
+        }
         _ = termination => {
             println!("\nReceived termination signal.");
         }

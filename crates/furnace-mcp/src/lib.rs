@@ -1,14 +1,14 @@
-mod rpc;
-mod server;
-mod state;
-mod stdio;
-mod tool_manager;
-mod tools;
+pub mod rpc;
+pub mod server;
+pub mod state;
+pub mod stdio;
+pub mod tool_manager;
+pub mod tools;
 
-use server::run_server;
+pub use server::run_server;
 pub use state::AppState;
 use std::marker::Unpin;
-use stdio::run_stdio_with_logging;
+pub use stdio::run_stdio_with_logging;
 
 pub async fn start() {
     let args: Vec<String> = std::env::args().collect();
@@ -35,11 +35,6 @@ where
             eprintln!("Server error: {}", e);
         }
     }
-}
-
-#[tokio::main]
-async fn main() {
-    start().await;
 }
 
 #[cfg(test)]

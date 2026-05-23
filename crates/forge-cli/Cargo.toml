@@ -5,11 +5,16 @@ edition.workspace = true
 authors.workspace = true
 build = "build.rs"
 
+[[bin]]
+name = "forge"
+path = "src/main.rs"
+
 [lints]
 workspace = true
 
 [dependencies]
 forge-core = { path = "../forge-core" }
+furnace-mcp = { path = "../furnace-mcp" }
 
 anyhow.workspace = true
 clap.workspace = true

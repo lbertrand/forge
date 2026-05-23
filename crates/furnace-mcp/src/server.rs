@@ -12,6 +12,7 @@ use tokio::sync::mpsc;
 
 pub async fn run_server(addr: String, state: AppState) -> anyhow::Result<()> {
     let app = Router::new()
+        .route("/health", get(health_handler))
         .route("/sse", get(sse_handler))
         .route("/messages", post(messages_handler))
         .with_state(state);
@@ -20,6 +21,10 @@ pub async fn run_server(addr: String, state: AppState) -> anyhow::Result<()> {
     eprintln!("The Furnace active on {}", addr);
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+async fn health_handler() -> StatusCode {
+    StatusCode::OK
 }
 
 async fn sse_handler(
@@ -67,6 +72,22 @@ mod tests {
     use http::{Request, StatusCode};
     use tempfile::tempdir;
     use tower::ServiceExt;
+
+    #[tokio::test]
+    async fn test_health_handler() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let app = Router::new()
+            .route("/health", get(health_handler))
+            .with_state(state);
+
+        let req = Request::builder()
+            .uri("/health")
+            .body(Body::empty())
+            .unwrap();
+        let res = app.oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+    }
 
     #[tokio::test]
     async fn test_sse_and_messages_handlers() {
