@@ -1,6 +1,8 @@
+pub mod agy_executor;
 pub mod errors;
 pub mod executor;
 pub mod executor_discovery;
+pub mod fallback_warning;
 pub mod interactive_bdd;
 pub mod proposed;
 pub mod ready;
@@ -126,8 +128,70 @@ exit {}"#,
     }
     unsafe {
         std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        // During transition, we force the mock to be picked up as agy too
+        std::env::set_var("FORGE_AGY_BINARY", &gemini_path);
     }
     gemini_path
+}
+
+pub fn setup_mock_agy(path: &Path, exit_code: i32) -> PathBuf {
+    let bin_dir = path.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let agy_path = bin_dir.join("agy");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let script = format!(
+            r#"#!/bin/sh
+# Log arguments to a file for verification in tests
+echo "$@" > "{}/agy_args.log"
+env > "{}/agy_env.log"
+
+echo "activity"
+# Mock script that is robust for hierarchical structure
+
+GLOBAL_ID=$(echo "$@" | grep -o 'global_id: [A-Z0-9-]*' | cut -d' ' -f2)
+if [ -z "$GLOBAL_ID" ]; then
+  # If no global_id in prompt, try to derive from path (for old tests)
+  GLOBAL_ID="S0001-B001-T01"
+fi
+
+if [ -n "$FORGE_ROOT" ]; then
+  RUNTIME_DIR="$FORGE_ROOT/forge/.runtime/tasks/$GLOBAL_ID"
+else
+  RUNTIME_DIR="forge/.runtime/tasks/$GLOBAL_ID"
+fi
+
+mkdir -p "$RUNTIME_DIR"
+
+# Success pass
+if [ "$FORGE_AGENT_ROLE" = "SMITH" ]; then
+  PHASE="INSPECTION_PENDING"
+  STATUS="IN_PROGRESS"
+else
+  PHASE="IMPLEMENTATION"
+  STATUS="IN_PROGRESS"
+fi
+printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"phase\": \"$PHASE\",\n    \"failure_count\": 0\n  }}\n}}" > "$RUNTIME_DIR/pulse.json"
+
+echo "pulse COMPLETED"
+exit {}"#,
+            path.display(),
+            path.display(),
+            exit_code
+        );
+
+        fs::write(&agy_path, script).unwrap();
+        let mut perms = fs::metadata(&agy_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&agy_path, perms).unwrap();
+    }
+    unsafe {
+        std::env::set_var("FORGE_AGY_BINARY", &agy_path);
+        // Ensure gemini doesn't interfere
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+    agy_path
 }
 
 pub fn setup_furnace_lock(path: &Path) {
