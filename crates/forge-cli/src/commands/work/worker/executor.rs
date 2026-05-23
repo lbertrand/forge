@@ -2,6 +2,62 @@ use anyhow::Result;
 use std::path::Path;
 use std::process::Stdio;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CLIProvider {
+    Antigravity(String),
+    Gemini(String),
+}
+
+impl CLIProvider {
+    pub fn discover() -> Self {
+        if let Ok(bin) = std::env::var("FORGE_AGY_BINARY")
+            && !bin.is_empty()
+        {
+            return CLIProvider::Antigravity(bin);
+        }
+
+        if is_in_path("agy") {
+            return CLIProvider::Antigravity("agy".to_string());
+        }
+
+        if let Ok(bin) = std::env::var("FORGE_GEMINI_BINARY")
+            && !bin.is_empty()
+        {
+            return CLIProvider::Gemini(bin);
+        }
+
+        CLIProvider::Gemini("gemini".to_string())
+    }
+
+    pub fn bin_path(&self) -> &str {
+        match self {
+            CLIProvider::Antigravity(path) => path,
+            CLIProvider::Gemini(path) => path,
+        }
+    }
+}
+
+pub(crate) fn is_in_path(cmd: &str) -> bool {
+    if let Ok(paths) = std::env::var("PATH") {
+        for path in std::env::split_paths(&paths) {
+            let exe_path = path.join(cmd);
+            if exe_path.is_file() {
+                return true;
+            }
+            #[cfg(windows)]
+            {
+                let exe_path_exe = exe_path.with_extension("exe");
+                let exe_path_cmd = exe_path.with_extension("cmd");
+                let exe_path_bat = exe_path.with_extension("bat");
+                if exe_path_exe.is_file() || exe_path_cmd.is_file() || exe_path_bat.is_file() {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
 #[derive(Debug, Clone)]
 pub struct SpawnConfig<'a> {
     pub project_root: &'a Path,
