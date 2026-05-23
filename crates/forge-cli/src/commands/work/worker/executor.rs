@@ -186,12 +186,10 @@ pub struct RealExecutor;
 
 impl AgentExecutor for RealExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
-        let gemini_bin =
-            std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
-
+        let provider = CLIProvider::discover();
         let prompt = config.build_prompt();
 
-        let mut cmd = tokio::process::Command::new(&gemini_bin);
+        let mut cmd = tokio::process::Command::new(provider.bin_path());
         cmd.kill_on_drop(true)
             .current_dir(config.workspace_path)
             .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase())
@@ -202,26 +200,47 @@ impl AgentExecutor for RealExecutor {
         }
 
         // Parse FORGE_MODEL if set
-        let forge_model = std::env::var("FORGE_MODEL").ok();
+        if let Ok(model) = std::env::var("FORGE_MODEL") {
+            cmd.env("ANTIGRAVITY_MODEL", &model)
+                .env("GEMINI_MODEL", &model);
 
-        if let Some(model) = forge_model {
-            cmd.arg("-m").arg(model);
+            if let CLIProvider::Gemini(_) = provider {
+                cmd.arg("-m").arg(model);
+            }
         }
 
-        cmd.arg("--skip-trust");
-
-        if config.is_interactive {
-            cmd.arg("-i")
-                .arg(&prompt)
-                .stdin(Stdio::inherit())
-                .stdout(Stdio::inherit())
-                .stderr(Stdio::inherit());
-        } else {
-            cmd.arg("-p")
-                .arg(&prompt)
-                .arg("-y")
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
+        match provider {
+            CLIProvider::Antigravity(_) => {
+                if config.is_interactive {
+                    cmd.arg("--prompt-interactive")
+                        .arg(&prompt)
+                        .stdin(Stdio::inherit())
+                        .stdout(Stdio::inherit())
+                        .stderr(Stdio::inherit());
+                } else {
+                    cmd.arg("--dangerously-skip-permissions")
+                        .arg("--print")
+                        .arg(&prompt)
+                        .stdout(Stdio::piped())
+                        .stderr(Stdio::piped());
+                }
+            }
+            CLIProvider::Gemini(_) => {
+                cmd.arg("--skip-trust");
+                if config.is_interactive {
+                    cmd.arg("-i")
+                        .arg(&prompt)
+                        .stdin(Stdio::inherit())
+                        .stdout(Stdio::inherit())
+                        .stderr(Stdio::inherit());
+                } else {
+                    cmd.arg("-p")
+                        .arg(&prompt)
+                        .arg("-y")
+                        .stdout(Stdio::piped())
+                        .stderr(Stdio::piped());
+                }
+            }
         }
 
         let mut child = cmd.spawn()?;

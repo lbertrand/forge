@@ -82,6 +82,8 @@ exit {}"#,
     }
     unsafe {
         std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
+        // During transition, we force the mock to be picked up as agy too
+        std::env::set_var("FORGE_AGY_BINARY", &gemini_path);
     }
     gemini_path
 }
