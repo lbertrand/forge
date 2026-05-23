@@ -473,7 +473,7 @@
             {
               "id": "T01",
               "title": "Define Foreman spec (Delegation & Versioning)",
-              "status": "COMPLETED",
+              "status": "IN_PROGRESS",
               "blocks": [
                 "T03"
               ]
@@ -2166,7 +2166,7 @@
             {
               "id": "T02",
               "title": "Implement agy flag and environment mapping in RealExecutor",
-              "status": "IN_PROGRESS",
+              "status": "APPROVED",
               "depends_on": [
                 "T01"
               ]
