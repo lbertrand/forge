@@ -2166,7 +2166,7 @@
             {
               "id": "T02",
               "title": "Implement agy flag and environment mapping in RealExecutor",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T01"
               ]
