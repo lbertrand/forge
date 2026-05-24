@@ -73,6 +73,13 @@ pub fn process_log_line(
     if lower.contains("jsonrpc")
         || lower.contains("executing tool")
         || (trimmed.starts_with("●") && !lower.contains("resource_exhausted"))
+        || ((trimmed.starts_with('I')
+            || trimmed.starts_with('W')
+            || trimmed.starts_with('E')
+            || trimmed.starts_with('F'))
+            && trimmed.len() > 5
+            && trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
+            && trimmed.as_bytes()[5] == b' ')
     {
         return;
     }

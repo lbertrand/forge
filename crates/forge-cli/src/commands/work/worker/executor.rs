@@ -219,8 +219,6 @@ impl AgentExecutor for RealExecutor {
 
         match provider {
             CLIProvider::Antigravity(_) => {
-                args.push("--log-file".to_string());
-                args.push("/dev/stderr".to_string());
                 if config.is_interactive {
                     args.push("--prompt-interactive".to_string());
                     args.push(prompt);
