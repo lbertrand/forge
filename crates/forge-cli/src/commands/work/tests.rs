@@ -1,6 +1,6 @@
 use crate::commands::work::orchestrator::run_with_writer_inner;
-use crate::commands::work::worker::tests::setup_mock_agy;
 use crate::commands::work::worker::RealExecutor;
+use crate::commands::work::worker::tests::setup_mock_agy;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::fs;
 use std::path::Path;
@@ -316,7 +316,7 @@ async fn test_orchestrator_gemini_fallback_integration() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
-    
+
     // Explicitly setup ONLY gemini
     let agent_dir = path.join("forge/assets/agents");
     fs::create_dir_all(&agent_dir).unwrap();
@@ -331,11 +331,11 @@ async fn test_orchestrator_gemini_fallback_integration() {
 
     // Use setup_mock_gemini (import it back)
     crate::commands::work::worker::tests::setup_mock_gemini(&path, 0);
-    
+
     // Ensure agy is NOT in path or env
     unsafe {
         std::env::remove_var("FORGE_AGY_BINARY");
-        // We can't easily remove from PATH here without affecting other tests, 
+        // We can't easily remove from PATH here without affecting other tests,
         // but FORGE_GEMINI_BINARY should be picked up as fallback.
     }
 

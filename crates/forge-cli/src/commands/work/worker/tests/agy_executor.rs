@@ -222,7 +222,10 @@ async fn test_agy_executor_interactive_flags() {
 
     let args = fs::read_to_string(path.join("agy_args.log")).expect("Failed to read agy_args.log");
 
-    assert!(args.contains("--log-file /dev/stderr"), "Missing --log-file /dev/stderr");
+    assert!(
+        args.contains("--log-file /dev/stderr"),
+        "Missing --log-file /dev/stderr"
+    );
     assert!(
         args.contains("--prompt-interactive"),
         "Missing --prompt-interactive"

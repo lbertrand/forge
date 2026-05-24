@@ -1,5 +1,5 @@
-use crate::commands::work::worker::tests::setup_mock_gemini;
 use crate::commands::work::worker::tests::setup_agent_assets;
+use crate::commands::work::worker::tests::setup_mock_gemini;
 use crate::commands::work::worker::{
     MockExecutor, RealExecutor, SpawnConfig, process_log_line, spawn_agent,
 };

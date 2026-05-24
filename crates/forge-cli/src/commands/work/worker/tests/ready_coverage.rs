@@ -263,7 +263,7 @@ async fn test_coverage_ready_real_executor_failure() {
     )
     .await;
 
-    assert!(res.is_ok(), "Result error: {:?}", res.err());
+    assert!(res.is_ok(), "Result error: {:?}", res.as_ref().err());
     // Should have transitioned to Stuck
     assert_eq!(
         registry::read_task(&task_path).unwrap().status,
