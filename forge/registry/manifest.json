@@ -2190,7 +2190,7 @@
             {
               "id": "T05",
               "title": "Update forge-cli test helpers for dual-CLI",
-              "status": "IN_PROGRESS",
+              "status": "APPROVED",
               "depends_on": [
                 "T01"
               ]
