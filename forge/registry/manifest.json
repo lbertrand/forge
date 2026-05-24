@@ -2174,7 +2174,7 @@
             {
               "id": "T03",
               "title": "Update spawner.rs logging to be binary-agnostic",
-              "status": "APPROVED",
+              "status": "COMPLETED",
               "depends_on": [
                 "T02"
               ]
