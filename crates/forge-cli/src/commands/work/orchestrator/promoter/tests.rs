@@ -87,13 +87,15 @@ fn test_promote_tasks() {
         "specifications": [{
             "id": "S1",
             "title": "Spec",
+            "version": "0.1.0",
             "blueprints": [{
                 "id": "B1",
                 "title": "Blueprint",
                 "tasks": [{
                     "id": "T1",
                     "title": "Task",
-                    "status": "PENDING"
+                    "status": "PENDING",
+                    "ears_requirements": ["req"]
                 }]
             }]
         }]
@@ -455,15 +457,43 @@ fn test_promote_tasks_mixed_statuses() {
         "specifications": [{
             "id": "S1",
             "title": "Spec",
+            "version": "0.1.0",
             "blueprints": [{
                 "id": "B1",
                 "title": "Blueprint",
                 "tasks": [
-                    { "id": "T1", "title": "T1", "status": "PENDING", "depends_on": ["T2"] },
-                    { "id": "T2", "title": "T2", "status": "COMPLETED" },
-                    { "id": "T3", "title": "T3", "status": "READY" },
-                    { "id": "T4", "title": "T4", "status": "PENDING", "depends_on": ["T5"] },
-                    { "id": "T5", "title": "T5", "status": "STUCK" }
+                    {
+                        "id": "T1",
+                        "title": "T1",
+                        "status": "PENDING",
+                        "ears_requirements": ["req"],
+                        "depends_on": ["T2"]
+                    },
+                    {
+                        "id": "T2",
+                        "title": "T2",
+                        "status": "COMPLETED",
+                        "ears_requirements": ["req"]
+                    },
+                    {
+                        "id": "T3",
+                        "title": "T3",
+                        "status": "READY",
+                        "ears_requirements": ["req"]
+                    },
+                    {
+                        "id": "T4",
+                        "title": "T4",
+                        "status": "PENDING",
+                        "ears_requirements": ["req"],
+                        "depends_on": ["T5"]
+                    },
+                    {
+                        "id": "T5",
+                        "title": "T5",
+                        "status": "STUCK",
+                        "ears_requirements": ["req"]
+                    }
                 ]
             }]
         }]

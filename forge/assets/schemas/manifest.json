@@ -146,6 +146,10 @@
             "description": "Specification ID (e.g., S0001)."
           },
           "title": { "type": "string" },
+          "version": {
+            "type": "string",
+            "description": "The active version of the specification."
+          },
           "blueprints": {
             "type": "array",
             "items": {

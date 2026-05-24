@@ -166,6 +166,24 @@ impl<'a> SpawnConfig<'a> {
             && let Ok(rel) = s_path.strip_prefix(self.project_root)
         {
             context_content.push_str(&format!("@{}\n", rel.display()));
+            if s_path.exists() {
+                if let Ok(spec_content) = std::fs::read_to_string(s_path) {
+                    let snippet = if let Some(req_pos) = spec_content.find("## 2. FUNCTIONAL REQUIREMENTS") {
+                        &spec_content[req_pos..]
+                    } else {
+                        &spec_content
+                    };
+                    let snippet_limit = 3000;
+                    let snippet_trimmed = if snippet.len() > snippet_limit {
+                        format!("{}... [TRUNCATED]", &snippet[..snippet_limit])
+                    } else {
+                        snippet.to_string()
+                    };
+                    context_content.push_str("\n## Specification Snippet\n");
+                    context_content.push_str(&snippet_trimmed);
+                    context_content.push_str("\n");
+                }
+            }
         }
         if let Some(bp_path) = self.blueprint_path
             && let Ok(rel) = bp_path.strip_prefix(self.project_root)
