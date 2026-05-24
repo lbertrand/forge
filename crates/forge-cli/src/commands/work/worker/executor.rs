@@ -13,11 +13,13 @@ impl CLIProvider {
         if let Ok(force) = std::env::var("FORGE_FORCE_CLI") {
             match force.to_lowercase().as_str() {
                 "agy" | "antigravity" => {
-                    let bin = std::env::var("FORGE_AGY_BINARY").unwrap_or_else(|_| "agy".to_string());
+                    let bin =
+                        std::env::var("FORGE_AGY_BINARY").unwrap_or_else(|_| "agy".to_string());
                     return CLIProvider::Antigravity(bin);
                 }
                 "gemini" => {
-                    let bin = std::env::var("FORGE_GEMINI_BINARY").unwrap_or_else(|_| "gemini".to_string());
+                    let bin = std::env::var("FORGE_GEMINI_BINARY")
+                        .unwrap_or_else(|_| "gemini".to_string());
                     return CLIProvider::Gemini(bin);
                 }
                 _ => {}
@@ -95,6 +97,9 @@ pub struct SpawnConfig<'a> {
 #[allow(async_fn_in_trait)]
 pub trait AgentExecutor: Send + Sync {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess>;
+    fn args(&self, _config: &SpawnConfig<'_>) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 pub struct AgentProcess {
@@ -199,6 +204,47 @@ impl<'a> SpawnConfig<'a> {
 pub struct RealExecutor;
 
 impl AgentExecutor for RealExecutor {
+    fn args(&self, config: &SpawnConfig<'_>) -> Vec<String> {
+        let provider = CLIProvider::discover();
+        let prompt = config.build_prompt();
+        let mut args = Vec::new();
+
+        // Parse FORGE_MODEL if set
+        if let Ok(model) = std::env::var("FORGE_MODEL")
+            && let CLIProvider::Gemini(_) = provider
+        {
+            args.push("-m".to_string());
+            args.push(model);
+        }
+
+        match provider {
+            CLIProvider::Antigravity(_) => {
+                args.push("--log-file".to_string());
+                args.push("/dev/stderr".to_string());
+                if config.is_interactive {
+                    args.push("--prompt-interactive".to_string());
+                    args.push(prompt);
+                } else {
+                    args.push("--dangerously-skip-permissions".to_string());
+                    args.push("--print".to_string());
+                    args.push(prompt);
+                }
+            }
+            CLIProvider::Gemini(_) => {
+                args.push("--skip-trust".to_string());
+                if config.is_interactive {
+                    args.push("-i".to_string());
+                    args.push(prompt);
+                } else {
+                    args.push("-p".to_string());
+                    args.push(prompt);
+                    args.push("-y".to_string());
+                }
+            }
+        }
+        args
+    }
+
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
         let provider = CLIProvider::discover();
 
@@ -210,8 +256,6 @@ impl AgentExecutor for RealExecutor {
                 gid
             );
         }
-
-        let prompt = config.build_prompt();
 
         let mut cmd = tokio::process::Command::new(provider.bin_path());
         cmd.kill_on_drop(true)
@@ -227,45 +271,17 @@ impl AgentExecutor for RealExecutor {
         if let Ok(model) = std::env::var("FORGE_MODEL") {
             cmd.env("ANTIGRAVITY_MODEL", &model)
                 .env("GEMINI_MODEL", &model);
-
-            if let CLIProvider::Gemini(_) = provider {
-                cmd.arg("-m").arg(model);
-            }
         }
 
-        match provider {
-            CLIProvider::Antigravity(_) => {
-                cmd.arg("--log-file").arg("/dev/stderr");
-                if config.is_interactive {
-                    cmd.arg("--prompt-interactive")
-                        .arg(&prompt)
-                        .stdin(Stdio::inherit())
-                        .stdout(Stdio::inherit())
-                        .stderr(Stdio::inherit());
-                } else {
-                    cmd.arg("--dangerously-skip-permissions")
-                        .arg("--print")
-                        .arg(&prompt)
-                        .stdout(Stdio::piped())
-                        .stderr(Stdio::piped());
-                }
-            }
-            CLIProvider::Gemini(_) => {
-                cmd.arg("--skip-trust");
-                if config.is_interactive {
-                    cmd.arg("-i")
-                        .arg(&prompt)
-                        .stdin(Stdio::inherit())
-                        .stdout(Stdio::inherit())
-                        .stderr(Stdio::inherit());
-                } else {
-                    cmd.arg("-p")
-                        .arg(&prompt)
-                        .arg("-y")
-                        .stdout(Stdio::piped())
-                        .stderr(Stdio::piped());
-                }
-            }
+        let args = self.args(&config);
+        cmd.args(&args);
+
+        if config.is_interactive {
+            cmd.stdin(Stdio::inherit())
+                .stdout(Stdio::inherit())
+                .stderr(Stdio::inherit());
+        } else {
+            cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
         }
 
         let mut child = cmd.spawn()?;
@@ -344,6 +360,10 @@ impl MockExecutor {
 
 #[cfg(test)]
 impl AgentExecutor for MockExecutor {
+    fn args(&self, _config: &SpawnConfig<'_>) -> Vec<String> {
+        vec!["--mock".to_string()]
+    }
+
     async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
         self.call_count
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);

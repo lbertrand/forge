@@ -70,7 +70,10 @@ pub fn process_log_line(
     {
         return;
     }
-    if lower.contains("jsonrpc") || lower.contains("executing tool") || (trimmed.starts_with("●") && !lower.contains("resource_exhausted")) {
+    if lower.contains("jsonrpc")
+        || lower.contains("executing tool")
+        || (trimmed.starts_with("●") && !lower.contains("resource_exhausted"))
+    {
         return;
     }
     if trimmed.contains("pulse FINISHED")
@@ -121,9 +124,8 @@ pub async fn spawn_agent(
 
     let start_instant = Instant::now();
 
-    // Parse FORGE_MODEL if set for logging
-    let forge_model = std::env::var("FORGE_MODEL").ok();
     let bin_name = provider.bin_path();
+    let args = executor.args(&config);
 
     let prompt = config.build_prompt();
     let prompt_preview = prompt.lines().next().unwrap_or("");
@@ -133,28 +135,22 @@ pub async fn spawn_agent(
         prompt_preview.to_string()
     };
 
-    let skip_flag = match provider {
-        crate::commands::work::worker::executor::CLIProvider::Antigravity(_) => "--dangerously-skip-permissions",
-        crate::commands::work::worker::executor::CLIProvider::Gemini(_) => "--skip-trust",
-    };
+    // Build a display string of arguments, replacing the full prompt with the preview
+    let mut display_args = Vec::new();
+    for arg in args {
+        if arg == prompt {
+            display_args.push(format!("\"{}\" ...", prompt_display));
+        } else {
+            display_args.push(arg);
+        }
+    }
 
-    let print_flag = match provider {
-        crate::commands::work::worker::executor::CLIProvider::Antigravity(_) => "--print",
-        crate::commands::work::worker::executor::CLIProvider::Gemini(_) => "-p",
-    };
     println!(
-        "[{}] [GOVERNOR] [{}] COMMAND: {} {} {} {} \"{}\" ...",
+        "[{}] [GOVERNOR] [{}] COMMAND: {} {}",
         timestamp(),
         gid_display,
         bin_name,
-        skip_flag,
-        if let Some(ref model) = forge_model {
-            format!(" -m {}", model)
-        } else {
-            "".to_string()
-        },
-        print_flag,
-        prompt_display
+        display_args.join(" ")
     );
 
     if let Some(f) = log_file.as_mut() {
