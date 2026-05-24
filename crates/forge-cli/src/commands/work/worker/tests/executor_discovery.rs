@@ -12,6 +12,7 @@ struct EnvGuard {
     agy: Option<String>,
     gemini: Option<String>,
     path: Option<String>,
+    force: Option<String>,
 }
 
 impl EnvGuard {
@@ -20,6 +21,7 @@ impl EnvGuard {
             agy: env::var("FORGE_AGY_BINARY").ok(),
             gemini: env::var("FORGE_GEMINI_BINARY").ok(),
             path: env::var("PATH").ok(),
+            force: env::var("FORGE_FORCE_CLI").ok(),
         }
     }
 }
@@ -42,8 +44,86 @@ impl Drop for EnvGuard {
             } else {
                 env::remove_var("PATH");
             }
+            if let Some(val) = &self.force {
+                env::set_var("FORGE_FORCE_CLI", val);
+            } else {
+                env::remove_var("FORGE_FORCE_CLI");
+            }
         }
     }
+}
+
+#[tokio::test]
+async fn test_discovery_priority_0_forge_force_cli_agy() {
+    let _lock = SERIAL_TEST.lock().await.unwrap();
+    let _guard = EnvGuard::new();
+
+    unsafe {
+        env::set_var("FORGE_FORCE_CLI", "agy");
+        env::set_var("FORGE_AGY_BINARY", "/force/agy/bin");
+        env::set_var("FORGE_GEMINI_BINARY", "/other/gemini/bin");
+        env::remove_var("PATH");
+    }
+
+    let provider = CLIProvider::discover();
+    assert_eq!(
+        provider,
+        CLIProvider::Antigravity("/force/agy/bin".to_string())
+    );
+}
+
+#[tokio::test]
+async fn test_discovery_priority_0_forge_force_cli_gemini() {
+    let _lock = SERIAL_TEST.lock().await.unwrap();
+    let _guard = EnvGuard::new();
+
+    unsafe {
+        env::set_var("FORGE_FORCE_CLI", "gemini");
+        env::set_var("FORGE_GEMINI_BINARY", "/force/gemini/bin");
+        env::set_var("FORGE_AGY_BINARY", "/other/agy/bin");
+        env::remove_var("PATH");
+    }
+
+    let provider = CLIProvider::discover();
+    assert_eq!(
+        provider,
+        CLIProvider::Gemini("/force/gemini/bin".to_string())
+    );
+}
+
+#[tokio::test]
+async fn test_discovery_priority_0_forge_force_cli_invalid_falls_through() {
+    let _lock = SERIAL_TEST.lock().await.unwrap();
+    let _guard = EnvGuard::new();
+
+    unsafe {
+        env::set_var("FORGE_FORCE_CLI", "invalid-value");
+        env::set_var("FORGE_AGY_BINARY", "/fallback/agy/bin");
+        env::remove_var("PATH");
+    }
+
+    let provider = CLIProvider::discover();
+    assert_eq!(
+        provider,
+        CLIProvider::Antigravity("/fallback/agy/bin".to_string())
+    );
+}
+
+#[tokio::test]
+async fn test_discovery_priority_0_forge_force_cli_case_insensitive() {
+    let _lock = SERIAL_TEST.lock().await.unwrap();
+    let _guard = EnvGuard::new();
+
+    unsafe {
+        env::set_var("FORGE_FORCE_CLI", "ANTIGRAVITY");
+        env::set_var("FORGE_AGY_BINARY", "/force/agy/bin");
+    }
+
+    let provider = CLIProvider::discover();
+    assert_eq!(
+        provider,
+        CLIProvider::Antigravity("/force/agy/bin".to_string())
+    );
 }
 
 #[tokio::test]
@@ -52,6 +132,7 @@ async fn test_discovery_priority_1_forge_agy_binary() {
     let _guard = EnvGuard::new();
 
     unsafe {
+        env::remove_var("FORGE_FORCE_CLI");
         env::set_var("FORGE_AGY_BINARY", "/custom/agy/bin");
         env::remove_var("PATH");
         env::remove_var("FORGE_GEMINI_BINARY");
@@ -70,6 +151,7 @@ async fn test_discovery_priority_2_agy_in_path() {
     let _guard = EnvGuard::new();
 
     unsafe {
+        env::remove_var("FORGE_FORCE_CLI");
         env::remove_var("FORGE_AGY_BINARY");
         env::remove_var("FORGE_GEMINI_BINARY");
     }
@@ -95,6 +177,7 @@ async fn test_discovery_priority_3_forge_gemini_binary() {
     let _guard = EnvGuard::new();
 
     unsafe {
+        env::remove_var("FORGE_FORCE_CLI");
         env::remove_var("FORGE_AGY_BINARY");
     }
 
@@ -117,6 +200,7 @@ async fn test_discovery_priority_4_gemini_fallback() {
     let _guard = EnvGuard::new();
 
     unsafe {
+        env::remove_var("FORGE_FORCE_CLI");
         env::remove_var("FORGE_AGY_BINARY");
         env::remove_var("FORGE_GEMINI_BINARY");
     }
