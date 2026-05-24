@@ -116,7 +116,8 @@ fi
 if [ -n "$FORGE_ROOT" ]; then
   RUNTIME_DIR="$FORGE_ROOT/forge/.runtime/tasks/$GLOBAL_ID"
 else
-  RUNTIME_DIR="forge/.runtime/tasks/$GLOBAL_ID"
+  # Fallback to the test-specific path passed during setup
+  RUNTIME_DIR="{path}/forge/.runtime/tasks/$GLOBAL_ID"
 fi
 
 mkdir -p "$RUNTIME_DIR"
