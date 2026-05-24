@@ -244,18 +244,7 @@ async fn test_coverage_ready_real_executor_failure() {
     pulse.write(&path, &global_id).unwrap();
 
     // Use a mock binary that exits with 1
-    let mock_bin = path.join("mock_gemini.sh");
-    fs::write(&mock_bin, "#!/bin/sh\nexit 1\n").unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&mock_bin, fs::Permissions::from_mode(0o755)).unwrap();
-    }
-
-    let old_bin = std::env::var("FORGE_GEMINI_BINARY");
-    unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &mock_bin);
-    }
+    setup_mock_gemini(&path, 1);
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let (_sh_tx, sh_rx) = tokio::sync::watch::channel(false);
@@ -273,15 +262,6 @@ async fn test_coverage_ready_real_executor_failure() {
         sh_rx,
     )
     .await;
-
-    // Restore env var
-    unsafe {
-        if let Ok(val) = old_bin {
-            std::env::set_var("FORGE_GEMINI_BINARY", val);
-        } else {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
-    }
 
     assert!(res.is_ok(), "Result error: {:?}", res.err());
     // Should have transitioned to Stuck
@@ -350,6 +330,9 @@ async fn test_coverage_ready_real_executor_rework() {
         ..Default::default()
     });
     pulse.write(&path, &global_id).unwrap();
+
+    // Use mock binary
+    setup_mock_gemini(&path, 0);
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let (_sh_tx, sh_rx) = tokio::sync::watch::channel(false);
@@ -436,18 +419,7 @@ async fn test_coverage_ready_real_executor_success_check() {
     pulse.write(&path, &global_id).unwrap();
 
     // Use a mock binary that exits with 0
-    let mock_bin = path.join("mock_gemini_success.sh");
-    fs::write(&mock_bin, "#!/bin/sh\nexit 0\n").unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&mock_bin, fs::Permissions::from_mode(0o755)).unwrap();
-    }
-
-    let old_bin = std::env::var("FORGE_GEMINI_BINARY");
-    unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &mock_bin);
-    }
+    setup_mock_gemini(&path, 0);
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let (_sh_tx, sh_rx) = tokio::sync::watch::channel(false);
@@ -465,15 +437,6 @@ async fn test_coverage_ready_real_executor_success_check() {
         sh_rx,
     )
     .await;
-
-    // Restore env var
-    unsafe {
-        if let Ok(val) = old_bin {
-            std::env::set_var("FORGE_GEMINI_BINARY", val);
-        } else {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
-    }
 
     // Should fail with "baton was not passed" but it hits the code path
     assert!(res.is_ok());

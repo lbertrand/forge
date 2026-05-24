@@ -79,6 +79,27 @@ fn test_promote_tasks() {
     };
     registry::write_task(&task_path, &task, None).unwrap();
 
+    let manifest_path = path.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    let manifest = serde_json::json!({
+        "project": "Forge",
+        "version": "0.1.0",
+        "specifications": [{
+            "id": "S1",
+            "title": "Spec",
+            "blueprints": [{
+                "id": "B1",
+                "title": "Blueprint",
+                "tasks": [{
+                    "id": "T1",
+                    "title": "Task",
+                    "status": "PENDING"
+                }]
+            }]
+        }]
+    });
+    fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
+
     let mut pulse = forge_core::registry::pulse::TaskPulse::default();
     let context = forge_core::registry::pulse::PulseContext {
         status: Some(registry::TaskStatus::Pending),
@@ -417,9 +438,37 @@ fn test_promote_tasks_mixed_statuses() {
         id: "T1".to_string(),
         blueprint: "B1".to_string(),
         status: registry::TaskStatus::Pending,
+        depends_on: vec!["T2".to_string()],
         ..Default::default()
     };
+    // Ensure T2.md exists so dangling reference check passes
+    fs::write(task_dir.join("T2.md"), "# T2").unwrap();
+    fs::write(task_dir.join("T5.md"), "# T5").unwrap();
+
     registry::write_task(&t1_path, &t1, None).unwrap();
+
+    let manifest_path = path.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    let manifest = serde_json::json!({
+        "project": "Forge",
+        "version": "0.1.0",
+        "specifications": [{
+            "id": "S1",
+            "title": "Spec",
+            "blueprints": [{
+                "id": "B1",
+                "title": "Blueprint",
+                "tasks": [
+                    { "id": "T1", "title": "T1", "status": "PENDING", "depends_on": ["T2"] },
+                    { "id": "T2", "title": "T2", "status": "COMPLETED" },
+                    { "id": "T3", "title": "T3", "status": "READY" },
+                    { "id": "T4", "title": "T4", "status": "PENDING", "depends_on": ["T5"] },
+                    { "id": "T5", "title": "T5", "status": "STUCK" }
+                ]
+            }]
+        }]
+    });
+    fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
     let mut pulse = forge_core::registry::pulse::TaskPulse::default();
     let pulse_context = forge_core::registry::pulse::PulseContext {
