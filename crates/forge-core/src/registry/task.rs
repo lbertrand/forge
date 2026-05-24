@@ -398,7 +398,20 @@ pub fn transition_task(
 
         ctx.status = Some(to_status);
 
-        p.context = Some(ctx);
+        // RE-11: Pulse Optimization (Stop Clutter)
+        // If the task is in a resting/inactive state and has no transient state (failures/rework),
+        // we should NOT persist a pulse file.
+        let is_resting_state = matches!(
+            to_status,
+            TaskStatus::Pending | TaskStatus::Ready
+        );
+        let has_no_transient_state = ctx.failure_count == 0 && ctx.rework_count == 0;
+
+        if is_resting_state && has_no_transient_state {
+            p.context = None;
+        } else {
+            p.context = Some(ctx);
+        }
         Ok(())
     })?;
 
@@ -433,6 +446,24 @@ pub fn transition_task(
             // Commit manifest status transitions made by the Governor (RE-64)
             if role == Some(AgentRole::Governor) {
                 let _ = crate::registry::manifest::commit_manifest(&manifest_path, gid, to_status);
+            }
+        }
+    }
+
+    // RE-11: Cleanup redundant pulse artifacts (Stop Clutter)
+    // Only delete if the pulse is effectively empty (no context and no extra data/leases)
+    // AND the manifest is already authoritative for this status.
+    if let Ok(pulse) = TaskPulse::read(&forge_root, gid) {
+        let is_clean = pulse.context.is_none() && pulse.extra.is_empty();
+        if is_clean {
+            let status = get_task_status(path, gid);
+            if status == to_status && matches!(status, TaskStatus::Pending | TaskStatus::Ready) {
+                let _ = TaskPulse::delete(&forge_root, gid);
+                // Attempt to remove the directory if empty
+                let pulse_dir = forge_root.join("forge/.runtime/tasks").join(gid);
+                if pulse_dir.exists() && std::fs::read_dir(&pulse_dir)?.next().is_none() {
+                    let _ = std::fs::remove_dir(pulse_dir);
+                }
             }
         }
     }
@@ -600,6 +631,93 @@ pub fn get_task_phase(path: &Path, global_id: &str) -> crate::pure::task_machine
         pulse.context.map(|ctx| ctx.phase).unwrap_or_default()
     } else {
         crate::pure::task_machine::PulsePhase::Idle
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+    use crate::pure::task_machine::{TaskStatus, AgentRole};
+
+    #[test]
+    fn test_transition_task_cleanup_redundant_pulse() {
+        let temp = tempdir().unwrap();
+        let repo_root = temp.path();
+        let spec_id = "S0001";
+        let bp_id = "B001";
+        let task_id = "T01";
+        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+        // Setup task file
+        let task_dir = repo_root.join("forge/registry/specifications").join(spec_id).join("blueprints").join(bp_id).join("tasks");
+        std::fs::create_dir_all(&task_dir).unwrap();
+        let task_path = task_dir.join(format!("{}.md", task_id));
+        let task_content = format!("# {}: Title\n\n## 1. EARS REQUIREMENTS\n- req", task_id);
+        std::fs::write(&task_path, task_content).unwrap();
+
+        // Setup manifest
+        let manifest_path = repo_root.join("forge/registry/manifest.json");
+        std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+        let manifest = serde_json::json!({
+            "project": "Test",
+            "version": "0.1.0",
+            "specifications": [{
+                "id": spec_id,
+                "title": "Spec",
+                "blueprints": [{
+                    "id": bp_id,
+                    "title": "BP",
+                    "tasks": [{
+                        "id": task_id,
+                        "title": "Title",
+                        "status": "PENDING",
+                        "ears_requirements": ["req"]
+                    }]
+                }]
+            }]
+        });
+        std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
+
+        // 1. Transition PENDING -> READY (inactive, no transient state)
+        // Should NOT create a pulse file.
+        transition_task(
+            &task_path,
+            TaskStatus::Pending,
+            TaskStatus::Ready,
+            Some(AgentRole::Governor),
+            Some(&global_id),
+            None,
+        ).unwrap();
+
+        let pulse_dir = repo_root.join("forge/.runtime/tasks").join(&global_id);
+        assert!(!pulse_dir.exists(), "Pulse directory should not exist for clean READY transition");
+
+        // 2. Transition READY -> IN_PROGRESS (active)
+        // This will create a pulse file.
+        transition_task(
+            &task_path,
+            TaskStatus::Ready,
+            TaskStatus::InProgress,
+            Some(AgentRole::Foreman),
+            Some(&global_id),
+            None,
+        ).unwrap();
+
+        assert!(pulse_dir.join("pulse.json").exists(), "Pulse file should exist for IN_PROGRESS");
+
+        // 3. Transition IN_PROGRESS -> READY (inactive again, no transient state)
+        // Should CLEAN UP the pulse file and directory.
+        transition_task(
+            &task_path,
+            TaskStatus::InProgress,
+            TaskStatus::Ready,
+            Some(AgentRole::Governor),
+            Some(&global_id),
+            None,
+        ).unwrap();
+
+        assert!(!pulse_dir.exists(), "Pulse directory should have been cleaned up after returning to READY");
     }
 }
 

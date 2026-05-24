@@ -38,7 +38,18 @@ impl AuditLog {
         requirement_id: Option<String>,
         caller: Option<String>,
     ) -> Result<()> {
-        let log_path = if let Some(ref id) = global_id {
+        let mut target_global_id = global_id;
+
+        // RE-11: Prevent log leaks/folder re-creation for archived tasks.
+        if let Some(ref gid) = target_global_id {
+            let archive_dir = self.forge_root.join("forge/archives").join(gid);
+            if archive_dir.exists() {
+                // Task is archived; route to global log to avoid re-creating runtime folder.
+                target_global_id = None;
+            }
+        }
+
+        let log_path = if let Some(ref id) = target_global_id {
             self.task_log_path(id)
         } else {
             self.global_log_path()
@@ -57,7 +68,7 @@ impl AuditLog {
             parameters: parameters.clone(),
             result: result.clone(),
             duration_ms,
-            global_id,
+            global_id: target_global_id,
             requirement_id,
             caller,
         };
@@ -79,7 +90,19 @@ impl AuditLog {
         details: &str,
         audit_type: &str,
     ) -> Result<()> {
-        let log_path = self.task_log_path(global_id);
+        let mut target_gid = Some(global_id.to_string());
+
+        // RE-11: Prevent folder re-creation for archived tasks.
+        let archive_dir = self.forge_root.join("forge/archives").join(global_id);
+        if archive_dir.exists() {
+            target_gid = None;
+        }
+
+        let log_path = if let Some(ref gid) = target_gid {
+            self.task_log_path(gid)
+        } else {
+            self.global_log_path()
+        };
 
         if let Some(parent) = log_path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -94,7 +117,8 @@ impl AuditLog {
             "ts": timestamp,
             "agent": agent,
             "details": details,
-            "type": audit_type
+            "type": audit_type,
+            "global_id": target_gid // Keep context if routed to global
         });
 
         let mut file = OpenOptions::new()
@@ -388,5 +412,41 @@ mod tests {
 
         // Verification for archive and prune_archives
         let _archive_dir = logger.forge_root.join("forge/archives/B1/audit");
+    }
+
+    #[test]
+    fn test_record_audit_entry_redirect_for_archived_task() {
+        let temp = tempdir().unwrap();
+        let logger = AuditLog::new(temp.path());
+        let gid = "S0001-B001-T01";
+
+        // Create a dummy archive
+        let archive_dir = temp.path().join("forge/archives").join(gid);
+        std::fs::create_dir_all(&archive_dir).unwrap();
+
+        logger
+            .record(
+                "archived_tool",
+                &serde_json::json!({}),
+                &serde_json::json!({}),
+                10,
+                Some(gid.to_string()),
+                None,
+                None,
+            )
+            .unwrap();
+
+        // Verify task runtime log DOES NOT exist
+        let task_log = logger.task_log_path(gid);
+        assert!(
+            !task_log.exists(),
+            "Task log folder should not be re-created for archived task"
+        );
+
+        // Verify global log DOES exist and contains the entry
+        let global_log = logger.global_log_path();
+        assert!(global_log.exists());
+        let content = std::fs::read_to_string(global_log).unwrap();
+        assert!(content.contains("archived_tool"));
     }
 }
