@@ -167,7 +167,7 @@ async fn test_bdd_failure_transition_to_stuck() {
         tokio::sync::watch::channel(false).1,
     )
     .await;
-    assert!(res.is_ok());
+    assert!(res.is_ok(), "res is err: {:?}", res.err());
 
     let pulse = TaskPulse::read(&path, &global_id).unwrap();
     assert_eq!(pulse.context.as_ref().unwrap().failure_count, 1);

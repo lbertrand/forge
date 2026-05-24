@@ -4,6 +4,7 @@ pub mod executor;
 pub mod executor_args;
 pub mod executor_discovery;
 pub mod fallback_warning;
+pub mod gemini_executor;
 pub mod interactive_bdd;
 pub mod proposed;
 pub mod ready;
@@ -51,15 +52,58 @@ pub fn setup_git_repo(path: &Path) {
         .output();
 }
 
-pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
+pub fn setup_mock_cli(path: &Path, bin_name: &str, exit_code: i32) -> PathBuf {
+    setup_mock_cli_ext(path, bin_name, exit_code, true)
+}
+
+pub fn setup_mock_cli_ext(path: &Path, bin_name: &str, exit_code: i32, force: bool) -> PathBuf {
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let gemini_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join(bin_name);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         let script = format!(
             r#"#!/bin/sh
+# Log arguments to a file for verification in tests
+echo "$@" > "{path}/{bin_name}_args.log"
+env > "{path}/{bin_name}_env.log"
+
+# Validation logic to ensure "appropriate response" to flags
+if [ "{bin_name}" = "agy" ]; then
+  if [ -n "$FORGE_MODEL" ] && [ "$ANTIGRAVITY_MODEL" != "$FORGE_MODEL" ]; then
+    echo "ERROR: ANTIGRAVITY_MODEL not set correctly" >&2
+    exit 1
+  fi
+  if ! echo "$@" | grep -q -- "--log-file"; then
+    echo "ERROR: agy requires --log-file" >&2
+    exit 1
+  fi
+  if echo "$@" | grep -q -- "--prompt-interactive"; then
+    echo "INTERACTIVE_MODE"
+  elif ! echo "$@" | grep -q -- "--dangerously-skip-permissions" || ! echo "$@" | grep -q -- "--print"; then
+    echo "ERROR: agy requires --dangerously-skip-permissions and --print in non-interactive mode" >&2
+    exit 1
+  fi
+fi
+
+if [ "{bin_name}" = "gemini" ]; then
+  if [ -n "$FORGE_MODEL" ] && [ "$GEMINI_MODEL" != "$FORGE_MODEL" ]; then
+    echo "ERROR: GEMINI_MODEL not set correctly" >&2
+    exit 1
+  fi
+  if ! echo "$@" | grep -q -- "--skip-trust"; then
+    echo "ERROR: gemini requires --skip-trust" >&2
+    exit 1
+  fi
+  if echo "$@" | grep -q -- "-i"; then
+    echo "INTERACTIVE_MODE"
+  elif ! echo "$@" | grep -q -- "-p" || ! echo "$@" | grep -q -- "-y"; then
+    echo "ERROR: gemini requires -p and -y in non-interactive mode" >&2
+    exit 1
+  fi
+fi
+
 echo "activity"
 # Mock script that is robust for hierarchical structure
 
@@ -78,8 +122,17 @@ fi
 mkdir -p "$RUNTIME_DIR"
 
 if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
-  printf '{{"context":{{"status":"IN_PROGRESS","phase":"INSPECTION_PENDING","failure_count":0}}}}' > "$RUNTIME_DIR/pulse.json"
-  printf '{{"ts":0,"agent":"test","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"test"}}\n' >> "$RUNTIME_DIR/findings.log"
+  # Findings are now in a separate log file
+  printf '{{"ts":'$(date +%s)',"agent":"test","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"test"}}\n' > "$RUNTIME_DIR/findings.log"
+  printf '{{"context":{{"phase":"PROPOSED","status":"DEAD_LETTER"}}}}' > "$RUNTIME_DIR/pulse.json"
+elif [ -f "MOCK_CLIPPY_FAIL" ]; then
+  printf '{{"ts":'$(date +%s)',"agent":"test","type":"VERDICT","verdict":"FAIL","details":"clippy failed"}}\n' > "$RUNTIME_DIR/findings.log"
+  printf '{{"context":{{"phase":"REWORK_REQUIRED","status":"IN_PROGRESS","failure_count":1}}}}' > "$RUNTIME_DIR/pulse.json"
+  exit 1
+elif [ -f "MOCK_TEST_FAIL" ]; then
+  printf '{{"ts":'$(date +%s)',"agent":"test","type":"VERDICT","verdict":"FAIL","details":"tests failed"}}\n' > "$RUNTIME_DIR/findings.log"
+  printf '{{"context":{{"phase":"REWORK_REQUIRED","status":"IN_PROGRESS","failure_count":1}}}}' > "$RUNTIME_DIR/pulse.json"
+  exit 1
 elif [ -f "MOCK_BATON_FAIL" ]; then
   # No baton pass (phase remains current)
   if [ "$FORGE_AGENT_ROLE" = "SMITH" ]; then
@@ -110,6 +163,10 @@ else
   elif [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
     PHASE="REVIEW" 
     STATUS="REVIEW"
+  elif [ "$FORGE_AGENT_ROLE" = "PLANNER" ] || [ "$FORGE_AGENT_ROLE" = "FOREMAN" ]; then
+    # Orchestrator flow
+    PHASE="PROPOSED"
+    STATUS="APPROVED"
   else
     PHASE="IMPLEMENTATION"
     STATUS="IN_PROGRESS"
@@ -118,81 +175,42 @@ else
 fi
 
 echo "pulse COMPLETED"
-exit {}"#,
-            exit_code
+exit {exit_code}"#,
+            path = path.display(),
+            bin_name = bin_name,
+            exit_code = exit_code
         );
 
-        fs::write(&gemini_path, script).unwrap();
-        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
+        fs::write(&bin_path, script).unwrap();
+        let mut perms = fs::metadata(&bin_path).unwrap().permissions();
         perms.set_mode(0o755);
-        fs::set_permissions(&gemini_path, perms).unwrap();
+        fs::set_permissions(&bin_path, perms).unwrap();
     }
+
+    // Set environment variables based on bin_name
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-        // During transition, we force the mock to be picked up as agy too
-        std::env::set_var("FORGE_AGY_BINARY", &gemini_path);
+        if bin_name == "agy" {
+            std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+            if force {
+                std::env::set_var("FORGE_FORCE_CLI", "agy");
+            }
+        } else if bin_name == "gemini" {
+            std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
+            if force {
+                std::env::set_var("FORGE_FORCE_CLI", "gemini");
+            }
+        }
     }
-    gemini_path
+
+    bin_path
+}
+
+pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
+    setup_mock_cli(path, "gemini", exit_code)
 }
 
 pub fn setup_mock_agy(path: &Path, exit_code: i32) -> PathBuf {
-    let bin_dir = path.join("bin");
-    fs::create_dir_all(&bin_dir).unwrap();
-    let agy_path = bin_dir.join("agy");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let script = format!(
-            r#"#!/bin/sh
-# Log arguments to a file for verification in tests
-echo "$@" > "{}/agy_args.log"
-env > "{}/agy_env.log"
-
-echo "activity"
-# Mock script that is robust for hierarchical structure
-
-GLOBAL_ID=$(echo "$@" | grep -o 'global_id: [A-Z0-9-]*' | cut -d' ' -f2)
-if [ -z "$GLOBAL_ID" ]; then
-  # If no global_id in prompt, try to derive from path (for old tests)
-  GLOBAL_ID="S0001-B001-T01"
-fi
-
-if [ -n "$FORGE_ROOT" ]; then
-  RUNTIME_DIR="$FORGE_ROOT/forge/.runtime/tasks/$GLOBAL_ID"
-else
-  RUNTIME_DIR="forge/.runtime/tasks/$GLOBAL_ID"
-fi
-
-mkdir -p "$RUNTIME_DIR"
-
-# Success pass
-if [ "$FORGE_AGENT_ROLE" = "SMITH" ]; then
-  PHASE="INSPECTION_PENDING"
-  STATUS="IN_PROGRESS"
-else
-  PHASE="IMPLEMENTATION"
-  STATUS="IN_PROGRESS"
-fi
-printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"phase\": \"$PHASE\",\n    \"failure_count\": 0\n  }}\n}}" > "$RUNTIME_DIR/pulse.json"
-
-echo "pulse COMPLETED"
-exit {}"#,
-            path.display(),
-            path.display(),
-            exit_code
-        );
-
-        fs::write(&agy_path, script).unwrap();
-        let mut perms = fs::metadata(&agy_path).unwrap().permissions();
-        perms.set_mode(0o755);
-        fs::set_permissions(&agy_path, perms).unwrap();
-    }
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &agy_path);
-        // Ensure gemini doesn't interfere
-        std::env::remove_var("FORGE_GEMINI_BINARY");
-    }
-    agy_path
+    setup_mock_cli(path, "agy", exit_code)
 }
 
 pub fn setup_furnace_lock(path: &Path) {

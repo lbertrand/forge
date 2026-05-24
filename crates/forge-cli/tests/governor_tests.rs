@@ -165,6 +165,8 @@ async fn test_governor_prioritization() {
 
     unsafe {
         std::env::set_var("FORGE_GEMINI_BINARY", &mock_gemini);
+        std::env::remove_var("FORGE_AGY_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
     }
 
     // 4. Run Governor for 1 pulse and check output
@@ -203,11 +205,6 @@ async fn test_governor_prioritization() {
         "S0001-B001-T01 should NOT be processed in the first pulse. Output: {}",
         output
     );
-
-    // Clean up
-    unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
-    }
 }
 
 #[tokio::test]

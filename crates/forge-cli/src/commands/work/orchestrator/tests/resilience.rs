@@ -14,7 +14,7 @@ async fn test_ghost_pass_recovery() {
     setup_furnace_lock(&path);
 
     // Set up mock gemini that returns 1 (failure)
-    crate::commands::work::tests::setup_mock_gemini(&path, 1);
+    crate::commands::work::worker::tests::setup_mock_gemini(&path, 1);
 
     // Git repo required for workspace provisioning
     use std::process::Command;

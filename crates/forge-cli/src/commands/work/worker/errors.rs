@@ -3,13 +3,35 @@ use crate::commands::work::worker::{AgentExecutor, TaskPulsePaths};
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 
+fn contains_status_code(msg: &str, code: &str) -> bool {
+    let mut start = 0;
+    while let Some(idx) = msg[start..].find(code) {
+        let abs_idx = start + idx;
+        let pre_char = if abs_idx > 0 {
+            msg.as_bytes().get(abs_idx - 1).copied()
+        } else {
+            None
+        };
+        let post_char = msg.as_bytes().get(abs_idx + code.len()).copied();
+
+        let pre_is_digit = pre_char.map(|b| b.is_ascii_digit()).unwrap_or(false);
+        let post_is_digit = post_char.map(|b| b.is_ascii_digit()).unwrap_or(false);
+
+        if !pre_is_digit && !post_is_digit {
+            return true;
+        }
+        start = abs_idx + 1;
+    }
+    false
+}
+
 /// Transient errors that should NOT increment failure_count.
 /// These are infrastructure/quota issues, not implementation failures.
 fn is_transient_error(error: &anyhow::Error) -> bool {
     let msg = error.to_string().to_lowercase();
     msg.contains("rate limit")
         || msg.contains("quota")
-        || msg.contains("429")
+        || contains_status_code(&msg, "429")
         || msg.contains("gaxioserror")
         || msg.contains("terminalquotaerror")
         || msg.contains("quota_exhausted")
@@ -17,8 +39,8 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
         || msg.contains("hard timed out")
         || msg.contains("resource exhausted")
         || msg.contains("service unavailable")
-        || msg.contains("503")
-        || msg.contains("502")
+        || contains_status_code(&msg, "503")
+        || contains_status_code(&msg, "502")
         || msg.contains("econnreset")
         || msg.contains("connection reset by peer")
 }
