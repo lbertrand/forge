@@ -182,6 +182,13 @@ impl<'a> SpawnConfig<'a> {
             ));
         }
 
+        context_content.push_str("\n## Execution Mode\n");
+        if self.is_interactive {
+            context_content.push_str("INTERACTIVE: YES\n- You MUST engage the Director for approval via `ask_user`.\n- You SHALL NOT apply plans autonomously.\n");
+        } else {
+            context_content.push_str("INTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n");
+        }
+
         if let Some(extra) = self.extra_instruction {
             format!(
                 "@{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
@@ -219,6 +226,8 @@ impl AgentExecutor for RealExecutor {
 
         match provider {
             CLIProvider::Antigravity(_) => {
+                args.push("--log-file".to_string());
+                args.push("/dev/stderr".to_string());
                 if config.is_interactive {
                     args.push("--prompt-interactive".to_string());
                     args.push(prompt);

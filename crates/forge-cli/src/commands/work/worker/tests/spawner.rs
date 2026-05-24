@@ -177,9 +177,21 @@ async fn test_process_log_line_exhaustive() {
         ("pulse COMPLETED", false, false),            // Filtered
         ("pulse FAILED", false, false),               // Filtered
         ("SomeFunction()", false, false),             // Filtered
-        ("I0524 06:09:32.858821  7250 server.go:1301] Info log", false, false), // Filtered (glog)
-        ("W0524 06:09:33.189794  7250 launchmanager.go:69] Warning log", false, false), // Filtered (glog)
-        ("E0524 06:09:33.197069  7250 log.go:398] Error log", false, false), // Filtered (glog)
+        (
+            "I0524 06:09:32.858821  7250 server.go:1301] Info log",
+            false,
+            false,
+        ), // Filtered (glog)
+        (
+            "W0524 06:09:33.189794  7250 launchmanager.go:69] Warning log",
+            false,
+            false,
+        ), // Filtered (glog)
+        (
+            "E0524 06:09:33.197069  7250 log.go:398] Error log",
+            false,
+            false,
+        ), // Filtered (glog)
     ];
 
     for (line, expect_suppressing, _expect_output) in cases {

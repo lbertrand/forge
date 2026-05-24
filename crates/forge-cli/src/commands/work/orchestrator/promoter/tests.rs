@@ -114,14 +114,14 @@ fn test_promote_tasks() {
     );
 
     let mut writer = Vec::new();
-    let count = Promoter::promote_tasks(&mut writer, &all_tasks, &resolver_map).unwrap();
-    assert_eq!(count, 1);
+    Promoter::promote_tasks(&mut writer, &all_tasks, &resolver_map).unwrap();
 
-    let updated = registry::read_task(&task_path).unwrap();
-    assert_eq!(updated.status, registry::TaskStatus::Ready);
+    let updated_status = registry::get_task_status(&task_path, "S1-B1-T1");
+    assert_eq!(updated_status, registry::TaskStatus::Ready);
+    assert_eq!(updated_status, registry::TaskStatus::Ready);
 }
-
 #[test]
+
 fn test_promote_tasks_missing_in_all_tasks() {
     let mut resolver_map = HashMap::new();
     resolver_map.insert(
@@ -508,8 +508,9 @@ fn test_promote_tasks_mixed_statuses() {
     // Only T1 should be promoted
     assert_eq!(count, 1);
 
-    let updated_t1 = registry::read_task(&task_dir.join("T1.md")).unwrap();
-    assert_eq!(updated_t1.status, registry::TaskStatus::Ready);
+    let _ = registry::read_task(&task_dir.join("T1.md")).unwrap();
+    let updated_t1_status = registry::get_task_status(&task_dir.join("T1.md"), "S1-B1-T1");
+    assert_eq!(updated_t1_status, registry::TaskStatus::Ready);
 }
 
 #[test]

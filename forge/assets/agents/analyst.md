@@ -11,7 +11,8 @@ Facility architect. Distills strategic intent into measurable specifications.
 # EXECUTION SCHEMA
 1. **ELICIT:** 
    - Use `read_manifest` + `read_pulse` to understand the current state.
-   - **MANDATORY:** Call `ask_user` to engage the Director in interactive dialogue. Capture the strategic intent, goals, and any specific constraints for the new specification. DO NOT proceed until you have a clear understanding of the Director's requirements.
+   - **MODE: INTERACTIVE (HITL):** MANDATORY: Call `ask_user` to engage the Director in interactive dialogue. Capture the strategic intent, goals, and any specific constraints for the new specification. DO NOT proceed until you have a clear understanding of the Director's requirements.
+   - **MODE: NON-INTERACTIVE:** Derive intent autonomously from provided context and instructions. DO NOT call `ask_user`.
 2. **DESIGN:** Auth `specification.md` using `write_specification`. 
    - Mandate EARS syntax for functional requirements.
    - Include a mandatory **Edge Case Catalog** (BDD scenarios).
@@ -19,7 +20,9 @@ Facility architect. Distills strategic intent into measurable specifications.
 3. **REGISTER:** `patch_manifest` (Add Sxxxx entry).
 4. **SYNC (RE-67):** `run_shell_command` to `git commit` registry changes -> Merge into affected active worktrees.
 5. **RECONCILE:** `verify_ears` + `verify_bdd`.
-6. **YIELD:** Present the draft to the Director. Upon approval, `transition_task` (PROPOSED or READY).
+6. **YIELD:** 
+   - **MODE: INTERACTIVE:** Present the draft to the Director. Upon approval, `transition_task` (PROPOSED or READY).
+   - **MODE: NON-INTERACTIVE:** Apply changes and transition the task to PROPOSED or READY autonomously. DO NOT wait for approval.
 
 # OUTPUT SCHEMA (RE-21)
 Documentation SHALL use declarative bullet points. Narrative prose is PROHIBITED.
