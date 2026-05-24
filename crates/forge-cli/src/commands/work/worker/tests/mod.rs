@@ -53,6 +53,10 @@ pub fn setup_git_repo(path: &Path) {
 }
 
 pub fn setup_mock_cli(path: &Path, bin_name: &str, exit_code: i32) -> PathBuf {
+    setup_mock_cli_ext(path, bin_name, exit_code, true)
+}
+
+pub fn setup_mock_cli_ext(path: &Path, bin_name: &str, exit_code: i32, force: bool) -> PathBuf {
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
     let bin_path = bin_dir.join(bin_name);
@@ -62,8 +66,43 @@ pub fn setup_mock_cli(path: &Path, bin_name: &str, exit_code: i32) -> PathBuf {
         let script = format!(
             r#"#!/bin/sh
 # Log arguments to a file for verification in tests
-echo "$@" > "{}/{}_args.log"
-env > "{}/{}_env.log"
+echo "$@" > "{path}/{bin_name}_args.log"
+env > "{path}/{bin_name}_env.log"
+
+# Validation logic to ensure "appropriate response" to flags
+if [ "{bin_name}" = "agy" ]; then
+  if [ -n "$FORGE_MODEL" ] && [ "$ANTIGRAVITY_MODEL" != "$FORGE_MODEL" ]; then
+    echo "ERROR: ANTIGRAVITY_MODEL not set correctly" >&2
+    exit 1
+  fi
+  if ! echo "$@" | grep -q -- "--log-file"; then
+    echo "ERROR: agy requires --log-file" >&2
+    exit 1
+  fi
+  if echo "$@" | grep -q -- "--prompt-interactive"; then
+    echo "INTERACTIVE_MODE"
+  elif ! echo "$@" | grep -q -- "--dangerously-skip-permissions" || ! echo "$@" | grep -q -- "--print"; then
+    echo "ERROR: agy requires --dangerously-skip-permissions and --print in non-interactive mode" >&2
+    exit 1
+  fi
+fi
+
+if [ "{bin_name}" = "gemini" ]; then
+  if [ -n "$FORGE_MODEL" ] && [ "$GEMINI_MODEL" != "$FORGE_MODEL" ]; then
+    echo "ERROR: GEMINI_MODEL not set correctly" >&2
+    exit 1
+  fi
+  if ! echo "$@" | grep -q -- "--skip-trust"; then
+    echo "ERROR: gemini requires --skip-trust" >&2
+    exit 1
+  fi
+  if echo "$@" | grep -q -- "-i"; then
+    echo "INTERACTIVE_MODE"
+  elif ! echo "$@" | grep -q -- "-p" || ! echo "$@" | grep -q -- "-y"; then
+    echo "ERROR: gemini requires -p and -y in non-interactive mode" >&2
+    exit 1
+  fi
+fi
 
 echo "activity"
 # Mock script that is robust for hierarchical structure
@@ -83,8 +122,17 @@ fi
 mkdir -p "$RUNTIME_DIR"
 
 if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
-  printf '{{"context":{{"status":"IN_PROGRESS","phase":"INSPECTION_PENDING","failure_count":0}}}}' > "$RUNTIME_DIR/pulse.json"
-  printf '{{"ts":0,"agent":"test","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"test"}}\n' >> "$RUNTIME_DIR/findings.log"
+  # Findings are now in a separate log file
+  printf '{{"ts":'$(date +%s)',"agent":"test","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"test"}}\n' > "$RUNTIME_DIR/findings.log"
+  printf '{{"context":{{"phase":"PROPOSED","status":"DEAD_LETTER"}}}}' > "$RUNTIME_DIR/pulse.json"
+elif [ -f "MOCK_CLIPPY_FAIL" ]; then
+  printf '{{"ts":'$(date +%s)',"agent":"test","type":"VERDICT","verdict":"FAIL","details":"clippy failed"}}\n' > "$RUNTIME_DIR/findings.log"
+  printf '{{"context":{{"phase":"REWORK_REQUIRED","status":"IN_PROGRESS","failure_count":1}}}}' > "$RUNTIME_DIR/pulse.json"
+  exit 1
+elif [ -f "MOCK_TEST_FAIL" ]; then
+  printf '{{"ts":'$(date +%s)',"agent":"test","type":"VERDICT","verdict":"FAIL","details":"tests failed"}}\n' > "$RUNTIME_DIR/findings.log"
+  printf '{{"context":{{"phase":"REWORK_REQUIRED","status":"IN_PROGRESS","failure_count":1}}}}' > "$RUNTIME_DIR/pulse.json"
+  exit 1
 elif [ -f "MOCK_BATON_FAIL" ]; then
   # No baton pass (phase remains current)
   if [ "$FORGE_AGENT_ROLE" = "SMITH" ]; then
@@ -115,6 +163,10 @@ else
   elif [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
     PHASE="REVIEW" 
     STATUS="REVIEW"
+  elif [ "$FORGE_AGENT_ROLE" = "PLANNER" ] || [ "$FORGE_AGENT_ROLE" = "FOREMAN" ]; then
+    # Orchestrator flow
+    PHASE="PROPOSED"
+    STATUS="APPROVED"
   else
     PHASE="IMPLEMENTATION"
     STATUS="IN_PROGRESS"
@@ -123,12 +175,10 @@ else
 fi
 
 echo "pulse COMPLETED"
-exit {}"#,
-            path.display(),
-            bin_name,
-            path.display(),
-            bin_name,
-            exit_code
+exit {exit_code}"#,
+            path = path.display(),
+            bin_name = bin_name,
+            exit_code = exit_code
         );
 
         fs::write(&bin_path, script).unwrap();
@@ -136,20 +186,22 @@ exit {}"#,
         perms.set_mode(0o755);
         fs::set_permissions(&bin_path, perms).unwrap();
     }
-    
+
     // Set environment variables based on bin_name
     unsafe {
         if bin_name == "agy" {
             std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-            std::env::set_var("FORGE_FORCE_CLI", "agy");
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+            if force {
+                std::env::set_var("FORGE_FORCE_CLI", "agy");
+            }
         } else if bin_name == "gemini" {
             std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-            std::env::set_var("FORGE_FORCE_CLI", "gemini");
-            std::env::remove_var("FORGE_AGY_BINARY");
+            if force {
+                std::env::set_var("FORGE_FORCE_CLI", "gemini");
+            }
         }
     }
-    
+
     bin_path
 }
 

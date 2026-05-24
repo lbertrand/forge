@@ -73,6 +73,130 @@ async fn test_agy_executor_non_interactive_flags() {
 }
 
 #[tokio::test]
+async fn test_dual_cli_discovery_priority() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+
+    // Setup BOTH mocks without forcing either
+    let gemini_path =
+        crate::commands::work::worker::tests::setup_mock_cli_ext(path, "gemini", 0, false);
+    let agy_path = crate::commands::work::worker::tests::setup_mock_cli_ext(path, "agy", 0, false);
+
+    // Verify both exist
+    assert!(gemini_path.exists());
+    assert!(agy_path.exists());
+
+    // We want to verify that discovery picks 'agy' even if 'gemini' is also there
+    // without forcing it via FORGE_FORCE_CLI
+    unsafe {
+        std::env::remove_var("FORGE_FORCE_CLI");
+    }
+
+    let executor = RealExecutor;
+    let config = create_test_config(path, false);
+
+    let process = executor
+        .start(config)
+        .await
+        .expect("Failed to start process");
+    let _ = process
+        .exit_status
+        .await
+        .expect("Failed to get exit status");
+
+    // Check that 'agy' was the one called
+    assert!(
+        path.join("agy_args.log").exists(),
+        "agy should have been called"
+    );
+    // 'gemini' should NOT have been called because 'agy' has priority
+    assert!(
+        !path.join("gemini_args.log").exists(),
+        "gemini should NOT have been called"
+    );
+
+    // Cleanup
+    unsafe {
+        std::env::remove_var("FORGE_AGY_BINARY");
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_mock_flag_validation() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+
+    // Setup agy mock
+    let agy_path = crate::commands::work::worker::tests::setup_mock_agy(path, 0);
+
+    // Test calling agy mock WITHOUT --dangerously-skip-permissions in non-interactive mode
+    let output = std::process::Command::new(&agy_path)
+        .arg("--log-file")
+        .arg("/dev/stderr")
+        .arg("--print")
+        .arg("some prompt")
+        .output()
+        .expect("Failed to execute mock");
+
+    assert!(
+        !output.status.success(),
+        "Mock should have failed without --dangerously-skip-permissions"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("ERROR: agy requires --dangerously-skip-permissions"));
+
+    // Test calling agy mock WITH correct flags
+    let output = std::process::Command::new(&agy_path)
+        .arg("--log-file")
+        .arg("/dev/stderr")
+        .arg("--dangerously-skip-permissions")
+        .arg("--print")
+        .arg("some prompt")
+        .output()
+        .expect("Failed to execute mock");
+
+    assert!(
+        output.status.success(),
+        "Mock should have succeeded with correct flags"
+    );
+}
+
+#[tokio::test]
+async fn test_agy_mock_env_mapping_validation() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+
+    // Setup agy mock
+    let agy_path = crate::commands::work::worker::tests::setup_mock_agy(path, 0);
+
+    // Test with mismatched FORGE_MODEL and ANTIGRAVITY_MODEL
+    let output = std::process::Command::new(&agy_path)
+        .arg("--log-file")
+        .arg("/dev/stderr")
+        .arg("--dangerously-skip-permissions")
+        .arg("--print")
+        .arg("some prompt")
+        .env("FORGE_MODEL", "model-a")
+        .env("ANTIGRAVITY_MODEL", "model-b")
+        .output()
+        .expect("Failed to execute mock");
+
+    assert!(
+        !output.status.success(),
+        "Mock should have failed with mismatched environment models"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("ERROR: ANTIGRAVITY_MODEL not set correctly"));
+}
+
+#[tokio::test]
 async fn test_agy_executor_interactive_flags() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
 
@@ -98,6 +222,7 @@ async fn test_agy_executor_interactive_flags() {
 
     let args = fs::read_to_string(path.join("agy_args.log")).expect("Failed to read agy_args.log");
 
+    assert!(args.contains("--log-file /dev/stderr"), "Missing --log-file /dev/stderr");
     assert!(
         args.contains("--prompt-interactive"),
         "Missing --prompt-interactive"

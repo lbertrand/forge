@@ -53,9 +53,9 @@ async fn test_gemini_executor_non_interactive_flags() {
         .await
         .expect("Failed to get exit status");
 
-    // This will fail because current setup_mock_gemini doesn't write this file
-    let args = fs::read_to_string(path.join("gemini_args.log")).expect("Failed to read gemini_args.log");
-    
+    let args =
+        fs::read_to_string(path.join("gemini_args.log")).expect("Failed to read gemini_args.log");
+
     assert!(args.contains("-m gemini-test-model"), "Missing -m <model>");
     assert!(args.contains("--skip-trust"), "Missing --skip-trust");
     assert!(args.contains("-p"), "Missing -p");
@@ -65,6 +65,46 @@ async fn test_gemini_executor_non_interactive_flags() {
     unsafe {
         std::env::remove_var("FORGE_MODEL");
     }
+}
+
+#[tokio::test]
+async fn test_gemini_mock_flag_validation() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+
+    // Setup gemini mock
+    let gemini_path = crate::commands::work::worker::tests::setup_mock_gemini(path, 0);
+
+    // Test calling gemini mock WITHOUT --skip-trust in non-interactive mode
+    let output = std::process::Command::new(&gemini_path)
+        .arg("-p")
+        .arg("some prompt")
+        .arg("-y")
+        .output()
+        .expect("Failed to execute mock");
+
+    assert!(
+        !output.status.success(),
+        "Mock should have failed without --skip-trust"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("ERROR: gemini requires --skip-trust"));
+
+    // Test calling gemini mock WITH correct flags
+    let output = std::process::Command::new(&gemini_path)
+        .arg("--skip-trust")
+        .arg("-p")
+        .arg("some prompt")
+        .arg("-y")
+        .output()
+        .expect("Failed to execute mock");
+
+    assert!(
+        output.status.success(),
+        "Mock should have succeeded with correct flags"
+    );
 }
 
 #[tokio::test]
@@ -92,13 +132,20 @@ async fn test_gemini_executor_interactive_flags() {
         .await
         .expect("Failed to get exit status");
 
-    // This will fail because current setup_mock_gemini doesn't write this file
-    let args = fs::read_to_string(path.join("gemini_args.log")).expect("Failed to read gemini_args.log");
+    let args =
+        fs::read_to_string(path.join("gemini_args.log")).expect("Failed to read gemini_args.log");
 
     assert!(args.contains("-m gemini-test-model"), "Missing -m <model>");
+    assert!(args.contains("--skip-trust"), "Missing --skip-trust");
     assert!(args.contains("-i"), "Missing -i");
-    assert!(!args.contains("-p"), "Should not contain -p in interactive mode");
-    assert!(!args.contains("-y"), "Should not contain -y in interactive mode");
+    assert!(
+        !args.contains("-p"),
+        "Should not contain -p in interactive mode"
+    );
+    assert!(
+        !args.contains("-y"),
+        "Should not contain -y in interactive mode"
+    );
 
     // Cleanup
     unsafe {

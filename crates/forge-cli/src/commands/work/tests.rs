@@ -1,8 +1,9 @@
 use crate::commands::work::orchestrator::run_with_writer_inner;
+use crate::commands::work::worker::tests::setup_mock_agy;
 use crate::commands::work::worker::RealExecutor;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 use tempfile::tempdir;
 
@@ -24,7 +25,7 @@ pub fn setup_test_agents(path: &Path) {
     fs::write(agent_dir.join("chief.md"), agent_md).unwrap();
     fs::write(agent_dir.join("planner.md"), agent_md).unwrap();
 
-    setup_mock_gemini(path, 0);
+    setup_mock_agy(path, 0);
 }
 
 pub fn setup_test_specs_and_blueprints(path: &Path) {
@@ -39,53 +40,6 @@ pub fn setup_test_specs_and_blueprints(path: &Path) {
     .unwrap();
     fs::write(bp_dir.join("blueprint.md"), "# B001\nStatus: APPROVED").unwrap();
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
-}
-
-pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
-    let bin_dir = path.join("bin");
-    fs::create_dir_all(&bin_dir).unwrap();
-    let gemini_path = bin_dir.join("gemini");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let script = format!(
-            r#"#!/bin/sh
-echo "activity"
-# Extract global_id from the command line arguments (-p prompt string)
-GLOBAL_ID=$(echo "$@" | grep -o 'global_id: [A-Z0-9-]*' | cut -d' ' -f2)
-if [ -z "$GLOBAL_ID" ]; then
-  GLOBAL_ID=$(echo "$@" | grep -o 'task_id: [A-Z0-9-]*' | cut -d' ' -f2)
-fi
-
-mkdir -p "forge/.runtime/tasks/$GLOBAL_ID"
-
-if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
-  # Findings are now in a separate log file
-  mkdir -p "forge/.runtime/tasks/$GLOBAL_ID"
-  echo "{{\"ts\":$(date +%s),\"agent\":\"test\",\"type\":\"VERDICT\",\"verdict\":\"LOGICALLY_IMPOSSIBLE\",\"details\":\"test\"}}" > "forge/.runtime/tasks/$GLOBAL_ID/findings.log"
-  echo '{{"context":{{"phase":"PROPOSED","status":"DEAD_LETTER"}}}}' > "forge/.runtime/tasks/$GLOBAL_ID/pulse.json"
-elif [ -f "MOCK_BATON_FAIL" ]; then
-  echo "{{\"context\":{{\"phase\":\"IMPLEMENTATION\"}}}}" > "forge/.runtime/tasks/$GLOBAL_ID/pulse.json"
-else
-  echo '{{"context":{{"phase":"PROPOSED","status":"APPROVED"}}}}' > "forge/.runtime/tasks/$GLOBAL_ID/pulse.json"
-fi
-
-echo "pulse COMPLETED"
-exit {}"#,
-            exit_code
-        );
-
-        fs::write(&gemini_path, script).unwrap();
-        let mut perms = fs::metadata(&gemini_path).unwrap().permissions();
-        perms.set_mode(0o755);
-        fs::set_permissions(&gemini_path, perms).unwrap();
-    }
-    unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &gemini_path);
-        // During transition, we force the mock to be picked up as agy too
-        std::env::set_var("FORGE_AGY_BINARY", &gemini_path);
-    }
-    gemini_path
 }
 
 pub fn setup_test_repo(path: &Path) {
@@ -166,6 +120,7 @@ async fn test_governor_pulse_integration() {
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
     }
 }
 
@@ -231,6 +186,7 @@ async fn test_orchestrator_proposed_integration() {
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
     }
 }
 
@@ -291,6 +247,7 @@ async fn test_orchestrator_review_integration() {
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
     }
 }
 
@@ -350,6 +307,93 @@ async fn test_orchestrator_dead_letter_integration() {
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_orchestrator_gemini_fallback_integration() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let path = temp.path().to_path_buf();
+    
+    // Explicitly setup ONLY gemini
+    let agent_dir = path.join("forge/assets/agents");
+    fs::create_dir_all(&agent_dir).unwrap();
+    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+
+    let agent_md = "# AGENT: TEST\n@forge/protocol.md";
+    fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();
+    fs::write(agent_dir.join("smith.md"), agent_md).unwrap();
+    fs::write(agent_dir.join("chief.md"), agent_md).unwrap();
+    fs::write(agent_dir.join("planner.md"), agent_md).unwrap();
+
+    // Use setup_mock_gemini (import it back)
+    crate::commands::work::worker::tests::setup_mock_gemini(&path, 0);
+    
+    // Ensure agy is NOT in path or env
+    unsafe {
+        std::env::remove_var("FORGE_AGY_BINARY");
+        // We can't easily remove from PATH here without affecting other tests, 
+        // but FORGE_GEMINI_BINARY should be picked up as fallback.
+    }
+
+    setup_test_repo(&path);
+    setup_test_specs_and_blueprints(&path);
+
+    let reg_dir = path.join("forge/registry");
+    let bp_dir = reg_dir.join("specifications/S0001/blueprints/B001");
+    fs::create_dir_all(bp_dir.join("tasks")).unwrap();
+
+    let manifest = r#"{
+        "project":"T",
+        "version":"1",
+        "specifications":[
+            {
+                "id":"S0001",
+                "title":"S1",
+                "blueprints":[
+                    {
+                        "id":"B001",
+                        "title":"B1",
+                        "tasks":[{"id":"T01","title":"T1","status":"PROPOSED"}]
+                    }
+                ]
+            }
+        ]
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+    let task_path = bp_dir.join("tasks/T01.md");
+    let task = Task {
+        id: "T01".into(),
+        blueprint: "B001".into(),
+        specification: "S0001".into(),
+        title: "Test Task".into(),
+        ..Default::default()
+    };
+    registry::write_task(&task_path, &task, None).unwrap();
+
+    let mut buffer: Vec<u8> = Vec::new();
+    let reader = std::io::Cursor::new(b"y\n");
+    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let result = run_with_writer_inner(
+        &RealExecutor,
+        path.clone(),
+        &mut buffer,
+        reader,
+        shutdown_rx,
+    )
+    .await;
+    assert!(result.is_ok());
+
+    let updated = registry::read_task(&bp_dir.join("tasks/T01.md")).unwrap();
+    assert_eq!(updated.status, TaskStatus::Approved);
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
     }
 }
 
