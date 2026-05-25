@@ -488,29 +488,43 @@ pub fn read_task(path: &Path) -> Result<Task> {
 
     // Infer specification and blueprint from path if missing
     if task.specification.is_empty() || task.blueprint.is_empty() {
-        let mut current = path;
-        let mut t_id = String::new();
-        let mut b_id = String::new();
-        let mut s_id = String::new();
+        infer_task_identifiers(&mut task, path);
+    }
 
-        // Path: .../specifications/<S>/blueprints/<B>/tasks/<T>.md
-        let mut in_standard_hierarchy = false;
-        while let Some(parent) = current.parent() {
-            if parent.ends_with("tasks") {
-                in_standard_hierarchy = true;
-            } else if let Some(grandparent) = parent.parent() {
-                if grandparent.ends_with("blueprints") {
-                    // parent is <B>/
-                    if b_id.is_empty() {
-                        b_id = parent
-                            .file_name()
-                            .and_then(|s| s.to_str())
-                            .unwrap_or("")
-                            .to_string();
-                    }
-                } else if let Some(greatgrandparent) = grandparent.parent()
-                    && greatgrandparent.ends_with("specifications")
-                {
+    // Compute runtime fields from pulse state or manifest (Source of Truth).
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+        let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
+        task.status = get_task_status(path, &global_id);
+
+        populate_task_metadata_from_manifest(&mut task, &root);
+    }
+
+    Ok(task)
+}
+
+fn infer_task_identifiers(task: &mut Task, path: &Path) {
+    let mut current = path;
+    let mut t_id = String::new();
+    let mut b_id = String::new();
+    let mut s_id = String::new();
+
+    // Path: .../specifications/<S>/blueprints/<B>/tasks/<T>.md
+    let mut in_standard_hierarchy = false;
+    while let Some(parent) = current.parent() {
+        if parent.ends_with("tasks") {
+            in_standard_hierarchy = true;
+        } else if let Some(grandparent) = parent.parent() {
+            if grandparent.ends_with("blueprints") {
+                // parent is <B>/
+                if b_id.is_empty() {
+                    b_id = parent
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("")
+                        .to_string();
+                }
+            } else if let Some(greatgrandparent) = grandparent.parent() {
+                if greatgrandparent.ends_with("specifications") {
                     // grandparent is <S>/
                     if s_id.is_empty() {
                         s_id = grandparent
@@ -521,49 +535,46 @@ pub fn read_task(path: &Path) -> Result<Task> {
                     }
                 }
             }
-            current = parent;
         }
+        current = parent;
+    }
 
-        if in_standard_hierarchy && let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+    if in_standard_hierarchy {
+        if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
             t_id = stem.to_string();
-        }
-
-        if task.specification.is_empty() {
-            task.specification = s_id.clone();
-        }
-        if task.blueprint.is_empty() {
-            task.blueprint = b_id.clone();
-        }
-        if task.id.is_empty() {
-            task.id = t_id.clone();
         }
     }
 
-    // Compute runtime fields from pulse state or manifest (Source of Truth).
-    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
-        let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
-        task.status = get_task_status(path, &global_id);
+    if task.specification.is_empty() {
+        task.specification = s_id;
+    }
+    if task.blueprint.is_empty() {
+        task.blueprint = b_id;
+    }
+    if task.id.is_empty() {
+        task.id = t_id;
+    }
+}
 
-        // Truth Chain: Manifest is authoritative for metadata (S0012 2.4, T09)
-        let manifest_path = root.join("forge/registry/manifest.json");
-        if manifest_path.exists()
-            && let Ok(manifest) =
-                read_registry::<crate::registry::manifest::Manifest>(&manifest_path)
-        {
-            for spec in &manifest.specifications {
-                if spec.id == task.specification {
-                    for bp in &spec.blueprints {
-                        if bp.id == task.blueprint {
-                            for task_entry in &bp.tasks {
-                                if task_entry.id == task.id {
-                                    if task.depends_on.is_empty() {
-                                        task.depends_on = task_entry.depends_on.clone();
-                                    }
-                                    if task.blocks.is_empty() {
-                                        task.blocks = task_entry.blocks.clone();
-                                    }
-                                    break;
+fn populate_task_metadata_from_manifest(task: &mut Task, root: &Path) {
+    let manifest_path = root.join("forge/registry/manifest.json");
+    if !manifest_path.exists() {
+        return;
+    }
+    if let Ok(manifest) = read_registry::<crate::registry::manifest::Manifest>(&manifest_path) {
+        for spec in &manifest.specifications {
+            if spec.id == task.specification {
+                for bp in &spec.blueprints {
+                    if bp.id == task.blueprint {
+                        for task_entry in &bp.tasks {
+                            if task_entry.id == task.id {
+                                if task.depends_on.is_empty() {
+                                    task.depends_on = task_entry.depends_on.clone();
                                 }
+                                if task.blocks.is_empty() {
+                                    task.blocks = task_entry.blocks.clone();
+                                }
+                                return;
                             }
                         }
                     }
@@ -571,8 +582,6 @@ pub fn read_task(path: &Path) -> Result<Task> {
             }
         }
     }
-
-    Ok(task)
 }
 pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
     let mut manifest_status = None;

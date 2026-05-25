@@ -36,6 +36,7 @@ pub async fn process_ready_task(
 }
 
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)]
 pub async fn process_ready_task_inner<R: std::io::Read>(
     executor: &impl AgentExecutor,
     cwd: PathBuf,
@@ -48,17 +49,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
     reader: R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<WorkerResult> {
-    let spec_id = specification_path
-        .as_ref()
-        .and_then(|p| {
-            let stem = p.file_stem()?.to_str()?;
-            if stem == "specification" {
-                p.parent()?.file_name()?.to_str()
-            } else {
-                Some(stem.split('_').next().unwrap_or(stem))
-            }
-        })
-        .unwrap_or("UNKNOWN");
+    let spec_id = extract_spec_id(&specification_path);
     let global_id = format!("{}-{}-{}", spec_id, task.blueprint, task.id);
 
     let ws_manager = WorkspaceManager::new(cwd.clone());
@@ -104,110 +95,24 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             }
         };
 
-        let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
-
-        // Enforce Stop-the-Line mandate (RE-41, S0012 2.1)
-        if let Some(context) = &pulse.context {
-            if context.rework_count >= 5 && current_task.status != TaskStatus::DeadLetter {
-                let _ = tx.send(format!(
-                    "[{}] [GOVERNOR] [{}] Rework count reached {}. Escalating to DEAD-LETTER.",
-                    timestamp(),
-                    paths.global_id,
-                    context.rework_count
-                ));
-
-                match registry::transition_task(
-                    paths.task_path,
-                    current_task.status,
-                    TaskStatus::DeadLetter,
-                    Some(AgentRole::Governor),
-                    Some(paths.global_id),
-                    None,
-                ) {
-                    Ok(_) => {}
-                    #[cfg(not(tarpaulin_include))]
-                    Err(e) => return Err(e),
-                    #[cfg(tarpaulin_include)]
-                    Err(_) => unreachable!(),
-                }
-
-                return Ok(WorkerResult::Success);
-            }
-
-            if context.failure_count >= 3 && current_task.status != TaskStatus::Stuck {
-                let _ = tx.send(format!(
-                    "[{}] [GOVERNOR] [{}] Failure count reached {}. Transitioning to STUCK.",
-                    timestamp(),
-                    paths.global_id,
-                    context.failure_count
-                ));
-
-                match registry::transition_task(
-                    paths.task_path,
-                    current_task.status,
-                    TaskStatus::Stuck,
-                    Some(AgentRole::Governor),
-                    Some(paths.global_id),
-                    None,
-                ) {
-                    Ok(_) => {}
-                    #[cfg(not(tarpaulin_include))]
-                    Err(e) => return Err(e),
-                    #[cfg(tarpaulin_include)]
-                    Err(_) => unreachable!(),
-                }
-
-                return Ok(WorkerResult::Success);
-            }
-        }
-
-        if current_task.status != TaskStatus::Ready
-            && current_task.status != TaskStatus::InProgress
-            && !(current_task.status == TaskStatus::Review
-                && (next_role == Some(AgentRole::Chief) || next_role == Some(AgentRole::Foreman)))
-            && !(current_task.status == TaskStatus::Proposed
-                && next_role == Some(AgentRole::Foreman))
-        {
+        if !is_task_active(&current_task, &pulse) {
             return Ok(WorkerResult::Success);
         }
 
-        let role = if let Some(context) = &pulse.context {
-            context.phase.active_role()
-        } else {
-            AgentRole::Foreman
-        };
-
-        print!(
-            "\n[{}] [GOVERNOR] [{}] Task is {}. Spawn {}? (Y/n): ",
-            timestamp(),
-            paths.global_id,
-            current_task.status,
-            role
-        );
-        std::io::Write::flush(&mut std::io::stdout())?;
-
-        let mut input = String::new();
-        use std::io::BufRead;
-        if line_reader.read_line(&mut input)? == 0 {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] End of input reached. Pulse yielding.",
-                timestamp(),
-                paths.global_id
-            ));
-            return Ok(WorkerResult::UserDeclined);
+        if let Some(err_result) = check_task_health(&current_task, &pulse, &paths, &tx).await? {
+            return Ok(err_result);
         }
-        let trimmed = input.trim().to_lowercase();
-        if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] User declined to spawn {}. Pulse yielding.",
-                timestamp(),
-                paths.global_id,
-                role
-            ));
+
+        let role = pulse
+            .context
+            .as_ref()
+            .map(|c| c.phase.active_role())
+            .unwrap_or(AgentRole::Foreman);
+
+        if !prompt_user_to_spawn(&paths, &current_task, &role, &mut line_reader, &tx)? {
             return Ok(WorkerResult::UserDeclined);
         }
 
-        // Send messages AFTER interactive check so they don't interleave with the prompt
         if pulse.context.is_none() {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Assigning FOREMAN persona for initialization.",
@@ -216,16 +121,14 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             ));
         }
 
-        let persona_string = role.to_string().to_lowercase();
-        let persona = persona_string.as_str();
-
+        let persona = role.to_string().to_lowercase();
         let processing_ctx = TaskProcessingContext {
             executor,
             paths,
             task: &current_task,
             tx: &tx,
             role,
-            persona,
+            persona: &persona,
             global_id: &global_id,
             spec_id,
             shutdown_rx: shutdown_rx.clone(),
@@ -245,7 +148,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
                 paths,
                 e,
                 &tx,
-                persona,
+                &persona,
                 current_task.status,
                 shutdown_rx.clone(),
             )
@@ -253,29 +156,125 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             return Ok(WorkerResult::Success);
         }
 
-        // Check if task status has transitioned away from implementation OR review
-        let current_task = registry::read_task(paths.task_path)?;
-        let pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
-
-        if current_task.status != TaskStatus::Ready
-            && current_task.status != TaskStatus::InProgress
-            && !(current_task.status == TaskStatus::Review
-                && (next_role == Some(AgentRole::Chief) || next_role == Some(AgentRole::Foreman)))
-            && !(current_task.status == TaskStatus::Proposed
-                && next_role == Some(AgentRole::Foreman))
-        {
+        if !is_task_active(
+            &registry::read_task(paths.task_path)?,
+            &TaskPulse::read(paths.cwd, &global_id)?,
+        ) {
             let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Task transitioned to {}. Implementation pulse complete.",
+                "[{}] [GOVERNOR] [{}] Implementation pulse complete.",
                 timestamp(),
-                paths.global_id,
-                current_task.status
+                paths.global_id
             ));
             return Ok(WorkerResult::Success);
         }
     }
 }
 
+fn extract_spec_id(specification_path: &Option<PathBuf>) -> &str {
+    specification_path
+        .as_ref()
+        .and_then(|p| {
+            let stem = p.file_stem()?.to_str()?;
+            if stem == "specification" {
+                p.parent()?.file_name()?.to_str()
+            } else {
+                Some(stem.split('_').next().unwrap_or(stem))
+            }
+        })
+        .unwrap_or("UNKNOWN")
+}
+
+fn is_task_active(task: &registry::Task, pulse: &TaskPulse) -> bool {
+    let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
+    task.status == TaskStatus::Ready
+        || task.status == TaskStatus::InProgress
+        || (task.status == TaskStatus::Review
+            && (next_role == Some(AgentRole::Chief) || next_role == Some(AgentRole::Foreman)))
+        || (task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman))
+}
+
+async fn check_task_health(
+    task: &registry::Task,
+    pulse: &TaskPulse,
+    paths: &TaskPulsePaths<'_>,
+    tx: &tokio::sync::mpsc::UnboundedSender<String>,
+) -> Result<Option<WorkerResult>> {
+    if let Some(context) = &pulse.context {
+        if context.rework_count >= 5 && task.status != TaskStatus::DeadLetter {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Rework count reached {}. Escalating to DEAD-LETTER.",
+                timestamp(),
+                paths.global_id,
+                context.rework_count
+            ));
+            registry::transition_task(
+                paths.task_path,
+                task.status,
+                TaskStatus::DeadLetter,
+                Some(AgentRole::Governor),
+                Some(paths.global_id),
+                None,
+            )?;
+            return Ok(Some(WorkerResult::Success));
+        }
+        if context.failure_count >= 3 && task.status != TaskStatus::Stuck {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Failure count reached {}. Transitioning to STUCK.",
+                timestamp(),
+                paths.global_id,
+                context.failure_count
+            ));
+            registry::transition_task(
+                paths.task_path,
+                task.status,
+                TaskStatus::Stuck,
+                Some(AgentRole::Governor),
+                Some(paths.global_id),
+                None,
+            )?;
+            return Ok(Some(WorkerResult::Success));
+        }
+    }
+    Ok(None)
+}
+
+fn prompt_user_to_spawn<R: std::io::BufRead>(
+    paths: &TaskPulsePaths<'_>,
+    task: &registry::Task,
+    role: &AgentRole,
+    line_reader: &mut R,
+    tx: &tokio::sync::mpsc::UnboundedSender<String>,
+) -> Result<bool> {
+    print!(
+        "\n[{}] [GOVERNOR] [{}] Task is {}. Spawn {}? (Y/n): ",
+        timestamp(),
+        paths.global_id,
+        task.status,
+        role
+    );
+    std::io::Write::flush(&mut std::io::stdout())?;
+
+    let mut input = String::new();
+    if line_reader.read_line(&mut input)? == 0 {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] End of input reached. Pulse yielding.",
+            timestamp(),
+            paths.global_id
+        ));
+        return Ok(false);
+    }
+    let trimmed = input.trim().to_lowercase();
+    if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] User declined to spawn {}. Pulse yielding.",
+            timestamp(),
+            paths.global_id,
+            role
+        ));
+        return Ok(false);
+    }
+    Ok(true)
+}
 struct TaskProcessingContext<'a, E: AgentExecutor> {
     executor: &'a E,
     paths: TaskPulsePaths<'a>,
