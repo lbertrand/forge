@@ -17,7 +17,7 @@
   "config": {
     "gates": {
       "coverage": {
-        "command": "cargo llvm-cov --workspace --lcov --output-path target/lcov.info",
+        "command": "cargo llvm-cov --workspace --lcov --output-path target/lcov.info --ignore-filename-regex 'tests/.*|.*tests\\.rs|.*_tests\\.rs|.*proofs\\.rs'",
         "threshold": 90.0,
         "dependencies": [
           {
@@ -59,7 +59,7 @@
         ]
       },
       "risk_analysis": {
-        "command": "cargo llvm-cov --workspace --lcov --output-path target/lcov.info && cargo crap --threshold 30 --lcov target/lcov.info --exclude '**/tests/**' --exclude '**/*tests.rs' --exclude '**/*_tests.rs' --exclude '**/*proofs.rs'",
+        "command": "cargo llvm-cov --workspace --lcov --output-path target/lcov.info --ignore-filename-regex 'tests/.*|.*tests\\.rs|.*_tests\\.rs|.*proofs\\.rs' && cargo crap --threshold 30 --lcov target/lcov.info --exclude '**/tests/**' --exclude '**/*tests.rs' --exclude '**/*_tests.rs' --exclude '**/*proofs.rs'",
         "dependencies": [
           {
             "name": "cargo-llvm-cov",
