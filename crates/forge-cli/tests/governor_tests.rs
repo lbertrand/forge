@@ -165,8 +165,8 @@ async fn test_governor_prioritization() {
 
     unsafe {
         std::env::set_var("FORGE_GEMINI_BINARY", &mock_gemini);
+        std::env::set_var("FORGE_FORCE_CLI", "gemini");
         std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
     }
 
     // 4. Run Governor for 1 pulse and check output
@@ -205,6 +205,11 @@ async fn test_governor_prioritization() {
         "S0001-B001-T01 should NOT be processed in the first pulse. Output: {}",
         output
     );
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
+    }
 }
 
 #[tokio::test]
@@ -264,7 +269,31 @@ async fn test_governor_rework_loop() {
     };
     pulse.write(path, "S0001-B001-T01").unwrap();
 
-    // 4. Run Governor with 'r' input (rework)
+    // 4. Mock furnace and agent
+    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+
+    let mock_gemini = path.join("mock_gemini.sh");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(
+            &mock_gemini,
+            "#!/bin/sh\necho \"Pulse starting...\"\necho \"pulse COMPLETED\"\nexit 0",
+        )
+        .unwrap();
+        let mut perms = fs::metadata(&mock_gemini).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&mock_gemini, perms).unwrap();
+    }
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &mock_gemini);
+        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::remove_var("FORGE_AGY_BINARY");
+    }
+
+    // 5. Run Governor with 'r' input (rework)
     let mut buffer = Vec::new();
     let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let reader = std::io::Cursor::new(b"r\nPlease fix the things\n");
@@ -279,7 +308,12 @@ async fn test_governor_rework_loop() {
     .await
     .unwrap();
 
-    // 5. Verify results
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
+    }
+
+    // 6. Verify results
     let updated_task = registry::read_task(&task_path).unwrap();
     assert_eq!(updated_task.status, registry::TaskStatus::Ready);
 

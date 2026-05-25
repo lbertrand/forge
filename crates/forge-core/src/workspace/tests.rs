@@ -148,8 +148,9 @@ async fn test_path_discovery() {
     );
 }
 
-#[test]
-fn test_find_forge_root_sub_dir() {
+#[tokio::test]
+async fn test_find_forge_root_sub_dir() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
     fs::create_dir_all(root.join("forge")).unwrap();

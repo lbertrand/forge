@@ -113,9 +113,18 @@ mod tests {
         {
             let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         }
+        let temp = tempdir().unwrap();
+        unsafe {
+            std::env::set_var("FORGE_ROOT", temp.path());
+            std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
+        }
         tokio::select! {
             _ = crate::start() => {},
             _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+        }
+        unsafe {
+            std::env::remove_var("FORGE_ROOT");
+            std::env::remove_var("FORGE_ADDR");
         }
     }
 

@@ -81,7 +81,14 @@ mod tests {
 
     #[test]
     fn test_app_state_default() {
+        let temp = tempdir().unwrap();
+        unsafe {
+            std::env::set_var("FORGE_ROOT", temp.path());
+        }
         let _state = AppState::default();
+        unsafe {
+            std::env::remove_var("FORGE_ROOT");
+        }
     }
 
     #[test]
