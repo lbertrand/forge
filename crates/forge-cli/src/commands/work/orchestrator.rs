@@ -53,6 +53,7 @@ pub async fn run_with_writer_inner<
         );
         return Ok(());
     }
+
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
     let manifest_path = root.join("forge/registry/manifest.json");
@@ -63,10 +64,68 @@ pub async fn run_with_writer_inner<
         ));
     }
 
-    let manifest = registry::read_manifest(&manifest_path)?;
+    check_registry_consistency(&root, writer)?;
 
-    // 1. Pre-flight Registry Consistency Check (RE-01)
-    let sync_tool = forge_core::sync::SyncTool::new(&root);
+    let manifest = registry::read_manifest(&manifest_path)?;
+    let all_tasks = build_task_context_map(&root, &manifest);
+
+    loop {
+        if *shutdown_rx.borrow() {
+            return Ok(());
+        }
+
+        let mut current_manifest = registry::read_manifest(&manifest_path)?;
+        let mut current_resolver_map = current_manifest.to_resolver_map();
+
+        Promoter::detect_deadlocks(&current_resolver_map)?;
+
+        cleanup_deprecated_tasks(&root, writer, &all_tasks, &current_resolver_map);
+
+        if Promoter::promote_tasks(writer, &all_tasks, &current_resolver_map)? > 0 {
+            current_manifest = registry::read_manifest(&manifest_path)?;
+            current_resolver_map = current_manifest.to_resolver_map();
+        }
+
+        if check_escalations(
+            executor,
+            &root,
+            writer,
+            &mut reader,
+            shutdown_rx.clone(),
+            &all_tasks,
+            &current_resolver_map,
+        )
+        .await?
+        {
+            return Ok(());
+        }
+
+        let mut dispatcher =
+            Dispatcher::new(executor, &root, writer, &mut reader, shutdown_rx.clone());
+        if let Some(result) = dispatcher
+            .dispatch(&current_manifest, &all_tasks, &current_resolver_map)
+            .await?
+        {
+            match result {
+                WorkerResult::UserDeclined | WorkerResult::Shutdown => return Ok(()),
+                WorkerResult::Success => continue,
+            }
+        }
+
+        let _ = writeln!(
+            writer,
+            "[{}] [GOVERNOR] [SYSTEM] No READY, REVIEW, or PROPOSED tasks found. Facility IDLE.",
+            timestamp()
+        );
+
+        break;
+    }
+
+    Ok(())
+}
+
+fn check_registry_consistency<W: Write>(root: &std::path::Path, writer: &mut W) -> Result<()> {
+    let sync_tool = forge_core::sync::SyncTool::new(root);
     let sync_report = sync_tool.sync()?;
     if !sync_report.inconsistencies.is_empty() {
         let _ = writeln!(
@@ -90,9 +149,14 @@ pub async fn run_with_writer_inner<
             let _ = writeln!(writer, "  ⚠ {}", warning);
         }
     }
+    Ok(())
+}
 
-    let mut all_tasks: HashMap<String, TaskContext> = HashMap::new();
-
+fn build_task_context_map(
+    root: &std::path::Path,
+    manifest: &registry::Manifest,
+) -> HashMap<String, TaskContext> {
+    let mut all_tasks = HashMap::new();
     let vision_path_root = root.join("forge/registry/vision.md");
     let vision_path = Some(vision_path_root);
 
@@ -113,226 +177,195 @@ pub async fn run_with_writer_inner<
                 let task_id = &task_entry.id;
                 let path = tasks_dir.join(format!("{}.md", task_id));
 
-                if path.is_file()
-                    && let Ok(task) = registry::read_task(&path)
-                {
-                    let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
+                if path.is_file() {
+                    if let Ok(task) = registry::read_task(&path) {
+                        let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
 
-                    all_tasks.insert(
-                        global_id.clone(),
-                        TaskContext {
-                            task,
-                            path,
-                            blueprint_path: bp_path.clone(),
-                            specification_path: spec_path.clone(),
-                            vision_path: vision_path.clone(),
-                            specification_id: spec.id.clone(),
-                        },
-                    );
+                        all_tasks.insert(
+                            global_id.clone(),
+                            TaskContext {
+                                task,
+                                path,
+                                blueprint_path: bp_path.clone(),
+                                specification_path: spec_path.clone(),
+                                vision_path: vision_path.clone(),
+                                specification_id: spec.id.clone(),
+                            },
+                        );
+                    }
                 }
             }
         }
     }
+    all_tasks
+}
 
-    loop {
-        if *shutdown_rx.borrow() {
-            return Ok(());
-        }
+fn cleanup_deprecated_tasks<W: Write>(
+    root: &std::path::Path,
+    writer: &mut W,
+    all_tasks: &HashMap<String, TaskContext>,
+    current_resolver_map: &HashMap<String, forge_core::pure::graph_solver::ResolverTask>,
+) {
+    for (global_id, resolver_task) in current_resolver_map {
+        if resolver_task.status == TaskStatus::Deprecated {
+            let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
+            let task_runtime_dir = root.join("forge/.runtime/tasks").join(global_id);
 
-        // Truth Chain: Manifest is authoritative for all task states (S0012-B001-T09)
-        let mut manifest = registry::read_manifest(&manifest_path)?;
-        let mut current_resolver_map = manifest.to_resolver_map();
+            if workspace_path.exists() || task_runtime_dir.exists() {
+                let _ = writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [{}] Cleaning up DEPRECATED task...",
+                    timestamp(),
+                    global_id
+                );
 
-        // 0. Deadlock Detection (S0003 2.4)
-        Promoter::detect_deadlocks(&current_resolver_map)?;
-
-        // 1. Cleanup DEPRECATED tasks (RE-13)
-        for (global_id, resolver_task) in &current_resolver_map {
-            if resolver_task.status == TaskStatus::Deprecated {
-                let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
-                let task_runtime_dir = root.join("forge/.runtime/tasks").join(global_id);
-
-                if workspace_path.exists() || task_runtime_dir.exists() {
-                    let _ = writeln!(
-                        writer,
-                        "[{}] [GOVERNOR] [{}] Cleaning up DEPRECATED task...",
-                        timestamp(),
-                        global_id
-                    );
-
-                    // 1. Archival Sweep
-                    let mut archived_path = None;
-                    if let Some(ctx) = all_tasks.get(global_id) {
-                        match perform_archival_sweep(&root, &ctx.task, global_id) {
-                            Ok(Some(path)) => archived_path = Some(path),
-                            Ok(None) => {}
-                            Err(e) => {
-                                let _ = writeln!(
-                                    writer,
-                                    "[{}] [GOVERNOR] [{}] Warning: Archival sweep failed: {}",
-                                    timestamp(),
-                                    global_id,
-                                    e
-                                );
-                            }
-                        }
-                    }
-
-                    // 2. Worktree/Workspace Pruning
-                    if workspace_path.exists() {
-                        let ws_manager = WorkspaceManager::new(&root);
-                        // We use remove_worktree instead of prune_worktree_safe because deprecated
-                        // task branches may not be merged into main.
-                        if let Err(e) = ws_manager.remove_worktree(&workspace_path) {
+                let mut archived_path = None;
+                if let Some(ctx) = all_tasks.get(global_id) {
+                    match perform_archival_sweep(root, &ctx.task, global_id) {
+                        Ok(Some(path)) => archived_path = Some(path),
+                        Ok(None) => {}
+                        Err(e) => {
                             let _ = writeln!(
                                 writer,
-                                "[{}] [GOVERNOR] [{}] Warning: Failed to remove worktree: {}",
+                                "[{}] [GOVERNOR] [{}] Warning: Archival sweep failed: {}",
                                 timestamp(),
                                 global_id,
                                 e
                             );
                         }
-
-                        // Also attempt to delete the branch if it follows the convention
-                        let branch_name = format!("task/{}", global_id);
-                        let _ = std::process::Command::new("git")
-                            .arg("-C")
-                            .arg(&root)
-                            .args(["branch", "-D", &branch_name])
-                            .output();
                     }
+                }
 
-                    // 3. Commit Archive
-                    if let Some(archive_base) = archived_path {
-                        let ws_manager = WorkspaceManager::new(&root);
-                        let commit_msg = format!(
-                            "chore({}): archive task logs and pulse state (deprecated)",
-                            global_id
+                if workspace_path.exists() {
+                    let ws_manager = WorkspaceManager::new(root);
+                    if let Err(e) = ws_manager.remove_worktree(&workspace_path) {
+                        let _ = writeln!(
+                            writer,
+                            "[{}] [GOVERNOR] [{}] Warning: Failed to remove worktree: {}",
+                            timestamp(),
+                            global_id,
+                            e
                         );
-                        let _ = ws_manager.commit_file(&archive_base, &commit_msg);
                     }
+
+                    let branch_name = format!("task/{}", global_id);
+                    let _ = std::process::Command::new("git")
+                        .arg("-C")
+                        .arg(root)
+                        .args(["branch", "-D", &branch_name])
+                        .output();
+                }
+
+                if let Some(archive_base) = archived_path {
+                    let ws_manager = WorkspaceManager::new(root);
+                    let commit_msg = format!(
+                        "chore({}): archive task logs and pulse state (deprecated)",
+                        global_id
+                    );
+                    let _ = ws_manager.commit_file(&archive_base, &commit_msg);
                 }
             }
         }
-
-        // 2. Promote PENDING tasks whose dependencies are satisfied
-        if Promoter::promote_tasks(writer, &all_tasks, &current_resolver_map)? > 0 {
-            // Refresh manifest/map after promotions
-            manifest = registry::read_manifest(&manifest_path)?;
-            current_resolver_map = manifest.to_resolver_map();
-        }
-
-        // Check for DEAD-LETTER or STUCK tasks that need escalation
-        for (global_id, resolver_task) in &current_resolver_map {
-            if resolver_task.status == TaskStatus::DeadLetter {
-                let ctx = match all_tasks.get(global_id) {
-                    Some(ctx) => ctx,
-                    None => {
-                        let _ = writeln!(
-                            writer,
-                            "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight.",
-                            timestamp(),
-                            global_id
-                        );
-                        continue;
-                    }
-                };
-                let task = match registry::read_task(&ctx.path) {
-                    Ok(t) => t,
-                    Err(e) => {
-                        let _ = writeln!(
-                            writer,
-                            "[{}] [GOVERNOR] [{}] Warning: Task file disappeared or is unreadable after pre-flight: {}",
-                            timestamp(),
-                            global_id,
-                            e
-                        );
-                        continue;
-                    }
-                };
-
-                escalation::escalate_dead_letter(
-                    executor,
-                    &root,
-                    &task,
-                    &ctx.path,
-                    &ctx.blueprint_path,
-                    &ctx.specification_path,
-                    &ctx.vision_path,
-                    &ctx.specification_id,
-                    writer,
-                    &mut reader,
-                    shutdown_rx.clone(),
-                )
-                .await?;
-                return Ok(());
-            }
-
-            if resolver_task.status == TaskStatus::Stuck {
-                let ctx = match all_tasks.get(global_id) {
-                    Some(ctx) => ctx,
-                    None => {
-                        let _ = writeln!(
-                            writer,
-                            "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight.",
-                            timestamp(),
-                            global_id
-                        );
-                        continue;
-                    }
-                };
-                let task = match registry::read_task(&ctx.path) {
-                    Ok(t) => t,
-                    Err(e) => {
-                        let _ = writeln!(
-                            writer,
-                            "[{}] [GOVERNOR] [{}] Warning: Task file disappeared or is unreadable after pre-flight: {}",
-                            timestamp(),
-                            global_id,
-                            e
-                        );
-                        continue;
-                    }
-                };
-
-                escalation::escalate_stuck_task(
-                    executor,
-                    &root,
-                    &task,
-                    &ctx.path,
-                    &ctx.blueprint_path,
-                    &ctx.specification_path,
-                    &ctx.vision_path,
-                    &ctx.specification_id,
-                    writer,
-                    &mut reader,
-                    shutdown_rx.clone(),
-                )
-                .await?;
-                return Ok(());
-            }
-        }
-
-        let mut dispatcher =
-            Dispatcher::new(executor, &root, writer, &mut reader, shutdown_rx.clone());
-        if let Some(result) = dispatcher
-            .dispatch(&manifest, &all_tasks, &current_resolver_map)
-            .await?
-        {
-            match result {
-                WorkerResult::UserDeclined | WorkerResult::Shutdown => return Ok(()),
-                WorkerResult::Success => continue,
-            }
-        }
-
-        let _ = writeln!(
-            writer,
-            "[{}] [GOVERNOR] [SYSTEM] No READY, REVIEW, or PROPOSED tasks found. Facility IDLE.",
-            timestamp()
-        );
-
-        break;
     }
+}
 
-    Ok(())
+async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read>(
+    executor: &E,
+    root: &std::path::Path,
+    writer: &mut W,
+    reader: &mut R,
+    shutdown_rx: tokio::sync::watch::Receiver<bool>,
+    all_tasks: &HashMap<String, TaskContext>,
+    current_resolver_map: &HashMap<String, forge_core::pure::graph_solver::ResolverTask>,
+) -> Result<bool> {
+    for (global_id, resolver_task) in current_resolver_map {
+        if resolver_task.status == TaskStatus::DeadLetter {
+            let ctx = match all_tasks.get(global_id) {
+                Some(ctx) => ctx,
+                None => {
+                    let _ = writeln!(
+                        writer,
+                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight.",
+                        timestamp(),
+                        global_id
+                    );
+                    continue;
+                }
+            };
+            let task = match registry::read_task(&ctx.path) {
+                Ok(t) => t,
+                Err(e) => {
+                    let _ = writeln!(
+                        writer,
+                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared or is unreadable after pre-flight: {}",
+                        timestamp(),
+                        global_id,
+                        e
+                    );
+                    continue;
+                }
+            };
+
+            escalation::escalate_dead_letter(
+                executor,
+                root,
+                &task,
+                &ctx.path,
+                &ctx.blueprint_path,
+                &ctx.specification_path,
+                &ctx.vision_path,
+                &ctx.specification_id,
+                writer,
+                reader,
+                shutdown_rx.clone(),
+            )
+            .await?;
+            return Ok(true);
+        }
+
+        if resolver_task.status == TaskStatus::Stuck {
+            let ctx = match all_tasks.get(global_id) {
+                Some(ctx) => ctx,
+                None => {
+                    let _ = writeln!(
+                        writer,
+                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight.",
+                        timestamp(),
+                        global_id
+                    );
+                    continue;
+                }
+            };
+            let task = match registry::read_task(&ctx.path) {
+                Ok(t) => t,
+                Err(e) => {
+                    let _ = writeln!(
+                        writer,
+                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared or is unreadable after pre-flight: {}",
+                        timestamp(),
+                        global_id,
+                        e
+                    );
+                    continue;
+                }
+            };
+
+            escalation::escalate_stuck_task(
+                executor,
+                root,
+                &task,
+                &ctx.path,
+                &ctx.blueprint_path,
+                &ctx.specification_path,
+                &ctx.vision_path,
+                &ctx.specification_id,
+                writer,
+                reader,
+                shutdown_rx.clone(),
+            )
+            .await?;
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }

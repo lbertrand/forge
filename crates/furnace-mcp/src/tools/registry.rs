@@ -1,7 +1,3 @@
-use crate::tools::{tool_error, tool_result};
-use forge_core::registry;
-use std::path::Path;
-
 pub fn list_tools() -> serde_json::Value {
     serde_json::json!({
         "tools": [
@@ -136,272 +132,328 @@ pub fn list_tools() -> serde_json::Value {
 pub async fn call_tool(
     name: &str,
     arguments: &serde_json::Value,
-    project_root: &Path,
+    project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     _scope: Option<String>,
 ) -> serde_json::Value {
     match name {
-        "read_gates" => {
-            let path = project_root.join("forge/registry/manifest.json");
+        "read_gates" => handle_read_gates(project_root),
+        "read_manifest" => handle_read_manifest(project_root),
+        "write_manifest" => crate::tools::tool_error("TOOL_REMOVED"),
+        "read_specification" => handle_read_specification(arguments, project_root),
+        "write_specification" => handle_write_specification(arguments, project_root),
+        "read_blueprint" => handle_read_blueprint(arguments, project_root),
+        "write_blueprint" => handle_write_blueprint(arguments, project_root),
+        "read_task_definition" => handle_read_task_definition(arguments, project_root),
+        "write_task_definition" => handle_write_task_definition(arguments, project_root),
+        "patch_manifest" => handle_patch_manifest(arguments, project_root),
+        "transition_task" => handle_transition_task(arguments, project_root, role),
+        _ => crate::tools::tool_error(format!("Unknown registry tool: {}", name)),
+    }
+}
 
-            match registry::read_manifest(&path) {
-                Ok(m) => match serde_json::to_value(&m.config.gates) {
-                    Ok(val) => tool_result(serde_json::to_string_pretty(&val).unwrap()),
-                    Err(e) => tool_error(format!("Error serializing gates: {}", e)),
-                },
-                Err(e) => tool_error(format!("Error reading manifest: {}", e)),
-            }
-        }
-        "read_manifest" => {
-            let path = project_root.join("forge/registry/manifest.json");
+fn handle_read_gates(project_root: &std::path::Path) -> serde_json::Value {
+    let path = project_root.join("forge/registry/manifest.json");
 
-            match registry::read_manifest(&path) {
-                Ok(m) => {
-                    let mut val = serde_json::to_value(&m).unwrap();
-                    // Inject computed statuses that are marked as #[serde(skip)]
-                    if let Some(specs) =
-                        val.get_mut("specifications").and_then(|s| s.as_array_mut())
+    match forge_core::registry::read_manifest(&path) {
+        Ok(m) => match serde_json::to_value(&m.config.gates) {
+            Ok(val) => crate::tools::tool_result(serde_json::to_string_pretty(&val).unwrap()),
+            Err(e) => crate::tools::tool_error(format!("Error serializing gates: {}", e)),
+        },
+        Err(e) => crate::tools::tool_error(format!("Error reading manifest: {}", e)),
+    }
+}
+
+fn handle_read_manifest(project_root: &std::path::Path) -> serde_json::Value {
+    let path = project_root.join("forge/registry/manifest.json");
+
+    match forge_core::registry::read_manifest(&path) {
+        Ok(m) => {
+            let mut val = serde_json::to_value(&m).unwrap();
+            // Inject computed statuses that are marked as #[serde(skip)]
+            if let Some(specs) = val.get_mut("specifications").and_then(|s| s.as_array_mut()) {
+                for (i, spec_entry) in m.specifications.iter().enumerate() {
+                    let spec_val = &mut specs[i];
+                    spec_val["effective_status"] =
+                        serde_json::to_value(spec_entry.computed_status).unwrap();
+                    if let Some(blueprints) = spec_val
+                        .get_mut("blueprints")
+                        .and_then(|b| b.as_array_mut())
                     {
-                        for (i, spec_entry) in m.specifications.iter().enumerate() {
-                            let spec_val = &mut specs[i];
-                            spec_val["effective_status"] =
-                                serde_json::to_value(spec_entry.computed_status).unwrap();
-                            if let Some(blueprints) = spec_val
-                                .get_mut("blueprints")
-                                .and_then(|b| b.as_array_mut())
+                        for (j, bp_entry) in spec_entry.blueprints.iter().enumerate() {
+                            let bp_val = &mut blueprints[j];
+                            bp_val["effective_status"] =
+                                serde_json::to_value(bp_entry.computed_status).unwrap();
+                            if let Some(tasks) =
+                                bp_val.get_mut("tasks").and_then(|t| t.as_array_mut())
                             {
-                                for (j, bp_entry) in spec_entry.blueprints.iter().enumerate() {
-                                    let bp_val = &mut blueprints[j];
-                                    bp_val["effective_status"] =
-                                        serde_json::to_value(bp_entry.computed_status).unwrap();
-                                    if let Some(tasks) =
-                                        bp_val.get_mut("tasks").and_then(|t| t.as_array_mut())
-                                    {
-                                        for (k, task_entry) in bp_entry.tasks.iter().enumerate() {
-                                            tasks[k]["status"] =
-                                                serde_json::to_value(task_entry.computed_status)
-                                                    .unwrap();
-                                        }
-                                    }
+                                for (k, task_entry) in bp_entry.tasks.iter().enumerate() {
+                                    tasks[k]["status"] =
+                                        serde_json::to_value(task_entry.computed_status).unwrap();
                                 }
                             }
                         }
                     }
-                    tool_result(serde_json::to_string_pretty(&val).unwrap())
-                }
-                Err(e) => tool_error(format!("Error reading manifest: {}", e)),
-            }
-        }
-        "write_manifest" => tool_error("TOOL_REMOVED"),
-        "read_specification" => {
-            let Some(spec_id) = arguments["specification_id"].as_str() else {
-                return tool_error("Missing required parameter: specification_id");
-            };
-            match registry::read_specification(project_root, spec_id) {
-                Ok(content) => tool_result(content),
-                Err(e) => tool_error(format!("Error reading spec {}: {}", spec_id, e)),
-            }
-        }
-        "write_specification" => {
-            let Some(spec_id) = arguments["specification_id"].as_str() else {
-                return tool_error("Missing required parameter: specification_id");
-            };
-            let Some(content) = arguments["content"].as_str() else {
-                return tool_error("Missing required parameter: content");
-            };
-            match registry::write_specification(project_root, spec_id, content) {
-                Ok(_) => tool_result(format!("Specification {} updated", spec_id)),
-                Err(e) => tool_error(format!("Error writing spec {}: {}", spec_id, e)),
-            }
-        }
-        "read_blueprint" => {
-            let Some(spec_id) = arguments["specification_id"].as_str() else {
-                return tool_error("Missing required parameter: specification_id");
-            };
-            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-                return tool_error("Missing required parameter: blueprint_id");
-            };
-            let bp_path = project_root
-                .join("forge/registry/specifications")
-                .join(spec_id)
-                .join("blueprints")
-                .join(bp_id)
-                .join("blueprint.md");
-            match std::fs::read_to_string(&bp_path) {
-                Ok(content) => tool_result(content),
-                Err(e) => tool_error(format!("Error reading blueprint {}: {}", bp_id, e)),
-            }
-        }
-        "write_blueprint" => {
-            let Some(spec_id) = arguments["specification_id"].as_str() else {
-                return tool_error("Missing required parameter: specification_id");
-            };
-            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-                return tool_error("Missing required parameter: blueprint_id");
-            };
-            let Some(content) = arguments["content"].as_str() else {
-                return tool_error("Missing required parameter: content");
-            };
-            match registry::write_blueprint(project_root, spec_id, bp_id, content) {
-                Ok(_) => tool_result(format!("Blueprint doc {} updated", bp_id)),
-                Err(e) => tool_error(format!("Error writing blueprint doc {}: {}", bp_id, e)),
-            }
-        }
-        "read_task_definition" => {
-            let Some(spec_id) = arguments["specification_id"].as_str() else {
-                return tool_error("Missing required parameter: specification_id");
-            };
-            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-                return tool_error("Missing required parameter: blueprint_id");
-            };
-            let Some(task_id) = arguments["task_id"].as_str() else {
-                return tool_error("Missing required parameter: task_id");
-            };
-
-            match registry::read_task_definition(project_root, spec_id, bp_id, task_id) {
-                Ok(content) => tool_result(content),
-                Err(e) => tool_error(format!("Error reading task {}: {}", task_id, e)),
-            }
-        }
-        "write_task_definition" => {
-            let Some(spec_id) = arguments["specification_id"].as_str() else {
-                return tool_error("Missing required parameter: specification_id");
-            };
-            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-                return tool_error("Missing required parameter: blueprint_id");
-            };
-            let Some(task_id) = arguments["task_id"].as_str() else {
-                return tool_error("Missing required parameter: task_id");
-            };
-            let Some(content) = arguments["content"].as_str() else {
-                return tool_error("Missing required parameter: content");
-            };
-
-            match registry::write_task_definition(project_root, spec_id, bp_id, task_id, content) {
-                Ok(_) => {
-                    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
-                    tool_result(format!("Task {} updated", global_id))
-                }
-                Err(e) => tool_error(format!("Error writing task {}: {}", task_id, e)),
-            }
-        }
-        "patch_manifest" => {
-            let path = project_root.join("forge/registry/manifest.json");
-            let patch = arguments["patch"].clone();
-
-            // Status lock check (S0012 2.1, T12)
-            let status_locked_msg = "RESTRICTED_PATH: status modification prohibited in patch_manifest. Use transition_task instead.";
-            if let Some(obj) = patch.as_object() {
-                if obj.contains_key("specifications") {
-                    return tool_error(status_locked_msg);
-                }
-            } else if let Some(arr) = patch.as_array() {
-                let is_restricted = arr.iter().any(|op| {
-                    op["path"]
-                        .as_str()
-                        .map(|p| {
-                            p.contains("/status")
-                                || p.contains("/effective_status")
-                                || p.contains("/computed_status")
-                                || p.contains("/computed_phase")
-                        })
-                        .unwrap_or(false)
-                });
-                if is_restricted {
-                    return tool_error(status_locked_msg);
                 }
             }
-
-            match registry::patch_manifest(&path, patch) {
-                Ok(_) => tool_result("Manifest patched"),
-                Err(e) => tool_error(format!("Error patching manifest: {}", e)),
-            }
+            crate::tools::tool_result(serde_json::to_string_pretty(&val).unwrap())
         }
-        "transition_task" => {
-            let Some(spec_id) = arguments["specification_id"].as_str() else {
-                return tool_error("Missing required parameter: specification_id");
-            };
-            let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-                return tool_error("Missing required parameter: blueprint_id");
-            };
-            let Some(task_id) = arguments["task_id"].as_str() else {
-                return tool_error("Missing required parameter: task_id");
-            };
-            let Some(from_status_str) = arguments["from_status"].as_str() else {
-                return tool_error("Missing required parameter: from_status");
-            };
-            let Some(to_status_str) = arguments["to_status"].as_str() else {
-                return tool_error("Missing required parameter: to_status");
-            };
+        Err(e) => crate::tools::tool_error(format!("Error reading manifest: {}", e)),
+    }
+}
 
-            let from_status: registry::TaskStatus =
-                match serde_json::from_value(serde_json::json!(from_status_str)) {
-                    Ok(s) => s,
-                    Err(_) => {
-                        return tool_error(format!("Invalid from_status: {}", from_status_str));
-                    }
-                };
-            let to_status: registry::TaskStatus =
-                match serde_json::from_value(serde_json::json!(to_status_str)) {
-                    Ok(s) => s,
-                    Err(_) => return tool_error(format!("Invalid to_status: {}", to_status_str)),
-                };
+fn handle_read_specification(
+    arguments: &serde_json::Value,
+    project_root: &std::path::Path,
+) -> serde_json::Value {
+    let Some(spec_id) = arguments["specification_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: specification_id");
+    };
+    match forge_core::registry::read_specification(project_root, spec_id) {
+        Ok(content) => crate::tools::tool_result(content),
+        Err(e) => crate::tools::tool_error(format!("Error reading spec {}: {}", spec_id, e)),
+    }
+}
 
-            let to_phase: Option<registry::PulsePhase> =
-                if let Some(phase_str) = arguments["to_phase"].as_str() {
-                    match serde_json::from_value(serde_json::json!(phase_str)) {
-                        Ok(p) => Some(p),
-                        Err(_) => return tool_error(format!("Invalid to_phase: {}", phase_str)),
-                    }
-                } else {
-                    None
-                };
+fn handle_write_specification(
+    arguments: &serde_json::Value,
+    project_root: &std::path::Path,
+) -> serde_json::Value {
+    let Some(spec_id) = arguments["specification_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: specification_id");
+    };
+    let Some(content) = arguments["content"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: content");
+    };
+    match forge_core::registry::write_specification(project_root, spec_id, content) {
+        Ok(_) => crate::tools::tool_result(format!("Specification {} updated", spec_id)),
+        Err(e) => crate::tools::tool_error(format!("Error writing spec {}: {}", spec_id, e)),
+    }
+}
 
-            // HARDENING: Override the agent's claimed role with the verified role from the server context.
-            // This prevents role impersonation (e.g., FOREMAN claiming to be CHIEF).
-            let effective_role = if role.is_some() {
-                role
-            } else if let Some(role_str) = arguments["role"].as_str() {
-                match serde_json::from_value(serde_json::json!(role_str)) {
-                    Ok(r) => Some(r),
-                    Err(_) => return tool_error(format!("Invalid role: {}", role_str)),
-                }
-            } else {
-                None
-            };
+fn handle_read_blueprint(
+    arguments: &serde_json::Value,
+    project_root: &std::path::Path,
+) -> serde_json::Value {
+    let Some(spec_id) = arguments["specification_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: specification_id");
+    };
+    let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: blueprint_id");
+    };
+    let bp_path = project_root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("blueprint.md");
+    match std::fs::read_to_string(&bp_path) {
+        Ok(content) => crate::tools::tool_result(content),
+        Err(e) => crate::tools::tool_error(format!("Error reading blueprint {}: {}", bp_id, e)),
+    }
+}
 
-            let task_dir = project_root
-                .join("forge/registry/specifications")
-                .join(spec_id)
-                .join("blueprints")
-                .join(bp_id)
-                .join("tasks");
-            let path_json = task_dir.join(format!("{}.json", task_id));
-            let path_md = task_dir.join(format!("{}.md", task_id));
-            let path = if path_md.exists() { path_md } else { path_json };
+fn handle_write_blueprint(
+    arguments: &serde_json::Value,
+    project_root: &std::path::Path,
+) -> serde_json::Value {
+    let Some(spec_id) = arguments["specification_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: specification_id");
+    };
+    let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: blueprint_id");
+    };
+    let Some(content) = arguments["content"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: content");
+    };
+    match forge_core::registry::write_blueprint(project_root, spec_id, bp_id, content) {
+        Ok(_) => crate::tools::tool_result(format!("Blueprint doc {} updated", bp_id)),
+        Err(e) => crate::tools::tool_error(format!("Error writing blueprint doc {}: {}", bp_id, e)),
+    }
+}
 
+fn handle_read_task_definition(
+    arguments: &serde_json::Value,
+    project_root: &std::path::Path,
+) -> serde_json::Value {
+    let Some(spec_id) = arguments["specification_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: specification_id");
+    };
+    let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: blueprint_id");
+    };
+    let Some(task_id) = arguments["task_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: task_id");
+    };
+
+    match forge_core::registry::read_task_definition(project_root, spec_id, bp_id, task_id) {
+        Ok(content) => crate::tools::tool_result(content),
+        Err(e) => crate::tools::tool_error(format!("Error reading task {}: {}", task_id, e)),
+    }
+}
+
+fn handle_write_task_definition(
+    arguments: &serde_json::Value,
+    project_root: &std::path::Path,
+) -> serde_json::Value {
+    let Some(spec_id) = arguments["specification_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: specification_id");
+    };
+    let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: blueprint_id");
+    };
+    let Some(task_id) = arguments["task_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: task_id");
+    };
+    let Some(content) = arguments["content"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: content");
+    };
+
+    match forge_core::registry::write_task_definition(
+        project_root,
+        spec_id,
+        bp_id,
+        task_id,
+        content,
+    ) {
+        Ok(_) => {
             let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
-            match registry::transition_task(
-                &path,
-                from_status,
-                to_status,
-                effective_role,
-                Some(&global_id),
-                to_phase,
-            ) {
-                Ok(_) => {
-                    let mut msg = format!(
-                        "Task {} transitioned from {} to {}",
-                        global_id, from_status, to_status
-                    );
-                    if let Some(p) = to_phase {
-                        msg.push_str(&format!(" and pulse phase to {}", p));
-                    }
-                    tool_result(msg)
-                }
-                Err(e) => tool_error(format!("Error transitioning task {}: {}", global_id, e)),
-            }
+            crate::tools::tool_result(format!("Task {} updated", global_id))
         }
-        _ => tool_error(format!("Unknown registry tool: {}", name)),
+        Err(e) => crate::tools::tool_error(format!("Error writing task {}: {}", task_id, e)),
+    }
+}
+
+fn handle_patch_manifest(
+    arguments: &serde_json::Value,
+    project_root: &std::path::Path,
+) -> serde_json::Value {
+    let path = project_root.join("forge/registry/manifest.json");
+    let patch = arguments["patch"].clone();
+
+    // Status lock check (S0012 2.1, T12)
+    let status_locked_msg = "RESTRICTED_PATH: status modification prohibited in patch_manifest. Use transition_task instead.";
+    if let Some(obj) = patch.as_object() {
+        if obj.contains_key("specifications") {
+            return crate::tools::tool_error(status_locked_msg);
+        }
+    } else if let Some(arr) = patch.as_array() {
+        let is_restricted = arr.iter().any(|op| {
+            op["path"]
+                .as_str()
+                .map(|p| {
+                    p.contains("/status")
+                        || p.contains("/effective_status")
+                        || p.contains("/computed_status")
+                        || p.contains("/computed_phase")
+                })
+                .unwrap_or(false)
+        });
+        if is_restricted {
+            return crate::tools::tool_error(status_locked_msg);
+        }
+    }
+
+    match forge_core::registry::patch_manifest(&path, patch) {
+        Ok(_) => crate::tools::tool_result("Manifest patched"),
+        Err(e) => crate::tools::tool_error(format!("Error patching manifest: {}", e)),
+    }
+}
+
+fn handle_transition_task(
+    arguments: &serde_json::Value,
+    project_root: &std::path::Path,
+    role: Option<forge_core::pure::task_machine::role::AgentRole>,
+) -> serde_json::Value {
+    let Some(spec_id) = arguments["specification_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: specification_id");
+    };
+    let Some(bp_id) = arguments["blueprint_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: blueprint_id");
+    };
+    let Some(task_id) = arguments["task_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: task_id");
+    };
+    let Some(from_status_str) = arguments["from_status"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: from_status");
+    };
+    let Some(to_status_str) = arguments["to_status"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: to_status");
+    };
+
+    let from_status: forge_core::registry::TaskStatus =
+        match serde_json::from_value(serde_json::json!(from_status_str)) {
+            Ok(s) => s,
+            Err(_) => {
+                return crate::tools::tool_error(format!(
+                    "Invalid from_status: {}",
+                    from_status_str
+                ));
+            }
+        };
+    let to_status: forge_core::registry::TaskStatus =
+        match serde_json::from_value(serde_json::json!(to_status_str)) {
+            Ok(s) => s,
+            Err(_) => {
+                return crate::tools::tool_error(format!("Invalid to_status: {}", to_status_str));
+            }
+        };
+
+    let to_phase: Option<forge_core::registry::PulsePhase> = if let Some(phase_str) =
+        arguments["to_phase"].as_str()
+    {
+        match serde_json::from_value(serde_json::json!(phase_str)) {
+            Ok(p) => Some(p),
+            Err(_) => return crate::tools::tool_error(format!("Invalid to_phase: {}", phase_str)),
+        }
+    } else {
+        None
+    };
+
+    // HARDENING: Override the agent's claimed role with the verified role from the server context.
+    // This prevents role impersonation (e.g., FOREMAN claiming to be CHIEF).
+    let effective_role = if role.is_some() {
+        role
+    } else if let Some(role_str) = arguments["role"].as_str() {
+        match serde_json::from_value(serde_json::json!(role_str)) {
+            Ok(r) => Some(r),
+            Err(_) => return crate::tools::tool_error(format!("Invalid role: {}", role_str)),
+        }
+    } else {
+        None
+    };
+
+    let task_dir = project_root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks");
+    let path_json = task_dir.join(format!("{}.json", task_id));
+    let path_md = task_dir.join(format!("{}.md", task_id));
+    let path = if path_md.exists() { path_md } else { path_json };
+
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+    match forge_core::registry::transition_task(
+        &path,
+        from_status,
+        to_status,
+        effective_role,
+        Some(&global_id),
+        to_phase,
+    ) {
+        Ok(_) => {
+            let mut msg = format!(
+                "Task {} transitioned from {} to {}",
+                global_id, from_status, to_status
+            );
+            if let Some(p) = to_phase {
+                msg.push_str(&format!(" and pulse phase to {}", p));
+            }
+            crate::tools::tool_result(msg)
+        }
+        Err(e) => {
+            crate::tools::tool_error(format!("Error transitioning task {}: {}", global_id, e))
+        }
     }
 }
