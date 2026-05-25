@@ -7,6 +7,13 @@ use tempfile::tempdir;
 
 fn setup_test_env(temp: &tempfile::TempDir, _global_id: &str) -> std::path::PathBuf {
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
     let pulse_dir = root.join("forge/.runtime/tasks/").join(_global_id);

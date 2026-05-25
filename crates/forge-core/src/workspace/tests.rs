@@ -153,6 +153,13 @@ async fn test_find_forge_root_sub_dir() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
+    // Initialize git repo to satisfy stricter root discovery (RE-11)
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(&root)
+        .output()
+        .unwrap();
+
     fs::create_dir_all(root.join("forge")).unwrap();
     let sub = root.join("a/b/c");
     fs::create_dir_all(&sub).unwrap();
@@ -170,7 +177,13 @@ async fn test_find_forge_root_sub_dir() {
 fn test_find_git_root_manual_fallback() {
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
-    fs::create_dir_all(root.join(".git")).unwrap();
+    // Initialize real git repo instead of dummy .git dir
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(&root)
+        .output()
+        .unwrap();
+
     let sub = root.join("a/b/c");
     fs::create_dir_all(&sub).unwrap();
 

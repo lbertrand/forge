@@ -16,15 +16,19 @@ impl PathDiscovery {
 
     pub fn find_forge_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {
         let mut curr = Some(path.as_ref());
-
-        while let Some(p) = curr {
-            if p.join("forge").is_dir() {
-                return Some(p.to_path_buf());
+        while let Some(path) = curr {
+            if path.join(".git").exists() {
+                return Some(path.to_path_buf());
             }
-            curr = p.parent();
+            // Allow discovery based on the presence of the forge/ registry directory.
+            // This enables tests using temporary directories without git init
+            // to still resolve their local "forge" root correctly.
+            if path.join("forge").is_dir() {
+                return Some(path.to_path_buf());
+            }
+            curr = path.parent();
         }
-
-        Self::find_git_root_from(path)
+        None
     }
 
     pub fn find_git_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {
@@ -37,16 +41,9 @@ impl PathDiscovery {
 
         if output.status.success() {
             let path_str = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            return Some(PathBuf::from(path_str));
+            Some(PathBuf::from(path_str))
+        } else {
+            None
         }
-
-        let mut curr = Some(path.as_ref());
-        while let Some(path) = curr {
-            if path.join(".git").exists() {
-                return Some(path.to_path_buf());
-            }
-            curr = path.parent();
-        }
-        None
     }
 }

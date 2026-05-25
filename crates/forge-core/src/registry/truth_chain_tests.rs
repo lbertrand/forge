@@ -10,6 +10,12 @@ use tempfile::tempdir;
 fn test_truth_chain_pulse_over_manifest_terminal() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
 
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
@@ -72,6 +78,12 @@ fn test_truth_chain_pulse_over_manifest_terminal() {
 fn test_transition_task_multi_write_to_manifest() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
 
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
@@ -144,6 +156,12 @@ fn test_transition_task_multi_write_to_manifest() {
 fn test_manifest_removes_derived_status_from_disk() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
 
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();

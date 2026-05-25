@@ -8,6 +8,12 @@ use tempfile::tempdir;
 #[tokio::test]
 async fn test_write_manifest_via_global_dispatcher() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     // Use the main dispatcher, not registry::call_tool
     let res = crate::tools::call_tool(
         "write_manifest",
@@ -24,6 +30,12 @@ async fn test_write_manifest_via_global_dispatcher() {
 #[tokio::test]
 async fn test_patch_manifest_blueprint_status_restricted() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
@@ -49,6 +61,12 @@ async fn test_patch_manifest_blueprint_status_restricted() {
 #[tokio::test]
 async fn test_patch_manifest_task_status_restricted() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
@@ -75,6 +93,12 @@ async fn test_patch_manifest_task_status_restricted() {
 #[tokio::test]
 async fn test_read_manifest_with_effective_status() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let manifest_path = temp.path().join("forge/registry/manifest.json");
     std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
 
@@ -114,6 +138,12 @@ async fn test_read_manifest_with_effective_status() {
 #[tokio::test]
 async fn test_read_gates() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let manifest_path = temp.path().join("forge/registry/manifest.json");
     std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
 
@@ -142,6 +172,12 @@ async fn test_read_gates() {
 #[tokio::test]
 async fn test_write_manifest_removed() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let res = call_tool(
         "write_manifest",
         &json!({"manifest": {}}),
@@ -157,6 +193,12 @@ async fn test_write_manifest_removed() {
 #[tokio::test]
 async fn test_read_specification() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let manifest_path = temp.path().join("forge/registry/manifest.json");
     let spec_dir = temp.path().join("forge/registry/specifications/S0001");
     std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
@@ -192,6 +234,12 @@ async fn test_read_specification() {
 #[tokio::test]
 async fn test_read_blueprint_doc() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let bp_dir = temp
         .path()
         .join("forge/registry/specifications/S0001/blueprints/B001");
@@ -213,6 +261,12 @@ async fn test_read_blueprint_doc() {
 #[tokio::test]
 async fn test_read_task_definition() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "READY");
 
     let res = call_tool(
@@ -231,6 +285,12 @@ async fn test_read_task_definition() {
 #[tokio::test]
 async fn test_transition_task_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "READY");
 
     let res = call_tool(
@@ -277,6 +337,12 @@ async fn test_transition_task_success() {
 #[tokio::test]
 async fn test_transition_task_invalid_transition() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let task_dir = temp
         .path()
         .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
@@ -312,6 +378,12 @@ async fn test_transition_task_invalid_transition() {
 #[tokio::test]
 async fn test_transition_task_status_mismatch() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "IN_PROGRESS");
 
     let res = call_tool(
@@ -346,6 +418,12 @@ async fn test_transition_task_status_mismatch() {
 #[tokio::test]
 async fn test_transition_task_role_violation() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let task_dir = temp
         .path()
         .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
@@ -381,6 +459,12 @@ async fn test_transition_task_role_violation() {
 #[tokio::test]
 async fn test_transition_task_approved() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "PROPOSED");
 
     let res = call_tool(
@@ -427,6 +511,12 @@ async fn test_transition_task_approved() {
 #[tokio::test]
 async fn test_invalid_json_formats() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
 
     // Invalid task read (missing params)
     let res = call_tool(
@@ -443,6 +533,12 @@ async fn test_invalid_json_formats() {
 #[tokio::test]
 async fn test_patch_manifest_restriction() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
@@ -501,6 +597,12 @@ async fn test_patch_manifest_restriction() {
 #[tokio::test]
 async fn test_patch_manifest_status_restricted() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
@@ -543,6 +645,12 @@ async fn test_patch_manifest_status_restricted() {
 #[tokio::test]
 async fn test_unknown_tool() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let res = call_tool("unknown_tool", &json!({}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
@@ -556,6 +664,12 @@ async fn test_unknown_tool() {
 #[tokio::test]
 async fn test_read_manifest_fail() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let res = call_tool("read_manifest", &json!({}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
@@ -569,6 +683,12 @@ async fn test_read_manifest_fail() {
 #[tokio::test]
 async fn test_read_specification_fail() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let res = call_tool(
         "read_specification",
         &json!({"specification_id": "MISSING"}),
@@ -589,6 +709,12 @@ async fn test_read_specification_fail() {
 #[tokio::test]
 async fn test_write_specification_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let res = call_tool(
         "write_specification",
         &json!({"specification_id": "S1", "content": "# S1"}),
@@ -608,6 +734,12 @@ async fn test_write_specification_success() {
 #[tokio::test]
 async fn test_read_blueprint_fail() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let res = call_tool(
         "read_blueprint",
         &json!({"specification_id": "S1", "blueprint_id": "B1"}),
@@ -628,6 +760,12 @@ async fn test_read_blueprint_fail() {
 #[tokio::test]
 async fn test_write_blueprint_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let res = call_tool(
         "write_blueprint",
         &json!({"specification_id": "S1", "blueprint_id": "B1", "content": "# B1"}),
@@ -647,6 +785,12 @@ async fn test_write_blueprint_success() {
 #[tokio::test]
 async fn test_registry_tool_missing_params() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
 
     // read_specification
     let res = call_tool("read_specification", &json!({}), temp.path(), None, None).await;
@@ -809,6 +953,12 @@ async fn test_registry_tool_missing_params() {
 #[tokio::test]
 async fn test_write_task_fail_io() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
 
     // Try to write to a path that is a directory
     let spec_dir = temp
@@ -842,6 +992,12 @@ async fn test_write_task_fail_io() {
 #[tokio::test]
 async fn test_write_specification_fail_io() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     // Create a file where a directory should be
     std::fs::create_dir_all(temp.path().join("forge/registry/specifications")).unwrap();
     std::fs::write(temp.path().join("forge/registry/specifications/S1"), "").unwrap();
@@ -866,6 +1022,12 @@ async fn test_write_specification_fail_io() {
 #[tokio::test]
 async fn test_write_blueprint_fail_io() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     // Create a file where a directory should be
     std::fs::create_dir_all(
         temp.path()
@@ -899,6 +1061,12 @@ async fn test_write_blueprint_fail_io() {
 #[tokio::test]
 async fn test_patch_tools_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
 
     // 1. patch_manifest (permitted path)
@@ -920,6 +1088,12 @@ async fn test_patch_tools_success() {
 #[tokio::test]
 async fn test_patch_tools_missing_params() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
 
     let cases = vec![
@@ -949,6 +1123,12 @@ async fn test_patch_tools_missing_params() {
 #[tokio::test]
 async fn test_patch_manifest_schema_violation() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
 
     // 1. Create manifest JSON
@@ -1098,6 +1278,13 @@ fn setup_task_pulse(
     global_id: &str,
     status: forge_core::registry::TaskStatus,
 ) {
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+
     let parts: Vec<&str> = global_id.split('-').collect();
     if parts.len() >= 3 {
         let task_dir = root.join(format!(
@@ -1189,6 +1376,12 @@ fn setup_task_pulse(
 #[tokio::test]
 async fn test_read_manifest_computed_statuses() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let spec_id = "S1";
     let bp_id = "B1";
@@ -1267,6 +1460,12 @@ async fn test_read_manifest_computed_statuses() {
 #[tokio::test]
 async fn test_read_manifest_reports_pulse_authority() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let spec_id = "S0012";
     let bp_id = "B001";
@@ -1333,6 +1532,12 @@ async fn test_read_manifest_reports_pulse_authority() {
 #[tokio::test]
 async fn test_transition_inprogress_to_stuck_governor() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     setup_task_pulse(
         root,
@@ -1378,6 +1583,12 @@ async fn test_transition_inprogress_to_stuck_governor() {
 #[tokio::test]
 async fn test_transition_ready_to_inprogress_foreman() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "READY");
 
     let res = call_tool(
@@ -1402,6 +1613,12 @@ async fn test_transition_ready_to_inprogress_foreman() {
 #[tokio::test]
 async fn test_transition_ready_to_inprogress_no_role_fails() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "READY");
 
     let res = call_tool(
@@ -1425,6 +1642,12 @@ async fn test_transition_ready_to_inprogress_no_role_fails() {
 #[tokio::test]
 async fn test_transition_inprogress_to_review_foreman() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "IN_PROGRESS");
 
     // HARDENING: Must set phase to REVIEW_PENDING for REVIEW transition (S0015)
@@ -1460,6 +1683,12 @@ async fn test_transition_inprogress_to_review_foreman() {
 #[tokio::test]
 async fn test_transition_review_to_approved_chief() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "REVIEW");
 
     // REVIEW -> APPROVED (is that legal? Check state machine)
@@ -1491,6 +1720,12 @@ async fn test_transition_review_to_approved_chief() {
 #[tokio::test]
 async fn test_transition_any_to_dead_letter_governor() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "IN_PROGRESS");
 
     let res = call_tool(
@@ -1515,6 +1750,12 @@ async fn test_transition_any_to_dead_letter_governor() {
 #[tokio::test]
 async fn test_transition_any_to_deprecated_governor() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "READY");
 
     let res = call_tool(
@@ -1539,6 +1780,12 @@ async fn test_transition_any_to_deprecated_governor() {
 #[tokio::test]
 async fn test_transition_task_concurrency() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "IN_PROGRESS");
 
     // HARDENING: Must set phase to REVIEW_PENDING for REVIEW transition (S0015)
@@ -1590,6 +1837,12 @@ async fn test_transition_task_concurrency() {
 #[tokio::test]
 async fn test_transition_review_to_ready_chief() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "REVIEW");
 
     let res = call_tool(
@@ -1614,6 +1867,12 @@ async fn test_transition_review_to_ready_chief() {
 #[tokio::test]
 async fn test_transition_stuck_to_dead_letter_governor() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task(&temp, "STUCK");
 
     let res = call_tool(
@@ -1638,6 +1897,12 @@ async fn test_transition_stuck_to_dead_letter_governor() {
 #[tokio::test]
 async fn test_transition_dead_letter_to_deprecated_governor() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task_pulse(
         temp.path(),
         "S0001-B001-T01",
@@ -1666,6 +1931,12 @@ async fn test_transition_dead_letter_to_deprecated_governor() {
 #[tokio::test]
 async fn test_transition_stuck_to_ready_governor() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task_pulse(
         temp.path(),
         "S0001-B001-T01",
@@ -1694,6 +1965,12 @@ async fn test_transition_stuck_to_ready_governor() {
 #[tokio::test]
 async fn test_transition_approved_to_completed_governor() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task_pulse(
         temp.path(),
         "S0001-B001-T01",
@@ -1722,6 +1999,12 @@ async fn test_transition_approved_to_completed_governor() {
 #[tokio::test]
 async fn test_transition_approved_to_completed_no_role_fails() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     setup_task_pulse(
         temp.path(),
         "S0001-B001-T01",
@@ -1749,6 +2032,12 @@ async fn test_transition_approved_to_completed_no_role_fails() {
 #[tokio::test]
 async fn test_transition_pending_to_ready_dependency_fails() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
 
     // T02 depends on T01
@@ -1827,6 +2116,12 @@ async fn test_transition_pending_to_ready_dependency_fails() {
 #[tokio::test]
 async fn test_transition_pending_to_ready_dependency_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
 
     // T02 depends on T01

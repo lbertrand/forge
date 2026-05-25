@@ -784,6 +784,13 @@ mod tests {
     #[test]
     fn test_transition_task_cleanup_redundant_pulse() {
         let temp = tempdir().unwrap();
+        let project_root = temp.path();
+        // Initialize git repo to prevent leaking up to real project root
+        std::process::Command::new("git")
+            .arg("init")
+            .current_dir(project_root)
+            .output()
+            .unwrap();
         let repo_root = temp.path();
         let spec_id = "S0001";
         let bp_id = "B001";

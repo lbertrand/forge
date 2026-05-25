@@ -7,6 +7,12 @@ use tempfile::tempdir;
 #[tokio::test]
 async fn test_facility_set_phase() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let manifest_path = temp.path().join("forge/registry/manifest.json");
     std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     let manifest = Manifest {
@@ -36,6 +42,12 @@ async fn test_facility_set_phase() {
 #[tokio::test]
 async fn test_facility_sync_routing() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     // Setup minimal forge env for sync
     std::fs::create_dir_all(temp.path().join("forge/registry")).unwrap();
     std::fs::write(
@@ -58,6 +70,12 @@ async fn test_facility_sync_routing() {
 #[tokio::test]
 async fn test_check_module_health_not_found() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let res = call_tool(
         "verify_module_health",
         &json!({"path": "missing.rs"}),
@@ -78,6 +96,12 @@ async fn test_check_module_health_not_found() {
 #[tokio::test]
 async fn test_system_unknown_tool() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let res = call_tool("unknown_tool", &json!({}), temp.path(), None, None).await;
     assert!(res["isError"].as_bool().unwrap());
     assert!(
@@ -91,6 +115,12 @@ async fn test_system_unknown_tool() {
 #[tokio::test]
 async fn test_facility_set_phase_no_op() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
 
     let res = call_tool(
         "set_facility_phase",
@@ -112,6 +142,12 @@ async fn test_facility_set_phase_no_op() {
 #[tokio::test]
 async fn test_check_module_health_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let file_path = temp.path().join("test.rs");
     std::fs::write(&file_path, "struct A; enum B { C } fn d() {} impl A {}").unwrap();
 
@@ -149,6 +185,12 @@ async fn test_check_module_health_success() {
 #[tokio::test]
 async fn test_pulse_state_tools() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let global_id = "S0001-B001-T1";
 
     let state = json!({
@@ -227,6 +269,12 @@ async fn test_pulse_state_tools() {
 #[tokio::test]
 async fn test_read_findings() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let global_id = "S0001-B001-T1";
     let forge_dir = temp.path().join("forge");
     let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
@@ -260,6 +308,12 @@ async fn test_read_findings() {
 #[tokio::test]
 async fn test_read_audit_log() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let forge_dir = temp.path().join("forge");
     let task_audit_dir = forge_dir.join(".runtime/tasks/S0001-B001-T1");
     std::fs::create_dir_all(&task_audit_dir).unwrap();
@@ -342,6 +396,12 @@ async fn test_read_audit_log() {
 #[tokio::test]
 async fn test_read_pulse_state_invalid_json() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let global_id = "S0001-B001-T1";
     let forge_dir = temp.path().join("forge");
     let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
@@ -368,6 +428,12 @@ async fn test_read_pulse_state_invalid_json() {
 #[tokio::test]
 async fn test_write_pulse_state_write_fail() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let global_id = "S0001-B001-T1";
 
     // Create the directory as a file to trigger error
@@ -397,6 +463,12 @@ async fn test_write_pulse_state_write_fail() {
 #[tokio::test]
 async fn test_write_pulse_state_metadata_injection() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let global_id = "S0001-B001-T1";
 
     let state = json!({
@@ -429,6 +501,12 @@ async fn test_write_pulse_state_metadata_injection() {
 #[tokio::test]
 async fn test_read_audit_log_not_exists() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let res = call_tool("read_audit_log", &json!({}), temp.path(), None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     assert_eq!(res["content"][0]["text"], "[]");
@@ -437,6 +515,12 @@ async fn test_read_audit_log_not_exists() {
 #[tokio::test]
 async fn test_check_module_health_violation() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let file_path = temp.path().join("test.rs");
     // 5 lines
     std::fs::write(&file_path, "1\n2\n3\n4\n5\n").unwrap();
@@ -478,6 +562,12 @@ async fn test_check_module_health_violation() {
 #[tokio::test]
 async fn test_write_pulse_state_no_agent_env() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     // Ensure the env var is NOT set
     unsafe {
         std::env::remove_var("FORGE_AGENT_ROLE");
@@ -495,6 +585,12 @@ async fn test_write_pulse_state_no_agent_env() {
 #[tokio::test]
 async fn test_read_crisis() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let global_id = "S0001-B001-T1";
     let forge_dir = temp.path().join("forge");
     let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
@@ -527,6 +623,12 @@ async fn test_read_crisis() {
 #[tokio::test]
 async fn test_write_crisis_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let global_id = "S0001-B001-T1";
     let crisis = forge_core::registry::Crisis {
         global_id: global_id.to_string(),
@@ -556,6 +658,12 @@ async fn test_write_crisis_success() {
 #[tokio::test]
 async fn test_patch_crisis_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let global_id = "S0001-B001-T1";
 
     // Create initial crisis
@@ -595,6 +703,12 @@ async fn test_patch_crisis_success() {
 #[tokio::test]
 async fn test_patch_pulse_and_crisis_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let global_id = "S0001-B001-T1";
 
     // Pulse
@@ -633,6 +747,12 @@ async fn test_patch_pulse_and_crisis_success() {
 #[tokio::test]
 async fn test_patch_pulse_rfc6902_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let global_id = "S0001-B001-T1";
 
@@ -666,6 +786,12 @@ async fn test_patch_pulse_rfc6902_success() {
 #[tokio::test]
 async fn test_patch_crisis_rfc6902_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let global_id = "S0001-B001-T1";
 
@@ -699,6 +825,12 @@ async fn test_patch_crisis_rfc6902_success() {
 #[tokio::test]
 async fn test_invalid_json_formats() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
 
     // Invalid pulse state (not an object)
     let res = call_tool(
@@ -748,6 +880,12 @@ async fn test_invalid_json_formats() {
 #[tokio::test]
 async fn test_patch_pulse_schema_violation() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let global_id = "S0001-B001-T1";
 
@@ -819,6 +957,12 @@ async fn test_patch_pulse_schema_violation() {
 #[tokio::test]
 async fn test_patch_crisis_schema_violation() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let global_id = "S0001-B001-T1";
 
@@ -867,6 +1011,12 @@ async fn test_patch_crisis_schema_violation() {
 #[tokio::test]
 async fn test_transition_pulse_phase_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let global_id = "S0001-B001-T1";
 
@@ -921,6 +1071,12 @@ async fn test_transition_pulse_phase_success() {
 #[tokio::test]
 async fn test_append_finding_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let global_id = "S0001-B001-T1";
 
@@ -962,6 +1118,12 @@ async fn test_append_finding_success() {
 #[tokio::test]
 async fn test_append_audit_success() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let global_id = "S0001-B001-T1";
 
@@ -991,6 +1153,12 @@ async fn test_append_audit_success() {
 #[tokio::test]
 async fn test_transition_pulse_phase_error_handling() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let global_id = "S0001-B001-T1";
 
@@ -1032,6 +1200,12 @@ async fn test_transition_pulse_phase_error_handling() {
 #[tokio::test]
 async fn test_crisis_tools_error_handling() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let global_id = "S0001-B001-T1";
 
@@ -1090,6 +1264,12 @@ async fn test_crisis_tools_error_handling() {
 #[tokio::test]
 async fn test_read_audit_log_filtering() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
     let forge_dir = root.join("forge");
     let global_audit_dir = forge_dir.join(".runtime/audit");
@@ -1146,6 +1326,12 @@ async fn test_read_audit_log_filtering() {
 #[tokio::test]
 async fn test_append_finding_missing_params() {
     let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
     let root = temp.path();
 
     // Missing type

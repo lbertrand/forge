@@ -7,6 +7,13 @@ use tempfile::tempdir;
 
 fn setup_test_env(temp: &tempfile::TempDir, _global_id: &str) -> std::path::PathBuf {
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
     let pulse_dir = root.join("forge/.runtime/pulses");
@@ -344,6 +351,13 @@ fn test_transition_task_governor_escape_hatches() {
 fn test_transition_task_pending_to_ready_dependency_enforcement() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
 

@@ -42,12 +42,18 @@ fn test_schema_validator_lax_mode_integration() {
 fn test_task_machine_recovery_transitions_integration() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+
     let global_id = "S0001-B001-T1";
 
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
     let task_path = tasks_dir.join("T1.json");
-
     let task = Task {
         id: "T1".to_string(),
         blueprint: "B001".to_string(),
@@ -116,6 +122,13 @@ fn test_task_machine_recovery_transitions_integration() {
 fn test_pulse_phase_orchestration_integration() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+
     let global_id = "S0001-B001-T1";
 
     // 1. Setup initial pulse state (IDLE)

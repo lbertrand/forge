@@ -38,6 +38,12 @@ fn test_blueprint_serialization() {
 fn test_dynamic_task_discovery() {
     let temp_dir = tempfile::tempdir().unwrap();
     let project_root = temp_dir.path().to_path_buf();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(&project_root)
+        .output()
+        .unwrap();
     let bp_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001");
     let tasks_dir = bp_dir.join("tasks");
     std::fs::create_dir_all(&tasks_dir).unwrap();
@@ -81,16 +87,22 @@ fn test_read_manifest_success() {
 #[test]
 fn test_read_task_success() {
     let temp = tempdir().unwrap();
-    let tasks_dir = temp
-        .path()
-        .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+
+    let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
     let file_path = tasks_dir.join("T01.md");
     let content = "# T01: Test Task\n\n## 1. EARS REQUIREMENTS\n- The system shall work.\n\n## 2. BDD SCENARIOS\n- GIVEN a user WHEN they act THEN it works.";
     fs::write(&file_path, content).unwrap();
 
     // Setup manifest for metadata (T09)
-    let reg_dir = temp.path().join("forge/registry");
+    let reg_dir = root.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
     let manifest = Manifest {
         specifications: vec![SpecificationEntry {
@@ -157,6 +169,18 @@ fn test_status_display() {
 fn test_task_pulse_io() {
     let temp = tempdir().unwrap();
     let project_root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(project_root)
+        .output()
+        .unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(project_root)
+        .output()
+        .unwrap();
     let global_id = "S0001-B001-T01";
 
     // 1. Read missing (should return default)
@@ -187,6 +211,18 @@ fn test_task_pulse_io() {
 fn test_blueprint_compute_status_task_read_fail() {
     let temp = tempdir().unwrap();
     let project_root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(project_root)
+        .output()
+        .unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(project_root)
+        .output()
+        .unwrap();
     let bp_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001");
     let tasks_dir = bp_dir.join("tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
@@ -332,6 +368,18 @@ fn test_write_task_referential_integrity() {
 fn test_specification_io() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
 
     let spec_id = "S0001";
     let content = "# Spec Content";
@@ -390,6 +438,18 @@ fn test_specification_io() {
 fn test_blueprint_io() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
 
     let spec_id = "S0001";
     let bp_id = "B001";
@@ -596,6 +656,18 @@ fn test_manifest_compute_status() {
 fn test_read_registry_edge_cases() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
 
     // 1. Extension fallback (no .json exist, use original)
     let path = root.join("test.txt");
@@ -633,6 +705,18 @@ fn test_read_registry_edge_cases() {
 fn test_pulse_primacy_in_get_task_status() {
     let temp = tempdir().unwrap();
     let project_root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(project_root)
+        .output()
+        .unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(project_root)
+        .output()
+        .unwrap();
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
@@ -673,6 +757,18 @@ fn test_pulse_primacy_in_get_task_status() {
 fn test_manifest_serialization_removes_status() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
 
@@ -746,20 +842,37 @@ fn test_manifest_serialization_removes_status() {
 #[test]
 fn test_get_validator_for_path() {
     let temp = tempdir().unwrap();
-    let forge_dir = temp.path().join("forge");
+    let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+
+    let forge_dir = root.join("forge");
     std::fs::create_dir_all(&forge_dir).unwrap();
 
-    let validator = utils::get_validator_for_path(temp.path()).unwrap();
-    assert_eq!(
-        validator.schema_dir(),
-        temp.path().join("forge/assets/schemas")
-    );
+    let validator = utils::get_validator_for_path(root).unwrap();
+    assert_eq!(validator.schema_dir(), root.join("forge/assets/schemas"));
 }
 
 #[test]
 fn test_get_task_status_pulse_primacy() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
@@ -807,6 +920,18 @@ fn test_get_task_status_pulse_primacy() {
 fn test_manifest_populate_statuses() {
     let temp = tempdir().unwrap();
     let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
