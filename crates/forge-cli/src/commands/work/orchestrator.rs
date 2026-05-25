@@ -177,22 +177,22 @@ fn build_task_context_map(
                 let task_id = &task_entry.id;
                 let path = tasks_dir.join(format!("{}.md", task_id));
 
-                if path.is_file() {
-                    if let Ok(task) = registry::read_task(&path) {
-                        let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
+                if path.is_file()
+                    && let Ok(task) = registry::read_task(&path)
+                {
+                    let global_id = format!("{}-{}-{}", spec.id, bp_entry.id, task_id);
 
-                        all_tasks.insert(
-                            global_id.clone(),
-                            TaskContext {
-                                task,
-                                path,
-                                blueprint_path: bp_path.clone(),
-                                specification_path: spec_path.clone(),
-                                vision_path: vision_path.clone(),
-                                specification_id: spec.id.clone(),
-                            },
-                        );
-                    }
+                    all_tasks.insert(
+                        global_id.clone(),
+                        TaskContext {
+                            task,
+                            path,
+                            blueprint_path: bp_path.clone(),
+                            specification_path: spec_path.clone(),
+                            vision_path: vision_path.clone(),
+                            specification_id: spec.id.clone(),
+                        },
+                    );
                 }
             }
         }

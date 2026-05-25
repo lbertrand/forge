@@ -10,7 +10,7 @@
 /_/    \____/_/ |_|\____/_____/   
 ```
 
-**Forge** is a terminal-native, hierarchical multi-agent software manufacturing facility. Built atop the **Gemini CLI**, it transforms Large Language Models into a disciplined engineering swarm by enforcing absolute adherence to **Specification-Driven Development (SDD)** and **Test-Driven Development (TDD)**.
+**Forge** is a terminal-native, hierarchical multi-agent software manufacturing facility. Built atop the **Antigravity CLI (`agy`)** (with legacy support for the **Gemini CLI**), it transforms Large Language Models into a disciplined engineering swarm by enforcing absolute adherence to **Specification-Driven Development (SDD)** and **Test-Driven Development (TDD)**.
 
 ---
 
@@ -54,8 +54,20 @@ At the core of the facility lies **The Furnace** (our MCP Server). It powers the
 ## 🚀 Ignition
 
 ### Prerequisites
-*   **Gemini CLI** installed and accessible in your path.
+*   **Antigravity CLI (`agy`)** (Primary) or **Gemini CLI** (Fallback) installed and accessible in your path.
 *   **Rust** environment (for the framework core).
+
+### CLI Discovery & Override Priority
+During the transition phase, the facility supports both the primary Antigravity CLI (`agy`) and the fallback Gemini CLI. The execution engine dynamically discovers the binary using the following priority logic:
+1.  **`FORGE_AGY_BINARY`**: Environment variable specifying the exact path to the Antigravity binary (e.g. `/path/to/agy`).
+2.  **`agy` in PATH**: The system searches for the `agy` binary in your system `PATH`.
+3.  **`FORGE_GEMINI_BINARY`**: Environment variable specifying the exact path to the Gemini binary (e.g. `/path/to/gemini`).
+4.  **`gemini` in PATH**: The system searches for the `gemini` binary in your system `PATH` as a final fallback.
+
+#### Manual Override
+To bypass dynamic discovery, you can explicitly force a CLI engine using the `FORGE_FORCE_CLI` environment variable:
+*   Set `FORGE_FORCE_CLI=agy` to force the Antigravity CLI.
+*   Set `FORGE_FORCE_CLI=gemini` to force the Gemini CLI.
 
 ### Bootstrap a New Project
 ```bash

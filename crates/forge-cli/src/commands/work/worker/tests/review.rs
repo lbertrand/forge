@@ -3,14 +3,17 @@ use crate::commands::work::worker::{MockExecutor, WorkerResult, process_review_t
 use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
 use tempfile::tempdir;
 
-#[tokio::test]
-async fn test_process_review_task_basic() {
+async fn run_review_task_basic(use_gemini: bool) {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
     setup_git_repo(&path);
-    setup_mock_gemini(&path, 0);
+    if use_gemini {
+        setup_mock_gemini(&path, 0);
+    } else {
+        setup_mock_agy(&path, 0);
+    }
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
@@ -81,17 +84,31 @@ async fn test_process_review_task_basic() {
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
     }
 }
 
 #[tokio::test]
-async fn test_process_review_task_baton_not_passed() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+async fn test_process_review_task_basic_gemini() {
+    run_review_task_basic(true).await;
+}
+
+#[tokio::test]
+async fn test_process_review_task_basic_agy() {
+    run_review_task_basic(false).await;
+}
+
+async fn run_review_task_baton_not_passed(use_gemini: bool) {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
     setup_git_repo(&path);
-    setup_mock_gemini(&path, 0);
+    if use_gemini {
+        setup_mock_gemini(&path, 0);
+    } else {
+        setup_mock_agy(&path, 0);
+    }
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
@@ -182,17 +199,33 @@ async fn test_process_review_task_baton_not_passed() {
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
     }
 }
 
 #[tokio::test]
-async fn test_process_review_task_logical_impossibility() {
+async fn test_process_review_task_baton_not_passed_gemini() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_review_task_baton_not_passed(true).await;
+}
+
+#[tokio::test]
+async fn test_process_review_task_baton_not_passed_agy() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_review_task_baton_not_passed(false).await;
+}
+
+async fn run_review_task_logical_impossibility(use_gemini: bool) {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
     setup_git_repo(&path);
-    setup_mock_gemini(&path, 0);
+    if use_gemini {
+        setup_mock_gemini(&path, 0);
+    } else {
+        setup_mock_agy(&path, 0);
+    }
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
@@ -274,5 +307,19 @@ async fn test_process_review_task_logical_impossibility() {
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
     }
+}
+
+#[tokio::test]
+async fn test_process_review_task_logical_impossibility_gemini() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_review_task_logical_impossibility(true).await;
+}
+
+#[tokio::test]
+async fn test_process_review_task_logical_impossibility_agy() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_review_task_logical_impossibility(false).await;
 }

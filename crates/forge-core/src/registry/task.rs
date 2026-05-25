@@ -523,26 +523,24 @@ fn infer_task_identifiers(task: &mut Task, path: &Path) {
                         .unwrap_or("")
                         .to_string();
                 }
-            } else if let Some(greatgrandparent) = grandparent.parent() {
-                if greatgrandparent.ends_with("specifications") {
-                    // grandparent is <S>/
-                    if s_id.is_empty() {
-                        s_id = grandparent
-                            .file_name()
-                            .and_then(|s| s.to_str())
-                            .unwrap_or("")
-                            .to_string();
-                    }
+            } else if let Some(greatgrandparent) = grandparent.parent()
+                && greatgrandparent.ends_with("specifications")
+            {
+                // grandparent is <S>/
+                if s_id.is_empty() {
+                    s_id = grandparent
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("")
+                        .to_string();
                 }
             }
         }
         current = parent;
     }
 
-    if in_standard_hierarchy {
-        if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-            t_id = stem.to_string();
-        }
+    if in_standard_hierarchy && let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+        t_id = stem.to_string();
     }
 
     if task.specification.is_empty() {

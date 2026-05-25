@@ -113,12 +113,9 @@ if [ -z "$GLOBAL_ID" ]; then
   GLOBAL_ID="S0001-B001-T01"
 fi
 
-if [ -n "$FORGE_ROOT" ]; then
-  RUNTIME_DIR="$FORGE_ROOT/forge/.runtime/tasks/$GLOBAL_ID"
-else
-  # Fallback to the test-specific path passed during setup
-  RUNTIME_DIR="{path}/forge/.runtime/tasks/$GLOBAL_ID"
-fi
+# Always use the test-specific path passed during setup to ensure strict isolation
+RUNTIME_DIR="{path}/forge/.runtime/tasks/$GLOBAL_ID"
+
 
 mkdir -p "$RUNTIME_DIR"
 

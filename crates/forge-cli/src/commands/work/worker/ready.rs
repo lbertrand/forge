@@ -36,7 +36,6 @@ pub async fn process_ready_task(
 }
 
 #[allow(clippy::too_many_arguments)]
-#[allow(clippy::too_many_arguments)]
 pub async fn process_ready_task_inner<R: std::io::Read>(
     executor: &impl AgentExecutor,
     cwd: PathBuf,
