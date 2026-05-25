@@ -1,5 +1,7 @@
 use anyhow::{Result, anyhow};
+use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 pub struct Sandbox {
     #[allow(dead_code)]
@@ -82,6 +84,97 @@ impl Sandbox {
     pub fn forge_root() -> PathBuf {
         crate::workspace::WorkspaceManager::find_forge_root()
     }
+
+    /// Initializes a git repository in the sandbox root.
+    /// This is essential to prevent root discovery from leaking to the real project root.
+    pub fn init_git(&self) -> Result<()> {
+        let output = Command::new("git")
+            .arg("init")
+            .current_dir(&self.root)
+            .output()?;
+
+        if !output.status.success() {
+            return Err(anyhow!(
+                "Failed to init git: {}",
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+        Ok(())
+    }
+
+    /// Sets up a minimal forge registry structure with a manifest.json.
+    pub fn init_registry(&self, project_name: &str) -> Result<()> {
+        let manifest = serde_json::json!({
+            "project": project_name,
+            "version": "0.1.0",
+            "specifications": []
+        });
+
+        self.write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string_pretty(&manifest)?,
+        )?;
+        self.write_file("forge/registry/vision.md", "# Vision")?;
+        Ok(())
+    }
+
+    /// Mocks the Gemini CLI by creating a dummy shell script and setting up environment variables.
+    /// Note: This modifies process-wide environment variables, so tests using this must acquire SERIAL_TEST.
+    pub fn mock_cli(&self) -> Result<MockCliGuard> {
+        let mock_script = self.root.join("mock_gemini.sh");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::write(
+                &mock_script,
+                "#!/bin/sh\necho \"Pulse starting...\"\necho \"pulse COMPLETED\"\nexit 0",
+            )?;
+            let mut perms = fs::metadata(&mock_script)?.permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&mock_script, perms)?;
+        }
+
+        #[cfg(windows)]
+        {
+            fs::write(
+                &mock_script,
+                "@echo off\necho Pulse starting...\necho pulse COMPLETED\nexit 0",
+            )?;
+        }
+
+        unsafe {
+            std::env::set_var("FORGE_GEMINI_BINARY", &mock_script);
+            std::env::set_var("FORGE_FORCE_CLI", "gemini");
+            std::env::remove_var("FORGE_AGY_BINARY");
+        }
+
+        Ok(MockCliGuard {
+            _script_path: mock_script,
+        })
+    }
+
+    /// Fully prepares a sandbox with git, registry, and mock CLI.
+    /// This is the "one-method" setup for integration tests.
+    pub fn setup_all(&self, project_name: &str) -> Result<MockCliGuard> {
+        self.init_git()?;
+        self.init_registry(project_name)?;
+        self.mock_cli()
+    }
+}
+
+/// A RAII guard that cleans up mock environment variables when dropped.
+pub struct MockCliGuard {
+    _script_path: PathBuf,
+}
+
+impl Drop for MockCliGuard {
+    fn drop(&mut self) {
+        unsafe {
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_FORCE_CLI");
+        }
+    }
 }
 
 #[cfg(test)]
@@ -97,11 +190,36 @@ mod tests {
     }
 
     #[test]
-    fn test_sandbox_default() {
-        let sandbox = Sandbox::default();
-        let path = sandbox.path();
-        assert!(path.exists());
-        assert!(path.is_dir());
+    fn test_sandbox_init_git() -> Result<()> {
+        let sandbox = Sandbox::new();
+        sandbox.init_git()?;
+        assert!(sandbox.root.join(".git").exists());
+        Ok(())
+    }
+
+    #[test]
+    fn test_sandbox_init_registry() -> Result<()> {
+        let sandbox = Sandbox::new();
+        sandbox.init_registry("TestProject")?;
+        assert!(sandbox.exists("forge/registry/manifest.json"));
+        let content = sandbox.read_file("forge/registry/manifest.json")?;
+        assert!(content.contains("TestProject"));
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn test_sandbox_setup_all() -> Result<()> {
+        let sandbox = Sandbox::new();
+        let _guard = sandbox.setup_all("FullSetup")?;
+
+        assert!(sandbox.root.join(".git").exists());
+        assert!(sandbox.exists("forge/registry/manifest.json"));
+        assert_eq!(std::env::var("FORGE_FORCE_CLI").unwrap(), "gemini");
+
+        drop(_guard);
+        assert!(std::env::var("FORGE_FORCE_CLI").is_err());
+
+        Ok(())
     }
 
     #[test]

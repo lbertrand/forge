@@ -4,9 +4,10 @@ use crate::pure::task_machine::{
 };
 use crate::registry::manifest::TaskEntry;
 use crate::registry::utils::read_registry;
+use crate::sandbox::Sandbox;
 use std::fs;
 use std::io::Write;
-use tempfile::{NamedTempFile, tempdir};
+use tempfile::NamedTempFile;
 
 #[test]
 fn test_task_pulse_context_failure_count() {
@@ -36,23 +37,29 @@ fn test_blueprint_serialization() {
 
 #[test]
 fn test_dynamic_task_discovery() {
-    let temp_dir = tempfile::tempdir().unwrap();
-    let project_root = temp_dir.path().to_path_buf();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(&project_root)
-        .output()
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+
+    sandbox
+        .write_file(
+            "forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md",
+            "# T01: Title",
+        )
         .unwrap();
-    let bp_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001");
-    let tasks_dir = bp_dir.join("tasks");
-    std::fs::create_dir_all(&tasks_dir).unwrap();
+    sandbox
+        .write_file(
+            "forge/registry/specifications/S0001/blueprints/B001/tasks/T02.md",
+            "# T02: Title",
+        )
+        .unwrap();
+    sandbox
+        .write_file(
+            "forge/registry/specifications/S0001/blueprints/B001/tasks/not-a-task.txt",
+            "{}",
+        )
+        .unwrap();
 
-    std::fs::write(tasks_dir.join("T01.md"), "# T01: Title").unwrap();
-    std::fs::write(tasks_dir.join("T02.md"), "# T02: Title").unwrap();
-    std::fs::write(tasks_dir.join("not-a-task.txt"), "{}").unwrap();
-
-    let blueprint = get_blueprint_data(&project_root, "S0001", "B001").unwrap();
+    let blueprint = get_blueprint_data(&sandbox.path(), "S0001", "B001").unwrap();
 
     assert!(blueprint.tasks.contains(&"T01".to_string()));
     assert!(blueprint.tasks.contains(&"T02".to_string()));
@@ -86,14 +93,9 @@ fn test_read_manifest_success() {
 
 #[test]
 fn test_read_task_success() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
 
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
@@ -102,8 +104,6 @@ fn test_read_task_success() {
     fs::write(&file_path, content).unwrap();
 
     // Setup manifest for metadata (T09)
-    let reg_dir = root.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
     let manifest = Manifest {
         specifications: vec![SpecificationEntry {
             id: "S0001".to_string(),
@@ -120,11 +120,12 @@ fn test_read_task_success() {
         }],
         ..Default::default()
     };
-    fs::write(
-        reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest).unwrap(),
-    )
-    .unwrap();
+    sandbox
+        .write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string(&manifest).unwrap(),
+        )
+        .unwrap();
 
     let task = read_task(&file_path).unwrap();
     assert_eq!(task.id, "T01");
@@ -167,24 +168,13 @@ fn test_status_display() {
 
 #[test]
 fn test_task_pulse_io() {
-    let temp = tempdir().unwrap();
-    let project_root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(project_root)
-        .output()
-        .unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(project_root)
-        .output()
-        .unwrap();
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+    let project_root = sandbox.path();
     let global_id = "S0001-B001-T01";
 
     // 1. Read missing (should return default)
-    let pulse = TaskPulse::read(project_root, global_id).unwrap();
+    let pulse = TaskPulse::read(&project_root, global_id).unwrap();
     assert_eq!(pulse, TaskPulse::default());
 
     // 2. Write and Read
@@ -196,39 +186,33 @@ fn test_task_pulse_io() {
         ..Default::default()
     };
 
-    pulse.write(project_root, global_id).unwrap();
+    pulse.write(&project_root, global_id).unwrap();
 
-    let read_back = TaskPulse::read(project_root, global_id).unwrap();
+    let read_back = TaskPulse::read(&project_root, global_id).unwrap();
     assert_eq!(pulse, read_back);
 
     // 3. Delete
-    TaskPulse::delete(project_root, global_id).unwrap();
-    let after_delete = TaskPulse::read(project_root, global_id).unwrap();
+    TaskPulse::delete(&project_root, global_id).unwrap();
+    let after_delete = TaskPulse::read(&project_root, global_id).unwrap();
     assert_eq!(after_delete, TaskPulse::default());
 }
 
 #[test]
 fn test_blueprint_compute_status_task_read_fail() {
-    let temp = tempdir().unwrap();
-    let project_root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(project_root)
-        .output()
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+
+    sandbox
+        .create_dir("forge/registry/specifications/S0001/blueprints/B001/tasks")
         .unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(project_root)
-        .output()
-        .unwrap();
-    let bp_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001");
-    let tasks_dir = bp_dir.join("tasks");
-    fs::create_dir_all(&tasks_dir).unwrap();
 
     // Invalid Markdown task (though from_markdown is very lenient)
-    fs::write(tasks_dir.join("T01.md"), "INVALID").unwrap();
+    sandbox
+        .write_file(
+            "forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md",
+            "INVALID",
+        )
+        .unwrap();
 
     let bp_entry = BlueprintEntry {
         id: "B001".to_string(),
@@ -314,8 +298,8 @@ fn test_task_leasing() {
 
 #[test]
 fn test_write_task_success() {
-    let temp = tempdir().unwrap();
-    let path = temp.path().join("T1.md");
+    let sandbox = Sandbox::new();
+    let path = sandbox.join("T1.md").unwrap();
 
     let t1 = Task {
         id: "T1".to_string(),
@@ -331,8 +315,8 @@ fn test_write_task_success() {
 
 #[test]
 fn test_write_task_referential_integrity() {
-    let temp = tempdir().unwrap();
-    let bp_dir = temp.path().join("spec/bp/tasks");
+    let sandbox = Sandbox::new();
+    let bp_dir = sandbox.join("spec/bp/tasks").unwrap();
     fs::create_dir_all(&bp_dir).unwrap();
     let path = bp_dir.join("T2.md");
 
@@ -360,36 +344,23 @@ fn test_write_task_referential_integrity() {
     assert!(res.unwrap_err().to_string().contains("DANGLING_REFERENCE"));
 
     // 4. Success case
-    fs::write(bp_dir.join("T1.md"), "").unwrap();
+    sandbox.write_file("spec/bp/tasks/T1.md", "").unwrap();
     write_task(&path, &t2, None).unwrap();
 }
 
 #[test]
 fn test_specification_io() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
 
     let spec_id = "S0001";
     let content = "# Spec Content";
 
     // 1. Write spec
-    write_specification(root, spec_id, content).unwrap();
+    write_specification(&root, spec_id, content).unwrap();
 
     // 2. Setup manifest to include the spec
-    let reg_dir = root.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
     let manifest = Manifest {
         specifications: vec![SpecificationEntry {
             id: spec_id.to_string(),
@@ -397,18 +368,19 @@ fn test_specification_io() {
         }],
         ..Default::default()
     };
-    fs::write(
-        reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest).unwrap(),
-    )
-    .unwrap();
+    sandbox
+        .write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string(&manifest).unwrap(),
+        )
+        .unwrap();
 
     // 3. Read spec success
-    let read_back = read_specification(root, spec_id).unwrap();
+    let read_back = read_specification(&root, spec_id).unwrap();
     assert_eq!(read_back, content);
 
     // 4. Read missing spec from manifest
-    let res = read_specification(root, "S9999");
+    let res = read_specification(&root, "S9999");
     assert!(res.is_err());
     assert!(
         res.unwrap_err()
@@ -424,51 +396,41 @@ fn test_specification_io() {
         }],
         ..Default::default()
     };
-    fs::write(
-        reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest2).unwrap(),
-    )
-    .unwrap();
-    let res2 = read_specification(root, "S2");
+    sandbox
+        .write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string(&manifest2).unwrap(),
+        )
+        .unwrap();
+    let res2 = read_specification(&root, "S2");
     assert!(res2.is_err());
     assert!(res2.unwrap_err().to_string().contains("not found at"));
 }
 
 #[test]
 fn test_blueprint_io() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
 
     let spec_id = "S0001";
     let bp_id = "B001";
     let content = "# Blueprint Content";
 
     // 1. Write blueprint
-    write_blueprint(root, spec_id, bp_id, content).unwrap();
+    write_blueprint(&root, spec_id, bp_id, content).unwrap();
 
     // 2. Read blueprint success
-    let read_back = read_blueprint(root, spec_id, bp_id).unwrap();
+    let read_back = read_blueprint(&root, spec_id, bp_id).unwrap();
     assert_eq!(read_back, content);
 
     // 3. Read missing blueprint
-    let res = read_blueprint(root, spec_id, "B999");
+    let res = read_blueprint(&root, spec_id, "B999");
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("Error reading"));
 
     // 4. get_blueprint_data when no tasks dir
-    let data = get_blueprint_data(root, spec_id, bp_id).unwrap();
+    let data = get_blueprint_data(&root, spec_id, bp_id).unwrap();
     assert_eq!(data.id, bp_id);
     assert!(data.tasks.is_empty());
 }
@@ -654,20 +616,9 @@ fn test_manifest_compute_status() {
 
 #[test]
 fn test_read_registry_edge_cases() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
 
     // 1. Extension fallback (no .json exist, use original)
     let path = root.join("test.txt");
@@ -703,36 +654,28 @@ fn test_read_registry_edge_cases() {
 
 #[test]
 fn test_pulse_primacy_in_get_task_status() {
-    let temp = tempdir().unwrap();
-    let project_root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(project_root)
-        .output()
-        .unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(project_root)
-        .output()
-        .unwrap();
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+    let project_root = sandbox.path();
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
 
-    let task_dir = project_root
+    let task_path = project_root
         .join("forge/registry/specifications")
         .join(spec_id)
         .join("blueprints")
         .join(bp_id)
-        .join("tasks");
-    fs::create_dir_all(&task_dir).unwrap();
-    let task_path = task_dir.join(format!("{}.md", task_id));
+        .join("tasks")
+        .join(format!("{}.md", task_id));
 
-    // Task file says PENDING (Markdown)
-    fs::write(&task_path, format!("# {}: Test Task", task_id)).unwrap();
+    sandbox
+        .write_file(
+            task_path.strip_prefix(&project_root).unwrap(),
+            format!("# {}: Test Task", task_id),
+        )
+        .unwrap();
 
     // Pulse says READY
     let mut pulse = TaskPulse::default();
@@ -742,7 +685,7 @@ fn test_pulse_primacy_in_get_task_status() {
         serde_json::to_value(TaskStatus::Ready).unwrap(),
     );
     pulse.context = Some(ctx);
-    pulse.write(project_root, &global_id).unwrap();
+    pulse.write(&project_root, &global_id).unwrap();
 
     // Verify Pulse Primacy
     let status = crate::registry::task::get_task_status(&task_path, &global_id);
@@ -755,22 +698,10 @@ fn test_pulse_primacy_in_get_task_status() {
 
 #[test]
 fn test_manifest_serialization_removes_status() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
     let manifest_path = root.join("forge/registry/manifest.json");
-    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
 
     // Create a manifest JSON with status fields (simulating old version)
     let old_manifest_json = serde_json::json!({
@@ -798,16 +729,20 @@ fn test_manifest_serialization_removes_status() {
             }
         ]
     });
-    fs::write(
-        &manifest_path,
-        serde_json::to_string(&old_manifest_json).unwrap(),
-    )
-    .unwrap();
+    sandbox
+        .write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string(&old_manifest_json).unwrap(),
+        )
+        .unwrap();
 
     // Create the task file so it can be 'found' by populate_computed_statuses (as Pending)
-    let task_dir = root.join("forge/registry/specifications/S1/blueprints/B1/tasks");
-    fs::create_dir_all(&task_dir).unwrap();
-    fs::write(task_dir.join("T1.md"), "# T1: T1").unwrap();
+    sandbox
+        .write_file(
+            "forge/registry/specifications/S1/blueprints/B1/tasks/T1.md",
+            "# T1: T1",
+        )
+        .unwrap();
 
     // Read manifest
     let manifest = read_manifest(&manifest_path).unwrap();
@@ -841,138 +776,91 @@ fn test_manifest_serialization_removes_status() {
 
 #[test]
 fn test_get_validator_for_path() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
 
-    let forge_dir = root.join("forge");
-    std::fs::create_dir_all(&forge_dir).unwrap();
+    sandbox.create_dir("forge").unwrap();
 
-    let validator = utils::get_validator_for_path(root).unwrap();
+    let validator = utils::get_validator_for_path(&root).unwrap();
     assert_eq!(validator.schema_dir(), root.join("forge/assets/schemas"));
 }
 
 #[test]
 fn test_get_task_status_pulse_primacy() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
 
     // 1. Setup task file with status PENDING
-    let task_dir = root
+    sandbox
+        .write_file(
+            format!(
+                "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+                spec_id, bp_id, task_id
+            ),
+            format!("# {}: Test Task", task_id),
+        )
+        .unwrap();
+
+    // 2. Setup pulse file with status READY
+    let mut pulse = TaskPulse::default();
+    let mut ctx = PulseContext::default();
+    ctx.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Ready).unwrap(),
+    );
+    pulse.context = Some(ctx);
+    pulse.write(&root, &global_id).unwrap();
+
+    // 3. Verify get_task_status returns READY
+    let task_path = root
         .join("forge/registry/specifications")
         .join(spec_id)
         .join("blueprints")
         .join(bp_id)
-        .join("tasks");
-    fs::create_dir_all(&task_dir).unwrap();
-    let task_path = task_dir.join(format!("{}.md", task_id));
-
-    fs::write(&task_path, format!("# {}: Test Task", task_id)).unwrap();
-
-    // 2. Setup pulse file with status READY
-    let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);
-    fs::create_dir_all(&pulse_dir).unwrap();
-    let pulse_path = pulse_dir.join("pulse.json");
-
-    let pulse = TaskPulse {
-        context: Some(PulseContext {
-            extra: {
-                let mut map = std::collections::BTreeMap::new();
-                map.insert(
-                    "status".to_string(),
-                    serde_json::to_value(TaskStatus::Ready).unwrap(),
-                );
-                map
-            },
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
-    fs::write(&pulse_path, serde_json::to_string(&pulse).unwrap()).unwrap();
-
-    // 3. Verify get_task_status returns READY
+        .join("tasks")
+        .join(format!("{}.md", task_id));
     let status = get_task_status(&task_path, &global_id);
     assert_eq!(status, TaskStatus::Ready);
 }
 
 #[test]
 fn test_manifest_populate_statuses() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let sandbox = Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
 
     // 1. Setup task file (no status)
-    let task_dir = root
-        .join("forge/registry/specifications")
-        .join(spec_id)
-        .join("blueprints")
-        .join(bp_id)
-        .join("tasks");
-    fs::create_dir_all(&task_dir).unwrap();
-    let task_path = task_dir.join(format!("{}.md", task_id));
-
-    fs::write(&task_path, format!("# {}: T1", task_id)).unwrap();
+    sandbox
+        .write_file(
+            format!(
+                "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+                spec_id, bp_id, task_id
+            ),
+            format!("# {}: T1", task_id),
+        )
+        .unwrap();
 
     // 2. Setup pulse file with status COMPLETED
-    let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);
-    fs::create_dir_all(&pulse_dir).unwrap();
-    let pulse_path = pulse_dir.join("pulse.json");
-
-    let pulse = TaskPulse {
-        context: Some(PulseContext {
-            extra: {
-                let mut map = std::collections::BTreeMap::new();
-                map.insert(
-                    "status".to_string(),
-                    serde_json::to_value(TaskStatus::Completed).unwrap(),
-                );
-                map
-            },
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
-    fs::write(&pulse_path, serde_json::to_string(&pulse).unwrap()).unwrap();
+    let mut pulse = TaskPulse::default();
+    let mut ctx = PulseContext::default();
+    ctx.extra.insert(
+        "status".to_string(),
+        serde_json::to_value(TaskStatus::Completed).unwrap(),
+    );
+    pulse.context = Some(ctx);
+    pulse.write(&root, &global_id).unwrap();
 
     // 3. Setup manifest
-    let manifest_path = root.join("forge/registry/manifest.json");
-    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     let manifest_json = serde_json::json!({
         "project": "Test",
         "version": "0.1.0",
@@ -992,13 +880,15 @@ fn test_manifest_populate_statuses() {
             }
         ]
     });
-    fs::write(
-        &manifest_path,
-        serde_json::to_string(&manifest_json).unwrap(),
-    )
-    .unwrap();
+    sandbox
+        .write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string(&manifest_json).unwrap(),
+        )
+        .unwrap();
 
     // 4. Read manifest (should call populate_computed_statuses)
+    let manifest_path = root.join("forge/registry/manifest.json");
     let manifest = read_manifest(&manifest_path).unwrap();
 
     // 5. Verify statuses
