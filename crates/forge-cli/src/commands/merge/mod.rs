@@ -40,9 +40,66 @@ pub fn run(cwd: PathBuf) -> Result<()> {
     let manifest = registry::read_manifest(&manifest_path)?;
 
     // 1. Collect all tasks with their Global IDs
-    let mut all_tasks = HashMap::new();
-    let mut approved_tasks = Vec::new();
+    let mut all_tasks = collect_all_tasks(&cwd, &manifest)?;
 
+    let mut approved_tasks = Vec::new();
+    for (global_id, (task, _)) in &all_tasks {
+        if task.status == TaskStatus::Approved {
+            approved_tasks.push(global_id.clone());
+        }
+    }
+
+    if approved_tasks.is_empty() {
+        println!("No APPROVED tasks ready for merge.");
+        return Ok(());
+    }
+
+    // 2. Sort approved tasks by dependencies
+    let sorted_tasks = sort_approved_tasks(&approved_tasks, &all_tasks)?;
+
+    for global_id in sorted_tasks {
+        if !check_dependencies(&global_id, &all_tasks)? {
+            continue;
+        }
+
+        let (task, path) = all_tasks.get(&global_id).unwrap().clone();
+        perform_git_merge(&cwd, &global_id, &task, &manifest_path)?;
+
+        // Update status via transition_task (S0012 2.1)
+        registry::transition_task(
+            &path,
+            TaskStatus::Approved,
+            TaskStatus::Completed,
+            Some(registry::AgentRole::Governor), // Governor persona performs merge
+            Some(&global_id),
+            None,
+        )?;
+
+        // Update in-memory map
+        if let Some(entry) = all_tasks.get_mut(&global_id) {
+            entry.0.status = TaskStatus::Completed;
+        }
+
+        println!("Task {} integrated successfully.", global_id);
+
+        finalize_merged_task(&cwd, &global_id, &task, &main_branch);
+    }
+
+    // RE-23: Truncate the global audit log to prevent unbounded growth
+    let logger = forge_core::audit::AuditLog::new(&cwd);
+    let global_log = logger.global_log_path();
+    if global_log.exists() {
+        let _ = std::fs::write(&global_log, "");
+    }
+
+    Ok(())
+}
+
+fn collect_all_tasks(
+    cwd: &Path,
+    manifest: &registry::Manifest,
+) -> Result<HashMap<String, (registry::Task, PathBuf)>> {
+    let mut all_tasks = HashMap::new();
     for spec in &manifest.specifications {
         let spec_dir = cwd.join("forge/registry/specifications").join(&spec.id);
         for bp_entry in &spec.blueprints {
@@ -75,197 +132,161 @@ pub fn run(cwd: PathBuf) -> Result<()> {
             }
         }
     }
+    Ok(all_tasks)
+}
 
-    // Refresh approved_tasks list from the collected map
-    for (global_id, (task, _)) in &all_tasks {
-        if task.status == TaskStatus::Approved {
-            approved_tasks.push(global_id.clone());
+fn check_dependencies(
+    global_id: &str,
+    all_tasks: &HashMap<String, (registry::Task, PathBuf)>,
+) -> Result<bool> {
+    let (task, _) = all_tasks.get(global_id).unwrap();
+    let prefix = if let Some(last_dash) = global_id.rfind('-') {
+        &global_id[..=last_dash]
+    } else {
+        ""
+    };
+
+    for dep_id in &task.depends_on {
+        // Resolve local vs global task IDs (RE-31)
+        let resolved_dep_id = if dep_id.chars().filter(|&c| c == '-').count() >= 2 {
+            dep_id.to_string()
+        } else {
+            format!("{}{}", prefix, dep_id)
+        };
+
+        if !all_tasks.contains_key(&resolved_dep_id) {
+            return Err(anyhow!(
+                "Task {} depends on missing task {} (Expected: {})",
+                global_id,
+                dep_id,
+                resolved_dep_id
+            ));
+        }
+
+        let (dep_task, _) = all_tasks.get(&resolved_dep_id).unwrap();
+
+        if dep_task.status != TaskStatus::Completed && dep_task.status != TaskStatus::Deprecated {
+            println!(
+                "Skipping {}: dependency {} is not COMPLETED (status: {})",
+                global_id, dep_id, dep_task.status
+            );
+            return Ok(false);
         }
     }
+    Ok(true)
+}
 
-    if approved_tasks.is_empty() {
-        println!("No APPROVED tasks ready for merge.");
+fn perform_git_merge(
+    cwd: &Path,
+    global_id: &str,
+    task: &registry::Task,
+    manifest_path: &Path,
+) -> Result<()> {
+    let branch_name = format!("task/{}", global_id);
+
+    // Idempotency Check
+    let is_merged = Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .args(["merge-base", "--is-ancestor", &branch_name, "HEAD"])
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+
+    if is_merged {
+        println!(
+            "Task {} is already integrated into the current branch. Finalizing status...",
+            global_id
+        );
         return Ok(());
     }
 
-    // 2. Sort approved tasks by dependencies (Note: dependencies should ideally be global_ids now?)
-    // For now we assume they are global_ids or we might need mapping.
-    let sorted_tasks = sort_approved_tasks(&approved_tasks, &all_tasks)?;
+    println!("Merging Task: {} - {}", global_id, task.title);
 
-    for global_id in sorted_tasks {
-        let (task, path) = all_tasks.get(&global_id).unwrap().clone();
+    // RE-27: Merge Commit with metadata
+    let mut commit_msg = format!(
+        "merge({}): {}\n\nRequirements satisfied:\n",
+        global_id, task.title
+    );
+    for req in &task.ears_requirements {
+        commit_msg.push_str(&format!("- {}\n", req));
+    }
 
-        // RE-26: Registry Integrity Check (Enforce Local-Only: RE-9, RE-25)
-        let mut ready = true;
-        let prefix = if let Some(last_dash) = global_id.rfind('-') {
-            &global_id[..=last_dash]
-        } else {
-            ""
-        };
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .args(["merge", "--no-ff", "-m", &commit_msg, &branch_name])
+        .output()?;
 
-        for dep_id in &task.depends_on {
-            // Resolve local vs global task IDs (RE-31)
-            let resolved_dep_id = if dep_id.chars().filter(|&c| c == '-').count() >= 2 {
-                dep_id.to_string()
-            } else {
-                format!("{}{}", prefix, dep_id)
-            };
-
-            if !all_tasks.contains_key(&resolved_dep_id) {
-                return Err(anyhow!(
-                    "Task {} depends on missing task {} (Expected: {})",
-                    global_id,
-                    dep_id,
-                    resolved_dep_id
-                ));
-            }
-
-            let (dep_task, _) = all_tasks.get(&resolved_dep_id).unwrap();
-
-            if dep_task.status != TaskStatus::Completed && dep_task.status != TaskStatus::Deprecated
-            {
-                println!(
-                    "Skipping {}: dependency {} is not COMPLETED (status: {})",
-                    global_id, dep_id, dep_task.status
-                );
-                ready = false;
-                break;
-            }
-        }
-        if !ready {
-            continue;
-        }
-
-        let branch_name = format!("task/{}", global_id);
-
-        // Idempotency Check
-        let is_merged = Command::new("git")
-            .arg("-C")
-            .arg(&cwd)
-            .args(["merge-base", "--is-ancestor", &branch_name, "HEAD"])
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false);
-
-        if is_merged {
-            println!(
-                "Task {} is already integrated into the current branch. Finalizing status...",
-                global_id
-            );
-        } else {
-            println!("Merging Task: {} - {}", global_id, task.title);
-
-            // RE-27: Merge Commit with metadata
-            let mut commit_msg = format!(
-                "merge({}): {}\n\nRequirements satisfied:\n",
-                global_id, task.title
-            );
-            for req in &task.ears_requirements {
-                commit_msg.push_str(&format!("- {}\n", req));
-            }
-
-            let output = Command::new("git")
-                .arg("-C")
-                .arg(&cwd)
-                .args(["merge", "--no-ff", "-m", &commit_msg, &branch_name])
-                .output()?;
-
-            if !output.status.success() {
-                let stdout = String::from_utf8_lossy(&output.stdout);
-                let stderr = String::from_utf8_lossy(&output.stderr);
-                if stdout.contains("CONFLICT")
-                    || stderr.contains("CONFLICT")
-                    || stdout.contains("Automatic merge failed")
-                {
-                    // Attempt semantic merge for manifest.json
-                    match attempt_semantic_merge(&cwd, &manifest_path, &global_id) {
-                        Ok(_) => {
-                            println!("Autonomous resolution of manifest.json conflict successful.")
-                        }
-                        Err(e) => {
-                            println!(
-                                "\n{} MERGE CONFLICT in {}. Halting for manual resolution.",
-                                style("✘").red().bold(),
-                                global_id
-                            );
-                            return Err(anyhow!(
-                                "Merge conflict in {}: {}\nSemantic Merge Error: {}",
-                                global_id,
-                                stdout,
-                                e
-                            ));
-                        }
-                    }
-                } else {
+    if !output.status.success() {
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if stdout.contains("CONFLICT")
+            || stderr.contains("CONFLICT")
+            || stdout.contains("Automatic merge failed")
+        {
+            // Attempt semantic merge for manifest.json
+            match attempt_semantic_merge(cwd, manifest_path, global_id) {
+                Ok(_) => {
+                    println!("Autonomous resolution of manifest.json conflict successful.")
+                }
+                Err(e) => {
+                    println!(
+                        "\n{} MERGE CONFLICT in {}. Halting for manual resolution.",
+                        style("✘").red().bold(),
+                        global_id
+                    );
                     return Err(anyhow!(
-                        "Failed to merge task {}: {}\n{}",
+                        "Merge conflict in {}: {}\nSemantic Merge Error: {}",
                         global_id,
                         stdout,
-                        stderr
+                        e
                     ));
                 }
             }
-        }
-
-        // Update status via transition_task (S0012 2.1)
-        registry::transition_task(
-            &path,
-            TaskStatus::Approved,
-            TaskStatus::Completed,
-            Some(registry::AgentRole::Governor), // Governor persona performs merge
-            Some(&global_id),
-            None,
-        )?;
-
-        // Update in-memory map
-        if let Some(entry) = all_tasks.get_mut(&global_id) {
-            entry.0.status = TaskStatus::Completed;
-        }
-
-        println!("Task {} integrated successfully.", global_id);
-
-        // Delete the task branch
-        let _ = Command::new("git")
-            .arg("-C")
-            .arg(&cwd)
-            .args(["branch", "-D", &branch_name])
-            .output();
-
-        let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
-
-        // 3. Prune workspace
-        if workspace_path.exists() {
-            let ws_manager = WorkspaceManager::new(&cwd);
-            if let Err(e) = ws_manager.prune_worktree_safe(&workspace_path, &main_branch) {
-                eprintln!("Warning: Failed to prune worktree for {}: {}", global_id, e);
-            }
-        }
-
-        // Archival Sweep (Requires global_id for correct archiving)
-        match perform_archival_sweep(&cwd, &task, &global_id) {
-            Ok(Some(archive_base)) => {
-                // Commit the archives to the main branch
-                if let Some(repo_root) = WorkspaceManager::find_git_root_from(&archive_base) {
-                    let ws = WorkspaceManager::new(&repo_root);
-                    let commit_msg =
-                        format!("chore({}): archive task logs and pulse state", global_id);
-                    let _ = ws.commit_file(&archive_base, &commit_msg);
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("Warning: Archival sweep failed for {}: {}", global_id, e),
+        } else {
+            return Err(anyhow!(
+                "Failed to merge task {}: {}\n{}",
+                global_id,
+                stdout,
+                stderr
+            ));
         }
     }
-
-    // RE-23: Truncate the global audit log to prevent unbounded growth
-    // Per-task entries have already been archived in perform_archival_sweep
-    let logger = forge_core::audit::AuditLog::new(&cwd);
-    let global_log = logger.global_log_path();
-    if global_log.exists() {
-        let _ = std::fs::write(&global_log, "");
-    }
-
     Ok(())
+}
+
+fn finalize_merged_task(cwd: &Path, global_id: &str, task: &registry::Task, main_branch: &str) {
+    let branch_name = format!("task/{}", global_id);
+    let _ = Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .args(["branch", "-D", &branch_name])
+        .output();
+
+    let workspace_path = cwd.join("forge/.runtime/workspaces").join(global_id);
+
+    // 3. Prune workspace
+    if workspace_path.exists() {
+        let ws_manager = WorkspaceManager::new(cwd);
+        if let Err(e) = ws_manager.prune_worktree_safe(&workspace_path, main_branch) {
+            eprintln!("Warning: Failed to prune worktree for {}: {}", global_id, e);
+        }
+    }
+
+    // Archival Sweep (Requires global_id for correct archiving)
+    match perform_archival_sweep(cwd, task, global_id) {
+        Ok(Some(archive_base)) => {
+            // Commit the archives to the main branch
+            if let Some(repo_root) = WorkspaceManager::find_git_root_from(&archive_base) {
+                let ws = WorkspaceManager::new(&repo_root);
+                let commit_msg = format!("chore({}): archive task logs and pulse state", global_id);
+                let _ = ws.commit_file(&archive_base, &commit_msg);
+            }
+        }
+        Ok(None) => {}
+        Err(e) => eprintln!("Warning: Archival sweep failed for {}: {}", global_id, e),
+    }
 }
 
 fn attempt_semantic_merge(cwd: &Path, manifest_path: &Path, global_id: &str) -> Result<()> {

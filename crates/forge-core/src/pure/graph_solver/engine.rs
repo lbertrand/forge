@@ -23,7 +23,10 @@ impl StatusEngine {
         }
 
         // If all specifications are in Draft phase, the project is in Vision phase
-        if spec_statuses.iter().all(|s| *s == SpecificationStatus::Draft) {
+        if spec_statuses
+            .iter()
+            .all(|s| *s == SpecificationStatus::Draft)
+        {
             return ProjectPhase::Vision;
         }
 
