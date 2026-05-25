@@ -58,6 +58,19 @@
           }
         ]
       },
+      "risk_analysis": {
+        "command": "cargo crap --threshold 30",
+        "dependencies": [
+          {
+            "name": "cargo-crap",
+            "cmd": "cargo",
+            "args": [
+              "crap",
+              "--version"
+            ]
+          }
+        ]
+      },
       "static_analysis": {
         "command": "cargo clippy --workspace --all-targets -- -D warnings"
       },

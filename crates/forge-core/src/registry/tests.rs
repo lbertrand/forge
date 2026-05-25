@@ -92,18 +92,33 @@ fn test_read_manifest_success() {
 }
 
 #[test]
+fn test_task_from_markdown_extra_metadata() {
+    let content = r#"<!-- FORGE_METADATA: {"id": "T1", "blueprint": "B1", "specification": "S1", "unknown_key": "value"} -->
+# T1: Title
+"#;
+    let task = Task::from_markdown(content).unwrap();
+    assert_eq!(task.id, "T1");
+    assert_eq!(
+        task.extra.get("unknown_key").unwrap().as_str().unwrap(),
+        "value"
+    );
+}
+
+#[test]
 fn test_read_task_success() {
     let sandbox = Sandbox::new();
     sandbox.init_git().unwrap();
     let root = sandbox.path();
 
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
-    fs::create_dir_all(&tasks_dir).unwrap();
+    std::fs::create_dir_all(&tasks_dir).unwrap();
     let file_path = tasks_dir.join("T01.md");
     let content = "# T01: Test Task\n\n## 1. EARS REQUIREMENTS\n- The system shall work.\n\n## 2. BDD SCENARIOS\n- GIVEN a user WHEN they act THEN it works.";
-    fs::write(&file_path, content).unwrap();
+    std::fs::write(&file_path, content).unwrap();
 
     // Setup manifest for metadata (T09)
+    let reg_dir = root.join("forge/registry");
+    std::fs::create_dir_all(&reg_dir).unwrap();
     let manifest = Manifest {
         specifications: vec![SpecificationEntry {
             id: "S0001".to_string(),

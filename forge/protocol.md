@@ -41,7 +41,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-30 (THIN SLICE): Ubiquitous: Tasks (Tzz) SHALL be designed as atomic units delivering testable functionality from interface to core.
 - RE-31 (PURITY): Ubiquitous: Business logic SHALL reside in side-effect-free Pure Core. Side effects isolated in Effectful Shell.
 - RE-32 (BOY SCOUT): Ubiquitous: Agents SHALL leave code cleaner than found (fixing typos, improving names) within task scope.
-- RE-33 (YAGNI): Ubiquitous: Prioritize simplicity. Speculative features or premature abstractions PROHIBITED.
+- RE-33 (YAGNI): Prioritize simplicity. Speculative features or premature abstractions PROHIBITED.
 
 ## 5. GOVERNANCE & SAFETY
 - RE-34 (SECRETS): Ubiquitous: Agents SHALL NOT commit, log, or transmit secrets or sensitive credentials.
@@ -93,4 +93,7 @@ This document contains the absolute mandates for all agents operating within the
 
 ## 12. OPTIMIZATION & LATENCY
 - RE-68 (DIFFERENTIAL): Ubiquitous: SMITH and INSPECTOR SHALL dynamically identify impacted files (e.g., via `git diff` or `git status`) and execute targeted tests only on modified directories/modules to minimize feedback latency. Ubiquitous: AUDITOR and CHIEF SHALL ALWAYS execute full workspace-wide gates to ensure global regression-free status, ignoring local diffs. State-driven: If ANY change is detected in shared core components, foundational directories (e.g., `crates/*/src/pure/`), or project-wide configurations, ALL agents SHALL fallback to full workspace-wide verification. Ubiquitous: Differential testing SHALL remain language-agnostic, relying on standard shell utilities to construct targeted test commands.
+
+## 13. RISK MANAGEMENT
+- RE-69 (COMPLEXITY-RISK): Ubiquitous: Auditor SHALL verify the Risk Profile of modified code. The system SHALL identify functions where high cyclomatic complexity is not balanced by exhaustive test coverage (CRAP metric). Unwanted: Any 'Silent Risk' (high-complexity functions with coverage below the project-specific safety threshold).
 

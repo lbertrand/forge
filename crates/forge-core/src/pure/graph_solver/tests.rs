@@ -515,3 +515,66 @@ fn test_compute_blueprint_status_approved_default() {
         BlueprintStatus::Approved
     );
 }
+
+#[test]
+fn test_sort_tasks_with_exact_id_schedule() {
+    let all_tasks = HashMap::new();
+    let target = vec!["S1-B1-T2".to_string(), "S1-B1-T1".to_string()];
+    let schedule = Some(vec!["S1-B1-T1".to_string(), "S1-B1-T2".to_string()]);
+
+    let sorted =
+        DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
+    assert_eq!(sorted, vec!["S1-B1-T1".to_string(), "S1-B1-T2".to_string()]);
+}
+
+#[test]
+fn test_sort_tasks_with_mixed_schedule_priorities() {
+    let all_tasks = HashMap::new();
+    // T2 is explicitly prioritized, T1 and T3 fallback to spec priority (S1)
+    let target = vec![
+        "S1-B1-T3".to_string(),
+        "S1-B1-T2".to_string(),
+        "S1-B1-T1".to_string(),
+    ];
+    let schedule = Some(vec!["S1-B1-T2".to_string(), "S1".to_string()]);
+
+    let sorted =
+        DependencyResolver::sort_tasks_for_execution_with_schedule(&target, &all_tasks, &schedule);
+    // T2 matches first entry (0), T1 and T3 both match "S1" (1), so they sort alphabetically
+    assert_eq!(
+        sorted,
+        vec![
+            "S1-B1-T2".to_string(),
+            "S1-B1-T1".to_string(),
+            "S1-B1-T3".to_string()
+        ]
+    );
+}
+
+#[test]
+fn test_visit_missing_task_in_map() {
+    let all_tasks = HashMap::new();
+    let target = vec!["MISSING".to_string()];
+    // Should not panic, just return empty list as visit handles None from get()
+    let sorted = DependencyResolver::sort_tasks_for_execution(&target, &all_tasks);
+    assert_eq!(sorted, vec!["MISSING".to_string()]);
+}
+
+#[test]
+fn test_visit_already_visited() {
+    let mut all_tasks = HashMap::new();
+    all_tasks.insert(
+        "T1".to_string(),
+        ResolverTask {
+            id: "T1".to_string(),
+            status: TaskStatus::Pending,
+            depends_on: vec![],
+            blocks: vec![],
+            specification: "S1".to_string(),
+            blueprint: "B1".to_string(),
+        },
+    );
+    let target = vec!["T1".to_string(), "T1".to_string()];
+    let sorted = DependencyResolver::sort_tasks_for_execution(&target, &all_tasks);
+    assert_eq!(sorted, vec!["T1".to_string()]);
+}

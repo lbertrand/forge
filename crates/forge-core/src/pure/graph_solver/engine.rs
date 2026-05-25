@@ -22,6 +22,11 @@ impl StatusEngine {
             return ProjectPhase::Implementation;
         }
 
+        // If all specifications are in Draft phase, the project is in Vision phase
+        if spec_statuses.iter().all(|s| *s == SpecificationStatus::Draft) {
+            return ProjectPhase::Vision;
+        }
+
         // Default to Planning if we have approved/proposed work but no implementation yet
         ProjectPhase::Planning
     }

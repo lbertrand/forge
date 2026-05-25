@@ -1,19 +1,95 @@
-use crate::pure::task_machine::{BlueprintStatus, TaskStatus};
-use crate::registry::manifest::read_manifest;
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
+use crate::registry::manifest::{
+    BlueprintEntry, Manifest, SpecificationEntry, TaskEntry, read_manifest,
+};
 use crate::registry::pulse::{PulseContext, TaskPulse};
 use std::fs;
 use tempfile::tempdir;
 
 #[test]
-fn test_get_task_status_pulse_primacy() {
-    let temp = tempdir().unwrap();
-    let project_root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(project_root)
-        .output()
+fn test_get_task_status_terminal_states() {
+    let sandbox = crate::sandbox::Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+    let task_path = root
+        .join("forge/registry/specifications")
+        .join(spec_id)
+        .join("blueprints")
+        .join(bp_id)
+        .join("tasks")
+        .join(format!("{}.md", task_id));
+    sandbox
+        .write_file(task_path.strip_prefix(&root).unwrap(), "# T1: Title")
         .unwrap();
+
+    // 1. COMPLETED in manifest -> COMPLETED
+    let manifest = Manifest {
+        specifications: vec![SpecificationEntry {
+            id: spec_id.to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: bp_id.to_string(),
+                tasks: vec![TaskEntry {
+                    id: task_id.to_string(),
+                    status: TaskStatus::Completed,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    sandbox
+        .write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string(&manifest).unwrap(),
+        )
+        .unwrap();
+    assert_eq!(
+        crate::registry::task::get_task_status(&task_path, &global_id),
+        TaskStatus::Completed
+    );
+
+    // 2. DEAD-LETTER in manifest -> DeadLetter
+    let mut manifest_dl = manifest.clone();
+    manifest_dl.specifications[0].blueprints[0].tasks[0].status = TaskStatus::DeadLetter;
+    sandbox
+        .write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string(&manifest_dl).unwrap(),
+        )
+        .unwrap();
+    assert_eq!(
+        crate::registry::task::get_task_status(&task_path, &global_id),
+        TaskStatus::DeadLetter
+    );
+
+    // 3. DEPRECATED in manifest -> Deprecated
+    let mut manifest_dep = manifest.clone();
+    manifest_dep.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Deprecated;
+    sandbox
+        .write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string(&manifest_dep).unwrap(),
+        )
+        .unwrap();
+    assert_eq!(
+        crate::registry::task::get_task_status(&task_path, &global_id),
+        TaskStatus::Deprecated
+    );
+}
+
+#[test]
+fn test_get_task_status_pulse_primacy() {
+    let sandbox = crate::sandbox::Sandbox::new();
+    sandbox.init_git().unwrap();
+    let project_root = sandbox.path();
 
     // Create forge registry structure
     let tasks_dir = project_root.join("forge/registry/specifications/S0012/blueprints/B001/tasks");
@@ -43,6 +119,61 @@ fn test_get_task_status_pulse_primacy() {
     // Test get_task_status
     let status = crate::registry::task::get_task_status(&task_path, "S0012-B001-T01");
     assert_eq!(status, TaskStatus::Ready);
+}
+
+#[test]
+fn test_manifest_compute_status_comprehensive() {
+    let mut manifest = Manifest::default();
+    // 1. Empty specifications -> Idle
+    assert_eq!(manifest.compute_status(), ProjectPhase::Idle);
+
+    // 2. Draft specification -> Vision
+    manifest.specifications.push(SpecificationEntry {
+        id: "S1".to_string(),
+        ..Default::default()
+    });
+    assert_eq!(manifest.compute_status(), ProjectPhase::Vision);
+
+    // 3. Approved specification -> Planning
+    manifest.specifications[0].blueprints.push(BlueprintEntry {
+        id: "B1".to_string(),
+        tasks: vec![TaskEntry {
+            id: "T1".to_string(),
+            status: TaskStatus::Pending,
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    assert_eq!(manifest.compute_status(), ProjectPhase::Planning);
+}
+
+#[test]
+fn test_gate_definition_partial_eq_threshold() {
+    let gate1 = crate::registry::manifest::GateDefinition {
+        command: "cmd".to_string(),
+        threshold: Some(90.0),
+        ..Default::default()
+    };
+    let gate2 = crate::registry::manifest::GateDefinition {
+        command: "cmd".to_string(),
+        threshold: Some(90.0000000001),
+        ..Default::default()
+    };
+    let gate3 = crate::registry::manifest::GateDefinition {
+        command: "cmd".to_string(),
+        threshold: Some(80.0),
+        ..Default::default()
+    };
+
+    assert_eq!(gate1, gate2);
+    assert_ne!(gate1, gate3);
+
+    let gate_none = crate::registry::manifest::GateDefinition {
+        command: "cmd".to_string(),
+        threshold: None,
+        ..Default::default()
+    };
+    assert_ne!(gate1, gate_none);
 }
 
 #[test]
@@ -290,18 +421,67 @@ fn test_read_task_manifest_status_inconsistency() {
 }
 
 #[test]
-fn test_ready_task_sorting_priority() {
-    let temp = tempdir().unwrap();
-    let project_root = temp.path();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(project_root)
-        .output()
+fn test_patch_manifest_restrictions_comprehensive() {
+    let sandbox = crate::sandbox::Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
+    let manifest_path = root.join("forge/registry/manifest.json");
+
+    let manifest_json = serde_json::json!({
+        "project": "Forge",
+        "version": "0.1.0",
+        "specifications": [
+            { "id": "S0001", "title": "Test" }
+        ],
+        "config": {
+            "modularity": { "max_file_lines": 500 }
+        }
+    });
+    sandbox
+        .write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string(&manifest_json).unwrap(),
+        )
         .unwrap();
 
-    let manifest_path = project_root.join("forge/registry/manifest.json");
-    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    // 1. Object-style patch (Merge Patch) - Restricted key "specifications"
+    let patch_obj_fail = serde_json::json!({ "specifications": [] });
+    let res = crate::registry::manifest::patch_manifest(&manifest_path, patch_obj_fail);
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("RESTRICTED_PATH"));
+
+    // 2. Object-style patch - Restricted key "project"
+    let patch_obj_fail2 = serde_json::json!({ "project": "New" });
+    let res2 = crate::registry::manifest::patch_manifest(&manifest_path, patch_obj_fail2);
+    assert!(res2.is_err());
+    assert!(res2.unwrap_err().to_string().contains("ACCESS_DENIED"));
+
+    // 3. Object-style patch - Allowed key "config"
+    let patch_obj_ok = serde_json::json!({ "config": { "modularity": { "max_file_lines": 100 } } });
+    crate::registry::manifest::patch_manifest(&manifest_path, patch_obj_ok)
+        .expect("Should allow config patch");
+    let updated = crate::registry::manifest::read_manifest(&manifest_path).unwrap();
+    assert_eq!(updated.config.modularity.max_file_lines, 100);
+
+    // 4. JSON Patch - Forbidden variants of status
+    let forbidden_paths = vec![
+        "/specifications/0/effective_status",
+        "/specifications/0/computed_status",
+        "/specifications/0/computed_phase",
+    ];
+    for path in forbidden_paths {
+        let patch = serde_json::json!([{ "op": "replace", "path": path, "value": "VAL" }]);
+        let res = crate::registry::manifest::patch_manifest(&manifest_path, patch);
+        assert!(res.is_err(), "Path {} should be restricted", path);
+    }
+}
+
+#[test]
+fn test_ready_task_sorting_priority() {
+    let sandbox = crate::sandbox::Sandbox::new();
+    sandbox.init_git().unwrap();
+    let root = sandbox.path();
+    let manifest_path = root.join("forge/registry/manifest.json");
 
     let manifest_json = serde_json::json!({
         "project": "Forge",
@@ -324,11 +504,12 @@ fn test_ready_task_sorting_priority() {
         ],
         "production_schedule": ["S0012-B001-T11", "S0012-B001-T10"]
     });
-    fs::write(
-        &manifest_path,
-        serde_json::to_string(&manifest_json).unwrap(),
-    )
-    .unwrap();
+    sandbox
+        .write_file(
+            "forge/registry/manifest.json",
+            serde_json::to_string(&manifest_json).unwrap(),
+        )
+        .unwrap();
 
     let manifest = read_manifest(&manifest_path).unwrap();
     let resolver_map = manifest.to_resolver_map();

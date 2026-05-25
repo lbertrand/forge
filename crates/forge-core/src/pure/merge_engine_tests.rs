@@ -306,3 +306,45 @@ fn test_is_prefix_comprehensive() {
     assert!(is_prefix("/a/b", "/a/b/c"));
     assert!(!is_prefix("/a/b", "/a/c"));
 }
+
+#[test]
+fn test_is_array_index_path_resolution_failures() {
+    let root = json!({ "a": [1, 2], "b": { "c": 3 } });
+    // Valid array index path (at the end is OK for add)
+    assert!(is_array_index_path("/a/2", &root));
+
+    // Too far out of bounds index is not considered an array index path for patch safety
+    assert!(!is_array_index_path("/a/5", &root));
+
+    // Intermediate path doesn't exist
+    assert!(!is_array_index_path("/missing/0", &root));
+
+    // Intermediate path is not an object (so part cannot be resolved)
+    assert!(!is_array_index_path("/a/0/extra", &root));
+
+    // Intermediate path is not an array but part is numeric
+    assert!(!is_array_index_path("/b/c/0", &root));
+}
+
+#[test]
+fn test_resolve_concurrent_array_additions() {
+    let base = json!({ "tasks": [ { "id": "T1" } ] });
+    let local = json!({ "tasks": [ { "id": "T2" }, { "id": "T1" } ] });
+    let remote = json!({ "tasks": [ { "id": "T1" }, { "id": "T3" } ] });
+
+    // Both add to the same array. In JSON patch, 'add' at index 0 shifts, so they should both work.
+    let merged =
+        SemanticMergeEngine::resolve(&base, &local, &remote).expect("Should merge concurrent adds");
+    let tasks = merged["tasks"].as_array().unwrap();
+    assert_eq!(tasks.len(), 3);
+}
+
+#[test]
+fn test_get_op_value_edge_cases() {
+    // Already covered mostly, but ensures the '_' catch-all in get_op_value is hit for Move/Copy
+    let path = "/a".to_string();
+    let move_op = PatchOperation::Move(
+        serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap(),
+    );
+    assert_eq!(get_op_value(&move_op), &Value::Null);
+}
