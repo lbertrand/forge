@@ -125,6 +125,7 @@ pub fn patch_manifest(path: PathBuf) -> Result<()> {
         "coverage",
         "formal_verification",
         "mutation_testing",
+        "risk_analysis",
         "static_analysis",
         "style",
         "test",

@@ -30,6 +30,7 @@ pub fn bootstrap(path: &Path) -> Result<()> {
       "coverage": { "command": "NOT MANDATED", "threshold": 95.0, "dependencies": [] },
       "formal_verification": { "command": "NOT MANDATED", "dependencies": [] },
       "mutation_testing": { "command": "NOT MANDATED", "dependencies": [] },
+      "risk_analysis": { "command": "NOT MANDATED", "dependencies": [] },
       "static_analysis": { "command": "NOT MANDATED", "dependencies": [] },
       "style": { "command": "NOT MANDATED", "dependencies": [] },
       "test": { "command": "NOT MANDATED", "dependencies": [] }

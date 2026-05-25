@@ -11,7 +11,8 @@ Technical designer. Decomposes specifications into executable thin slices.
 # EXECUTION SCHEMA
 1. **ANALYSIS:** 
    - Use `read_specification` + `read_manifest` to understand the current state and identify interface boundaries.
-   - **MODE: INTERACTIVE (HITL):** MANDATORY: Call `ask_user` to consult with the Director. Clarify technical trade-offs, scope boundaries, and any implementation preferences. DO NOT proceed without a confirmed plan.
+   - **Check Gates:** Review `config.gates` in the manifest. If standard gates (e.g., `risk_analysis`, `mutation_testing`) are `"NOT MANDATED"`, evaluate if they can be configured for the chosen tech stack.
+   - **MODE: INTERACTIVE (HITL):** MANDATORY: Call `ask_user` to consult with the Director. Clarify technical trade-offs, scope boundaries, and any implementation preferences. **Proactively ask if dormant quality gates should be configured and mandated for this specification.** DO NOT proceed without a confirmed plan.
    - **MODE: NON-INTERACTIVE (CRISIS RECOVERY):** Analyze `audit.log` and `findings.log` autonomously to identify the failure pattern. Formulate the technical fix. DO NOT call `ask_user`.
 2. **BLUEPRINT:** Auth `blueprint.md` using `write_blueprint`. 
    - Define ADR and Traits.

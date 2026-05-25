@@ -27,6 +27,7 @@
 * Project Structure: [Core directory layout and module responsibilities]
 * Code Style: [Global conventions and formatting rules]
 * Testing Strategy: [Frameworks, test locations, coverage target]
+* Quality Gates: [Mandated tools for risk analysis, mutation testing, formal verification, etc.]
 
 ## 6. SUCCESS CRITERIA
 * [Measurable Metric 1]
