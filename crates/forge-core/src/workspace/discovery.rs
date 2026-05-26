@@ -32,9 +32,16 @@ impl PathDiscovery {
     }
 
     pub fn find_git_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {
+        let path = path.as_ref();
+        let search_dir = if path.is_file() {
+            path.parent().unwrap_or(path)
+        } else {
+            path
+        };
+
         let output = Command::new("git")
             .arg("-C")
-            .arg(path.as_ref())
+            .arg(search_dir)
             .args(["rev-parse", "--show-toplevel"])
             .output()
             .ok()?;
