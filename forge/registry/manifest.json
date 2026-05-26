@@ -2222,7 +2222,8 @@
               "title": "Refactor ready.rs and review.rs tests for dual-CLI validation",
               "status": "READY",
               "depends_on": [
-                "T05"
+                "T05",
+                "T09"
               ]
             },
             {
@@ -2236,7 +2237,6 @@
             {
               "id": "T08",
               "title": "Final verification and protocol audit",
-              "status": "PENDING",
               "depends_on": [
                 "T06",
                 "T07"
