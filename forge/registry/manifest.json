@@ -150,7 +150,7 @@
             {
               "id": "T01",
               "title": "Initialize Rust Multi-Crate Workspace",
-              "status": "COMPLETED",
+              "status": "IN_PROGRESS",
               "blocks": [
                 "T02",
                 "T04a",
@@ -1219,6 +1219,14 @@
               "depends_on": [
                 "T04"
               ]
+            },
+            {
+              "id": "T09",
+              "title": "Implement provider-aware prompt formatting and audit templates",
+              "status": "READY",
+              "depends_on": [
+                "T02"
+              ]
             }
           ]
         }
@@ -2203,7 +2211,7 @@
             {
               "id": "T04",
               "title": "Update README.md and GEMINI.md for dual-support documentation",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T05",
                 "T07"
@@ -2236,7 +2244,6 @@
             {
               "id": "T08",
               "title": "Final verification and protocol audit",
-              "status": "PENDING",
               "depends_on": [
                 "T06",
                 "T07"

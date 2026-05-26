@@ -26,7 +26,17 @@ The `RealExecutor` will detect which binary is being used and adjust flags accor
 - **Interactive** (`is_interactive: true`):
   - Flags: `-m <model>`, `--skip-trust`, `-i` (or omit `-p` and `-y`).
 
-### 1.3 Small Slices (Protocol Compliance)
+### 1.3 Provider-Aware Prompt Construction
+To handle the discrepancy where `agy` does not support `@<file>` expansion, the `CLIProvider` enum will expose a `format_file_ref(&self, path: &str) -> String` method.
+- `CLIProvider::Gemini`: Returns `@<path>`.
+- `CLIProvider::Antigravity`: Returns `<path>`.
+
+`SpawnConfig::build_prompt` will accept a reference to `CLIProvider` and use this method for all context injection points (agent persona, manifest, vision, specifications, etc.).
+
+### 1.4 Template Audit
+The facility will be updated to remove `@<file>` references from templates (like `GEMINI.md` and test personas). All critical global context (like `forge/protocol.md`) will be explicitly injected by `executor.rs` to ensure CLI-agnostic behavior.
+
+### 1.5 Small Slices (Protocol Compliance)
 Implementation is decomposed into sub-150-line tasks to satisfy RE-26 and RE-30.
 
 ## 2. Implementation Plan (Tasks)
@@ -39,3 +49,4 @@ Implementation is decomposed into sub-150-line tasks to satisfy RE-26 and RE-30.
 - **T06**: Refactor `ready.rs` and `review.rs` tests for dual-CLI validation.
 - **T07**: Implement `FORGE_FORCE_CLI` override for manual testing.
 - **T08**: Final verification and protocol audit.
+- **T09**: Implement provider-aware prompt formatting and audit templates.
