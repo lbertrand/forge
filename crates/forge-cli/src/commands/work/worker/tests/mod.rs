@@ -224,3 +224,28 @@ pub fn setup_agent_assets(path: &Path) {
     fs::write(agent_dir.join("smith.md"), "# SMITH\nforge/protocol.md").unwrap();
     fs::write(agent_dir.join("chief.md"), "# CHIEF\nforge/protocol.md").unwrap();
 }
+
+pub fn verify_prompt_formatting(path: &Path, global_id: &str, use_gemini: bool, persona: &str) {
+    let tasks_dir = path.join("forge/.runtime/tasks").join(global_id);
+    assert!(tasks_dir.exists(), "tasks runtime dir does not exist");
+    let entries = fs::read_dir(tasks_dir).unwrap();
+    let mut found_log = false;
+    for entry in entries {
+        let entry = entry.unwrap();
+        let name = entry.file_name().into_string().unwrap();
+        if name.starts_with(&format!("agent_{}_", persona)) && name.ends_with(".log") {
+            found_log = true;
+            let content = fs::read_to_string(entry.path()).unwrap();
+            if use_gemini {
+                assert!(content.contains("@forge/protocol.md"), "gemini log missing @forge/protocol.md");
+                assert!(content.contains(&format!("@forge/assets/agents/{}.md", persona)), "gemini log missing @agent");
+            } else {
+                assert!(!content.contains("@forge/"), "agy log should not contain any @forge/ file references");
+                assert!(content.contains("forge/protocol.md"), "agy log missing forge/protocol.md");
+                assert!(content.contains(&format!("forge/assets/agents/{}.md", persona)), "agy log missing agent path");
+            }
+        }
+    }
+    assert!(found_log, "did not find log file for persona {}", persona);
+}
+

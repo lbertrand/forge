@@ -80,6 +80,8 @@ async fn run_ready_task_basic(use_gemini: bool) {
     .await;
     assert!(res.is_ok(), "Result error: {:?}", res.err());
 
+    verify_prompt_formatting(&path, &global_id, use_gemini, "foreman");
+
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
         std::env::remove_var("FORGE_AGY_BINARY");
@@ -192,6 +194,8 @@ async fn run_logical_impossibility_dead_letter(use_gemini: bool) {
         eprintln!("Error in process_ready_task: {}", e);
     }
     assert!(res.is_ok());
+
+    verify_prompt_formatting(&path, &global_id, use_gemini, "foreman");
 
     let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::DeadLetter);
@@ -307,6 +311,8 @@ async fn run_ready_task_incomplete_bail(use_gemini: bool) {
     )
     .await;
     assert!(res.is_ok());
+
+    verify_prompt_formatting(&path, &global_id, use_gemini, "foreman");
 
     let mut found_bail = false;
     while let Ok(msg) = rx.try_recv() {
@@ -603,6 +609,8 @@ async fn run_ready_task_assigned_role(use_gemini: bool) {
     .await;
     assert!(res.is_ok());
 
+    verify_prompt_formatting(&path, &global_id, use_gemini, "smith");
+
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
         std::env::remove_var("FORGE_AGY_BINARY");
@@ -687,6 +695,8 @@ async fn run_ready_task_stem_splitting(use_gemini: bool) {
     )
     .await;
     assert!(res.is_ok());
+
+    verify_prompt_formatting(&path, &global_id, use_gemini, "foreman");
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -778,6 +788,8 @@ async fn run_ready_task_baton_fail(use_gemini: bool) {
     .await;
     assert!(res.is_ok());
 
+    verify_prompt_formatting(&path, &global_id, use_gemini, "foreman");
+
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
         std::env::remove_var("FORGE_AGY_BINARY");
@@ -861,6 +873,8 @@ async fn run_ready_task_remains_in_progress(use_gemini: bool) {
     )
     .await;
     assert!(res.is_ok());
+
+    verify_prompt_formatting(&path, &global_id, use_gemini, "foreman");
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
