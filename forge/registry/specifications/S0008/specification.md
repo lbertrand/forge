@@ -1,12 +1,11 @@
-# S0008: SECURE SANDBOXING & MACOS ISOLATION
+# S0008: Secure Sandboxing & macOS Isolation
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Define security requirements for macOS kernel-level sandboxing and process isolation to protect the host system.
-- PREREQUISITE: S0015 (Humble Object) MUST be completed first — S0008 implements sandboxing as a specialized `AgentExecutor`.
 - SCOPE: Implementation of macOS Seatbelt (sandbox-exec) isolation for all agent pulses and recursive process management.
 - GOAL: Transition from hardcoded spawning to a testable `SandboxedExecutor` that wraps agent processes within the macOS kernel Seatbelt.
 
-## 2. FUNCTIONAL REQUIREMENTS (EARS)
+## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 Sandboxed Executor
 - Ubiquitous: The system SHALL implement a `SandboxedExecutor` struct in `forge-cli/src/commands/work/worker/executor.rs`.
@@ -43,13 +42,22 @@
 - Non-Goal: Support for Linux (Namespaces/cgroups) or Windows (AppContainer) in this specification.
 - Non-Goal: Hardware-level virtualization (e.g., Firecracker, MicroVMs).
 
-### 4.2 Technical Deviations (Technology Stack)
+### 4.2 Technical Constraints (RE-35)
 - **Isolation Engine:** macOS Seatbelt (`sandbox-exec`).
 - **Profile Format:** Scheme-based `.sb` profiles.
 - **Process Management:** POSIX Process Groups (`setpgid`, `kill -PGID`).
 - **Language:** Rust (Syscall wrappers).
 
-## 5. SUCCESS CRITERIA
+### 4.3 Architectural Rationale
+- Selected Approach: macOS Seatbelt sandbox profile compilation.
+- Alternatives Considered: 
+  - **Docker/Virtualization:** Rejected because of heavy host environment dependencies.
+- Expected Consequences: macOS-only compatibility for Seatbelt rules.
+
+## 5. TECHNICAL DEVIATIONS
+- N/A
+
+## 6. SUCCESS CRITERIA
 - macOS Enforcement: Successful integration of `SandboxedExecutor` into the agent spawning logic.
 - Isolation Verification: Empirical tests confirm that unauthorized file and network access attempts are blocked.
 - Process Hygiene: Automated verification that zero zombie or orphaned processes remain after pulse completion.
