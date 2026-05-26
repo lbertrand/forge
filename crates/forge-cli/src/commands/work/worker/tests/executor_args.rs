@@ -69,6 +69,8 @@ async fn test_real_executor_args_antigravity() {
 
     assert!(args.contains(&"--log-file".to_string()));
     assert!(args.contains(&"/dev/stderr".to_string()));
+    assert!(args.contains(&"--add-dir".to_string()));
+    assert!(args.contains(&config.workspace_path.to_str().unwrap().to_string()));
     assert!(args.contains(&"--dangerously-skip-permissions".to_string()));
     assert!(args.contains(&"--print".to_string()));
     assert!(!args.contains(&"--skip-trust".to_string()));
@@ -97,6 +99,8 @@ async fn test_real_executor_args_interactive_agy() {
     let args = executor.args(&config);
 
     assert!(args.contains(&"--log-file".to_string()));
+    assert!(args.contains(&"--add-dir".to_string()));
+    assert!(args.contains(&config.workspace_path.to_str().unwrap().to_string()));
     assert!(args.contains(&"--prompt-interactive".to_string()));
     assert!(!args.contains(&"--dangerously-skip-permissions".to_string()));
     assert!(!args.contains(&"--print".to_string()));

@@ -82,6 +82,8 @@ async fn run_review_task_basic(use_gemini: bool) {
     .await;
     assert!(res.is_ok(), "Result error: {:?}", res.err());
 
+    verify_prompt_formatting(&path, &global_id, use_gemini, "chief");
+
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
         std::env::remove_var("FORGE_AGY_BINARY");
@@ -185,6 +187,8 @@ async fn run_review_task_baton_not_passed(use_gemini: bool) {
     )
     .await;
     assert!(res.is_ok());
+
+    verify_prompt_formatting(&path, &global_id, use_gemini, "foreman");
 
     let mut found_msg = false;
     while let Ok(msg) = rx.try_recv() {
@@ -293,6 +297,8 @@ async fn run_review_task_logical_impossibility(use_gemini: bool) {
     )
     .await;
     assert!(res.is_ok());
+
+    verify_prompt_formatting(&path, &global_id, use_gemini, "chief");
 
     let mut found_logical_impossible = false;
     while let Ok(msg) = rx.try_recv() {
