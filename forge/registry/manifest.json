@@ -150,7 +150,7 @@
             {
               "id": "T01",
               "title": "Initialize Rust Multi-Crate Workspace",
-              "status": "IN_PROGRESS",
+              "status": "COMPLETED",
               "blocks": [
                 "T02",
                 "T04a",
@@ -2236,6 +2236,7 @@
             {
               "id": "T08",
               "title": "Final verification and protocol audit",
+              "status": "PENDING",
               "depends_on": [
                 "T06",
                 "T07"
