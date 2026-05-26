@@ -61,7 +61,7 @@ pub async fn run_with_executor(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::commands::work::worker::executor::AgentProcess;
+    use crate::commands::work::worker::executor::{AgentProcess, CLIProvider};
     use std::fs;
     use tempfile::tempdir;
 
@@ -125,9 +125,10 @@ mod tests {
         struct TestExecutor;
         impl AgentExecutor for TestExecutor {
             async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
-                let prompt = config.build_prompt();
-                assert!(prompt.contains("@GEMINI.md"));
-                assert!(prompt.contains("@forge/registry/manifest.json"));
+                let provider = CLIProvider::discover();
+                let prompt = config.build_prompt(&provider);
+                assert!(prompt.contains(&provider.format_file_ref("GEMINI.md")));
+                assert!(prompt.contains(&provider.format_file_ref("forge/registry/manifest.json")));
 
                 let (etx, erx) = tokio::sync::oneshot::channel();
                 #[cfg(unix)]

@@ -251,6 +251,9 @@ async fn try_process_review_task<E: AgentExecutor>(
         ctx.paths.global_id
     ));
 
+    let facility_context_path = ctx.paths.cwd.join("GEMINI.md");
+    let manifest_path = ctx.paths.cwd.join("forge/registry/manifest.json");
+
     spawn_agent(
         ctx.executor,
         SpawnConfig {
@@ -269,8 +272,16 @@ async fn try_process_review_task<E: AgentExecutor>(
             blueprint_path: ctx.paths.blueprint_path,
             specification_path: ctx.paths.specification_path,
             vision_path: ctx.paths.vision_path,
-            facility_context_path: None,
-            manifest_path: None,
+            facility_context_path: if facility_context_path.exists() {
+                Some(&facility_context_path)
+            } else {
+                None
+            },
+            manifest_path: if manifest_path.exists() {
+                Some(&manifest_path)
+            } else {
+                None
+            },
         },
         ctx.shutdown_rx.clone(),
     )

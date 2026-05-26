@@ -7,6 +7,7 @@ pub mod fallback_warning;
 pub mod gemini_executor;
 pub mod interactive_bdd;
 pub mod proposed;
+pub mod provider_aware_formatting;
 pub mod ready;
 pub mod ready_bdd;
 pub mod ready_coverage;
@@ -220,6 +221,6 @@ pub fn setup_furnace_lock(path: &Path) {
 pub fn setup_agent_assets(path: &Path) {
     let agent_dir = path.join("forge/assets/agents");
     fs::create_dir_all(&agent_dir).unwrap();
-    fs::write(agent_dir.join("smith.md"), "# SMITH\n@forge/protocol.md").unwrap();
-    fs::write(agent_dir.join("chief.md"), "# CHIEF\n@forge/protocol.md").unwrap();
+    fs::write(agent_dir.join("smith.md"), "# SMITH\nforge/protocol.md").unwrap();
+    fs::write(agent_dir.join("chief.md"), "# CHIEF\nforge/protocol.md").unwrap();
 }

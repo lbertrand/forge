@@ -15,13 +15,9 @@
 - Manual Override: The `FORGE_FORCE_CLI` environment variable (e.g., `FORGE_FORCE_CLI=agy` or `FORGE_FORCE_CLI=gemini`) forces the execution engine to bypass the dynamic discovery priority.
 
 ## FACILITY MANDATES & CONTEXT
-- Absolute Mandates: @forge/protocol.md (The immutable laws and standards of the Forge).
+- Absolute Mandates: <!-- Imported from: forge/protocol.md -->
 - Task Briefing: The ephemeral state and task-specific instructions are provided directly in the prompt for the current pulse.
 
-## DUAL-CLI TRANSITION & DISCOVERY
-- Primary Engine: The facility prioritizes the Antigravity CLI (`agy`), with legacy fallback to the Gemini CLI.
-- Discovery Priority: The execution binary is discovered in the following order: `FORGE_AGY_BINARY` > `agy` in PATH > `FORGE_GEMINI_BINARY` > `gemini` in PATH.
-- Manual Override: The `FORGE_FORCE_CLI` environment variable (set to either `agy` or `gemini`) forces the execution engine to bypass the dynamic discovery priority.
 # --- END FORGE BLOCK ---
 
 # --- BEGIN FORGE LESSONS ---

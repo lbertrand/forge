@@ -134,7 +134,7 @@ pub async fn spawn_agent(
     let bin_name = provider.bin_path();
     let args = executor.args(&config);
 
-    let prompt = config.build_prompt();
+    let prompt = config.build_prompt(&provider);
     let prompt_preview = prompt.lines().next().unwrap_or("");
     let prompt_display = if prompt_preview.len() > 100 {
         format!("{}...", &prompt_preview[..100])

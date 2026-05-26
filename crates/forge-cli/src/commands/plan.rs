@@ -141,8 +141,9 @@ mod tests {
         struct TestExecutor;
         impl AgentExecutor for TestExecutor {
             async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
-                let prompt = config.build_prompt();
-                assert!(prompt.contains("@forge/registry/specifications/S0001/specification.md"));
+                let provider = crate::commands::work::worker::executor::CLIProvider::discover();
+                let prompt = config.build_prompt(&provider);
+                assert!(prompt.contains(&provider.format_file_ref("forge/registry/specifications/S0001/specification.md")));
                 assert_eq!(config.specification_id, Some("S0001"));
 
                 let (etx, erx) = tokio::sync::oneshot::channel();

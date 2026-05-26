@@ -51,6 +51,13 @@ impl CLIProvider {
             CLIProvider::Gemini(path) => path,
         }
     }
+
+    pub fn format_file_ref(&self, path: &str) -> String {
+        match self {
+            CLIProvider::Antigravity(_) => path.to_string(),
+            CLIProvider::Gemini(_) => format!("@{}", path),
+        }
+    }
 }
 
 pub(crate) fn is_in_path(cmd: &str) -> bool {
@@ -119,9 +126,11 @@ impl std::fmt::Debug for AgentProcess {
 }
 
 impl<'a> SpawnConfig<'a> {
-    pub fn build_prompt(&self) -> String {
+    pub fn build_prompt(&self, provider: &CLIProvider) -> String {
         // Use relative path for @ referencing as gemini CLI handles it better
         let rel_agent_md = format!("forge/assets/agents/{}.md", self.persona_name);
+        let agent_ref = provider.format_file_ref(&rel_agent_md);
+        let protocol_ref = provider.format_file_ref("forge/protocol.md");
 
         // Generate ephemeral context content for the prompt
         let mut context_content = String::new();
@@ -147,25 +156,27 @@ impl<'a> SpawnConfig<'a> {
         }
 
         context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
+        context_content.push_str(&format!("{}\n", protocol_ref));
+
         if let Some(v_path) = self.vision_path
             && let Ok(rel) = v_path.strip_prefix(self.project_root)
         {
-            context_content.push_str(&format!("@{}\n", rel.display()));
+            context_content.push_str(&format!("{}\n", provider.format_file_ref(&rel.to_string_lossy())));
         }
         if let Some(f_path) = self.facility_context_path
             && let Ok(rel) = f_path.strip_prefix(self.project_root)
         {
-            context_content.push_str(&format!("@{}\n", rel.display()));
+            context_content.push_str(&format!("{}\n", provider.format_file_ref(&rel.to_string_lossy())));
         }
         if let Some(m_path) = self.manifest_path
             && let Ok(rel) = m_path.strip_prefix(self.project_root)
         {
-            context_content.push_str(&format!("@{}\n", rel.display()));
+            context_content.push_str(&format!("{}\n", provider.format_file_ref(&rel.to_string_lossy())));
         }
         if let Some(s_path) = self.specification_path
             && let Ok(rel) = s_path.strip_prefix(self.project_root)
         {
-            context_content.push_str(&format!("@{}\n", rel.display()));
+            context_content.push_str(&format!("{}\n", provider.format_file_ref(&rel.to_string_lossy())));
             if s_path.exists()
                 && let Ok(spec_content) = std::fs::read_to_string(s_path)
             {
@@ -189,15 +200,15 @@ impl<'a> SpawnConfig<'a> {
         if let Some(bp_path) = self.blueprint_path
             && let Ok(rel) = bp_path.strip_prefix(self.project_root)
         {
-            context_content.push_str(&format!("@{}\n", rel.display()));
+            context_content.push_str(&format!("{}\n", provider.format_file_ref(&rel.to_string_lossy())));
         }
 
         if let Some(t_path) = self.task_path
             && let Ok(rel) = t_path.strip_prefix(self.project_root)
         {
             context_content.push_str(&format!(
-                "\n## Technical Definition (Context Only)\n@{}\n",
-                rel.display()
+                "\n## Technical Definition (Context Only)\n{}\n",
+                provider.format_file_ref(&rel.to_string_lossy())
             ));
         }
 
@@ -210,13 +221,13 @@ impl<'a> SpawnConfig<'a> {
 
         if let Some(extra) = self.extra_instruction {
             format!(
-                "@{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
-                rel_agent_md, extra, context_content
+                "{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
+                agent_ref, extra, context_content
             )
         } else {
             format!(
-                "@{} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
-                rel_agent_md, context_content
+                "{} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
+                agent_ref, context_content
             )
         }
     }
@@ -232,7 +243,7 @@ pub struct RealExecutor;
 impl AgentExecutor for RealExecutor {
     fn args(&self, config: &SpawnConfig<'_>) -> Vec<String> {
         let provider = CLIProvider::discover();
-        let prompt = config.build_prompt();
+        let prompt = config.build_prompt(&provider);
         let mut args = Vec::new();
 
         // Parse FORGE_MODEL if set
