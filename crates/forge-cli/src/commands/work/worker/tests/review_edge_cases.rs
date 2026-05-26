@@ -404,14 +404,16 @@ async fn test_process_review_task_complex_findings_propagation() {
     }
 }
 
-#[tokio::test]
-async fn test_process_review_task_transition_to_proposed() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+async fn run_review_task_transition_to_proposed(use_gemini: bool) {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
     setup_git_repo(&path);
-    setup_mock_gemini(&path, 0);
+    if use_gemini {
+        setup_mock_gemini(&path, 0);
+    } else {
+        setup_mock_agy(&path, 0);
+    }
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
@@ -457,7 +459,21 @@ async fn test_process_review_task_transition_to_proposed() {
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
     }
+}
+
+#[tokio::test]
+async fn test_process_review_task_transition_to_proposed_gemini() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_review_task_transition_to_proposed(true).await;
+}
+
+#[tokio::test]
+async fn test_process_review_task_transition_to_proposed_agy() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_review_task_transition_to_proposed(false).await;
 }
 
 #[tokio::test]

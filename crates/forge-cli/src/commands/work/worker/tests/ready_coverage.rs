@@ -183,9 +183,7 @@ async fn test_coverage_ready_wrapper_and_path_errors() {
     assert!(res.is_ok());
 }
 
-#[tokio::test]
-async fn test_coverage_ready_real_executor_failure() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+async fn run_coverage_ready_real_executor_failure(use_gemini: bool) {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -244,7 +242,11 @@ async fn test_coverage_ready_real_executor_failure() {
     pulse.write(&path, &global_id).unwrap();
 
     // Use a mock binary that exits with 1
-    setup_mock_gemini(&path, 1);
+    if use_gemini {
+        setup_mock_gemini(&path, 1);
+    } else {
+        setup_mock_agy(&path, 1);
+    }
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let (_sh_tx, sh_rx) = tokio::sync::watch::channel(false);
@@ -269,11 +271,27 @@ async fn test_coverage_ready_real_executor_failure() {
         registry::read_task(&task_path).unwrap().status,
         TaskStatus::Stuck
     );
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
+    }
 }
 
 #[tokio::test]
-async fn test_coverage_ready_real_executor_rework() {
+async fn test_coverage_ready_real_executor_failure_gemini() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_coverage_ready_real_executor_failure(true).await;
+}
+
+#[tokio::test]
+async fn test_coverage_ready_real_executor_failure_agy() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_coverage_ready_real_executor_failure(false).await;
+}
+
+async fn run_coverage_ready_real_executor_rework(use_gemini: bool) {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -332,7 +350,11 @@ async fn test_coverage_ready_real_executor_rework() {
     pulse.write(&path, &global_id).unwrap();
 
     // Use mock binary
-    setup_mock_gemini(&path, 0);
+    if use_gemini {
+        setup_mock_gemini(&path, 0);
+    } else {
+        setup_mock_agy(&path, 0);
+    }
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let (_sh_tx, sh_rx) = tokio::sync::watch::channel(false);
@@ -356,11 +378,27 @@ async fn test_coverage_ready_real_executor_rework() {
         registry::read_task(&task_path).unwrap().status,
         TaskStatus::DeadLetter
     );
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
+    }
 }
 
 #[tokio::test]
-async fn test_coverage_ready_real_executor_success_check() {
+async fn test_coverage_ready_real_executor_rework_gemini() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_coverage_ready_real_executor_rework(true).await;
+}
+
+#[tokio::test]
+async fn test_coverage_ready_real_executor_rework_agy() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_coverage_ready_real_executor_rework(false).await;
+}
+
+async fn run_coverage_ready_real_executor_success_check(use_gemini: bool) {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -419,7 +457,11 @@ async fn test_coverage_ready_real_executor_success_check() {
     pulse.write(&path, &global_id).unwrap();
 
     // Use a mock binary that exits with 0
-    setup_mock_gemini(&path, 0);
+    if use_gemini {
+        setup_mock_gemini(&path, 0);
+    } else {
+        setup_mock_agy(&path, 0);
+    }
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let (_sh_tx, sh_rx) = tokio::sync::watch::channel(false);
@@ -440,6 +482,24 @@ async fn test_coverage_ready_real_executor_success_check() {
 
     // Should fail with "baton was not passed" but it hits the code path
     assert!(res.is_ok());
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
+    }
+}
+
+#[tokio::test]
+async fn test_coverage_ready_real_executor_success_check_gemini() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_coverage_ready_real_executor_success_check(true).await;
+}
+
+#[tokio::test]
+async fn test_coverage_ready_real_executor_success_check_agy() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    run_coverage_ready_real_executor_success_check(false).await;
 }
 
 #[tokio::test]
