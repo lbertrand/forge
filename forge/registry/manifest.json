@@ -1219,14 +1219,6 @@
               "depends_on": [
                 "T04"
               ]
-            },
-            {
-              "id": "T09",
-              "title": "Implement provider-aware prompt formatting and audit templates",
-              "status": "READY",
-              "depends_on": [
-                "T02"
-              ]
             }
           ]
         }
@@ -2247,6 +2239,14 @@
               "depends_on": [
                 "T06",
                 "T07"
+              ]
+            },
+            {
+              "id": "T09",
+              "title": "Implement provider-aware prompt formatting and audit templates",
+              "status": "READY",
+              "depends_on": [
+                "T02"
               ]
             }
           ]
