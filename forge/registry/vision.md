@@ -1,9 +1,11 @@
 # PRODUCT VISION
 
 ## 1. STATEMENT OF INTENT
-- INTENT: Transform Large Language Models into a disciplined, industrial-grade software manufacturing facility (The Forge).
-- SCOPE: A general-purpose agency capable of developing applications across any technology stack (Rust, TypeScript, Python) and architecture.
-- FOUNDATION: Absolute adherence to Specification-Driven Development (SDD) and Test-Driven Development (TDD) via a decentralized swarm of specialized agents executing on a native, zero-dependency engine (The Anvil).
+### 1.1 The Problem
+Large Language Models lack discipline, predictability, and safety when working on complex projects, leading to broken builds, uncontrolled edits, code drift, and general reasoning failures due to a lack of industrial rigor.
+
+### 1.2 The Solution
+Transform Large Language Models into a disciplined, industrial-grade software manufacturing facility (The Forge) operating via Specification-Driven Development (SDD) and Test-Driven Development (TDD) via a swarm of specialized agents executing on a native, zero-dependency engine (The Anvil).
 
 ## 2. TARGET AUDIENCE
 - The Director: Human software architects requiring high-assurance code generation.
@@ -112,19 +114,19 @@
 - Ubiquitous: The system shall maintain source files and documentation within cognitive thresholds optimized for LLM reasoning (e.g., <500 lines).
 - Ubiquitous: The system shall enforce targeted modularity and strict Single Responsibility (SRP) at the module and file level.
 
-## 4. TECHNICAL CORE
-- Orchestration Language: Rust (forge-core, forge-cli, furnace).
-- Target Support: Multi-language code generation capability.
-- Platform: Cross-platform Terminal Interface.
-- Foundation: Built upon a native Anvil Engine (zero-dependency execution environment) communicating via the Model Context Protocol (MCP). External API usage is supported as a fallback.
-- Facility Technology Stack: Explicitly defined compilers, package managers, and supporting binaries.
-- Transport Flexibility: Both stdio and SSE over HTTP support for MCP.
-- State Management: Registry JSON is Primary Source of Truth; transient state decoupled into .runtime/pulses/.
-- Testing Architecture: Hermetic Environment.
-- Spec Portability & Embedding: Agent specs embedded in the binary or project-local forge/assets/agents/.
-- Protocol Enforcer: Automated Rust validator for TDD pulse compliance.
+## 4. ALTERNATIVE EXPLORATION
+Single-agent reasoning setups or ad-hoc orchestration loops (e.g. basic shell scripts or single long prompt sessions) were considered but rejected. They lack the cognitive separation of concerns and quality gates required to prevent project-wide regressions and ensure codebase integrity under long-duration autonomous execution. Swarms utilizing specialized roles (Smith, Inspector, Auditor) decoupled via registry schemas are superior for industrial-scale guarantees.
 
-## 5. SUCCESS CRITERIA
+## 5. GLOBAL TECHNICAL ENVIRONMENT
+* Primary Language: Rust (`forge-core`, `forge-cli`, `furnace`).
+* Architecture: Swarm CLI/Service with persistent orchestration loop (`Governor`).
+* State Management: Registry JSON is Primary Source of Truth; transient state decoupled into `.runtime/pulses/`.
+* Project Structure: Standard cargo workspace containing `crates/forge-core`, `crates/forge-cli`, and `crates/furnace`. Agent specs are embedded in the binary or project-local `forge/assets/agents/`. stdio and SSE transport protocols support MCP tool coordination.
+* Code Style: Pure Core (business logic) is completely decoupled from Effectful Shell (I/O, database, network) and cannot import Effectful modules. Source files are kept under 500 lines (SCALPEL standard).
+* Testing Strategy: Hermetic, deterministic testing without host leaks. Implementation code requires a failing test first (Red-Green-Refactor).
+* Quality Gates: Automated Protocol Enforcer validating test compliance. Line coverage targets are set to 100% for the Pure Core and >=95% for the Effectful Shell. Mutation testing score (e.g., `cargo mutants`) target is 90%+. Formal verification (e.g., Kani) or property-based testing is mandated for critical modules.
+
+## 6. SUCCESS CRITERIA
 - Protocol Adherence: 0% of merged code shall violate the TDD pulse or coverage requirements.
 - Atomic Pulse: 100% of implementation commits shall contain exactly one passing test and its minimal implementation.
 - Mutation Score: The system shall maintain a high Mutation Score (e.g., 90%+) for all critical logic.
@@ -133,7 +135,8 @@
 - Reliability: 100% traceability from commit back to EARS requirement.
 - Portability: A single, zero-dependency binary capable of autonomous reasoning via the Anvil Engine.
 
-## 6. CONSTRAINTS & BOUNDARIES
+## 7. CONSTRAINTS & BOUNDARIES
+### 7.1 Constraints
 - Safety: The system shall never commit or transmit secrets, API keys, or PII.
 - Governance: New external dependencies require explicit justification in the Blueprint and Director approval.
 - Recovery: Tasks failing the TDD pulse three times escalate to STUCK.
@@ -143,12 +146,15 @@
 - Source of Truth: Markdown views synchronize from JSON, not vice versa.
 - Atomic Sync: Registry updates occur only after successful code merges.
 - Traceability: Every commit prefixed with hierarchical Registry ID.
-- Direct Main Access: No agent shall have direct write access to the main branch; all merges must pass through the Integrator.
 
-## 7. OPERATIONAL PROTOCOLS
+### 7.2 Non-Goals (The Forbidden Zone)
+- Direct Main Access: No agent shall have direct write access to the main branch; all merges must pass through the Integrator.
+- Historical Registry Persistence: Storing or tracking historical changes of symbols across commits in the SQLite database (focused on current state only).
+
+## 8. OPERATIONAL PROTOCOLS
 - Factory Loop: Circular factory where architectural intent is decomposed, implemented, verified, and integrated.
 
-### 7.1 The Five-Phase Lifecycle
+### 8.1 The Five-Phase Lifecycle
 | Phase | Primary Agent | Trigger | Output | Director Involvement |
 | :--- | :--- | :--- | :--- | :--- |
 | 1. Vision | Analyst | vision | Sxxxx (Spec) | Point 1: Approval of Spec. |
@@ -157,15 +163,15 @@
 | 4. Quality Gate | Chief | Verification | Review Package | Point 3: Approval of Review Package. |
 | 5. Integration | Integrator | Chief Approval | Integrated main | Point 4: Trigger merge. |
 
-### 7.2 The Feedback Loops
+### 8.2 The Feedback Loops
 - Inner Loop (The TDD Pulse): Smith executes Red->Green->Refactor. Atomic commit per phase.
 - Middle Loop (Quality Enforcement): Foreman + Inspector + Auditor verify logic/protocol. Foreman mandates REWORK if failed.
 - Outer Loop (Recursive Improvement): Foreman + Analyst + Planner perform Post-Pulse Reflection. Specifications are updated in the next cycle to remove friction.
 
-### 7.3 The Hand-off Protocol
+### 8.3 The Hand-off Protocol
 - Contractual Delegation: Every hand-off is a strict Contract containing: Task ID, Isolated Workspace path, EARS Requirements, and Spec Version.
 
-### 7.4 Autonomous Delegation (The Chain of Command)
+### 8.4 Autonomous Delegation (The Chain of Command)
 - Analyst Authority: Trigger PLANNER via facility_set_phase upon Sxxxx approval.
 - Planner Authority: Trigger GOVERNOR via facility_set_phase upon Bxxxx approval.
 - Governor Authority: Spawn FOREMEN for all READY tasks.
