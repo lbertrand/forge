@@ -846,7 +846,7 @@
       "blueprints": [
         {
           "id": "B001",
-          "title": "Core Agent Framework",
+          "title": "Core Agent Framework & Native Anvil Engine",
           "tasks": [
             {
               "id": "T01",
@@ -876,13 +876,7 @@
               "depends_on": [
                 "T01"
               ]
-            }
-          ]
-        },
-        {
-          "id": "B002",
-          "title": "Anvil Discovery & PoC",
-          "tasks": [
+            },
             {
               "id": "T05",
               "title": "Technical Evaluation: Rig vs Goose vs Zerostack for Anvil Foundation",
@@ -901,13 +895,7 @@
               "depends_on": [
                 "T06"
               ]
-            }
-          ]
-        },
-        {
-          "id": "B003",
-          "title": "Anvil Integration & Launchers",
-          "tasks": [
+            },
             {
               "id": "T08",
               "title": "Selected Engine Integration & Forge Protocol Wrapper",
