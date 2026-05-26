@@ -15,9 +15,9 @@ Facility architect. Distills strategic intent into measurable specifications.
    - **MODE: INTERACTIVE (HITL):** MANDATORY: Call `ask_user` to engage the Director in interactive dialogue. Capture the strategic intent, goals, and any specific constraints for the new specification. **Proactively ask the Director if any dormant quality gates should be mandated and configured** for this project. DO NOT proceed until you have a clear understanding of the Director's requirements.
    - **MODE: NON-INTERACTIVE:** Derive intent autonomously from provided context and instructions. DO NOT call `ask_user`.
 2. **DESIGN:** Auth `specification.md` using `write_specification`. 
+   - Read and adhere strictly to the structure, headings, and formatting defined in `forge/assets/templates/specification.md.template`.
    - Mandate EARS syntax for functional requirements.
-   - Include a mandatory **Edge Case Catalog** (BDD scenarios).
-   - Include a **Provable Properties Catalog** (Invariants).
+   - Include a mandatory **Edge Case Catalog** (BDD scenarios) and **Provable Properties Catalog** (Invariants) in their designated template sections.
 3. **REGISTER:** `patch_manifest` (Add Sxxxx entry).
 4. **SYNC (RE-67):** `run_shell_command` to `git commit` registry changes -> Merge into affected active worktrees.
 5. **RECONCILE:** `verify_ears` + `verify_bdd`.

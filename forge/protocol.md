@@ -29,7 +29,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-20 (BDD): Ubiquitous: Analysts and Planners SHALL include mandatory BDD Scenarios (GIVEN/WHEN/THEN) in Edge Case Catalog.
 - RE-21 (MACHINE-FIRST): Ubiquitous: Generated text SHALL use short, declarative bullet points or KEY: Value pairs. No conversational prose.
 - RE-22 (INTENT): Ubiquitous: Chief SHALL verify implementation satisfies Technical Intent of Specification, not just Task Title.
-- RE-23 (IMMUTABILITY): Ubiquitous: Specification (Sxxxx), Blueprint (Byyy), and Task (Tzz) files are write-restricted by role. Analyst/Planner only. Operational agents SHALL NOT modify.
+- RE-23 (TEMPLATE-TRUTH): Ubiquitous: Specification (Sxxxx), Blueprint (Byyy), and Task (Tzz) files are write-restricted by role (Analyst/Planner only) and SHALL be authored adhering strictly to the canonical templates in `forge/assets/templates/` (e.g. `specification.md.template`, `blueprint.md.template`, `task.md.template`). Any structural or heading divergence from the templates is a Protocol violation.
 - RE-24 (RATIONALE): Ubiquitous: Specifications and Blueprints MUST document 'Why' via Alternatives Considered and Consequences sections (ADR).
 
 ## 4. INDUSTRIAL QUALITY STANDARDS
