@@ -1,4 +1,4 @@
-# S0019-B001: MacOS Portable Distribution
+# S0018-B001: MacOS Portable Distribution
 
 ## 1. Technical Design (ADR)
 

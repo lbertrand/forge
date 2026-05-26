@@ -1,4 +1,4 @@
-# S0019: MacOS Packaging & Portable Distribution
+# S0018: MacOS Packaging & Portable Distribution
 
 ## 1. STATEMENT OF INTENT
 To prove the Forge's language-agnosticism, the facility must be distributable as a single, portable, zero-dependency binary for macOS. This specification mandates the elimination of dynamic library dependencies and the self-containment of all facility assets (personas, schemas, protocol), enabling the Forge to bootstrap and operate on any project (e.g., Python, TypeScript, Go) without requiring a Rust toolchain.
@@ -35,8 +35,8 @@ Current Forge operations are tethered to the source environment and Cargo-driven
 - **THEN** The standalone binary SHALL continue to use Set A until recompiled, maintaining internal consistency.
 
 ## 5. PROVABLE PROPERTIES CATALOG (Invariants)
-- **PROP-1901 (BINARY-INTEGRITY)**: The hash of the embedded assets MUST be verifiable against the source assets at the time of compilation.
-- **PROP-1902 (LINK-PURITY)**: `otool -L` on the resulting binary MUST NOT show any third-party dynamic libraries.
+- **PROP-1801 (BINARY-INTEGRITY)**: The hash of the embedded assets MUST be verifiable against the source assets at the time of compilation.
+- **PROP-1802 (LINK-PURITY)**: `otool -L` on the resulting binary MUST NOT show any third-party dynamic libraries.
 
 ## 6. ALTERNATIVES CONSIDERED
 - **Docker-based Distribution**: Rejected. Violates the "Terminal-Native" and "Zero-Dependency" vision. Too much overhead for a CLI "Scalpel."

@@ -10,7 +10,7 @@
 - Ubiquitous: The system SHALL perform a technical evaluation of top Rust agent libraries:
     - **Rig:** Focus on type-safety, provider breadth, and library maturity.
     - **Goose:** Focus on native MCP support and "ready-to-run" capabilities.
-    - **Zerostack:** Focus on Unix-philosophy, zero-copy optimization, and extreme portability (S0019 alignment).
+    - **Zerostack:** Focus on Unix-philosophy, zero-copy optimization, and extreme portability (S0018 alignment).
 - Ubiquitous: The evaluation SHALL culminate in a "Way Forward" decision record in Section 7 (ADR).
 
 ## 3. FUNCTIONAL REQUIREMENTS (EARS)
