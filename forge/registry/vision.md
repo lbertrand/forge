@@ -44,7 +44,7 @@ Transform Large Language Models into a disciplined, industrial-grade software ma
 
 ### 3.5 Phase Transitions & Orchestration (The Governor)
 - Ubiquitous: The system shall implement a Facility Governor (persistent orchestration loop) to manage autonomous operation.
-- Ubiquitous: The system shall implement the orchestration command suite (init, update, vision, plan, work, status, review, merge) as top-level CLI subcommands.
+- Ubiquitous: The system shall implement the orchestration command suite (init, update, vision, plan, work, status, review) as top-level CLI subcommands.
 - Ubiquitous: The system shall implement Facility Evolution to synchronize project workspaces with updated facility code without breaking configurations.
 - Event-driven: When the Director issues init, the system shall bootstrap the directory structure and Registry.
 - Event-driven: When the Director issues vision, the system shall spawn the Analyst for the Vision Phase.
@@ -53,7 +53,7 @@ Transform Large Language Models into a disciplined, industrial-grade software ma
 - State-driven: While the Facility Governor is active, the system shall continuously monitor the Registry for READY tasks and prompt the Director to spawn isolated Foreman instances.
 - Event-driven: When the Director issues status, the system shall report the current phase, Registry state, and active workers.
 - Event-driven: When the Director issues review, the system shall spawn the Chief for the Quality Gate phase.
-- Event-driven: When the Director issues merge, the system shall trigger the Integrator to integrate approved tasks and prune workspaces.
+- Event-driven: When a task transitions to APPROVED, the system shall spawn the Integrator to autonomously integrate approved tasks and prune workspaces.
 
 ### 3.6 Hierarchical Orchestration (The Swarm)
 - Ubiquitous: The system shall use an Analyst (Visionary) to elicit EARS requirements and BDD scenarios.
@@ -161,7 +161,7 @@ Single-agent reasoning setups or ad-hoc orchestration loops (e.g. basic shell sc
 | 2. Planning | Planner | Analyst Sync | Bxxxx (Blueprint) | Point 2: Optional review. |
 | 3. Execution | Governor | Planner Approval | Verified Worktree | Monitoring: forge status. |
 | 4. Quality Gate | Chief | Verification | Review Package | Point 3: Approval of Review Package. |
-| 5. Integration | Integrator | Chief Approval | Integrated main | Point 4: Trigger merge. |
+| 5. Integration | Integrator | Chief Approval | Integrated main | None (Autonomous) |
 
 ### 8.2 The Feedback Loops
 - Inner Loop (The TDD Pulse): Smith executes Red->Green->Refactor. Atomic commit per phase.

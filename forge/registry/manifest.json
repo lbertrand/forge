@@ -12,7 +12,8 @@
     "S0018",
     "S0004",
     "S0013",
-    "S0005"
+    "S0005",
+    "S0019"
   ],
   "config": {
     "gates": {
@@ -2208,7 +2209,7 @@
             {
               "id": "T06",
               "title": "Refactor ready.rs and review.rs tests for dual-CLI validation",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T05",
                 "T09"
@@ -2277,6 +2278,44 @@
               "id": "T04",
               "title": "Verify 'Language Proof' (TDD pulse on Python project) via standalone binary",
               "status": "READY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0019",
+      "title": "Autonomous Integration Agent (The Integrator)",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Autonomous Integration Agent (The Integrator)",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Define AgentRole::Integrator and integrate into the task state machine",
+              "status": "READY"
+            },
+            {
+              "id": "T02",
+              "title": "Implement autonomous workspace verification and merge execution",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Implement automated conflict resolution logic",
+              "depends_on": [
+                "T02"
+              ]
+            },
+            {
+              "id": "T04",
+              "title": "Integrate global verification gate verification after merging",
+              "depends_on": [
+                "T03"
+              ]
             }
           ]
         }
