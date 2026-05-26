@@ -2244,7 +2244,7 @@
             {
               "id": "T09",
               "title": "Implement provider-aware prompt formatting and audit templates",
-              "status": "PROPOSED",
+              "status": "APPROVED",
               "depends_on": [
                 "T02"
               ]
