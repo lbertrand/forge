@@ -9,7 +9,7 @@
 - GRANULARITY: Ubiquitous: Agents SHALL decompose work into the smallest testable increments (Thin Slices) to ensure high-signal verification.
 
 ## DUAL-CLI TRANSITION & DISCOVERY
-- Primary Engine: The facility prioritizes the Antigravity CLI (`agy`), with legacy fallback to the Gemini CLI.
+- Primary Engine: The facility prioritizes the Antigravity CLI (`agy`) as the primary execution engine, with the Gemini CLI as the legacy fallback engine.
 - Priority Logic: The execution binary is discovered in the following order: `FORGE_AGY_BINARY` > `agy` in PATH > `FORGE_GEMINI_BINARY` > `gemini` in PATH.
 - Model Mapping: The system maps `FORGE_MODEL` to both `ANTIGRAVITY_MODEL` and `GEMINI_MODEL` to ensure cross-CLI compatibility.
 - Manual Override: The `FORGE_FORCE_CLI` environment variable (e.g., `FORGE_FORCE_CLI=agy` or `FORGE_FORCE_CLI=gemini`) forces the execution engine to bypass the dynamic discovery priority.
