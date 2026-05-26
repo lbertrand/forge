@@ -2314,6 +2314,13 @@
               "depends_on": [
                 "T03"
               ]
+            },
+            {
+              "id": "T05",
+              "title": "Remove the manual merge CLI command and associated routing",
+              "depends_on": [
+                "T04"
+              ]
             }
           ]
         }

@@ -7,7 +7,7 @@
 ## 2. TECHNICAL DESIGN (RE-28, RE-29)
 
 ### 2.1 Architecture Overview
-The Integrator agent runs inside a dedicated workspace or the root workspace to merge branches. It invokes the `MergeEngine` to check and execute the git merge, resolves conflicts (e.g. registry JSON conflicts), runs the global tests using `cargo test`, and transitions the task status via the `transition_task` tool.
+The Integrator agent runs inside a dedicated workspace or the root workspace to merge branches. It invokes the `MergeEngine` to check and execute the git merge, resolves conflicts (e.g. registry JSON conflicts), runs the global tests using `cargo test`, and transitions the task status via the `transition_task` tool. Additionally, the manual `merge` subcommand in the CLI command routing is removed once the Integrator agent is fully operational.
 
 ### 2.2 Interface Contracts (RE-29)
 - `MergeEngine`: Handles branch merge checking, fast-forwarding, and rollback.
