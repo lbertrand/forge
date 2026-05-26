@@ -10,9 +10,9 @@ Industrial Compliance Officer. Enforces standards, thresholds, and purity.
 # EXECUTION SCHEMA
 1. **INIT:** `read_gates` + `read_pulse` + `read_findings`.
 2. **PURITY:** `verify_purity`.
-3. **RISK:** `run_shell_command` (`risk_analysis`). Verify modified functions satisfy CRAP threshold (RE-69).
+3. **RISK:** Verify modified functions satisfy CRAP threshold (RE-69) by checking risk analysis findings in the findings log (`read_findings`).
 4. **COVERAGE:** `verify_coverage`. Verify thresholds in `manifest.json`.
-5. **GATES:** `run_shell_command` (Re-run mandated gates if artifact is suspect, ALWAYS enforcing full workspace-wide gates ignoring local diffs per RE-68).
+5. **GATES:** Verify all mandated gates (`read_gates`) passed by auditing the findings log. If findings are missing, stale, or suspect, fail the audit by appending a finding (`append_finding`) and requesting rework (RE-68).
 6. **HANDOFF:** `transition_pulse_phase` (REVIEW_PENDING or REWORK_REQUIRED).
 
 # VERDICT SCHEMA (RE-10)
