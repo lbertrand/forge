@@ -1,48 +1,57 @@
 # S0018: MacOS Packaging & Portable Distribution
 
 ## 1. STATEMENT OF INTENT
-To prove the Forge's language-agnosticism, the facility must be distributable as a single, portable, zero-dependency binary for macOS. This specification mandates the elimination of dynamic library dependencies and the self-containment of all facility assets (personas, schemas, protocol), enabling the Forge to bootstrap and operate on any project (e.g., Python, TypeScript, Go) without requiring a Rust toolchain.
+- INTENT: Distribute the Forge facility as a single, portable, zero-dependency binary for macOS.
+- SCOPE: Standalone executable compiling, static linking dependencies, asset self-containment, and non-Rust project bootstrapping.
+- GOAL: Eliminate dynamic library dependencies and host-system Rust toolchain requirements for Forge operations.
 
-## 2. RATIONALE
-Current Forge operations are tethered to the source environment and Cargo-driven execution. To achieve the "Industrial Manufacturing" goal, the Forge must operate as a standalone "Scalpel" that can be dropped into any repository. Restricting the initial scope to macOS aligns with S0008 (Sandboxing) and simplifies the path to a verified "Language Proof."
+## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
-## 3. REQUIREMENTS (EARS Syntax)
-
-### 3.1 Static Linking & Portability
+### 2.1 Static Linking & Portability
 - Ubiquitous: The Forge SHALL use a vendored version of `libgit2` to eliminate dynamic linking dependencies on the host system.
 - Ubiquitous: The Forge SHALL use `rustls` instead of native-tls/OpenSSL for all network operations to ensure binary portability across macOS versions.
 - Ubiquitous: The resulting binary SHALL NOT require any non-standard macOS system libraries to execute.
 - Ubiquitous: The Forge SHALL be functional as a single, standalone binary file that can be moved into the user's PATH without additional installation steps.
 
-### 3.2 Asset Self-Containment
+### 2.2 Asset Self-Containment
 - Ubiquitous: The Forge SHALL embed all files in `forge/assets/` into the binary at compile-time using `rust-embed` or similar.
 - Ubiquitous: The system SHALL bootstrap the facility structure using embedded assets without accessing the source Forge directory.
 
-### 3.3 The Language Proof (Verification)
+### 2.3 The Language Proof (Verification)
 - Ubiquitous: The system SHALL be verified by successfully executing a task pulse on a project using a non-Rust technology stack (e.g., Python/Pytest) using the standalone binary.
 - Ubiquitous: The system SHALL derive all technology stack verification and quality gate execution from the target project's `manifest.json`.
 
-## 4. EDGE CASE CATALOG (BDD)
+## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
-### 4.1 Fresh Machine Bootstrap
-- **GIVEN** A macOS system without `rustc`, `cargo`, or the Forge source code
-- **WHEN** The Director runs the standalone `forge` binary in a new directory containing a non-Rust technology stack (e.g., Python)
-- **THEN** The facility SHALL successfully initialize the `forge/registry` and verify the project-specific `stack`.
+### 3.1 Edge Case Catalog
+- Fresh Machine Bootstrap: GIVEN a macOS system without `rustc`, `cargo`, or the Forge source code, WHEN the Director runs the standalone `forge` binary in a new directory containing a non-Rust technology stack (e.g., Python), THEN the facility SHALL successfully initialize the `forge/registry` and verify the project-specific `stack`.
+- Asset Versioning: GIVEN a binary compiled with Asset Set A, WHEN the source Forge assets are updated to Set B, THEN the standalone binary SHALL continue to use Set A until recompiled, maintaining internal consistency.
 
-### 4.2 Asset Versioning
-- **GIVEN** A binary compiled with Asset Set A
-- **WHEN** The source Forge assets are updated to Set B
-- **THEN** The standalone binary SHALL continue to use Set A until recompiled, maintaining internal consistency.
+### 3.2 Provable Properties (Invariants)
+- P-1 (BINARY-INTEGRITY): The hash of the embedded assets MUST be verifiable against the source assets at the time of compilation.
+- P-2 (LINK-PURITY): `otool -L` on the resulting binary MUST NOT show any third-party dynamic libraries.
 
-## 5. PROVABLE PROPERTIES CATALOG (Invariants)
-- **P-1 (BINARY-INTEGRITY)**: The hash of the embedded assets MUST be verifiable against the source assets at the time of compilation.
-- **P-2 (LINK-PURITY)**: `otool -L` on the resulting binary MUST NOT show any third-party dynamic libraries.
+## 4. BOUNDARIES & CONSTRAINTS
 
-## 6. ALTERNATIVES CONSIDERED
-- **Docker-based Distribution**: Rejected. Violates the "Terminal-Native" and "Zero-Dependency" vision. Too much overhead for a CLI "Scalpel."
-- **Homebrew Formula**: Deferred. Useful for distribution later, but does not solve the underlying static-linking requirement.
+### 4.1 Out-of-Scope (Non-Goals)
+- Non-Goal: Support for non-macOS platforms (Windows/Linux static linking) in this specification.
 
-## 7. CONSEQUENCES
-- Binary size will increase due to vendored libraries and embedded assets.
-- Improved reliability across different macOS installations.
-- Verified agnosticism through the "Language Proof."
+### 4.2 Technical Constraints (RE-35)
+- `rust-embed` crate: Used to embed assets into the binary.
+- `git2` with `vendored` feature: Used to compile static `libgit2`.
+- `rustls` library: Pure-Rust TLS implementation.
+
+### 4.3 Architectural Rationale
+- Selected Approach: Statically linked standalone binary with embedded assets.
+- Alternatives Considered:
+  - **Docker-based Distribution:** Rejected because it violates "Terminal-Native" and "Zero-Dependency" requirements.
+  - **Homebrew Formula:** Deferred as it doesn't solve the static linking requirement natively.
+- Expected Consequences:
+  - Binary size will increase due to vendored libraries and embedded assets.
+  - Stricter compile-time verification is needed.
+
+## 5. TECHNICAL DEVIATIONS
+- N/A
+
+## 6. SUCCESS CRITERIA
+- Standalone CLI binary executes cleanly and successfully passes the "Language Proof" on a Python/Pytest workspace without accessing local Rust toolchains or source assets.
