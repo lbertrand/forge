@@ -161,22 +161,34 @@ impl<'a> SpawnConfig<'a> {
         if let Some(v_path) = self.vision_path
             && let Ok(rel) = v_path.strip_prefix(self.project_root)
         {
-            context_content.push_str(&format!("{}\n", provider.format_file_ref(&rel.to_string_lossy())));
+            context_content.push_str(&format!(
+                "{}\n",
+                provider.format_file_ref(&rel.to_string_lossy())
+            ));
         }
         if let Some(f_path) = self.facility_context_path
             && let Ok(rel) = f_path.strip_prefix(self.project_root)
         {
-            context_content.push_str(&format!("{}\n", provider.format_file_ref(&rel.to_string_lossy())));
+            context_content.push_str(&format!(
+                "{}\n",
+                provider.format_file_ref(&rel.to_string_lossy())
+            ));
         }
         if let Some(m_path) = self.manifest_path
             && let Ok(rel) = m_path.strip_prefix(self.project_root)
         {
-            context_content.push_str(&format!("{}\n", provider.format_file_ref(&rel.to_string_lossy())));
+            context_content.push_str(&format!(
+                "{}\n",
+                provider.format_file_ref(&rel.to_string_lossy())
+            ));
         }
         if let Some(s_path) = self.specification_path
             && let Ok(rel) = s_path.strip_prefix(self.project_root)
         {
-            context_content.push_str(&format!("{}\n", provider.format_file_ref(&rel.to_string_lossy())));
+            context_content.push_str(&format!(
+                "{}\n",
+                provider.format_file_ref(&rel.to_string_lossy())
+            ));
             if s_path.exists()
                 && let Ok(spec_content) = std::fs::read_to_string(s_path)
             {
@@ -200,7 +212,10 @@ impl<'a> SpawnConfig<'a> {
         if let Some(bp_path) = self.blueprint_path
             && let Ok(rel) = bp_path.strip_prefix(self.project_root)
         {
-            context_content.push_str(&format!("{}\n", provider.format_file_ref(&rel.to_string_lossy())));
+            context_content.push_str(&format!(
+                "{}\n",
+                provider.format_file_ref(&rel.to_string_lossy())
+            ));
         }
 
         if let Some(t_path) = self.task_path

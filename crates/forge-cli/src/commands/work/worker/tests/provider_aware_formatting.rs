@@ -25,13 +25,19 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
 #[test]
 fn test_gemini_formatting() {
     let provider = CLIProvider::Gemini("gemini".to_string());
-    assert_eq!(provider.format_file_ref("forge/protocol.md"), "@forge/protocol.md");
+    assert_eq!(
+        provider.format_file_ref("forge/protocol.md"),
+        "@forge/protocol.md"
+    );
 }
 
 #[test]
 fn test_antigravity_formatting() {
     let provider = CLIProvider::Antigravity("agy".to_string());
-    assert_eq!(provider.format_file_ref("forge/protocol.md"), "forge/protocol.md");
+    assert_eq!(
+        provider.format_file_ref("forge/protocol.md"),
+        "forge/protocol.md"
+    );
 }
 
 #[test]
@@ -39,7 +45,7 @@ fn test_build_prompt_with_provider_aware_formatting() {
     let path = Path::new("/root");
     let mut config = create_test_config(path);
     config.vision_path = Some(Path::new("/root/forge/registry/vision.md"));
-    
+
     // Gemini provider
     let gemini = CLIProvider::Gemini("gemini".to_string());
     let prompt_gemini = config.build_prompt(&gemini);
@@ -59,10 +65,10 @@ fn test_build_prompt_with_provider_aware_formatting() {
 fn test_explicit_protocol_injection() {
     let path = Path::new("/root");
     let config = create_test_config(path);
-    
+
     let agy = CLIProvider::Antigravity("agy".to_string());
     let prompt = config.build_prompt(&agy);
-    
+
     // Ensure forge/protocol.md is explicitly injected
     assert!(prompt.contains("forge/protocol.md"));
 }
