@@ -23,6 +23,7 @@ The Gemini CLI is being retired and replaced by the Antigravity CLI (`agy`). Thi
 - Ubiquitous: The executor SHALL use direct file references (without `@`) when using the Antigravity CLI, and SHALL use `@<file>` syntax when using the Gemini CLI.
 - Ubiquitous: The system SHALL support overriding the CLI binary path via `FORGE_AGY_BINARY` (primary) or `FORGE_GEMINI_BINARY` (fallback).
 - Ubiquitous: The system SHALL verify the presence of at least one valid agent CLI during environment verification (`forge init`).
+- Ubiquitous: The executor SHALL enforce strict test isolation to prevent runtime leakage to the production facility.
 
 ## 4. EDGE CASE CATALOG (BDD)
 
@@ -45,3 +46,8 @@ The Gemini CLI is being retired and replaced by the Antigravity CLI (`agy`). Thi
 - **GIVEN** `RealExecutor` is using `gemini`
 - **WHEN** constructing the prompt
 - **THEN** file references MUST use the `@` prefix for CLI-level expansion.
+
+### 4.5 Scenario: Test Isolation
+- **GIVEN** the system is running in a test environment
+- **WHEN** `RealExecutor` attempts to spawn an agent
+- **THEN** it MUST verify that `FORGE_ROOT` is isolated from the production workspace to prevent state corruption.

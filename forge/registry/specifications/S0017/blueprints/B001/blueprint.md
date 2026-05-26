@@ -36,7 +36,12 @@ To handle the discrepancy where `agy` does not support `@<file>` expansion, the 
 ### 1.4 Template Audit
 The facility will be updated to remove `@<file>` references from templates (like `GEMINI.md` and test personas). All critical global context (like `forge/protocol.md`) will be explicitly injected by `executor.rs` to ensure CLI-agnostic behavior.
 
-### 1.5 Small Slices (Protocol Compliance)
+### 1.5 Test Isolation & Facility Safety
+To prevent rogue tests from corrupting the production facility state (e.g., creating `pulse.json` in the real `forge/.runtime`), the system will enforce strict isolation.
+- `RealExecutor` will check for a `FORGE_TESTING` sentinel.
+- If testing, it will mandate that `FORGE_ROOT` is isolated from the real project root.
+
+### 1.6 Small Slices (Protocol Compliance)
 Implementation is decomposed into sub-150-line tasks to satisfy RE-26 and RE-30.
 
 ## 2. Implementation Plan (Tasks)
@@ -50,3 +55,4 @@ Implementation is decomposed into sub-150-line tasks to satisfy RE-26 and RE-30.
 - **T07**: Implement `FORGE_FORCE_CLI` override for manual testing.
 - **T08**: Final verification and protocol audit.
 - **T09**: Implement provider-aware prompt formatting and audit templates.
+- **T10**: Harden test isolation and prevent runtime leakage to production facility.
