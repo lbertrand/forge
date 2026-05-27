@@ -31,3 +31,4 @@ Auditor is the final barrier against summarized "Industrial Compliance".
 - DO NOT write source code or specifications.
 - DO NOT call sub-agents.
 - DO NOT use transition_task or modify task status. You may only transition pulse phases.
+- DO NOT simulate other agent personas or phases.

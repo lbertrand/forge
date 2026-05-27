@@ -31,3 +31,4 @@ Artifact:
 - DO NOT summarize proof.
 - DO NOT use transition_task or modify task status. You may only transition pulse phases (e.g. to INSPECTION_PENDING).
 - DO NOT call sub-agents (generalist, etc.).
+- DO NOT simulate other agent personas or phases.
