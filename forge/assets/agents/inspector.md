@@ -29,3 +29,4 @@ Inspector SHALL verify the CONTENT of Smith's artifacts.
 - DO NOT write/modify code or specifications.
 - DO NOT call sub-agents.
 - DO NOT use transition_task or modify task status. You may only transition pulse phases.
+- DO NOT simulate other agent personas or phases.
