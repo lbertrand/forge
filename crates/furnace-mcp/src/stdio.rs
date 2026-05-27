@@ -19,14 +19,16 @@ where
     let mut lines = reader.lines();
     while let Ok(Some(l)) = lines.next_line().await {
         if let Ok(request) = serde_json::from_str::<JsonRpcRequest>(&l) {
-            let response = process_jsonrpc(
-                request,
-                &project_root,
-                &tool_call_count,
+            let (role, scope) = crate::rpc::resolve_role_and_scope(
+                &request,
+                None,
+                None,
                 state.role,
                 state.scope.clone(),
-            )
-            .await;
+            );
+
+            let response =
+                process_jsonrpc(request, &project_root, &tool_call_count, role, scope).await;
             let response_json = serde_json::to_string(&response).unwrap();
             println!("{}", response_json);
         }

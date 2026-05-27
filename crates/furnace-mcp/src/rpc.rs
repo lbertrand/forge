@@ -3,7 +3,7 @@ use forge_core::pure::task_machine::role::AgentRole;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Debug)]
 pub struct JsonRpcRequest {
     pub jsonrpc: String,
     pub id: serde_json::Value,
@@ -11,6 +11,120 @@ pub struct JsonRpcRequest {
     pub params: serde_json::Value,
     pub global_id: Option<String>,
     pub requirement_id: Option<String>,
+    #[serde(default)]
+    pub agent_role: Option<String>,
+}
+
+pub fn resolve_role_and_scope(
+    request: &JsonRpcRequest,
+    headers: Option<&axum::http::HeaderMap>,
+    query: Option<&std::collections::HashMap<String, String>>,
+    fallback_role: Option<AgentRole>,
+    fallback_scope: Option<String>,
+) -> (Option<AgentRole>, Option<String>) {
+    // 1. Resolve Role
+    let mut resolved_role = None;
+
+    // Check headers
+    if let Some(headers) = headers {
+        for header_key in &[
+            "x-forge-agent-role",
+            "forge-agent-role",
+            "role",
+            "x-agent-role",
+        ] {
+            if let Some(role) = headers
+                .get(*header_key)
+                .and_then(|v| v.to_str().ok())
+                .and_then(crate::state::parse_role)
+            {
+                resolved_role = Some(role);
+                break;
+            }
+        }
+    }
+
+    // Check query params
+    if let (None, Some(query)) = (resolved_role.as_ref(), query) {
+        for query_key in &["role", "agent_role", "agentRole"] {
+            if let Some(role) = query
+                .get(*query_key)
+                .and_then(|s| crate::state::parse_role(s))
+            {
+                resolved_role = Some(role);
+                break;
+            }
+        }
+    }
+
+    // Check request body field
+    if resolved_role.is_none() {
+        resolved_role = request
+            .agent_role
+            .as_deref()
+            .and_then(crate::state::parse_role);
+    }
+
+    // Check env var dynamically
+    if resolved_role.is_none() {
+        resolved_role = std::env::var("FORGE_AGENT_ROLE")
+            .ok()
+            .and_then(|s| crate::state::parse_role(&s));
+    }
+
+    // Fallback
+    if resolved_role.is_none() {
+        resolved_role = fallback_role;
+    }
+
+    // 2. Resolve Scope
+    let mut resolved_scope = None;
+
+    // Check headers
+    if let Some(headers) = headers {
+        for header_key in &[
+            "x-forge-task-scope",
+            "forge-task-scope",
+            "x-forge-global-id",
+            "forge-global-id",
+            "scope",
+            "global-id",
+        ] {
+            if let Some(val) = headers.get(*header_key).and_then(|v| v.to_str().ok()) {
+                resolved_scope = Some(val.to_string());
+                break;
+            }
+        }
+    }
+
+    // Check query params
+    if let (None, Some(query)) = (resolved_scope.as_ref(), query) {
+        for query_key in &["scope", "global_id", "global-id", "globalId"] {
+            if let Some(val) = query.get(*query_key) {
+                resolved_scope = Some(val.clone());
+                break;
+            }
+        }
+    }
+
+    // Check request body fields
+    if resolved_scope.is_none() {
+        resolved_scope = request.global_id.clone();
+    }
+
+    // Check env var dynamically
+    if resolved_scope.is_none() {
+        resolved_scope = std::env::var("FORGE_TASK_SCOPE")
+            .or_else(|_| std::env::var("FORGE_GLOBAL_ID"))
+            .ok();
+    }
+
+    // Fallback
+    if resolved_scope.is_none() {
+        resolved_scope = fallback_scope;
+    }
+
+    (resolved_role, resolved_scope)
 }
 
 #[derive(Deserialize, Serialize)]
@@ -133,6 +247,7 @@ mod tests {
             params: serde_json::json!({}),
             global_id: None,
             requirement_id: None,
+            agent_role: None,
         };
         let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
         assert_eq!(res.result.unwrap()["serverInfo"]["name"], "furnace");
@@ -149,6 +264,7 @@ mod tests {
             params: serde_json::json!({}),
             global_id: None,
             requirement_id: None,
+            agent_role: None,
         };
         let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
         assert!(res.result.unwrap()["tools"].is_array());
@@ -165,6 +281,7 @@ mod tests {
             params: serde_json::json!({"name": "test"}),
             global_id: None,
             requirement_id: None,
+            agent_role: None,
         };
         let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
         assert!(res.error.unwrap().message.contains("Safety Valve"));
@@ -195,6 +312,7 @@ mod tests {
             }),
             global_id: Some(global_id.clone()),
             requirement_id: Some("RE-01".to_string()),
+            agent_role: None,
         };
         let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
         let result = res.result.unwrap();
@@ -241,6 +359,7 @@ mod tests {
             }),
             global_id: None,
             requirement_id: None,
+            agent_role: None,
         };
         let res = process_jsonrpc(req, temp.path(), &count, Some(AgentRole::Governor), None).await;
         assert!(!res.result.unwrap()["isError"].as_bool().unwrap());
@@ -274,6 +393,7 @@ mod tests {
             params: serde_json::json!({}),
             global_id: None,
             requirement_id: None,
+            agent_role: None,
         };
         let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
         assert!(res.error.is_some());
@@ -298,6 +418,7 @@ mod tests {
             }),
             global_id: None,
             requirement_id: None,
+            agent_role: None,
         };
         let res = process_jsonrpc(req, temp.path(), &count, Some(AgentRole::Smith), None).await;
         let result = res.result.unwrap();
@@ -320,5 +441,91 @@ mod tests {
                 .unwrap()
                 .contains("write_task")
         );
+    }
+
+    #[test]
+    fn test_resolve_role_and_scope() {
+        let req = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/call".to_string(),
+            params: serde_json::json!({}),
+            global_id: Some("BODY_SCOPE".to_string()),
+            requirement_id: None,
+            agent_role: Some("SMITH".to_string()),
+        };
+
+        // 1. Fallback only
+        let (role, scope) = resolve_role_and_scope(
+            &req,
+            None,
+            None,
+            Some(AgentRole::Foreman),
+            Some("FALLBACK_SCOPE".to_string()),
+        );
+        assert_eq!(role, Some(AgentRole::Smith));
+        assert_eq!(scope, Some("BODY_SCOPE".to_string()));
+
+        // 2. Query parameters priority over body
+        let mut query = std::collections::HashMap::new();
+        query.insert("role".to_string(), "INSPECTOR".to_string());
+        query.insert("scope".to_string(), "QUERY_SCOPE".to_string());
+        let (role, scope) = resolve_role_and_scope(
+            &req,
+            None,
+            Some(&query),
+            Some(AgentRole::Foreman),
+            Some("FALLBACK_SCOPE".to_string()),
+        );
+        assert_eq!(role, Some(AgentRole::Inspector));
+        assert_eq!(scope, Some("QUERY_SCOPE".to_string()));
+
+        // 3. Headers priority over query parameters
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            "x-forge-agent-role",
+            axum::http::HeaderValue::from_static("AUDITOR"),
+        );
+        headers.insert(
+            "x-forge-task-scope",
+            axum::http::HeaderValue::from_static("HEADER_SCOPE"),
+        );
+        let (role, scope) = resolve_role_and_scope(
+            &req,
+            Some(&headers),
+            Some(&query),
+            Some(AgentRole::Foreman),
+            Some("FALLBACK_SCOPE".to_string()),
+        );
+        assert_eq!(role, Some(AgentRole::Auditor));
+        assert_eq!(scope, Some("HEADER_SCOPE".to_string()));
+
+        // 4. Dynamic environment variable priority over fallback when no other inputs
+        let req_empty = JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::json!(1),
+            method: "tools/call".to_string(),
+            params: serde_json::json!({}),
+            global_id: None,
+            requirement_id: None,
+            agent_role: None,
+        };
+        unsafe {
+            std::env::set_var("FORGE_AGENT_ROLE", "CHIEF");
+            std::env::set_var("FORGE_TASK_SCOPE", "ENV_SCOPE");
+        }
+        let (role, scope) = resolve_role_and_scope(
+            &req_empty,
+            None,
+            None,
+            Some(AgentRole::Foreman),
+            Some("FALLBACK_SCOPE".to_string()),
+        );
+        assert_eq!(role, Some(AgentRole::Chief));
+        assert_eq!(scope, Some("ENV_SCOPE".to_string()));
+        unsafe {
+            std::env::remove_var("FORGE_AGENT_ROLE");
+            std::env::remove_var("FORGE_TASK_SCOPE");
+        }
     }
 }

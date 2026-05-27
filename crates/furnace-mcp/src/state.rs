@@ -15,20 +15,24 @@ pub struct AppState {
     pub scope: Option<String>,
 }
 
+pub fn parse_role(s: &str) -> Option<AgentRole> {
+    match s.to_uppercase().as_str() {
+        "FOREMAN" => Some(AgentRole::Foreman),
+        "SMITH" => Some(AgentRole::Smith),
+        "INSPECTOR" => Some(AgentRole::Inspector),
+        "AUDITOR" => Some(AgentRole::Auditor),
+        "ANALYST" => Some(AgentRole::Analyst),
+        "PLANNER" => Some(AgentRole::Planner),
+        "CHIEF" => Some(AgentRole::Chief),
+        "GOVERNOR" => Some(AgentRole::Governor),
+        _ => None,
+    }
+}
+
 fn get_role_from_env() -> Option<AgentRole> {
     std::env::var("FORGE_AGENT_ROLE")
         .ok()
-        .and_then(|s| match s.to_uppercase().as_str() {
-            "FOREMAN" => Some(AgentRole::Foreman),
-            "SMITH" => Some(AgentRole::Smith),
-            "INSPECTOR" => Some(AgentRole::Inspector),
-            "AUDITOR" => Some(AgentRole::Auditor),
-            "ANALYST" => Some(AgentRole::Analyst),
-            "PLANNER" => Some(AgentRole::Planner),
-            "CHIEF" => Some(AgentRole::Chief),
-            "GOVERNOR" => Some(AgentRole::Governor),
-            _ => None,
-        })
+        .and_then(|s| parse_role(&s))
 }
 
 fn get_scope_from_env() -> Option<String> {
@@ -65,6 +69,10 @@ impl Default for AppState {
 #[derive(Deserialize, Serialize, Clone)]
 pub struct MessageQuery {
     pub session_id: String,
+    pub role: Option<String>,
+    pub agent_role: Option<String>,
+    pub scope: Option<String>,
+    pub global_id: Option<String>,
 }
 
 #[cfg(test)]
