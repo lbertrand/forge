@@ -264,7 +264,8 @@ impl AgentExecutor for RealExecutor {
                     if let Ok(timeout) = std::env::var("FORGE_PRINT_TIMEOUT") {
                         args.push("--print-timeout".to_string());
                         args.push(timeout);
-                    } else if let Some(minutes) = config.timeout_minutes {
+                    } else {
+                        let minutes = config.timeout_minutes.unwrap_or(60);
                         args.push("--print-timeout".to_string());
                         args.push(format!("{}m", minutes));
                     }

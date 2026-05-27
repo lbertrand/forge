@@ -72,6 +72,8 @@ async fn test_real_executor_args_antigravity() {
     assert!(args.contains(&"--add-dir".to_string()));
     assert!(args.contains(&config.workspace_path.to_str().unwrap().to_string()));
     assert!(args.contains(&"--dangerously-skip-permissions".to_string()));
+    assert!(args.contains(&"--print-timeout".to_string()));
+    assert!(args.contains(&"60m".to_string()));
     assert!(args.contains(&"--print".to_string()));
     assert!(!args.contains(&"--skip-trust".to_string()));
 
