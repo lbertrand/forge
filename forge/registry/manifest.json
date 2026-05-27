@@ -2224,7 +2224,7 @@
             {
               "id": "T08",
               "title": "Final verification and protocol audit",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T06",
                 "T07"
