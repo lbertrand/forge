@@ -261,6 +261,13 @@ impl AgentExecutor for RealExecutor {
                     args.push(prompt);
                 } else {
                     args.push("--dangerously-skip-permissions".to_string());
+                    if let Ok(timeout) = std::env::var("FORGE_PRINT_TIMEOUT") {
+                        args.push("--print-timeout".to_string());
+                        args.push(timeout);
+                    } else if let Some(minutes) = config.timeout_minutes {
+                        args.push("--print-timeout".to_string());
+                        args.push(format!("{}m", minutes));
+                    }
                     args.push("--print".to_string());
                     args.push(prompt);
                 }

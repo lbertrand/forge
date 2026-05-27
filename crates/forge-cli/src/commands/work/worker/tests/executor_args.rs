@@ -134,3 +134,56 @@ async fn test_real_executor_args_with_model() {
         std::env::remove_var("FORGE_FORCE_CLI");
     }
 }
+
+#[tokio::test]
+async fn test_real_executor_args_antigravity_with_timeout_minutes() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+
+    unsafe {
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
+        std::env::set_var("FORGE_AGY_BINARY", "agy-test");
+    }
+
+    let executor = RealExecutor;
+    let mut config = create_test_config(path);
+    config.timeout_minutes = Some(15);
+    let args = executor.args(&config);
+
+    assert!(args.contains(&"--print-timeout".to_string()));
+    assert!(args.contains(&"15m".to_string()));
+
+    unsafe {
+        std::env::remove_var("FORGE_FORCE_CLI");
+        std::env::remove_var("FORGE_AGY_BINARY");
+    }
+}
+
+#[tokio::test]
+async fn test_real_executor_args_antigravity_with_print_timeout_env() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+
+    unsafe {
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
+        std::env::set_var("FORGE_AGY_BINARY", "agy-test");
+        std::env::set_var("FORGE_PRINT_TIMEOUT", "45m");
+    }
+
+    let executor = RealExecutor;
+    let mut config = create_test_config(path);
+    config.timeout_minutes = Some(15); // Env variable should override this
+    let args = executor.args(&config);
+
+    assert!(args.contains(&"--print-timeout".to_string()));
+    assert!(args.contains(&"45m".to_string()));
+    assert!(!args.contains(&"15m".to_string()));
+
+    unsafe {
+        std::env::remove_var("FORGE_FORCE_CLI");
+        std::env::remove_var("FORGE_AGY_BINARY");
+        std::env::remove_var("FORGE_PRINT_TIMEOUT");
+    }
+}
