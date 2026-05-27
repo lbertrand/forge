@@ -41,6 +41,7 @@ async fn sse_handler(
 
 async fn messages_handler(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<MessageQuery>,
     Json(request): Json<JsonRpcRequest>,
 ) -> StatusCode {
@@ -49,8 +50,31 @@ async fn messages_handler(
         let tx = tx.clone();
         let project_root = state.project_root.clone();
         let tool_call_count = state.tool_call_count.clone();
-        let role = state.role;
-        let scope = state.scope.clone();
+
+        let mut query_params = std::collections::HashMap::new();
+        query_params.insert("session_id".to_string(), query.session_id.clone());
+        if let Some(ref r) = query.role {
+            query_params.insert("role".to_string(), r.clone());
+        }
+        if let Some(ref ar) = query.agent_role {
+            query_params.insert("agent_role".to_string(), ar.clone());
+        }
+        if let Some(ref s) = query.scope {
+            query_params.insert("scope".to_string(), s.clone());
+        }
+        if let Some(ref g) = query.global_id {
+            query_params.insert("global_id".to_string(), g.clone());
+        }
+
+        // Dynamically resolve role and scope from headers, query params, request body, env, or fallback
+        let (role, scope) = crate::rpc::resolve_role_and_scope(
+            &request,
+            Some(&headers),
+            Some(&query_params),
+            state.role,
+            state.scope.clone(),
+        );
+
         tokio::spawn(async move {
             let response =
                 process_jsonrpc(request, &project_root, &tool_call_count, role, scope).await;

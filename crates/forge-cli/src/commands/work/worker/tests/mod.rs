@@ -237,15 +237,29 @@ pub fn verify_prompt_formatting(path: &Path, global_id: &str, use_gemini: bool, 
             found_log = true;
             let content = fs::read_to_string(entry.path()).unwrap();
             if use_gemini {
-                assert!(content.contains("@forge/protocol.md"), "gemini log missing @forge/protocol.md");
-                assert!(content.contains(&format!("@forge/assets/agents/{}.md", persona)), "gemini log missing @agent");
+                assert!(
+                    content.contains("@forge/protocol.md"),
+                    "gemini log missing @forge/protocol.md"
+                );
+                assert!(
+                    content.contains(&format!("@forge/assets/agents/{}.md", persona)),
+                    "gemini log missing @agent"
+                );
             } else {
-                assert!(!content.contains("@forge/"), "agy log should not contain any @forge/ file references");
-                assert!(content.contains("forge/protocol.md"), "agy log missing forge/protocol.md");
-                assert!(content.contains(&format!("forge/assets/agents/{}.md", persona)), "agy log missing agent path");
+                assert!(
+                    !content.contains("@forge/"),
+                    "agy log should not contain any @forge/ file references"
+                );
+                assert!(
+                    content.contains("forge/protocol.md"),
+                    "agy log missing forge/protocol.md"
+                );
+                assert!(
+                    content.contains(&format!("forge/assets/agents/{}.md", persona)),
+                    "agy log missing agent path"
+                );
             }
         }
     }
     assert!(found_log, "did not find log file for persona {}", persona);
 }
-
