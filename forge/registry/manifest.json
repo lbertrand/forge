@@ -2207,7 +2207,7 @@
             {
               "id": "T06",
               "title": "Refactor ready.rs and review.rs tests for dual-CLI validation",
-              "status": "IN_PROGRESS",
+              "status": "APPROVED",
               "depends_on": [
                 "T05",
                 "T09"
