@@ -217,12 +217,12 @@ impl<'a> SpawnConfig<'a> {
 
         if let Some(extra) = self.extra_instruction {
             format!(
-                "{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
+                "{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use the furnace MCP server tools.\n\n{}",
                 agent_ref, extra, context_content
             )
         } else {
             format!(
-                "{} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
+                "{} | NOTE: Use the furnace MCP server tools.\n\n{}",
                 agent_ref, context_content
             )
         }
