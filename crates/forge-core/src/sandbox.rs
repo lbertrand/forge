@@ -22,6 +22,9 @@ impl Sandbox {
             .path()
             .canonicalize()
             .expect("Failed to canonicalize temp dir");
+        unsafe {
+            std::env::set_var("FORGE_ROOT", &root);
+        }
         Self { temp_dir, root }
     }
 
@@ -160,6 +163,14 @@ impl Sandbox {
         self.init_git()?;
         self.init_registry(project_name)?;
         self.mock_cli()
+    }
+}
+
+impl Drop for Sandbox {
+    fn drop(&mut self) {
+        unsafe {
+            std::env::remove_var("FORGE_ROOT");
+        }
     }
 }
 

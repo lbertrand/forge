@@ -10,6 +10,9 @@ impl PathDiscovery {
     }
 
     pub fn find_forge_root_opt() -> Option<PathBuf> {
+        if let Ok(root) = std::env::var("FORGE_ROOT") {
+            return Some(PathBuf::from(root));
+        }
         let start_path = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         Self::find_forge_root_from(&start_path)
     }

@@ -361,7 +361,9 @@ fn handle_patch_manifest(
             // Commit manifest changes to the primary branch (RE-67)
             let id = scope.as_deref().unwrap_or("manifest");
             let commit_msg = format!("docs({}): patch manifest config/specifications", id);
-            if let Some(git_root) = forge_core::workspace::WorkspaceManager::find_git_root_from(&path) {
+            if let Some(git_root) =
+                forge_core::workspace::WorkspaceManager::find_git_root_from(&path)
+            {
                 let ws = forge_core::workspace::WorkspaceManager::new(&git_root);
                 let _ = ws.commit_file(&path, &commit_msg);
             }

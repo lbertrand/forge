@@ -72,18 +72,29 @@ impl RealExecutor {
             }
 
             if let Some(prod_root) = prod_root {
-                let canon_project_root = project_root.canonicalize().unwrap_or_else(|_| project_root.to_path_buf());
                 let canon_prod_root = prod_root.canonicalize().unwrap_or(prod_root);
 
-                if canon_project_root == canon_prod_root || canon_project_root.starts_with(&canon_prod_root) {
-                    let temp_dir = std::env::temp_dir().canonicalize().unwrap_or_else(|_| std::env::temp_dir());
-                    if !canon_project_root.starts_with(&temp_dir) {
-                        return Err(anyhow::anyhow!(
-                            "Test isolation violation: FORGE_ROOT ({:?}) is not isolated from production root ({:?})",
-                            canon_project_root,
-                            canon_prod_root
-                        ));
+                let verify_path = |p: &Path| -> Result<()> {
+                    let canon_path = p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+                    if canon_path == canon_prod_root || canon_path.starts_with(&canon_prod_root) {
+                        let temp_dir = std::env::temp_dir()
+                            .canonicalize()
+                            .unwrap_or_else(|_| std::env::temp_dir());
+                        if !canon_path.starts_with(&temp_dir) {
+                            return Err(anyhow::anyhow!(
+                                "Test isolation violation: FORGE_ROOT ({:?}) is not isolated from production root ({:?})",
+                                canon_path,
+                                canon_prod_root
+                            ));
+                        }
                     }
+                    Ok(())
+                };
+
+                verify_path(project_root)?;
+
+                if let Ok(forge_root_env) = std::env::var("FORGE_ROOT") {
+                    verify_path(Path::new(&forge_root_env))?;
                 }
             }
         }

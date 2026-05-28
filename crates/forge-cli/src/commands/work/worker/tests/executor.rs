@@ -119,3 +119,94 @@ async fn test_real_executor_isolation_failure() {
     assert!(err_msg.contains("Test isolation violation"));
 }
 
+#[tokio::test]
+async fn test_real_executor_env_isolation_failure() {
+    use crate::commands::work::worker::executor::RealExecutor;
+    use forge_core::test_utils::SERIAL_TEST;
+    use tempfile::tempdir;
+
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+
+    let dir = tempdir().unwrap();
+    let isolated_path = dir.path();
+    let config = create_test_config(isolated_path);
+
+    // Set FORGE_ROOT to production root (which is ".")
+    unsafe {
+        std::env::set_var("FORGE_ROOT", ".");
+    }
+
+    let executor = RealExecutor;
+    let result = executor.start(config).await;
+
+    // Clean up environment variable
+    unsafe {
+        std::env::remove_var("FORGE_ROOT");
+    }
+
+    assert!(result.is_err());
+    let err_msg = result.err().unwrap().to_string();
+    assert!(err_msg.contains("Test isolation violation"));
+}
+
+#[tokio::test]
+async fn test_new_registry_interaction_isolation() {
+    use crate::commands::work::worker::executor::RealExecutor;
+    use crate::commands::work::worker::tests::setup_mock_gemini;
+    use forge_core::test_utils::SERIAL_TEST;
+    use tempfile::tempdir;
+
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+
+    // GIVEN a new test is written
+    let dir = tempdir().unwrap();
+    let isolated_path = dir.path().to_path_buf();
+
+    // WHEN it interacts with the registry
+    // Set FORGE_ROOT to that directory
+    unsafe {
+        std::env::set_var("FORGE_ROOT", &isolated_path);
+    }
+
+    // Set up mock gemini / registry structure in the tempdir
+    setup_mock_gemini(&isolated_path, 0);
+
+    let task_id = "T01";
+    let spec_id = "S0001";
+    let bp_id = "B001";
+
+    let reg_task_dir = isolated_path.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks",
+        spec_id, bp_id
+    ));
+    std::fs::create_dir_all(&reg_task_dir).unwrap();
+    let task_path = reg_task_dir.join(format!("{}.md", task_id));
+
+    let task = forge_core::registry::Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        title: "Test Task".to_string(),
+        ears_requirements: vec!["Requirement 1".to_string()],
+        ..Default::default()
+    };
+    std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+    // Interact with registry: read task
+    let read_task = forge_core::registry::read_task(&task_path).unwrap();
+    assert_eq!(read_task.id, "T01");
+
+    // THEN it MUST use a tempdir and set FORGE_ROOT to that directory.
+    // Verify that RealExecutor successfully runs (since FORGE_ROOT is isolated)
+    let executor = RealExecutor;
+    let config = create_test_config(&isolated_path);
+
+    let process = executor.start(config).await.unwrap();
+    let result = process.exit_status.await.unwrap();
+    assert!(result.is_ok());
+
+    // Clean up
+    unsafe {
+        std::env::remove_var("FORGE_ROOT");
+    }
+}
