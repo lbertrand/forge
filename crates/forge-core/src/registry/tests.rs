@@ -915,3 +915,20 @@ fn test_manifest_populate_statuses() {
     assert_eq!(bp.computed_status, BlueprintStatus::Verified);
     assert_eq!(spec.computed_status, SpecificationStatus::Verified);
 }
+
+#[test]
+fn test_registry_interaction_uses_tempdir_and_sets_forge_root() {
+    let sandbox = Sandbox::new();
+    let root = sandbox.path();
+
+    // Verify FORGE_ROOT environment variable is set to the tempdir path
+    let forge_root = std::env::var("FORGE_ROOT").expect("FORGE_ROOT should be set in test context");
+    let canon_forge_root = std::path::Path::new(&forge_root).canonicalize().unwrap();
+    let canon_sandbox_root = root.canonicalize().unwrap();
+    assert_eq!(canon_forge_root, canon_sandbox_root);
+
+    // Verify that the workspace manager resolves the forge root to this sandbox
+    let resolved_root = crate::workspace::WorkspaceManager::find_forge_root();
+    let canon_resolved_root = resolved_root.canonicalize().unwrap();
+    assert_eq!(canon_resolved_root, canon_sandbox_root);
+}
