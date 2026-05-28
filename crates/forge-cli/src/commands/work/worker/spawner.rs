@@ -146,7 +146,11 @@ pub async fn spawn_agent(
     let mut display_args = Vec::new();
     for arg in args {
         if arg == prompt {
-            display_args.push(format!("\"{}\" ...", prompt_display));
+            if prompt_display.ends_with("...") {
+                display_args.push(format!("\"{}\"", prompt_display));
+            } else {
+                display_args.push(format!("\"{} ...\"", prompt_display));
+            }
         } else {
             display_args.push(arg);
         }
