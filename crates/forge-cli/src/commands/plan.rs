@@ -87,8 +87,8 @@ mod tests {
         let path = temp.path();
 
         // Create furnace lock to satisfy auto-launch
-        fs::create_dir_all(path.join("forge/.runtime")).unwrap();
-        fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+        fs::create_dir_all(path.join("forge/_runtime")).unwrap();
+        fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
 
         let (_tx, rx) = tokio::sync::watch::channel(false);
 
@@ -127,9 +127,9 @@ mod tests {
         let path = temp.path();
 
         // Create forge root structure
-        fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+        fs::create_dir_all(path.join("forge/_runtime")).unwrap();
         fs::create_dir_all(path.join("forge/registry/specifications/S0001")).unwrap();
-        fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+        fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
         fs::write(
             path.join("forge/registry/specifications/S0001/specification.md"),
             "# Spec 1",

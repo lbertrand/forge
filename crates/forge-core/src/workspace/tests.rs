@@ -381,7 +381,7 @@ async fn test_provision_workspace_existing() {
     setup_basic_repo(&repo_dir);
 
     let manager = WorkspaceManager::new(&repo_dir);
-    let ws_path = repo_dir.join("forge/.runtime/workspaces/T1");
+    let ws_path = repo_dir.join("forge/_runtime/workspaces/T1");
     fs::create_dir_all(&ws_path).unwrap();
 
     let res = manager.provision_workspace("T1").unwrap();

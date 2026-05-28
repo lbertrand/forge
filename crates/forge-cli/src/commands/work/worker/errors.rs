@@ -479,7 +479,7 @@ mod tests {
         std::fs::write(&task_path, task.to_markdown()).unwrap();
 
         // Write findings to log
-        let findings_log_dir = cwd.join("forge/.runtime/tasks/S0001-B001-T01");
+        let findings_log_dir = cwd.join("forge/_runtime/tasks/S0001-B001-T01");
         std::fs::create_dir_all(&findings_log_dir).unwrap();
         let findings_log_path = findings_log_dir.join("findings.log");
         let finding = registry::pulse::FindingLogEntry {

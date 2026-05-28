@@ -80,7 +80,7 @@ async fn test_orchestrator_loop_head_shutdown_via_deprecated() {
     write_task(&t02_path, &t02, None).unwrap();
 
     // Ensure T02 has a runtime directory to trigger cleanup log
-    let t02_runtime = path.join("forge/.runtime/tasks/S0001-B001-T02");
+    let t02_runtime = path.join("forge/_runtime/tasks/S0001-B001-T02");
     std::fs::create_dir_all(&t02_runtime).unwrap();
 
     let mut writer = ShutdownOnWrite {

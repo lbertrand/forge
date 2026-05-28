@@ -7,7 +7,7 @@
 ## 2. TECHNICAL DESIGN (RE-28, RE-29)
 
 ### 2.1 Architecture Overview
-A SQLite database (`forge/.runtime/graph.db`) stores nodes and edges representing symbols and their relationships (calls, dependencies). A polyglot `tree-sitter` parser ingests structural details, while `fastembed-rs` generates vector embeddings locally for semantic search. LCOV coverage files are parsed and matched against symbol database entities to discover coverage gaps.
+A SQLite database (`forge/_runtime/graph.db`) stores nodes and edges representing symbols and their relationships (calls, dependencies). A polyglot `tree-sitter` parser ingests structural details, while `fastembed-rs` generates vector embeddings locally for semantic search. LCOV coverage files are parsed and matched against symbol database entities to discover coverage gaps.
 
 ### 2.2 Interface Contracts (RE-29)
 - `ForgeGraph`: Engine interface for syncing (`graph_sync`) and querying relationships/coverage.

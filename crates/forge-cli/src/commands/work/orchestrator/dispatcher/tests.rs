@@ -13,7 +13,7 @@ use tempfile::tempdir;
 use tokio::sync::watch;
 
 fn setup_pulse(root: &Path, global_id: &str, phase: forge_core::registry::PulsePhase) {
-    let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
+    let pulse_dir = root.join("forge/_runtime/tasks").join(global_id);
     std::fs::create_dir_all(&pulse_dir).unwrap();
     let pulse_file = pulse_dir.join("pulse.json");
     let pulse = TaskPulse {

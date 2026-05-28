@@ -566,7 +566,7 @@ async fn test_merge_with_workspace_pruning() {
     .unwrap();
 
     // Create a real git worktree to trigger pruning logic successfully
-    let ws_dir = path.join("forge/.runtime/workspaces").join(global_id);
+    let ws_dir = path.join("forge/_runtime/workspaces").join(global_id);
     // Prune expects the parent to exist
     fs::create_dir_all(ws_dir.parent().unwrap()).unwrap();
 

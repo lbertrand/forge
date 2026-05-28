@@ -464,7 +464,7 @@ mod tests {
         std::fs::write(&task_path, task.to_markdown()).unwrap();
 
         // Create workspace directory to bypass git worktree requirement
-        let ws_dir = cwd.join("forge/.runtime/workspaces").join(global_id);
+        let ws_dir = cwd.join("forge/_runtime/workspaces").join(global_id);
         std::fs::create_dir_all(&ws_dir).unwrap();
 
         let pulse = TaskPulse {
@@ -604,7 +604,7 @@ mod tests {
         let task_path = setup_test_env(&cwd, global_id);
 
         // Write findings to log
-        let findings_log_dir = cwd.join("forge/.runtime/tasks/S0001-B001-T01");
+        let findings_log_dir = cwd.join("forge/_runtime/tasks/S0001-B001-T01");
         std::fs::create_dir_all(&findings_log_dir).unwrap();
         let findings_log_path = findings_log_dir.join("findings.log");
         let finding1 = registry::pulse::FindingLogEntry {
@@ -889,7 +889,7 @@ mod tests {
         let task_path = setup_test_env(&cwd, global_id);
 
         // Write findings from different agents to log
-        let findings_log_dir = cwd.join("forge/.runtime/tasks/S0001-B001-T01");
+        let findings_log_dir = cwd.join("forge/_runtime/tasks/S0001-B001-T01");
         std::fs::create_dir_all(&findings_log_dir).unwrap();
         let findings_log_path = findings_log_dir.join("findings.log");
         let finding_inspector = registry::pulse::FindingLogEntry {

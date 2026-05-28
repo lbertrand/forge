@@ -12,10 +12,10 @@ use forge_core::test_utils::SERIAL_TEST;
 pub fn setup_test_agents(path: &Path) {
     let agent_dir = path.join("forge/assets/agents");
     fs::create_dir_all(&agent_dir).unwrap();
-    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
+    fs::create_dir_all(path.join("forge/_runtime")).unwrap();
 
     // Create furnace lock so auto-launch returns immediately in tests
-    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+    fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
 
     let agent_md = "# AGENT: TEST\nforge/protocol.md";
     fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();
@@ -320,8 +320,8 @@ async fn test_orchestrator_gemini_fallback_integration() {
     // Explicitly setup ONLY gemini
     let agent_dir = path.join("forge/assets/agents");
     fs::create_dir_all(&agent_dir).unwrap();
-    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
-    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+    fs::create_dir_all(path.join("forge/_runtime")).unwrap();
+    fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
 
     let agent_md = "# AGENT: TEST\nforge/protocol.md";
     fs::write(agent_dir.join("foreman.md"), agent_md).unwrap();

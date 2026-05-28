@@ -24,7 +24,7 @@ fn test_orchestrator_main_loop_proposed_branch() {
     };
     forge_core::registry::write_task(&task_path, &task, None).unwrap();
 
-    let workspace_path = path.join("forge/.runtime/workspaces/S0001-B001-T01");
+    let workspace_path = path.join("forge/_runtime/workspaces/S0001-B001-T01");
     std::fs::create_dir_all(&workspace_path).unwrap();
 
     let paths = TaskPulsePaths {

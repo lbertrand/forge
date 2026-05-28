@@ -1,7 +1,7 @@
 use std::path::Path;
 
 pub fn verify_furnace_running_in_dir(dir: &Path) -> bool {
-    dir.join("forge/.runtime/furnace.lock").exists()
+    dir.join("forge/_runtime/furnace.lock").exists()
 }
 
 pub async fn check_furnace_health() -> bool {
@@ -101,14 +101,14 @@ mod tests {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
+        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
 
         // We want to hit the line AFTER the loop.
         // 1. iterations = 0
         // 2. health check must fail (so it doesn't return early if file exists)
         // 3. file must exist
 
-        fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
+        fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
         unsafe {
             std::env::set_var("FORGE_MOCK_HEALTH_FAIL", "true");
         }
@@ -134,8 +134,8 @@ mod tests {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
-        fs::write(forge_dir.join(".runtime/furnace.lock"), "1234").unwrap();
+        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
+        fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
 
         assert!(verify_furnace_running_in_dir(temp_dir.path()));
 
@@ -150,10 +150,10 @@ mod tests {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
+        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
 
         let mut test_cmd = std::process::Command::new("sh");
-        test_cmd.arg("-c").arg("touch forge/.runtime/furnace.lock");
+        test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
 
         let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
         assert!(result.is_ok());
@@ -165,7 +165,7 @@ mod tests {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
+        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
 
         let mut test_cmd = std::process::Command::new("sleep");
         test_cmd.arg("10");
@@ -181,7 +181,7 @@ mod tests {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
+        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
 
         let mut test_cmd = std::process::Command::new("sh");
         test_cmd.arg("-c").arg("exit 1");
@@ -196,12 +196,12 @@ mod tests {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
+        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
 
         let mut test_cmd = std::process::Command::new("sh");
         test_cmd
             .arg("-c")
-            .arg("touch forge/.runtime/furnace.lock && exit 0");
+            .arg("touch forge/_runtime/furnace.lock && exit 0");
 
         let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
         assert!(result.is_ok());
@@ -224,8 +224,8 @@ mod tests {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join(".runtime")).unwrap();
-        fs::write(forge_dir.join(".runtime/furnace.lock"), "123").unwrap();
+        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
+        fs::write(forge_dir.join("_runtime/furnace.lock"), "123").unwrap();
 
         // Should return Ok immediately because lock exists and mock health passes
         let result = ensure_furnace_running_in_dir(temp_dir.path()).await;

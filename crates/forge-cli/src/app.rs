@@ -30,7 +30,7 @@ pub async fn run_internal(
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
 
-    let runtime_dir = root.join("forge/.runtime");
+    let runtime_dir = root.join("forge/_runtime");
     if !runtime_dir.exists() {
         std::fs::create_dir_all(&runtime_dir)?;
     }
@@ -87,7 +87,7 @@ mod tests {
     fn test_furnace_guard_lock_contention() {
         let temp = tempdir().unwrap();
         let path = temp.path();
-        let runtime_dir = path.join("forge/.runtime");
+        let runtime_dir = path.join("forge/_runtime");
         std::fs::create_dir_all(&runtime_dir).unwrap();
 
         let usage_lock_path = runtime_dir.join("furnace.usage");

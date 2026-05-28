@@ -231,10 +231,10 @@ async fn test_orchestrator_archival_sweep_failure_coverage() {
     manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Deprecated;
     std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-    let workspace_path = path.join("forge/.runtime/workspaces/S0001-B001-T01");
+    let workspace_path = path.join("forge/_runtime/workspaces/S0001-B001-T01");
     fs::create_dir_all(&workspace_path).unwrap();
 
-    let task_runtime_dir = path.join("forge/.runtime/tasks/S0001-B001-T01");
+    let task_runtime_dir = path.join("forge/_runtime/tasks/S0001-B001-T01");
     fs::create_dir_all(&task_runtime_dir).unwrap();
     fs::write(task_runtime_dir.join("pulse.json"), "{}").unwrap();
 

@@ -45,7 +45,7 @@ async fn test_orchestrator_cleans_up_deprecated_task() {
     // Use real workspace manager to provision a worktree
     let ws_manager = forge_core::workspace_manager::WorkspaceManager::new(path.clone());
     let workspace_path = ws_manager.provision_workspace(global_id).unwrap();
-    let task_runtime_dir = path.join("forge/.runtime/tasks").join(global_id);
+    let task_runtime_dir = path.join("forge/_runtime/tasks").join(global_id);
     fs::create_dir_all(&task_runtime_dir).unwrap();
 
     let mut buffer = Vec::new();

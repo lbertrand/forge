@@ -38,7 +38,7 @@ async fn test_handle_task_error_basic() {
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
-    let ws_path = root.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = root.join(format!("forge/_runtime/workspaces/{}", global_id));
     fs::create_dir_all(&ws_path).unwrap();
 
     let paths = TaskPulsePaths {
@@ -109,7 +109,7 @@ async fn test_handle_task_error_dead_letter() {
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
-    let ws_path = root.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = root.join(format!("forge/_runtime/workspaces/{}", global_id));
     fs::create_dir_all(&ws_path).unwrap();
 
     let paths = TaskPulsePaths {
@@ -178,7 +178,7 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
     pulse.context = Some(context);
     pulse.write(root, &global_id).unwrap();
 
-    let ws_path = root.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = root.join(format!("forge/_runtime/workspaces/{}", global_id));
     fs::create_dir_all(&ws_path).unwrap();
 
     let paths = TaskPulsePaths {
@@ -270,7 +270,7 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
     let pulse = TaskPulse::default();
     pulse.write(root, &global_id).unwrap();
 
-    let ws_path = root.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = root.join(format!("forge/_runtime/workspaces/{}", global_id));
     fs::create_dir_all(&ws_path).unwrap();
 
     let paths = TaskPulsePaths {
@@ -426,7 +426,7 @@ async fn test_handle_task_error_propagates_findings() {
     pulse.write(root, &global_id).unwrap();
 
     // Write a finding to findings.log
-    let runtime_task_dir = root.join(format!("forge/.runtime/tasks/{}", global_id));
+    let runtime_task_dir = root.join(format!("forge/_runtime/tasks/{}", global_id));
     fs::create_dir_all(&runtime_task_dir).unwrap();
     let findings_content = r#"{"ts":1700000000,"agent":"smith","type":"VERDICT","verdict":"FAIL","details":"Important finding"}"#;
     fs::write(runtime_task_dir.join("findings.log"), findings_content).unwrap();
@@ -509,7 +509,7 @@ async fn test_handle_task_error_stuck_escalation_full_coverage() {
     pulse.write(root, &global_id).unwrap();
 
     // Create a crisis.json to cover line 114
-    let runtime_task_dir = root.join(format!("forge/.runtime/tasks/{}", global_id));
+    let runtime_task_dir = root.join(format!("forge/_runtime/tasks/{}", global_id));
     fs::create_dir_all(&runtime_task_dir).unwrap();
     fs::write(
         runtime_task_dir.join("crisis.json"),
@@ -744,7 +744,7 @@ async fn test_handle_task_error_appends_findings() {
     pulse.write(root, &global_id).unwrap();
 
     // New finding in log
-    let runtime_task_dir = root.join(format!("forge/.runtime/tasks/{}", global_id));
+    let runtime_task_dir = root.join(format!("forge/_runtime/tasks/{}", global_id));
     fs::create_dir_all(&runtime_task_dir).unwrap();
     let findings_content = r#"{"ts":1700000000,"agent":"smith","type":"VERDICT","verdict":"FAIL","details":"New finding"}"#;
     fs::write(runtime_task_dir.join("findings.log"), findings_content).unwrap();

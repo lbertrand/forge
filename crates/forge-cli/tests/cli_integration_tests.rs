@@ -60,7 +60,7 @@ async fn test_cli_init_manual_and_status() {
     fs::write(path.join("S1.md"), "# S1\nStatus: APPROVED").unwrap();
 
     // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
+    let runtime_dir = path.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
@@ -108,13 +108,13 @@ async fn test_cli_status_comprehensive() {
     fs::write(tasks_dir.join("T1.md"), t1).unwrap();
 
     // Create pulse for T1 to set status to READY
-    let pulse_dir = path.join("forge/.runtime/tasks/S1-B1-T1");
+    let pulse_dir = path.join("forge/_runtime/tasks/S1-B1-T1");
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = r#"{ "context": { "status": "READY" } }"#;
     fs::write(pulse_dir.join("pulse.json"), pulse).unwrap();
 
     // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
+    let runtime_dir = path.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
@@ -207,7 +207,7 @@ async fn test_cli_furnace_already_running() {
         .expect("Failed to spawn dummy process");
 
     let pid = child.id();
-    let runtime_dir = path.join("forge/.runtime");
+    let runtime_dir = path.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), pid.to_string()).unwrap();
 
@@ -255,7 +255,7 @@ async fn test_cli_work_idle() {
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
 
     // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
+    let runtime_dir = path.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 

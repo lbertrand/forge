@@ -97,7 +97,7 @@ async fn test_process_ready_task_corrupted_pulse_file() {
     write_task(&task_path, &task, None).unwrap();
 
     // Write invalid JSON to pulse.json
-    let runtime_dir = path.join(format!("forge/.runtime/tasks/{}", global_id));
+    let runtime_dir = path.join(format!("forge/_runtime/tasks/{}", global_id));
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("pulse.json"), "{ invalid json").unwrap();
 

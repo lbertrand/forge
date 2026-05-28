@@ -10,7 +10,7 @@ fn setup_test_env(sandbox: &Sandbox, _global_id: &str) -> std::path::PathBuf {
 
     let tasks_dir = "forge/registry/specifications/S0001/blueprints/B001/tasks";
     sandbox.create_dir(tasks_dir).unwrap();
-    let pulse_dir = "forge/.runtime/pulses";
+    let pulse_dir = "forge/_runtime/pulses";
     sandbox.create_dir(pulse_dir).unwrap();
 
     let task_path = format!("{}/T1.md", tasks_dir);

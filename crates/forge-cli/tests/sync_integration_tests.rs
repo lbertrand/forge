@@ -46,7 +46,7 @@ async fn test_cli_status_warns_on_missing_task() {
     fs::write(spec_dir.join("specification.md"), "# S1\nStatus: APPROVED").unwrap();
 
     // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
+    let runtime_dir = path.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
@@ -115,7 +115,7 @@ async fn test_cli_work_aborts_on_inconsistency() {
     fs::write(tasks_dir.join("T1.json"), t1).unwrap();
 
     // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
+    let runtime_dir = path.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
@@ -167,7 +167,7 @@ async fn test_cli_work_shows_ears_warnings() {
     fs::write(spec_dir.join("specification.md"), "# S1\n## 2. FUNCTIONAL REQUIREMENTS (EARS)\n- The system shall do something without a keyword.").unwrap();
 
     // Mock furnace lock
-    let runtime_dir = path.join("forge/.runtime");
+    let runtime_dir = path.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 

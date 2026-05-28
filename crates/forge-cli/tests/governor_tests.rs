@@ -133,8 +133,8 @@ async fn test_governor_prioritization() {
 
     // 4. Mock CLI and runtime
     let _cli_guard = sandbox.mock_cli().unwrap();
-    fs::create_dir_all(path.join("forge/.runtime")).unwrap();
-    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+    fs::create_dir_all(path.join("forge/_runtime")).unwrap();
+    fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
 
     // 5. Run Governor
     let mut buffer = Vec::new();
@@ -210,7 +210,7 @@ async fn test_governor_rework_loop() {
     pulse.write(&path, "S0001-B001-T01").unwrap();
 
     // Mock furnace
-    fs::write(path.join("forge/.runtime/furnace.lock"), "1234").unwrap();
+    fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
 
     // 3. Run Governor with 'r' input
     let mut buffer = Vec::new();

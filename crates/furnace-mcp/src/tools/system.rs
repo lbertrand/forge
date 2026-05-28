@@ -413,11 +413,11 @@ fn handle_read_audit_log(
 
     let log_path = if let Some(ref gid) = global_id {
         project_root
-            .join("forge/.runtime/tasks")
+            .join("forge/_runtime/tasks")
             .join(gid)
             .join("audit.log")
     } else {
-        project_root.join("forge/.runtime/audit/audit.log")
+        project_root.join("forge/_runtime/audit/audit.log")
     };
 
     if !log_path.exists() {

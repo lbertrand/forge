@@ -322,7 +322,7 @@ fn test_protocol_validator() {
     let temp = tempdir().unwrap();
     let project_root = temp.path();
     let forge_dir = project_root.join("forge");
-    let audit_dir = forge_dir.join(".runtime/audit");
+    let audit_dir = forge_dir.join("_runtime/audit");
     std::fs::create_dir_all(&audit_dir).unwrap();
 
     // Create git repo for test

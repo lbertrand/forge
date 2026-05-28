@@ -14,7 +14,7 @@ pub fn perform_archival_sweep(
         anyhow::bail!("Invalid Global ID for archival: {}", global_id);
     }
     let archive_base = cwd.join("forge/archives").join(global_id);
-    let task_runtime_dir = cwd.join("forge/.runtime/tasks").join(global_id);
+    let task_runtime_dir = cwd.join("forge/_runtime/tasks").join(global_id);
 
     let mut archived = false;
 

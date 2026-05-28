@@ -81,7 +81,7 @@ impl TaskPulse {
         global_id: &str,
         entry: FindingLogEntry,
     ) -> Result<()> {
-        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
         std::fs::create_dir_all(&pulse_dir)?;
 
         let log_path = pulse_dir.join("findings.log");
@@ -96,7 +96,7 @@ impl TaskPulse {
         Ok(())
     }
     pub fn read(project_root: &Path, global_id: &str) -> Result<Self> {
-        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
         let archive_dir = project_root.join("forge/archives").join(global_id);
 
         let json_path = if pulse_dir.exists() {
@@ -117,7 +117,7 @@ impl TaskPulse {
     }
 
     pub fn read_findings(project_root: &Path, global_id: &str) -> Result<Vec<FindingLogEntry>> {
-        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
         let archive_dir = project_root.join("forge/archives").join(global_id);
 
         let log_path = if pulse_dir.exists() {
@@ -141,7 +141,7 @@ impl TaskPulse {
     }
 
     pub fn write(&self, project_root: &Path, global_id: &str) -> Result<()> {
-        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
         std::fs::create_dir_all(&pulse_dir)?;
 
         let json_path = pulse_dir.join("pulse.json");
@@ -162,7 +162,7 @@ impl TaskPulse {
         patch: serde_json::Value,
         role: Option<crate::pure::task_machine::AgentRole>,
     ) -> Result<()> {
-        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
         std::fs::create_dir_all(&pulse_dir)?;
 
         let json_path = pulse_dir.join("pulse.json");
@@ -240,7 +240,7 @@ impl TaskPulse {
             ));
         }
 
-        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
         let json_path = pulse_dir.join("pulse.json");
 
         let tx = crate::transaction::AtomicTransaction::new(&json_path);
@@ -295,7 +295,7 @@ impl TaskPulse {
     }
 
     pub fn delete(project_root: &Path, global_id: &str) -> Result<()> {
-        let pulse_dir = project_root.join("forge/.runtime/tasks").join(global_id);
+        let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
         let json_path = pulse_dir.join("pulse.json");
 
         if json_path.exists() {

@@ -56,7 +56,7 @@ async fn test_reproduce_subdirectory_discovery_bug() {
     fs::create_dir_all(&sub_dir).unwrap();
 
     // Mock furnace lock at root
-    let runtime_dir = root.join("forge/.runtime");
+    let runtime_dir = root.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 

@@ -45,7 +45,7 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
         return Ok(WorkerResult::UserDeclined);
     }
 
-    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
+    let workspace_path = cwd.join("forge/_runtime/workspaces").join(&global_id);
     std::fs::create_dir_all(&workspace_path)?;
 
     let instruction = format!(
@@ -127,7 +127,7 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
         return Ok(WorkerResult::UserDeclined);
     }
 
-    let workspace_path = cwd.join("forge/.runtime/workspaces").join(&global_id);
+    let workspace_path = cwd.join("forge/_runtime/workspaces").join(&global_id);
     std::fs::create_dir_all(&workspace_path)?;
 
     let instruction = format!(

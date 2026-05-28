@@ -211,11 +211,11 @@ async fn test_process_review_task_stuck_escalation() {
     };
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     std::fs::create_dir_all(&ws_path).unwrap();
 
     // Also add a finding to verify it's propagated even on STUCK
-    let runtime_task_dir = path.join(format!("forge/.runtime/tasks/{}", global_id));
+    let runtime_task_dir = path.join(format!("forge/_runtime/tasks/{}", global_id));
     std::fs::create_dir_all(&runtime_task_dir).unwrap();
     let findings_content = r#"{"ts":1700000000,"agent":"auditor","type":"VERDICT","verdict":"FAIL","details":"Stuck finding"}"#;
     std::fs::write(runtime_task_dir.join("findings.log"), findings_content).unwrap();
@@ -287,7 +287,7 @@ async fn test_process_review_task_dead_letter_escalation() {
     pulse.write(&path, &global_id).unwrap();
 
     // Simulate Agent writing LOGICALLY_IMPOSSIBLE to findings.log
-    let runtime_task_dir = path.join(format!("forge/.runtime/tasks/{}", global_id));
+    let runtime_task_dir = path.join(format!("forge/_runtime/tasks/{}", global_id));
     std::fs::create_dir_all(&runtime_task_dir).unwrap();
     let findings_content = r#"{"ts":1700000000,"agent":"chief","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"Impossible"}"#;
     std::fs::write(runtime_task_dir.join("findings.log"), findings_content).unwrap();
@@ -357,11 +357,11 @@ async fn test_process_review_task_complex_findings_propagation() {
     };
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     std::fs::create_dir_all(&ws_path).unwrap();
 
     // Simulate Agent writing multiple findings to findings.log
-    let runtime_task_dir = path.join(format!("forge/.runtime/tasks/{}", global_id));
+    let runtime_task_dir = path.join(format!("forge/_runtime/tasks/{}", global_id));
     std::fs::create_dir_all(&runtime_task_dir).unwrap();
     let findings_content = r#"{"ts":1700000000,"agent":"inspector","type":"VERDICT","verdict":"FAIL","details":"Logic error"}
 {"ts":1700000001,"agent":"auditor","type":"VERDICT","verdict":"FAIL","details":"Protocol violation"}
@@ -429,7 +429,7 @@ async fn run_review_task_transition_to_proposed(use_gemini: bool) {
     };
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     std::fs::create_dir_all(&ws_path).unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel::<String>();
@@ -500,7 +500,7 @@ async fn test_process_review_task_baton_pass() {
     };
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     std::fs::create_dir_all(&ws_path).unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel::<String>();
@@ -597,7 +597,7 @@ async fn test_process_review_task_foreman_role() {
     };
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     std::fs::create_dir_all(&ws_path).unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel::<String>();
@@ -782,7 +782,7 @@ async fn test_process_review_task_baton_pass_failure_bail() {
     };
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     std::fs::create_dir_all(&ws_path).unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
@@ -894,7 +894,7 @@ async fn test_process_review_task_inspector_persona() {
     };
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     std::fs::create_dir_all(&ws_path).unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
@@ -977,7 +977,7 @@ async fn test_process_review_task_full_loop() {
     };
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     std::fs::create_dir_all(&ws_path).unwrap();
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();

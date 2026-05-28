@@ -115,7 +115,7 @@ if [ -z "$GLOBAL_ID" ]; then
 fi
 
 # Always use the test-specific path passed during setup to ensure strict isolation
-RUNTIME_DIR="{path}/forge/.runtime/tasks/$GLOBAL_ID"
+RUNTIME_DIR="{path}/forge/_runtime/tasks/$GLOBAL_ID"
 
 
 mkdir -p "$RUNTIME_DIR"
@@ -213,7 +213,7 @@ pub fn setup_mock_agy(path: &Path, exit_code: i32) -> PathBuf {
 }
 
 pub fn setup_furnace_lock(path: &Path) {
-    let runtime_dir = path.join("forge/.runtime");
+    let runtime_dir = path.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 }
@@ -226,7 +226,7 @@ pub fn setup_agent_assets(path: &Path) {
 }
 
 pub fn verify_prompt_formatting(path: &Path, global_id: &str, use_gemini: bool, persona: &str) {
-    let tasks_dir = path.join("forge/.runtime/tasks").join(global_id);
+    let tasks_dir = path.join("forge/_runtime/tasks").join(global_id);
     assert!(tasks_dir.exists(), "tasks runtime dir does not exist");
     let entries = fs::read_dir(tasks_dir).unwrap();
     let mut found_log = false;

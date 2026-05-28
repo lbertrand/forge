@@ -37,7 +37,7 @@ impl WorkspaceManager {
     pub fn provision_workspace(&self, task_id: &str) -> Result<PathBuf> {
         let workspace_path = self
             .repo_path
-            .join("forge/.runtime/workspaces")
+            .join("forge/_runtime/workspaces")
             .join(task_id);
 
         if workspace_path.exists() {

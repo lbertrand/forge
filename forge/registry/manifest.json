@@ -1595,7 +1595,7 @@
             },
             {
               "id": "T04",
-              "title": "Centralize all runtime state under forge/.runtime/tasks/<global_id>/ — eliminate worktree sync",
+              "title": "Centralize all runtime state under forge/_runtime/tasks/<global_id>/ — eliminate worktree sync",
               "status": "COMPLETED",
               "depends_on": [
                 "T01",
@@ -2241,7 +2241,7 @@
             {
               "id": "T10",
               "title": "Harden test isolation and prevent runtime leakage to production facility",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T09"
               ]

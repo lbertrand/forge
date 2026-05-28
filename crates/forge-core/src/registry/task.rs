@@ -315,7 +315,7 @@ pub fn transition_task(
 
     // Task definition itself is immutable (RE-21, RE-29).
     // We only update the status in the pulse state.
-    let pulse_dir = forge_root.join("forge/.runtime/tasks").join(gid);
+    let pulse_dir = forge_root.join("forge/_runtime/tasks").join(gid);
     let _ = std::fs::create_dir_all(&pulse_dir);
 
     let pulse_path = pulse_dir.join("pulse.json");
@@ -466,7 +466,7 @@ pub fn transition_task(
             if status == to_status && matches!(status, TaskStatus::Pending | TaskStatus::Ready) {
                 let _ = TaskPulse::delete(&forge_root, gid);
                 // Attempt to remove the directory if empty
-                let pulse_dir = forge_root.join("forge/.runtime/tasks").join(gid);
+                let pulse_dir = forge_root.join("forge/_runtime/tasks").join(gid);
                 if pulse_dir.exists() && std::fs::read_dir(&pulse_dir)?.next().is_none() {
                     let _ = std::fs::remove_dir(pulse_dir);
                 }
@@ -857,7 +857,7 @@ mod tests {
         )
         .unwrap();
 
-        let pulse_dir = repo_root.join("forge/.runtime/tasks").join(&global_id);
+        let pulse_dir = repo_root.join("forge/_runtime/tasks").join(&global_id);
         assert!(
             !pulse_dir.exists(),
             "Pulse directory should not exist for clean READY transition"

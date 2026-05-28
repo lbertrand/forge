@@ -1238,7 +1238,7 @@ fn setup_task(temp: &tempfile::TempDir, status: &str) {
     .unwrap();
 
     // Write initial status to pulse
-    let pulse_dir = temp.path().join("forge/.runtime/tasks/S0001-B001-T01");
+    let pulse_dir = temp.path().join("forge/_runtime/tasks/S0001-B001-T01");
     fs::create_dir_all(&pulse_dir).unwrap();
 
     let extra = BTreeMap::new();
@@ -1354,7 +1354,7 @@ fn setup_task_pulse(
         .unwrap();
     }
 
-    let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
+    let pulse_dir = root.join("forge/_runtime/tasks").join(global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let extra = BTreeMap::new();
 
@@ -1401,7 +1401,7 @@ async fn test_read_manifest_computed_statuses() {
     fs::write(&task_path, task_content).unwrap();
 
     // 2. Setup pulse file with status COMPLETED
-    let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);
+    let pulse_dir = root.join("forge/_runtime/tasks").join(&global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse_path = pulse_dir.join("pulse.json");
     let pulse_json = serde_json::json!({
@@ -1501,7 +1501,7 @@ async fn test_read_manifest_reports_pulse_authority() {
     .unwrap();
 
     // 2. Setup pulse with IN_PROGRESS status (Pulse Authority)
-    let pulse_dir = root.join("forge/.runtime/tasks").join(&global_id);
+    let pulse_dir = root.join("forge/_runtime/tasks").join(&global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse_json = serde_json::json!({
         "context": {
@@ -1653,7 +1653,7 @@ async fn test_transition_inprogress_to_review_foreman() {
     // HARDENING: Must set phase to REVIEW_PENDING for REVIEW transition (S0015)
     let pulse_path = temp
         .path()
-        .join("forge/.runtime/tasks/S0001-B001-T01/pulse.json");
+        .join("forge/_runtime/tasks/S0001-B001-T01/pulse.json");
     fs::create_dir_all(pulse_path.parent().unwrap()).unwrap();
     fs::write(
         pulse_path,
@@ -1791,7 +1791,7 @@ async fn test_transition_task_concurrency() {
     // HARDENING: Must set phase to REVIEW_PENDING for REVIEW transition (S0015)
     let pulse_path = temp
         .path()
-        .join("forge/.runtime/tasks/S0001-B001-T01/pulse.json");
+        .join("forge/_runtime/tasks/S0001-B001-T01/pulse.json");
     fs::create_dir_all(pulse_path.parent().unwrap()).unwrap();
     fs::write(
         pulse_path,

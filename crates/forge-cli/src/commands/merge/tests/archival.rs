@@ -56,7 +56,7 @@ async fn test_merge_archives_artifacts() {
         .unwrap();
 
     // Create artifacts in centralized runtime directory
-    let runtime_dir = path.join("forge/.runtime/tasks/S1-B1-T1");
+    let runtime_dir = path.join("forge/_runtime/tasks/S1-B1-T1");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("audit.log"), "log").unwrap();
     fs::write(runtime_dir.join("crisis.json"), "{}").unwrap();
@@ -129,7 +129,7 @@ async fn test_merge_prunes_worktree() {
     };
     setup_task(&path, "S1", "B1", &t1);
 
-    let wt_path = path.join("forge/.runtime/workspaces/S1-B1-T1");
+    let wt_path = path.join("forge/_runtime/workspaces/S1-B1-T1");
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -204,7 +204,7 @@ async fn test_merge_prune_failure_warning() {
     };
     setup_task(&path, "S1", "B1", &t1);
 
-    let wt_path = path.join("forge/.runtime/workspaces/S1-B1-T1");
+    let wt_path = path.join("forge/_runtime/workspaces/S1-B1-T1");
     Command::new("git")
         .arg("-C")
         .arg(&path)
@@ -267,7 +267,7 @@ async fn test_archival_sweep_comprehensive() {
     };
     setup_task(path, "S0001", "B1", &task);
 
-    let runtime_dir = path.join("forge/.runtime/tasks/S0001-B1-T1");
+    let runtime_dir = path.join("forge/_runtime/tasks/S0001-B1-T1");
     fs::write(runtime_dir.join("audit.log"), "audit log").unwrap();
     fs::write(runtime_dir.join("crisis.json"), "{}").unwrap();
     fs::write(runtime_dir.join("agent_smith.log"), "smith log").unwrap();

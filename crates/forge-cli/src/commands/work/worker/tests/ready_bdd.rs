@@ -706,7 +706,7 @@ async fn test_bdd_ready_logical_impossibility() {
     pulse.write(&path, &global_id).unwrap();
 
     // Create a finding with LOGICALLY_IMPOSSIBLE verdict
-    let findings_dir = path.join("forge/.runtime/tasks").join(&global_id);
+    let findings_dir = path.join("forge/_runtime/tasks").join(&global_id);
     fs::create_dir_all(&findings_dir).unwrap();
     let findings_path = findings_dir.join("findings.log");
     let finding = serde_json::json!({

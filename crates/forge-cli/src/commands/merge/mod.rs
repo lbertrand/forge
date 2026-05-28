@@ -264,7 +264,7 @@ fn finalize_merged_task(cwd: &Path, global_id: &str, task: &registry::Task, main
         .args(["branch", "-D", &branch_name])
         .output();
 
-    let workspace_path = cwd.join("forge/.runtime/workspaces").join(global_id);
+    let workspace_path = cwd.join("forge/_runtime/workspaces").join(global_id);
 
     // 3. Prune workspace
     if workspace_path.exists() {

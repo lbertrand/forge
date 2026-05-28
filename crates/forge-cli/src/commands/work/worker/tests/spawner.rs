@@ -50,7 +50,7 @@ async fn test_spawn_agent_mock_success() {
     );
 
     // Verify log file was created and contains the output
-    let log_dir = path.join("forge/.runtime/tasks").join(global_id);
+    let log_dir = path.join("forge/_runtime/tasks").join(global_id);
     let logs = fs::read_dir(log_dir).unwrap();
     let mut found_log = false;
     for entry in logs {

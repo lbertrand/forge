@@ -51,7 +51,7 @@ async fn run_review_task_basic(use_gemini: bool) {
     pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     let ws_task_dir = ws_path.join(format!(
         "forge/registry/specifications/{}/blueprints/{}/tasks",
         spec_id, bp_id
@@ -148,7 +148,7 @@ async fn run_review_task_baton_not_passed(use_gemini: bool) {
     pulse.context = Some(context);
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     let ws_task_dir = ws_path.join(format!(
         "forge/registry/specifications/{}/blueprints/{}/tasks",
         spec_id, bp_id
@@ -269,11 +269,11 @@ async fn run_review_task_logical_impossibility(use_gemini: bool) {
     };
     pulse.write(&path, &global_id).unwrap();
 
-    let ws_path = path.join(format!("forge/.runtime/workspaces/{}", global_id));
+    let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
     fs::create_dir_all(&ws_path).unwrap();
 
     // Simulate Agent writing LOGICALLY_IMPOSSIBLE to findings.log
-    let runtime_task_dir = path.join(format!("forge/.runtime/tasks/{}", global_id));
+    let runtime_task_dir = path.join(format!("forge/_runtime/tasks/{}", global_id));
     fs::create_dir_all(&runtime_task_dir).unwrap();
     let findings_content = r#"{"ts":1700000000,"agent":"chief","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"Impossible"}"#;
     fs::write(runtime_task_dir.join("findings.log"), findings_content).unwrap();

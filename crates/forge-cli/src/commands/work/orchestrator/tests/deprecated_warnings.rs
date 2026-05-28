@@ -38,7 +38,7 @@ async fn test_orchestrator_deprecated_cleanup_warnings() {
     std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
     // Create a workspace and mark it as problematic
-    let workspace_path = path.join("forge/.runtime/workspaces").join(global_id);
+    let workspace_path = path.join("forge/_runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
     // On Unix, we can make it non-writable to fail removal
@@ -87,7 +87,7 @@ async fn test_orchestrator_archival_sweep_failure() {
     // Task T01 is READY initially (set by setup_test_hierarchy)
 
     // Create a workspace to trigger cleanup
-    let workspace_path = path.join("forge/.runtime/workspaces").join(global_id);
+    let workspace_path = path.join("forge/_runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
     // Make forge/archives/global_id a file to fail archival sweep (create_dir_all)

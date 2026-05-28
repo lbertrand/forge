@@ -92,7 +92,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                     )?;
                     continue;
                 }
-                let workspace_path = self.root.join("forge/.runtime/workspaces").join(global_id);
+                let workspace_path = self.root.join("forge/_runtime/workspaces").join(global_id);
                 let paths = TaskPulsePaths {
                     cwd: self.root,
                     task_id: &ctx.task.id,

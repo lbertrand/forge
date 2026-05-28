@@ -51,7 +51,7 @@ impl SchemaValidator {
             return Some("specification".to_string());
         }
 
-        if path_str.contains(".runtime/pulses/") || path_str.contains(".runtime/tasks/") {
+        if path_str.contains("_runtime/pulses/") || path_str.contains("_runtime/tasks/") {
             if filename.ends_with("-crisis.json") || filename == "crisis.json" {
                 return Some("crisis".to_string());
             } else if filename.ends_with(".json") || filename == "pulse.json" {
