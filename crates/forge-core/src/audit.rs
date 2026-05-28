@@ -1,4 +1,4 @@
-pub use crate::pure::audit::AuditEntry;
+pub use crate::pure::audit::{AuditEntry, truncate_json};
 use anyhow::Result;
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -59,14 +59,18 @@ impl AuditLog {
             std::fs::create_dir_all(parent)?;
         }
 
+        // Truncate massive strings in parameters and results to prevent log bloat
+        let truncated_params = truncate_json(parameters.clone(), 10_000);
+        let truncated_result = truncate_json(result.clone(), 10_000);
+
         let entry = AuditEntry {
             timestamp_secs: SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap_or_default()
                 .as_secs(),
             tool: tool.to_string(),
-            parameters: parameters.clone(),
-            result: result.clone(),
+            parameters: truncated_params,
+            result: truncated_result,
             duration_ms,
             global_id: target_global_id,
             requirement_id,
@@ -112,6 +116,18 @@ impl AuditLog {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
+
+        // Truncate details if it's too large
+        let details = if details.len() > 10_000 {
+            format!(
+                "{} ... [TRUNCATED {} characters] ... {}",
+                &details[..500],
+                details.len() - 1000,
+                &details[details.len() - 500..]
+            )
+        } else {
+            details.to_string()
+        };
 
         let entry = serde_json::json!({
             "ts": timestamp,

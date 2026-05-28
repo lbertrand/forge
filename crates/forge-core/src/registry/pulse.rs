@@ -79,10 +79,24 @@ impl TaskPulse {
     pub fn append_finding(
         project_root: &Path,
         global_id: &str,
-        entry: FindingLogEntry,
+        mut entry: FindingLogEntry,
     ) -> Result<()> {
         let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
         std::fs::create_dir_all(&pulse_dir)?;
+
+        // Truncate massive strings in details and data to prevent log bloat
+        if entry.details.len() > 10_000 {
+            entry.details = format!(
+                "{} ... [TRUNCATED {} characters] ... {}",
+                &entry.details[..500],
+                entry.details.len() - 1000,
+                &entry.details[entry.details.len() - 500..]
+            );
+        }
+
+        if let Some(data) = entry.data {
+            entry.data = Some(crate::pure::audit::truncate_json(data, 10_000));
+        }
 
         let log_path = pulse_dir.join("findings.log");
         let mut file = std::fs::OpenOptions::new()

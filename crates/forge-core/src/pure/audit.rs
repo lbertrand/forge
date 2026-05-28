@@ -49,10 +49,63 @@ impl AuditFilter {
     }
 }
 
+pub fn truncate_json(value: serde_json::Value, max_len: usize) -> serde_json::Value {
+    match value {
+        serde_json::Value::String(s) => {
+            if s.len() > max_len {
+                serde_json::Value::String(format!(
+                    "{} ... [TRUNCATED {} characters] ... {}",
+                    &s[..max_len / 20], // Keep a small prefix
+                    s.len() - (max_len / 10),
+                    &s[s.len() - max_len / 20..] // Keep a small suffix
+                ))
+            } else {
+                serde_json::Value::String(s)
+            }
+        }
+        serde_json::Value::Array(arr) => {
+            serde_json::Value::Array(arr.into_iter().map(|v| truncate_json(v, max_len)).collect())
+        }
+        serde_json::Value::Object(obj) => serde_json::Value::Object(
+            obj.into_iter()
+                .map(|(k, v)| (k, truncate_json(v, max_len)))
+                .collect(),
+        ),
+        _ => value,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn test_truncate_json() {
+        let large_string = "a".repeat(100);
+        let value = serde_json::json!({
+            "short": "ok",
+            "long": large_string,
+            "nested": {
+                "list": ["small", "a".repeat(100)]
+            }
+        });
+
+        let truncated = truncate_json(value, 50);
+        let obj = truncated.as_object().unwrap();
+        assert_eq!(obj.get("short").unwrap().as_str().unwrap(), "ok");
+        assert!(
+            obj.get("long")
+                .unwrap()
+                .as_str()
+                .unwrap()
+                .contains("TRUNCATED")
+        );
+        let nested = obj.get("nested").unwrap().as_object().unwrap();
+        let list = nested.get("list").unwrap().as_array().unwrap();
+        assert_eq!(list[0].as_str().unwrap(), "small");
+        assert!(list[1].as_str().unwrap().contains("TRUNCATED"));
+    }
 
     #[test]
     fn test_audit_entry_default() {

@@ -16,7 +16,18 @@ pub fn process_log_line(
     suppressing_error: &mut bool,
 ) {
     if let Some(f) = log_file.as_mut() {
-        let _ = writeln!(f, "{}", line);
+        let max_line_len = 20_000;
+        if line.len() > max_line_len {
+            let truncated = format!(
+                "{} ... [TRUNCATED {} characters] ... {}",
+                &line[..1000],
+                line.len() - 2000,
+                &line[line.len() - 1000..]
+            );
+            let _ = writeln!(f, "{}", truncated);
+        } else {
+            let _ = writeln!(f, "{}", line);
+        }
         let _ = f.flush();
     }
     let trimmed = line.trim();
