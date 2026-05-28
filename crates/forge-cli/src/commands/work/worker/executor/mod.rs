@@ -2,104 +2,8 @@ use anyhow::Result;
 use std::path::Path;
 use std::process::Stdio;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CLIProvider {
-    Antigravity(String),
-    Gemini(String),
-}
-
-impl CLIProvider {
-    pub fn discover() -> Self {
-        if let Ok(force) = std::env::var("FORGE_FORCE_CLI") {
-            match force.to_lowercase().as_str() {
-                "agy" | "antigravity" => {
-                    let bin =
-                        std::env::var("FORGE_AGY_BINARY").unwrap_or_else(|_| "agy".to_string());
-                    return CLIProvider::Antigravity(bin);
-                }
-                "gemini" => {
-                    let bin = std::env::var("FORGE_GEMINI_BINARY")
-                        .unwrap_or_else(|_| "gemini".to_string());
-                    return CLIProvider::Gemini(bin);
-                }
-                _ => {}
-            }
-        }
-
-        if let Ok(bin) = std::env::var("FORGE_AGY_BINARY")
-            && !bin.is_empty()
-        {
-            return CLIProvider::Antigravity(bin);
-        }
-
-        if is_in_path("agy") {
-            return CLIProvider::Antigravity("agy".to_string());
-        }
-
-        if let Ok(bin) = std::env::var("FORGE_GEMINI_BINARY")
-            && !bin.is_empty()
-        {
-            return CLIProvider::Gemini(bin);
-        }
-
-        CLIProvider::Gemini("gemini".to_string())
-    }
-
-    pub fn bin_path(&self) -> &str {
-        match self {
-            CLIProvider::Antigravity(path) => path,
-            CLIProvider::Gemini(path) => path,
-        }
-    }
-
-    pub fn format_file_ref(&self, path: &str) -> String {
-        match self {
-            CLIProvider::Antigravity(_) => path.to_string(),
-            CLIProvider::Gemini(_) => format!("@{}", path),
-        }
-    }
-}
-
-pub(crate) fn is_in_path(cmd: &str) -> bool {
-    if let Ok(paths) = std::env::var("PATH") {
-        for path in std::env::split_paths(&paths) {
-            let exe_path = path.join(cmd);
-            if exe_path.is_file() {
-                return true;
-            }
-            #[cfg(windows)]
-            {
-                let exe_path_exe = exe_path.with_extension("exe");
-                let exe_path_cmd = exe_path.with_extension("cmd");
-                let exe_path_bat = exe_path.with_extension("bat");
-                if exe_path_exe.is_file() || exe_path_cmd.is_file() || exe_path_bat.is_file() {
-                    return true;
-                }
-            }
-        }
-    }
-    false
-}
-
-#[derive(Debug, Clone)]
-pub struct SpawnConfig<'a> {
-    pub project_root: &'a Path,
-    pub workspace_path: &'a Path,
-    pub task_id: Option<&'a str>,
-    pub global_id: Option<&'a str>,
-    pub specification_id: Option<&'a str>,
-    pub blueprint_id: Option<&'a str>,
-    pub persona_name: &'a str,
-    pub is_interactive: bool,
-    pub extra_instruction: Option<&'a str>,
-    pub timeout_minutes: Option<u64>,
-    pub task_path: Option<&'a Path>,
-    pub blueprint_path: Option<&'a Path>,
-    pub specification_path: Option<&'a Path>,
-    pub vision_path: Option<&'a Path>,
-    pub facility_context_path: Option<&'a Path>,
-    pub manifest_path: Option<&'a Path>,
-}
+mod types;
+pub use types::{CLIProvider, SpawnConfig};
 
 #[allow(async_fn_in_trait)]
 pub trait AgentExecutor: Send + Sync {
@@ -125,116 +29,68 @@ impl std::fmt::Debug for AgentProcess {
     }
 }
 
-impl<'a> SpawnConfig<'a> {
-    pub fn build_prompt(&self, provider: &CLIProvider) -> String {
-        // Use relative path for @ referencing as gemini CLI handles it better
-        let rel_agent_md = format!("forge/assets/agents/{}.md", self.persona_name);
-        let agent_ref = provider.format_file_ref(&rel_agent_md);
-        let protocol_ref = provider.format_file_ref("forge/protocol.md");
-
-        // Generate ephemeral context content for the prompt
-        let mut context_content = String::new();
-
-        if self.task_id.is_some()
-            || self.blueprint_id.is_some()
-            || self.specification_id.is_some()
-            || self.global_id.is_some()
-        {
-            context_content.push_str("# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\n");
-            if let Some(id) = self.task_id {
-                context_content.push_str(&format!("task_id: {}\n", id));
-            }
-            if let Some(id) = self.blueprint_id {
-                context_content.push_str(&format!("blueprint_id: {}\n", id));
-            }
-            if let Some(id) = self.specification_id {
-                context_content.push_str(&format!("specification_id: {}\n", id));
-            }
-            if let Some(id) = self.global_id {
-                context_content.push_str(&format!("global_id: {}\n", id));
-            }
-        }
-
-        context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
-        context_content.push_str(&format!("{}\n", protocol_ref));
-
-        if let Some(v_path) = self.vision_path
-            && let Ok(rel) = v_path.strip_prefix(self.project_root)
-        {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
-            ));
-        }
-        if let Some(f_path) = self.facility_context_path
-            && let Ok(rel) = f_path.strip_prefix(self.project_root)
-        {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
-            ));
-        }
-        if let Some(m_path) = self.manifest_path
-            && let Ok(rel) = m_path.strip_prefix(self.project_root)
-        {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
-            ));
-        }
-        if let Some(s_path) = self.specification_path
-            && let Ok(rel) = s_path.strip_prefix(self.project_root)
-        {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
-            ));
-        }
-        if let Some(bp_path) = self.blueprint_path
-            && let Ok(rel) = bp_path.strip_prefix(self.project_root)
-        {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
-            ));
-        }
-
-        if let Some(t_path) = self.task_path
-            && let Ok(rel) = t_path.strip_prefix(self.project_root)
-        {
-            context_content.push_str(&format!(
-                "\n## Technical Definition (Context Only)\n{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
-            ));
-        }
-
-        context_content.push_str("\n## Execution Mode\n");
-        if self.is_interactive {
-            context_content.push_str("INTERACTIVE: YES\n- You MUST engage the Director for approval via `ask_user`.\n- You SHALL NOT apply plans autonomously.\n");
-        } else {
-            context_content.push_str("INTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n");
-        }
-
-        if let Some(extra) = self.extra_instruction {
-            format!(
-                "{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
-                agent_ref, extra, context_content
-            )
-        } else {
-            format!(
-                "{} | NOTE: Use Forge Industrial Tools via MCP.\n\n{}",
-                agent_ref, context_content
-            )
-        }
-    }
-}
-
 /// RealExecutor implements AgentExecutor using tokio::process::Command.
 ///
 /// PRAGMATIC EXCLUSION: This implementation is untestable without spawning real processes
 /// and is thus excluded from strict coverage enforcement. Its behavior is verified via
 /// integration tests in the effectful shell.
 pub struct RealExecutor;
+
+impl RealExecutor {
+    fn is_test_context() -> bool {
+        #[cfg(test)]
+        {
+            true
+        }
+        #[cfg(not(test))]
+        {
+            std::env::var("FORGE_TEST_CONTEXT").is_ok()
+                || std::env::var("CARGO_TARGET_TMPDIR").is_ok()
+                || std::env::current_exe()
+                    .map(|p| {
+                        let path_str = p.to_string_lossy();
+                        path_str.contains("/deps/") || path_str.contains("test")
+                    })
+                    .unwrap_or(false)
+        }
+    }
+
+    pub fn check_isolation(project_root: &Path) -> Result<()> {
+        if !Self::is_test_context() {
+            return Ok(());
+        }
+
+        if let Ok(exe) = std::env::current_exe() {
+            let mut curr = exe.parent();
+            let mut prod_root = None;
+            while let Some(path) = curr {
+                if path.join(".git").exists() || path.join("Cargo.toml").exists() {
+                    prod_root = Some(path.to_path_buf());
+                    break;
+                }
+                curr = path.parent();
+            }
+
+            if let Some(prod_root) = prod_root {
+                let canon_project_root = project_root.canonicalize().unwrap_or_else(|_| project_root.to_path_buf());
+                let canon_prod_root = prod_root.canonicalize().unwrap_or(prod_root);
+
+                if canon_project_root == canon_prod_root || canon_project_root.starts_with(&canon_prod_root) {
+                    let temp_dir = std::env::temp_dir().canonicalize().unwrap_or_else(|_| std::env::temp_dir());
+                    if !canon_project_root.starts_with(&temp_dir) {
+                        return Err(anyhow::anyhow!(
+                            "Test isolation violation: FORGE_ROOT ({:?}) is not isolated from production root ({:?})",
+                            canon_project_root,
+                            canon_prod_root
+                        ));
+                    }
+                }
+            }
+        }
+
+        Ok(())
+    }
+}
 
 impl AgentExecutor for RealExecutor {
     fn args(&self, config: &SpawnConfig<'_>) -> Vec<String> {
@@ -289,6 +145,8 @@ impl AgentExecutor for RealExecutor {
     }
 
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
+        Self::check_isolation(config.project_root)?;
+
         let provider = CLIProvider::discover();
 
         if let CLIProvider::Gemini(_) = provider {

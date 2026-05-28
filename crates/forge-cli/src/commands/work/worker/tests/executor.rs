@@ -101,3 +101,21 @@ async fn test_real_executor_failure() {
     assert!(result.is_ok());
     assert!(!result.unwrap().success());
 }
+
+#[tokio::test]
+async fn test_real_executor_isolation_failure() {
+    use crate::commands::work::worker::executor::RealExecutor;
+    use forge_core::test_utils::SERIAL_TEST;
+
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+
+    let executor = RealExecutor;
+    let path = Path::new(".");
+    let config = create_test_config(path);
+
+    let result = executor.start(config).await;
+    assert!(result.is_err());
+    let err_msg = result.err().unwrap().to_string();
+    assert!(err_msg.contains("Test isolation violation"));
+}
+
