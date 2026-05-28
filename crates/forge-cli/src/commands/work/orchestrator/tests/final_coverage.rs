@@ -57,7 +57,7 @@ async fn test_orchestrator_cleanup_runtime_dir_no_workspace() {
     };
     write_task(&task_path, &task, None).unwrap();
 
-    let task_runtime_dir = path.join("forge/.runtime/tasks/S0001-B001-T01");
+    let task_runtime_dir = path.join("forge/_runtime/tasks/S0001-B001-T01");
     fs::create_dir_all(&task_runtime_dir).unwrap();
 
     let mut buffer = Vec::<u8>::new();

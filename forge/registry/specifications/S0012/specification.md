@@ -35,7 +35,7 @@
 
 ### 2.4 The Truth Chain — Source of Truth (RE-18)
 - Ubiquitous: Task status resolution SHALL follow a strict hierarchy:
-    1.  **Pulse Authority:** If an active pulse exists in `forge/.runtime/tasks/`, it is the absolute truth.
+    1.  **Pulse Authority:** If an active pulse exists in `forge/_runtime/tasks/`, it is the absolute truth.
     2.  **Manifest Authority:** If no pulse exists, the `manifest.json` task ledger is the durable truth.
 - Ubiquitous: Task definition files (JSON or Markdown) SHALL contain **no status or findings** field (RE-23: Immutable definitions).
 - Ubiquitous: Specification and Blueprint status SHALL be **computed on read** based on their children.

@@ -64,7 +64,7 @@ fn test_task_machine_recovery_transitions_integration() {
     fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
 
     // Initialize pulse with STUCK status
-    let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
+    let pulse_dir = root.join("forge/_runtime/tasks").join(global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = TaskPulse {
         context: Some(registry::PulseContext {
@@ -132,7 +132,7 @@ fn test_pulse_phase_orchestration_integration() {
     let global_id = "S0001-B001-T1";
 
     // 1. Setup initial pulse state (IDLE)
-    let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
+    let pulse_dir = root.join("forge/_runtime/tasks").join(global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = TaskPulse {
         context: Some(registry::PulseContext {

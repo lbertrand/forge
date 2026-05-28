@@ -277,7 +277,7 @@ async fn test_read_findings() {
         .unwrap();
     let global_id = "S0001-B001-T1";
     let forge_dir = temp.path().join("forge");
-    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    let task_dir = forge_dir.join("_runtime/tasks").join(global_id);
     std::fs::create_dir_all(&task_dir).unwrap();
 
     let entry = forge_core::registry::pulse::FindingLogEntry {
@@ -315,7 +315,7 @@ async fn test_read_audit_log() {
         .output()
         .unwrap();
     let forge_dir = temp.path().join("forge");
-    let task_audit_dir = forge_dir.join(".runtime/tasks/S0001-B001-T1");
+    let task_audit_dir = forge_dir.join("_runtime/tasks/S0001-B001-T1");
     std::fs::create_dir_all(&task_audit_dir).unwrap();
 
     let entry = forge_core::pure::audit::AuditEntry {
@@ -345,7 +345,7 @@ async fn test_read_audit_log() {
     assert!(output.contains("\"global_id\": \"S0001-B001-T1\""));
 
     // 2. Read by requirement_id from global log (no global_id provided)
-    let global_audit_dir = forge_dir.join(".runtime/audit");
+    let global_audit_dir = forge_dir.join("_runtime/audit");
     std::fs::create_dir_all(&global_audit_dir).unwrap();
     std::fs::write(global_audit_dir.join("audit.log"), &line).unwrap();
 
@@ -404,7 +404,7 @@ async fn test_read_pulse_state_invalid_json() {
         .unwrap();
     let global_id = "S0001-B001-T1";
     let forge_dir = temp.path().join("forge");
-    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    let task_dir = forge_dir.join("_runtime/tasks").join(global_id);
     std::fs::create_dir_all(&task_dir).unwrap();
     std::fs::write(task_dir.join("pulse.json"), "INVALID JSON").unwrap();
 
@@ -438,7 +438,7 @@ async fn test_write_pulse_state_write_fail() {
 
     // Create the directory as a file to trigger error
     let forge_dir = temp.path().join("forge");
-    let tasks_dir = forge_dir.join(".runtime/tasks");
+    let tasks_dir = forge_dir.join("_runtime/tasks");
     std::fs::create_dir_all(tasks_dir.parent().unwrap()).unwrap();
     std::fs::write(&tasks_dir, "NOT A DIR").unwrap();
 
@@ -593,7 +593,7 @@ async fn test_read_crisis() {
         .unwrap();
     let global_id = "S0001-B001-T1";
     let forge_dir = temp.path().join("forge");
-    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    let task_dir = forge_dir.join("_runtime/tasks").join(global_id);
     std::fs::create_dir_all(&task_dir).unwrap();
 
     let crisis = forge_core::registry::Crisis {
@@ -672,7 +672,7 @@ async fn test_patch_crisis_success() {
         ..Default::default()
     };
     let forge_dir = temp.path().join("forge");
-    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    let task_dir = forge_dir.join("_runtime/tasks").join(global_id);
     std::fs::create_dir_all(&task_dir).unwrap();
     std::fs::write(
         task_dir.join("crisis.json"),
@@ -722,7 +722,7 @@ async fn test_patch_pulse_and_crisis_success() {
         }]),
     );
     let forge_dir = temp.path().join("forge");
-    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    let task_dir = forge_dir.join("_runtime/tasks").join(global_id);
     std::fs::create_dir_all(&task_dir).unwrap();
     std::fs::write(
         task_dir.join("pulse.json"),
@@ -757,7 +757,7 @@ async fn test_patch_pulse_rfc6902_success() {
     let global_id = "S0001-B001-T1";
 
     let forge_dir = root.join("forge");
-    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    let task_dir = forge_dir.join("_runtime/tasks").join(global_id);
     std::fs::create_dir_all(&task_dir).unwrap();
     let pulse_path = task_dir.join("pulse.json");
     std::fs::write(&pulse_path, r#"{"context":{"current_phase":"BOOTSTRAPPING","completed_steps":[],"planned_steps":[],"failure_count":0}}"#).unwrap();
@@ -796,7 +796,7 @@ async fn test_patch_crisis_rfc6902_success() {
     let global_id = "S0001-B001-T1";
 
     let forge_dir = root.join("forge");
-    let task_dir = forge_dir.join(".runtime/tasks").join(global_id);
+    let task_dir = forge_dir.join("_runtime/tasks").join(global_id);
     std::fs::create_dir_all(&task_dir).unwrap();
     let crisis_path = task_dir.join("crisis.json");
     std::fs::write(&crisis_path, r#"{"global_id":"S0001-B001-T1","status":"READY","title":"T","failure_count":0,"dependency_analysis":{"depends_on":[],"blocks":[]},"error_history":[]}"#).unwrap();
@@ -891,7 +891,7 @@ async fn test_patch_pulse_schema_violation() {
 
     // 1. Create pulse JSON
     let forge_dir = root.join("forge");
-    let pulse_dir = forge_dir.join(".runtime/pulses");
+    let pulse_dir = forge_dir.join("_runtime/pulses");
     std::fs::create_dir_all(&pulse_dir).unwrap();
     let pulse_path = pulse_dir.join(format!("{}.json", global_id));
     std::fs::write(
@@ -968,7 +968,7 @@ async fn test_patch_crisis_schema_violation() {
 
     // 1. Create crisis JSON
     let forge_dir = root.join("forge");
-    let pulse_dir = forge_dir.join(".runtime/pulses");
+    let pulse_dir = forge_dir.join("_runtime/pulses");
     std::fs::create_dir_all(&pulse_dir).unwrap();
     let crisis_path = pulse_dir.join(format!("{}-crisis.json", global_id));
     std::fs::write(
@@ -1021,7 +1021,7 @@ async fn test_transition_pulse_phase_success() {
     let global_id = "S0001-B001-T1";
 
     // 1. Setup pulse with phase IDLE
-    let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
+    let pulse_dir = root.join("forge/_runtime/tasks").join(global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = json!({
         "context": {
@@ -1272,7 +1272,7 @@ async fn test_read_audit_log_filtering() {
         .unwrap();
     let root = temp.path();
     let forge_dir = root.join("forge");
-    let global_audit_dir = forge_dir.join(".runtime/audit");
+    let global_audit_dir = forge_dir.join("_runtime/audit");
     std::fs::create_dir_all(&global_audit_dir).unwrap();
 
     let entry = forge_core::pure::audit::AuditEntry {

@@ -49,7 +49,7 @@ fn test_truth_chain_pulse_over_manifest_terminal() {
     .unwrap();
 
     // 2. Pulse says IN_PROGRESS (e.g. some manual intervention or testing)
-    let pulse_dir = root.join("forge/.runtime/tasks/S0001-B001-T01");
+    let pulse_dir = root.join("forge/_runtime/tasks/S0001-B001-T01");
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = TaskPulse {
         context: Some(PulseContext {

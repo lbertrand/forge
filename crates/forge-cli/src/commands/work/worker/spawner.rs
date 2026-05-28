@@ -112,7 +112,7 @@ pub async fn spawn_agent(
     let provider = crate::commands::work::worker::executor::CLIProvider::discover();
 
     let mut log_file = if let Some(gid) = config.global_id {
-        let runtime_dir = config.project_root.join("forge/.runtime/tasks").join(gid);
+        let runtime_dir = config.project_root.join("forge/_runtime/tasks").join(gid);
         std::fs::create_dir_all(&runtime_dir)?;
 
         let log_path = runtime_dir.join(format!(
@@ -331,7 +331,7 @@ pub async fn spawn_agent(
                 // We don't have a log_path anymore if no log_file was created, but that's only for interactive mode.
                 // For non-interactive mode, global_id will always be Some.
                 if let Some(gid) = config.global_id {
-                    let runtime_dir = config.project_root.join("forge/.runtime/tasks").join(gid);
+                    let runtime_dir = config.project_root.join("forge/_runtime/tasks").join(gid);
                     // This logic is slightly brittle as we don't store the log_path, but non-interactive
                     // agents will always have a global_id.
                     if let Ok(entries) = std::fs::read_dir(runtime_dir) {

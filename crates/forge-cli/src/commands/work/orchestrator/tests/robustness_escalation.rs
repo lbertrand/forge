@@ -267,7 +267,7 @@ async fn test_orchestrator_robustness_deprecated_cleanup_failure() {
     fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
     // Create a workspace directory that is NOT a worktree
-    let workspace_path = path.join("forge/.runtime/workspaces/S0001-B001-T01");
+    let workspace_path = path.join("forge/_runtime/workspaces/S0001-B001-T01");
     fs::create_dir_all(&workspace_path).unwrap();
 
     let executor = MockExecutor::new(true);
@@ -301,7 +301,7 @@ async fn test_orchestrator_robustness_archival_sweep_failure() {
 
     // Create a task runtime dir to trigger archival
     let global_id = "S0001-B001-T01";
-    let task_runtime_dir = path.join("forge/.runtime/tasks").join(global_id);
+    let task_runtime_dir = path.join("forge/_runtime/tasks").join(global_id);
     fs::create_dir_all(&task_runtime_dir).unwrap();
     fs::write(task_runtime_dir.join("agent.log"), "some log").unwrap();
 

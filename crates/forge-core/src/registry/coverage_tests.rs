@@ -154,7 +154,7 @@ fn test_task_pulse_delete_exhaustive() {
     let temp = tempdir().unwrap();
     let root = temp.path();
     let global_id = "S1-B1-T1";
-    let pulse_dir = root.join("forge/.runtime/tasks").join(global_id);
+    let pulse_dir = root.join("forge/_runtime/tasks").join(global_id);
     std::fs::create_dir_all(&pulse_dir).unwrap();
     let path = pulse_dir.join("pulse.json");
     std::fs::write(&path, "{}").unwrap();

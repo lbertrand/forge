@@ -9,7 +9,7 @@
 
 ### 2.1 Graph Ingestion & Mapping
 - Ubiquitous: The ForgeGraph SHALL use a polyglot Tree-Sitter engine to extract symbols and relationships.
-- Ubiquitous: The system SHALL maintain a `graph.db` in `forge/.runtime/graph.db` using SQLite.
+- Ubiquitous: The system SHALL maintain a `graph.db` in `forge/_runtime/graph.db` using SQLite.
 
 ### 2.2 Semantic & Relational Search
 - Ubiquitous: The system SHALL generate local vector embeddings for symbol names and docstrings.

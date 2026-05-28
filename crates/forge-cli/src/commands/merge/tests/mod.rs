@@ -56,7 +56,7 @@ fn setup_task(root: &Path, spec_id: &str, bp_id: &str, task: &Task) {
     let task_path = b_dir.join(format!("{}.md", task.id));
     fs::write(&task_path, task.to_markdown()).unwrap();
 
-    // Write pulse state to forge/.runtime/tasks/<global_id>/pulse.json
+    // Write pulse state to forge/_runtime/tasks/<global_id>/pulse.json
     let global_id = format!("{}-{}-{}", spec_id, bp_id, task.id);
     let context = PulseContext {
         status: Some(task.status),

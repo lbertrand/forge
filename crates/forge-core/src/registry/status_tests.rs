@@ -100,7 +100,7 @@ fn test_get_task_status_pulse_primacy() {
     fs::write(&task_path, task_content).unwrap();
 
     // Create pulse.json with READY status
-    let pulse_dir = project_root.join("forge/.runtime/tasks/S0012-B001-T01");
+    let pulse_dir = project_root.join("forge/_runtime/tasks/S0012-B001-T01");
     fs::create_dir_all(&pulse_dir).unwrap();
 
     let pulse = TaskPulse {
@@ -399,7 +399,7 @@ fn test_read_task_manifest_status_inconsistency() {
     );
 
     // 2. Add pulse with IN_PROGRESS. status should be IN_PROGRESS.
-    let pulse_dir = project_root.join("forge/.runtime/tasks/S0012-B001-T10");
+    let pulse_dir = project_root.join("forge/_runtime/tasks/S0012-B001-T10");
     fs::create_dir_all(&pulse_dir).unwrap();
     let pulse = TaskPulse {
         context: Some(PulseContext {

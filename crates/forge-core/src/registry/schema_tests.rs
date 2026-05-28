@@ -124,7 +124,7 @@ fn test_all_pulses_validate() {
     let schema_json = load_schema("pulse");
     let validator = Validator::new(&schema_json).expect("Invalid JSON schema for pulse");
 
-    let pulse_dir = project_root().join("forge/.runtime/tasks");
+    let pulse_dir = project_root().join("forge/_runtime/tasks");
     if !pulse_dir.exists() {
         return;
     }

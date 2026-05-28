@@ -100,7 +100,7 @@ mod tests {
         // Give it some time to start and create the lock file
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
 
-        let lock_exists = path.join("forge/.runtime/furnace.lock").exists();
+        let lock_exists = path.join("forge/_runtime/furnace.lock").exists();
 
         handle.abort();
 
@@ -199,7 +199,7 @@ mod tests {
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
         // Mock furnace lock to avoid background process
-        let runtime_dir = path.join("forge/.runtime");
+        let runtime_dir = path.join("forge/_runtime");
         fs::create_dir_all(&runtime_dir).unwrap();
         fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 

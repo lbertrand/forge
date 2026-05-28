@@ -57,7 +57,7 @@ async fn test_ghost_pass_recovery() {
     write_task(&task_path, &task, None).unwrap();
 
     // Simulate a GHOST PASS: Smith writes PASS but crashes (mock gemini returns 1)
-    let findings_dir = path.join("forge/.runtime/tasks/S0001-B001-T01");
+    let findings_dir = path.join("forge/_runtime/tasks/S0001-B001-T01");
     fs::create_dir_all(&findings_dir).unwrap();
     let entry = FindingLogEntry {
         timestamp_secs: 123456,

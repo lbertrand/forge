@@ -31,7 +31,7 @@ where
 {
     println!("Starting The Furnace...");
     let forge_dir = cwd.join("forge");
-    let runtime_dir = forge_dir.join(".runtime");
+    let runtime_dir = forge_dir.join("_runtime");
     if !runtime_dir.exists() {
         fs::create_dir_all(&runtime_dir)?;
     }
@@ -93,7 +93,7 @@ where
 }
 
 pub fn stop(cwd: PathBuf) -> Result<()> {
-    let lock_file = cwd.join("forge/.runtime/furnace.lock");
+    let lock_file = cwd.join("forge/_runtime/furnace.lock");
     if !lock_file.exists() {
         return Err(anyhow::anyhow!(
             "The Furnace is not running (no lock file found)."
@@ -132,7 +132,7 @@ mod tests {
     async fn test_furnace_run_and_cleanup() {
         let sandbox = Sandbox::new();
         let path = sandbox.path();
-        let lock_file = path.join("forge/.runtime/furnace.lock");
+        let lock_file = path.join("forge/_runtime/furnace.lock");
 
         // Use a future that completes immediately to test the full flow
         let result = run_with_termination(path, async { Ok(()) }).await;
@@ -166,7 +166,7 @@ mod tests {
 
         let pid = child.id();
         sandbox
-            .write_file("forge/.runtime/furnace.lock", pid.to_string())
+            .write_file("forge/_runtime/furnace.lock", pid.to_string())
             .unwrap();
 
         // Use a future that completes immediately to avoid hanging
@@ -212,12 +212,12 @@ mod tests {
 
         let pid = child.id();
         sandbox
-            .write_file("forge/.runtime/furnace.lock", pid.to_string())
+            .write_file("forge/_runtime/furnace.lock", pid.to_string())
             .unwrap();
 
         let result = stop(path.clone());
         assert!(result.is_ok());
-        assert!(!sandbox.exists("forge/.runtime/furnace.lock"));
+        assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
 
         // Clean up the dummy process if it's still there
         child.kill().ok();
@@ -231,12 +231,12 @@ mod tests {
 
         // Use a PID that definitely doesn't exist (e.g., 999999)
         sandbox
-            .write_file("forge/.runtime/furnace.lock", "999999")
+            .write_file("forge/_runtime/furnace.lock", "999999")
             .unwrap();
 
         let result = stop(path.clone());
         assert!(result.is_ok());
-        assert!(!sandbox.exists("forge/.runtime/furnace.lock"));
+        assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
     }
 
     #[tokio::test]
@@ -251,23 +251,23 @@ mod tests {
     fn test_furnace_stop_invalid_pid_file() {
         let sandbox = Sandbox::new();
         let path = sandbox.path();
-        sandbox.create_dir("forge/.runtime").unwrap();
+        sandbox.create_dir("forge/_runtime").unwrap();
         sandbox
-            .write_file("forge/.runtime/furnace.lock", "not-a-pid")
+            .write_file("forge/_runtime/furnace.lock", "not-a-pid")
             .unwrap();
         let result = stop(path);
         assert!(result.is_ok());
-        assert!(!sandbox.exists("forge/.runtime/furnace.lock"));
+        assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
     }
 
     #[tokio::test]
     async fn test_furnace_run_stale_lock() {
         let sandbox = Sandbox::new();
         let path = sandbox.path();
-        sandbox.create_dir("forge/.runtime").unwrap();
+        sandbox.create_dir("forge/_runtime").unwrap();
         // Use a PID that definitely doesn't exist
         sandbox
-            .write_file("forge/.runtime/furnace.lock", "999999")
+            .write_file("forge/_runtime/furnace.lock", "999999")
             .unwrap();
 
         let res = run_with_termination(path.to_path_buf(), async { Ok(()) }).await;

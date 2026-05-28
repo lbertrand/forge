@@ -166,7 +166,7 @@ async fn test_process_proposed_task_inner_empty_feedback() {
     let root = temp.path();
     let task_path = root.join("task.md");
 
-    let pulse_dir = root.join("forge/.runtime/tasks/S0001-B001-T01");
+    let pulse_dir = root.join("forge/_runtime/tasks/S0001-B001-T01");
     std::fs::create_dir_all(&pulse_dir).unwrap();
     std::fs::write(
         pulse_dir.join("pulse.json"),
@@ -270,7 +270,7 @@ async fn test_process_proposed_task_inner_rework_with_feedback() {
     let task_path = registry_dir.join("task.md");
     std::fs::write(&task_path, "# T01\n\nStatus: Proposed").unwrap();
 
-    let pulse_dir = root.join("forge/.runtime/tasks/S0001-B001-T01");
+    let pulse_dir = root.join("forge/_runtime/tasks/S0001-B001-T01");
     std::fs::create_dir_all(&pulse_dir).unwrap();
     std::fs::write(
         pulse_dir.join("pulse.json"),
@@ -322,7 +322,7 @@ async fn test_process_proposed_task_inner_rework_stuck() {
     let task_path = registry_dir.join("task.md");
     std::fs::write(&task_path, "# T01\n\nStatus: Proposed").unwrap();
 
-    let pulse_dir = root.join("forge/.runtime/tasks/S0001-B001-T01");
+    let pulse_dir = root.join("forge/_runtime/tasks/S0001-B001-T01");
     std::fs::create_dir_all(&pulse_dir).unwrap();
     // rework_count = 2, so next will be 3 -> STUCK
     std::fs::write(
@@ -369,7 +369,7 @@ async fn test_process_proposed_task_inner_rework_dead_letter() {
     let task_path = registry_dir.join("task.md");
     std::fs::write(&task_path, "# T01\n\nStatus: Proposed").unwrap();
 
-    let pulse_dir = root.join("forge/.runtime/tasks/S0001-B001-T01");
+    let pulse_dir = root.join("forge/_runtime/tasks/S0001-B001-T01");
     std::fs::create_dir_all(&pulse_dir).unwrap();
     // rework_count = 4, so next will be 5 -> DEAD-LETTER
     std::fs::write(

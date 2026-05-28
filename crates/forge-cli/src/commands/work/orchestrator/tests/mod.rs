@@ -79,7 +79,7 @@ pub fn setup_test_hierarchy(path: &Path) {
 }
 
 pub fn setup_furnace_lock(path: &Path) {
-    let runtime_dir = path.join("forge/.runtime");
+    let runtime_dir = path.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 }

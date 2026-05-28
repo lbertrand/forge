@@ -208,8 +208,8 @@ fn cleanup_deprecated_tasks<W: Write>(
 ) {
     for (global_id, resolver_task) in current_resolver_map {
         if resolver_task.status == TaskStatus::Deprecated {
-            let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
-            let task_runtime_dir = root.join("forge/.runtime/tasks").join(global_id);
+            let workspace_path = root.join("forge/_runtime/workspaces").join(global_id);
+            let task_runtime_dir = root.join("forge/_runtime/tasks").join(global_id);
 
             if workspace_path.exists() || task_runtime_dir.exists() {
                 let _ = writeln!(

@@ -37,7 +37,7 @@ async fn test_process_proposed_task_interactive_approve() {
     };
     fs::write(&task_path, task.to_markdown()).unwrap();
 
-    let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
+    let workspace_path = root.join("forge/_runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
     let mut pulse = TaskPulse::default();
@@ -100,7 +100,7 @@ async fn test_process_proposed_task_interactive_reject() {
     };
     fs::write(&task_path, task.to_markdown()).unwrap();
 
-    let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
+    let workspace_path = root.join("forge/_runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
     let mut pulse = TaskPulse::default();
@@ -169,7 +169,7 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
     };
     fs::write(&task_path, task.to_markdown()).unwrap();
 
-    let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
+    let workspace_path = root.join("forge/_runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
     let mut pulse = TaskPulse::default();
@@ -271,7 +271,7 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
     };
     fs::write(&task_path, task.to_markdown()).unwrap();
 
-    let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
+    let workspace_path = root.join("forge/_runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
     let mut pulse = TaskPulse::default();
@@ -338,7 +338,7 @@ async fn test_process_proposed_task_interactive_decline() {
     };
     fs::write(&task_path, task.to_markdown()).unwrap();
 
-    let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
+    let workspace_path = root.join("forge/_runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
     let mut pulse = TaskPulse::default();
@@ -398,7 +398,7 @@ async fn test_proposed_task_loop_approval() {
     };
     fs::write(&task_path, task.to_markdown()).unwrap();
 
-    let workspace_path = root.join("forge/.runtime/workspaces").join(global_id);
+    let workspace_path = root.join("forge/_runtime/workspaces").join(global_id);
     fs::create_dir_all(&workspace_path).unwrap();
 
     let mut pulse = TaskPulse::default();

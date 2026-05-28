@@ -17,12 +17,12 @@ impl AuditLog {
     }
 
     pub fn global_log_path(&self) -> PathBuf {
-        self.forge_root.join("forge/.runtime/audit/audit.log")
+        self.forge_root.join("forge/_runtime/audit/audit.log")
     }
 
     pub fn task_log_path(&self, global_id: &str) -> PathBuf {
         self.forge_root
-            .join("forge/.runtime/tasks")
+            .join("forge/_runtime/tasks")
             .join(global_id)
             .join("audit.log")
     }
@@ -394,7 +394,7 @@ mod tests {
         assert!(
             global_path
                 .to_string_lossy()
-                .contains("/tmp/forge/forge/.runtime/audit/audit.log"),
+                .contains("/tmp/forge/forge/_runtime/audit/audit.log"),
             "Global log path missing forge/ prefix: {:?}. Root: {:?}",
             global_path,
             root
@@ -404,7 +404,7 @@ mod tests {
         assert!(
             task_path
                 .to_string_lossy()
-                .contains("/tmp/forge/forge/.runtime/tasks/S1-B1-T1/audit.log"),
+                .contains("/tmp/forge/forge/_runtime/tasks/S1-B1-T1/audit.log"),
             "Task log path missing forge/ prefix: {:?}. Root: {:?}",
             task_path,
             root

@@ -16,7 +16,7 @@ fn setup_test_env(temp: &tempfile::TempDir, _global_id: &str) -> std::path::Path
 
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
-    let pulse_dir = root.join("forge/.runtime/tasks/").join(_global_id);
+    let pulse_dir = root.join("forge/_runtime/tasks/").join(_global_id);
     fs::create_dir_all(&pulse_dir).unwrap();
 
     let task_path = tasks_dir.join("T1.md");

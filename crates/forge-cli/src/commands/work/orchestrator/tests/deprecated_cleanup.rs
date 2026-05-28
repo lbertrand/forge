@@ -34,14 +34,14 @@ async fn test_orchestrator_deprecated_cleanup_with_workspace() {
     std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
     // Create a fake workspace and runtime dir
-    let workspace_dir = path.join("forge/.runtime/workspaces/S0001-B001-T01");
+    let workspace_dir = path.join("forge/_runtime/workspaces/S0001-B001-T01");
     std::fs::create_dir_all(&workspace_dir).unwrap();
 
     // Add a file to make archival sweep do some work
     std::fs::write(workspace_dir.join("some_file.txt"), "hello").unwrap();
 
     // Create fake runtime dir
-    let runtime_dir = path.join("forge/.runtime/tasks/S0001-B001-T01");
+    let runtime_dir = path.join("forge/_runtime/tasks/S0001-B001-T01");
     std::fs::create_dir_all(&runtime_dir).unwrap();
 
     let mut buffer = Vec::new();

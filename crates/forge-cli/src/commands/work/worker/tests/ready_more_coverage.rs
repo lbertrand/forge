@@ -715,7 +715,7 @@ async fn test_process_ready_task_transition_error() {
 
     // Make pulse.json read-only so AtomicTransaction fails
     let pulse_path = path
-        .join("forge/.runtime/tasks")
+        .join("forge/_runtime/tasks")
         .join(&global_id)
         .join("pulse.json");
     let mut perms = std::fs::metadata(&pulse_path).unwrap().permissions();
@@ -876,7 +876,7 @@ async fn test_process_ready_task_failure_count_stuck_error() {
 
     // Make pulse.json read-only to trigger error on transition_task
     let pulse_path = path
-        .join("forge/.runtime/tasks")
+        .join("forge/_runtime/tasks")
         .join(&global_id)
         .join("pulse.json");
     let mut perms = std::fs::metadata(&pulse_path).unwrap().permissions();
