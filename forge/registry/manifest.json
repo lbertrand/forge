@@ -2241,7 +2241,7 @@
             {
               "id": "T10",
               "title": "Harden test isolation and prevent runtime leakage to production facility",
-              "status": "IN_PROGRESS",
+              "status": "REVIEW",
               "depends_on": [
                 "T09"
               ]
