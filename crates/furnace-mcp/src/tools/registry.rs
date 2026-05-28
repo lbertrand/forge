@@ -134,7 +134,7 @@ pub async fn call_tool(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
-    _scope: Option<String>,
+    scope: Option<String>,
 ) -> serde_json::Value {
     match name {
         "read_gates" => handle_read_gates(project_root),
@@ -146,7 +146,7 @@ pub async fn call_tool(
         "write_blueprint" => handle_write_blueprint(arguments, project_root),
         "read_task_definition" => handle_read_task_definition(arguments, project_root),
         "write_task_definition" => handle_write_task_definition(arguments, project_root),
-        "patch_manifest" => handle_patch_manifest(arguments, project_root),
+        "patch_manifest" => handle_patch_manifest(arguments, project_root, role, scope),
         "transition_task" => handle_transition_task(arguments, project_root, role),
         _ => crate::tools::tool_error(format!("Unknown registry tool: {}", name)),
     }
@@ -327,6 +327,8 @@ fn handle_write_task_definition(
 fn handle_patch_manifest(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
+    _role: Option<forge_core::pure::task_machine::role::AgentRole>,
+    scope: Option<String>,
 ) -> serde_json::Value {
     let path = project_root.join("forge/registry/manifest.json");
     let patch = arguments["patch"].clone();
@@ -355,7 +357,16 @@ fn handle_patch_manifest(
     }
 
     match forge_core::registry::patch_manifest(&path, patch) {
-        Ok(_) => crate::tools::tool_result("Manifest patched"),
+        Ok(_) => {
+            // Commit manifest changes to the primary branch (RE-67)
+            let id = scope.as_deref().unwrap_or("manifest");
+            let commit_msg = format!("docs({}): patch manifest config/specifications", id);
+            if let Some(git_root) = forge_core::workspace::WorkspaceManager::find_git_root_from(&path) {
+                let ws = forge_core::workspace::WorkspaceManager::new(&git_root);
+                let _ = ws.commit_file(&path, &commit_msg);
+            }
+            crate::tools::tool_result("Manifest patched")
+        }
         Err(e) => crate::tools::tool_error(format!("Error patching manifest: {}", e)),
     }
 }

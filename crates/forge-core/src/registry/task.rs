@@ -443,8 +443,14 @@ pub fn transition_task(
                 Ok(())
             });
 
-            // Commit manifest status transitions made by the Governor (RE-64)
-            if role == Some(AgentRole::Governor) {
+            // Commit manifest status transitions made by authorized roles (RE-64, RE-67)
+            if matches!(
+                role,
+                Some(AgentRole::Governor)
+                    | Some(AgentRole::Foreman)
+                    | Some(AgentRole::Chief)
+                    | Some(AgentRole::Planner)
+            ) {
                 let _ = crate::registry::manifest::commit_manifest(&manifest_path, gid, to_status);
             }
         }
