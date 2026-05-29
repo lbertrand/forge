@@ -20,12 +20,6 @@ fn create_test_config<'a>(path: &'a std::path::Path, global_id: &'a str) -> Spaw
         is_interactive: false,
         extra_instruction: None,
         timeout_minutes: None,
-        task_path: None,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
-        facility_context_path: None,
-        manifest_path: None,
     }
 }
 

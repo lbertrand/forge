@@ -31,9 +31,6 @@ async fn test_process_proposed_task_inner_write_failure() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -62,9 +59,6 @@ async fn test_process_proposed_task_inner_read_failure() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -93,9 +87,6 @@ async fn test_process_proposed_task_inner_rework_write_failure() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -135,17 +126,12 @@ async fn test_process_proposed_task_inner_unknown_choice() {
     let temp = tempdir().unwrap();
     let root = temp.path();
     let task_path = root.join("task.md");
-    let blueprint_path = root.join("blueprint.md");
-    let specification_path = root.join("specification.md");
 
     let paths = TaskPulsePaths {
         cwd: root,
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: Some(&blueprint_path),
-        specification_path: Some(&specification_path),
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -179,9 +165,6 @@ async fn test_process_proposed_task_inner_empty_feedback() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -207,9 +190,6 @@ async fn test_process_proposed_task_inner_decline() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -243,9 +223,6 @@ async fn test_process_proposed_task_inner_approve_empty() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -287,9 +264,6 @@ async fn test_process_proposed_task_inner_rework_with_feedback() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -340,9 +314,6 @@ async fn test_process_proposed_task_inner_rework_stuck() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -387,9 +358,6 @@ async fn test_process_proposed_task_inner_rework_dead_letter() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -427,9 +395,6 @@ async fn test_process_proposed_task_inner_flush_failure() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -458,9 +423,6 @@ async fn test_process_proposed_task_inner_eof() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: root,
     };
 

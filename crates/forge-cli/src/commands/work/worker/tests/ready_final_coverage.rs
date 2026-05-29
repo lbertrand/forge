@@ -39,16 +39,11 @@ async fn test_coverage_ready_path_parsing_none() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        None, // specification_path is None
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -96,16 +91,11 @@ async fn test_coverage_ready_path_parsing_no_parent() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     // It might return Err if pulse not found, which is fine for coverage.
@@ -162,16 +152,11 @@ async fn test_coverage_ready_foreman_transitions() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true), // Mock success
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path.clone()),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx.clone(),
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -200,16 +185,11 @@ async fn test_coverage_ready_foreman_transitions() {
     let reader = std::io::Cursor::new(b"y\n"); // Pass "y" to proceed to spawn
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -284,16 +264,11 @@ async fn test_coverage_ready_try_process_transition_error() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     // We expect an error here because transition_task fails and bubbles up through handle_task_error

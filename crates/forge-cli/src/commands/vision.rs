@@ -20,9 +20,7 @@ pub async fn run_with_executor(
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
 
-    let vision_path = root.join("forge/registry/vision.md");
-    let facility_context_path = root.join("GEMINI.md");
-    let manifest_path = root.join("forge/registry/manifest.json");
+
 
     let config = SpawnConfig {
         project_root: &root,
@@ -35,24 +33,6 @@ pub async fn run_with_executor(
         is_interactive: true,
         extra_instruction: None,
         timeout_minutes: None,
-        task_path: None,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: if vision_path.exists() {
-            Some(&vision_path)
-        } else {
-            None
-        },
-        facility_context_path: if facility_context_path.exists() {
-            Some(&facility_context_path)
-        } else {
-            None
-        },
-        manifest_path: if manifest_path.exists() {
-            Some(&manifest_path)
-        } else {
-            None
-        },
     };
 
     spawn_agent(executor, config, shutdown_rx).await

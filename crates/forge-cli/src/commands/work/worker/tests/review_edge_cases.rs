@@ -59,23 +59,18 @@ async fn test_process_review_task_user_decline() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, _global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, _global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"n\n");
 
     let res = process_review_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(matches!(res, Ok(WorkerResult::UserDeclined)));
@@ -104,23 +99,18 @@ async fn test_process_review_task_eof() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, _global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, _global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b""); // Immediate EOF
 
     let res = process_review_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(matches!(res, Ok(WorkerResult::UserDeclined)));
@@ -149,7 +139,7 @@ async fn test_process_review_task_shutdown() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, _global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, _global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
@@ -159,16 +149,11 @@ async fn test_process_review_task_shutdown() {
     // We'll use a MockExecutor that returns an error which looks like a shutdown
     let res = process_review_task_inner(
         &MockExecutor::with_error("Shutdown requested by user"),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        shutdown_rx,
-    )
+        shutdown_rx)
     .await;
 
     assert!(matches!(res, Ok(WorkerResult::Shutdown)));
@@ -197,7 +182,7 @@ async fn test_process_review_task_stuck_escalation() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     // Set pulse with high failure count
     let pulse = TaskPulse {
@@ -225,16 +210,11 @@ async fn test_process_review_task_stuck_escalation() {
 
     let res = process_review_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -273,7 +253,7 @@ async fn test_process_review_task_dead_letter_escalation() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     // Set pulse
     let pulse = TaskPulse {
@@ -297,16 +277,11 @@ async fn test_process_review_task_dead_letter_escalation() {
 
     let res = process_review_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -345,7 +320,7 @@ async fn test_process_review_task_complex_findings_propagation() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     let pulse = TaskPulse {
         context: Some(PulseContext {
@@ -373,16 +348,11 @@ async fn test_process_review_task_complex_findings_propagation() {
 
     let res = process_review_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -417,7 +387,7 @@ async fn run_review_task_transition_to_proposed(use_gemini: bool) {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     let pulse = TaskPulse {
         context: Some(PulseContext {
@@ -437,16 +407,11 @@ async fn run_review_task_transition_to_proposed(use_gemini: bool) {
 
     let res = process_review_task_inner(
         &RealExecutor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -487,7 +452,7 @@ async fn test_process_review_task_baton_pass() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     // Start as Foreman
     let pulse = TaskPulse {
@@ -509,16 +474,11 @@ async fn test_process_review_task_baton_pass() {
 
     let res = process_review_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -539,7 +499,7 @@ async fn test_process_review_task_public_wrapper_proposed() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (mut task, task_path, spec_path, global_id) =
+    let (mut task, task_path, _spec_path, global_id) =
         setup_test_task(&path, "S0001", "B001", "T01");
 
     // Set status to Proposed so it returns Success immediately
@@ -562,9 +522,6 @@ async fn test_process_review_task_public_wrapper_proposed() {
         path.clone(),
         task,
         task_path,
-        None,
-        Some(spec_path),
-        None,
         tx,
         shutdown_rx,
     )
@@ -584,7 +541,7 @@ async fn test_process_review_task_foreman_role() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0001", "B001", "T01");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0001", "B001", "T01");
 
     // Force role to Foreman by setting phase to Idle
     let pulse = TaskPulse {
@@ -638,16 +595,11 @@ async fn test_process_review_task_foreman_role() {
             project_root: path.clone(),
             global_id: global_id.clone(),
         },
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -675,16 +627,11 @@ async fn test_process_review_task_spec_id_from_filename() {
 
     let res = process_review_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(custom_spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(matches!(res, Ok(WorkerResult::UserDeclined)));
@@ -701,7 +648,7 @@ async fn test_process_review_task_next_role_none() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0001", "B001", "T01");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0001", "B001", "T01");
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let reader = std::io::Cursor::new(b"y\n");
@@ -743,16 +690,11 @@ async fn test_process_review_task_next_role_none() {
             project_root: path.clone(),
             global_id: global_id.clone(),
         },
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -769,7 +711,7 @@ async fn test_process_review_task_baton_pass_failure_bail() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     // Force role to Foreman
     let pulse = TaskPulse {
@@ -811,16 +753,11 @@ async fn test_process_review_task_baton_pass_failure_bail() {
 
     let res = process_review_task_inner(
         &NoBatonExecutor,
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     // This will be caught by handle_task_error and return Ok(WorkerResult::Success)
@@ -839,7 +776,7 @@ async fn test_process_review_task_shutdown_msg_coverage() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, _global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, _global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let reader = std::io::Cursor::new(b"y\n");
@@ -847,16 +784,11 @@ async fn test_process_review_task_shutdown_msg_coverage() {
     // Executor that returns shutdown error
     let res = process_review_task_inner(
         &MockExecutor::with_error("Shutdown requested by user"),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(matches!(res, Ok(WorkerResult::Shutdown)));
@@ -881,7 +813,7 @@ async fn test_process_review_task_inspector_persona() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     // Force role to Inspector
     let pulse = TaskPulse {
@@ -937,16 +869,11 @@ async fn test_process_review_task_inspector_persona() {
 
     let _ = process_review_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     let used_persona = persona_tracker.lock().unwrap();
@@ -964,7 +891,7 @@ async fn test_process_review_task_full_loop() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     // Start with ReviewPending (Foreman)
     let pulse = TaskPulse {
@@ -1038,16 +965,11 @@ async fn test_process_review_task_full_loop() {
 
     let res = process_review_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -1070,7 +992,7 @@ async fn test_process_review_task_rework_escalation() {
     setup_furnace_lock(&path);
     setup_agent_assets(&path);
 
-    let (task, task_path, spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
+    let (task, task_path, _spec_path, global_id) = setup_test_task(&path, "S0015", "B001", "T10");
 
     // Set pulse with high rework count
     let pulse = TaskPulse {
@@ -1089,16 +1011,11 @@ async fn test_process_review_task_rework_escalation() {
 
     let res = process_review_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());

@@ -50,9 +50,6 @@ async fn test_dispatcher_writeln_failures_comprehensive() {
         TaskContext {
             task: t1,
             path: task_path.clone(),
-            blueprint_path: root.join("B1.md"),
-            specification_path: root.join("S1.md"),
-            vision_path: None,
             specification_id: "S1".into(),
         },
     );

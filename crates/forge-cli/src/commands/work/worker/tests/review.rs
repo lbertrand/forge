@@ -69,16 +69,11 @@ async fn run_review_task_basic(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"y\n");
     let res: anyhow::Result<WorkerResult> = process_review_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path,
-        Some(spec_dir.join(format!("blueprints/{}/blueprint.md", bp_id))),
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok(), "Result error: {:?}", res.err());
 
@@ -175,16 +170,11 @@ async fn run_review_task_baton_not_passed(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"y\n");
     let res: anyhow::Result<WorkerResult> = process_review_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path,
-        Some(spec_dir.join(format!("blueprints/{}/blueprint.md", bp_id))),
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
 
@@ -285,16 +275,11 @@ async fn run_review_task_logical_impossibility(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_review_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
 

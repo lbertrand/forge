@@ -138,9 +138,6 @@ fn setup_registry(
         TaskContext {
             task: t1,
             path: t1_path.clone(),
-            blueprint_path: PathBuf::from("blueprint.md"),
-            specification_path: spec_path.clone(),
-            vision_path: None,
             specification_id: "S0001".to_string(),
         },
     );
@@ -180,9 +177,6 @@ fn setup_registry(
         TaskContext {
             task: t2,
             path: t2_path.clone(),
-            blueprint_path: PathBuf::from("blueprint.md"),
-            specification_path: spec_path.clone(),
-            vision_path: None,
             specification_id: "S0001".to_string(),
         },
     );

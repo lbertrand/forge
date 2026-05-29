@@ -13,12 +13,6 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
         is_interactive: false,
         extra_instruction: None,
         timeout_minutes: None,
-        task_path: None,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
-        facility_context_path: None,
-        manifest_path: None,
     }
 }
 
@@ -42,9 +36,15 @@ fn test_antigravity_formatting() {
 
 #[test]
 fn test_build_prompt_with_provider_aware_formatting() {
-    let path = Path::new("/root");
-    let mut config = create_test_config(path);
-    config.vision_path = Some(Path::new("/root/forge/registry/vision.md"));
+    use tempfile::tempdir;
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let config = create_test_config(path);
+
+    // Create vision file in temp dir
+    let vision_file = path.join("forge/registry/vision.md");
+    std::fs::create_dir_all(vision_file.parent().unwrap()).unwrap();
+    std::fs::write(&vision_file, "vision info").unwrap();
 
     // Gemini provider
     let gemini = CLIProvider::Gemini("gemini".to_string());
@@ -63,7 +63,9 @@ fn test_build_prompt_with_provider_aware_formatting() {
 
 #[test]
 fn test_explicit_protocol_injection() {
-    let path = Path::new("/root");
+    use tempfile::tempdir;
+    let temp = tempdir().unwrap();
+    let path = temp.path();
     let config = create_test_config(path);
 
     let agy = CLIProvider::Antigravity("agy".to_string());

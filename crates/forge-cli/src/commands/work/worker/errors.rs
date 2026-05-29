@@ -57,17 +57,6 @@ pub async fn handle_task_error(
     let updated_task = registry::read_task(paths.task_path)?;
     let mut pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
 
-    let _spec_id = paths
-        .specification_path
-        .and_then(|p| {
-            let stem = p.file_stem()?.to_str()?;
-            if stem == "specification" {
-                p.parent()?.file_name()?.to_str()
-            } else {
-                Some(stem.split('_').next().unwrap_or(stem))
-            }
-        })
-        .unwrap_or("UNKNOWN");
     let transient = is_transient_error(&error);
 
     // Propagate all findings to pulse evidence for traceability (RE-10)
@@ -239,9 +228,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 
@@ -308,9 +294,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 
@@ -368,9 +351,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 
@@ -428,9 +408,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 
@@ -515,9 +492,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 

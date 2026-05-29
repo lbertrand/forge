@@ -46,9 +46,6 @@ pub struct TaskPulsePaths<'a> {
     pub task_id: &'a str,
     pub global_id: &'a str,
     pub task_path: &'a Path,
-    pub blueprint_path: Option<&'a Path>,
-    pub specification_path: Option<&'a Path>,
-    pub vision_path: Option<&'a Path>,
     pub workspace_path: &'a Path,
 }
 

@@ -116,9 +116,6 @@ fn test_promote_tasks() {
         TaskContext {
             task,
             path: task_path.clone(),
-            blueprint_path: path.join("blueprint.md"),
-            specification_path: path.join("specification.md"),
-            vision_path: None,
             specification_id: "S1".to_string(),
         },
     );
@@ -336,9 +333,6 @@ fn test_promote_tasks_writer_fails() {
         TaskContext {
             task,
             path: task_path.clone(),
-            blueprint_path: path.join("blueprint.md"),
-            specification_path: path.join("specification.md"),
-            vision_path: None,
             specification_id: "S1".to_string(),
         },
     );
@@ -513,9 +507,6 @@ fn test_promote_tasks_mixed_statuses() {
         TaskContext {
             task: t1.clone(),
             path: t1_path,
-            blueprint_path: path.join("blueprint.md"),
-            specification_path: path.join("specification.md"),
-            vision_path: None,
             specification_id: "S1".to_string(),
         },
     );
@@ -698,9 +689,6 @@ fn test_promote_tasks_transition_fails() {
         TaskContext {
             task,
             path: task_path.clone(),
-            blueprint_path: path.join("blueprint.md"),
-            specification_path: path.join("specification.md"),
-            vision_path: None,
             specification_id: "S1".to_string(),
         },
     );

@@ -48,9 +48,6 @@ async fn test_process_ready_task_completed_returns_immediately() {
         path.clone(),
         task,
         task_path,
-        None,
-        Some(spec_path),
-        None,
         tx,
         sh_rx,
     )
@@ -114,16 +111,11 @@ async fn test_process_ready_task_eof_input() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -188,16 +180,11 @@ async fn test_process_ready_task_rework_escalation() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -269,16 +256,11 @@ async fn test_try_process_ready_task_shutdown() {
 
     let res = process_ready_task_inner(
         &ShutdownExecutor,
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        sh_rx,
-    )
+        sh_rx)
     .await;
 
     assert!(res.is_ok());
@@ -369,16 +351,11 @@ async fn test_process_ready_task_review_phase() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -490,16 +467,11 @@ async fn test_process_ready_task_incomplete_in_progress() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -577,16 +549,11 @@ async fn test_process_ready_task_roles_coverage() {
 
         let res = process_ready_task_inner(
             &MockExecutor::new(true),
-            path.clone(),
-            task,
-            task_path.clone(),
-            None,
-            Some(spec_path.clone()),
-            None,
+            path.clone(), task.clone(),
+            task_path.clone(), task.specification.clone(),
             tx,
             reader,
-            tokio::sync::watch::channel(false).1,
-        )
+            tokio::sync::watch::channel(false).1)
         .await;
 
         assert!(res.is_ok());
@@ -646,16 +613,11 @@ async fn test_process_ready_task_proposed_status() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -727,16 +689,11 @@ async fn test_process_ready_task_transition_error() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     // It should bubble up the error from transition_task
@@ -807,16 +764,11 @@ async fn test_process_ready_task_failure_count_stuck() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -888,16 +840,11 @@ async fn test_process_ready_task_failure_count_stuck_error() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_err());

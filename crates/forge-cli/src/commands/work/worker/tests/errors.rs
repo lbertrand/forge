@@ -46,9 +46,6 @@ async fn test_handle_task_error_basic() {
         task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: Some(&root.join("blueprint.md")),
-        specification_path: Some(&root.join("specification.md")),
-        vision_path: None,
         workspace_path: &ws_path,
     };
 
@@ -117,9 +114,6 @@ async fn test_handle_task_error_dead_letter() {
         task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: Some(&root.join("blueprint.md")),
-        specification_path: Some(&root.join("specification.md")),
-        vision_path: None,
         workspace_path: &ws_path,
     };
 
@@ -186,9 +180,6 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
         task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: Some(&root.join("blueprint.md")),
-        specification_path: Some(&root.join("specification.md")),
-        vision_path: None,
         workspace_path: &ws_path,
     };
 
@@ -278,9 +269,6 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
         task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: Some(&root.join("blueprint.md")),
-        specification_path: Some(&root.join("specification.md")),
-        vision_path: None,
         workspace_path: &ws_path,
     };
 
@@ -365,9 +353,6 @@ async fn test_handle_task_error_econnreset_is_transient() {
         task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: Some(&spec_path),
-        vision_path: None,
         workspace_path: &ws_path,
     };
 
@@ -441,9 +426,6 @@ async fn test_handle_task_error_propagates_findings() {
         task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: Some(&spec_path),
-        vision_path: None,
         workspace_path: &root.join("ws"),
     };
 
@@ -527,9 +509,6 @@ async fn test_handle_task_error_stuck_escalation_full_coverage() {
         task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: Some(&spec_path),
-        vision_path: None,
         workspace_path: &root.join("ws"),
     };
 
@@ -594,9 +573,6 @@ async fn test_handle_task_error_rework_dead_letter() {
         task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: Some(&spec_path),
-        vision_path: None,
         workspace_path: &root.join("ws"),
     };
 
@@ -683,9 +659,6 @@ async fn test_is_transient_error_comprehensive() {
             task_id,
             global_id: &global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: Some(&spec_path),
-            vision_path: None,
             workspace_path: &ws_path,
         };
 
@@ -759,9 +732,6 @@ async fn test_handle_task_error_appends_findings() {
         task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: Some(&spec_path),
-        vision_path: None,
         workspace_path: root,
     };
 
@@ -834,9 +804,6 @@ async fn test_handle_task_error_connection_reset_is_transient() {
         task_id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: Some(&spec_path),
-        vision_path: None,
         workspace_path: root,
     };
 

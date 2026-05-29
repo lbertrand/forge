@@ -440,10 +440,6 @@ async fn test_dispatcher_executor_error_review() {
         TaskContext {
             task,
             path: task_path.clone(),
-            blueprint_path: path
-                .join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
-            specification_path: path.join("forge/registry/specifications/S0001/specification.md"),
-            vision_path: Some(path.join("forge/registry/vision.md")),
             specification_id: "S0001".to_string(),
         },
     );
@@ -522,10 +518,6 @@ async fn test_dispatcher_executor_error_ready() {
         TaskContext {
             task,
             path: task_path.clone(),
-            blueprint_path: path
-                .join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
-            specification_path: path.join("forge/registry/specifications/S0001/specification.md"),
-            vision_path: Some(path.join("forge/registry/vision.md")),
             specification_id: "S0001".to_string(),
         },
     );
@@ -604,10 +596,6 @@ async fn test_dispatcher_in_flight_robustness_proposed() {
         TaskContext {
             task,
             path: task_path.clone(),
-            blueprint_path: path
-                .join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
-            specification_path: path.join("forge/registry/specifications/S0001/specification.md"),
-            vision_path: Some(path.join("forge/registry/vision.md")),
             specification_id: "S0001".to_string(),
         },
     );
@@ -667,10 +655,6 @@ async fn test_dispatcher_in_flight_robustness_review() {
         TaskContext {
             task,
             path: task_path.clone(),
-            blueprint_path: path
-                .join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
-            specification_path: path.join("forge/registry/specifications/S0001/specification.md"),
-            vision_path: Some(path.join("forge/registry/vision.md")),
             specification_id: "S0001".to_string(),
         },
     );

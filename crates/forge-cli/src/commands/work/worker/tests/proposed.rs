@@ -52,9 +52,6 @@ async fn test_process_proposed_task_interactive_approve() {
         task_id,
         global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: &workspace_path,
     };
 
@@ -115,9 +112,6 @@ async fn test_process_proposed_task_interactive_reject() {
         task_id,
         global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: &workspace_path,
     };
 
@@ -184,9 +178,6 @@ async fn test_process_proposed_task_strategic_rework_loop_stuck() {
         task_id,
         global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: &workspace_path,
     };
 
@@ -286,9 +277,6 @@ async fn test_process_proposed_task_interactive_reject_empty_feedback() {
         task_id,
         global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: &workspace_path,
     };
 
@@ -353,9 +341,6 @@ async fn test_process_proposed_task_interactive_decline() {
         task_id,
         global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: &workspace_path,
     };
 
@@ -413,9 +398,6 @@ async fn test_proposed_task_loop_approval() {
         task_id,
         global_id,
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: &workspace_path,
     };
 

@@ -32,9 +32,6 @@ fn test_orchestrator_main_loop_proposed_branch() {
         task_id: "T01",
         global_id: "S0001-B001-T01",
         task_path: &task_path,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
         workspace_path: &workspace_path,
     };
 

@@ -3,17 +3,13 @@ use crate::commands::work::worker::{AgentExecutor, SpawnConfig, WorkerResult, sp
 use anyhow::Result;
 use forge_core::registry::Task;
 use std::io::{BufRead, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]
 pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
     executor: &impl AgentExecutor,
     cwd: &Path,
     task: &Task,
-    task_path: &Path,
-    blueprint_path: &Path,
-    specification_path: &Path,
-    vision_path: &Option<PathBuf>,
     specification_id: &str,
     writer: &mut W,
     reader: &mut R,
@@ -73,12 +69,6 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
             is_interactive: false,
             extra_instruction: Some(&instruction),
             timeout_minutes: None,
-            task_path: Some(task_path),
-            blueprint_path: Some(blueprint_path),
-            specification_path: Some(specification_path),
-            vision_path: vision_path.as_deref(),
-            facility_context_path: None,
-            manifest_path: None,
         },
         shutdown_rx,
     )
@@ -92,10 +82,6 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
     executor: &impl AgentExecutor,
     cwd: &Path,
     task: &Task,
-    task_path: &Path,
-    blueprint_path: &Path,
-    specification_path: &Path,
-    vision_path: &Option<PathBuf>,
     specification_id: &str,
     writer: &mut W,
     reader: &mut R,
@@ -155,12 +141,6 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
             is_interactive: false,
             extra_instruction: Some(&instruction),
             timeout_minutes: None,
-            task_path: Some(task_path),
-            blueprint_path: Some(blueprint_path),
-            specification_path: Some(specification_path),
-            vision_path: vision_path.as_deref(),
-            facility_context_path: None,
-            manifest_path: None,
         },
         shutdown_rx,
     )

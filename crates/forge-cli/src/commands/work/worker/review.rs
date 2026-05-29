@@ -16,24 +16,17 @@ pub async fn process_review_task(
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
-    blueprint_path: Option<PathBuf>,
-    specification_path: Option<PathBuf>,
-    vision_path: Option<PathBuf>,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<WorkerResult> {
     process_review_task_inner(
         executor,
         cwd,
-        task,
-        task_path,
-        blueprint_path,
-        specification_path,
-        vision_path,
+        task.clone(),
+        task_path, task.specification.clone(),
         tx,
         std::io::stdin(),
-        shutdown_rx,
-    )
+        shutdown_rx)
     .await
 }
 
@@ -43,25 +36,12 @@ pub async fn process_review_task_inner<R: std::io::Read>(
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
-    blueprint_path: Option<PathBuf>,
-    specification_path: Option<PathBuf>,
-    vision_path: Option<PathBuf>,
+    specification_id: String,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     reader: R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<WorkerResult> {
-    let spec_id = specification_path
-        .as_ref()
-        .and_then(|p| {
-            let stem = p.file_stem()?.to_str()?;
-            if stem == "specification" {
-                p.parent()?.file_name()?.to_str()
-            } else {
-                Some(stem.split('_').next().unwrap_or(stem))
-            }
-        })
-        .unwrap_or("UNKNOWN");
-    let global_id = format!("{}-{}-{}", spec_id, task.blueprint, task.id);
+    let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
     let ws_manager = WorkspaceManager::new(cwd.clone());
     let workspace_path = ws_manager.provision_workspace(&global_id)?;
@@ -71,9 +51,6 @@ pub async fn process_review_task_inner<R: std::io::Read>(
         task_id: &task.id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: blueprint_path.as_deref(),
-        specification_path: specification_path.as_deref(),
-        vision_path: vision_path.as_deref(),
         workspace_path: &workspace_path,
     };
 
@@ -107,7 +84,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
             role,
             persona: &role.to_string().to_lowercase(),
             global_id: &global_id,
-            spec_id,
+            spec_id: &specification_id,
             shutdown_rx: shutdown_rx.clone(),
         };
 
@@ -165,7 +142,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
             role,
             persona,
             global_id: &global_id,
-            spec_id,
+            spec_id: &specification_id,
             shutdown_rx: shutdown_rx.clone(),
         })
         .await
@@ -251,9 +228,6 @@ async fn try_process_review_task<E: AgentExecutor>(
         ctx.paths.global_id
     ));
 
-    let facility_context_path = ctx.paths.cwd.join("GEMINI.md");
-    let manifest_path = ctx.paths.cwd.join("forge/registry/manifest.json");
-
     spawn_agent(
         ctx.executor,
         SpawnConfig {
@@ -268,20 +242,6 @@ async fn try_process_review_task<E: AgentExecutor>(
 
             extra_instruction: None,
             timeout_minutes: Some(120),
-            task_path: Some(ctx.paths.task_path),
-            blueprint_path: ctx.paths.blueprint_path,
-            specification_path: ctx.paths.specification_path,
-            vision_path: ctx.paths.vision_path,
-            facility_context_path: if facility_context_path.exists() {
-                Some(&facility_context_path)
-            } else {
-                None
-            },
-            manifest_path: if manifest_path.exists() {
-                Some(&manifest_path)
-            } else {
-                None
-            },
         },
         ctx.shutdown_rx.clone(),
     )
@@ -414,12 +374,6 @@ async fn check_escalation<E: AgentExecutor>(
                 is_interactive: false,
                 extra_instruction: Some(&instruction),
                 timeout_minutes: None,
-                task_path: Some(ctx.paths.task_path),
-                blueprint_path: ctx.paths.blueprint_path,
-                specification_path: ctx.paths.specification_path,
-                vision_path: ctx.paths.vision_path,
-                facility_context_path: None,
-                manifest_path: None,
             },
             ctx.shutdown_rx.clone(),
         )
@@ -504,9 +458,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 
@@ -560,9 +511,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 
@@ -643,9 +591,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 
@@ -700,9 +645,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 
@@ -758,16 +700,11 @@ mod tests {
 
         let result = process_review_task_inner(
             &executor,
-            cwd,
-            task,
-            task_path,
-            None,
-            Some(spec_path),
-            None,
+            cwd, task.clone(),
+            task_path, task.specification.clone(),
             tx,
             reader,
-            shutdown_rx,
-        )
+            shutdown_rx)
         .await
         .unwrap();
 
@@ -807,16 +744,11 @@ mod tests {
 
         process_review_task_inner(
             &executor,
-            cwd.clone(),
-            task,
-            task_path.clone(),
-            None,
-            Some(spec_path),
-            None,
+            cwd.clone(), task.clone(),
+            task_path.clone(), task.specification.clone(),
             tx,
             reader,
-            shutdown_rx,
-        )
+            shutdown_rx)
         .await
         .unwrap();
 
@@ -853,9 +785,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 
@@ -927,9 +856,6 @@ mod tests {
             task_id: "T01",
             global_id,
             task_path: &task_path,
-            blueprint_path: None,
-            specification_path: None,
-            vision_path: None,
             workspace_path: &cwd,
         };
 
@@ -996,16 +922,11 @@ mod tests {
 
         let result = process_review_task_inner(
             &executor,
-            cwd,
-            task,
-            task_path,
-            None,
-            Some(spec_path),
-            None,
+            cwd, task.clone(),
+            task_path, task.specification.clone(),
             tx,
             reader,
-            shutdown_rx,
-        )
+            shutdown_rx)
         .await
         .unwrap();
 
@@ -1036,16 +957,11 @@ mod tests {
 
         let result = process_review_task_inner(
             &executor,
-            cwd.clone(),
-            task,
-            task_path,
-            None,
-            Some(spec_path),
-            None,
+            cwd.clone(), task.clone(),
+            task_path, task.specification.clone(),
             tx,
             reader,
-            shutdown_rx,
-        )
+            shutdown_rx)
         .await
         .unwrap();
 
@@ -1070,17 +986,22 @@ mod tests {
         let (tx, _rx) = mpsc::unbounded_channel();
         let (_, shutdown_rx) = watch::channel(false);
 
+        // Update the pulse context status to Completed on disk to prevent blocking on stdin
+        let mut pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        if let Some(c) = &mut pulse.context {
+            c.status = Some(TaskStatus::Completed);
+        }
+        pulse.write(&cwd, global_id).unwrap();
+
         let task = registry::read_task(&task_path).unwrap();
 
-        // This will yield because of stdin, but we just want to cover the entry point
+        // This will return immediately because the task is no longer in REVIEW status,
+        // covering the public entry point without blocking on stdin.
         let _ = process_review_task(
             &executor,
             cwd,
-            task,
+            task.clone(),
             task_path,
-            None,
-            None,
-            None,
             tx,
             shutdown_rx,
         )
@@ -1110,16 +1031,11 @@ mod tests {
 
         let result = process_review_task_inner(
             &executor,
-            cwd,
-            task,
-            task_path,
-            None,
-            Some(spec_path),
-            None,
+            cwd, task.clone(),
+            task_path, task.specification.clone(),
             tx,
             reader,
-            shutdown_rx,
-        )
+            shutdown_rx)
         .await
         .unwrap();
 
@@ -1152,9 +1068,6 @@ mod tests {
                 task_id: "T01",
                 global_id,
                 task_path: &task_path,
-                blueprint_path: None,
-                specification_path: None,
-                vision_path: None,
                 workspace_path: &cwd,
             },
             task: &task,

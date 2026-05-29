@@ -72,16 +72,11 @@ async fn test_bdd_ready_pulse_incomplete_in_progress() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         std::io::Cursor::new(b"y\n"),
-        sh_rx,
-    )
+        sh_rx)
     .await;
 
     assert!(res.is_ok());
@@ -153,14 +148,10 @@ async fn test_coverage_ready_wrapper_and_path_errors() {
         &crate::commands::work::worker::MockExecutor::new(true),
         path.clone(),
         task.clone(),
-        task_path.clone(),
-        None,
-        Some(std::path::PathBuf::from("/")), // Root path has no stem
-        None,
+        task_path.clone(), task.specification.clone(),
         tx.clone(),
         std::io::Cursor::new(b"n\n"),
-        sh_rx.clone(),
-    )
+        sh_rx.clone())
     .await;
     assert!(res.is_ok());
 
@@ -171,14 +162,10 @@ async fn test_coverage_ready_wrapper_and_path_errors() {
         &crate::commands::work::worker::MockExecutor::new(true),
         path.clone(),
         task.clone(),
-        task_path.clone(),
-        None,
-        Some(spec_path_non_std),
-        None,
+        task_path.clone(), task.specification.clone(),
         tx.clone(),
         std::io::Cursor::new(b"n\n"),
-        sh_rx.clone(),
-    )
+        sh_rx.clone())
     .await;
     assert!(res.is_ok());
 }
@@ -253,16 +240,11 @@ async fn run_coverage_ready_real_executor_failure(use_gemini: bool) {
 
     let res = process_ready_task_inner(
         &RealExecutor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         std::io::Cursor::new(b"y\n"),
-        sh_rx,
-    )
+        sh_rx)
     .await;
 
     assert!(res.is_ok(), "Result error: {:?}", res.as_ref().err());
@@ -361,16 +343,11 @@ async fn run_coverage_ready_real_executor_rework(use_gemini: bool) {
 
     let res = process_ready_task_inner(
         &RealExecutor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         std::io::Cursor::new(b"y\n"),
-        sh_rx,
-    )
+        sh_rx)
     .await;
 
     assert!(res.is_ok(), "Result error: {:?}", res.err());
@@ -468,16 +445,11 @@ async fn run_coverage_ready_real_executor_success_check(use_gemini: bool) {
 
     let res = process_ready_task_inner(
         &RealExecutor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         std::io::Cursor::new(b"y\n"),
-        sh_rx,
-    )
+        sh_rx)
     .await;
 
     // Should fail with "baton was not passed" but it hits the code path
@@ -599,16 +571,11 @@ async fn test_coverage_ready_all_roles() {
 
         let res = process_ready_task_inner(
             &crate::commands::work::worker::MockExecutor::new(true),
-            path.clone(),
-            task,
-            task_path.clone(),
-            None,
-            Some(spec_path),
-            None,
+            path.clone(), task.clone(),
+            task_path.clone(), task.specification.clone(),
             tx.clone(),
             std::io::Cursor::new(b"n\n"),
-            sh_rx.clone(),
-        )
+            sh_rx.clone())
         .await;
         assert!(res.is_ok(), "Failed for role {:?}", phase);
     }

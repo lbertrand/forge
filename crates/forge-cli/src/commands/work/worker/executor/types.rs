@@ -84,19 +84,13 @@ pub struct SpawnConfig<'a> {
     pub project_root: &'a Path,
     pub workspace_path: &'a Path,
     pub task_id: Option<&'a str>,
-    pub global_id: Option<&'a str>,
-    pub specification_id: Option<&'a str>,
     pub blueprint_id: Option<&'a str>,
+    pub specification_id: Option<&'a str>,
+    pub global_id: Option<&'a str>,
     pub persona_name: &'a str,
     pub is_interactive: bool,
     pub extra_instruction: Option<&'a str>,
     pub timeout_minutes: Option<u64>,
-    pub task_path: Option<&'a Path>,
-    pub blueprint_path: Option<&'a Path>,
-    pub specification_path: Option<&'a Path>,
-    pub vision_path: Option<&'a Path>,
-    pub facility_context_path: Option<&'a Path>,
-    pub manifest_path: Option<&'a Path>,
 }
 
 impl<'a> SpawnConfig<'a> {
@@ -132,54 +126,75 @@ impl<'a> SpawnConfig<'a> {
         context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
         context_content.push_str(&format!("{}\n", protocol_ref));
 
-        if let Some(v_path) = self.vision_path
-            && let Ok(rel) = v_path.strip_prefix(self.project_root)
-        {
+        // 1. Vision Path: forge/registry/vision.md
+        let vision_path = self.project_root.join("forge/registry/vision.md");
+        if vision_path.exists() {
             context_content.push_str(&format!(
                 "{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
-            ));
-        }
-        if let Some(f_path) = self.facility_context_path
-            && let Ok(rel) = f_path.strip_prefix(self.project_root)
-        {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
-            ));
-        }
-        if let Some(m_path) = self.manifest_path
-            && let Ok(rel) = m_path.strip_prefix(self.project_root)
-        {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
-            ));
-        }
-        if let Some(s_path) = self.specification_path
-            && let Ok(rel) = s_path.strip_prefix(self.project_root)
-        {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
-            ));
-        }
-        if let Some(bp_path) = self.blueprint_path
-            && let Ok(rel) = bp_path.strip_prefix(self.project_root)
-        {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
+                provider.format_file_ref("forge/registry/vision.md")
             ));
         }
 
-        if let Some(t_path) = self.task_path
-            && let Ok(rel) = t_path.strip_prefix(self.project_root)
-        {
+        // 2. Facility Context Path: GEMINI.md
+        let facility_context_path = self.project_root.join("GEMINI.md");
+        if facility_context_path.exists() {
             context_content.push_str(&format!(
-                "\n## Technical Definition (Context Only)\n{}\n",
-                provider.format_file_ref(&rel.to_string_lossy())
+                "{}\n",
+                provider.format_file_ref("GEMINI.md")
             ));
+        }
+
+        // 3. Manifest Path: forge/registry/manifest.json
+        let manifest_path = self.project_root.join("forge/registry/manifest.json");
+        if manifest_path.exists() {
+            context_content.push_str(&format!(
+                "{}\n",
+                provider.format_file_ref("forge/registry/manifest.json")
+            ));
+        }
+
+        // 4. Specification Path: forge/registry/specifications/<spec_id>/specification.md
+        if let Some(spec_id) = self.specification_id {
+            let spec_rel = format!("forge/registry/specifications/{}/specification.md", spec_id);
+            let spec_path = self.project_root.join(&spec_rel);
+            if spec_path.exists() {
+                context_content.push_str(&format!(
+                    "{}\n",
+                    provider.format_file_ref(&spec_rel)
+                ));
+            }
+        }
+
+        // 5. Blueprint Path: forge/registry/specifications/<spec_id>/blueprints/<bp_id>/blueprint.md
+        if let (Some(spec_id), Some(bp_id)) = (self.specification_id, self.blueprint_id) {
+            let bp_rel = format!(
+                "forge/registry/specifications/{}/blueprints/{}/blueprint.md",
+                spec_id, bp_id
+            );
+            let bp_path = self.project_root.join(&bp_rel);
+            if bp_path.exists() {
+                context_content.push_str(&format!(
+                    "{}\n",
+                    provider.format_file_ref(&bp_rel)
+                ));
+            }
+        }
+
+        // 6. Task Path: forge/registry/specifications/<spec_id>/blueprints/<bp_id>/tasks/<t_id>.md
+        if let (Some(spec_id), Some(bp_id), Some(t_id)) =
+            (self.specification_id, self.blueprint_id, self.task_id)
+        {
+            let task_rel = format!(
+                "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+                spec_id, bp_id, t_id
+            );
+            let task_path = self.project_root.join(&task_rel);
+            if task_path.exists() {
+                context_content.push_str(&format!(
+                    "\n## Technical Definition (Context Only)\n{}\n",
+                    provider.format_file_ref(&task_rel)
+                ));
+            }
         }
 
         context_content.push_str("\n## Execution Mode\n");

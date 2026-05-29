@@ -19,9 +19,6 @@ use std::path::PathBuf;
 pub(crate) struct TaskContext {
     pub(crate) task: registry::Task,
     pub(crate) path: PathBuf,
-    pub(crate) blueprint_path: PathBuf,
-    pub(crate) specification_path: PathBuf,
-    pub(crate) vision_path: Option<PathBuf>,
     pub(crate) specification_id: String,
 }
 
@@ -157,16 +154,12 @@ fn build_task_context_map(
     manifest: &registry::Manifest,
 ) -> HashMap<String, TaskContext> {
     let mut all_tasks = HashMap::new();
-    let vision_path_root = root.join("forge/registry/vision.md");
-    let vision_path = Some(vision_path_root);
 
     for spec in &manifest.specifications {
         let spec_dir = root.join("forge/registry/specifications").join(&spec.id);
-        let spec_path = spec_dir.join("specification.md");
 
         for bp_entry in &spec.blueprints {
             let bp_dir = spec_dir.join("blueprints").join(&bp_entry.id);
-            let bp_path = bp_dir.join("blueprint.md");
             let tasks_dir = bp_dir.join("tasks");
 
             if !tasks_dir.is_dir() {
@@ -187,9 +180,6 @@ fn build_task_context_map(
                         TaskContext {
                             task,
                             path,
-                            blueprint_path: bp_path.clone(),
-                            specification_path: spec_path.clone(),
-                            vision_path: vision_path.clone(),
                             specification_id: spec.id.clone(),
                         },
                     );
@@ -310,10 +300,6 @@ async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read>(
                 executor,
                 root,
                 &task,
-                &ctx.path,
-                &ctx.blueprint_path,
-                &ctx.specification_path,
-                &ctx.vision_path,
                 &ctx.specification_id,
                 writer,
                 reader,
@@ -354,10 +340,6 @@ async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read>(
                 executor,
                 root,
                 &task,
-                &ctx.path,
-                &ctx.blueprint_path,
-                &ctx.specification_path,
-                &ctx.vision_path,
                 &ctx.specification_id,
                 writer,
                 reader,

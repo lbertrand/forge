@@ -67,16 +67,11 @@ async fn run_ready_task_basic(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"y\n");
     let res: anyhow::Result<WorkerResult> = process_ready_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path,
-        Some(spec_dir.join(format!("blueprints/{}/blueprint.md", bp_id))),
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok(), "Result error: {:?}", res.err());
 
@@ -179,16 +174,11 @@ async fn run_logical_impossibility_dead_letter(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"y\n");
     let res: anyhow::Result<WorkerResult> = process_ready_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path.clone(),
-        Some(spec_dir.join(format!("blueprints/{}/blueprint.md", bp_id))),
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     if let Err(ref e) = res {
         eprintln!("Error in process_ready_task: {}", e);
@@ -301,14 +291,10 @@ async fn run_ready_task_incomplete_bail(use_gemini: bool) {
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
         path.clone(),
         task.clone(),
-        task_path.clone(),
-        Some(spec_dir.join(format!("blueprints/{}/blueprint.md", bp_id))),
-        Some(spec_path.clone()),
-        None,
+        task_path.clone(), task.specification.clone(),
         tx.clone(),
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
 
@@ -398,16 +384,11 @@ async fn run_ready_task_user_decline(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"n\n"); // Decline
     let res = process_ready_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
     assert_eq!(res.unwrap(), WorkerResult::UserDeclined);
@@ -495,16 +476,11 @@ async fn run_ready_task_escalation(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_ready_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
     assert_eq!(res.unwrap(), WorkerResult::Success);
@@ -596,16 +572,11 @@ async fn run_ready_task_assigned_role(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_ready_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
 
@@ -683,16 +654,11 @@ async fn run_ready_task_stem_splitting(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_ready_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(custom_spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
 
@@ -775,16 +741,11 @@ async fn run_ready_task_baton_fail(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_ready_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
 
@@ -861,16 +822,11 @@ async fn run_ready_task_remains_in_progress(use_gemini: bool) {
     let reader = std::io::Cursor::new(b"y\n");
     let res = process_ready_task_inner(
         &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
 

@@ -44,16 +44,11 @@ async fn test_process_ready_task_corrupted_task_file() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(
@@ -106,16 +101,11 @@ async fn test_process_ready_task_corrupted_pulse_file() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path,
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path, task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(
@@ -171,16 +161,11 @@ async fn test_process_ready_task_failure_escalation_to_stuck() {
 
     let res = process_ready_task_inner(
         &MockExecutor::new(true),
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());

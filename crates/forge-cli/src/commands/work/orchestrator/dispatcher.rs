@@ -98,9 +98,6 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                     task_id: &ctx.task.id,
                     global_id,
                     task_path: &ctx.path,
-                    blueprint_path: Some(&ctx.blueprint_path),
-                    specification_path: Some(&ctx.specification_path),
-                    vision_path: ctx.vision_path.as_deref(),
                     workspace_path: &workspace_path,
                 };
 
@@ -138,14 +135,10 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                     self.executor,
                     self.root.to_path_buf(),
                     ctx.task.clone(),
-                    ctx.path.clone(),
-                    Some(ctx.blueprint_path.clone()),
-                    Some(ctx.specification_path.clone()),
-                    ctx.vision_path.clone(),
+                    ctx.path.clone(), ctx.task.specification.clone(),
                     tx_p.clone(),
                     &mut *self.reader,
-                    self.shutdown_rx.clone(),
-                ));
+                    self.shutdown_rx.clone()));
 
                 let result = loop {
                     tokio::select! {
@@ -207,14 +200,10 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                     self.executor,
                     self.root.to_path_buf(),
                     ctx.task.clone(),
-                    ctx.path.clone(),
-                    Some(ctx.blueprint_path.clone()),
-                    Some(ctx.specification_path.clone()),
-                    ctx.vision_path.clone(),
+                    ctx.path.clone(), ctx.task.specification.clone(),
                     tx_p.clone(),
                     &mut *self.reader,
-                    self.shutdown_rx.clone(),
-                ));
+                    self.shutdown_rx.clone()));
 
                 let result = loop {
                     tokio::select! {

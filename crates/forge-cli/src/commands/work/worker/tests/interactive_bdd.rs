@@ -14,12 +14,6 @@ fn create_interactive_config<'a>(path: &'a std::path::Path) -> SpawnConfig<'a> {
         is_interactive: true,
         extra_instruction: None,
         timeout_minutes: Some(1), // Short timeout
-        task_path: None,
-        blueprint_path: None,
-        specification_path: None,
-        vision_path: None,
-        facility_context_path: None,
-        manifest_path: None,
     }
 }
 

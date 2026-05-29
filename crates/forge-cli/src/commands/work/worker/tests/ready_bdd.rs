@@ -88,16 +88,11 @@ async fn test_bdd_success_transition_to_review() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok(), "Result error: {:?}", res.err());
@@ -158,14 +153,10 @@ async fn test_bdd_failure_transition_to_stuck() {
         &executor,
         path.clone(),
         task.clone(),
-        task_path.clone(),
-        None,
-        Some(spec_path.clone()),
-        None,
+        task_path.clone(), task.specification.clone(),
         tx.clone(),
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok(), "res is err: {:?}", res.err());
 
@@ -178,14 +169,10 @@ async fn test_bdd_failure_transition_to_stuck() {
         &executor,
         path.clone(),
         task.clone(),
-        task_path.clone(),
-        None,
-        Some(spec_path.clone()),
-        None,
+        task_path.clone(), task.specification.clone(),
         tx.clone(),
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
 
@@ -198,14 +185,10 @@ async fn test_bdd_failure_transition_to_stuck() {
         &executor,
         path.clone(),
         task.clone(),
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
     assert!(res.is_ok());
 
@@ -260,16 +243,11 @@ async fn test_bdd_rework_escalation_to_dead_letter() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -323,16 +301,11 @@ async fn test_bdd_ready_end_of_input() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -398,16 +371,11 @@ async fn test_bdd_ready_shutdown_requested() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        shutdown_rx,
-    )
+        shutdown_rx)
     .await;
 
     assert!(res.is_ok());
@@ -455,16 +423,11 @@ async fn test_bdd_ready_next_role_none() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -550,16 +513,11 @@ async fn test_bdd_ready_inspector_timeout() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -641,16 +599,11 @@ async fn test_bdd_ready_review_phase_name() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());
@@ -730,16 +683,11 @@ async fn test_bdd_ready_logical_impossibility() {
 
     let res = process_ready_task_inner(
         &executor,
-        path.clone(),
-        task,
-        task_path.clone(),
-        None,
-        Some(spec_path),
-        None,
+        path.clone(), task.clone(),
+        task_path.clone(), task.specification.clone(),
         tx,
         reader,
-        tokio::sync::watch::channel(false).1,
-    )
+        tokio::sync::watch::channel(false).1)
     .await;
 
     assert!(res.is_ok());

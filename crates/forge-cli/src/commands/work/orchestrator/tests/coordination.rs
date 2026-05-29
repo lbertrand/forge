@@ -19,8 +19,14 @@ struct InFlightModifierExecutor {
 impl AgentExecutor for InFlightModifierExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
         if config.task_id == Some("T01") {
+            let task_path = config.project_root.join(format!(
+                "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+                config.specification_id.unwrap_or("S0001"),
+                config.blueprint_id.unwrap_or("B001"),
+                config.task_id.unwrap()
+            ));
             registry::transition_task(
-                config.task_path.unwrap(),
+                &task_path,
                 TaskStatus::Ready,
                 TaskStatus::Deprecated,
                 Some(AgentRole::Governor),
@@ -89,8 +95,14 @@ struct StuckInFlightModifierExecutor {
 impl AgentExecutor for StuckInFlightModifierExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
         if config.task_id == Some("T01") {
+            let task_path = config.project_root.join(format!(
+                "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+                config.specification_id.unwrap_or("S0001"),
+                config.blueprint_id.unwrap_or("B001"),
+                config.task_id.unwrap()
+            ));
             registry::transition_task(
-                config.task_path.unwrap(),
+                &task_path,
                 TaskStatus::Ready,
                 TaskStatus::Deprecated,
                 Some(AgentRole::Governor),
@@ -159,8 +171,14 @@ struct FileCorruptorExecutor {
 impl AgentExecutor for FileCorruptorExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
         if config.task_id == Some("T01") {
+            let task_path = config.project_root.join(format!(
+                "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+                config.specification_id.unwrap_or("S0001"),
+                config.blueprint_id.unwrap_or("B001"),
+                config.task_id.unwrap()
+            ));
             registry::transition_task(
-                config.task_path.unwrap(),
+                &task_path,
                 TaskStatus::Ready,
                 TaskStatus::Deprecated,
                 Some(AgentRole::Governor),
@@ -313,8 +331,14 @@ async fn test_orchestrator_loop_shutdown_check() {
             }
 
             if config.task_id == Some("T01") {
+                let task_path = config.project_root.join(format!(
+                    "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+                    config.specification_id.unwrap_or("S0001"),
+                    config.blueprint_id.unwrap_or("B001"),
+                    config.task_id.unwrap()
+                ));
                 registry::transition_task(
-                    config.task_path.unwrap(),
+                    &task_path,
                     TaskStatus::Ready,
                     TaskStatus::Completed,
                     Some(AgentRole::Governor),

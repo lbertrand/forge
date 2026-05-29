@@ -14,24 +14,17 @@ pub async fn process_ready_task(
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
-    blueprint_path: Option<PathBuf>,
-    specification_path: Option<PathBuf>,
-    vision_path: Option<PathBuf>,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<WorkerResult> {
     process_ready_task_inner(
         executor,
         cwd,
-        task,
-        task_path,
-        blueprint_path,
-        specification_path,
-        vision_path,
+        task.clone(),
+        task_path, task.specification.clone(),
         tx,
         std::io::stdin(),
-        shutdown_rx,
-    )
+        shutdown_rx)
     .await
 }
 
@@ -41,15 +34,12 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
     cwd: PathBuf,
     task: registry::Task,
     task_path: PathBuf,
-    blueprint_path: Option<PathBuf>,
-    specification_path: Option<PathBuf>,
-    vision_path: Option<PathBuf>,
+    specification_id: String,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     reader: R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<WorkerResult> {
-    let spec_id = extract_spec_id(&specification_path);
-    let global_id = format!("{}-{}-{}", spec_id, task.blueprint, task.id);
+    let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
     let ws_manager = WorkspaceManager::new(cwd.clone());
     let workspace_path = ws_manager.provision_workspace(&global_id)?;
@@ -59,9 +49,6 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
         task_id: &task.id,
         global_id: &global_id,
         task_path: &task_path,
-        blueprint_path: blueprint_path.as_deref(),
-        specification_path: specification_path.as_deref(),
-        vision_path: vision_path.as_deref(),
         workspace_path: &workspace_path,
     };
 
@@ -129,7 +116,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             role,
             persona: &persona,
             global_id: &global_id,
-            spec_id,
+            spec_id: &specification_id,
             shutdown_rx: shutdown_rx.clone(),
         };
 
@@ -169,19 +156,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
     }
 }
 
-fn extract_spec_id(specification_path: &Option<PathBuf>) -> &str {
-    specification_path
-        .as_ref()
-        .and_then(|p| {
-            let stem = p.file_stem()?.to_str()?;
-            if stem == "specification" {
-                p.parent()?.file_name()?.to_str()
-            } else {
-                Some(stem.split('_').next().unwrap_or(stem))
-            }
-        })
-        .unwrap_or("UNKNOWN")
-}
+
 
 fn is_task_active(task: &registry::Task, pulse: &TaskPulse) -> bool {
     let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
@@ -306,9 +281,6 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
         None
     };
 
-    let facility_context_path = ctx.paths.cwd.join("GEMINI.md");
-    let manifest_path = ctx.paths.cwd.join("forge/registry/manifest.json");
-
     spawn_agent(
         ctx.executor,
         SpawnConfig {
@@ -323,20 +295,6 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
 
             extra_instruction: None,
             timeout_minutes: pulse_timeout,
-            task_path: Some(ctx.paths.task_path),
-            blueprint_path: ctx.paths.blueprint_path,
-            specification_path: ctx.paths.specification_path,
-            vision_path: ctx.paths.vision_path,
-            facility_context_path: if facility_context_path.exists() {
-                Some(&facility_context_path)
-            } else {
-                None
-            },
-            manifest_path: if manifest_path.exists() {
-                Some(&manifest_path)
-            } else {
-                None
-            },
         },
         ctx.shutdown_rx.clone(),
     )
