@@ -14,6 +14,7 @@ impl proptest::arbitrary::Arbitrary for AgentRole {
             Just(AgentRole::Planner),
             Just(AgentRole::Chief),
             Just(AgentRole::Governor),
+            Just(AgentRole::Integrator),
         ]
         .boxed()
     }
