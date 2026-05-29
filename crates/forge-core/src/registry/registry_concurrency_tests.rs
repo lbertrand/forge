@@ -1,10 +1,10 @@
-use crate::registry::*;
 use crate::pure::task_machine::{PulsePhase, TaskStatus};
+use crate::registry::*;
 use crate::sandbox::Sandbox;
-use tempfile::{tempdir, NamedTempFile};
+use crate::transaction::AtomicTransaction;
 use std::sync::{Arc, Barrier};
 use std::thread;
-use crate::transaction::AtomicTransaction;
+use tempfile::{NamedTempFile, tempdir};
 
 #[test]
 fn test_task_pulse_patch_exhaustive_dedup_removed() {

@@ -135,10 +135,12 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                     self.executor,
                     self.root.to_path_buf(),
                     ctx.task.clone(),
-                    ctx.path.clone(), ctx.task.specification.clone(),
+                    ctx.path.clone(),
+                    ctx.task.specification.clone(),
                     tx_p.clone(),
                     &mut *self.reader,
-                    self.shutdown_rx.clone()));
+                    self.shutdown_rx.clone(),
+                ));
 
                 let result = loop {
                     tokio::select! {
@@ -200,10 +202,12 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                     self.executor,
                     self.root.to_path_buf(),
                     ctx.task.clone(),
-                    ctx.path.clone(), ctx.task.specification.clone(),
+                    ctx.path.clone(),
+                    ctx.task.specification.clone(),
                     tx_p.clone(),
                     &mut *self.reader,
-                    self.shutdown_rx.clone()));
+                    self.shutdown_rx.clone(),
+                ));
 
                 let result = loop {
                     tokio::select! {

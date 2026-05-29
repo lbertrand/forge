@@ -311,5 +311,3 @@ mod tests {
         assert!(real_root.join("Cargo.toml").exists());
     }
 }
-
-

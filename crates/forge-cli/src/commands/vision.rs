@@ -20,8 +20,6 @@ pub async fn run_with_executor(
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
 
-
-
     let config = SpawnConfig {
         project_root: &root,
         workspace_path: &root,

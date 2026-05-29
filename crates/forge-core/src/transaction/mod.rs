@@ -311,5 +311,3 @@ impl<'a> AtomicTransaction<'a> {
 
 #[cfg(test)]
 mod tests;
-
-

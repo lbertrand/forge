@@ -56,7 +56,7 @@ pub fn truncate_json(value: serde_json::Value, max_len: usize) -> serde_json::Va
             if char_count > max_len {
                 let prefix_len = (max_len / 20).max(1);
                 let suffix_len = (max_len / 20).max(1);
-                
+
                 if prefix_len + suffix_len < char_count {
                     let prefix: String = s.chars().take(prefix_len).collect();
                     let suffix: String = s.chars().skip(char_count - suffix_len).collect();

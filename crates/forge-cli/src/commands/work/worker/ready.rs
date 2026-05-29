@@ -21,10 +21,12 @@ pub async fn process_ready_task(
         executor,
         cwd,
         task.clone(),
-        task_path, task.specification.clone(),
+        task_path,
+        task.specification.clone(),
         tx,
         std::io::stdin(),
-        shutdown_rx)
+        shutdown_rx,
+    )
     .await
 }
 
@@ -155,8 +157,6 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
         }
     }
 }
-
-
 
 fn is_task_active(task: &registry::Task, pulse: &TaskPulse) -> bool {
     let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());

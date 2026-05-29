@@ -1,8 +1,8 @@
-use crate::registry::*;
 use crate::pure::task_machine::{AgentRole, PulsePhase, TaskStatus};
+use crate::registry::*;
 use crate::sandbox::Sandbox;
-use tempfile::tempdir;
 use std::fs;
+use tempfile::tempdir;
 
 fn setup_sandbox_test_env(sandbox: &Sandbox, _global_id: &str) -> std::path::PathBuf {
     sandbox.init_git().unwrap();

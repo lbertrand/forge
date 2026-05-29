@@ -410,11 +410,13 @@ mod property_tests {
             3,  // depth
             16, // max size
             5,  // max array/object size
-            |inner| prop_oneof![
-                prop::collection::vec(inner.clone(), 0..5).prop_map(Value::Array),
-                prop::collection::btree_map("[a-zA-Z0-9_-]{1,5}", inner, 0..5)
-                    .prop_map(|m| Value::Object(m.into_iter().collect())),
-            ]
+            |inner| {
+                prop_oneof![
+                    prop::collection::vec(inner.clone(), 0..5).prop_map(Value::Array),
+                    prop::collection::btree_map("[a-zA-Z0-9_-]{1,5}", inner, 0..5)
+                        .prop_map(|m| Value::Object(m.into_iter().collect())),
+                ]
+            },
         )
     }
 

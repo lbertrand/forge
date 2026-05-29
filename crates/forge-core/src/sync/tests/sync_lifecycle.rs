@@ -1,6 +1,6 @@
 use crate::registry::{
-    BlueprintEntry, Manifest, SpecificationEntry, Task,
-    manifest::TaskEntry, write_manifest, write_task,
+    BlueprintEntry, Manifest, SpecificationEntry, Task, manifest::TaskEntry, write_manifest,
+    write_task,
 };
 use crate::sandbox::Sandbox;
 use crate::sync::{Inconsistency, SyncTool};

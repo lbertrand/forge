@@ -1,14 +1,14 @@
-use crate::registry::*;
-use crate::registry::blueprint::{read_blueprint, write_blueprint, get_blueprint_data};
+use crate::pure::task_machine::TaskStatus;
+use crate::registry::blueprint::{get_blueprint_data, read_blueprint, write_blueprint};
 use crate::registry::specification::{read_specification, write_specification};
 use crate::registry::utils::read_registry;
-use crate::pure::task_machine::TaskStatus;
+use crate::registry::*;
 use crate::sandbox::Sandbox;
-use tempfile::{tempdir, NamedTempFile};
 use jsonschema::Validator;
-use std::path::PathBuf;
-use std::io::Write;
 use std::fs;
+use std::io::Write;
+use std::path::PathBuf;
+use tempfile::{NamedTempFile, tempdir};
 
 fn project_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -682,4 +682,3 @@ async fn test_registry_interaction_uses_tempdir_and_sets_forge_root() {
     let resolved_root = crate::workspace::WorkspaceManager::find_forge_root();
     assert!(resolved_root.exists());
 }
-

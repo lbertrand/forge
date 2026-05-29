@@ -13,7 +13,11 @@ pub struct ModularityReport {
 pub struct ModularityValidator;
 
 impl ModularityValidator {
-    pub fn check_file_health(path: &Path, limit: usize, test_limit: usize) -> Result<ModularityReport> {
+    pub fn check_file_health(
+        path: &Path,
+        limit: usize,
+        test_limit: usize,
+    ) -> Result<ModularityReport> {
         if !path.exists() {
             return Err(anyhow!("File not found: {:?}", path));
         }
@@ -66,7 +70,8 @@ impl ModularityValidator {
                 }
             });
 
-            let has_test_filename = path.file_name()
+            let has_test_filename = path
+                .file_name()
                 .and_then(|n| n.to_str())
                 .map(|n| {
                     n.ends_with("_test.rs")

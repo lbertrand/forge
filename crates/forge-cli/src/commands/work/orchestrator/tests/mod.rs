@@ -1,8 +1,7 @@
+pub mod orchestrator_io;
 pub mod orchestrator_lifecycle;
 pub mod orchestrator_registry;
 pub mod orchestrator_resilience;
-pub mod orchestrator_io;
-
 
 use std::fs;
 use std::path::Path;

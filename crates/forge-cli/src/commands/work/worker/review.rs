@@ -23,10 +23,12 @@ pub async fn process_review_task(
         executor,
         cwd,
         task.clone(),
-        task_path, task.specification.clone(),
+        task_path,
+        task.specification.clone(),
         tx,
         std::io::stdin(),
-        shutdown_rx)
+        shutdown_rx,
+    )
     .await
 }
 
@@ -65,16 +67,10 @@ pub async fn process_review_task_inner<R: std::io::Read>(
         // OR if the phase has reached PROPOSED (Chief finished)
         // OR if the phase is not a valid review phase
         if current_task.status != TaskStatus::Review
-            || pulse
-                .context
-                .as_ref()
-                .is_some_and(|c| {
-                    c.phase == PulsePhase::Proposed
-                        || !matches!(
-                            c.phase,
-                            PulsePhase::ReviewPending | PulsePhase::Review
-                        )
-                })
+            || pulse.context.as_ref().is_some_and(|c| {
+                c.phase == PulsePhase::Proposed
+                    || !matches!(c.phase, PulsePhase::ReviewPending | PulsePhase::Review)
+            })
         {
             return Ok(WorkerResult::Success);
         }
@@ -707,11 +703,14 @@ mod tests {
 
         let result = process_review_task_inner(
             &executor,
-            cwd, task.clone(),
-            task_path, task.specification.clone(),
+            cwd,
+            task.clone(),
+            task_path,
+            task.specification.clone(),
             tx,
             reader,
-            shutdown_rx)
+            shutdown_rx,
+        )
         .await
         .unwrap();
 
@@ -751,11 +750,14 @@ mod tests {
 
         process_review_task_inner(
             &executor,
-            cwd.clone(), task.clone(),
-            task_path.clone(), task.specification.clone(),
+            cwd.clone(),
+            task.clone(),
+            task_path.clone(),
+            task.specification.clone(),
             tx,
             reader,
-            shutdown_rx)
+            shutdown_rx,
+        )
         .await
         .unwrap();
 
@@ -929,11 +931,14 @@ mod tests {
 
         let result = process_review_task_inner(
             &executor,
-            cwd, task.clone(),
-            task_path, task.specification.clone(),
+            cwd,
+            task.clone(),
+            task_path,
+            task.specification.clone(),
             tx,
             reader,
-            shutdown_rx)
+            shutdown_rx,
+        )
         .await
         .unwrap();
 
@@ -964,11 +969,14 @@ mod tests {
 
         let result = process_review_task_inner(
             &executor,
-            cwd.clone(), task.clone(),
-            task_path, task.specification.clone(),
+            cwd.clone(),
+            task.clone(),
+            task_path,
+            task.specification.clone(),
             tx,
             reader,
-            shutdown_rx)
+            shutdown_rx,
+        )
         .await
         .unwrap();
 
@@ -1004,15 +1012,7 @@ mod tests {
 
         // This will return immediately because the task is no longer in REVIEW status,
         // covering the public entry point without blocking on stdin.
-        let _ = process_review_task(
-            &executor,
-            cwd,
-            task.clone(),
-            task_path,
-            tx,
-            shutdown_rx,
-        )
-        .await;
+        let _ = process_review_task(&executor, cwd, task.clone(), task_path, tx, shutdown_rx).await;
     }
 
     #[tokio::test]
@@ -1038,11 +1038,14 @@ mod tests {
 
         let result = process_review_task_inner(
             &executor,
-            cwd, task.clone(),
-            task_path, task.specification.clone(),
+            cwd,
+            task.clone(),
+            task_path,
+            task.specification.clone(),
             tx,
             reader,
-            shutdown_rx)
+            shutdown_rx,
+        )
         .await
         .unwrap();
 

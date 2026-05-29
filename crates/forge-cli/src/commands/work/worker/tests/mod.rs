@@ -5,13 +5,12 @@ pub mod executor_args;
 pub mod executor_discovery;
 pub mod fallback_warning;
 pub mod gemini_executor;
-pub mod worker_ready;
 pub mod proposed;
 pub mod provider_aware_formatting;
-pub mod worker_review;
 pub mod spawner;
 pub mod sync;
-
+pub mod worker_ready;
+pub mod worker_review;
 
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;

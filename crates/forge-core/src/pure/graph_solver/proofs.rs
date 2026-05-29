@@ -1,5 +1,5 @@
 use super::*;
-use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus, SpecificationStatus};
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus};
 
 #[kani::proof]
 fn prove_compute_project_phase_no_panic() {

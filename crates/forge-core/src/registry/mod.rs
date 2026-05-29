@@ -29,11 +29,10 @@ pub use crate::pure::task_machine::{
 #[cfg(test)]
 mod property_tests;
 #[cfg(test)]
+mod registry_concurrency_tests;
+#[cfg(test)]
 mod registry_io_tests;
 #[cfg(test)]
 mod registry_status_tests;
 #[cfg(test)]
 mod registry_transition_tests;
-#[cfg(test)]
-mod registry_concurrency_tests;
-

@@ -134,11 +134,15 @@ pub async fn call_tool(
             let full_path = project_root.join(path_str);
 
             let manifest_path = project_root.join("forge/registry/manifest.json");
-            let (limit, test_limit) = if let Ok(m) = forge_core::registry::read_manifest(&manifest_path) {
-                (m.config.modularity.max_file_lines, m.config.modularity.max_test_file_lines)
-            } else {
-                (500, 1500)
-            };
+            let (limit, test_limit) =
+                if let Ok(m) = forge_core::registry::read_manifest(&manifest_path) {
+                    (
+                        m.config.modularity.max_file_lines,
+                        m.config.modularity.max_test_file_lines,
+                    )
+                } else {
+                    (500, 1500)
+                };
 
             match ModularityValidator::check_file_health(&full_path, limit, test_limit) {
                 Ok(_) => tool_result("Modularity verified"),

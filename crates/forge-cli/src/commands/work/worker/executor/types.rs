@@ -138,10 +138,7 @@ impl<'a> SpawnConfig<'a> {
         // 2. Facility Context Path: forge/FORGE.md
         let facility_context_path = self.project_root.join("forge/FORGE.md");
         if facility_context_path.exists() {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref("forge/FORGE.md")
-            ));
+            context_content.push_str(&format!("{}\n", provider.format_file_ref("forge/FORGE.md")));
         }
 
         // 3. Manifest Path: forge/registry/manifest.json
@@ -158,10 +155,7 @@ impl<'a> SpawnConfig<'a> {
             let spec_rel = format!("forge/registry/specifications/{}/specification.md", spec_id);
             let spec_path = self.project_root.join(&spec_rel);
             if spec_path.exists() {
-                context_content.push_str(&format!(
-                    "{}\n",
-                    provider.format_file_ref(&spec_rel)
-                ));
+                context_content.push_str(&format!("{}\n", provider.format_file_ref(&spec_rel)));
             }
         }
 
@@ -173,10 +167,7 @@ impl<'a> SpawnConfig<'a> {
             );
             let bp_path = self.project_root.join(&bp_rel);
             if bp_path.exists() {
-                context_content.push_str(&format!(
-                    "{}\n",
-                    provider.format_file_ref(&bp_rel)
-                ));
+                context_content.push_str(&format!("{}\n", provider.format_file_ref(&bp_rel)));
             }
         }
 
