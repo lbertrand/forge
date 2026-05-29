@@ -599,7 +599,7 @@ async fn test_dispatch_handles_review_shutdown_mid_loop() {
     setup_pulse(
         tmp.path(),
         "S0001-B001-T01",
-        forge_core::registry::PulsePhase::Inspection,
+        forge_core::registry::PulsePhase::ReviewPending,
     );
 
     // Executor that hangs long enough for shutdown signal

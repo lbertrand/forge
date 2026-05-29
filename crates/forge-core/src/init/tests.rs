@@ -123,6 +123,7 @@ fn test_patch_manifest_evolution() {
             .into(),
             modularity: ModularityConfig {
                 max_file_lines: 500,
+                max_test_file_lines: 1500,
             },
             ..Default::default()
         },
@@ -332,7 +333,7 @@ fn test_patch_manifest_modularity_init() {
     let path = temp.path().join("manifest.json");
     let manifest = Manifest {
         config: FacilityConfig {
-            modularity: ModularityConfig { max_file_lines: 0 },
+            modularity: ModularityConfig { max_file_lines: 0, max_test_file_lines: 0 },
             ..Default::default()
         },
         ..Default::default()

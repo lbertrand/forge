@@ -10,6 +10,10 @@ struct TestData {
 
 impl RegistryData for TestData {}
 
+// =========================================================================
+// AtomicTransaction Lifecycle & Concurrency
+// =========================================================================
+
 #[test]
 fn test_atomic_transaction_success() {
     let file = NamedTempFile::new().unwrap();
@@ -166,6 +170,41 @@ fn test_atomic_transaction_empty_file() {
     let content = std::fs::read_to_string(file.path()).unwrap();
     assert!(content.contains("from empty"));
 }
+
+#[test]
+fn test_atomic_transaction_validation_failure() {
+    use tempfile::tempdir;
+    let temp = tempdir().unwrap();
+    let schema_dir = temp.path().to_path_buf();
+    let schema = serde_json::json!({
+        "type": "object",
+        "properties": {
+            "name": { "type": "string", "minLength": 5 }
+        }
+    });
+    std::fs::write(schema_dir.join("test.json"), schema.to_string()).unwrap();
+    let validator = SchemaValidator::new(&schema_dir);
+
+    let file = temp.path().join("data.json");
+    let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
+
+    let result = tx.execute(|d: &mut TestData| {
+        d.name = "bad".to_string(); // Too short
+        Ok(())
+    });
+
+    assert!(result.is_err());
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Validation failed")
+    );
+}
+
+// =========================================================================
+// Nested Path Patching (Auto-Vivification & Lax Validation)
+// =========================================================================
 
 #[test]
 fn test_atomic_transaction_patch_success() {
@@ -396,57 +435,6 @@ fn test_atomic_transaction_patch_non_object() {
 }
 
 #[test]
-fn test_atomic_transaction_patch_rfc6902_success() {
-    let file = NamedTempFile::new().unwrap();
-    let data = json!({
-        "depends_on": ["T01", "T02"]
-    });
-    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
-
-    let tx = AtomicTransaction::new(file.path());
-    let patch = json!([
-        { "op": "add", "path": "/depends_on/-", "value": "T03" }
-    ]);
-
-    tx.execute_patch::<serde_json::Value>(patch).unwrap();
-
-    let content = std::fs::read_to_string(file.path()).unwrap();
-    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
-    assert_eq!(updated["depends_on"], json!(["T01", "T02", "T03"]));
-}
-
-#[test]
-fn test_atomic_transaction_validation_failure() {
-    use tempfile::tempdir;
-    let temp = tempdir().unwrap();
-    let schema_dir = temp.path().to_path_buf();
-    let schema = serde_json::json!({
-        "type": "object",
-        "properties": {
-            "name": { "type": "string", "minLength": 5 }
-        }
-    });
-    std::fs::write(schema_dir.join("test.json"), schema.to_string()).unwrap();
-    let validator = SchemaValidator::new(&schema_dir);
-
-    let file = temp.path().join("data.json");
-    let tx = AtomicTransaction::new(&file).with_validation(&validator, "test");
-
-    let result = tx.execute(|d: &mut TestData| {
-        d.name = "bad".to_string(); // Too short
-        Ok(())
-    });
-
-    assert!(result.is_err());
-    assert!(
-        result
-            .unwrap_err()
-            .to_string()
-            .contains("Validation failed")
-    );
-}
-
-#[test]
 fn test_atomic_transaction_patch_last_component_not_object() {
     // Tests the error path where the last component's parent is not an object
     let file = NamedTempFile::new().unwrap();
@@ -544,4 +532,177 @@ fn test_atomic_transaction_patch_lax_validation() {
     let content = std::fs::read_to_string(&file).unwrap();
     let final_data: serde_json::Value = serde_json::from_str(&content).unwrap();
     assert_eq!(final_data["unknown_field"], "some_value");
+}
+
+// =========================================================================
+// RFC 6902 JSON Patch Operations
+// =========================================================================
+
+#[test]
+fn test_rfc6902_add_operation() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "items": ["a", "b"]
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let patch = json!([
+        { "op": "add", "path": "/items/-", "value": "c" }
+    ]);
+
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["items"], json!(["a", "b", "c"]));
+}
+
+#[test]
+fn test_rfc6902_remove_operation() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "items": ["a", "b", "c"]
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let patch = json!([
+        { "op": "remove", "path": "/items/1" }
+    ]);
+
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["items"], json!(["a", "c"]));
+}
+
+#[test]
+fn test_rfc6902_replace_operation() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "status": "READY"
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let patch = json!([
+        { "op": "replace", "path": "/status", "value": "IN_PROGRESS" }
+    ]);
+
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["status"], "IN_PROGRESS");
+}
+
+#[test]
+fn test_rfc6902_move_operation() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "source": "value",
+        "target": null
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let patch = json!([
+        { "op": "move", "from": "/source", "path": "/target" }
+    ]);
+
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["target"], "value");
+    assert!(updated.get("source").is_none());
+}
+
+#[test]
+fn test_rfc6902_copy_operation() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "source": "value"
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let patch = json!([
+        { "op": "copy", "from": "/source", "path": "/target" }
+    ]);
+
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["source"], "value");
+    assert_eq!(updated["target"], "value");
+}
+
+#[test]
+fn test_rfc6902_test_operation_success() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "status": "READY"
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let patch = json!([
+        { "op": "test", "path": "/status", "value": "READY" },
+        { "op": "replace", "path": "/status", "value": "IN_PROGRESS" }
+    ]);
+
+    tx.execute_patch::<serde_json::Value>(patch).unwrap();
+
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let updated: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(updated["status"], "IN_PROGRESS");
+}
+
+#[test]
+fn test_rfc6902_test_operation_failure() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "status": "READY"
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let patch = json!([
+        { "op": "test", "path": "/status", "value": "WRONG" },
+        { "op": "replace", "path": "/status", "value": "IN_PROGRESS" }
+    ]);
+
+    let result = tx.execute_patch::<serde_json::Value>(patch);
+    assert!(result.is_err());
+
+    // File should remain unchanged
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let current: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(current["status"], "READY");
+}
+
+#[test]
+fn test_rfc6902_invalid_path_failure() {
+    let file = NamedTempFile::new().unwrap();
+    let data = json!({
+        "status": "READY"
+    });
+    std::fs::write(file.path(), serde_json::to_string(&data).unwrap()).unwrap();
+
+    let tx = AtomicTransaction::new(file.path());
+    let patch = json!([
+        { "op": "replace", "path": "/non_existent", "value": "VAL" }
+    ]);
+
+    let result = tx.execute_patch::<serde_json::Value>(patch);
+    assert!(result.is_err());
+
+    // File should remain unchanged
+    let content = std::fs::read_to_string(file.path()).unwrap();
+    let current: serde_json::Value = serde_json::from_str(&content).unwrap();
+    assert_eq!(current["status"], "READY");
 }

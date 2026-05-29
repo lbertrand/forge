@@ -5,19 +5,13 @@ pub mod executor_args;
 pub mod executor_discovery;
 pub mod fallback_warning;
 pub mod gemini_executor;
-pub mod interactive_bdd;
+pub mod worker_ready;
 pub mod proposed;
 pub mod provider_aware_formatting;
-pub mod ready;
-pub mod ready_bdd;
-pub mod ready_coverage;
-pub mod ready_edge_cases;
-pub mod ready_final_coverage;
-pub mod ready_more_coverage;
-pub mod review;
-pub mod review_edge_cases;
+pub mod worker_review;
 pub mod spawner;
 pub mod sync;
+
 
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
@@ -123,7 +117,7 @@ mkdir -p "$RUNTIME_DIR"
 if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ]; then
   # Findings are now in a separate log file
   printf '{{"ts":'$(date +%s)',"agent":"test","type":"VERDICT","verdict":"LOGICALLY_IMPOSSIBLE","details":"test"}}\n' > "$RUNTIME_DIR/findings.log"
-  printf '{{"context":{{"phase":"PROPOSED","status":"DEAD_LETTER"}}}}' > "$RUNTIME_DIR/pulse.json"
+  printf '{{"context":{{"phase":"PROPOSED","status":"DEAD-LETTER"}}}}' > "$RUNTIME_DIR/pulse.json"
 elif [ -f "MOCK_CLIPPY_FAIL" ]; then
   printf '{{"ts":'$(date +%s)',"agent":"test","type":"VERDICT","verdict":"FAIL","details":"clippy failed"}}\n' > "$RUNTIME_DIR/findings.log"
   printf '{{"context":{{"phase":"REWORK_REQUIRED","status":"IN_PROGRESS","failure_count":1}}}}' > "$RUNTIME_DIR/pulse.json"

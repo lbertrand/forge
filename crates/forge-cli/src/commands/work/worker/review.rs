@@ -63,11 +63,18 @@ pub async fn process_review_task_inner<R: std::io::Read>(
 
         // Terminate if task is no longer in REVIEW status
         // OR if the phase has reached PROPOSED (Chief finished)
+        // OR if the phase is not a valid review phase
         if current_task.status != TaskStatus::Review
             || pulse
                 .context
                 .as_ref()
-                .is_some_and(|c| c.phase == PulsePhase::Proposed)
+                .is_some_and(|c| {
+                    c.phase == PulsePhase::Proposed
+                        || !matches!(
+                            c.phase,
+                            PulsePhase::ReviewPending | PulsePhase::Review
+                        )
+                })
         {
             return Ok(WorkerResult::Success);
         }

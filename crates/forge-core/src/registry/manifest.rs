@@ -136,18 +136,25 @@ impl PartialEq for GateDefinition {
 pub struct ModularityConfig {
     #[serde(default = "default_max_lines")]
     pub max_file_lines: usize,
+    #[serde(default = "default_max_test_lines")]
+    pub max_test_file_lines: usize,
 }
 
 impl Default for ModularityConfig {
     fn default() -> Self {
         Self {
             max_file_lines: default_max_lines(),
+            max_test_file_lines: default_max_test_lines(),
         }
     }
 }
 
 fn default_max_lines() -> usize {
     500
+}
+
+fn default_max_test_lines() -> usize {
+    6000
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]

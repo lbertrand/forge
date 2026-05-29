@@ -85,11 +85,11 @@ fn test_modularity_validator() {
     let path = temp.path().join("test.rs");
 
     // 1. Missing file
-    assert!(ModularityValidator::check_file_health(&path, 500).is_err());
+    assert!(ModularityValidator::check_file_health(&path, 500, 500).is_err());
 
     // 2. Valid file
     std::fs::write(&path, "struct A;\n\nenum B { C }\nfn d() {}\nimpl A {}").unwrap();
-    let report = ModularityValidator::check_file_health(&path, 500).unwrap();
+    let report = ModularityValidator::check_file_health(&path, 500, 500).unwrap();
     assert_eq!(report.line_count, 5);
     assert_eq!(report.structs, 1);
     assert_eq!(report.enums, 1);
@@ -99,7 +99,7 @@ fn test_modularity_validator() {
     // 3. Line limit violation
     let content = "fn test() {}\n".repeat(501);
     std::fs::write(&path, content).unwrap();
-    assert!(ModularityValidator::check_file_health(&path, 500).is_err());
+    assert!(ModularityValidator::check_file_health(&path, 500, 500).is_err());
 }
 
 #[test]

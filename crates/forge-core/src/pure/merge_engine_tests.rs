@@ -348,3 +348,47 @@ fn test_get_op_value_edge_cases() {
     );
     assert_eq!(get_op_value(&move_op), &Value::Null);
 }
+
+#[test]
+fn test_merge_object_simple_append() {
+    let base = json!({
+        "tasks": {
+            "T1": { "status": "COMPLETED" }
+        }
+    });
+    let local = json!({
+        "tasks": {
+            "T1": { "status": "COMPLETED" },
+            "T2": { "status": "READY" }
+        }
+    });
+    let remote = json!({
+        "tasks": {
+            "T1": { "status": "COMPLETED" },
+            "T3": { "status": "READY" }
+        }
+    });
+
+    let merged = SemanticMergeEngine::resolve(&base, &local, &remote).unwrap();
+
+    assert_eq!(merged["tasks"]["T1"]["status"], "COMPLETED");
+    assert_eq!(merged["tasks"]["T2"]["status"], "READY");
+    assert_eq!(merged["tasks"]["T3"]["status"], "READY");
+}
+
+#[test]
+fn test_merge_prefix_overlap_conflict() {
+    let base = json!({
+        "task": { "id": "T1", "meta": { "owner": "alice" } }
+    });
+    let local = json!({
+        "task": { "id": "T1", "meta": { "owner": "bob" } }
+    });
+    let remote = json!({
+        "task": { "id": "T1", "meta": "DELETED" }
+    });
+
+    // Local changes meta.owner, Remote changes meta itself.
+    let result = SemanticMergeEngine::resolve(&base, &local, &remote);
+    assert!(result.is_err(), "Should detect prefix overlap conflict");
+}

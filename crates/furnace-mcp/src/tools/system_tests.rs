@@ -158,6 +158,7 @@ async fn test_check_module_health_success() {
         config: forge_core::registry::FacilityConfig {
             modularity: forge_core::registry::ModularityConfig {
                 max_file_lines: 100,
+                max_test_file_lines: 100,
             },
             ..Default::default()
         },
@@ -530,7 +531,10 @@ async fn test_check_module_health_violation() {
     std::fs::create_dir_all(&manifest_dir).unwrap();
     let manifest = forge_core::registry::Manifest {
         config: forge_core::registry::FacilityConfig {
-            modularity: forge_core::registry::ModularityConfig { max_file_lines: 2 },
+            modularity: forge_core::registry::ModularityConfig {
+                max_file_lines: 2,
+                max_test_file_lines: 2,
+            },
             ..Default::default()
         },
         ..Default::default()

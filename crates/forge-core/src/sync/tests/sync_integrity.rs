@@ -1,109 +1,11 @@
 use crate::registry::{
-    BlueprintEntry, Manifest, SpecificationEntry, Task, manifest::TaskEntry, write_manifest,
+    BlueprintEntry, Manifest, SpecificationEntry, Task,
+    manifest::TaskEntry, write_manifest,
 };
 use crate::sandbox::Sandbox;
-use crate::sync::{Inconsistency, SyncReport, SyncTool};
+use crate::sync::{Inconsistency, SyncTool};
 use anyhow::Result;
 use std::fs;
-
-#[test]
-fn test_sync_corrupted_task_file() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    let manifest_path = project_root.join("forge/registry/manifest.json");
-    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
-
-    let manifest = Manifest {
-        project: "Forge".to_string(),
-        version: "0.1.0".to_string(),
-        specifications: vec![SpecificationEntry {
-            id: "S0001".to_string(),
-            title: "Spec 1".to_string(),
-            blueprints: vec![BlueprintEntry {
-                id: "B001".to_string(),
-                title: "B1".to_string(),
-                tasks: vec![TaskEntry {
-                    id: "T01".to_string(),
-                    title: "Task 1".to_string(),
-                    ..Default::default()
-                }],
-                ..Default::default()
-            }],
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    write_manifest(&manifest_path, &manifest)?;
-
-    let tasks_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
-    std::fs::create_dir_all(&tasks_dir)?;
-
-    // Write a corrupted file
-    std::fs::write(tasks_dir.join("T01.md"), "{ invalid content }")?;
-
-    // Also write specification.md and blueprint.md to avoid MISSING_FILE warnings for them
-    std::fs::write(
-        project_root.join("forge/registry/specifications/S0001/specification.md"),
-        "# S0001",
-    )?;
-    std::fs::write(
-        project_root.join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
-        "# B001",
-    )?;
-
-    let sync_tool = SyncTool::new(&project_root);
-    let report = sync_tool.sync()?;
-
-    let has_corrupted = report
-        .inconsistencies
-        .iter()
-        .any(|inc| matches!(inc, Inconsistency::CorruptedTask { .. }));
-    assert!(has_corrupted, "Should report CorruptedTask inconsistency");
-
-    Ok(())
-}
-
-#[test]
-fn test_sync_corrupted_specification_file() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    let manifest_path = project_root.join("forge/registry/manifest.json");
-    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
-
-    let manifest = Manifest {
-        project: "Forge".to_string(),
-        version: "0.1.0".to_string(),
-        specifications: vec![SpecificationEntry {
-            id: "S0001".to_string(),
-            title: "Spec 1".to_string(),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    write_manifest(&manifest_path, &manifest)?;
-
-    let spec_dir = project_root.join("forge/registry/specifications/S0001");
-    std::fs::create_dir_all(&spec_dir)?;
-
-    // Create a directory where specification.md should be
-    std::fs::create_dir(spec_dir.join("specification.md"))?;
-
-    let sync_tool = SyncTool::new(&project_root);
-    let report = sync_tool.sync()?;
-
-    let has_corrupted = report
-        .inconsistencies
-        .iter()
-        .any(|inc| matches!(inc, Inconsistency::CorruptedSpecification { .. }));
-    assert!(
-        has_corrupted,
-        "Should report CorruptedSpecification inconsistency"
-    );
-
-    Ok(())
-}
 
 #[test]
 fn test_sync_task_id_collision_across_blueprints() -> Result<()> {
@@ -295,58 +197,6 @@ fn test_sync_local_task_id_dependency() -> Result<()> {
 }
 
 #[test]
-fn test_sync_corrupted_blueprint_file() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    let manifest_path = project_root.join("forge/registry/manifest.json");
-    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
-
-    let manifest = Manifest {
-        project: "Forge".to_string(),
-        version: "0.1.0".to_string(),
-        specifications: vec![SpecificationEntry {
-            id: "S0001".to_string(),
-            title: "Spec 1".to_string(),
-            blueprints: vec![BlueprintEntry {
-                id: "B001".to_string(),
-                title: "B1".to_string(),
-                ..Default::default()
-            }],
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    write_manifest(&manifest_path, &manifest)?;
-
-    let bp_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001");
-    std::fs::create_dir_all(&bp_dir)?;
-
-    // Create a directory where blueprint.md should be to trigger an error
-    std::fs::create_dir(bp_dir.join("blueprint.md"))?;
-
-    std::fs::write(project_root.join("forge/registry/vision.md"), "# Vision")?;
-    std::fs::write(
-        project_root.join("forge/registry/specifications/S0001/specification.md"),
-        "# S1",
-    )?;
-
-    let sync_tool = SyncTool::new(&project_root);
-    let report = sync_tool.sync()?;
-
-    let has_corrupted = report
-        .inconsistencies
-        .iter()
-        .any(|inc| matches!(inc, Inconsistency::CorruptedBlueprint { .. }));
-    assert!(
-        has_corrupted,
-        "Should report CorruptedBlueprint inconsistency"
-    );
-
-    Ok(())
-}
-
-#[test]
 fn test_sync_global_ids() -> Result<()> {
     let sandbox = Sandbox::new();
     let project_root = sandbox.path();
@@ -438,14 +288,6 @@ fn test_sync_global_ids() -> Result<()> {
         report.inconsistencies
     );
 
-    Ok(())
-}
-
-#[test]
-fn test_sync_new_no_root() -> Result<()> {
-    let temp = tempfile::tempdir()?;
-    let sync_tool = SyncTool::new(temp.path());
-    assert_eq!(sync_tool.project_root, temp.path());
     Ok(())
 }
 
@@ -640,150 +482,6 @@ fn test_sync_cross_blueprint_short_id_hit_break() -> Result<()> {
 }
 
 #[test]
-fn test_sync_unparsable_task_validation() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    let manifest_path = project_root.join("forge/registry/manifest.json");
-    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
-
-    let manifest = Manifest {
-        project: "Forge".to_string(),
-        version: "0.1.0".to_string(),
-        specifications: vec![SpecificationEntry {
-            id: "S0001".to_string(),
-            title: "Spec 1".to_string(),
-            blueprints: vec![BlueprintEntry {
-                id: "B001".to_string(),
-                title: "B1".to_string(),
-                tasks: vec![TaskEntry {
-                    id: "T01".to_string(),
-                    title: "Task 1".to_string(),
-                    ..Default::default()
-                }],
-                ..Default::default()
-            }],
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    write_manifest(&manifest_path, &manifest)?;
-
-    let bp_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001");
-    std::fs::create_dir_all(bp_dir.join("tasks"))?;
-    std::fs::write(bp_dir.join("blueprint.md"), "# B1")?;
-    std::fs::write(project_root.join("forge/registry/vision.md"), "# Vision")?;
-    std::fs::write(
-        project_root.join("forge/registry/specifications/S0001/specification.md"),
-        "# S1",
-    )?;
-
-    let task_path = bp_dir.join("tasks/T01.md");
-    let task = Task {
-        id: "T01".to_string(),
-        blueprint: "B001".to_string(),
-        specification: "S0001".to_string(),
-        ..Default::default()
-    };
-    std::fs::write(&task_path, task.to_markdown())?;
-
-    // Now make it a directory to trigger Err in validate_task
-    std::fs::remove_file(&task_path)?;
-    std::fs::create_dir(&task_path)?;
-
-    let sync_tool = SyncTool::new(&project_root);
-    let report = sync_tool.sync()?;
-
-    assert!(!report.is_empty());
-    assert!(
-        report
-            .inconsistencies
-            .iter()
-            .any(|inc| matches!(inc, Inconsistency::CorruptedTask { .. }))
-    );
-
-    Ok(())
-}
-
-#[test]
-fn test_sync_exhaustive_display() -> Result<()> {
-    let inconsistencies = vec![
-        Inconsistency::MissingVision,
-        Inconsistency::MissingSpecification {
-            specification_id: "S0001".to_string(),
-        },
-        Inconsistency::CorruptedSpecification {
-            specification_id: "S0001".to_string(),
-            error: "err".to_string(),
-        },
-        Inconsistency::MissingBlueprint {
-            specification_id: "S0001".to_string(),
-            blueprint_id: "B001".to_string(),
-        },
-        Inconsistency::CorruptedBlueprint {
-            specification_id: "S0001".to_string(),
-            blueprint_id: "B001".to_string(),
-            error: "err".to_string(),
-        },
-        Inconsistency::MissingTask {
-            specification_id: "S0001".to_string(),
-            blueprint_id: "B001".to_string(),
-            task_id: "T01".to_string(),
-        },
-        Inconsistency::CorruptedTask {
-            specification_id: "S0001".to_string(),
-            blueprint_id: "B001".to_string(),
-            task_id: "T01".to_string(),
-            error: "err".to_string(),
-        },
-        Inconsistency::CorruptedVision {
-            error: "err".to_string(),
-        },
-        Inconsistency::CorruptedManifest {
-            error: "err".to_string(),
-        },
-        Inconsistency::UntrackedTask {
-            specification_id: "S0001".to_string(),
-            blueprint_id: "B001".to_string(),
-            task_id: "T01".to_string(),
-        },
-        Inconsistency::DanglingDependency {
-            task_id: "T01".to_string(),
-            dep_id: "D01".to_string(),
-        },
-        Inconsistency::SelfReference {
-            task_id: "T01".to_string(),
-        },
-        Inconsistency::DanglingBlock {
-            task_id: "T01".to_string(),
-            blocked_id: "B02".to_string(),
-        },
-    ];
-
-    for inc in &inconsistencies {
-        let s = format!("{}", inc);
-        assert!(!s.is_empty());
-    }
-
-    let report = SyncReport {
-        inconsistencies,
-        ears_warnings: vec!["EARS warning".to_string()],
-    };
-
-    let s = format!("{}", report);
-    assert!(s.contains("Initiating Facility Synchronization Audit..."));
-    assert!(s.contains("⚠ MISSING_FILE"));
-    assert!(s.contains("EARS Syntax Compliance Report:"));
-    assert!(s.contains("Audit failed with 13 inconsistencies found."));
-
-    let empty_report = SyncReport::default();
-    let s_empty = format!("{}", empty_report);
-    assert!(s_empty.contains("✔ Registry consistency audit PASSED."));
-
-    Ok(())
-}
-
-#[test]
 fn test_sync_untracked_and_referential_inconsistencies() -> Result<()> {
     let sandbox = Sandbox::new();
     let project_root = sandbox.path();
@@ -928,161 +626,6 @@ fn test_sync_missing_files() -> Result<()> {
 }
 
 #[test]
-fn test_sync_markdown_task_file() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    let manifest_path = project_root.join("forge/registry/manifest.json");
-    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
-
-    let manifest = Manifest {
-        project: "Forge".to_string(),
-        version: "0.1.0".to_string(),
-        specifications: vec![SpecificationEntry {
-            id: "S0001".to_string(),
-            title: "Spec 1".to_string(),
-            blueprints: vec![BlueprintEntry {
-                id: "B001".to_string(),
-                title: "B1".to_string(),
-                tasks: vec![TaskEntry {
-                    id: "T01".to_string(),
-                    title: "Task 1".to_string(),
-                    ..Default::default()
-                }],
-                ..Default::default()
-            }],
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    write_manifest(&manifest_path, &manifest)?;
-
-    let tasks_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
-    std::fs::create_dir_all(&tasks_dir)?;
-
-    // Write a Markdown task file
-    let task_md = r#"# T01: Markdown Task
-## 1. EARS REQUIREMENTS
-- Ubiquitous: Something SHALL happen.
-
-<!--
-{
-  "id": "T01",
-  "title": "Markdown Task",
-  "specification": "S0001",
-  "blueprint": "B001",
-  "depends_on": [],
-  "blocks": []
-}
--->
-"#;
-    std::fs::write(tasks_dir.join("T01.md"), task_md)?;
-
-    std::fs::write(
-        project_root.join("forge/registry/specifications/S0001/specification.md"),
-        "# S0001",
-    )?;
-    std::fs::write(
-        project_root.join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
-        "# B001",
-    )?;
-
-    std::fs::write(project_root.join("forge/registry/vision.md"), "# Vision")?;
-
-    let sync_tool = SyncTool::new(&project_root);
-    let report = sync_tool.sync()?;
-
-    assert!(
-        report.is_empty(),
-        "Report should be empty for valid Markdown task: {:?}",
-        report.inconsistencies
-    );
-
-    Ok(())
-}
-
-#[test]
-fn test_sync_corrupted_vision_file() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    let manifest_path = project_root.join("forge/registry/manifest.json");
-    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
-
-    let manifest = Manifest {
-        project: "Forge".to_string(),
-        ..Default::default()
-    };
-    write_manifest(&manifest_path, &manifest)?;
-
-    let vision_path = project_root.join("forge/registry/vision.md");
-    // Create a directory where vision.md should be to trigger an error during read_to_string or similar
-    std::fs::create_dir(&vision_path)?;
-
-    let sync_tool = SyncTool::new(&project_root);
-    let report = sync_tool.sync()?;
-
-    let has_corrupted = report
-        .inconsistencies
-        .iter()
-        .any(|inc| matches!(inc, Inconsistency::CorruptedVision { .. }));
-    assert!(has_corrupted, "Should report CorruptedVision inconsistency");
-
-    Ok(())
-}
-
-#[test]
-fn test_sync_robust_root_discovery() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let project_root = sandbox.path();
-
-    // Create a subdirectory
-    let subdir = project_root.join("crates/forge-cli");
-    std::fs::create_dir_all(&subdir)?;
-
-    // Setup registry in root
-    let manifest_path = project_root.join("forge/registry/manifest.json");
-    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
-    let manifest = Manifest {
-        project: "Forge".to_string(),
-        ..Default::default()
-    };
-    write_manifest(&manifest_path, &manifest)?;
-
-    // Initialize SyncTool with subdir
-    let sync_tool = SyncTool::new(&subdir);
-
-    // Should now pass because it finds the root
-    let res = sync_tool.sync();
-    assert!(
-        res.is_ok(),
-        "SyncTool::sync() should succeed when initialized from a subdirectory: {:?}",
-        res.err()
-    );
-
-    Ok(())
-}
-
-#[test]
-fn test_sync_report_display() -> Result<()> {
-    let mut report = SyncReport::default();
-    report.inconsistencies.push(Inconsistency::MissingVision);
-    report.ears_warnings.push("Warning 1".to_string());
-
-    let s = format!("{}", report);
-    assert!(s.contains("Initiating Facility Synchronization Audit"));
-    assert!(s.contains("MISSING_FILE: Product Vision"));
-    assert!(s.contains("Warning 1"));
-    assert!(s.contains("Audit failed with 1 inconsistencies found"));
-
-    let empty_report = SyncReport::default();
-    let s2 = format!("{}", empty_report);
-    assert!(s2.contains("Registry consistency audit PASSED"));
-
-    Ok(())
-}
-
-#[test]
 fn test_sync_dangling_block() -> Result<()> {
     let sandbox = Sandbox::new();
     let root = sandbox.path();
@@ -1205,283 +748,6 @@ fn test_sync_self_reference_block() -> Result<()> {
             .inconsistencies
             .iter()
             .any(|i| matches!(i, Inconsistency::SelfReference { .. }))
-    );
-
-    Ok(())
-}
-
-#[test]
-#[cfg(unix)]
-fn test_sync_unreadable_files() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let root = sandbox.path();
-    let reg_dir = root.join("forge/registry");
-    fs::create_dir_all(reg_dir.join("specifications/S1/blueprints/B1/tasks")).unwrap();
-
-    let mut manifest = Manifest::default();
-    manifest.specifications.push(SpecificationEntry {
-        id: "S1".to_string(),
-        blueprints: vec![BlueprintEntry {
-            id: "B1".to_string(),
-            tasks: vec![TaskEntry {
-                id: "T1".to_string(),
-                ..Default::default()
-            }],
-            ..Default::default()
-        }],
-        ..Default::default()
-    });
-    fs::write(
-        reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest).unwrap(),
-    )
-    .unwrap();
-    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
-
-    let spec_file = reg_dir.join("specifications/S1/specification.md");
-    fs::write(&spec_file, "# S1").unwrap();
-    let bp_file = reg_dir.join("specifications/S1/blueprints/B1/blueprint.md");
-    fs::create_dir_all(bp_file.parent().unwrap()).unwrap();
-    fs::write(&bp_file, "# B1").unwrap();
-    let task_file = reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.md");
-    fs::write(&task_file, "# T1").unwrap();
-
-    // Make spec file unreadable
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mut perms = fs::metadata(&spec_file)?.permissions();
-        perms.set_mode(0o000);
-        fs::set_permissions(&spec_file, perms)?;
-    }
-
-    let sync_tool = SyncTool::new(&root);
-    let report = sync_tool.sync()?;
-    println!("Inconsistencies: {:?}", report.inconsistencies);
-    assert!(
-        report
-            .inconsistencies
-            .iter()
-            .any(|i| matches!(i, Inconsistency::CorruptedSpecification { .. }))
-    );
-
-    // Cleanup permissions for sandbox deletion
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mut perms = fs::metadata(&spec_file)?.permissions();
-        perms.set_mode(0o644);
-        fs::set_permissions(&spec_file, perms)?;
-    }
-
-    Ok(())
-}
-
-#[test]
-fn test_sync_skips_non_task_files() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let root = sandbox.path();
-    let reg_dir = root.join("forge/registry");
-    fs::create_dir_all(reg_dir.join("specifications/S1/blueprints/B1/tasks")).unwrap();
-
-    let mut manifest = Manifest::default();
-    manifest.specifications.push(SpecificationEntry {
-        id: "S1".to_string(),
-        blueprints: vec![BlueprintEntry {
-            id: "B1".to_string(),
-            tasks: vec![TaskEntry {
-                id: "T1".to_string(),
-                ..Default::default()
-            }],
-            ..Default::default()
-        }],
-        ..Default::default()
-    });
-    fs::write(
-        reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest).unwrap(),
-    )
-    .unwrap();
-    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
-    fs::write(reg_dir.join("specifications/S1/specification.md"), "# S1").unwrap();
-    fs::write(
-        reg_dir.join("specifications/S1/blueprints/B1/blueprint.md"),
-        "# B1",
-    )
-    .unwrap();
-
-    // Valid task
-    let task = Task {
-        id: "T1".to_string(),
-        blueprint: "B1".to_string(),
-        specification: "S1".to_string(),
-        ..Default::default()
-    };
-    fs::write(
-        reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.md"),
-        task.to_markdown(),
-    )
-    .unwrap();
-
-    // Random file that should be ignored
-    fs::write(
-        reg_dir.join("specifications/S1/blueprints/B1/tasks/notes.txt"),
-        "random stuff",
-    )
-    .unwrap();
-
-    let sync_tool = SyncTool::new(&root);
-    let report = sync_tool.sync()?;
-    assert!(report.inconsistencies.is_empty());
-
-    Ok(())
-}
-
-#[test]
-fn test_sync_tasks_is_file() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let root = sandbox.path();
-    let reg_dir = root.join("forge/registry");
-
-    // Setup manifest with BP1
-    let mut manifest = Manifest::default();
-    manifest.specifications.push(SpecificationEntry {
-        id: "S1".to_string(),
-        blueprints: vec![BlueprintEntry {
-            id: "B1".to_string(),
-            ..Default::default()
-        }],
-        ..Default::default()
-    });
-    fs::create_dir_all(reg_dir.join("specifications/S1/blueprints/B1")).unwrap();
-    fs::write(
-        reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest).unwrap(),
-    )
-    .unwrap();
-    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
-    fs::write(reg_dir.join("specifications/S1/specification.md"), "# S1").unwrap();
-    fs::write(
-        reg_dir.join("specifications/S1/blueprints/B1/blueprint.md"),
-        "# B1",
-    )
-    .unwrap();
-
-    let tasks_path = reg_dir.join("specifications/S1/blueprints/B1/tasks");
-    fs::write(&tasks_path, "not a directory").unwrap();
-
-    let sync_tool = SyncTool::new(&root);
-    let report = sync_tool.sync()?;
-    assert!(
-        report
-            .inconsistencies
-            .iter()
-            .any(|i| matches!(i, Inconsistency::CorruptedBlueprint { .. }))
-    );
-
-    Ok(())
-}
-
-#[test]
-fn test_sync_corrupted_manifest() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let root = sandbox.path();
-    let reg_dir = root.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-
-    fs::write(reg_dir.join("manifest.json"), "invalid json").unwrap();
-    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
-
-    let sync_tool = SyncTool::new(&root);
-    let report = sync_tool.sync()?;
-    assert!(
-        report
-            .inconsistencies
-            .iter()
-            .any(|i| matches!(i, Inconsistency::CorruptedManifest { .. }))
-    );
-
-    // Verify Display
-    let report_str = format!("{}", report);
-    assert!(report_str.contains("CORRUPTED: manifest.json could not be parsed"));
-
-    Ok(())
-}
-
-#[test]
-fn test_sync_report_display_with_warnings() -> Result<()> {
-    let mut report = SyncReport::default();
-    report.inconsistencies.push(Inconsistency::MissingVision);
-    report.ears_warnings.push("Invalid EARS syntax".to_string());
-
-    let display = format!("{}", report);
-    assert!(display.contains("⚠ MISSING_FILE: Product Vision (vision.md) missing on disk."));
-    assert!(display.contains("EARS Syntax Compliance Report:"));
-    assert!(display.contains("- Invalid EARS syntax"));
-    assert!(display.contains("✖ Audit failed with 1 inconsistencies found."));
-
-    Ok(())
-}
-
-#[test]
-fn test_sync_task_semantic_validation_failure() -> Result<()> {
-    let sandbox = Sandbox::new();
-    let root = sandbox.path();
-    let reg_dir = root.join("forge/registry");
-    fs::create_dir_all(reg_dir.join("specifications/S1/blueprints/B1/tasks")).unwrap();
-
-    let manifest = Manifest {
-        project: "Test".to_string(),
-        version: "1".to_string(),
-        specifications: vec![SpecificationEntry {
-            id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry {
-                id: "B1".to_string(),
-                tasks: vec![TaskEntry {
-                    id: "T1".to_string(),
-                    ..Default::default()
-                }],
-                ..Default::default()
-            }],
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    fs::write(
-        reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest).unwrap(),
-    )
-    .unwrap();
-    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
-    fs::write(reg_dir.join("specifications/S1/specification.md"), "# S1").unwrap();
-    fs::write(
-        reg_dir.join("specifications/S1/blueprints/B1/blueprint.md"),
-        "# B1",
-    )
-    .unwrap();
-
-    // Task with invalid EARS (should fail SpecificationValidator::validate_task)
-    let task = Task {
-        id: "T1".to_string(),
-        title: "T1".to_string(),
-        specification: "S1".to_string(),
-        blueprint: "B1".to_string(),
-        ears_requirements: vec!["The system shall invalid requirement".to_string()],
-        ..Default::default()
-    };
-    fs::write(
-        reg_dir.join("specifications/S1/blueprints/B1/tasks/T1.md"),
-        task.to_markdown(),
-    )
-    .unwrap();
-
-    let sync_tool = SyncTool::new(&root);
-    let report = sync_tool.sync()?;
-
-    assert!(!report.ears_warnings.is_empty());
-    assert!(
-        report
-            .ears_warnings
-            .iter()
-            .any(|w| w.contains("Invalid EARS syntax"))
     );
 
     Ok(())
@@ -1658,5 +924,77 @@ fn test_sync_cross_blueprint_block_unambiguous() -> Result<()> {
         report.inconsistencies
     );
 
+    Ok(())
+}
+
+#[test]
+fn test_sync_referential_integrity_failures() -> Result<()> {
+    let sandbox = Sandbox::new();
+    let root = sandbox.path();
+    let reg_dir = root.join("forge/registry");
+    fs::create_dir_all(reg_dir.join("specifications/S0001/blueprints/B001/tasks"))?;
+
+    fs::write(reg_dir.join("vision.md"), "# Vision")?;
+    fs::write(
+        reg_dir.join("specifications/S0001/specification.md"),
+        "# S0001",
+    )?;
+    fs::write(
+        reg_dir.join("specifications/S0001/blueprints/B001/blueprint.md"),
+        "# B001",
+    )?;
+
+    let task1 = crate::registry::Task {
+        id: "T01".to_string(),
+        title: "Task 1".to_string(),
+        specification: "S0001".to_string(),
+        blueprint: "B001".to_string(),
+        depends_on: vec!["MISSING".to_string()],
+        blocks: vec!["T01".to_string(), "MISSING_BLOCK".to_string()],
+        ears_requirements: vec!["Ubiquitous: The system shall work.".to_string()],
+        ..Default::default()
+    };
+    fs::write(
+        reg_dir.join("specifications/S0001/blueprints/B001/tasks/T01.md"),
+        task1.to_markdown(),
+    )?;
+
+    let manifest = serde_json::json!({
+        "project": "test",
+        "version": "0.1.0",
+        "specifications": [{
+            "id": "S0001",
+            "title": "Spec 1",
+            "blueprints": [
+                { "id": "B001", "title": "BP 1", "tasks": [{ "id": "T01", "title": "Task 1" }] }
+            ]
+        }]
+    });
+    fs::write(
+        reg_dir.join("manifest.json"),
+        serde_json::to_string(&manifest)?,
+    )?;
+
+    let sync_tool = SyncTool::new(&root);
+    let report = sync_tool.sync()?;
+
+    assert!(
+        report
+            .inconsistencies
+            .iter()
+            .any(|i| matches!(i, Inconsistency::DanglingDependency { .. }))
+    );
+    assert!(
+        report
+            .inconsistencies
+            .iter()
+            .any(|i| matches!(i, Inconsistency::SelfReference { .. }))
+    );
+    assert!(
+        report
+            .inconsistencies
+            .iter()
+            .any(|i| matches!(i, Inconsistency::DanglingBlock { .. }))
+    );
     Ok(())
 }

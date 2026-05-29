@@ -296,9 +296,9 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-
-    fn test_sandbox_forge_root() {
+    #[tokio::test]
+    async fn test_sandbox_forge_root() {
+        let _guard = crate::test_utils::SERIAL_TEST.lock().await.unwrap();
         let root = Sandbox::forge_root();
 
         assert!(root.exists());
@@ -306,3 +306,4 @@ mod tests {
         assert!(root.join("Cargo.toml").exists());
     }
 }
+

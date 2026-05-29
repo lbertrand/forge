@@ -105,8 +105,11 @@ impl Arbitrary for ModularityConfig {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
-        (0..=i64::MAX as usize,)
-            .prop_map(|(max_file_lines,)| ModularityConfig { max_file_lines })
+        (0..=i64::MAX as usize, 0..=i64::MAX as usize)
+            .prop_map(|(max_file_lines, max_test_file_lines)| ModularityConfig {
+                max_file_lines,
+                max_test_file_lines,
+            })
             .boxed()
     }
 }

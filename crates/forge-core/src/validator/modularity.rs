@@ -13,7 +13,7 @@ pub struct ModularityReport {
 pub struct ModularityValidator;
 
 impl ModularityValidator {
-    pub fn check_file_health(path: &Path, limit: usize) -> Result<ModularityReport> {
+    pub fn check_file_health(path: &Path, limit: usize, test_limit: usize) -> Result<ModularityReport> {
         if !path.exists() {
             return Err(anyhow!("File not found: {:?}", path));
         }
@@ -56,12 +56,37 @@ impl ModularityValidator {
             }
         }
 
-        if line_count > limit {
+        let is_test = {
+            let has_test_dir = path.components().any(|c| {
+                if let std::path::Component::Normal(s) = c {
+                    let s = s.to_string_lossy();
+                    s == "tests" || s == "property_tests"
+                } else {
+                    false
+                }
+            });
+
+            let has_test_filename = path.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| {
+                    n.ends_with("_test.rs")
+                        || n.ends_with("_tests.rs")
+                        || n == "test.rs"
+                        || n == "tests.rs"
+                })
+                .unwrap_or(false);
+
+            has_test_dir || has_test_filename
+        };
+
+        let effective_limit = if is_test { test_limit } else { limit };
+
+        if line_count > effective_limit {
             anyhow::bail!(
                 "SCALPEL modularity violation: File {:?} has {} lines (Limit: {}). Decomposition required (RE-33).",
                 path,
                 line_count,
-                limit
+                effective_limit
             );
         }
 

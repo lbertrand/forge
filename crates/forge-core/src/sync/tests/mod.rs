@@ -1,7 +1,4 @@
-mod blueprint;
-mod core_refactor;
-mod coverage_improvements;
-mod exhaustive_coverage;
-mod integration;
-mod manual_coverage;
-mod specification;
+mod sync_lifecycle;
+mod sync_corruption;
+mod sync_integrity;
+mod sync_display;

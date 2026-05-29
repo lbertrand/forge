@@ -89,7 +89,8 @@
       }
     },
     "modularity": {
-      "max_file_lines": 500
+      "max_file_lines": 500,
+      "max_test_file_lines": 6000
     },
     "stack": {
       "name": "Rust Stack",

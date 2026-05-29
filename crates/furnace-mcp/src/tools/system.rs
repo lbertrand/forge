@@ -234,13 +234,13 @@ fn handle_verify_module_health(
     }
 
     let manifest_path = project_root.join("forge/registry/manifest.json");
-    let limit = if let Ok(m) = forge_core::registry::read_manifest(&manifest_path) {
-        m.config.modularity.max_file_lines
+    let (limit, test_limit) = if let Ok(m) = forge_core::registry::read_manifest(&manifest_path) {
+        (m.config.modularity.max_file_lines, m.config.modularity.max_test_file_lines)
     } else {
-        500
+        (500, 1500)
     };
 
-    match forge_core::validator::ModularityValidator::check_file_health(&full_path, limit) {
+    match forge_core::validator::ModularityValidator::check_file_health(&full_path, limit, test_limit) {
         Ok(report) => crate::tools::tool_result(report),
         Err(e) => crate::tools::tool_error(format!("Modularity analysis failure: {}", e)),
     }

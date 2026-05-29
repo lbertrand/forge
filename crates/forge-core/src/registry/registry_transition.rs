@@ -1,11 +1,10 @@
-use super::*;
+use crate::registry::*;
 use crate::pure::task_machine::{AgentRole, PulsePhase, TaskStatus};
-use crate::registry::pulse::{PulseContext, TaskPulse};
-use crate::registry::task::{Task, get_task_status};
 use crate::sandbox::Sandbox;
+use tempfile::tempdir;
 use std::fs;
 
-fn setup_test_env(sandbox: &Sandbox, _global_id: &str) -> std::path::PathBuf {
+fn setup_sandbox_test_env(sandbox: &Sandbox, _global_id: &str) -> std::path::PathBuf {
     sandbox.init_git().unwrap();
 
     let tasks_dir = "forge/registry/specifications/S0001/blueprints/B001/tasks";
@@ -19,11 +18,216 @@ fn setup_test_env(sandbox: &Sandbox, _global_id: &str) -> std::path::PathBuf {
     sandbox.join(task_path).unwrap()
 }
 
+fn setup_tempdir_test_env(temp: &tempfile::TempDir, _global_id: &str) -> std::path::PathBuf {
+    let root = temp.path();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(root)
+        .output()
+        .unwrap();
+
+    let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    std::fs::create_dir_all(&tasks_dir).unwrap();
+    let pulse_dir = root.join("forge/_runtime/tasks/").join(_global_id);
+    std::fs::create_dir_all(&pulse_dir).unwrap();
+
+    let task_path = tasks_dir.join("T1.md");
+    std::fs::write(&task_path, "# T1: Test Title").unwrap();
+
+    task_path
+}
+
+#[test]
+fn test_transition_task_status_mismatch_detailed() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_tempdir_test_env(&temp, global_id);
+
+    let ctx = PulseContext {
+        status: Some(TaskStatus::InProgress),
+        ..Default::default()
+    };
+    let pulse = TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    };
+    pulse.write(temp.path(), global_id).unwrap();
+
+    // Attempt READY -> IN_PROGRESS but current is IN_PROGRESS
+    let res = transition_task(
+        &task_path,
+        TaskStatus::Ready,
+        TaskStatus::InProgress,
+        Some(AgentRole::Foreman),
+        Some(global_id),
+        None,
+    );
+
+    assert!(res.is_err());
+    let err_msg = res.unwrap_err().to_string();
+    assert!(err_msg.contains("STATUS_MISMATCH"));
+    assert!(err_msg.contains("Current status is IN_PROGRESS"));
+    assert!(err_msg.contains("expected READY"));
+}
+
+#[test]
+fn test_transition_task_phase_violation_review() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_tempdir_test_env(&temp, global_id);
+
+    // IN_PROGRESS with phase IMPLEMENTATION (Bypassing Audit)
+    let ctx = PulseContext {
+        status: Some(TaskStatus::InProgress),
+        phase: PulsePhase::Implementation,
+        ..Default::default()
+    };
+    let pulse = TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    };
+    pulse.write(temp.path(), global_id).unwrap();
+
+    // Attempt transition to REVIEW
+    let res = transition_task(
+        &task_path,
+        TaskStatus::InProgress,
+        TaskStatus::Review,
+        Some(AgentRole::Foreman),
+        Some(global_id),
+        None,
+    );
+
+    assert!(res.is_err());
+    let err_msg = res.unwrap_err().to_string();
+    assert!(err_msg.contains("PHASE_VIOLATION"));
+    assert!(err_msg.contains("requires pulse phase REVIEW_PENDING or REVIEW"));
+}
+
+#[test]
+fn test_transition_task_phase_success_review() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_tempdir_test_env(&temp, global_id);
+
+    // IN_PROGRESS with phase REVIEW_PENDING (Ready for Review)
+    let ctx = PulseContext {
+        status: Some(TaskStatus::InProgress),
+        phase: PulsePhase::ReviewPending,
+        ..Default::default()
+    };
+    let pulse = TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    };
+    pulse.write(temp.path(), global_id).unwrap();
+
+    // Attempt transition to REVIEW
+    transition_task(
+        &task_path,
+        TaskStatus::InProgress,
+        TaskStatus::Review,
+        Some(AgentRole::Foreman),
+        Some(global_id),
+        None,
+    )
+    .unwrap();
+
+    assert_eq!(get_task_status(&task_path, global_id), TaskStatus::Review);
+}
+
+#[test]
+fn test_transition_task_phase_violation_proposed() {
+    let temp = tempdir().unwrap();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_tempdir_test_env(&temp, global_id);
+
+    // REVIEW with phase AUDIT (Bypassing Chief Review)
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Review),
+        phase: PulsePhase::Audit,
+        ..Default::default()
+    };
+    let pulse = TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    };
+    pulse.write(temp.path(), global_id).unwrap();
+
+    // Attempt transition to PROPOSED
+    let res = transition_task(
+        &task_path,
+        TaskStatus::Review,
+        TaskStatus::Proposed,
+        Some(AgentRole::Chief),
+        Some(global_id),
+        None,
+    );
+
+    assert!(res.is_err());
+    let err_msg = res.unwrap_err().to_string();
+    assert!(err_msg.contains("PHASE_VIOLATION"));
+    assert!(err_msg.contains("requires pulse phase REVIEW"));
+}
+
+#[test]
+fn test_write_task_success() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.join("T1.md").unwrap();
+
+    let t1 = Task {
+        id: "T1".to_string(),
+        ..Default::default()
+    };
+
+    // 1. Initial write
+    write_task(&path, &t1, None).unwrap();
+
+    let read_back = read_task(&path).unwrap();
+    assert_eq!(read_back.id, "T1");
+}
+
+#[test]
+fn test_write_task_referential_integrity() {
+    let sandbox = Sandbox::new();
+    let bp_dir = sandbox.join("spec/bp/tasks").unwrap();
+    fs::create_dir_all(&bp_dir).unwrap();
+    let path = bp_dir.join("T2.md");
+
+    // 1. Self-reference in blocks
+    let mut t2 = Task {
+        id: "T2".to_string(),
+        blocks: vec!["T2".to_string()],
+        ..Default::default()
+    };
+    let res = write_task(&path, &t2, None);
+    assert!(res.is_err());
+    assert_eq!(res.unwrap_err().to_string(), "SELF_REFERENCE");
+
+    // 2. Duplicate dependency
+    t2.blocks = vec![];
+    t2.depends_on = vec!["T1".to_string(), "T1".to_string()];
+    let res = write_task(&path, &t2, None);
+    assert!(res.is_err());
+    assert_eq!(res.unwrap_err().to_string(), "DUPLICATE_DEPENDENCY");
+
+    // 3. Dangling reference
+    t2.depends_on = vec!["T1".to_string()];
+    let res = write_task(&path, &t2, None);
+    assert!(res.is_err());
+    assert!(res.unwrap_err().to_string().contains("DANGLING_REFERENCE"));
+
+    // 4. Success case
+    sandbox.write_file("spec/bp/tasks/T1.md", "").unwrap();
+    write_task(&path, &t2, None).unwrap();
+}
+
 #[test]
 fn test_transition_task_success() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     // Initialize pulse with READY status
     let ctx = PulseContext {
@@ -55,7 +259,7 @@ fn test_transition_task_success() {
 fn test_transition_task_invalid_transition() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     let ctx = PulseContext {
         status: Some(TaskStatus::Ready),
@@ -88,7 +292,7 @@ fn test_transition_task_invalid_transition() {
 fn test_transition_task_status_mismatch() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     let ctx = PulseContext {
         status: Some(TaskStatus::InProgress),
@@ -121,7 +325,7 @@ fn test_transition_task_status_mismatch() {
 fn test_transition_task_role_enforcement() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     let ctx = PulseContext {
         status: Some(TaskStatus::Ready),
@@ -154,7 +358,7 @@ fn test_transition_task_role_enforcement() {
 fn test_transition_task_atomic_locking() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     let ctx = PulseContext {
         status: Some(TaskStatus::Ready),
@@ -208,7 +412,7 @@ fn test_transition_task_atomic_locking() {
 fn test_transition_task_review_paths() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     // IN_PROGRESS -> REVIEW (Foreman)
     let ctx = PulseContext {
@@ -285,7 +489,7 @@ fn test_transition_task_review_paths() {
 fn test_transition_task_governor_escape_hatches() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     // PROPOSED -> STUCK
     let ctx = PulseContext {
@@ -439,7 +643,7 @@ fn test_transition_task_pending_to_ready_dependency_enforcement() {
 fn test_transition_task_completed_is_terminal() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     let ctx = PulseContext {
         status: Some(TaskStatus::Completed),
@@ -470,7 +674,7 @@ fn test_transition_task_completed_is_terminal() {
 fn test_transition_task_stuck_to_ready_reset() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     // Initialize pulse with STUCK status and failure count
     let ctx = PulseContext {
@@ -508,7 +712,7 @@ fn test_transition_task_stuck_to_ready_reset() {
 fn test_transition_task_dead_letter_resurrection() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     // Initialize pulse with DEAD-LETTER status and high rework count
     let ctx = PulseContext {
@@ -547,7 +751,7 @@ fn test_transition_task_dead_letter_resurrection() {
 fn test_transition_task_atomic_phase_success() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     // Initial state: READY / IDLE
     let ctx = PulseContext {
@@ -585,7 +789,7 @@ fn test_transition_task_atomic_phase_success() {
 fn test_transition_task_atomic_phase_violation() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     // Initial state: IN_PROGRESS / IMPLEMENTATION
     // Note: Transition to REVIEW status requires AUDIT or REVIEW_PENDING phase.
@@ -633,7 +837,7 @@ fn test_transition_task_atomic_phase_violation() {
 fn test_transition_task_status_phase_violation_only() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
-    let task_path = setup_test_env(&sandbox, global_id);
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
 
     // Initial state: IN_PROGRESS / AUDIT_PENDING
     // Note: Transition to REVIEW status requires AUDIT or REVIEW_PENDING phase.

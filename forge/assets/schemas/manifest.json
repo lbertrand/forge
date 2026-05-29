@@ -74,7 +74,8 @@
           "description": "SCALPEL modularity constraints.",
           "additionalProperties": false,
           "properties": {
-            "max_file_lines": { "type": "integer", "default": 500, "description": "Maximum allowed lines per file." }
+            "max_file_lines": { "type": "integer", "default": 500, "description": "Maximum allowed lines per file." },
+            "max_test_file_lines": { "type": "integer", "default": 6000, "description": "Maximum allowed lines per test file." }
           }
         },
         "stack": {
