@@ -815,33 +815,6 @@ use std::io::{Cursor, Write};
 use std::time::Duration;
 use tempfile::tempdir;
 
-struct FailingWriter {
-    fail_at: usize,
-    call_count: usize,
-}
-
-impl FailingWriter {
-    fn new(fail_at: usize) -> Self {
-        Self {
-            fail_at,
-            call_count: 0,
-        }
-    }
-}
-
-impl Write for FailingWriter {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.call_count += 1;
-        if self.call_count == self.fail_at {
-            return Err(std::io::Error::other("Controlled failure"));
-        }
-        Ok(buf.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
 #[tokio::test]
 async fn test_orchestrator_escalate_dead_letter_error() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
@@ -1010,33 +983,6 @@ use std::fs;
 use std::io::{Cursor, Write};
 use std::time::Duration;
 use tempfile::tempdir;
-
-struct FailingWriter {
-    fail_at: usize,
-    call_count: usize,
-}
-
-impl FailingWriter {
-    fn new(fail_at: usize) -> Self {
-        Self {
-            fail_at,
-            call_count: 0,
-        }
-    }
-}
-
-impl Write for FailingWriter {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.call_count += 1;
-        if self.call_count == self.fail_at {
-            return Err(std::io::Error::other("Controlled failure"));
-        }
-        Ok(buf.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
 
 #[tokio::test]
 async fn test_orchestrator_escalate_stuck_error() {

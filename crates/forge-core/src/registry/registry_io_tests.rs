@@ -672,8 +672,7 @@ fn test_get_validator_for_path() {
 #[tokio::test]
 async fn test_registry_interaction_uses_tempdir_and_sets_forge_root() {
     let _guard = crate::test_utils::SERIAL_TEST.lock().await.unwrap();
-    let sandbox = Sandbox::new();
-    let root = sandbox.path();
+    let _sandbox = Sandbox::new();
 
     // Verify FORGE_ROOT environment variable is set in test context
     let forge_root = std::env::var("FORGE_ROOT").expect("FORGE_ROOT should be set in test context");

@@ -301,9 +301,7 @@ use crate::commands::work::tests::setup_test_repo;
 use crate::commands::work::worker::MockExecutor;
 use forge_core::registry::{self, TaskStatus, write_task};
 use forge_core::test_utils::SERIAL_TEST;
-use std::fs;
 use std::io::{Cursor, Write};
-use std::time::Duration;
 use tempfile::tempdir;
 
 struct FailingWriter {
@@ -479,17 +477,12 @@ async fn test_orchestrator_writer_failures_comprehensive_final() {
 }
 
 pub mod state_change_and_missing_files_shutdowns {
-use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
-use crate::commands::work::orchestrator::dispatcher::Dispatcher;
-use crate::commands::work::orchestrator::{TaskContext, run_with_writer_inner};
+use crate::commands::work::orchestrator::run_with_writer_inner;
 use crate::commands::work::tests::setup_test_repo;
 use crate::commands::work::worker::executor::AgentProcess;
 use crate::commands::work::worker::{AgentExecutor, MockExecutor, SpawnConfig};
-use forge_core::registry::{self, TaskStatus, write_task};
 use forge_core::test_utils::SERIAL_TEST;
-use std::collections::HashMap;
-use std::fs;
 use std::io::Cursor;
 #[cfg(unix)]
 use std::os::unix::process::ExitStatusExt;
@@ -573,7 +566,6 @@ async fn test_dispatcher_writeln_failures_comprehensive() {
 }
 
 pub mod shutdown {
-use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::run_with_writer_inner;
 use crate::commands::work::tests::setup_test_repo;
@@ -620,7 +612,6 @@ async fn test_orchestrator_shutdown_signal() {
 }
 
 pub mod early_shutdown {
-use super::*;
 use crate::commands::work::orchestrator::run_with_writer_inner;
 use crate::commands::work::worker::MockExecutor;
 use forge_core::test_utils::SERIAL_TEST;
@@ -648,7 +639,6 @@ async fn test_orchestrator_early_shutdown() {
 }
 
 pub mod mid_loop_shutdown {
-use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::run_with_writer_inner;
 use crate::commands::work::tests::setup_test_repo;
@@ -720,7 +710,6 @@ async fn test_orchestrator_mid_loop_shutdown() {
 }
 
 pub mod shutdown_hardening {
-use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::run_with_writer_inner;
 use crate::commands::work::tests::setup_test_repo;
@@ -1083,7 +1072,6 @@ async fn test_dispatcher_task_file_missing_during_proposed() {
 }
 
 pub mod writer_failures {
-use super::*;
 use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
 
 use super::{setup_test_agents, setup_test_hierarchy};

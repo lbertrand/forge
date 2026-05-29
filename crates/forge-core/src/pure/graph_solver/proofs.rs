@@ -1,9 +1,9 @@
 use super::*;
-use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus};
+use crate::pure::task_machine::{BlueprintStatus, ProjectPhase, TaskStatus, SpecificationStatus};
 
 #[kani::proof]
 fn prove_compute_project_phase_no_panic() {
-    let statuses: [BlueprintStatus; 5] = kani::any();
+    let statuses: [SpecificationStatus; 5] = kani::any();
     let _ = StatusEngine::compute_project_phase(&statuses);
 }
 

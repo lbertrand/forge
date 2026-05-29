@@ -23,13 +23,14 @@ fn prove_task_status_valid_range() {
         TaskStatus::Ready => 1,
         TaskStatus::InProgress => 2,
         TaskStatus::Review => 3,
-        TaskStatus::Approved => 4,
-        TaskStatus::Completed => 5,
-        TaskStatus::Stuck => 6,
-        TaskStatus::Deprecated => 7,
-        TaskStatus::DeadLetter => 8,
+        TaskStatus::Proposed => 4,
+        TaskStatus::Approved => 5,
+        TaskStatus::Completed => 6,
+        TaskStatus::Stuck => 7,
+        TaskStatus::Deprecated => 8,
+        TaskStatus::DeadLetter => 9,
     };
-    assert!(r >= 0 && r <= 8);
+    assert!(r >= 0 && r <= 9);
 }
 
 impl kani::Arbitrary for BlueprintStatus {
@@ -45,17 +46,31 @@ impl kani::Arbitrary for BlueprintStatus {
     }
 }
 
+impl kani::Arbitrary for SpecificationStatus {
+    fn any() -> Self {
+        match kani::any::<u8>() % 6 {
+            0 => SpecificationStatus::Draft,
+            1 => SpecificationStatus::Proposed,
+            2 => SpecificationStatus::Approved,
+            3 => SpecificationStatus::Implementation,
+            4 => SpecificationStatus::Verified,
+            _ => SpecificationStatus::Deprecated,
+        }
+    }
+}
+
 impl kani::Arbitrary for TaskStatus {
     fn any() -> Self {
-        match kani::any::<u8>() % 9 {
+        match kani::any::<u8>() % 10 {
             0 => TaskStatus::Pending,
             1 => TaskStatus::Ready,
             2 => TaskStatus::InProgress,
             3 => TaskStatus::Review,
-            4 => TaskStatus::Approved,
-            5 => TaskStatus::Completed,
-            6 => TaskStatus::Stuck,
-            7 => TaskStatus::Deprecated,
+            4 => TaskStatus::Proposed,
+            5 => TaskStatus::Approved,
+            6 => TaskStatus::Completed,
+            7 => TaskStatus::Stuck,
+            8 => TaskStatus::Deprecated,
             _ => TaskStatus::DeadLetter,
         }
     }
