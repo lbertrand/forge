@@ -144,3 +144,25 @@ pub(crate) fn is_array_index_path(path: &str, root: &Value) -> bool {
     }
     false
 }
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    #[kani::proof]
+    fn prove_is_prefix_no_panic() {
+        let mut buf_prefix: [u8; 5] = kani::any();
+        let mut buf_path: [u8; 5] = kani::any();
+
+        // Constrain bytes to ASCII to ensure they are valid UTF-8
+        for i in 0..5 {
+            kani::assume(buf_prefix[i] <= 127);
+            kani::assume(buf_path[i] <= 127);
+        }
+
+        let prefix = unsafe { std::str::from_utf8_unchecked(&buf_prefix) };
+        let path = unsafe { std::str::from_utf8_unchecked(&buf_path) };
+
+        let _ = is_prefix(prefix, path);
+    }
+}
