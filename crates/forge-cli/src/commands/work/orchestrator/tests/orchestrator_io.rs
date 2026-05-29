@@ -185,7 +185,7 @@ async fn test_orchestrator_public_wrapper() {
 }
 }
 
-pub mod extra_hardening_part1 {
+pub mod dispatcher_writer_io_failures {
 use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::run_with_writer_inner;
@@ -293,7 +293,7 @@ async fn test_dispatcher_writeln_failures_extra() {
 }
 }
 
-pub mod extra_hardening_part2 {
+pub mod loop_shutdown_signals {
 use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::run_with_writer_inner;
@@ -478,7 +478,7 @@ async fn test_orchestrator_writer_failures_comprehensive_final() {
 }
 }
 
-pub mod final_hardening_part1 {
+pub mod state_change_and_missing_files_shutdowns {
 use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::dispatcher::Dispatcher;

@@ -802,7 +802,7 @@ async fn test_orchestrator_dead_letter_escalation() {
 }
 }
 
-pub mod extra_hardening_part1 {
+pub mod escalation_and_error_branches {
 use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::run_with_writer_inner;
@@ -998,7 +998,7 @@ async fn test_orchestrator_read_task_error_branch() {
 }
 }
 
-pub mod extra_hardening_part2 {
+pub mod stuck_escalation_and_initialization_errors {
 use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::run_with_writer_inner;
@@ -1152,7 +1152,7 @@ async fn test_orchestrator_read_task_failure_initial_collection() {
 }
 }
 
-pub mod final_hardening_part1 {
+pub mod mid_loop_and_archival_failures {
 use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::dispatcher::Dispatcher;
@@ -1345,7 +1345,7 @@ async fn test_orchestrator_task_missing_from_map_mid_loop() {
 }
 }
 
-pub mod final_hardening_part2 {
+pub mod executor_and_dispatcher_robustness {
 use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::dispatcher::Dispatcher;
@@ -1673,7 +1673,7 @@ async fn test_dispatcher_in_flight_robustness_review() {
 }
 }
 
-pub mod robustness_escalation_part1 {
+pub mod disappeared_and_unreadable_tasks {
 use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::run_with_writer_inner;
@@ -1927,7 +1927,7 @@ async fn test_orchestrator_robustness_stuck_unreadable() {
 }
 }
 
-pub mod robustness_escalation_part2 {
+pub mod cleanup_archival_and_promotion_failures {
 use super::*;
 use super::{setup_test_agents, setup_test_hierarchy};
 use crate::commands::work::orchestrator::run_with_writer_inner;
