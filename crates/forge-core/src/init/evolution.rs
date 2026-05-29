@@ -105,6 +105,24 @@ pub fn evolve(path: &Path) -> Result<()> {
         }
     }
 
+    // 4b. Create symlinks for GEMINI.md and AGENTS.md pointing to forge/FORGE.md for auto-loading support
+    let forge_md_target = "forge/FORGE.md";
+    for link_name in &["GEMINI.md", "AGENTS.md"] {
+        let link_path = path.join(link_name);
+        if link_path.exists() || std::fs::symlink_metadata(&link_path).is_ok() {
+            let _ = std::fs::remove_file(&link_path);
+        }
+
+        let symlink_res = std::os::unix::fs::symlink(forge_md_target, &link_path);
+
+        if symlink_res.is_err() {
+            // Fallback to copying content if symlinking is not allowed / supported
+            if let Ok(content) = std::fs::read_to_string(path.join(forge_md_target)) {
+                let _ = std::fs::write(&link_path, content);
+            }
+        }
+    }
+
     // 5. Update Manifest with latest standard fields (non-destructive)
     let manifest_json = path.join("forge/registry/manifest.json");
 
