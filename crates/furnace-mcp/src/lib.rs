@@ -41,16 +41,14 @@ where
 mod tests {
     use super::*;
     use once_cell::sync::Lazy;
-    use std::sync::Mutex;
     use tempfile::tempdir;
+    use tokio::sync::Mutex;
 
     static TEST_MUTEX: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 
     #[tokio::test]
     async fn test_start_stdio_args() {
-        let _lock = TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e: std::sync::PoisonError<_>| e.into_inner());
+        let _lock = TEST_MUTEX.lock().await;
         let temp = tempdir().unwrap();
         let state = AppState::new(temp.path().to_path_buf());
         let args = vec!["furnace".to_string(), "--stdio".to_string()];
@@ -61,9 +59,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_start_server_error() {
-        let _lock = TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e: std::sync::PoisonError<_>| e.into_inner());
+        let _lock = TEST_MUTEX.lock().await;
         let temp = tempdir().unwrap();
         let project_root = temp.path().to_path_buf();
         let state = AppState::new(project_root);
@@ -84,7 +80,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_start_with_args_server_mode() {
-        let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let _lock = TEST_MUTEX.lock().await;
         let temp = tempdir().unwrap();
         let state = AppState::new(temp.path().to_path_buf());
         let args = vec!["furnace".to_string()];
@@ -105,7 +101,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_start_fn() {
-        let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let _lock = TEST_MUTEX.lock().await;
         let temp = tempdir().unwrap();
         unsafe {
             std::env::set_var("FORGE_ROOT", temp.path());
@@ -123,7 +119,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_start_stdio_no_mock() {
-        let _lock = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let _lock = TEST_MUTEX.lock().await;
         let temp = tempdir().unwrap();
         let state = AppState::new(temp.path().to_path_buf());
         let args = vec!["furnace".to_string(), "--stdio".to_string()];
