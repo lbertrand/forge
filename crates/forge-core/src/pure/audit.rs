@@ -207,8 +207,30 @@ mod tests {
             s in "\\PC*", // any unicode string
             max_len in 0..100usize
         ) {
-            let val = serde_json::Value::String(s);
-            let _ = truncate_json(val, max_len);
+            let val = serde_json::Value::String(s.clone());
+            let truncated = truncate_json(val, max_len);
+            let truncated_str = truncated.as_str().unwrap();
+
+            let char_count = s.chars().count();
+            if char_count <= max_len {
+                prop_assert_eq!(truncated_str, &s);
+            } else {
+                let prefix_len = (max_len / 20).max(1);
+                let suffix_len = (max_len / 20).max(1);
+
+                if prefix_len + suffix_len < char_count {
+                    let expected_prefix: String = s.chars().take(prefix_len).collect();
+                    let expected_suffix: String = s.chars().skip(char_count - suffix_len).collect();
+                    let expected_middle = format!(
+                        " ... [TRUNCATED {} characters] ... ",
+                        char_count - (prefix_len + suffix_len)
+                    );
+                    let expected_full = format!("{}{}{}", expected_prefix, expected_middle, expected_suffix);
+                    prop_assert_eq!(truncated_str, &expected_full);
+                } else {
+                    prop_assert_eq!(truncated_str, &s);
+                }
+            }
         }
     }
 
@@ -219,5 +241,39 @@ mod tests {
         let truncated = truncate_json(val, 20);
         let s = truncated.as_str().unwrap();
         assert!(s.contains("TRUNCATED"));
+    }
+
+    #[test]
+    fn test_truncate_json_small_bounds() {
+        for max_len in 0..10 {
+            for len in 0..20 {
+                let s = "A".repeat(len);
+                let val = serde_json::Value::String(s.clone());
+                let truncated = truncate_json(val, max_len);
+                let truncated_str = truncated.as_str().unwrap();
+
+                let char_count = len;
+                if char_count <= max_len {
+                    assert_eq!(truncated_str, &s);
+                } else {
+                    let prefix_len = (max_len / 20).max(1);
+                    let suffix_len = (max_len / 20).max(1);
+
+                    if prefix_len + suffix_len < char_count {
+                        let expected_prefix = &s[..prefix_len];
+                        let expected_suffix = &s[char_count - suffix_len..];
+                        let expected_middle = format!(
+                            " ... [TRUNCATED {} characters] ... ",
+                            char_count - (prefix_len + suffix_len)
+                        );
+                        let expected_full =
+                            format!("{}{}{}", expected_prefix, expected_middle, expected_suffix);
+                        assert_eq!(truncated_str, &expected_full);
+                    } else {
+                        assert_eq!(truncated_str, &s);
+                    }
+                }
+            }
+        }
     }
 }

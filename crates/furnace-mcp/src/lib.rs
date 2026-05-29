@@ -73,9 +73,10 @@ mod tests {
         let state = AppState::new(project_root);
         let args = vec![]; // Server mode
 
-        // Force server error by setting an invalid address
+        // Force server error by setting a valid but non-local unicast IP address
+        // (this fails bind immediately without calling DNS resolver getaddrinfo)
         unsafe {
-            std::env::set_var("FORGE_ADDR", "invalid-address");
+            std::env::set_var("FORGE_ADDR", "192.0.2.1:8000");
         }
 
         start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>).await;

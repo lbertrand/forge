@@ -340,6 +340,61 @@ fn test_resolve_concurrent_array_additions() {
 }
 
 #[test]
+fn test_concurrent_array_replace_conflict() {
+    let base = json!({ "tasks": [ { "id": "T1" } ] });
+    let local = json!({ "tasks": [ { "id": "T2" } ] }); // replaces T1 with T2 at /tasks/0
+    let remote = json!({ "tasks": [ { "id": "T3" } ] }); // replaces T1 with T3 at /tasks/0
+
+    // This should fail with a merge conflict because both are replaces at the same index
+    let result = SemanticMergeEngine::resolve(&base, &local, &remote);
+    assert!(result.is_err());
+}
+
+#[test]
+fn test_concurrent_array_mixed_conflict() {
+    let base = json!({ "tasks": [ { "id": "T1" } ] });
+    let local = json!({ "tasks": [ { "id": "T2" } ] }); // replaces T1 with T2 at /tasks/0
+    let remote = json!({ "tasks": [ { "id": "T3" }, { "id": "T1" } ] }); // adds T3 at /tasks/0
+
+    let result = SemanticMergeEngine::resolve(&base, &local, &remote);
+    assert!(result.is_err());
+}
+
+#[test]
+fn test_concurrent_array_replace_whole_element_conflict() {
+    let base = json!({ "tasks": [ { "id": "T1" } ] });
+    let local = json!({ "tasks": [ "some_string" ] });
+    let remote = json!({ "tasks": [ 42 ] });
+
+    let result = SemanticMergeEngine::resolve(&base, &local, &remote);
+    assert!(result.is_err());
+}
+
+#[test]
+fn test_concurrent_array_mixed_remove_replace_conflict() {
+    let base = json!({ "tasks": [ { "id": "T1" } ] });
+    let local = json!({ "tasks": [] });
+    let remote = json!({ "tasks": [ "some_string" ] });
+
+    let result = SemanticMergeEngine::resolve(&base, &local, &remote);
+    assert!(result.is_err());
+}
+
+#[test]
+fn test_concurrent_array_mixed_replace_add_conflict() {
+    let base = json!({ "tasks": [ { "id": "T1" } ] });
+    let local_rep = json!({ "tasks": [ "some_string" ] }); // replaces at /tasks/0
+    let remote_add = json!({ "tasks": [ { "id": "T3" }, { "id": "T1" } ] }); // adds at /tasks/0
+
+    // Test both directions (local is replace, remote is add; and vice versa)
+    let result1 = SemanticMergeEngine::resolve(&base, &local_rep, &remote_add);
+    assert!(result1.is_err());
+
+    let result2 = SemanticMergeEngine::resolve(&base, &remote_add, &local_rep);
+    assert!(result2.is_err());
+}
+
+#[test]
 fn test_get_op_value_edge_cases() {
     // Already covered mostly, but ensures the '_' catch-all in get_op_value is hit for Move/Copy
     let path = "/a".to_string();
