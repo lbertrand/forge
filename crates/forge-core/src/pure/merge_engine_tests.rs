@@ -392,3 +392,56 @@ fn test_merge_prefix_overlap_conflict() {
     let result = SemanticMergeEngine::resolve(&base, &local, &remote);
     assert!(result.is_err(), "Should detect prefix overlap conflict");
 }
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+    use serde_json::Value;
+
+    fn any_json_value() -> impl Strategy<Value = Value> {
+        let leaf = prop_oneof![
+            Just(Value::Null),
+            any::<bool>().prop_map(Value::Bool),
+            any::<i32>().prop_map(|n| Value::Number(n.into())),
+            "[a-zA-Z0-9_-]{0,10}".prop_map(Value::String),
+        ];
+        leaf.prop_recursive(
+            3,  // depth
+            16, // max size
+            5,  // max array/object size
+            |inner| prop_oneof![
+                prop::collection::vec(inner.clone(), 0..5).prop_map(Value::Array),
+                prop::collection::btree_map("[a-zA-Z0-9_-]{1,5}", inner, 0..5)
+                    .prop_map(|m| Value::Object(m.into_iter().collect())),
+            ]
+        )
+    }
+
+    proptest! {
+        #[test]
+        fn test_resolve_idempotency(val in any_json_value()) {
+            let result = SemanticMergeEngine::resolve(&val, &val, &val).unwrap();
+            assert_eq!(result, val);
+        }
+
+        #[test]
+        fn test_resolve_left_identity(base in any_json_value(), remote in any_json_value()) {
+            if let Ok(result) = SemanticMergeEngine::resolve(&base, &base, &remote) {
+                assert_eq!(result, remote);
+            }
+        }
+
+        #[test]
+        fn test_resolve_right_identity(base in any_json_value(), local in any_json_value()) {
+            if let Ok(result) = SemanticMergeEngine::resolve(&base, &local, &base) {
+                assert_eq!(result, local);
+            }
+        }
+
+        #[test]
+        fn test_resolve_no_panic(base in any_json_value(), local in any_json_value(), remote in any_json_value()) {
+            let _ = SemanticMergeEngine::resolve(&base, &local, &remote);
+        }
+    }
+}

@@ -20,6 +20,7 @@ fn any_task_status() -> impl Strategy<Value = TaskStatus> {
         Just(TaskStatus::Ready),
         Just(TaskStatus::InProgress),
         Just(TaskStatus::Review),
+        Just(TaskStatus::Proposed),
         Just(TaskStatus::Approved),
         Just(TaskStatus::Completed),
         Just(TaskStatus::Stuck),
