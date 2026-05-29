@@ -43,7 +43,7 @@
         ]
       },
       "mutation_testing": {
-        "command": "NOT MANDATED",
+        "command": "python3 scripts/run_mutation_tests.py",
         "dependencies": [
           {
             "name": "cargo-mutants",
@@ -51,7 +51,7 @@
             "args": [
               "mutants",
               "--version",
-              "DOCUMENTATION: To run formal mutation testing manually, use: cargo mutants --workspace --output target/mutants.out"
+              "DOCUMENTATION: To run formal mutation testing, use: python3 scripts/run_mutation_tests.py"
             ]
           }
         ]

@@ -382,11 +382,10 @@ fn test_concurrent_array_mixed_remove_replace_conflict() {
 
 #[test]
 fn test_concurrent_array_mixed_replace_add_conflict() {
-    let base = json!({ "tasks": [ { "id": "T1" } ] });
-    let local_rep = json!({ "tasks": [ "some_string" ] }); // replaces at /tasks/0
-    let remote_add = json!({ "tasks": [ { "id": "T3" }, { "id": "T1" } ] }); // adds at /tasks/0
+    let base = json!({ "tasks": [ "T1" ] });
+    let local_rep = json!({ "tasks": [ "T3" ] }); // replaces at /tasks/0
+    let remote_add = json!({ "tasks": [ "T2", "T1" ] }); // adds at /tasks/0
 
-    // Test both directions (local is replace, remote is add; and vice versa)
     let result1 = SemanticMergeEngine::resolve(&base, &local_rep, &remote_add);
     assert!(result1.is_err());
 

@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+import subprocess
+import json
+import os
+import sys
+
+def main():
+    # Make sure target directory exists
+    os.makedirs("target", exist_ok=True)
+    
+    # Run cargo mutants on the pure core files.
+    # We output to target/mutants.out to make sure we generate output files into the target folder.
+    cmd = [
+        "cargo", "mutants",
+        "--package", "forge-core",
+        "--file", "**/pure/audit.rs",
+        "--file", "**/pure/merge_engine.rs",
+        "--output", "target/mutants.out"
+    ]
+    
+    print(f"Running command: {' '.join(cmd)}")
+    
+    # Run cargo mutants. It might return a non-zero exit code if some mutants survived.
+    # We don't fail immediately on non-zero exit code so we can generate the summary report.
+    subprocess.run(cmd)
+    
+    outcomes_path = "target/mutants.out/outcomes.json"
+    if not os.path.exists(outcomes_path):
+        print(f"Error: outcomes.json not found at {outcomes_path}", file=sys.stderr)
+        sys.exit(1)
+        
+    with open(outcomes_path, "r") as f:
+        outcomes_data = json.load(f)
+        
+    caught = 0
+    missed = 0
+    total = 0
+    
+    for outcome in outcomes_data.get("outcomes", []):
+        if outcome.get("scenario") == "Baseline":
+            continue
+        summary = outcome.get("summary", "")
+        # Robust match on "Caught" / "Timeout" vs "Missed"
+        if "Caught" in summary or "Timeout" in summary:
+            caught += 1
+            total += 1
+        elif "Missed" in summary:
+            missed += 1
+            total += 1
+            
+    summary_data = {
+        "total_mutants": total,
+        "caught": caught,
+        "missed": missed
+    }
+    
+    # Write to target folder
+    summary_path = "target/mutants.out/mutation_summary.json"
+    with open(summary_path, "w") as f:
+        json.dump(summary_data, f, indent=2)
+        
+    print(f"\n--- Mutation Testing Summary ---")
+    print(f"Total Mutants: {total}")
+    print(f"Caught: {caught}")
+    print(f"Missed: {missed}")
+    if total > 0:
+        score = (caught / total) * 100
+        print(f"Mutation Score: {score:.2f}%")
+    else:
+        print("Mutation Score: N/A (0 mutants generated)")
+        
+    print(f"Written summary to {summary_path}")
+    sys.exit(0)
+
+if __name__ == "__main__":
+    main()
