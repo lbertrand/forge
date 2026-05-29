@@ -1,0 +1,285 @@
+use crate::pure::task_machine::{AgentRole, PulsePhase, TaskStatus};
+use crate::registry::pulse::TaskPulse;
+use crate::registry::task::io::read_task;
+use crate::registry::utils::read_registry;
+use crate::transaction::AtomicTransaction;
+use crate::workspace::WorkspaceManager;
+use anyhow::Result;
+use std::path::Path;
+
+pub fn transition_task(
+    path: &Path,
+    from_status: TaskStatus,
+    to_status: TaskStatus,
+    role: Option<AgentRole>,
+    global_id: Option<&str>,
+    to_phase: Option<PulsePhase>,
+) -> Result<()> {
+    use crate::pure::task_machine::TaskMachine;
+
+    if !TaskMachine::is_transition_legal(from_status, to_status, role) {
+        return Err(anyhow::anyhow!("INVALID_TRANSITION"));
+    }
+
+    if !path.exists() {
+        return Err(anyhow::anyhow!("Task file not found at {:?}", path));
+    }
+
+    let Some(gid) = global_id else {
+        return Err(anyhow::anyhow!("global_id is required for transition_task"));
+    };
+
+    // Verify dependency constraints for PENDING/PROPOSED -> READY (S0012 2.6)
+    if (from_status == TaskStatus::Pending || from_status == TaskStatus::Proposed)
+        && to_status == TaskStatus::Ready
+    {
+        let task = read_task(path)?;
+        for dep_id in &task.depends_on {
+            let dep_path = path.with_file_name(format!("{}.md", dep_id));
+
+            let parts: Vec<&str> = gid.split('-').collect();
+            if parts.len() >= 2 {
+                let dep_gid = format!("{}-{}-{}", parts[0], parts[1], dep_id);
+                let dep_status = get_task_status(&dep_path, &dep_gid);
+                if dep_status != TaskStatus::Completed && dep_status != TaskStatus::Deprecated {
+                    return Err(anyhow::anyhow!(
+                        "INVALID_TRANSITION: Dependency {} is not COMPLETED (current: {})",
+                        dep_id,
+                        dep_status
+                    ));
+                }
+            }
+        }
+    }
+
+    let Some(forge_root) = WorkspaceManager::find_forge_root_from(path) else {
+        return Err(anyhow::anyhow!(
+            "Could not find forge root for path {:?}",
+            path
+        ));
+    };
+
+    // Task definition itself is immutable (RE-21, RE-29).
+    // We only update the status in the pulse state.
+    let pulse_dir = forge_root.join("forge/_runtime/tasks").join(gid);
+    let _ = std::fs::create_dir_all(&pulse_dir);
+
+    let pulse_path = pulse_dir.join("pulse.json");
+    let tx = AtomicTransaction::new(&pulse_path);
+    tx.execute(|p: &mut TaskPulse| {
+        let mut ctx = p.context.take().unwrap_or_default();
+        let current_status = ctx.status.unwrap_or_else(|| {
+            get_task_status(path, gid)
+        });
+        let original_phase = ctx.phase;
+
+        if current_status != from_status {
+            ctx.status = Some(current_status);
+            p.context = Some(ctx);
+            return Err(anyhow::anyhow!(
+                "STATUS_MISMATCH: Current status is {}, but expected {}",
+                current_status,
+                from_status
+            ));
+        }
+
+        // Atomic Phase Transition (S0015 Enhancement)
+        if let Some(target_phase) = to_phase {
+            use crate::pure::task_machine::PulseMachine;
+            if !PulseMachine::is_phase_transition_legal(original_phase, target_phase, role) {
+                return Err(anyhow::anyhow!(
+                    "INVALID_PHASE_TRANSITION: {} -> {} by {:?}",
+                    original_phase,
+                    target_phase,
+                    role
+                ));
+            }
+            ctx.phase = target_phase;
+        }
+
+        // HARDENING: Phase Integrity (S0015)
+        use crate::pure::task_machine::PulsePhase;
+        if to_status == TaskStatus::Review
+            && !matches!(
+                original_phase,
+                PulsePhase::ReviewPending | PulsePhase::Review
+            )
+        {
+            return Err(anyhow::anyhow!(
+                "PHASE_VIOLATION: Transition to REVIEW requires pulse phase REVIEW_PENDING or REVIEW (current: {})",
+                original_phase
+            ));
+        }
+        if to_status == TaskStatus::Proposed && original_phase != PulsePhase::Review {
+            return Err(anyhow::anyhow!(
+                "PHASE_VIOLATION: Transition to PROPOSED requires pulse phase REVIEW (current: {})",
+                original_phase
+            ));
+        }
+
+        // Logic Enhancement: Reset transient failures and track rework cycles (S0012 2.3)
+        if from_status == TaskStatus::Stuck && to_status == TaskStatus::Ready {
+            ctx.failure_count = 0;
+            ctx.rework_count += 1;
+        }
+
+        // Track rework for rejections (REVIEW -> READY, PROPOSED -> READY, etc.)
+        if (from_status == TaskStatus::Review || from_status == TaskStatus::Proposed)
+            && (to_status == TaskStatus::Ready || to_status == TaskStatus::Stuck)
+        {
+            ctx.rework_count += 1;
+        }
+
+        // Logic Enhancement: Reset all counters upon resurrection from DEAD-LETTER (S0012 2.3)
+        if from_status == TaskStatus::DeadLetter
+            && (to_status == TaskStatus::Proposed || to_status == TaskStatus::Pending)
+        {
+            ctx.failure_count = 0;
+            ctx.rework_count = 0;
+        }
+
+        ctx.status = Some(to_status);
+
+        // RE-11: Pulse Optimization (Stop Clutter)
+        let is_resting_state = matches!(
+            to_status,
+            TaskStatus::Pending | TaskStatus::Ready
+        );
+        let has_no_transient_state = ctx.failure_count == 0 && ctx.rework_count == 0;
+
+        if is_resting_state && has_no_transient_state {
+            p.context = None;
+        } else {
+            p.context = Some(ctx);
+        }
+        Ok(())
+    })?;
+
+    // Also update the manifest (Durable Authority) (S0012-B001-T11)
+    let manifest_path = forge_root.join("forge/registry/manifest.json");
+    if manifest_path.exists() {
+        let tx = AtomicTransaction::new(&manifest_path);
+        let parts: Vec<&str> = gid.split('-').collect();
+        if parts.len() >= 3 {
+            let spec_id = parts[0];
+            let bp_id = parts[1];
+            let t_id = parts[2];
+
+            let _ = tx.execute(|m: &mut crate::registry::manifest::Manifest| {
+                for spec in &mut m.specifications {
+                    if spec.id == spec_id {
+                        for bp in &mut spec.blueprints {
+                            if bp.id == bp_id {
+                                for task_entry in &mut bp.tasks {
+                                    if task_entry.id == t_id {
+                                        task_entry.status = to_status;
+                                        return Ok(());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Ok(())
+            });
+
+            // Commit manifest status transitions made by authorized roles (RE-64, RE-67)
+            if matches!(
+                role,
+                Some(AgentRole::Governor)
+                    | Some(AgentRole::Foreman)
+                    | Some(AgentRole::Chief)
+                    | Some(AgentRole::Planner)
+            ) {
+                let _ = crate::registry::manifest::commit_manifest(&manifest_path, gid, to_status);
+            }
+        }
+    }
+
+    // RE-11: Cleanup redundant pulse artifacts (Stop Clutter)
+    if let Ok(pulse) = TaskPulse::read(&forge_root, gid) {
+        let is_clean = pulse.context.is_none() && pulse.extra.is_empty();
+        if is_clean {
+            let status = get_task_status(path, gid);
+            if status == to_status && matches!(status, TaskStatus::Pending | TaskStatus::Ready) {
+                let _ = TaskPulse::delete(&forge_root, gid);
+                let pulse_dir = forge_root.join("forge/_runtime/tasks").join(gid);
+                if pulse_dir.exists() && std::fs::read_dir(&pulse_dir)?.next().is_none() {
+                    let _ = std::fs::remove_dir(pulse_dir);
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
+pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
+    let mut manifest_status = None;
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+        let manifest_path = root.join("forge/registry/manifest.json");
+        if let Ok(manifest) = read_registry::<crate::registry::manifest::Manifest>(&manifest_path) {
+            for spec in &manifest.specifications {
+                for bp in &spec.blueprints {
+                    for task_entry in &bp.tasks {
+                        let gid = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);
+                        if gid == global_id {
+                            manifest_status = Some(task_entry.status);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let pulse_status = if let Some(root) = WorkspaceManager::find_forge_root_from(path)
+        && let Ok(pulse) = TaskPulse::read(&root, global_id)
+    {
+        pulse.context.and_then(|ctx| ctx.status)
+    } else {
+        None
+    };
+
+    if let Some(ps) = pulse_status
+        && ps != TaskStatus::Pending
+    {
+        return ps;
+    }
+
+    if let Some(status) = manifest_status {
+        return status;
+    }
+
+    if path.exists() {
+        TaskStatus::Proposed
+    } else {
+        TaskStatus::Pending
+    }
+}
+
+pub fn get_task_phase(path: &Path, global_id: &str) -> crate::pure::task_machine::PulsePhase {
+    if let Some(root) = WorkspaceManager::find_forge_root_from(path)
+        && let Ok(pulse) = TaskPulse::read(&root, global_id)
+    {
+        pulse.context.map(|ctx| ctx.phase).unwrap_or_default()
+    } else {
+        crate::pure::task_machine::PulsePhase::Idle
+    }
+}
+
+pub fn commit_task_promotion(
+    path: &Path,
+    task_id: &str,
+    status: TaskStatus,
+    global_id: Option<&str>,
+) -> Result<()> {
+    let id_for_commit = global_id.unwrap_or(task_id);
+    let message = format!("docs({}): promote to {}", id_for_commit, status);
+
+    if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
+        let ws = WorkspaceManager::new(&repo_root);
+        let _ = ws.commit_file(path, &message);
+    }
+    Ok(())
+}

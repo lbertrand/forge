@@ -1,4 +1,6 @@
 pub mod rpc;
+#[cfg(test)]
+pub mod rpc_tests;
 pub mod server;
 pub mod state;
 pub mod stdio;
