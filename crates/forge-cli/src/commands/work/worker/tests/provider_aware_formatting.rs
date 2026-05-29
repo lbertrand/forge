@@ -30,7 +30,7 @@ fn test_antigravity_formatting() {
     let provider = CLIProvider::Antigravity("agy".to_string());
     assert_eq!(
         provider.format_file_ref("forge/protocol.md"),
-        "forge/protocol.md"
+        "./forge/protocol.md"
     );
 }
 
@@ -55,9 +55,9 @@ fn test_build_prompt_with_provider_aware_formatting() {
     // Antigravity provider
     let agy = CLIProvider::Antigravity("agy".to_string());
     let prompt_agy = config.build_prompt(&agy);
-    assert!(prompt_agy.contains("forge/registry/vision.md"));
+    assert!(prompt_agy.contains("./forge/registry/vision.md"));
     assert!(!prompt_agy.contains("@forge/registry/vision.md"));
-    assert!(prompt_agy.contains("forge/assets/agents/smith.md"));
+    assert!(prompt_agy.contains("./forge/assets/agents/smith.md"));
     assert!(!prompt_agy.contains("@forge/assets/agents/smith.md"));
 }
 
@@ -72,5 +72,5 @@ fn test_explicit_protocol_injection() {
     let prompt = config.build_prompt(&agy);
 
     // Ensure forge/protocol.md is explicitly injected
-    assert!(prompt.contains("forge/protocol.md"));
+    assert!(prompt.contains("./forge/protocol.md"));
 }

@@ -52,7 +52,7 @@ impl CLIProvider {
 
     pub fn format_file_ref(&self, path: &str) -> String {
         match self {
-            CLIProvider::Antigravity(_) => path.to_string(),
+            CLIProvider::Antigravity(_) => format!("./{}", path),
             CLIProvider::Gemini(_) => format!("@{}", path),
         }
     }

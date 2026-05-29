@@ -251,12 +251,12 @@ pub fn verify_prompt_formatting(path: &Path, global_id: &str, use_gemini: bool, 
                     "agy log should not contain any @forge/ file references"
                 );
                 assert!(
-                    content.contains("forge/protocol.md"),
-                    "agy log missing forge/protocol.md"
+                    content.contains("./forge/protocol.md"),
+                    "agy log missing ./forge/protocol.md"
                 );
                 assert!(
-                    content.contains(&format!("forge/assets/agents/{}.md", persona)),
-                    "agy log missing agent path"
+                    content.contains(&format!("./forge/assets/agents/{}.md", persona)),
+                    "agy log missing ./agent path"
                 );
             }
         }
