@@ -292,7 +292,7 @@ fn test_evolve_invalid_settings_json() {
     let temp = tempdir().unwrap();
     let path = temp.path();
     let settings_path = path.join(".gemini/settings.json");
-    let agy_settings_path = path.join(".antigravity/settings.json");
+    let agy_settings_path = path.join(".agents/mcp_config.json");
     fs::create_dir_all(settings_path.parent().unwrap()).unwrap();
     fs::create_dir_all(agy_settings_path.parent().unwrap()).unwrap();
     fs::write(&settings_path, "INVALID JSON").unwrap();
@@ -362,11 +362,11 @@ fn test_bootstrap_existing_settings() {
     let temp = tempdir().unwrap();
     let root = temp.path();
     let gemini_dir = root.join(".gemini");
-    let agy_dir = root.join(".antigravity");
+    let agy_dir = root.join(".agents");
     fs::create_dir_all(&gemini_dir).unwrap();
     fs::create_dir_all(&agy_dir).unwrap();
     fs::write(gemini_dir.join("settings.json"), "{}").unwrap();
-    fs::write(agy_dir.join("settings.json"), "{}").unwrap();
+    fs::write(agy_dir.join("mcp_config.json"), "{}").unwrap();
 
     bootstrap(root).unwrap();
     assert!(root.join("forge/registry/manifest.json").exists());

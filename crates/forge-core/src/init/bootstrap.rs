@@ -8,7 +8,7 @@ pub fn bootstrap(path: &Path) -> Result<()> {
         "forge/assets/agents",
         "forge/assets/templates",
         ".gemini",
-        ".antigravity",
+        ".agents",
     ];
 
     for dir in dirs {

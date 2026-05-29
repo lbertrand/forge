@@ -73,10 +73,10 @@ pub fn evolve(path: &Path) -> Result<()> {
         }
     }
 
-    // 4. Update furnace in settings.json for both gemini and antigravity
+    // 4. Update furnace in settings/config for both gemini and antigravity
     let furnace_exe = crate::test_utils::get_furnace_bin();
     if let Some(exe) = furnace_exe {
-        for rel_path in &[".gemini/settings.json", ".antigravity/settings.json"] {
+        for rel_path in &[".gemini/settings.json", ".agents/mcp_config.json"] {
             let settings_path = path.join(rel_path);
             if let Some(parent) = settings_path.parent() {
                 std::fs::create_dir_all(parent)?;
