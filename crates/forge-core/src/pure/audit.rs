@@ -52,13 +52,23 @@ impl AuditFilter {
 pub fn truncate_json(value: serde_json::Value, max_len: usize) -> serde_json::Value {
     match value {
         serde_json::Value::String(s) => {
-            if s.len() > max_len {
-                serde_json::Value::String(format!(
-                    "{} ... [TRUNCATED {} characters] ... {}",
-                    &s[..max_len / 20], // Keep a small prefix
-                    s.len() - (max_len / 10),
-                    &s[s.len() - max_len / 20..] // Keep a small suffix
-                ))
+            let char_count = s.chars().count();
+            if char_count > max_len {
+                let prefix_len = (max_len / 20).max(1);
+                let suffix_len = (max_len / 20).max(1);
+                
+                if prefix_len + suffix_len < char_count {
+                    let prefix: String = s.chars().take(prefix_len).collect();
+                    let suffix: String = s.chars().skip(char_count - suffix_len).collect();
+                    serde_json::Value::String(format!(
+                        "{} ... [TRUNCATED {} characters] ... {}",
+                        prefix,
+                        char_count - (prefix_len + suffix_len),
+                        suffix
+                    ))
+                } else {
+                    serde_json::Value::String(s)
+                }
             } else {
                 serde_json::Value::String(s)
             }
@@ -191,5 +201,23 @@ mod tests {
 
             prop_assert_eq!(result, expected);
         }
+
+        #[test]
+        fn prop_truncate_json_no_panic(
+            s in "\\PC*", // any unicode string
+            max_len in 0..100usize
+        ) {
+            let val = serde_json::Value::String(s);
+            let _ = truncate_json(val, max_len);
+        }
+    }
+
+    #[test]
+    fn test_truncate_json_with_unicode() {
+        let emoji_str = "🚀".repeat(100);
+        let val = serde_json::Value::String(emoji_str);
+        let truncated = truncate_json(val, 20);
+        let s = truncated.as_str().unwrap();
+        assert!(s.contains("TRUNCATED"));
     }
 }
