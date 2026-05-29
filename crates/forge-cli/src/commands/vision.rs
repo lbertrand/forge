@@ -97,7 +97,7 @@ mod tests {
         fs::create_dir_all(path.join("forge/_runtime")).unwrap();
         fs::create_dir_all(path.join("forge/registry")).unwrap();
         fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
-        fs::write(path.join("GEMINI.md"), "# Facility Context").unwrap();
+        fs::write(path.join("forge/FORGE.md"), "# Facility Context").unwrap();
         fs::write(path.join("forge/registry/manifest.json"), "{}").unwrap();
 
         let (_tx, rx) = tokio::sync::watch::channel(false);
@@ -107,7 +107,7 @@ mod tests {
             async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
                 let provider = CLIProvider::discover();
                 let prompt = config.build_prompt(&provider);
-                assert!(prompt.contains(&provider.format_file_ref("GEMINI.md")));
+                assert!(prompt.contains(&provider.format_file_ref("forge/FORGE.md")));
                 assert!(prompt.contains(&provider.format_file_ref("forge/registry/manifest.json")));
 
                 let (etx, erx) = tokio::sync::oneshot::channel();

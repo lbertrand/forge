@@ -39,7 +39,7 @@ pub fn evolve(path: &Path) -> Result<()> {
         if name.contains("protocol.md") {
             // Full override for the protocol
             std::fs::write(&asset_path, content)?;
-        } else if *name == "GEMINI.md" {
+        } else if *name == "forge/FORGE.md" {
             // Ensure file exists for patching
             if !asset_path.exists() {
                 std::fs::write(&asset_path, "")?;

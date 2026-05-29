@@ -35,8 +35,8 @@ pub const CORE_ASSETS: &[(&str, &str)] = &[
         include_str!("../../../../forge/protocol.md"),
     ),
     (
-        "GEMINI.md",
-        include_str!("../../../../forge/assets/templates/gemini.md.template"),
+        "forge/FORGE.md",
+        include_str!("../../../../forge/assets/templates/forge.md.template"),
     ),
     (
         ".gitignore",

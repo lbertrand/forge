@@ -135,12 +135,12 @@ impl<'a> SpawnConfig<'a> {
             ));
         }
 
-        // 2. Facility Context Path: GEMINI.md
-        let facility_context_path = self.project_root.join("GEMINI.md");
+        // 2. Facility Context Path: forge/FORGE.md
+        let facility_context_path = self.project_root.join("forge/FORGE.md");
         if facility_context_path.exists() {
             context_content.push_str(&format!(
                 "{}\n",
-                provider.format_file_ref("GEMINI.md")
+                provider.format_file_ref("forge/FORGE.md")
             ));
         }
 

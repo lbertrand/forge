@@ -514,14 +514,14 @@ fn test_evolve_creates_templates() {
 }
 
 #[test]
-fn test_evolve_patches_gemini_md() {
+fn test_evolve_patches_forge_md() {
     let temp = tempdir().unwrap();
     let path = temp.path();
     bootstrap(path).unwrap();
 
-    let gemini_path = path.join("GEMINI.md");
-    assert!(gemini_path.exists());
-    let content = fs::read_to_string(&gemini_path).unwrap();
+    let forge_path = path.join("forge/FORGE.md");
+    assert!(forge_path.exists());
+    let content = fs::read_to_string(&forge_path).unwrap();
     assert!(content.contains("BEGIN FORGE BLOCK") || content.contains("FORGE"));
 }
 
