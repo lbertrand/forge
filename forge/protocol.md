@@ -21,7 +21,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-14 (CADENCE): Ubiquitous: Smith SHALL commit at conclusion of every Green and Refactor phase.
 - RE-15 (CONVENTIONAL): Ubiquitous: Commit messages SHALL follow: type(global_id): description (Imperative mood).
 - RE-16 (ATOMIC): Ubiquitous: Improvements made under Boy Scout Rule (RE-32) SHALL be committed separately from primary feature work.
-- RE-17 (GATE): Ubiquitous: Smith SHALL NOT commit changes if mandated quality gates or tests fail. Ubiquitous: Green state ONLY achieved when ALL active gates in manifest.json (test, static_analysis, style) pass.
+- RE-17 (GATE): Ubiquitous: Smith SHALL NOT commit changes if mandated quality gates or tests fail. Ubiquitous: Green state ONLY achieved when ALL active gates and validators in manifest.json (including test, static_analysis, style, modularity, purity) pass.
 
 ## 3. SPECIFICATIONS & THE REGISTRY
 - RE-18 (TRUTH): Ubiquitous: Authority hierarchy: 1. Pulse State (transient truth); 2. Manifest Ledger (durable authority); 3. Task Definition (immutable requirements). Ubiquitous: Agents SHALL NOT rely on definition files for execution state. Registry JSON is Primary Source of Truth for definitions.
@@ -36,7 +36,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-25 (ANTI-SHORTCUT): Ubiquitous: Agents SHALL actively rebut AI rationalizations (skipping tests, narrative docs, big bang implementation).
 - RE-26 (RED FLAGS): Ubiquitous: FAIL verdict results from: Large Slices (>150 lines); Leaky Abstractions (technical details in domain APIs); Aesthetic Noise (inconsistent naming, magic constants, TODOs in Green); Untestable Monolith (direct OS/network/process calls without trait).
 - RE-27 (CHESTERTON): Ubiquitous: Before modifying/removing logic, agent MUST document original purpose and justification in critique field of Pulse Memory.
-- RE-28 (SCALPEL): Ubiquitous: Smith SHALL enforce Single Responsibility at module/file level (<500 lines).
+- RE-28 (SCALPEL): Ubiquitous: Smith SHALL enforce Single Responsibility at module/file level (<500 lines for source files; test files/directories are governed by the separate max limit in the manifest ledger, e.g. 6000 lines).
 - RE-29 (CONTRACT): Ubiquitous: Planners SHALL define Public Interfaces (signatures, types, error semantics) before internal tasks.
 - RE-30 (THIN SLICE): Ubiquitous: Tasks (Tzz) SHALL be designed as atomic units delivering testable functionality from interface to core.
 - RE-31 (PURITY): Ubiquitous: Business logic SHALL reside in side-effect-free Pure Core. Side effects isolated in Effectful Shell.
