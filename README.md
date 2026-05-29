@@ -90,7 +90,7 @@ forge work
 
 ## 📜 The Protocol
 
-Every agent in this facility operates under the **[Forge Production Protocol](forge/protocol.md)**.
+Every agent in this facility operates under the **[Forge Production Protocol](./forge/protocol.md)**.
 *   **Red-Green-Refactor** is mandatory (`RE-1` to `RE-3`).
 *   **100% Line Coverage** is the minimum standard for Pure Core (`RE-4`).
 *   **Continuous Re-Scan:** The facility supports simultaneous top-down and bottom-up evolution (`RE-37`).

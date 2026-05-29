@@ -15,7 +15,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-10 (PROOF): Ubiquitous: Every verification verdict MUST include specific artifacts (logs, test outputs, traces) recorded in the evidence array of Pulse State.
 
 ## 2. WORKSPACE & GIT STANDARDS
-- RE-11 (CONTAINMENT): Ubiquitous: Agents SHALL NOT access or modify files outside assigned forge/workspaces/<global_id> directory.
+- RE-11 (CONTAINMENT): Ubiquitous: Agents SHALL NOT access or modify files outside assigned ./forge/workspaces/<global_id> directory.
 - RE-12 (WORKTREE): Ubiquitous: Every task pulse SHALL occur in dedicated, ephemeral Git Worktree.
 - RE-13 (HYGIENE): Ubiquitous: Auditor SHALL verify no untracked files (including transient analysis artifacts) remain in workspace at task conclusion.
 - RE-14 (CADENCE): Ubiquitous: Smith SHALL commit at conclusion of every Green and Refactor phase.
@@ -29,7 +29,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-20 (BDD): Ubiquitous: Analysts and Planners SHALL include mandatory BDD Scenarios (GIVEN/WHEN/THEN) in Edge Case Catalog.
 - RE-21 (MACHINE-FIRST): Ubiquitous: Generated text SHALL use short, declarative bullet points or KEY: Value pairs. No conversational prose.
 - RE-22 (INTENT): Ubiquitous: Chief SHALL verify implementation satisfies Technical Intent of Specification, not just Task Title.
-- RE-23 (TEMPLATE-TRUTH): Ubiquitous: Vision (vision.md), Specification (Sxxxx), Blueprint (Byyy), and Task (Tzz) files are write-restricted by role (Analyst/Planner only) and SHALL be authored adhering strictly to the canonical templates in `forge/assets/templates/` (e.g. `vision.md.template`, `specification.md.template`, `blueprint.md.template`, `task.md.template`). Any structural or heading divergence from the templates is a Protocol violation.
+- RE-23 (TEMPLATE-TRUTH): Ubiquitous: Vision (vision.md), Specification (Sxxxx), Blueprint (Byyy), and Task (Tzz) files are write-restricted by role (Analyst/Planner only) and SHALL be authored adhering strictly to the canonical templates in `./forge/assets/templates/` (e.g. `vision.md.template`, `specification.md.template`, `blueprint.md.template`, `task.md.template`). Any structural or heading divergence from the templates is a Protocol violation.
 - RE-24 (RATIONALE): Ubiquitous: Specifications and Blueprints MUST document 'Why' via Alternatives Considered and Consequences sections (ADR).
 
 ## 4. INDUSTRIAL QUALITY STANDARDS
@@ -56,7 +56,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-41 (RE-SCAN): Ubiquitous: Facility Governor SHALL operate in continuous loop re-scanning Registry.
 - RE-42 (BATON): Ubiquitous: Agent hand-offs MUST be persisted in Registry JSON artifacts via Pulse State.
 - RE-43 (REFLECTION): Ubiquitous: Foreman SHALL perform documented Post-Pulse Reflection after every task.
-- RE-44 (STRANGE LOOP): Ubiquitous: Governor SHALL present digested summary of Lessons to Director for hardening in GEMINI.md.
+- RE-44 (STRANGE LOOP): Ubiquitous: Governor SHALL present digested summary of Lessons to Director for hardening in ./forge/FORGE.md.
 - RE-45 (STOP-THE-LINE): Ubiquitous: If Smith fails test >3 times or Protocol violation detected, Foreman MUST halt pulse for Crisis Dialogue.
 - RE-46 (TRIAGE): Ubiquitous: Any failure (test, build, constraint) immediately halts progress. No new features until root cause diagnosed (Reproduce -> Localize -> Reduce -> Fix -> Guard).
 - RE-47 (INCREMENTAL): Ubiquitous: If task rejected (Soft Failure), Foreman SHALL preserve workspace state for incremental fixes. Reset only for Hard Failure (crash/corruption).
@@ -85,7 +85,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-62 (PRE-FLIGHT): Ubiquitous: No work SHALL transition to verification (Inspection/Audit) until workspace hygiene (clean git) and ALL mandated Quality Gates are empirically satisfied.
 - RE-63 (EPHEMERAL ARTIFACTS): Ubiquitous: Agents SHALL explicitly delete any transient artifacts (e.g., redirected command outputs, manual analysis logs, temporary reports) generated during a pulse before transitioning phases.
 - RE-64 (ATOMICITY): Ubiquitous: Agents SHALL verify the success of ALL Registry-modifying tool calls (e.g., patch_manifest, write_task_definition). Ubiquitous: If a tool fails, the agent SHALL NOT finalize the pulse or report success; it MUST record the failure in findings.log and stand down for human intervention (RE-48). Unwanted: Reporting task completion or resolution when the Registry state is inconsistent or partially applied.
-- RE-65 (STATE VISIBILITY): Ubiquitous: Agents SHALL use specialized registry tools (e.g., read_pulse, read_findings, read_audit_log) to access task operational state. Use of generic file tools (e.g., read_file, grep_search) on the forge/_runtime directory is PROHIBITED as they may respect ignore patterns (e.g., .gitignore) that hide critical state.
+- RE-65 (STATE VISIBILITY): Ubiquitous: Agents SHALL use specialized registry tools (e.g., read_pulse, read_findings, read_audit_log) to access task operational state. Use of generic file tools (e.g., read_file, grep_search) on the ./forge/_runtime directory is PROHIBITED as they may respect ignore patterns (e.g., .gitignore) that hide critical state.
 - RE-66 (FRESHNESS): Ubiquitous: Agents SHALL only consider findings and artifacts recorded AFTER the most recent transition to IMPLEMENTATION for the current task. Findings from previous implementation cycles or historical rework directives SHALL be treated as context only and SHALL NOT satisfy current quality gates. Agents SHALL use finding timestamps (ts) to determine the Freshness Horizon.
 
 ## 11. REGISTRY SYNCHRONIZATION
