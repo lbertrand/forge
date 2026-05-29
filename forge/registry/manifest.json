@@ -30,15 +30,14 @@
         ]
       },
       "formal_verification": {
-        "command": "NOT MANDATED",
+        "command": "cargo kani --workspace --target-dir target/kani",
         "dependencies": [
           {
             "name": "cargo-kani",
             "cmd": "cargo",
             "args": [
               "kani",
-              "--version",
-              "DOCUMENTATION: To run formal verification manually, use: cargo kani --workspace --target-dir target/kani"
+              "--version"
             ]
           }
         ]
