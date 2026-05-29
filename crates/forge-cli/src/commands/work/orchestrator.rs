@@ -61,6 +61,11 @@ pub async fn run_with_writer_inner<
         ));
     }
 
+    // Ensure the furnace is running in production environment
+    if !RealExecutor::is_test_context() {
+        forge_core::launcher::ensure_furnace_running_in_dir(&root).await?;
+    }
+
     check_registry_consistency(&root, writer)?;
 
     let manifest = registry::read_manifest(&manifest_path)?;

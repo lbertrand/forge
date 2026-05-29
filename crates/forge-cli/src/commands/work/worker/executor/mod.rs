@@ -37,7 +37,7 @@ impl std::fmt::Debug for AgentProcess {
 pub struct RealExecutor;
 
 impl RealExecutor {
-    fn is_test_context() -> bool {
+    pub(crate) fn is_test_context() -> bool {
         #[cfg(test)]
         {
             true
