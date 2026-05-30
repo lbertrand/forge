@@ -18,6 +18,7 @@ pub struct ResolverTask {
 }
 
 #[cfg(kani)]
+#[cfg_attr(mutants, mutants::skip)]
 mod proofs;
 #[cfg(test)]
 mod property_tests;

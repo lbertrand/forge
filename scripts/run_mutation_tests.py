@@ -10,12 +10,16 @@ def main():
     
     # Run cargo mutants on the pure core files.
     # We output to target/mutants.out to make sure we generate output files into the target folder.
+    # We restrict tests to the mutated package and use the `pure::` test filter to make it extremely fast.
     cmd = [
         "cargo", "mutants",
         "--package", "forge-core",
         "--file", "**/pure/audit.rs",
         "--file", "**/pure/merge_engine.rs",
-        "--output", "target/mutants.out"
+        "--output", "target",
+        "--test-workspace", "false",
+        "--",
+        "pure::"
     ]
     
     print(f"Running command: {' '.join(cmd)}")
