@@ -423,4 +423,3 @@ mod tests {
         assert!(!role.is_tool_permitted("write_task_definition"));
     }
 }
-
