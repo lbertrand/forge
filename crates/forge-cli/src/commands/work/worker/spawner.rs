@@ -81,16 +81,25 @@ pub fn process_log_line(
     {
         return;
     }
+
+    // Whitelist critical errors to ensure they are visible to the Director even if they follow standard log formats (RE-62)
+    let is_critical_error = lower.contains("resource_exhausted")
+        || lower.contains("quota reached")
+        || lower.contains("quota exceeded")
+        || lower.contains("429")
+        || lower.contains("individual quota reached");
+
     if lower.contains("jsonrpc")
         || lower.contains("executing tool")
-        || (trimmed.starts_with("●") && !lower.contains("resource_exhausted"))
+        || (trimmed.starts_with("●") && !is_critical_error)
         || ((trimmed.starts_with('I')
             || trimmed.starts_with('W')
             || trimmed.starts_with('E')
             || trimmed.starts_with('F'))
             && trimmed.len() > 5
             && trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
-            && trimmed.as_bytes()[5] == b' ')
+            && trimmed.as_bytes()[5] == b' '
+            && !is_critical_error)
     {
         return;
     }

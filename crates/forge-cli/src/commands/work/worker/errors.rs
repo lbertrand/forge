@@ -67,11 +67,12 @@ pub async fn handle_task_error(
     // Ghost Pass Detection (S0015 Hardening)
     // If the agent actually finished and recorded a PASS verdict but crashed before handoff,
     // we don't count it as a failure.
+    // RE-62: Ensure the verdict belongs to the CURRENT agent to avoid false positives from previous agents.
     let ghost_pass = registry::TaskPulse::read_findings(paths.cwd, paths.global_id)?
         .iter()
         .rev()
         .find(|f| f.entry_type == registry::pulse::FindingType::Verdict)
-        .map(|f| f.verdict.as_deref() == Some("PASS"))
+        .map(|f| f.agent == agent_name && f.verdict.as_deref() == Some("PASS"))
         .unwrap_or(false);
 
     // Record error in pulse state — only increment failure_count for real failures
@@ -82,8 +83,8 @@ pub async fn handle_task_error(
 
     if ghost_pass {
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent recorded PASS but crashed during handoff. Resetting pulse to IDLE for recovery.",
-            timestamp(), paths.global_id
+            "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS but crashed during handoff (Error: {}). Resetting pulse to IDLE for recovery.",
+            timestamp(), paths.global_id, agent_name, error
         ));
         context.phase = forge_core::registry::PulsePhase::Idle;
     }
