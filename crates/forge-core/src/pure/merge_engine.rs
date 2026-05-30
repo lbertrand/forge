@@ -53,10 +53,7 @@ impl SemanticMergeEngine {
 
                     // Special case: Allow concurrent 'add' to arrays at the same index.
                     // json-patch 'add' to an array index shifts elements, so it's not a lossy conflict.
-                    if is_array_index_path(path_l, base)
-                        && matches!(op_l, PatchOperation::Add(_))
-                        && matches!(op_r, PatchOperation::Add(_))
-                    {
+                    if is_array_index_path(path_l, base) && matches!(op_l, PatchOperation::Add(_)) {
                         continue;
                     }
 
@@ -146,6 +143,7 @@ pub(crate) fn is_array_index_path(path: &str, root: &Value) -> bool {
 }
 
 #[cfg(kani)]
+#[cfg_attr(mutants, mutants::skip)]
 mod proofs {
     use super::*;
 

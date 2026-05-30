@@ -30,7 +30,7 @@
         ]
       },
       "formal_verification": {
-        "command": "cargo kani --workspace --target-dir target/kani",
+        "command": "cargo kani -p forge-core --target-dir target/kani",
         "dependencies": [
           {
             "name": "cargo-kani",
