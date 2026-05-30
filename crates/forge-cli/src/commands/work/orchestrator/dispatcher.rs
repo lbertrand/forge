@@ -180,6 +180,10 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                     writeln!(self.writer, "{}", msg)?;
                 }
 
+                if result == WorkerResult::Blocked {
+                    continue;
+                }
+
                 return Ok(Some(result));
             }
         }
@@ -245,6 +249,10 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                 drop(tx_p);
                 while let Ok(msg) = rx_p.try_recv() {
                     writeln!(self.writer, "{}", msg)?;
+                }
+
+                if result == WorkerResult::Blocked {
+                    continue;
                 }
 
                 return Ok(Some(result));

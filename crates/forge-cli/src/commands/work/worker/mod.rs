@@ -12,6 +12,7 @@ pub enum WorkerResult {
     Success,
     UserDeclined,
     Shutdown,
+    Blocked,
 }
 
 /// Propagates findings from log to pulse evidence (RE-10)

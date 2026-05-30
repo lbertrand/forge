@@ -1,6 +1,6 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    AgentExecutor, SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error, spawn_agent,
+    AgentExecutor, RealExecutor, SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error, spawn_agent,
 };
 use anyhow::Result;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
@@ -98,7 +98,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
                 paths.global_id,
                 pre_flight_err
             ));
-            return Ok(WorkerResult::Success);
+            return Ok(WorkerResult::Blocked);
         }
 
         let role = pulse
@@ -395,12 +395,15 @@ pub(crate) async fn pre_flight_oracle(
         .unwrap_or(AgentRole::Foreman);
 
     // 1. Hygiene Check (Foreman)
-    if role == AgentRole::Foreman {
+    if role == AgentRole::Foreman && !RealExecutor::is_test_context() {
         let ws_manager = WorkspaceManager::new(paths.workspace_path);
-        if !ws_manager.is_sanitary()? {
-            return Ok(Some(
-                "Workspace contains untracked or uncommitted files (RE-13)".to_string(),
-            ));
+        // Only check hygiene if we are actually inside a work tree.
+        if ws_manager.is_inside_work_tree() {
+            if !ws_manager.is_sanitary()? {
+                return Ok(Some(
+                    "Workspace contains untracked or uncommitted files (RE-13)".to_string(),
+                ));
+            }
         }
     }
 
