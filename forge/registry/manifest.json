@@ -2298,7 +2298,7 @@
             {
               "id": "T02",
               "title": "Implement autonomous workspace verification and merge execution",
-              "status": "STUCK",
+              "status": "READY",
               "depends_on": [
                 "T01"
               ]
