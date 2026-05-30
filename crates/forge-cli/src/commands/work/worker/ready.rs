@@ -93,6 +93,45 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
         }
 
         if let Some(pre_flight_err) = pre_flight_oracle(&pulse, &paths, &tx).await? {
+            let current_phase = pulse
+                .context
+                .as_ref()
+                .map(|c| c.phase)
+                .unwrap_or(forge_core::registry::PulsePhase::Idle);
+
+            if pre_flight_err.contains("untracked or uncommitted files")
+                && current_phase != forge_core::registry::PulsePhase::Implementation
+                && current_phase != forge_core::registry::PulsePhase::Idle
+            {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Pre-flight hygiene check failed in phase {:?}: {}.",
+                    timestamp(),
+                    paths.global_id,
+                    current_phase,
+                    pre_flight_err
+                ));
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Resetting phase to IMPLEMENTATION to allow SMITH to resume and commit.",
+                    timestamp(),
+                    paths.global_id
+                ));
+                let current_status = pulse
+                    .context
+                    .as_ref()
+                    .and_then(|c| c.status)
+                    .unwrap_or(TaskStatus::InProgress);
+
+                registry::transition_task(
+                    paths.task_path,
+                    current_status,
+                    current_status,
+                    Some(AgentRole::Governor),
+                    Some(paths.global_id),
+                    Some(forge_core::registry::PulsePhase::Implementation),
+                )?;
+                return Ok(WorkerResult::Success);
+            }
+
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Pre-flight check failed: {}. Aborting spawn.",
                 timestamp(),
@@ -396,7 +435,10 @@ pub(crate) async fn pre_flight_oracle(
         .unwrap_or(AgentRole::Foreman);
 
     // 1. Hygiene Check (Foreman)
-    if role == AgentRole::Foreman && !RealExecutor::is_test_context() {
+    if role == AgentRole::Foreman
+        && (!RealExecutor::is_test_context()
+            || std::env::var("FORGE_FORCE_HYGIENE_CHECK").is_ok())
+    {
         let ws_manager = WorkspaceManager::new(paths.workspace_path);
         // Only check hygiene if we are actually inside a work tree.
         if ws_manager.is_inside_work_tree() && !ws_manager.is_sanitary()? {

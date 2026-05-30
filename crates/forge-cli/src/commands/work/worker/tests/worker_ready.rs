@@ -545,7 +545,7 @@ pub mod ready_interactive {
 
 pub mod ready_errors {
     use super::*;
-    use crate::commands::work::worker::{MockExecutor, process_ready_task_inner};
+    use crate::commands::work::worker::{MockExecutor, WorkerResult, process_ready_task_inner};
     use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
     use std::fs;
     use tempfile::tempdir;
@@ -752,5 +752,103 @@ pub mod ready_errors {
         .await;
 
         assert!(res.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_pre_flight_hygiene_check_resets_phase_on_dirty_worktree() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        setup_git_repo(&path);
+        setup_mock_gemini(&path, 0);
+        setup_furnace_lock(&path);
+        setup_agent_assets(&path);
+
+        let spec_id = "S0001";
+        let bp_id = "B001";
+        let task_id = "T01";
+        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
+        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        std::fs::create_dir_all(&b_dir).unwrap();
+
+        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: bp_id.to_string(),
+            specification: spec_id.to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        write_task(&task_path, &task, None).unwrap();
+
+        // 1. Setup pulse with InspectionPending phase
+        let mut pulse = TaskPulse::default();
+        let context = forge_core::registry::pulse::PulseContext {
+            phase: forge_core::pure::task_machine::PulsePhase::InspectionPending,
+            status: Some(TaskStatus::InProgress),
+            ..Default::default()
+        };
+        pulse.context = Some(context);
+        pulse.write(&path, &global_id).unwrap();
+
+        // 2. Setup the workspace worktree path
+        let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
+        std::fs::create_dir_all(&ws_path).unwrap();
+
+        // Initialize a git repo inside the worktree path so it acts as inside a worktree
+        let _ = std::process::Command::new("git")
+            .arg("init")
+            .current_dir(&ws_path)
+            .output()
+            .unwrap();
+
+        // Create an untracked/uncommitted file inside the worktree path to make it dirty
+        std::fs::write(ws_path.join("dirty_file.rs"), "fn main() {}").unwrap();
+
+        // Force hygiene check in tests
+        unsafe {
+            std::env::set_var("FORGE_FORCE_HYGIENE_CHECK", "1");
+        }
+
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let reader = std::io::Cursor::new(b"\n");
+
+        let res = process_ready_task_inner(
+            &MockExecutor::new(true),
+            path.clone(),
+            task.clone(),
+            task_path.clone(),
+            task.specification.clone(),
+            tx,
+            reader,
+            tokio::sync::watch::channel(false).1,
+        )
+        .await;
+
+        unsafe {
+            std::env::remove_var("FORGE_FORCE_HYGIENE_CHECK");
+        }
+
+        assert!(res.is_ok());
+        // It should have returned WorkerResult::Success because it reset the phase
+        assert_eq!(res.unwrap(), WorkerResult::Success);
+
+        // Check that a message was logged about resetting the phase
+        let mut messages = Vec::new();
+        while let Ok(msg) = rx.try_recv() {
+            messages.push(msg);
+        }
+        let logged_reset = messages.iter().any(|m| m.contains("Resetting phase to IMPLEMENTATION"));
+        assert!(logged_reset, "Log should contain reset message, got: {:?}", messages);
+
+        // Check that the pulse phase is indeed reset to Implementation
+        let updated_pulse = TaskPulse::read(&path, &global_id).unwrap();
+        assert_eq!(
+            updated_pulse.context.unwrap().phase,
+            forge_core::registry::PulsePhase::Implementation
+        );
     }
 }
