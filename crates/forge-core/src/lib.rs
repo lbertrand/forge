@@ -1,4 +1,5 @@
 pub mod audit;
+pub mod industrial;
 pub mod init;
 pub mod launcher;
 pub mod pure;

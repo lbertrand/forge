@@ -1,5 +1,5 @@
+use crate::registry::Task;
 use anyhow::{Result, anyhow};
-use forge_core::registry::Task;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
@@ -92,7 +92,7 @@ fn visit(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use forge_core::registry::Task;
+    use crate::registry::Task;
 
     #[test]
     fn test_sort_approved_tasks_basic() {
