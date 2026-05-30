@@ -75,9 +75,10 @@ impl SpecificationValidator {
             if trimmed.starts_with('*') || trimmed.starts_with('-') {
                 let text = trimmed[1..].trim();
 
-                if current_header
+                if (current_header
                     .to_lowercase()
                     .contains("functional requirements")
+                    || current_header.to_lowercase().contains("ears requirements"))
                     && (text.to_lowercase().contains("the system shall")
                         || text.to_lowercase().contains("shall"))
                     && Self::verify_ears_requirement(text).is_err()
@@ -91,13 +92,22 @@ impl SpecificationValidator {
                     ));
                 }
 
-                if current_header.starts_with("## 3.")
-                    && current_sub_header.contains("3.1")
+                if (current_header.starts_with("## 3.")
+                    || current_header.to_lowercase().contains("bdd scenarios"))
+                    && (current_sub_header.is_empty()
+                        || current_sub_header.contains("3.1")
+                        || current_sub_header.to_lowercase().contains("edge case"))
                     && Self::verify_bdd_scenario(text).is_err()
                 {
                     report.bdd_warnings.push(format!(
                         "Incomplete BDD scenario in [{}] at {} (line {})",
-                        current_sub_header.trim_start_matches("### ").trim(),
+                        if current_sub_header.is_empty() {
+                            &current_header
+                        } else {
+                            &current_sub_header
+                        }
+                        .trim_start_matches(['#', ' '])
+                        .trim(),
                         rel_path.display(),
                         line_num
                     ));
