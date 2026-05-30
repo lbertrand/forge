@@ -1,6 +1,7 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{
-    AgentExecutor, RealExecutor, SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error, spawn_agent,
+    AgentExecutor, RealExecutor, SpawnConfig, TaskPulsePaths, WorkerResult, handle_task_error,
+    spawn_agent,
 };
 use anyhow::Result;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
@@ -398,12 +399,10 @@ pub(crate) async fn pre_flight_oracle(
     if role == AgentRole::Foreman && !RealExecutor::is_test_context() {
         let ws_manager = WorkspaceManager::new(paths.workspace_path);
         // Only check hygiene if we are actually inside a work tree.
-        if ws_manager.is_inside_work_tree() {
-            if !ws_manager.is_sanitary()? {
-                return Ok(Some(
-                    "Workspace contains untracked or uncommitted files (RE-13)".to_string(),
-                ));
-            }
+        if ws_manager.is_inside_work_tree() && !ws_manager.is_sanitary()? {
+            return Ok(Some(
+                "Workspace contains untracked or uncommitted files (RE-13)".to_string(),
+            ));
         }
     }
 
