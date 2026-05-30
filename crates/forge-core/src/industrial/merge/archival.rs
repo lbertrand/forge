@@ -1,5 +1,5 @@
+use crate::registry::Task;
 use anyhow::Result;
-use forge_core::registry::Task;
 use std::path::{Path, PathBuf};
 
 /// Performs a comprehensive archival sweep for a task, moving logs, pulse states,
