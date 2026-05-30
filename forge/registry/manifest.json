@@ -2298,6 +2298,7 @@
             {
               "id": "T02",
               "title": "Harden Integrator Persona for Surgical Efficiency",
+              "status": "READY",
               "depends_on": [
                 "T01"
               ]
