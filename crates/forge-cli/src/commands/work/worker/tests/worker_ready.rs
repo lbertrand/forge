@@ -841,8 +841,14 @@ pub mod ready_errors {
         while let Ok(msg) = rx.try_recv() {
             messages.push(msg);
         }
-        let logged_reset = messages.iter().any(|m| m.contains("Resetting phase to IMPLEMENTATION"));
-        assert!(logged_reset, "Log should contain reset message, got: {:?}", messages);
+        let logged_reset = messages
+            .iter()
+            .any(|m| m.contains("Resetting phase to IMPLEMENTATION"));
+        assert!(
+            logged_reset,
+            "Log should contain reset message, got: {:?}",
+            messages
+        );
 
         // Check that the pulse phase is indeed reset to Implementation
         let updated_pulse = TaskPulse::read(&path, &global_id).unwrap();

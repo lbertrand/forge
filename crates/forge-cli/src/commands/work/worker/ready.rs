@@ -436,8 +436,7 @@ pub(crate) async fn pre_flight_oracle(
 
     // 1. Hygiene Check (Foreman)
     if role == AgentRole::Foreman
-        && (!RealExecutor::is_test_context()
-            || std::env::var("FORGE_FORCE_HYGIENE_CHECK").is_ok())
+        && (!RealExecutor::is_test_context() || std::env::var("FORGE_FORCE_HYGIENE_CHECK").is_ok())
     {
         let ws_manager = WorkspaceManager::new(paths.workspace_path);
         // Only check hygiene if we are actually inside a work tree.
