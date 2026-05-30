@@ -55,6 +55,7 @@ impl Arbitrary for PulseContext {
                     status: Some(status),
                     failure_count,
                     rework_count,
+                    implementation_start_ts: None,
                     extra: Default::default(),
                 },
             )

@@ -3,7 +3,10 @@ use forge_core::validator::{
     CoverageValidator, ModularityValidator, MutationValidator, PurityValidator,
     SpecificationValidator,
 };
+use futures_util::future::join_all;
+use serde::Serialize;
 use std::path::Path;
+use tokio::process::Command;
 
 pub fn list_tools() -> serde_json::Value {
     serde_json::json!({
@@ -69,6 +72,14 @@ pub fn list_tools() -> serde_json::Value {
                         "path": { "type": "string" }
                     },
                     "required": ["path"]
+                }
+            },
+            {
+                "name": "run_quality_gates",
+                "description": "Run all mandated quality gates defined in the manifest in parallel. Returns a structured report.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {}
                 }
             }
         ]
@@ -149,6 +160,105 @@ pub async fn call_tool(
                 Err(e) => tool_error(format!("Modularity Violation: {}", e)),
             }
         }
+        "run_quality_gates" => {
+            let manifest_path = project_root.join("forge/registry/manifest.json");
+            let manifest = match forge_core::registry::read_manifest(&manifest_path) {
+                Ok(m) => m,
+                Err(e) => return tool_error(format!("Failed to read manifest: {}", e)),
+            };
+
+            let mut futures = Vec::new();
+            for (gate_name, gate_config) in manifest.config.gates {
+                if gate_config.command == "NOT MANDATED" {
+                    continue;
+                }
+                let gate_name = gate_name.clone();
+                let command_str = gate_config.command.clone();
+                let project_root = project_root.to_path_buf();
+
+                futures.push(tokio::spawn(async move {
+                    let output = if cfg!(target_os = "windows") {
+                        Command::new("cmd")
+                            .arg("/C")
+                            .arg(&command_str)
+                            .current_dir(project_root)
+                            .output()
+                            .await
+                    } else {
+                        Command::new("sh")
+                            .arg("-c")
+                            .arg(&command_str)
+                            .current_dir(project_root)
+                            .output()
+                            .await
+                    };
+
+                    match output {
+                        Ok(out) => {
+                            let status = if out.status.success() { "PASS" } else { "FAIL" };
+                            let combined_output = format!(
+                                "{}\n{}",
+                                String::from_utf8_lossy(&out.stdout),
+                                String::from_utf8_lossy(&out.stderr)
+                            );
+                            let truncated_output = if combined_output.len() > 5000 {
+                                format!(
+                                    "... [TRUNCATED] ...\n{}",
+                                    &combined_output[combined_output.len() - 5000..]
+                                )
+                            } else {
+                                combined_output
+                            };
+
+                            (
+                                gate_name,
+                                GateResult {
+                                    status: status.to_string(),
+                                    exit_code: out.status.code(),
+                                    output: truncated_output,
+                                },
+                            )
+                        }
+                        Err(e) => (
+                            gate_name,
+                            GateResult {
+                                status: "ERROR".to_string(),
+                                exit_code: None,
+                                output: format!("Failed to execute command: {}", e),
+                            },
+                        ),
+                    }
+                }));
+            }
+
+            let results = join_all(futures).await;
+            let mut report = OrchestratorReport {
+                gates: std::collections::HashMap::new(),
+                overall_status: "PASS".to_string(),
+            };
+
+            for (name, gate_res) in results.into_iter().flatten() {
+                if gate_res.status != "PASS" {
+                    report.overall_status = "FAIL".to_string();
+                }
+                report.gates.insert(name, gate_res);
+            }
+
+            tool_result(report)
+        }
         _ => tool_error(format!("Unknown verification tool: {}", name)),
     }
+}
+
+#[derive(Serialize)]
+struct GateResult {
+    status: String,
+    exit_code: Option<i32>,
+    output: String,
+}
+
+#[derive(Serialize)]
+struct OrchestratorReport {
+    gates: std::collections::HashMap<String, GateResult>,
+    overall_status: String,
 }

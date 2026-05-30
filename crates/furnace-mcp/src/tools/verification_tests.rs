@@ -251,3 +251,45 @@ async fn test_verification_unknown_tool() {
             .contains("Unknown verification tool")
     );
 }
+
+#[tokio::test]
+async fn test_run_quality_gates_agnostic() {
+    let temp = tempdir().unwrap();
+    let manifest_dir = temp.path().join("forge/registry");
+    std::fs::create_dir_all(&manifest_dir).unwrap();
+
+    // Setup manifest with an agnostic gate (echo)
+    let manifest = json!({
+        "project": "agnostic_test",
+        "version": "0.1.0",
+        "config": {
+            "gates": {
+                "agnostic_gate": {
+                    "command": "echo 'INDUSTRIAL_GATE_SUCCESS'"
+                }
+            },
+            "modularity": { "max_file_lines": 500, "max_test_file_lines": 1500 }
+        },
+        "specifications": []
+    });
+    std::fs::write(
+        manifest_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let res = call_tool("run_quality_gates", &json!({}), temp.path(), None, None).await;
+    assert!(!res["isError"].as_bool().unwrap());
+
+    let text = res["content"][0]["text"].as_str().unwrap();
+    let report: serde_json::Value = serde_json::from_str(text).unwrap();
+
+    assert_eq!(report["overall_status"], "PASS");
+    assert_eq!(report["gates"]["agnostic_gate"]["status"], "PASS");
+    assert!(
+        report["gates"]["agnostic_gate"]["output"]
+            .as_str()
+            .unwrap()
+            .contains("INDUSTRIAL_GATE_SUCCESS")
+    );
+}

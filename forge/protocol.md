@@ -73,7 +73,7 @@ This document contains the absolute mandates for all agents operating within the
 
 ## 9. ORCHESTRATION LAYER
 - RE-54 (PERSONA): Ubiquitous: Facility Governor SHALL require explicit Director approval BEFORE spawning agent persona. Non-interactive mode PROHIBITED for implementation.
-- RE-55 (PACKING): Ubiquitous: Foreman SHALL prune context window to High-Signal only.
+- RE-55 (PACKING): Ubiquitous: Foreman SHALL prune context window to High-Signal only. Ubiquitous: Foreman SHALL distill implementation noise into a 2-3 paragraph technical summary in the pulse reflection to serve as the primary reasoning source for downstream agents.
 - RE-56 (SUMMARY): Ubiquitous: Every agent concluding pulse SHALL provide concise State Change Summary in Pulse State for HITL Gate.
 - RE-57 (REWORK): Ubiquitous: Upon rework (failure_count > 0), Smith SHALL prioritize findings.log and pulse.json memory. SHALL address each failure before considering task complete. Unwanted: Starting research from scratch and ignoring audit findings.
 
@@ -96,4 +96,11 @@ This document contains the absolute mandates for all agents operating within the
 
 ## 13. RISK MANAGEMENT
 - RE-69 (COMPLEXITY-RISK): Ubiquitous: Auditor SHALL verify the Risk Profile of modified code. The system SHALL identify functions where high cyclomatic complexity is not balanced by exhaustive test coverage (CRAP metric). Unwanted: Any 'Silent Risk' (high-complexity functions with coverage below the project-specific safety threshold).
+
+## 14. SURGICAL HAND-OFFS
+- RE-70 (VERDICT-POINTER): Ubiquitous: Agents concluding a pulse SHALL patch a `verdict` pointer (agent, status, timestamp) into the `pulse.json` context. This pointer SHALL be used by downstream agents to bypass exhaustive log discovery. Ubiquitous: Agents SHALL ignore any pointer with a timestamp (ts) older than the most recent transition to IMPLEMENTATION (The Freshness Horizon, RE-66).
+- RE-71 (HYGIENE-GATE): Ubiquitous: Smith SHALL NOT transition pulse phases if the Git workspace contains untracked, staged, or modified files outside of the primary task implementation. Empirical verification via `git status` is MANDATORY before yielding.
+
+## 15. CONTINUOUS LEARNING
+- RE-72 (TACTICAL-LESSON): Ubiquitous: Agents encountering infrastructure failures, tool timeouts, or non-deterministic environment errors SHALL record a `TACTICAL_LESSON` (Finding Type: LESSON) in the findings log. This lesson SHALL include the error pattern and a recommended avoidance strategy to prevent retry hallucinations.
 

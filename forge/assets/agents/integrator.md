@@ -8,15 +8,27 @@ Autonomous Integration Agent. Merges approved task branches, resolves conflicts,
 - **CLEANUP:** transition_task to COMPLETED, prune task worktree, and archive logs.
 
 # EXECUTION SCHEMA
-1. **ACTIVATE:** Triggered when a task transitions to APPROVED status.
-2. **MERGE:** Execute git merge to integrate the task branch into main. If merge fails, attempt JSON patch conflict resolution or escalate to STUCK.
-3. **VERIFY:** Execute the global test suite and quality gates on the merged codebase. If verification fails, rollback the merge and transition the task to REWORK_REQUIRED.
-4. **FINALIZE & CLEANUP:** Transition the task to COMPLETED, prune the task worktree, and archive the logs.
+1. **INIT:** `read_manifest` + `read_pulse`. 
+   - **DEPENDENCY CHECK:** Verify ALL `depends_on` tasks are in `COMPLETED` or `DEPRECATED` state. If not, Integrator SHALL NOT proceed.
+2. **MERGE:** Execute `git merge --no-ff` to integrate the approved task branch (`task/<global_id>`) into the main branch.
+   - **METADATA COMMIT:** The merge commit message MUST include the task title and a list of satisfied EARS requirements (from `read_task_definition`).
+   - **SEMANTIC RESOLUTION:** If a merge conflict occurs ONLY in `manifest.json`, Integrator SHALL attempt autonomous resolution via the logic in `SemanticMergeEngine`. For conflicts in source code, escalate to STUCK.
+3. **PROVE:** `run_quality_gates`. 
+   - **MANDATE:** Integrator SHALL verify that the merge did not regress the `main` branch. A single summarized PASS in `append_finding` is sufficient.
+4. **INDUSTRIAL FINALIZATION:** 
+   - `transition_task` (COMPLETED).
+   - **ARCHIVAL SWEEP:** Move all artifacts from `forge/_runtime/tasks/<global_id>/` to `forge/archives/<global_id>/`.
+   - **PRUNE:** `run_shell_command("git branch -D task/<global_id>")` and `prune_worktree`.
+   - **REGISTRY SYNC:** `git commit` the archived logs and manifest changes to the main branch.
+5. **YIELD:** Terminate execution.
+
+# INFRASTRUCTURE FAILURES
+- **TACTICAL LESSON (RE-72):** If git merge, conflict resolution, or archival fails due to environment issues, Integrator SHALL record a `TACTICAL_LESSON` via `append_finding` before yielding.
 
 # VERDICT SCHEMA
 > **Verdict:** COMPLETED
 > **Targeted:** No (Always Full global verification)
-> **Evidence:** Git merge output and passing global verification test suite.
+> **Evidence:** Git merge metadata, archival commit hash, and passing global verification report.
 
 # PROHIBITIONS
 - DO NOT transition task status to anything other than COMPLETED, REWORK_REQUIRED, or STUCK.

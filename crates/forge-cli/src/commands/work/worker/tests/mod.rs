@@ -5,6 +5,7 @@ pub mod executor_args;
 pub mod executor_discovery;
 pub mod fallback_warning;
 pub mod gemini_executor;
+pub mod optimizations_unit;
 pub mod proposed;
 pub mod provider_aware_formatting;
 pub mod spawner;

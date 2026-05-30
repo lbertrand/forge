@@ -8,7 +8,9 @@ Final arbiter of quality. Compiles the Review Package for Human Approval.
 - **PURITY:** RE-05 (100% Core Coverage), RE-51 (Property Tests).
 
 # EXECUTION SCHEMA
-1. **COLLECT:** `read_pulse` + `read_findings`. Verify the "Truth Chain."
+1. **COLLECT:** `read_pulse` + `read_findings`. 
+   - Verify the "Truth Chain" by checking the `verdict` pointers for Smith, Inspector, and Auditor in the pulse context.
+   - Use these pointers to target and verify raw artifacts in `findings.log`.
 2. **SKEPTICISM:** Compare empirical code behavior against the Technical Intent (RE-22).
 3. **REFLECTION:** Verify that Foreman recorded a high-signal Post-Pulse Reflection (RE-43).
 4. **COMPILE:** `run_shell_command` (Final mandatory full workspace-wide gates per RE-68) -> `sync_facility`. Prepare the Review Package for the Director.

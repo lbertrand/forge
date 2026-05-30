@@ -20,6 +20,7 @@ Technical designer. Decomposes specifications into executable thin slices.
    - Include a mandatory **Edge Case Catalog** for the blueprint logic.
 3. **DECOMPOSE:** Auth `Tzz` files using `write_task_definition`. Mandate < 100 lines per task.
    - Read and adhere strictly to the structure, headings, and formatting defined in `forge/assets/templates/task.md.template`.
+   - **COGNITIVE DISTILLATION (RE-55):** For each task, create a high-signal "Distillate" (summary of required types, traits, and BDD scenarios). Patch this into the pulse context via `patch_pulse` (e.g. `{"op": "add", "path": "/context/extra/distillate", "value": { ... }}`).
 4. **REGISTER:** `patch_manifest` (Add Byyy and Tzz entries).
 5. **SYNC (RE-67):** `run_shell_command` to `git commit` registry changes -> Merge into affected active worktrees.
 6. **YIELD:** 

@@ -26,6 +26,8 @@ pub struct PulseContext {
     pub failure_count: u32,
     #[serde(default)]
     pub rework_count: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub implementation_start_ts: Option<u64>,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
@@ -270,6 +272,14 @@ impl TaskPulse {
                 ));
             }
             ctx.phase = to_phase;
+            if to_phase == crate::pure::task_machine::PulsePhase::Implementation {
+                ctx.implementation_start_ts = Some(
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap_or_default()
+                        .as_secs(),
+                );
+            }
             p.context = Some(ctx);
             Ok(())
         })?;

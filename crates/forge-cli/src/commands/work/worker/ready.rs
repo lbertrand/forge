@@ -4,7 +4,7 @@ use crate::commands::work::worker::{
 };
 use anyhow::Result;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use forge_core::workspace::WorkspaceManager;
 
@@ -89,6 +89,16 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
 
         if let Some(err_result) = check_task_health(&current_task, &pulse, &paths, &tx).await? {
             return Ok(err_result);
+        }
+
+        if let Some(pre_flight_err) = pre_flight_oracle(&pulse, &paths, &tx).await? {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Pre-flight check failed: {}. Aborting spawn.",
+                timestamp(),
+                paths.global_id,
+                pre_flight_err
+            ));
+            return Ok(WorkerResult::Success);
         }
 
         let role = pulse
@@ -281,6 +291,13 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
         None
     };
 
+    let extra_instruction =
+        if ctx.task.status == TaskStatus::InProgress && ctx.role == AgentRole::Smith {
+            analyze_failure_patterns(ctx.paths.cwd, ctx.global_id)?
+        } else {
+            None
+        };
+
     spawn_agent(
         ctx.executor,
         SpawnConfig {
@@ -293,7 +310,7 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
             persona_name: ctx.persona,
             is_interactive: false,
 
-            extra_instruction: None,
+            extra_instruction: extra_instruction.as_deref(),
             timeout_minutes: pulse_timeout,
         },
         ctx.shutdown_rx.clone(),
@@ -364,4 +381,76 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
     ));
 
     Ok(())
+}
+
+pub(crate) async fn pre_flight_oracle(
+    pulse: &TaskPulse,
+    paths: &TaskPulsePaths<'_>,
+    _tx: &tokio::sync::mpsc::UnboundedSender<String>,
+) -> Result<Option<String>> {
+    let role = pulse
+        .context
+        .as_ref()
+        .map(|c| c.phase.active_role())
+        .unwrap_or(AgentRole::Foreman);
+
+    // 1. Hygiene Check (Foreman)
+    if role == AgentRole::Foreman {
+        let ws_manager = WorkspaceManager::new(paths.workspace_path);
+        if !ws_manager.is_sanitary()? {
+            return Ok(Some(
+                "Workspace contains untracked or uncommitted files (RE-13)".to_string(),
+            ));
+        }
+    }
+
+    // 2. Freshness Check (Inspector / Auditor)
+    if let Some(start_ts) = pulse
+        .context
+        .as_ref()
+        .and_then(|c| c.implementation_start_ts)
+        .filter(|_| role == AgentRole::Inspector || role == AgentRole::Auditor)
+    {
+        let findings = TaskPulse::read_findings(paths.cwd, paths.global_id)?;
+        let has_fresh_verdict = findings.iter().any(|f| {
+            f.entry_type == registry::pulse::FindingType::Verdict && f.timestamp_secs >= start_ts
+        });
+
+        if !has_fresh_verdict {
+            return Ok(Some(format!(
+                "No fresh artifacts found since implementation started at {}. RE-66 violation.",
+                start_ts
+            )));
+        }
+    }
+
+    Ok(None)
+}
+
+pub(crate) fn analyze_failure_patterns(
+    project_root: &Path,
+    global_id: &str,
+) -> Result<Option<String>> {
+    let findings = registry::TaskPulse::read_findings(project_root, global_id)?;
+    let failures: Vec<_> = findings
+        .iter()
+        .filter(|f| f.verdict.as_deref() == Some("FAIL") || f.verdict.as_deref() == Some("REWORK"))
+        .collect();
+
+    if failures.is_empty() {
+        return Ok(None);
+    }
+
+    // Get the most recent failure
+    if let Some(last_failure) = failures.last() {
+        let hint = format!(
+            "CRITICAL REWORK DIRECTIVE: Previous attempt by {} failed with verdict {}. \nReason: {}\nFocus on resolving this specific failure before yielding.",
+            last_failure.agent,
+            last_failure.verdict.as_deref().unwrap_or("UNKNOWN"),
+            last_failure.details
+        );
+        return Ok(Some(hint));
+    }
+
+    Ok(None)
 }
