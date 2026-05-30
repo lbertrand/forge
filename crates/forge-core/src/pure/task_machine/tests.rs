@@ -179,6 +179,7 @@ fn test_agent_role_display() {
     assert_eq!(AgentRole::Planner.to_string(), "PLANNER");
     assert_eq!(AgentRole::Chief.to_string(), "CHIEF");
     assert_eq!(AgentRole::Governor.to_string(), "GOVERNOR");
+    assert_eq!(AgentRole::Integrator.to_string(), "INTEGRATOR");
 
     // Debug coverage
     assert!(!format!("{:?}", AgentRole::Foreman).is_empty());
@@ -226,6 +227,25 @@ fn test_agent_role_permissions() {
     assert!(Governor.is_tool_permitted("transition_task"));
     assert!(Governor.is_tool_permitted("sync_facility"));
     assert!(!Governor.is_tool_permitted("write_task_definition"));
+
+    // INTEGRATOR permissions
+    assert!(Integrator.is_tool_permitted("read_task_definition"));
+    assert!(Integrator.is_tool_permitted("read_pulse"));
+    assert!(Integrator.is_tool_permitted("patch_pulse"));
+    assert!(Integrator.is_tool_permitted("transition_pulse_phase"));
+    assert!(Integrator.is_tool_permitted("transition_task"));
+    assert!(Integrator.is_tool_permitted("read_specification"));
+    assert!(Integrator.is_tool_permitted("read_blueprint"));
+    assert!(Integrator.is_tool_permitted("read_manifest"));
+    assert!(Integrator.is_tool_permitted("patch_manifest"));
+    assert!(Integrator.is_tool_permitted("sync_facility"));
+    assert!(Integrator.is_tool_permitted("run_shell_command"));
+    assert!(Integrator.is_tool_permitted("list_directory"));
+    assert!(Integrator.is_tool_permitted("read_file"));
+    assert!(Integrator.is_tool_permitted("grep_search"));
+    assert!(Integrator.is_tool_permitted("glob"));
+    assert!(!Integrator.is_tool_permitted("write_specification"));
+    assert!(!Integrator.is_tool_permitted("write_task_definition"));
 }
 
 #[test]
@@ -426,12 +446,17 @@ fn test_task_machine_transitions() {
         Some(Foreman)
     ));
 
-    // APPROVED -> COMPLETED (Governor only, usually forge merge)
+    // APPROVED -> COMPLETED (Governor and Integrator)
     assert!(!TaskMachine::is_transition_legal(Approved, Completed, None));
     assert!(TaskMachine::is_transition_legal(
         Approved,
         Completed,
         Some(Governor)
+    ));
+    assert!(TaskMachine::is_transition_legal(
+        Approved,
+        Completed,
+        Some(Integrator)
     ));
     assert!(!TaskMachine::is_transition_legal(
         Approved,

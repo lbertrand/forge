@@ -11,6 +11,7 @@ pub enum AgentRole {
     Planner,
     Chief,
     Governor,
+    Integrator,
 }
 
 impl std::fmt::Display for AgentRole {
@@ -24,6 +25,7 @@ impl std::fmt::Display for AgentRole {
             AgentRole::Planner => "PLANNER",
             AgentRole::Chief => "CHIEF",
             AgentRole::Governor => "GOVERNOR",
+            AgentRole::Integrator => "INTEGRATOR",
         };
         write!(f, "{}", s)
     }
@@ -32,6 +34,32 @@ impl std::fmt::Display for AgentRole {
 impl AgentRole {
     pub fn is_tool_permitted(&self, name: &str) -> bool {
         match self {
+            AgentRole::Integrator => matches!(
+                name,
+                "read_task_definition"
+                    | "read_pulse"
+                    | "patch_pulse"
+                    | "transition_pulse_phase"
+                    | "transition_task"
+                    | "read_specification"
+                    | "read_blueprint"
+                    | "read_manifest"
+                    | "patch_manifest"
+                    | "sync_facility"
+                    | "add_worktree"
+                    | "remove_worktree"
+                    | "prune_worktree"
+                    | "sanitize"
+                    | "list_directory"
+                    | "read_file"
+                    | "run_shell_command"
+                    | "grep_search"
+                    | "glob"
+                    | "append_finding"
+                    | "append_audit"
+                    | "patch_crisis"
+                    | "read_gates"
+            ),
             AgentRole::Smith => matches!(
                 name,
                 "read_task_definition"
@@ -365,5 +393,33 @@ mod tests {
             assert!(!role.is_tool_permitted("grep_search"));
             assert!(!role.is_tool_permitted("glob"));
         }
+    }
+
+    #[test]
+    fn test_integrator_permissions() {
+        let role = AgentRole::Integrator;
+
+        // Permitted registry & status tools
+        assert!(role.is_tool_permitted("read_task_definition"));
+        assert!(role.is_tool_permitted("read_pulse"));
+        assert!(role.is_tool_permitted("patch_pulse"));
+        assert!(role.is_tool_permitted("transition_pulse_phase"));
+        assert!(role.is_tool_permitted("transition_task"));
+        assert!(role.is_tool_permitted("read_specification"));
+        assert!(role.is_tool_permitted("read_blueprint"));
+        assert!(role.is_tool_permitted("read_manifest"));
+        assert!(role.is_tool_permitted("patch_manifest"));
+        assert!(role.is_tool_permitted("sync_facility"));
+
+        // Permitted shell and filesystem tools
+        assert!(role.is_tool_permitted("run_shell_command"));
+        assert!(role.is_tool_permitted("list_directory"));
+        assert!(role.is_tool_permitted("read_file"));
+        assert!(role.is_tool_permitted("grep_search"));
+        assert!(role.is_tool_permitted("glob"));
+
+        // Denied tools (like writing specification directly, only Planner/Analyst can)
+        assert!(!role.is_tool_permitted("write_specification"));
+        assert!(!role.is_tool_permitted("write_task_definition"));
     }
 }

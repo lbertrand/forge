@@ -75,6 +75,7 @@ impl TaskMachine {
             }
             (TaskStatus::Approved, TaskStatus::Completed) => {
                 matches!(role, Some(AgentRole::Governor))
+                    || matches!(role, Some(AgentRole::Integrator))
             }
             _ => false,
         }
