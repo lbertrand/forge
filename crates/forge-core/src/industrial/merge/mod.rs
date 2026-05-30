@@ -41,20 +41,20 @@ impl IndustrialMergeService {
         let main_branch = self.get_main_branch()?;
         self.perform_git_merge(global_id, &task, &manifest_path)?;
 
-        // 3. Registry Sync: Transition status to Completed via transition_task
+        // 3. Archival Sweep & Finalization
+        self.finalize_merged_task(global_id, &task, &main_branch)?;
+
+        // 4. Registry Sync: Transition status to Completed via transition_task
         registry::transition_task(
             &path,
             TaskStatus::Approved,
             TaskStatus::Completed,
-            Some(registry::AgentRole::Governor), // Governor persona performs merge
+            Some(registry::AgentRole::Integrator), // Integrator persona performs merge
             Some(global_id),
             None,
         )?;
 
-        // 4. Archival Sweep & Finalization
-        self.finalize_merged_task(global_id, &task, &main_branch)?;
-
-        // 5. Truncate the global audit log to prevent unbounded growth (RE-23)
+        // 5. Truncate the global audit log to prevent unbounded growth
         let logger = AuditLog::new(&self.cwd);
         let global_log = logger.global_log_path();
         if global_log.exists() {
@@ -360,7 +360,7 @@ impl IndustrialMergeService {
             }
         }
 
-        Ok(conflicted_files.len() == 1 && conflicted_files[0].contains("manifest.json"))
+        Ok(conflicted_files.len() == 1 && conflicted_files[0] == "forge/registry/manifest.json")
     }
 
     fn attempt_semantic_merge(&self, manifest_path: &Path, global_id: &str) -> Result<()> {
@@ -404,7 +404,7 @@ impl IndustrialMergeService {
         let audit_log = AuditLog::new(&self.cwd);
         audit_log.append_custom_audit(
             global_id,
-            "Governor",
+            "Integrator",
             "Autonomous resolution of manifest.json successful",
             "INTEGRATION",
         )?;

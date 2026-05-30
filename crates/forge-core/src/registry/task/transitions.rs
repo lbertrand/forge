@@ -62,9 +62,18 @@ pub fn transition_task(
     // Task definition itself is immutable (RE-21, RE-29).
     // We only update the status in the pulse state.
     let pulse_dir = forge_root.join("forge/_runtime/tasks").join(gid);
-    let _ = std::fs::create_dir_all(&pulse_dir);
+    let archive_dir = forge_root.join("forge/archives").join(gid);
 
-    let pulse_path = pulse_dir.join("pulse.json");
+    let pulse_path = if pulse_dir.join("pulse.json").exists() {
+        pulse_dir.join("pulse.json")
+    } else if archive_dir.join("pulse.json").exists() {
+        archive_dir.join("pulse.json")
+    } else {
+        pulse_dir.join("pulse.json")
+    };
+
+    let _ = std::fs::create_dir_all(pulse_path.parent().unwrap());
+
     let tx = AtomicTransaction::new(&pulse_path);
     tx.execute(|p: &mut TaskPulse| {
         let mut ctx = p.context.take().unwrap_or_default();
@@ -190,6 +199,7 @@ pub fn transition_task(
                     | Some(AgentRole::Foreman)
                     | Some(AgentRole::Chief)
                     | Some(AgentRole::Planner)
+                    | Some(AgentRole::Integrator)
             ) {
                 let _ = crate::registry::manifest::commit_manifest(&manifest_path, gid, to_status);
             }

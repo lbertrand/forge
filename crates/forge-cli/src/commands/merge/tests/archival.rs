@@ -96,7 +96,7 @@ async fn test_merge_archives_artifacts() {
     let log = Command::new("git")
         .arg("-C")
         .arg(&path)
-        .args(["log", "-n", "1", "--oneline"])
+        .args(["log", "-n", "2", "--oneline"])
         .output()
         .unwrap();
     let log_str = String::from_utf8_lossy(&log.stdout);
