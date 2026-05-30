@@ -2293,7 +2293,7 @@
             {
               "id": "T01",
               "title": "Define AgentRole::Integrator and integrate into the task state machine",
-              "status": "IN_PROGRESS"
+              "status": "REVIEW"
             },
             {
               "id": "T02",
