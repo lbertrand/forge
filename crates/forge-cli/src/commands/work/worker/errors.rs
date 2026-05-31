@@ -48,8 +48,7 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
 /// Hard failures that should halt the swarm immediately (RE-45).
 fn is_hard_failure(error: &anyhow::Error) -> bool {
     let msg = error.to_string().to_lowercase();
-    msg.contains("not logged into antigravity")
-        || msg.contains("error getting token source")
+    msg.contains("not logged into antigravity") || msg.contains("error getting token source")
 }
 
 pub async fn handle_task_error(

@@ -1,10 +1,12 @@
-use crate::commands::work::worker::{TaskPulsePaths, WorkerResult, process_log_line, handle_task_error};
 use crate::commands::work::worker::executor::MockExecutor;
+use crate::commands::work::worker::{
+    TaskPulsePaths, WorkerResult, handle_task_error, process_log_line,
+};
 use forge_core::registry::{PulseContext, TaskPulse, TaskStatus};
+use std::fs;
 use tempfile::tempdir;
 use tokio::sync::mpsc;
 use tokio::sync::watch;
-use std::fs;
 
 #[tokio::test]
 async fn test_process_log_line_agy_noise_filtering() {
@@ -15,7 +17,7 @@ async fn test_process_log_line_agy_noise_filtering() {
 
     // Use a custom writer or capture stdout to verify println!
     // For simplicity, we'll verify that they DON'T affect suppressing_error and ARE written to the log file.
-    
+
     let agy_noise = vec![
         "I0529 23:21:19.368990 43395 server.go:1306] Info log",
         "W0529 23:21:19.760280 43395 launchmanager.go:69] Warning log",
@@ -30,8 +32,18 @@ async fn test_process_log_line_agy_noise_filtering() {
     ];
 
     for line in agy_noise {
-        process_log_line(line, &mut log_file, "SMITH", "S1-B1-T1", &mut suppressing_error);
-        assert!(!suppressing_error, "Noise line triggered suppression: {}", line);
+        process_log_line(
+            line,
+            &mut log_file,
+            "SMITH",
+            "S1-B1-T1",
+            &mut suppressing_error,
+        );
+        assert!(
+            !suppressing_error,
+            "Noise line triggered suppression: {}",
+            line
+        );
     }
 
     // Verify all noise was written to the log file even if filtered from sysout
@@ -47,10 +59,16 @@ async fn test_process_log_line_verdict_elevation() {
     let mut suppressing_error = false;
 
     let verdict_json = r#"{"ts":1779385866,"agent":"SMITH","type":"VERDICT","verdict":"PASS","details":"[unit_tests]\nVerdict: PASS"}"#;
-    
-    // We can't easily capture stdout in a unit test without more boilerplate, 
+
+    // We can't easily capture stdout in a unit test without more boilerplate,
     // but we can verify it doesn't trigger error suppression.
-    process_log_line(verdict_json, &mut log_file, "SMITH", "S1-B1-T1", &mut suppressing_error);
+    process_log_line(
+        verdict_json,
+        &mut log_file,
+        "SMITH",
+        "S1-B1-T1",
+        &mut suppressing_error,
+    );
     assert!(!suppressing_error);
 }
 
@@ -94,7 +112,8 @@ async fn test_handle_task_error_hard_failure_detection() {
     };
 
     // 1. Test Hard Failure (Auth)
-    let auth_err = anyhow::anyhow!("error getting token source: You are not logged into Antigravity.");
+    let auth_err =
+        anyhow::anyhow!("error getting token source: You are not logged into Antigravity.");
     let result = handle_task_error(
         &executor,
         paths,

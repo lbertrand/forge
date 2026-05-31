@@ -1,5 +1,7 @@
 use super::*;
-use crate::commands::work::worker::{MockExecutor, TaskPulsePaths, WorkerResult, handle_task_error};
+use crate::commands::work::worker::{
+    MockExecutor, TaskPulsePaths, WorkerResult, handle_task_error,
+};
 use forge_core::registry::{Task, TaskPulse, TaskStatus};
 use tempfile::tempdir;
 
@@ -667,7 +669,12 @@ async fn test_is_transient_error_comprehensive() {
         )
         .await;
 
-        assert_eq!(res.unwrap(), WorkerResult::Shutdown, "Error containing '{}' should be transient", s);
+        assert_eq!(
+            res.unwrap(),
+            WorkerResult::Shutdown,
+            "Error containing '{}' should be transient",
+            s
+        );
     }
 }
 
@@ -815,5 +822,9 @@ async fn test_handle_task_error_connection_reset_is_transient() {
     )
     .await;
 
-    assert_eq!(res.unwrap(), WorkerResult::Shutdown, "Connection reset should be transient");
+    assert_eq!(
+        res.unwrap(),
+        WorkerResult::Shutdown,
+        "Connection reset should be transient"
+    );
 }

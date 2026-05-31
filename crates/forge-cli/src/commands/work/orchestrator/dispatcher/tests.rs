@@ -306,7 +306,7 @@ async fn test_dispatch_respects_production_schedule_for_ready_tasks() {
 
     assert!(result.is_some());
     // T1 is first in schedule, so it should be processed.
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
     assert_eq!(
         executor
             .call_count
@@ -419,8 +419,8 @@ async fn test_dispatch_handles_executor_error_in_ready_task() {
         .await
         .unwrap();
 
-    // non-transient error returns Ok(Some(WorkerResult::Success)) because it's handled.
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    // non-transient error returns Ok(Some(WorkerResult::SoftFailure)) because it's handled.
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
 
     // Verify failure_count incremented
     let pulse = TaskPulse::read(tmp.path(), "S0001-B001-T01").unwrap();
@@ -445,14 +445,9 @@ async fn test_dispatch_handles_transient_error() {
         .dispatch(&manifest, &all_tasks, &resolver_map)
         .await;
 
-    // Transient error should propagate error up
-    assert!(result.is_err());
-    assert!(
-        result
-            .unwrap_err()
-            .to_string()
-            .contains("API limit or transient error reached")
-    );
+    // Transient error should return Ok(Some(WorkerResult::Shutdown))
+    assert!(result.is_ok());
+    assert_eq!(result.unwrap().unwrap(), WorkerResult::Shutdown);
 }
 
 #[tokio::test]
@@ -514,7 +509,7 @@ async fn test_dispatch_handles_proposed_task_disappeared() {
 
     // Should skip T1 (warning) and move to T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Warning: Task file disappeared"));
 }
@@ -548,7 +543,7 @@ async fn test_dispatch_handles_review_task_disappeared() {
 
     // Should skip T1 (warning) and move to T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Warning: Task file disappeared"));
 }
@@ -576,7 +571,7 @@ async fn test_dispatch_handles_ready_task_disappeared() {
 
     // Should skip T1 (warning) and move to T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Warning: Task file disappeared"));
 }
@@ -751,8 +746,8 @@ async fn test_dispatch_handles_review_error() {
         .await
         .unwrap();
 
-    // Handled failure returns Success
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    // Handled failure returns SoftFailure
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
 }
 
 struct FailingWriter;
@@ -826,14 +821,9 @@ async fn test_dispatch_handles_transient_error_in_review() {
         .dispatch(&manifest, &all_tasks, &resolver_map)
         .await;
 
-    // Transient error should propagate error up
-    assert!(result.is_err());
-    assert!(
-        result
-            .unwrap_err()
-            .to_string()
-            .contains("API limit or transient error reached")
-    );
+    // Transient error should return Ok(Some(WorkerResult::Shutdown))
+    assert!(result.is_ok());
+    assert_eq!(result.unwrap().unwrap(), WorkerResult::Shutdown);
 }
 
 #[tokio::test]
@@ -1066,7 +1056,7 @@ async fn test_dispatch_skips_proposed_when_context_missing() {
 
     // Should skip T1 (Proposed) and hit T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
 }
 
 #[tokio::test]
@@ -1104,7 +1094,7 @@ async fn test_dispatch_skips_review_when_context_missing() {
 
     // Should skip T1 (Review) and hit T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
 }
 
 #[tokio::test]
@@ -1199,7 +1189,7 @@ async fn test_dispatch_robustness_missing_file() {
 
     // Should skip T1 (missing file) and process T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
     assert_eq!(
         executor
             .call_count
@@ -1242,7 +1232,7 @@ async fn test_dispatch_proposed_robustness_missing_file() {
 
     // Should skip T1 (Proposed, missing file) and hit T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Warning: Task file disappeared after pre-flight"));
 }
@@ -1279,7 +1269,7 @@ async fn test_dispatch_review_robustness_missing_file() {
 
     // Should skip T1 (Review, missing file) and hit T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Warning: Task file disappeared after pre-flight"));
 }

@@ -10,8 +10,8 @@ use std::path::Path;
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum WorkerResult {
     Success,
-    SoftFailure,  // Triggered by gate violations (REWORK), allows incremental fix.
-    HardFailure,  // Triggered by unrecoverable auth/deadlocks. Halts swarm.
+    SoftFailure, // Triggered by gate violations (REWORK), allows incremental fix.
+    HardFailure, // Triggered by unrecoverable auth/deadlocks. Halts swarm.
     UserDeclined,
     Shutdown,
     Blocked,

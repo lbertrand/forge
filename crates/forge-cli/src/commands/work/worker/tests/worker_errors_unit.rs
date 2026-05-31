@@ -1,6 +1,6 @@
-use crate::commands::work::worker::{TaskPulsePaths, WorkerResult};
 use crate::commands::work::worker::errors::handle_task_error;
 use crate::commands::work::worker::executor::MockExecutor;
+use crate::commands::work::worker::{TaskPulsePaths, WorkerResult};
 use forge_core::registry::{PulseContext, TaskPulse, TaskStatus};
 use tempfile::tempdir;
 use tokio::sync::mpsc;
