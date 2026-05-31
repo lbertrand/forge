@@ -67,8 +67,9 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
         }
 
         // 1. Prioritize PROPOSED tasks (HITL Approval)
-        let proposed_tasks_sorted =
-            self.get_sorted_task_ids(manifest, current_resolver_map, |s| s == TaskStatus::Proposed);
+        let proposed_tasks_sorted = self.get_sorted_task_ids(manifest, current_resolver_map, |s| {
+            s == TaskStatus::Proposed
+        });
         for global_id in &proposed_tasks_sorted {
             if let Some(ctx) = all_tasks.get(global_id) {
                 if !ctx.path.exists() {
@@ -101,8 +102,9 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
         }
 
         // 2. Process highest priority APPROVED task (Integration)
-        let approved_tasks_sorted =
-            self.get_sorted_task_ids(manifest, current_resolver_map, |s| s == TaskStatus::Approved);
+        let approved_tasks_sorted = self.get_sorted_task_ids(manifest, current_resolver_map, |s| {
+            s == TaskStatus::Approved
+        });
         for global_id in &approved_tasks_sorted {
             if let Some(ctx) = all_tasks.get(global_id) {
                 if !ctx.path.exists() {

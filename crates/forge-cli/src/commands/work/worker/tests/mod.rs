@@ -10,6 +10,7 @@ pub mod proposed;
 pub mod provider_aware_formatting;
 pub mod spawner;
 pub mod sync;
+pub mod worker_approved;
 pub mod worker_errors_unit;
 pub mod worker_ready;
 pub mod worker_review;
