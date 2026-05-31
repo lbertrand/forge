@@ -5,6 +5,8 @@ pub mod verification;
 pub mod workspace;
 
 #[cfg(test)]
+mod merge_tests;
+#[cfg(test)]
 mod registry_tests;
 #[cfg(test)]
 mod system_tests;
@@ -56,7 +58,8 @@ pub async fn call_tool(
         | "read_task_definition"
         | "write_task_definition"
         | "patch_manifest"
-        | "transition_task" => {
+        | "transition_task"
+        | "industrial_merge" => {
             registry::call_tool(name, arguments, project_root, role, scope).await
         }
 
