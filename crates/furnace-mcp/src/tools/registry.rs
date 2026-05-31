@@ -124,6 +124,17 @@ pub fn list_tools() -> serde_json::Value {
                     },
                     "required": ["specification_id", "blueprint_id", "task_id", "from_status", "to_status"]
                 }
+            },
+            {
+                "name": "industrial_merge",
+                "description": "Performs an atomic industrial merge for an APPROVED task (Git Merge -> Archival Sweep -> Registry Sync).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "global_id": { "type": "string", "description": "The global ID of the task to merge (e.g., S0001-B001-T01)." }
+                    },
+                    "required": ["global_id"]
+                }
             }
         ]
     })
@@ -148,7 +159,24 @@ pub async fn call_tool(
         "write_task_definition" => handle_write_task_definition(arguments, project_root),
         "patch_manifest" => handle_patch_manifest(arguments, project_root, role, scope),
         "transition_task" => handle_transition_task(arguments, project_root, role),
+        "industrial_merge" => handle_industrial_merge(arguments, project_root),
         _ => crate::tools::tool_error(format!("Unknown registry tool: {}", name)),
+    }
+}
+
+fn handle_industrial_merge(
+    arguments: &serde_json::Value,
+    project_root: &std::path::Path,
+) -> serde_json::Value {
+    let Some(global_id) = arguments["global_id"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: global_id");
+    };
+
+    let service =
+        forge_core::industrial::merge::IndustrialMergeService::new(project_root.to_path_buf());
+    match service.perform_industrial_merge(global_id) {
+        Ok(_) => crate::tools::tool_result(format!("Task {} integrated successfully", global_id)),
+        Err(e) => crate::tools::tool_error(format!("Error merging task {}: {}", global_id, e)),
     }
 }
 

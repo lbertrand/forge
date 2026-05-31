@@ -48,12 +48,18 @@ pub async fn call_tool(
                     | "patch_crisis"
                     | "write_crisis"
                     | "append_finding"
+                    | "industrial_merge"
             )
             && let Some(ref scope) = scope
         {
             let target_global_id = if matches!(
                 name,
-                "patch_pulse" | "write_pulse" | "patch_crisis" | "write_crisis" | "append_finding"
+                "patch_pulse"
+                    | "write_pulse"
+                    | "patch_crisis"
+                    | "write_crisis"
+                    | "append_finding"
+                    | "industrial_merge"
             ) {
                 arguments["global_id"].as_str().map(|s| s.to_string())
             } else {
