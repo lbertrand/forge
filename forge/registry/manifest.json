@@ -2306,7 +2306,7 @@
             {
               "id": "T03",
               "title": "Extract IndustrialMergeService and Refactor CLI",
-              "status": "REVIEW",
+              "status": "PROPOSED",
               "depends_on": [
                 "T02"
               ]
