@@ -128,8 +128,8 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
             }
         }
 
-        // 2. Process highest priority REVIEW task
-        for global_id in &review_tasks_sorted {
+        // 2. Process highest priority APPROVED task (Integration)
+        for global_id in &approved_tasks_sorted {
             if let Some(ctx) = all_tasks.get(global_id) {
                 if !ctx.path.exists() {
                     writeln!(
@@ -142,7 +142,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                     continue;
                 }
                 let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-                let mut process_fut = Box::pin(process_review_task_inner(
+                let mut process_fut = Box::pin(process_approved_task_inner(
                     self.executor,
                     self.root.to_path_buf(),
                     ctx.task.clone(),
@@ -199,8 +199,8 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
             }
         }
 
-        // 3. Process highest priority APPROVED task (Integration)
-        for global_id in &approved_tasks_sorted {
+        // 3. Process highest priority REVIEW task
+        for global_id in &review_tasks_sorted {
             if let Some(ctx) = all_tasks.get(global_id) {
                 if !ctx.path.exists() {
                     writeln!(
@@ -213,7 +213,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read> Dispatcher<'a, E,
                     continue;
                 }
                 let (tx_p, mut rx_p) = tokio::sync::mpsc::unbounded_channel();
-                let mut process_fut = Box::pin(process_approved_task_inner(
+                let mut process_fut = Box::pin(process_review_task_inner(
                     self.executor,
                     self.root.to_path_buf(),
                     ctx.task.clone(),

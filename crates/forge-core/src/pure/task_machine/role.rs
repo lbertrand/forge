@@ -59,6 +59,7 @@ impl AgentRole {
                     | "append_audit"
                     | "patch_crisis"
                     | "read_gates"
+                    | "run_quality_gates"
                     | "industrial_merge"
             ),
             AgentRole::Smith => matches!(
@@ -411,6 +412,7 @@ mod tests {
         assert!(role.is_tool_permitted("read_manifest"));
         assert!(role.is_tool_permitted("patch_manifest"));
         assert!(role.is_tool_permitted("sync_facility"));
+        assert!(role.is_tool_permitted("run_quality_gates"));
         assert!(role.is_tool_permitted("industrial_merge"));
 
         // Permitted shell and filesystem tools

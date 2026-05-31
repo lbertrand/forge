@@ -50,8 +50,6 @@ pub async fn process_approved_task_inner<R: std::io::Read>(
         workspace_path: &cwd,
     };
 
-    println!("[DEBUG] process_approved_task_inner for {}", global_id);
-
     let current_task = registry::read_task(paths.task_path)?;
     if current_task.status != TaskStatus::Approved {
         return Ok(WorkerResult::Success);
@@ -64,8 +62,6 @@ pub async fn process_approved_task_inner<R: std::io::Read>(
         timestamp(),
         paths.global_id
     ));
-
-    println!("[DEBUG] calling spawn_agent");
 
     if let Err(e) = spawn_agent(
         executor,
@@ -85,7 +81,6 @@ pub async fn process_approved_task_inner<R: std::io::Read>(
     )
     .await
     {
-        println!("[DEBUG] spawn_agent FAILED: {}", e);
         if e.to_string() == "Shutdown requested by user" {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Integration pulse aborted by user (CTRL-C).",
@@ -105,8 +100,6 @@ pub async fn process_approved_task_inner<R: std::io::Read>(
         )
         .await;
     }
-
-    println!("[DEBUG] spawn_agent SUCCESS");
 
     let final_task = registry::read_task(paths.task_path)?;
     let _ = tx.send(format!(

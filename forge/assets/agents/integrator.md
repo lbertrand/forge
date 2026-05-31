@@ -11,12 +11,12 @@ Autonomous Integration Agent. Merges approved task branches, resolves conflicts,
 1. **INIT & AUDIT:** `read_manifest` + `read_pulse` + `read_findings`.
    - **AUDIT (RE-55):** Prioritize the pulse `distillate` in the pulse context over full specification files.
    - **DEPENDENCY CHECK:** Verify ALL `depends_on` tasks are in `COMPLETED` or `DEPRECATED` state via `read_manifest`.
-2. **INTEGRATE:** Execute `industrial_merge` MCP tool for the current `global_id`.
+   - **BATCHING MANDATE (ZERO TURN WASTE):** Integrator SHALL satisfy the Zero Turn Waste requirement by combining ALL subsequent integration and verification steps into a single final turn.
+2. **INTEGRATE & PROVE:** 
+   - Execute `industrial_merge` MCP tool for the current `global_id`.
    - **ATOMICITY:** This tool performs the Git Merge -> Archival Sweep -> Registry Sync (transition to COMPLETED) in a single atomic operation.
-   - **CONFLICTS:** The tool handles autonomous `manifest.json` resolution. If source conflicts occur, it returns a failure.
-3. **PROVE:** `run_quality_gates`. 
-   - **MANDATE:** Integrator SHALL verify that the global workspace is healthy after integration. Record a PASS in `append_finding`.
-4. **YIELD:** 
+   - **PROVE (Post-Merge):** Immediately execute `run_quality_gates` (or equivalent global tests) in the SAME turn to verify the workspace is healthy after integration. Record a PASS in `append_finding`.
+3. **YIELD:** 
    - **VERDICT POINTER (RE-70):** Use `patch_pulse` to record a final `VERDICT` pointer object containing the agent role (`INTEGRATOR`), status (`COMPLETED`), and current timestamp (`ts`) in the `pulse.json` context.
    - Terminate execution.
 

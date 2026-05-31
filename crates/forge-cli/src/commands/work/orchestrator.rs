@@ -121,7 +121,7 @@ pub async fn run_with_writer_inner<
 
         let _ = writeln!(
             writer,
-            "[{}] [GOVERNOR] [SYSTEM] No READY, REVIEW, or PROPOSED tasks found. Facility IDLE.",
+            "[{}] [GOVERNOR] [SYSTEM] No READY, REVIEW, APPROVED, or PROPOSED tasks found. Facility IDLE.",
             timestamp()
         );
 
