@@ -2322,7 +2322,7 @@
             {
               "id": "T05",
               "title": "Update Integrator persona and enable Governor dispatch",
-              "status": "APPROVED",
+              "status": "COMPLETED",
               "depends_on": [
                 "T04"
               ]
