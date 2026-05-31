@@ -1690,3 +1690,164 @@ async fn test_dispatch_returns_none_at_end() {
 
     assert!(result.is_none());
 }
+
+#[tokio::test]
+async fn test_dispatch_integrates_approved_task() {
+    let tmp = tempdir().unwrap();
+    let (manifest, mut all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Setup an APPROVED task
+    let t_id = "S0001-B001-T03".to_string();
+    let t_path = tmp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T03.md");
+    std::fs::create_dir_all(t_path.parent().unwrap()).unwrap();
+    let t = Task {
+        id: "T03".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        title: "Task 3".to_string(),
+        status: TaskStatus::Approved,
+        ..Default::default()
+    };
+    std::fs::write(&t_path, t.to_markdown()).unwrap();
+
+    all_tasks.insert(
+        t_id.clone(),
+        TaskContext {
+            task: t,
+            path: t_path.clone(),
+            specification_id: "S0001".to_string(),
+        },
+    );
+
+    // Update manifest on disk for read_task to see it
+    let mut manifest_on_disk = manifest.clone();
+    manifest_on_disk.specifications[0].blueprints[0]
+        .tasks
+        .push(TaskEntry {
+            id: "T03".to_string(),
+            title: "Task 3".to_string(),
+            status: TaskStatus::Approved,
+            ..Default::default()
+        });
+    std::fs::write(
+        tmp.path().join("forge/registry/manifest.json"),
+        serde_json::to_string(&manifest_on_disk).unwrap(),
+    )
+    .unwrap();
+
+    resolver_map.insert(
+        t_id.clone(),
+        ResolverTask {
+            id: "T03".to_string(),
+            status: TaskStatus::Approved,
+            depends_on: vec![],
+            blocks: vec![],
+            specification: "S0001".to_string(),
+            blueprint: "B001".to_string(),
+        },
+    );
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new(""); // Empty reader should work because it's autonomous
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+
+    // Verify Integrator was spawned
+    let spawned = executor.spawned_configs();
+    assert_eq!(spawned.len(), 1);
+    assert_eq!(spawned[0].persona_name, "integrator");
+    assert_eq!(spawned[0].global_id, Some(t_id));
+}
+
+#[tokio::test]
+async fn test_dispatch_prioritizes_approved_over_ready() {
+    let tmp = tempdir().unwrap();
+    let (manifest, mut all_tasks, mut resolver_map) = setup_registry(tmp.path());
+
+    // Task 1 is READY (from setup_registry)
+    // Add Task 3 as APPROVED
+    let t3_id = "S0001-B001-T03".to_string();
+    let t3_path = tmp
+        .path()
+        .join("forge/registry/specifications/S0001/blueprints/B001/tasks/T03.md");
+    std::fs::create_dir_all(t3_path.parent().unwrap()).unwrap();
+    let t3 = Task {
+        id: "T03".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        title: "Task 3".to_string(),
+        status: TaskStatus::Approved,
+        ..Default::default()
+    };
+    std::fs::write(&t3_path, t3.to_markdown()).unwrap();
+
+    all_tasks.insert(
+        t3_id.clone(),
+        TaskContext {
+            task: t3,
+            path: t3_path.clone(),
+            specification_id: "S0001".to_string(),
+        },
+    );
+
+    // Update manifest on disk for read_task to see it
+    let mut manifest_on_disk = manifest.clone();
+    manifest_on_disk.specifications[0].blueprints[0]
+        .tasks
+        .push(TaskEntry {
+            id: "T03".to_string(),
+            title: "Task 3".to_string(),
+            status: TaskStatus::Approved,
+            ..Default::default()
+        });
+    std::fs::write(
+        tmp.path().join("forge/registry/manifest.json"),
+        serde_json::to_string(&manifest_on_disk).unwrap(),
+    )
+    .unwrap();
+
+    resolver_map.insert(
+        t3_id.clone(),
+        ResolverTask {
+            id: "T03".to_string(),
+            status: TaskStatus::Approved,
+            depends_on: vec![],
+            blocks: vec![],
+            specification: "S0001".to_string(),
+            blueprint: "B001".to_string(),
+        },
+    );
+
+    let executor = MockExecutor::new(true);
+    let mut writer = Vec::new();
+    let mut reader = Cursor::new("");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let mut dispatcher =
+        Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
+
+    let result = dispatcher
+        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .await
+        .unwrap();
+
+    assert_eq!(result.unwrap(), WorkerResult::Success);
+
+    // Verify Task 3 (APPROVED) was spawned first, not Task 1 (READY)
+    let spawned = executor.spawned_configs();
+    assert_eq!(spawned.len(), 1);
+    assert_eq!(spawned[0].persona_name, "integrator");
+    assert_eq!(spawned[0].global_id, Some(t3_id.clone()));
+}

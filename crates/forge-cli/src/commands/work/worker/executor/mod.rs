@@ -221,6 +221,39 @@ impl AgentExecutor for RealExecutor {
 }
 
 #[cfg(test)]
+#[derive(Debug, Clone)]
+pub struct OwnedSpawnConfig {
+    pub project_root: std::path::PathBuf,
+    pub workspace_path: std::path::PathBuf,
+    pub task_id: Option<String>,
+    pub global_id: Option<String>,
+    pub specification_id: Option<String>,
+    pub blueprint_id: Option<String>,
+    pub persona_name: String,
+    pub is_interactive: bool,
+    pub extra_instruction: Option<String>,
+    pub timeout_minutes: Option<u64>,
+}
+
+#[cfg(test)]
+impl From<SpawnConfig<'_>> for OwnedSpawnConfig {
+    fn from(config: SpawnConfig<'_>) -> Self {
+        Self {
+            project_root: config.project_root.to_path_buf(),
+            workspace_path: config.workspace_path.to_path_buf(),
+            task_id: config.task_id.map(|s| s.to_string()),
+            global_id: config.global_id.map(|s| s.to_string()),
+            specification_id: config.specification_id.map(|s| s.to_string()),
+            blueprint_id: config.blueprint_id.map(|s| s.to_string()),
+            persona_name: config.persona_name.to_string(),
+            is_interactive: config.is_interactive,
+            extra_instruction: config.extra_instruction.map(|s| s.to_string()),
+            timeout_minutes: config.timeout_minutes,
+        }
+    }
+}
+
+#[cfg(test)]
 pub struct MockExecutor {
     pub should_succeed: bool,
     pub error_message: Option<String>,
@@ -228,6 +261,7 @@ pub struct MockExecutor {
     pub delay: Option<std::time::Duration>,
     pub stdout_content: Option<String>,
     pub stderr_content: Option<String>,
+    pub spawned_configs: std::sync::Arc<std::sync::Mutex<Vec<OwnedSpawnConfig>>>,
 }
 
 #[cfg(test)]
@@ -240,6 +274,7 @@ impl MockExecutor {
             delay: None,
             stdout_content: None,
             stderr_content: None,
+            spawned_configs: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
         }
     }
 
@@ -251,6 +286,7 @@ impl MockExecutor {
             delay: None,
             stdout_content: None,
             stderr_content: None,
+            spawned_configs: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
         }
     }
 
@@ -268,6 +304,10 @@ impl MockExecutor {
         self.stderr_content = Some(content.to_string());
         self
     }
+
+    pub fn spawned_configs(&self) -> Vec<OwnedSpawnConfig> {
+        self.spawned_configs.lock().unwrap().clone()
+    }
 }
 
 #[cfg(test)]
@@ -276,9 +316,10 @@ impl AgentExecutor for MockExecutor {
         vec!["--mock".to_string()]
     }
 
-    async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
+    async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
         self.call_count
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.spawned_configs.lock().unwrap().push(config.into());
 
         if let Some(ref msg) = self.error_message {
             return Err(anyhow::anyhow!(msg.clone()));
