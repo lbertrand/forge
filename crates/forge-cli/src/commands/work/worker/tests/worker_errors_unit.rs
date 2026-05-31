@@ -1,4 +1,4 @@
-use crate::commands::work::worker::TaskPulsePaths;
+use crate::commands::work::worker::{TaskPulsePaths, WorkerResult};
 use crate::commands::work::worker::errors::handle_task_error;
 use crate::commands::work::worker::executor::MockExecutor;
 use forge_core::registry::{PulseContext, TaskPulse, TaskStatus};
@@ -57,19 +57,14 @@ async fn test_handle_task_error_transient() {
     )
     .await;
 
-    assert!(result.is_err());
-    assert!(
-        result
-            .unwrap_err()
-            .to_string()
-            .contains("API limit or transient error reached")
-    );
+    assert!(result.is_ok());
+    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
 
     let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
     assert_eq!(final_pulse.context.unwrap().failure_count, 0);
 
     let msg = rx.recv().await.unwrap();
-    assert!(msg.contains("API limit or transient error reached"));
+    assert!(msg.contains("Facility stand-down"));
 }
 
 #[tokio::test]
@@ -112,7 +107,7 @@ async fn test_handle_task_error_econnreset() {
     };
 
     let err = anyhow::anyhow!("stream error: ec=1 message=\"ECONNRESET\"");
-    let _ = handle_task_error(
+    let result = handle_task_error(
         &executor,
         paths,
         err,
@@ -121,10 +116,13 @@ async fn test_handle_task_error_econnreset() {
         TaskStatus::Ready,
         shutdown_rx,
     )
-    .await;
+    .await
+    .unwrap();
+
+    assert_eq!(result, WorkerResult::Shutdown);
 
     let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
-    assert_eq!(final_pulse.context.unwrap().failure_count, 1);
+    assert_eq!(final_pulse.context.unwrap().failure_count, 1); // It started at 1 and remains 1
 }
 
 #[tokio::test]
@@ -166,7 +164,7 @@ async fn test_handle_task_error_rework_escalation() {
         workspace_path: &cwd,
     };
 
-    handle_task_error(
+    let result = handle_task_error(
         &executor,
         paths,
         anyhow::anyhow!("Failure during rework"),
@@ -177,6 +175,8 @@ async fn test_handle_task_error_rework_escalation() {
     )
     .await
     .unwrap();
+
+    assert_eq!(result, WorkerResult::SoftFailure);
 
     let final_task = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(final_task.status, TaskStatus::DeadLetter);
@@ -223,7 +223,7 @@ async fn test_handle_task_error_failure_escalation() {
         workspace_path: &cwd,
     };
 
-    handle_task_error(
+    let result = handle_task_error(
         &executor,
         paths,
         anyhow::anyhow!("Third failure"),
@@ -234,6 +234,8 @@ async fn test_handle_task_error_failure_escalation() {
     )
     .await
     .unwrap();
+
+    assert_eq!(result, WorkerResult::SoftFailure);
 
     let final_task = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(final_task.status, TaskStatus::Stuck);
@@ -305,7 +307,7 @@ async fn test_handle_task_error_findings_propagation() {
         workspace_path: &cwd,
     };
 
-    handle_task_error(
+    let result = handle_task_error(
         &executor,
         paths,
         anyhow::anyhow!("Fatal crash"),
@@ -316,6 +318,8 @@ async fn test_handle_task_error_findings_propagation() {
     )
     .await
     .unwrap();
+
+    assert_eq!(result, WorkerResult::SoftFailure);
 
     let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
     let evidence = final_pulse

@@ -583,7 +583,7 @@ async fn test_process_review_task_error_handling() {
     .await
     .unwrap();
 
-    assert_eq!(result, WorkerResult::Success);
+    assert_eq!(result, WorkerResult::SoftFailure);
     let _msg1 = rx.recv().await.unwrap(); // Start msg
     let msg2 = rx.recv().await.unwrap(); // Error msg from handle_task_error
     assert!(msg2.contains("Agent Error: Agent execution failed"));

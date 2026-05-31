@@ -181,7 +181,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
                 ));
                 return Ok(WorkerResult::Shutdown);
             }
-            handle_task_error(
+            return handle_task_error(
                 executor,
                 paths,
                 e,
@@ -190,8 +190,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
                 current_task.status,
                 shutdown_rx.clone(),
             )
-            .await?;
-            return Ok(WorkerResult::Success);
+            .await;
         }
 
         if !is_task_active(

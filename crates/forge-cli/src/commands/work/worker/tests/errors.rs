@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::work::worker::{MockExecutor, TaskPulsePaths, handle_task_error};
+use crate::commands::work::worker::{MockExecutor, TaskPulsePaths, WorkerResult, handle_task_error};
 use forge_core::registry::{Task, TaskPulse, TaskStatus};
 use tempfile::tempdir;
 
@@ -50,7 +50,7 @@ async fn test_handle_task_error_basic() {
     };
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res: anyhow::Result<()> = handle_task_error(
+    let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("test"),
@@ -61,6 +61,7 @@ async fn test_handle_task_error_basic() {
     )
     .await;
     assert!(res.is_ok());
+    assert_eq!(res.unwrap(), WorkerResult::SoftFailure);
 
     let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::Ready);
@@ -118,7 +119,7 @@ async fn test_handle_task_error_dead_letter() {
     };
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res: anyhow::Result<()> = handle_task_error(
+    let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("test"),
@@ -129,6 +130,7 @@ async fn test_handle_task_error_dead_letter() {
     )
     .await;
     assert!(res.is_ok());
+    assert_eq!(res.unwrap(), WorkerResult::SoftFailure);
 
     let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::Stuck);
@@ -191,7 +193,7 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
     }
 
     // Transient rate limit error — should NOT increment failure_count or move to DEAD-LETTER
-    let res: anyhow::Result<()> = handle_task_error(
+    let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("rate limit exceeded: 429 Too Many Requests"),
@@ -206,12 +208,7 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
         std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS");
     }
 
-    assert!(res.is_err());
-    assert!(
-        res.unwrap_err()
-            .to_string()
-            .contains("API limit or transient error reached")
-    );
+    assert_eq!(res.unwrap(), WorkerResult::Shutdown);
 
     // Task status should be unchanged (still InProgress) — transient error, no status change
     let updated = forge_core::registry::read_task(&task_path).unwrap();
@@ -278,7 +275,7 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
         std::env::set_var("FORGE_TRANSIENT_BACKOFF_SECS", "0");
     }
 
-    let res: anyhow::Result<()> = handle_task_error(
+    let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("SMITH pulse failed: silence timeout (1200s) exceeded"),
@@ -293,12 +290,7 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
         std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS");
     }
 
-    assert!(res.is_err());
-    assert!(
-        res.unwrap_err()
-            .to_string()
-            .contains("API limit or transient error reached")
-    );
+    assert_eq!(res.unwrap(), WorkerResult::Shutdown);
 
     // failure_count should be 0 — silence timeout is transient
     let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
@@ -361,7 +353,7 @@ async fn test_handle_task_error_econnreset_is_transient() {
     // ECONNRESET should be transient
     let error = anyhow::anyhow!("request failed, reason: read ECONNRESET");
 
-    let res = handle_task_error(
+    let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
         error,
@@ -372,7 +364,7 @@ async fn test_handle_task_error_econnreset_is_transient() {
     )
     .await;
 
-    assert!(res.is_err());
+    assert_eq!(res.unwrap(), WorkerResult::Shutdown);
     let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
     assert_eq!(updated_pulse.context.unwrap().failure_count, 0);
 }
@@ -430,7 +422,7 @@ async fn test_handle_task_error_propagates_findings() {
     };
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let _ = handle_task_error(
+    let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("agent crashed"),
@@ -440,6 +432,8 @@ async fn test_handle_task_error_propagates_findings() {
         tokio::sync::watch::channel(false).1,
     )
     .await;
+    assert!(res.is_ok());
+    assert_eq!(res.unwrap(), WorkerResult::SoftFailure);
 
     let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
     let evidence = updated_pulse
@@ -513,7 +507,7 @@ async fn test_handle_task_error_stuck_escalation_full_coverage() {
     };
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res = handle_task_error(
+    let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("permanent failure"),
@@ -577,7 +571,7 @@ async fn test_handle_task_error_rework_dead_letter() {
     };
 
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    let res = handle_task_error(
+    let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("permanent failure"),
@@ -662,7 +656,7 @@ async fn test_is_transient_error_comprehensive() {
             workspace_path: &ws_path,
         };
 
-        let res = handle_task_error(
+        let res: anyhow::Result<WorkerResult> = handle_task_error(
             &MockExecutor::new(true),
             paths,
             anyhow::anyhow!("Error: {}", s),
@@ -673,7 +667,7 @@ async fn test_is_transient_error_comprehensive() {
         )
         .await;
 
-        assert!(res.is_err(), "Error containing '{}' should be transient", s);
+        assert_eq!(res.unwrap(), WorkerResult::Shutdown, "Error containing '{}' should be transient", s);
     }
 }
 
@@ -738,7 +732,7 @@ async fn test_handle_task_error_appends_findings() {
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let (_shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
 
-    handle_task_error(
+    let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("agent crashed"),
@@ -747,8 +741,8 @@ async fn test_handle_task_error_appends_findings() {
         TaskStatus::InProgress,
         shutdown_rx,
     )
-    .await
-    .unwrap();
+    .await;
+    res.unwrap();
 
     let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
     let evidence = updated_pulse
@@ -810,7 +804,7 @@ async fn test_handle_task_error_connection_reset_is_transient() {
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let (_shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
 
-    let res = handle_task_error(
+    let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
         anyhow::anyhow!("Connection reset by peer"),
@@ -821,10 +815,5 @@ async fn test_handle_task_error_connection_reset_is_transient() {
     )
     .await;
 
-    assert!(res.is_err(), "Connection reset should be transient");
-    assert!(
-        res.unwrap_err()
-            .to_string()
-            .contains("transient error reached")
-    );
+    assert_eq!(res.unwrap(), WorkerResult::Shutdown, "Connection reset should be transient");
 }

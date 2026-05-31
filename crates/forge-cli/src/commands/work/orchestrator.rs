@@ -109,10 +109,10 @@ pub async fn run_with_writer_inner<
             .await?
         {
             match result {
-                WorkerResult::UserDeclined | WorkerResult::Shutdown | WorkerResult::Blocked => {
+                WorkerResult::UserDeclined | WorkerResult::Shutdown | WorkerResult::Blocked | WorkerResult::HardFailure => {
                     return Ok(());
                 }
-                WorkerResult::Success => continue,
+                WorkerResult::Success | WorkerResult::SoftFailure => continue,
             }
         }
 

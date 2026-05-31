@@ -78,6 +78,11 @@ pub fn process_log_line(
     if lower.contains("yolo mode")
         || lower.contains("cached credentials")
         || lower.contains("automatically approved")
+        || lower.contains("silent auth")
+        || lower.contains("keyring")
+        || lower.contains("telemetry propagation")
+        || lower.contains("experiments refreshed")
+        || lower.contains("oauth: authenticated")
     {
         return;
     }
@@ -87,9 +92,13 @@ pub fn process_log_line(
         || lower.contains("quota reached")
         || lower.contains("quota exceeded")
         || lower.contains("429")
-        || lower.contains("individual quota reached");
+        || lower.contains("individual quota reached")
+        || lower.contains("not logged into antigravity")
+        || lower.contains("error getting token source");
 
     if lower.contains("jsonrpc")
+        || lower.contains("v1internal:")
+        || lower.contains("trace: 0x")
         || lower.contains("executing tool")
         || (trimmed.starts_with("●") && !is_critical_error)
         || ((trimmed.starts_with('I')
@@ -102,6 +111,25 @@ pub fn process_log_line(
             && !is_critical_error)
     {
         return;
+    }
+
+    // Elevate JSON verdicts and checkpoints (RE-10)
+    if trimmed.starts_with('{') && trimmed.ends_with('}') {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed) {
+            if let Some(t) = v.get("type").and_then(|t| t.as_str()) {
+                if t == "VERDICT" || t == "CHECKPOINT" {
+                    let agent = v.get("agent").and_then(|a| a.as_str()).unwrap_or("AGENT");
+                    let verdict = v.get("verdict").and_then(|v| v.as_str()).unwrap_or("");
+                    let details = v.get("details").and_then(|d| d.as_str()).unwrap_or("");
+                    
+                    println!("\n[{}] [{}] [{}] {} {}", timestamp(), agent, global_id, t, verdict);
+                    println!("{}\n", details);
+                    return;
+                }
+                // Suppress other JSON finding types (LESSON, STATE_CHANGE) from sysout
+                return;
+            }
+        }
     }
     if trimmed.contains("pulse FINISHED")
         || trimmed.contains("pulse COMPLETED")
@@ -365,14 +393,26 @@ pub async fn spawn_agent(
                                 && path.extension().and_then(|s| s.to_str()) == Some("log")
                                 && let Ok(content) = std::fs::read_to_string(&path)
                             {
-                                let tail = content
-                                    .chars()
-                                    .rev()
-                                    .take(2000)
-                                    .collect::<String>()
-                                    .chars()
-                                    .rev()
-                                    .collect::<String>();
+                                // Filter noise from tail (RE-66 Freshness Horizon)
+                                let filtered_lines: Vec<String> = content
+                                    .lines()
+                                    .filter(|l| {
+                                        let trimmed = l.trim();
+                                        !(trimmed.starts_with('I') || trimmed.starts_with('W') || trimmed.starts_with('E') || trimmed.starts_with('F'))
+                                            || trimmed.len() <= 5
+                                            || !trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
+                                            || trimmed.as_bytes()[5] != b' '
+                                    })
+                                    .filter(|l| !l.contains("v1internal:") && !l.contains("jsonrpc"))
+                                    .map(|l| l.to_string())
+                                    .collect();
+
+                                let tail_count = 30;
+                                let tail = if filtered_lines.len() > tail_count {
+                                    filtered_lines[filtered_lines.len() - tail_count..].join("\n")
+                                } else {
+                                    filtered_lines.join("\n")
+                                };
                                 msg.push_str(&format!("\nTail from {}:\n{}", path.display(), tail));
                             }
                         }

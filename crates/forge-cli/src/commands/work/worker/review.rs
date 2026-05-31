@@ -157,19 +157,19 @@ pub async fn process_review_task_inner<R: std::io::Read>(
                     paths.global_id
                 ));
                 return Ok(WorkerResult::Shutdown);
-            }
-            handle_task_error(
-                executor,
-                paths,
-                e,
-                &tx,
-                persona,
-                current_task.status,
-                shutdown_rx.clone(),
-            )
-            .await?;
-            return Ok(WorkerResult::Success);
-        }
+                }
+                return handle_task_error(
+                   executor,
+                   paths,
+                   e,
+                   &tx,
+                   &persona,
+                   current_task.status,
+                   shutdown_rx.clone(),
+                )
+                .await;
+                }
+
 
         // Check if task status has transitioned away from review
         let updated_task = registry::read_task(paths.task_path)?;

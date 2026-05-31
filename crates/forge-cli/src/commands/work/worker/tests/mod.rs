@@ -259,3 +259,4 @@ pub fn verify_prompt_formatting(path: &Path, global_id: &str, use_gemini: bool, 
     }
     assert!(found_log, "did not find log file for persona {}", persona);
 }
+pub mod logging_and_failures;

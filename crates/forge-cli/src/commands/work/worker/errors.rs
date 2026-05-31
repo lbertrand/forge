@@ -1,5 +1,5 @@
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{AgentExecutor, TaskPulsePaths};
+use crate::commands::work::worker::{AgentExecutor, TaskPulsePaths, WorkerResult};
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 
@@ -45,6 +45,13 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
         || msg.contains("connection reset by peer")
 }
 
+/// Hard failures that should halt the swarm immediately (RE-45).
+fn is_hard_failure(error: &anyhow::Error) -> bool {
+    let msg = error.to_string().to_lowercase();
+    msg.contains("not logged into antigravity")
+        || msg.contains("error getting token source")
+}
+
 pub async fn handle_task_error(
     _executor: &impl AgentExecutor,
     paths: TaskPulsePaths<'_>,
@@ -53,9 +60,19 @@ pub async fn handle_task_error(
     agent_name: &str,
     fallback_status: TaskStatus,
     _shutdown_rx: tokio::sync::watch::Receiver<bool>,
-) -> Result<()> {
+) -> Result<WorkerResult> {
     let updated_task = registry::read_task(paths.task_path)?;
     let mut pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
+
+    if is_hard_failure(&error) {
+        let _ = tx.send(format!(
+            "\n[{}] [GOVERNOR] [{}] CRITICAL HARD FAILURE: {}\n[GOVERNOR] [SYSTEM] Halting swarm for human intervention (RE-45).\n",
+            timestamp(),
+            paths.global_id,
+            error
+        ));
+        return Ok(WorkerResult::HardFailure);
+    }
 
     let transient = is_transient_error(&error);
 
@@ -112,13 +129,10 @@ pub async fn handle_task_error(
 
     if transient {
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] API limit or transient error reached — stopping facility cleanly instead of retrying.",
-            timestamp(), paths.global_id
+            "[{}] [GOVERNOR] [{}] Facility stand-down: {} — halting cleanly to preserve resource capacity.",
+            timestamp(), paths.global_id, error
         ));
-        // Return error to propagate shutdown up to the Governor loop
-        return Err(anyhow::anyhow!(
-            "API limit or transient error reached — facility stopped. Restart forge work when ready."
-        ));
+        return Ok(WorkerResult::Shutdown);
     }
 
     let final_status = if rework_count >= 5 {
@@ -181,5 +195,5 @@ pub async fn handle_task_error(
         Some(paths.global_id),
         None,
     )?;
-    Ok(())
+    Ok(WorkerResult::SoftFailure)
 }
