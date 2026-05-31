@@ -2314,6 +2314,7 @@
             {
               "id": "T04",
               "title": "Implement industrial_merge MCP tool",
+              "status": "READY",
               "depends_on": [
                 "T03"
               ]
