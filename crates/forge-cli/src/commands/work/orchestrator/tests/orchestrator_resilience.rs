@@ -1294,7 +1294,7 @@ pub mod executor_and_dispatcher_robustness {
     use crate::commands::work::orchestrator::{TaskContext, run_with_writer_inner};
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::executor::AgentProcess;
-    use crate::commands::work::worker::{AgentExecutor, MockExecutor, SpawnConfig};
+    use crate::commands::work::worker::{AgentExecutor, MockExecutor, SpawnConfig, WorkerResult};
     use forge_core::registry::{self, TaskStatus};
     use forge_core::test_utils::SERIAL_TEST;
     use std::collections::HashMap;
@@ -1410,13 +1410,9 @@ pub mod executor_and_dispatcher_robustness {
             .dispatch(&manifest, &all_tasks, &resolver_map)
             .await;
 
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("API limit or transient error reached")
-        );
+        // Transient error should return Ok(Some(WorkerResult::Shutdown))
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().unwrap(), WorkerResult::Shutdown);
     }
 
     #[tokio::test]
@@ -1490,13 +1486,9 @@ pub mod executor_and_dispatcher_robustness {
             .dispatch(&manifest, &all_tasks, &resolver_map)
             .await;
 
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("API limit or transient error reached")
-        );
+        // Transient error should return Ok(Some(WorkerResult::Shutdown))
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().unwrap(), WorkerResult::Shutdown);
     }
 
     #[tokio::test]

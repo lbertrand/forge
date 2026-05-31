@@ -114,23 +114,31 @@ pub fn process_log_line(
     }
 
     // Elevate JSON verdicts and checkpoints (RE-10)
-    if trimmed.starts_with('{') && trimmed.ends_with('}') {
-        if let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed) {
-            if let Some(t) = v.get("type").and_then(|t| t.as_str()) {
-                if t == "VERDICT" || t == "CHECKPOINT" {
-                    let agent = v.get("agent").and_then(|a| a.as_str()).unwrap_or("AGENT");
-                    let verdict = v.get("verdict").and_then(|v| v.as_str()).unwrap_or("");
-                    let details = v.get("details").and_then(|d| d.as_str()).unwrap_or("");
-                    
-                    println!("\n[{}] [{}] [{}] {} {}", timestamp(), agent, global_id, t, verdict);
-                    println!("{}\n", details);
-                    return;
-                }
-                // Suppress other JSON finding types (LESSON, STATE_CHANGE) from sysout
-                return;
-            }
+    if trimmed.starts_with('{')
+        && trimmed.ends_with('}')
+        && let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed)
+        && let Some(t) = v.get("type").and_then(|t| t.as_str())
+    {
+        if t == "VERDICT" || t == "CHECKPOINT" {
+            let agent = v.get("agent").and_then(|a| a.as_str()).unwrap_or("AGENT");
+            let verdict = v.get("verdict").and_then(|v| v.as_str()).unwrap_or("");
+            let details = v.get("details").and_then(|d| d.as_str()).unwrap_or("");
+
+            println!(
+                "\n[{}] [{}] [{}] {} {}",
+                timestamp(),
+                agent,
+                global_id,
+                t,
+                verdict
+            );
+            println!("{}\n", details);
+            return;
         }
+        // Suppress other JSON finding types (LESSON, STATE_CHANGE) from sysout
+        return;
     }
+
     if trimmed.contains("pulse FINISHED")
         || trimmed.contains("pulse COMPLETED")
         || trimmed.contains("pulse FAILED")
@@ -398,12 +406,19 @@ pub async fn spawn_agent(
                                     .lines()
                                     .filter(|l| {
                                         let trimmed = l.trim();
-                                        !(trimmed.starts_with('I') || trimmed.starts_with('W') || trimmed.starts_with('E') || trimmed.starts_with('F'))
+                                        !(trimmed.starts_with('I')
+                                            || trimmed.starts_with('W')
+                                            || trimmed.starts_with('E')
+                                            || trimmed.starts_with('F'))
                                             || trimmed.len() <= 5
-                                            || !trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
+                                            || !trimmed.as_bytes()[1..5]
+                                                .iter()
+                                                .all(|b| b.is_ascii_digit())
                                             || trimmed.as_bytes()[5] != b' '
                                     })
-                                    .filter(|l| !l.contains("v1internal:") && !l.contains("jsonrpc"))
+                                    .filter(|l| {
+                                        !l.contains("v1internal:") && !l.contains("jsonrpc")
+                                    })
                                     .map(|l| l.to_string())
                                     .collect();
 
