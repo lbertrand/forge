@@ -1,3 +1,4 @@
+pub mod approved;
 pub mod errors;
 pub mod executor;
 pub mod proposed;
@@ -55,6 +56,8 @@ pub struct TaskPulsePaths<'a> {
 #[cfg(test)]
 pub mod tests;
 
+pub use self::approved::process_approved_task;
+pub use self::approved::process_approved_task_inner;
 pub use self::errors::handle_task_error;
 #[cfg(test)]
 pub use self::executor::MockExecutor;

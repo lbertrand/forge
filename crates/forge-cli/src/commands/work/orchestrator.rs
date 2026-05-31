@@ -34,7 +34,7 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
 pub async fn run_with_writer_inner<
     E: AgentExecutor,
     W: Write + Send + 'static,
-    R: std::io::Read,
+    R: std::io::Read + Send,
 >(
     executor: &E,
     cwd: PathBuf,
@@ -121,7 +121,7 @@ pub async fn run_with_writer_inner<
 
         let _ = writeln!(
             writer,
-            "[{}] [GOVERNOR] [SYSTEM] No READY, REVIEW, or PROPOSED tasks found. Facility IDLE.",
+            "[{}] [GOVERNOR] [SYSTEM] No READY, REVIEW, APPROVED, or PROPOSED tasks found. Facility IDLE.",
             timestamp()
         );
 
@@ -269,7 +269,7 @@ fn cleanup_deprecated_tasks<W: Write>(
     }
 }
 
-async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read>(
+async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read + Send>(
     executor: &E,
     root: &std::path::Path,
     writer: &mut W,
