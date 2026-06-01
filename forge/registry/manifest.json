@@ -2362,19 +2362,19 @@
             },
             {
               "id": "T02",
-              "title": "Implement Shadow Gate Middleware"
+              "title": "Implement Pulse Resource Tracking"
             },
             {
               "id": "T03",
-              "title": "Implement Token/Turn Budgeting"
+              "title": "Implement Shadow Gate Middleware"
             },
             {
               "id": "T04",
-              "title": "Implement Adversarial Gate Scaling"
+              "title": "Implement Adversarial Strictness Scaling"
             },
             {
               "id": "T05",
-              "title": "Backpressure Dashboard"
+              "title": "Resource Dashboard Integration"
             }
           ]
         }
