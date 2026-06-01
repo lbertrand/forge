@@ -39,6 +39,7 @@ The Forge is staffed by specialized AI agents operating as a "Skeptical Staff En
 | **The Auditor** | *The Critic* | Enforces **Architectural Purity** and the 100% coverage mandate. |
 | **The Foreman** | *The Orchestrator*| Manages **Context Packing**, worktrees, and the "Stop-the-Line" mandate. |
 | **The Chief** | *The Gatekeeper*| Final review package audit before Human-in-the-Loop **Approval**. |
+| **The Integrator** | *The Facilitator*| Autonomously integrates APPROVED tasks and prunes workspaces. |
 
 ---
 
@@ -124,7 +125,9 @@ graph TD
     
     %% Integration
     Chief -->|APPROVE| APPROVED[[Status: APPROVED]]
-    Director -->|forge merge| Main((Main Branch))
+    APPROVED -->|Continuous Pulse| Integrator[The Integrator]
+    Integrator -->|industrial_merge| Main((Main Branch))
+    Director -.->|Manual Override: forge merge| Main
     
     %% Feedback Loop
     Smith -.->|Failure/Friction| Planner[The Planner]
