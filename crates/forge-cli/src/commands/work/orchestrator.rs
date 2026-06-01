@@ -88,7 +88,7 @@ pub async fn run_with_writer_inner<
             current_resolver_map = current_manifest.to_resolver_map();
         }
 
-        if check_escalations(
+        if let Some(result) = check_escalations(
             executor,
             &root,
             writer,
@@ -99,7 +99,10 @@ pub async fn run_with_writer_inner<
         )
         .await?
         {
-            return Ok(());
+            match result {
+                WorkerResult::Success | WorkerResult::SoftFailure => continue,
+                _ => return Ok(()),
+            }
         }
 
         let mut dispatcher =
@@ -277,7 +280,7 @@ async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read + Send>(
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
     all_tasks: &HashMap<String, TaskContext>,
     current_resolver_map: &HashMap<String, forge_core::pure::graph_solver::ResolverTask>,
-) -> Result<bool> {
+) -> Result<Option<WorkerResult>> {
     for (global_id, resolver_task) in current_resolver_map {
         if resolver_task.status == TaskStatus::DeadLetter {
             let ctx = match all_tasks.get(global_id) {
@@ -306,17 +309,18 @@ async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read + Send>(
                 }
             };
 
-            escalation::escalate_dead_letter(
-                executor,
-                root,
-                &task,
-                &ctx.specification_id,
-                writer,
-                reader,
-                shutdown_rx.clone(),
-            )
-            .await?;
-            return Ok(true);
+            return Ok(Some(
+                escalation::escalate_dead_letter(
+                    executor,
+                    root,
+                    &task,
+                    &ctx.specification_id,
+                    writer,
+                    reader,
+                    shutdown_rx.clone(),
+                )
+                .await?,
+            ));
         }
 
         if resolver_task.status == TaskStatus::Stuck {
@@ -346,18 +350,19 @@ async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read + Send>(
                 }
             };
 
-            escalation::escalate_stuck_task(
-                executor,
-                root,
-                &task,
-                &ctx.specification_id,
-                writer,
-                reader,
-                shutdown_rx.clone(),
-            )
-            .await?;
-            return Ok(true);
+            return Ok(Some(
+                escalation::escalate_stuck_task(
+                    executor,
+                    root,
+                    &task,
+                    &ctx.specification_id,
+                    writer,
+                    reader,
+                    shutdown_rx.clone(),
+                )
+                .await?,
+            ));
         }
     }
-    Ok(false)
+    Ok(None)
 }
