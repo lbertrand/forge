@@ -91,6 +91,49 @@ mod tests {
     use proptest::prelude::*;
 
     #[test]
+    fn test_truncate_json_primitive() {
+        assert_eq!(
+            truncate_json(serde_json::Value::Null, 10),
+            serde_json::Value::Null
+        );
+        assert_eq!(
+            truncate_json(serde_json::json!(true), 10),
+            serde_json::json!(true)
+        );
+        assert_eq!(
+            truncate_json(serde_json::json!(123), 10),
+            serde_json::json!(123)
+        );
+    }
+
+    #[test]
+    fn test_truncate_json_empty_collections() {
+        assert_eq!(
+            truncate_json(serde_json::json!([]), 10),
+            serde_json::json!([])
+        );
+        assert_eq!(
+            truncate_json(serde_json::json!({}), 10),
+            serde_json::json!({})
+        );
+    }
+
+    #[test]
+    fn test_truncate_json_boundary_cases() {
+        // char_count > max_len BUT prefix_len + suffix_len >= char_count
+        // max_len = 1, char_count = 2.
+        // prefix_len = (1/20).max(1) = 1.
+        // suffix_len = (1/20).max(1) = 1.
+        // prefix_len + suffix_len = 2. 2 < 2 is false.
+        let val = serde_json::json!("AB");
+        assert_eq!(truncate_json(val, 1), serde_json::json!("AB"));
+
+        // char_count == max_len
+        let val2 = serde_json::json!("ABC");
+        assert_eq!(truncate_json(val2, 3), serde_json::json!("ABC"));
+    }
+
+    #[test]
     fn test_truncate_json() {
         let large_string = "a".repeat(100);
         let value = serde_json::json!({
@@ -128,34 +171,95 @@ mod tests {
     }
 
     #[test]
-    fn test_filter_matching() {
+    fn test_filter_matching_exhaustive() {
         let entry = AuditEntry {
             timestamp_secs: 100,
             tool: "t".to_string(),
             parameters: serde_json::json!({}),
             result: serde_json::json!({}),
             duration_ms: 0,
-            global_id: Some("S0001-B001-T01".to_string()),
+            global_id: Some("S1-B1-T1".to_string()),
             requirement_id: Some("RE-01".to_string()),
             caller: Some("SMITH".to_string()),
         };
 
-        let filter = AuditFilter {
-            global_id: Some("S0001-B001-T01".to_string()),
-            requirement_id: Some("RE-01".to_string()),
-            caller: Some("SMITH".to_string()),
-        };
-        assert!(filter.matches(&entry));
+        // All match
+        assert!(
+            AuditFilter {
+                global_id: Some("S1-B1-T1".to_string()),
+                requirement_id: Some("RE-01".to_string()),
+                caller: Some("SMITH".to_string()),
+            }
+            .matches(&entry)
+        );
 
-        let filter_wrong_caller = AuditFilter {
-            global_id: Some("S0001-B001-T01".to_string()),
-            requirement_id: Some("RE-01".to_string()),
-            caller: Some("AUDITOR".to_string()),
-        };
-        assert!(!filter_wrong_caller.matches(&entry));
+        // Global mismatch
+        assert!(
+            !AuditFilter {
+                global_id: Some("S1-B1-T2".to_string()),
+                ..Default::default()
+            }
+            .matches(&entry)
+        );
 
-        let filter_none = AuditFilter::default();
-        assert!(filter_none.matches(&entry));
+        // Requirement mismatch
+        assert!(
+            !AuditFilter {
+                requirement_id: Some("RE-02".to_string()),
+                ..Default::default()
+            }
+            .matches(&entry)
+        );
+
+        // Caller mismatch
+        assert!(
+            !AuditFilter {
+                caller: Some("AUDITOR".to_string()),
+                ..Default::default()
+            }
+            .matches(&entry)
+        );
+
+        // Partial filter matches
+        assert!(
+            AuditFilter {
+                global_id: Some("S1-B1-T1".to_string()),
+                ..Default::default()
+            }
+            .matches(&entry)
+        );
+
+        // Entry has None, filter has Some
+        let entry_none = AuditEntry::default();
+        assert!(
+            !AuditFilter {
+                global_id: Some("S1-B1-T1".to_string()),
+                ..Default::default()
+            }
+            .matches(&entry_none)
+        );
+        assert!(
+            !AuditFilter {
+                requirement_id: Some("RE-01".to_string()),
+                ..Default::default()
+            }
+            .matches(&entry_none)
+        );
+        assert!(
+            !AuditFilter {
+                caller: Some("SMITH".to_string()),
+                ..Default::default()
+            }
+            .matches(&entry_none)
+        );
+    }
+
+    #[test]
+    fn test_truncate_json_not_string() {
+        assert_eq!(
+            truncate_json(serde_json::json!(123), 10),
+            serde_json::json!(123)
+        );
     }
 
     proptest! {

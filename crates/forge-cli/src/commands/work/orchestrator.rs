@@ -4,11 +4,11 @@ mod promoter;
 #[cfg(test)]
 pub mod tests;
 
-use crate::commands::merge::archival::perform_archival_sweep;
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{AgentExecutor, RealExecutor, WorkerResult};
 use anyhow::{Result, anyhow};
 use dispatcher::Dispatcher;
+use forge_core::industrial::merge::archival::perform_archival_sweep;
 use forge_core::registry::{self, TaskStatus};
 use forge_core::workspace_manager::WorkspaceManager;
 use promoter::Promoter;
