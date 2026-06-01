@@ -2330,7 +2330,7 @@
             {
               "id": "T06",
               "title": "Final validation of CLI/Agent parity and archival integrity",
-              "status": "PROPOSED",
+              "status": "APPROVED",
               "depends_on": [
                 "T05"
               ]
