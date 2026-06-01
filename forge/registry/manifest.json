@@ -11,7 +11,8 @@
     "S0018",
     "S0004",
     "S0013",
-    "S0005"
+    "S0005",
+    "S0020"
   ],
   "config": {
     "gates": {
@@ -2342,6 +2343,38 @@
               "depends_on": [
                 "T06"
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0020",
+      "title": "Backpressure Hardening & Industrial Flow Regulation",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Backpressure Implementation",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Implement Planning-Phase Lock"
+            },
+            {
+              "id": "T02",
+              "title": "Implement Shadow Gate Middleware"
+            },
+            {
+              "id": "T03",
+              "title": "Implement Token/Turn Budgeting"
+            },
+            {
+              "id": "T04",
+              "title": "Implement Adversarial Gate Scaling"
+            },
+            {
+              "id": "T05",
+              "title": "Backpressure Dashboard"
             }
           ]
         }
