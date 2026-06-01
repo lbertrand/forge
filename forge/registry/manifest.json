@@ -2338,7 +2338,7 @@
             {
               "id": "T07",
               "title": "Decommission manual forge merge CLI command",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T06"
               ]
