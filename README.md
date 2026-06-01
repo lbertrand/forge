@@ -133,3 +133,6 @@ graph TD
     Smith -.->|Failure/Friction| Planner[The Planner]
     Planner -.->|Re-Plan| Registry
 ```
+
+### Autonomous Integration
+Once a task is `APPROVED` via the Quality Gate, the **Facility Governor** may spawn the **Integrator** agent. The Integrator uses the `industrial_merge` MCP tool to autonomously perform the Git Merge, Archival Sweep, and Registry Sync, ensuring industrial parity and preserving a pristine main branch without manual intervention.
