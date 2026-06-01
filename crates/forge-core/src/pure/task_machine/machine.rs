@@ -95,6 +95,22 @@ impl PulseMachine {
             return true;
         }
 
+        // Recovery/Reset (Governor, Planner, and Foreman)
+        if matches!(to, PulsePhase::Idle)
+            && (matches!(role, Some(AgentRole::Governor))
+                || matches!(role, Some(AgentRole::Planner))
+                || matches!(role, Some(AgentRole::Foreman)))
+        {
+            return true;
+        }
+
+        if matches!(to, PulsePhase::Implementation)
+            && (matches!(role, Some(AgentRole::Governor))
+                || matches!(role, Some(AgentRole::Planner)))
+        {
+            return true;
+        }
+
         match (from, to) {
             // Initial state transitions
             (PulsePhase::Idle, PulsePhase::Implementation) => {
@@ -150,19 +166,6 @@ impl PulseMachine {
             | (PulsePhase::AuditPending, PulsePhase::ReworkRequired)
             | (PulsePhase::ReviewPending, PulsePhase::ReworkRequired) => {
                 matches!(role, Some(AgentRole::Foreman))
-            }
-
-            // Recovery/Reset (Governor, Planner, and Foreman)
-            (_, PulsePhase::Idle) => {
-                matches!(role, Some(AgentRole::Governor))
-                    || matches!(role, Some(AgentRole::Planner))
-                    || matches!(role, Some(AgentRole::Foreman))
-            }
-            (_, PulsePhase::Implementation)
-                if matches!(role, Some(AgentRole::Governor))
-                    || matches!(role, Some(AgentRole::Planner)) =>
-            {
-                true
             }
 
             _ => false,
