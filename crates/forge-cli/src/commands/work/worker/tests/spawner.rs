@@ -182,10 +182,19 @@ async fn test_process_log_line_exhaustive() {
             false,
         ), // Filtered (glog)
         (
-            "E0524 06:09:33.197069  7250 log.go:398] Error log",
+            "I0524 06:09:33.197069  7250 log.go:398] Error log",
             false,
             false,
         ), // Filtered (glog)
+        (
+            "TerminalQuotaError: You have exhausted your capacity on this model. Your quota will reset after 21h.",
+            true,
+            true,
+        ),
+        ("  at classifyGoogleError (file:///...)", true, false), // Suppressed stack trace
+        ("QUOTA_EXHAUSTED: quota exceeded", true, true),
+        ("  more details", true, false), // Still suppressed
+        ("Normal line again", false, false),
     ];
 
     for (line, expect_suppressing, _expect_output) in cases {
@@ -433,4 +442,39 @@ async fn test_spawn_agent_stderr_error() {
     let (_tx, rx) = tokio::sync::watch::channel(false);
     let res = spawn_agent(&executor, config, rx).await;
     assert!(res.is_ok());
+}
+
+#[tokio::test]
+async fn test_spawn_agent_targeted_log_tailing() {
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let global_id = "S0001-B001-T01";
+    let config = create_test_config(path, global_id);
+
+    // 1. Create a "stale" log file that should NOT be in the error message
+    let runtime_dir = path.join("forge/_runtime/tasks").join(global_id);
+    fs::create_dir_all(&runtime_dir).unwrap();
+    let stale_log = runtime_dir.join("agent_foreman_old.log");
+    fs::write(
+        &stale_log,
+        "This is old stale content that should be ignored",
+    )
+    .unwrap();
+
+    // 2. Run a failing agent
+    let executor = MockExecutor::new(false).with_stdout("New failing agent content\n");
+
+    let (_tx, rx) = tokio::sync::watch::channel(false);
+    let res = spawn_agent(&executor, config, rx).await;
+
+    assert!(res.is_err());
+    let err_msg = res.unwrap_err().to_string();
+
+    // 3. Verify the error message contains the NEW content but not the STALE content
+    assert!(err_msg.contains("New failing agent content"));
+    assert!(!err_msg.contains("stale content"));
+    assert!(err_msg.contains("Tail from"));
+    // Ensure it points to the new agent log, not the stale one
+    assert!(err_msg.contains("agent_smith_"));
+    assert!(!err_msg.contains("agent_foreman_old.log"));
 }

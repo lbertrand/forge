@@ -35,9 +35,22 @@ pub fn process_log_line(
         return;
     }
 
-    if trimmed.contains("Retrying with backoff...") && trimmed.contains("GaxiosError:") {
+    if (trimmed.contains("Retrying with backoff...") && trimmed.contains("GaxiosError:"))
+        || (trimmed.contains("TerminalQuotaError:") || trimmed.contains("QUOTA_EXHAUSTED"))
+    {
         *suppressing_error = true;
-        let summary = line.split("GaxiosError:").next().unwrap_or(line).trim();
+        let summary = if let Some(idx) = trimmed.find("TerminalQuotaError:") {
+            trimmed[idx..].to_string()
+        } else if let Some(idx) = trimmed.find("QUOTA_EXHAUSTED") {
+            trimmed[idx..].to_string()
+        } else {
+            line.split("GaxiosError:")
+                .next()
+                .unwrap_or(line)
+                .trim()
+                .to_string()
+        };
+
         println!(
             "[{}] [{}] [{}] {}",
             timestamp(),
@@ -65,7 +78,8 @@ pub fn process_log_line(
             || trimmed.starts_with("headers:")
             || trimmed.starts_with("data:")
             || trimmed.starts_with("Symbol(")
-            || trimmed.starts_with("retry:");
+            || trimmed.starts_with("retry:")
+            || trimmed.starts_with("at ");
 
         if is_error_dump {
             return;
@@ -167,6 +181,7 @@ pub async fn spawn_agent(
     let gid_display = config.global_id.unwrap_or("FORGE");
     let provider = crate::commands::work::worker::executor::CLIProvider::discover();
 
+    let mut log_path_val = None;
     let mut log_file = if let Some(gid) = config.global_id {
         let runtime_dir = config.project_root.join("forge/_runtime/tasks").join(gid);
         std::fs::create_dir_all(&runtime_dir)?;
@@ -179,6 +194,7 @@ pub async fn spawn_agent(
                 .unwrap()
                 .as_secs()
         ));
+        log_path_val = Some(log_path.clone());
 
         Some(std::fs::File::create(&log_path)?)
     } else {
@@ -388,50 +404,33 @@ pub async fn spawn_agent(
                 return Ok(());
             } else {
                 let mut msg = format!("{} subagent exited with status: {}", agent_tag, status);
-                // We don't have a log_path anymore if no log_file was created, but that's only for interactive mode.
-                // For non-interactive mode, global_id will always be Some.
-                if let Some(gid) = config.global_id {
-                    let runtime_dir = config.project_root.join("forge/_runtime/tasks").join(gid);
-                    // This logic is slightly brittle as we don't store the log_path, but non-interactive
-                    // agents will always have a global_id.
-                    if let Ok(entries) = std::fs::read_dir(runtime_dir) {
-                        for entry in entries.flatten() {
-                            let path = entry.path();
-                            if path.is_file()
-                                && path.extension().and_then(|s| s.to_str()) == Some("log")
-                                && let Ok(content) = std::fs::read_to_string(&path)
-                            {
-                                // Filter noise from tail (RE-66 Freshness Horizon)
-                                let filtered_lines: Vec<String> = content
-                                    .lines()
-                                    .filter(|l| {
-                                        let trimmed = l.trim();
-                                        !(trimmed.starts_with('I')
-                                            || trimmed.starts_with('W')
-                                            || trimmed.starts_with('E')
-                                            || trimmed.starts_with('F'))
-                                            || trimmed.len() <= 5
-                                            || !trimmed.as_bytes()[1..5]
-                                                .iter()
-                                                .all(|b| b.is_ascii_digit())
-                                            || trimmed.as_bytes()[5] != b' '
-                                    })
-                                    .filter(|l| {
-                                        !l.contains("v1internal:") && !l.contains("jsonrpc")
-                                    })
-                                    .map(|l| l.to_string())
-                                    .collect();
+                if let Some(path) = log_path_val
+                    && let Ok(content) = std::fs::read_to_string(&path)
+                {
+                    // Filter noise from tail (RE-66 Freshness Horizon)
+                    let filtered_lines: Vec<String> = content
+                        .lines()
+                        .filter(|l| {
+                            let trimmed = l.trim();
+                            !(trimmed.starts_with('I')
+                                || trimmed.starts_with('W')
+                                || trimmed.starts_with('E')
+                                || trimmed.starts_with('F'))
+                                || trimmed.len() <= 5
+                                || !trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
+                                || trimmed.as_bytes()[5] != b' '
+                        })
+                        .filter(|l| !l.contains("v1internal:") && !l.contains("jsonrpc"))
+                        .map(|l| l.to_string())
+                        .collect();
 
-                                let tail_count = 30;
-                                let tail = if filtered_lines.len() > tail_count {
-                                    filtered_lines[filtered_lines.len() - tail_count..].join("\n")
-                                } else {
-                                    filtered_lines.join("\n")
-                                };
-                                msg.push_str(&format!("\nTail from {}:\n{}", path.display(), tail));
-                            }
-                        }
-                    }
+                    let tail_count = 30;
+                    let tail = if filtered_lines.len() > tail_count {
+                        filtered_lines[filtered_lines.len() - tail_count..].join("\n")
+                    } else {
+                        filtered_lines.join("\n")
+                    };
+                    msg.push_str(&format!("\nTail from {}:\n{}", path.display(), tail));
                 }
 
                 return Err(anyhow::anyhow!(msg));
