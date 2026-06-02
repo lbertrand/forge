@@ -20,10 +20,10 @@ async fn test_list_tools() {
         .collect();
 
     assert!(names.contains(&"read_task_definition"));
-    assert!(names.contains(&"write_pulse"));
+    assert!(names.contains(&"patch_pulse"));
     assert!(names.contains(&"verify_ears"));
     assert!(names.contains(&"add_worktree"));
-    assert!(names.contains(&"verify_module_health"));
+    assert!(names.contains(&"verify_modularity"));
     assert!(names.contains(&"read_audit_log"));
 }
 
@@ -38,7 +38,7 @@ async fn test_unknown_tool() {
 }
 
 #[tokio::test]
-async fn test_module_health_tool() {
+async fn test_modularity_tool() {
     {
         let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
     }
@@ -47,7 +47,7 @@ async fn test_module_health_tool() {
     std::fs::write(&file_path, "fn main() {}\nstruct Test {}").unwrap();
 
     let res = call_tool(
-        "verify_module_health",
+        "verify_modularity",
         &json!({"path": "test.rs"}),
         temp.path(),
         None,

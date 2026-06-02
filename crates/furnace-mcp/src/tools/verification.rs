@@ -65,11 +65,11 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "verify_modularity",
-                "description": "Verify SCALPEL modularity compliance (file size, responsibility).",
+                "description": "Verify SCALPEL modularity compliance (file size, responsibility) and provide detailed health metrics.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "path": { "type": "string" }
+                        "path": { "type": "string", "description": "The path to the source file to verify." }
                     },
                     "required": ["path"]
                 }
@@ -143,6 +143,9 @@ pub async fn call_tool(
                 return tool_error("Missing required parameter: path");
             };
             let full_path = project_root.join(path_str);
+            if !full_path.exists() {
+                return tool_error("File not found");
+            }
 
             let manifest_path = project_root.join("forge/registry/manifest.json");
             let (limit, test_limit) =
@@ -156,8 +159,8 @@ pub async fn call_tool(
                 };
 
             match ModularityValidator::check_file_health(&full_path, limit, test_limit) {
-                Ok(_) => tool_result("Modularity verified"),
-                Err(e) => tool_error(format!("Modularity Violation: {}", e)),
+                Ok(report) => tool_result(report),
+                Err(e) => tool_error(format!("Modularity analysis failure: {}", e)),
             }
         }
         "run_quality_gates" => {

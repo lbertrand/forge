@@ -49,7 +49,6 @@ pub async fn call_tool(
     match name {
         // Registry Tools
         "read_manifest"
-        | "write_manifest"
         | "read_gates"
         | "read_specification"
         | "write_specification"
@@ -76,14 +75,10 @@ pub async fn call_tool(
 
         // System Tools
         "sync_facility"
-        | "set_facility_phase"
-        | "verify_module_health"
         | "read_pulse"
-        | "write_pulse"
         | "patch_pulse"
         | "transition_pulse_phase"
         | "read_crisis"
-        | "write_crisis"
         | "patch_crisis"
         | "read_audit_log"
         | "read_findings"

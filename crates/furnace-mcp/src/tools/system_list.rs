@@ -10,28 +10,6 @@ pub fn list_tools() -> serde_json::Value {
                 }
             },
             {
-                "name": "set_facility_phase",
-                "description": "Set the global project phase",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "phase": { "enum": ["BOOTSTRAPPING", "VISION", "PLANNING", "IMPLEMENTATION", "REVIEW", "STABILIZATION", "IDLE"] }
-                    },
-                    "required": ["phase"]
-                }
-            },
-            {
-                "name": "verify_module_health",
-                "description": "Provide detailed health and cognitive stats for a Rust file.",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "path": { "type": "string" }
-                    },
-                    "required": ["path"]
-                }
-            },
-            {
                 "name": "read_pulse",
                 "description": "Get the transient operational state for a task (context, checkpoints, memory). Use global_id (e.g., S0001-B001-T01).",
                 "inputSchema": {
@@ -40,18 +18,6 @@ pub fn list_tools() -> serde_json::Value {
                         "global_id": { "type": "string" }
                     },
                     "required": ["global_id"]
-                }
-            },
-            {
-                "name": "write_pulse",
-                "description": "Update the transient operational state for a task. Use global_id (e.g., S0001-B001-T01).",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "global_id": { "type": "string" },
-                        "state": { "type": "object" }
-                    },
-                    "required": ["global_id", "state"]
                 }
             },
             {
@@ -93,18 +59,6 @@ pub fn list_tools() -> serde_json::Value {
                         "global_id": { "type": "string" }
                     },
                     "required": ["global_id"]
-                }
-            },
-            {
-                "name": "write_crisis",
-                "description": "Write a full crisis report for a task.",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "global_id": { "type": "string" },
-                        "crisis": { "type": "object" }
-                    },
-                    "required": ["global_id", "crisis"]
                 }
             },
             {

@@ -150,7 +150,6 @@ pub async fn call_tool(
     match name {
         "read_gates" => handle_read_gates(project_root),
         "read_manifest" => handle_read_manifest(project_root),
-        "write_manifest" => crate::tools::tool_error("TOOL_REMOVED"),
         "read_specification" => handle_read_specification(arguments, project_root),
         "write_specification" => handle_write_specification(arguments, project_root),
         "read_blueprint" => handle_read_blueprint(arguments, project_root),

@@ -9,14 +9,10 @@ pub async fn call_tool(
 ) -> serde_json::Value {
     match name {
         "sync_facility" => handle_sync_facility(project_root),
-        "set_facility_phase" => handle_set_facility_phase(),
-        "verify_module_health" => handle_verify_module_health(arguments, project_root),
         "read_pulse" => handle_read_pulse(arguments, project_root),
-        "write_pulse" => handle_write_pulse(arguments, project_root),
         "patch_pulse" => handle_patch_pulse(arguments, project_root, role),
         "transition_pulse_phase" => handle_transition_pulse_phase(arguments, project_root, role),
         "read_crisis" => handle_read_crisis(arguments, project_root),
-        "write_crisis" => handle_write_crisis(arguments, project_root),
         "patch_crisis" => handle_patch_crisis(arguments, project_root),
         "read_audit_log" => handle_read_audit_log(arguments, project_root),
         "read_findings" => handle_read_findings(arguments, project_root),
@@ -34,42 +30,6 @@ fn handle_sync_facility(project_root: &std::path::Path) -> serde_json::Value {
     }
 }
 
-fn handle_set_facility_phase() -> serde_json::Value {
-    crate::tools::tool_result(
-        "Project phase is derived automatically from Registry state. Manual override disabled.",
-    )
-}
-
-fn handle_verify_module_health(
-    arguments: &serde_json::Value,
-    project_root: &std::path::Path,
-) -> serde_json::Value {
-    let Some(path_str) = arguments["path"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: path");
-    };
-    let full_path = project_root.join(path_str);
-    if !full_path.exists() {
-        return crate::tools::tool_error("File not found");
-    }
-
-    let manifest_path = project_root.join("forge/registry/manifest.json");
-    let (limit, test_limit) = if let Ok(m) = forge_core::registry::read_manifest(&manifest_path) {
-        (
-            m.config.modularity.max_file_lines,
-            m.config.modularity.max_test_file_lines,
-        )
-    } else {
-        (500, 1500)
-    };
-
-    match forge_core::validator::ModularityValidator::check_file_health(
-        &full_path, limit, test_limit,
-    ) {
-        Ok(report) => crate::tools::tool_result(report),
-        Err(e) => crate::tools::tool_error(format!("Modularity analysis failure: {}", e)),
-    }
-}
-
 fn handle_read_pulse(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
@@ -82,33 +42,6 @@ fn handle_read_pulse(
     match forge_core::registry::TaskPulse::read(project_root, global_id) {
         Ok(p) => crate::tools::tool_result(p),
         Err(e) => crate::tools::tool_error(format!("Failed to read pulse state: {}", e)),
-    }
-}
-
-fn handle_write_pulse(
-    arguments: &serde_json::Value,
-    project_root: &std::path::Path,
-) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
-        return crate::tools::tool_error(
-            "Missing required parameter: global_id (Ensure you are not using task_id)",
-        );
-    };
-    let incoming: forge_core::registry::TaskPulse =
-        match serde_json::from_value(arguments["state"].clone()) {
-            Ok(s) => s,
-            Err(e) => {
-                return crate::tools::tool_error(format!("Invalid pulse state format: {}", e));
-            }
-        };
-
-    let mut current =
-        forge_core::registry::TaskPulse::read(project_root, global_id).unwrap_or_default();
-    current.patch(incoming);
-
-    match current.write(project_root, global_id) {
-        Ok(_) => crate::tools::tool_result("Pulse state patched successfully"),
-        Err(e) => crate::tools::tool_error(format!("Failed to write pulse state: {}", e)),
     }
 }
 
@@ -173,34 +106,6 @@ fn handle_read_crisis(
     match forge_core::registry::read_crisis(project_root, global_id) {
         Ok(c) => crate::tools::tool_result(c),
         Err(e) => crate::tools::tool_error(format!("Failed to read crisis report: {}", e)),
-    }
-}
-
-fn handle_write_crisis(
-    arguments: &serde_json::Value,
-    project_root: &std::path::Path,
-) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
-        return crate::tools::tool_error(
-            "Missing required parameter: global_id (Ensure you are not using task_id)",
-        );
-    };
-    let crisis: forge_core::registry::Crisis =
-        match serde_json::from_value(arguments["crisis"].clone()) {
-            Ok(c) => c,
-            Err(e) => return crate::tools::tool_error(format!("Invalid crisis format: {}", e)),
-        };
-
-    if global_id != crisis.global_id {
-        return crate::tools::tool_error(format!(
-            "global_id mismatch: {} vs {}",
-            global_id, crisis.global_id
-        ));
-    }
-
-    match forge_core::registry::write_crisis(project_root, &crisis) {
-        Ok(_) => crate::tools::tool_result("Crisis report updated successfully"),
-        Err(e) => crate::tools::tool_error(format!("Failed to write crisis report: {}", e)),
     }
 }
 

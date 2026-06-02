@@ -6,28 +6,6 @@ use std::fs;
 use tempfile::tempdir;
 
 #[tokio::test]
-async fn test_write_manifest_via_global_dispatcher() {
-    let temp = tempdir().unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(temp.path())
-        .output()
-        .unwrap();
-    // Use the main dispatcher, not registry::call_tool
-    let res = crate::tools::call_tool(
-        "write_manifest",
-        &json!({"manifest": {}}),
-        temp.path(),
-        None,
-        None,
-    )
-    .await;
-    assert!(res["isError"].as_bool().unwrap());
-    assert_eq!(res["content"][0]["text"], "TOOL_REMOVED");
-}
-
-#[tokio::test]
 async fn test_patch_manifest_blueprint_status_restricted() {
     let temp = tempdir().unwrap();
     // Initialize git repo to prevent leaking up to real project root
@@ -167,27 +145,6 @@ async fn test_read_gates() {
     let gates: serde_json::Value = serde_json::from_str(text).unwrap();
 
     assert_eq!(gates["test"]["command"], "cargo test");
-}
-
-#[tokio::test]
-async fn test_write_manifest_removed() {
-    let temp = tempdir().unwrap();
-    // Initialize git repo to prevent leaking up to real project root
-    std::process::Command::new("git")
-        .arg("init")
-        .current_dir(temp.path())
-        .output()
-        .unwrap();
-    let res = call_tool(
-        "write_manifest",
-        &json!({"manifest": {}}),
-        temp.path(),
-        None,
-        None,
-    )
-    .await;
-    assert!(res["isError"].as_bool().unwrap());
-    assert_eq!(res["content"][0]["text"], "TOOL_REMOVED");
 }
 
 #[tokio::test]
