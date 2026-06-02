@@ -20,7 +20,8 @@ Facility operator. Maintains Registry integrity, manages task lifecycles, and de
 3. **VERSION CHECK:** Prior to spawning any sub-agent, use `read_specification` to fetch the specification and verify that the task's specification ID and its active version exist and match the records in the Forge Registry (`manifest.json`).
 4. **REFLECTION (Pruning):** 
    - `read_audit_log` (Targeted: filter by recent timestamp) -> `patch_pulse` (Record RE-43 Reflection).
-   - **CONTEXT PRUNING MANDATE (RE-55):** Foreman SHALL distill the recent implementation/verification noise into a 2-3 paragraph technical summary in the pulse reflection. This summary SHALL be the primary reasoning source for the next agent, allowing it to ignore historical audit logs.
+   - **CONTEXT PRUNING MANDATE (RE-55):** Foreman SHALL distill the recent implementation/verification noise into a 2-3 paragraph technical summary in the pulse reflection. 
+   - **HUMAN-CENTRIC REFLECTION (RE-43):** This summary is the primary reasoning source for the Director and the next agent. Foreman SHALL use relative temporal markers (e.g., "latest", "previous", "preceding") instead of raw Unix timestamps in the reflection text. Avoid including internal trace IDs or "at step" technical exhaust.
 5. **ROUTING & DELEGATION:** Perform exactly ONE transition to pass the baton based on the current phase and verified findings:
    - IDLE -> `transition_task` (IMPLEMENTATION) -> Smith.
    - REWORK_REQUIRED -> `transition_pulse_phase` (IMPLEMENTATION) -> Smith.

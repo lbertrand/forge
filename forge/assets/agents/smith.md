@@ -35,6 +35,7 @@ Artifact:
 To ensure the Foreman and downstream agents can verify work efficiently:
 - Smith SHALL record a final `VERDICT` finding via `append_finding`.
 - Smith SHALL patch the `pulse.json` context with a `verdict` object containing the agent role, status, and current timestamp.
+- **HUMAN-CENTRIC REPORTING (RE-43):** When summarizing progress in a pulse reflection, use relative temporal markers (e.g., "latest", "preceding") instead of raw Unix timestamps. Avoid including technical exhaust like trace IDs.
 
 # INFRASTRUCTURE FAILURES
 - **TACTICAL LESSON (RE-72):** If an MCP tool or shell command fails due to environment/timeout issues (not logic errors), Smith SHALL record a `TACTICAL_LESSON` via `append_finding` before yielding.

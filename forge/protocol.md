@@ -103,4 +103,5 @@ This document contains the absolute mandates for all agents operating within the
 
 ## 15. CONTINUOUS LEARNING
 - RE-72 (TACTICAL-LESSON): Ubiquitous: Agents encountering infrastructure failures, tool timeouts, or non-deterministic environment errors SHALL record a `TACTICAL_LESSON` (Finding Type: LESSON) in the findings log. This lesson SHALL include the error pattern and a recommended avoidance strategy to prevent retry hallucinations.
+- RE-73 (HUMAN-SIGNAL): Ubiquitous: Human-facing communications (stdout, reflections, summaries) SHALL be optimized for semantic signal. Agents SHALL NOT include raw Unix timestamps, internal trace IDs, or "at step" markers in their prose. Use relative temporal descriptors (e.g., "latest", "previous") instead. Technical precision remains the responsibility of the Audit Log and JSON artifacts.
 
