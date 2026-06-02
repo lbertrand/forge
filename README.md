@@ -127,7 +127,6 @@ graph TD
     Chief -->|APPROVE| APPROVED[[Status: APPROVED]]
     APPROVED -->|Continuous Pulse| Integrator[The Integrator]
     Integrator -->|industrial_merge| Main((Main Branch))
-    Director -.->|Manual Override: forge merge| Main
     
     %% Feedback Loop
     Smith -.->|Failure/Friction| Planner[The Planner]
