@@ -111,15 +111,15 @@ pub fn process_log_line(
         || lower.contains("error getting token source");
 
     // Noise suppression: Catch infrastructure logs, stack traces, and tool confirmation noise (RE-43)
-    if !is_critical_error && (
-        lower.contains("server.go:")
-        || lower.contains("tool_confirmation_manager.go:")
-        || lower.contains("log_context.go:")
-        || lower.contains("g3syslog.go:")
-        || trimmed.starts_with("at ")
-        || (line.starts_with(' ') && trimmed.starts_with("at "))
-        || trimmed.contains("auto-approving tool confirmation")
-    ) {
+    if !is_critical_error
+        && (lower.contains("server.go:")
+            || lower.contains("tool_confirmation_manager.go:")
+            || lower.contains("log_context.go:")
+            || lower.contains("g3syslog.go:")
+            || trimmed.starts_with("at ")
+            || (line.starts_with(' ') && trimmed.starts_with("at "))
+            || trimmed.contains("auto-approving tool confirmation"))
+    {
         return;
     }
 

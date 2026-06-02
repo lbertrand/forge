@@ -24,7 +24,8 @@ async fn test_read_pulse_state_robustness() {
     .await;
     // Robust behavior: missing pulse returns default (empty) pulse, not an error
     assert!(!res["isError"].as_bool().unwrap());
-    let pulse: serde_json::Value = serde_json::from_str(res["content"][0]["text"].as_str().unwrap()).unwrap();
+    let pulse: serde_json::Value =
+        serde_json::from_str(res["content"][0]["text"].as_str().unwrap()).unwrap();
     assert!(pulse.is_object());
 }
 
@@ -146,7 +147,11 @@ async fn test_patch_pulse_schema_violation() {
     fs::create_dir_all(&runtime_dir).unwrap();
 
     let initial_pulse = json!({"context": {"status": "IN_PROGRESS"}});
-    fs::write(runtime_dir.join("pulse.json"), serde_json::to_string(&initial_pulse).unwrap()).unwrap();
+    fs::write(
+        runtime_dir.join("pulse.json"),
+        serde_json::to_string(&initial_pulse).unwrap(),
+    )
+    .unwrap();
 
     let patch = json!({
         "global_id": "S1-B1-T1",
@@ -167,11 +172,27 @@ async fn test_read_crisis() {
     fs::create_dir_all(&runtime_dir).unwrap();
 
     let crisis = create_valid_crisis("S1-B1-T1");
-    fs::write(runtime_dir.join("crisis.json"), serde_json::to_string(&crisis).unwrap()).unwrap();
+    fs::write(
+        runtime_dir.join("crisis.json"),
+        serde_json::to_string(&crisis).unwrap(),
+    )
+    .unwrap();
 
-    let res = call_tool("read_crisis", &json!({"global_id": "S1-B1-T1"}), root, None, None).await;
+    let res = call_tool(
+        "read_crisis",
+        &json!({"global_id": "S1-B1-T1"}),
+        root,
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
-    assert!(res["content"][0]["text"].as_str().unwrap().contains("Initial reason"));
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Initial reason")
+    );
 }
 
 #[tokio::test]
@@ -182,7 +203,11 @@ async fn test_patch_crisis_rfc6902_success() {
     fs::create_dir_all(&runtime_dir).unwrap();
 
     let crisis = create_valid_crisis("S1-B1-T1");
-    fs::write(runtime_dir.join("crisis.json"), serde_json::to_string(&crisis).unwrap()).unwrap();
+    fs::write(
+        runtime_dir.join("crisis.json"),
+        serde_json::to_string(&crisis).unwrap(),
+    )
+    .unwrap();
 
     let patch = json!({
         "global_id": "S1-B1-T1",
@@ -215,7 +240,7 @@ async fn test_read_audit_log() {
         "global_id": "S1-B1-T1",
         "caller": "SMITH"
     });
-    fs::write(audit_dir.join("audit.log"), format!("{}\n", entry.to_string())).unwrap();
+    fs::write(audit_dir.join("audit.log"), format!("{}\n", entry)).unwrap();
 
     let res = call_tool("read_audit_log", &json!({}), root, None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
@@ -229,16 +254,21 @@ async fn test_read_audit_log() {
 async fn test_read_audit_log_filtering() {
     let temp = tempdir().unwrap();
     let root = temp.path();
-    
+
     // Create global log
     let audit_dir = root.join("forge/_runtime/audit");
     fs::create_dir_all(&audit_dir).unwrap();
 
-    let entries = vec![
+    let entries = [
         json!({"timestamp_secs": 100, "tool": "t1", "parameters": {}, "result": {}, "duration_ms": 1, "global_id": "S1", "caller": "SMITH"}),
         json!({"timestamp_secs": 200, "tool": "t2", "parameters": {}, "result": {}, "duration_ms": 1, "global_id": "S2", "caller": "AUDITOR"}),
     ];
-    let log_content = entries.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n") + "\n";
+    let log_content = entries
+        .iter()
+        .map(|e| e.to_string())
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n";
     fs::write(audit_dir.join("audit.log"), log_content).unwrap();
 
     // Create task-specific log
@@ -247,14 +277,28 @@ async fn test_read_audit_log_filtering() {
     fs::write(task_dir.join("audit.log"), entries[0].to_string() + "\n").unwrap();
 
     // Filter by global_id (should look in task-specific log)
-    let res = call_tool("read_audit_log", &json!({"global_id": "S1"}), root, None, None).await;
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"global_id": "S1"}),
+        root,
+        None,
+        None,
+    )
+    .await;
     let text = res["content"][0]["text"].as_str().unwrap();
     let filtered: Vec<serde_json::Value> = serde_json::from_str(text).unwrap();
     assert_eq!(filtered.len(), 1);
     assert_eq!(filtered[0]["global_id"], "S1");
 
     // Filter by since_secs (looks in global log if no global_id provided)
-    let res = call_tool("read_audit_log", &json!({"since_secs": 150}), root, None, None).await;
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"since_secs": 150}),
+        root,
+        None,
+        None,
+    )
+    .await;
     let text = res["content"][0]["text"].as_str().unwrap();
     let filtered: Vec<serde_json::Value> = serde_json::from_str(text).unwrap();
     assert_eq!(filtered.len(), 1);
@@ -275,9 +319,16 @@ async fn test_read_findings() {
         "verdict": "PASS",
         "details": "Test finding"
     });
-    fs::write(task_dir.join("findings.log"), format!("{}\n", entry.to_string())).unwrap();
+    fs::write(task_dir.join("findings.log"), format!("{}\n", entry)).unwrap();
 
-    let res = call_tool("read_findings", &json!({"global_id": "S1-B1-T1"}), root, None, None).await;
+    let res = call_tool(
+        "read_findings",
+        &json!({"global_id": "S1-B1-T1"}),
+        root,
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     let text = res["content"][0]["text"].as_str().unwrap();
     let findings: Vec<serde_json::Value> = serde_json::from_str(text).unwrap();
@@ -310,7 +361,7 @@ async fn test_append_finding_success() {
 async fn test_append_audit_success() {
     let temp = tempdir().unwrap();
     let root = temp.path();
-    
+
     let params = json!({
         "global_id": "S1-B1-T1",
         "details": "Manual audit entry",
@@ -333,7 +384,11 @@ async fn test_transition_pulse_phase_success() {
     fs::create_dir_all(&task_dir).unwrap();
 
     let pulse = json!({"context": {"phase": "IDLE"}});
-    fs::write(task_dir.join("pulse.json"), serde_json::to_string(&pulse).unwrap()).unwrap();
+    fs::write(
+        task_dir.join("pulse.json"),
+        serde_json::to_string(&pulse).unwrap(),
+    )
+    .unwrap();
 
     let params = json!({
         "global_id": "S1-B1-T1",
@@ -342,7 +397,14 @@ async fn test_transition_pulse_phase_success() {
     });
 
     // Phase transition IDLE -> IMPLEMENTATION requires FOREMAN or SMITH
-    let res = call_tool("transition_pulse_phase", &params, root, Some(AgentRole::Foreman), None).await;
+    let res = call_tool(
+        "transition_pulse_phase",
+        &params,
+        root,
+        Some(AgentRole::Foreman),
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
 
     let updated_str = fs::read_to_string(task_dir.join("pulse.json")).unwrap();
@@ -353,6 +415,13 @@ async fn test_transition_pulse_phase_success() {
 #[tokio::test]
 async fn test_invalid_json_formats() {
     let temp = tempdir().unwrap();
-    let res = call_tool("patch_pulse", &json!({"global_id": "S1", "patch": "not an array"}), temp.path(), None, None).await;
+    let res = call_tool(
+        "patch_pulse",
+        &json!({"global_id": "S1", "patch": "not an array"}),
+        temp.path(),
+        None,
+        None,
+    )
+    .await;
     assert!(res["isError"].as_bool().unwrap());
 }

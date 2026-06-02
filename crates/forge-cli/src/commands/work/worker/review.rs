@@ -57,16 +57,21 @@ pub async fn process_review_task_inner<R: std::io::Read>(
     };
 
     let mut line_reader = std::io::BufReader::new(reader);
+    let mut prompted = false;
 
     loop {
         let current_task = registry::read_task(paths.task_path)?;
         let mut pulse = TaskPulse::read(paths.cwd, &global_id)?;
-        let role = pulse.context.as_ref().map(|c| c.phase.active_role());
+        let status = pulse
+            .context
+            .as_ref()
+            .and_then(|c| c.status)
+            .unwrap_or(current_task.status);
 
         // Terminate if task is no longer in REVIEW status
         // OR if the phase has reached PROPOSED (Chief finished)
         // OR if the phase is not a valid review phase
-        if current_task.status != TaskStatus::Review
+        if status != TaskStatus::Review
             || pulse.context.as_ref().is_some_and(|c| {
                 c.phase == PulsePhase::Proposed
                     || !matches!(c.phase, PulsePhase::ReviewPending | PulsePhase::Review)
@@ -75,8 +80,42 @@ pub async fn process_review_task_inner<R: std::io::Read>(
             return Ok(WorkerResult::Success);
         }
 
+        let role = pulse.context.as_ref().map(|c| c.phase.active_role());
+
         // If in REVIEW status but no role assigned, default to FOREMAN for coordination
         let role = role.unwrap_or(AgentRole::Foreman);
+
+        if !prompted {
+            print!(
+                "\n[{}] [GOVERNOR] [{}] Task is REVIEW. Spawn {}? (Y/n): ",
+                timestamp(),
+                paths.global_id,
+                role
+            );
+            std::io::Write::flush(&mut std::io::stdout())?;
+
+            let mut input = String::new();
+            use std::io::BufRead;
+            if line_reader.read_line(&mut input)? == 0 {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] End of input reached. Review pulse yielding.",
+                    timestamp(),
+                    paths.global_id
+                ));
+                return Ok(WorkerResult::UserDeclined);
+            }
+            let trimmed = input.trim().to_lowercase();
+            if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] User declined to spawn {}. Review pulse yielding.",
+                    timestamp(),
+                    paths.global_id,
+                    role
+                ));
+                return Ok(WorkerResult::UserDeclined);
+            }
+            prompted = true;
+        }
 
         // Enforce Stop-the-Line mandate (RE-41, S0012 2.1) via unified escalation check
         let ctx = TaskProcessingContext {
@@ -103,35 +142,6 @@ pub async fn process_review_task_inner<R: std::io::Read>(
             }
             pulse.write(paths.cwd, paths.global_id)?;
             return Ok(WorkerResult::Success);
-        }
-
-        print!(
-            "\n[{}] [GOVERNOR] [{}] Task is REVIEW. Spawn {}? (Y/n): ",
-            timestamp(),
-            paths.global_id,
-            role
-        );
-        std::io::Write::flush(&mut std::io::stdout())?;
-
-        let mut input = String::new();
-        use std::io::BufRead;
-        if line_reader.read_line(&mut input)? == 0 {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] End of input reached. Review pulse yielding.",
-                timestamp(),
-                paths.global_id
-            ));
-            return Ok(WorkerResult::UserDeclined);
-        }
-        let trimmed = input.trim().to_lowercase();
-        if !trimmed.is_empty() && trimmed != "y" && trimmed != "yes" {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] User declined to spawn {}. Review pulse yielding.",
-                timestamp(),
-                paths.global_id,
-                role
-            ));
-            return Ok(WorkerResult::UserDeclined);
         }
 
         let persona_string = role.to_string().to_lowercase();

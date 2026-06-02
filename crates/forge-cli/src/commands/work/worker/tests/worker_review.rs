@@ -448,8 +448,40 @@ pub mod review_interactive {
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let reader = std::io::Cursor::new(b"y\n");
 
+        struct TransitionExecutor {
+            path: std::path::PathBuf,
+            global_id: String,
+        }
+        impl AgentExecutor for TransitionExecutor {
+            async fn start(&self, _config: SpawnConfig<'_>) -> anyhow::Result<AgentProcess> {
+                let mut pulse = TaskPulse::read(&self.path, &self.global_id).unwrap();
+                let mut ctx = pulse.context.unwrap();
+                ctx.phase = PulsePhase::Proposed; // Exit loop
+                pulse.context = Some(ctx);
+                pulse.write(&self.path, &self.global_id).unwrap();
+
+                let (tx, rx) = tokio::sync::oneshot::channel();
+                #[cfg(unix)]
+                let status = {
+                    use std::os::unix::process::ExitStatusExt;
+                    std::process::ExitStatus::from_raw(0)
+                };
+                #[cfg(windows)]
+                let status = unsafe { std::mem::transmute(0i32) };
+                let _ = tx.send(Ok(status));
+                Ok(AgentProcess {
+                    stdout: None,
+                    stderr: None,
+                    exit_status: rx,
+                })
+            }
+        }
+
         let res = process_review_task_inner(
-            &MockExecutor::new(true),
+            &TransitionExecutor {
+                path: path.clone(),
+                global_id: global_id.clone(),
+            },
             path.clone(),
             task.clone(),
             task_path,

@@ -56,6 +56,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
     };
 
     let mut line_reader = std::io::BufReader::new(reader);
+    let mut prompted = false;
 
     loop {
         let current_task = match registry::read_task(paths.task_path) {
@@ -147,8 +148,11 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             .map(|c| c.phase.active_role())
             .unwrap_or(AgentRole::Foreman);
 
-        if !prompt_user_to_spawn(&paths, &current_task, &role, &mut line_reader, &tx)? {
-            return Ok(WorkerResult::UserDeclined);
+        if !prompted {
+            if !prompt_user_to_spawn(&paths, &current_task, &role, &mut line_reader, &tx)? {
+                return Ok(WorkerResult::UserDeclined);
+            }
+            prompted = true;
         }
 
         if pulse.context.is_none() {
@@ -208,12 +212,13 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
 }
 
 fn is_task_active(task: &registry::Task, pulse: &TaskPulse) -> bool {
-    let next_role = pulse.context.as_ref().map(|c| c.phase.active_role());
-    task.status == TaskStatus::Ready
-        || task.status == TaskStatus::InProgress
-        || (task.status == TaskStatus::Review
-            && (next_role == Some(AgentRole::Chief) || next_role == Some(AgentRole::Foreman)))
-        || (task.status == TaskStatus::Proposed && next_role == Some(AgentRole::Foreman))
+    let status = pulse
+        .context
+        .as_ref()
+        .and_then(|c| c.status)
+        .unwrap_or(task.status);
+
+    status == TaskStatus::Ready || status == TaskStatus::InProgress
 }
 
 async fn check_task_health(
