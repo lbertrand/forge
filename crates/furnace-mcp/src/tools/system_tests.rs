@@ -413,6 +413,76 @@ async fn test_transition_pulse_phase_success() {
 }
 
 #[tokio::test]
+async fn test_system_error_paths() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+
+    // Unknown tool
+    let res = call_tool("unknown_system_tool", &json!({}), root, None, None).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Unknown system tool")
+    );
+
+    // Missing global_id in read_pulse
+    let res = call_tool("read_pulse", &json!({}), root, None, None).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Missing required parameter: global_id")
+    );
+
+    // Missing global_id in patch_pulse
+    let res = call_tool("patch_pulse", &json!({}), root, None, None).await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Missing required parameter: global_id")
+    );
+
+    // Invalid from_phase in transition_pulse_phase
+    let res = call_tool(
+        "transition_pulse_phase",
+        &json!({"global_id": "S1", "from_phase": "INVALID", "to_phase": "IDLE"}),
+        root,
+        None,
+        None,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Invalid from_phase")
+    );
+
+    // Invalid to_phase in transition_pulse_phase
+    let res = call_tool(
+        "transition_pulse_phase",
+        &json!({"global_id": "S1", "from_phase": "IDLE", "to_phase": "INVALID"}),
+        root,
+        None,
+        None,
+    )
+    .await;
+    assert!(res["isError"].as_bool().unwrap());
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Invalid to_phase")
+    );
+}
+
+#[tokio::test]
 async fn test_invalid_json_formats() {
     let temp = tempdir().unwrap();
     let res = call_tool(

@@ -97,6 +97,7 @@ pub fn truncate_json(value: serde_json::Value, max_len: usize) -> serde_json::Va
 mod tests {
     use super::*;
     use proptest::prelude::*;
+    use serde_json::json;
 
     #[test]
     fn test_truncate_json_primitive() {
@@ -104,68 +105,36 @@ mod tests {
             truncate_json(serde_json::Value::Null, 10),
             serde_json::Value::Null
         );
-        assert_eq!(
-            truncate_json(serde_json::json!(true), 10),
-            serde_json::json!(true)
-        );
-        assert_eq!(
-            truncate_json(serde_json::json!(123), 10),
-            serde_json::json!(123)
-        );
+        assert_eq!(truncate_json(json!(true), 10), json!(true));
+        assert_eq!(truncate_json(json!(123), 10), json!(123));
+        assert_eq!(truncate_json(json!(1.5), 10), json!(1.5));
     }
 
     #[test]
     fn test_truncate_json_empty_collections() {
-        assert_eq!(
-            truncate_json(serde_json::json!([]), 10),
-            serde_json::json!([])
-        );
-        assert_eq!(
-            truncate_json(serde_json::json!({}), 10),
-            serde_json::json!({})
-        );
+        assert_eq!(truncate_json(json!([]), 10), json!([]));
+        assert_eq!(truncate_json(json!({}), 10), json!({}));
     }
 
     #[test]
     fn test_truncate_json_boundary_cases() {
-        // char_count > max_len BUT prefix_len + suffix_len >= char_count
-        // max_len = 1, char_count = 2.
-        // prefix_len = (1/20).max(1) = 1.
-        // suffix_len = (1/20).max(1) = 1.
-        // prefix_len + suffix_len = 2. 2 < 2 is false.
-        let val = serde_json::json!("AB");
-        assert_eq!(truncate_json(val, 1), serde_json::json!("AB"));
+        let val = json!("AB");
+        assert_eq!(truncate_json(val, 1), json!("AB"));
 
-        // char_count == max_len
-        let val2 = serde_json::json!("ABC");
-        assert_eq!(truncate_json(val2, 3), serde_json::json!("ABC"));
+        let val2 = json!("ABC");
+        assert_eq!(truncate_json(val2, 3), json!("ABC"));
     }
 
     #[test]
-    fn test_truncate_json() {
-        let large_string = "a".repeat(100);
-        let value = serde_json::json!({
-            "short": "ok",
-            "long": large_string,
-            "nested": {
-                "list": ["small", "a".repeat(100)]
-            }
+    fn test_truncate_json_nested() {
+        let val = json!({
+            "a": "very long string",
+            "b": [1, 2, "another long string"]
         });
-
-        let truncated = truncate_json(value, 50);
-        let obj = truncated.as_object().unwrap();
-        assert_eq!(obj.get("short").unwrap().as_str().unwrap(), "ok");
-        assert!(
-            obj.get("long")
-                .unwrap()
-                .as_str()
-                .unwrap()
-                .contains("TRUNCATED")
-        );
-        let nested = obj.get("nested").unwrap().as_object().unwrap();
-        let list = nested.get("list").unwrap().as_array().unwrap();
-        assert_eq!(list[0].as_str().unwrap(), "small");
-        assert!(list[1].as_str().unwrap().contains("TRUNCATED"));
+        let truncated = truncate_json(val, 5);
+        assert!(truncated["a"].as_str().unwrap().contains("TRUNCATED"));
+        assert_eq!(truncated["b"][0], json!(1));
+        assert!(truncated["b"][2].as_str().unwrap().contains("TRUNCATED"));
     }
 
     #[test]
@@ -183,8 +152,8 @@ mod tests {
         let entry = AuditEntry {
             timestamp_secs: 100,
             tool: "t".to_string(),
-            parameters: serde_json::json!({}),
-            result: serde_json::json!({}),
+            parameters: json!({}),
+            result: json!({}),
             duration_ms: 0,
             global_id: Some("S1-B1-T1".to_string()),
             requirement_id: Some("RE-01".to_string()),
@@ -232,11 +201,28 @@ mod tests {
             .matches(&entry)
         );
 
-        // Partial filter matches
+        // Since_secs mismatch (Future)
+        assert!(
+            !AuditFilter {
+                since_secs: Some(entry.timestamp_secs + 1),
+                ..Default::default()
+            }
+            .matches(&entry)
+        );
+
+        // Since_secs match (Past)
         assert!(
             AuditFilter {
-                global_id: Some("S1-B1-T1".to_string()),
-                since_secs: None,
+                since_secs: Some(entry.timestamp_secs - 1),
+                ..Default::default()
+            }
+            .matches(&entry)
+        );
+
+        // Since_secs match (Exact)
+        assert!(
+            AuditFilter {
+                since_secs: Some(entry.timestamp_secs),
                 ..Default::default()
             }
             .matches(&entry)
@@ -270,14 +256,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn test_truncate_json_not_string() {
-        assert_eq!(
-            truncate_json(serde_json::json!(123), 10),
-            serde_json::json!(123)
-        );
-    }
-
     proptest! {
         #[test]
         fn prop_filter_consistency(
@@ -291,8 +269,8 @@ mod tests {
             let entry = AuditEntry {
                 timestamp_secs: 0,
                 tool: "test".to_string(),
-                parameters: serde_json::json!({}),
-                result: serde_json::json!({}),
+                parameters: json!({}),
+                result: json!({}),
                 duration_ms: 0,
                 global_id: entry_global_id.clone(),
                 requirement_id: entry_req_id.clone(),
