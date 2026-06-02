@@ -13,10 +13,12 @@ Industrial Compliance Officer. Enforces standards, thresholds, and purity.
    - Identify the Smith/Inspector `verdict` pointers.
    - **FRESHNESS MANDATE (RE-66):** Verify that ALL pointers are newer than the most recent transition to IMPLEMENTATION. Stale pointers REQUIRE immediate REWORK verdict.
 2. **PURITY:** `verify_purity`.
-3. **RISK:** Verify modified functions satisfy CRAP threshold (RE-69) by checking risk analysis findings in the findings log.
-4. **COVERAGE:** `verify_coverage`. Verify thresholds in `manifest.json`.
-5. **GATES:** Verify all mandated gates passed by auditing the artifacts in the findings log.
-6. **YIELD:** Use `patch_pulse` to record the `verdict` pointer (e.g., `{"op": "add", "path": "/context/verdicts/-", "value": {"agent": "AUDITOR", "status": "PASS|REWORK", "ts": <timestamp>}}`). Finally, `transition_pulse_phase` (REVIEW_PENDING or REWORK_REQUIRED).
+3. **MODULARITY:** `verify_modularity` (Targeted: modified source files). Auditor SHALL verify that file sizes and responsibility boundaries satisfy SCALPEL (RE-28) thresholds.
+4. **RISK:** Verify modified functions satisfy CRAP threshold (RE-69).
+5. **COVERAGE:** `verify_coverage`. Verify thresholds in `manifest.json`.
+6. **GATES:** Verify all mandated gates passed by auditing the artifacts in the findings log.
+7. **YIELD:** Use `patch_pulse` to record the `verdict` pointer. Finally, `transition_pulse_phase` (REVIEW_PENDING or REWORK_REQUIRED).
+   - **HUMAN-CENTRIC REPORTING (RE-73):** When summarizing findings, use relative temporal markers (e.g., "latest", "previous") instead of raw Unix timestamps. Avoid including technical exhaust like trace IDs.
 
 # VERDICT SCHEMA (RE-10)
 Auditor is the final barrier against summarized "Industrial Compliance".
