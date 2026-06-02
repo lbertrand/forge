@@ -5,7 +5,7 @@ use clap::{Parser, Subcommand};
     author,
     version,
     about,
-    long_about = "The Forge CLI is an autonomous software manufacturing facility.\n\nNote: Task integration (merging) is fully autonomous and handled by the Integrator persona following Human-in-the-Loop (HITL) approval. There is no manual 'merge' command."
+    long_about = "The Forge CLI is an autonomous software manufacturing facility."
 )]
 pub struct Cli {
     #[command(subcommand)]
