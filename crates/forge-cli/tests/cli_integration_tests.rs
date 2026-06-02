@@ -231,28 +231,6 @@ async fn test_cli_plan_success() {
     let _ = res;
 }
 
-#[tokio::test]
-async fn test_cli_merge_success() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-
-    // Setup minimal registry
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-    fs::write(
-        reg_dir.join("manifest.json"),
-        r#"{"project":"Test","version":"1","specifications":[]}"#,
-    )
-    .unwrap();
-
-    let cli = Cli {
-        command: Commands::Merge,
-    };
-    let res = app::run_internal(cli, mock_check_success, path).await;
-    assert!(res.is_ok());
-}
-
 // =========================================================================
 // Furnace Command Tests
 // =========================================================================

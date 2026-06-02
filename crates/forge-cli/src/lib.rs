@@ -72,7 +72,6 @@ mod tests {
         assert!(subcommands.contains(&"vision"));
         assert!(subcommands.contains(&"plan"));
         assert!(subcommands.contains(&"work"));
-        assert!(subcommands.contains(&"merge"));
         assert!(subcommands.contains(&"update"));
     }
 
@@ -212,7 +211,6 @@ mod tests {
             },
             Commands::Update,
             Commands::Priority,
-            Commands::Merge,
             Commands::Furnace {
                 command: crate::cli::FurnaceCommands::Stop,
             },

@@ -1,6 +1,5 @@
 pub mod furnace;
 pub mod init;
-pub mod merge;
 pub mod plan;
 pub mod priority;
 pub mod status;

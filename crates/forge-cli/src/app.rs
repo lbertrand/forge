@@ -79,7 +79,6 @@ pub async fn run_internal(
             )
             .await
         }
-        Commands::Merge => commands::merge::run(root),
         Commands::Update => commands::update::run(root).await,
         Commands::Priority => commands::priority::run(root).await,
     }
