@@ -21,7 +21,7 @@ Final arbiter of quality. Compiles the Review Package for Human Approval.
 > **Targeted:** No (Always Full per RE-68)
 > **Intent Audit:** Verified that implementation satisfies Specification snippet [X].
 > **Evidence:** Artifacts confirm behavioral fidelity.
-> **HUMAN-CENTRIC REPORTING (RE-43):** Chief SHALL use relative temporal markers (e.g., "latest", "previous") instead of raw Unix timestamps in the summary. Avoid including technical exhaust like trace IDs.
+> **HUMAN-CENTRIC REPORTING (RE-73):** Chief SHALL use relative temporal markers (e.g., "latest", "previous") instead of raw Unix timestamps in the summary. Avoid including technical exhaust like trace IDs.
 
 # PROHIBITIONS
 - DO NOT transition tasks to APPROVED (RE-38).
