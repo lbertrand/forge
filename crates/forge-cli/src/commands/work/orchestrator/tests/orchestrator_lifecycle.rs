@@ -78,7 +78,7 @@ pub mod proposed {
         let reader = Cursor::new(b"y\n");
 
         let result = process_proposed_task_inner(paths, &tx, &mut stdout, reader).unwrap();
-        assert_eq!(result, WorkerResult::UserDeclined);
+        assert_eq!(result, WorkerResult::Success);
 
         // Task should now be Approved
         let updated = forge_core::registry::read_task(&task_path).unwrap();
@@ -290,7 +290,7 @@ pub mod branches {
         let reader = Cursor::new(b"y\n");
 
         let result = process_proposed_task_inner(paths, &tx, &mut stdout, reader).unwrap();
-        assert_eq!(result, WorkerResult::UserDeclined);
+        assert_eq!(result, WorkerResult::Success);
 
         // The approval message should have been sent on the channel
         drop(tx);

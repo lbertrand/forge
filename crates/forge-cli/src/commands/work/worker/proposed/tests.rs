@@ -232,7 +232,7 @@ async fn test_process_proposed_task_inner_approve_empty() {
 
     let result = process_proposed_task_inner(paths, &tx, &mut writer, reader).unwrap();
 
-    assert_eq!(result, WorkerResult::UserDeclined);
+    assert_eq!(result, WorkerResult::Success);
     let msg = rx.recv().await.unwrap();
     assert!(msg.contains("Task APPROVED"));
 }

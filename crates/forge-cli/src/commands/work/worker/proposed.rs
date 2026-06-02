@@ -38,11 +38,11 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
         )?;
 
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Task APPROVED by Director. Yielding for merge.",
+            "[{}] [GOVERNOR] [{}] Task APPROVED by Director. Proceeding to Integration.",
             timestamp(),
             paths.global_id
         ));
-        Ok(WorkerResult::UserDeclined)
+        Ok(WorkerResult::Success)
     } else if choice == "r" || choice == "rework" {
         write!(writer, "Enter rework instructions for agents: ")?;
         writer.flush()?;

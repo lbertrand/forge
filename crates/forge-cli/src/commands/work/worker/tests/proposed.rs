@@ -60,7 +60,7 @@ async fn test_process_proposed_task_interactive_approve() {
     let mut writer = Vec::new();
     let reader = std::io::Cursor::new("y\n");
     let res = process_proposed_task_inner(paths, &tx, &mut writer, reader).unwrap();
-    assert_eq!(res, WorkerResult::UserDeclined);
+    assert_eq!(res, WorkerResult::Success);
 
     let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::Approved);
@@ -406,7 +406,7 @@ async fn test_proposed_task_loop_approval() {
     let mut writer = Vec::new();
     let reader = std::io::Cursor::new("\n"); // Default yes
     let res = process_proposed_task_inner(paths, &tx, &mut writer, reader).unwrap();
-    assert_eq!(res, WorkerResult::UserDeclined);
+    assert_eq!(res, WorkerResult::Success);
 
     let updated = forge_core::registry::read_task(&task_path).unwrap();
     assert_eq!(updated.status, TaskStatus::Approved);
