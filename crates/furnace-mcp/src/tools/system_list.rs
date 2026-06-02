@@ -130,9 +130,13 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string" },
-                        "requirement_id": { "type": "string" },
-                        "caller": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR"] }
+                        "global_id": { "type": "string", "description": "Filter by task global ID (e.g., S0001-B001-T01)." },
+                        "requirement_id": { "type": "string", "description": "Filter by requirement ID (e.g., RE-01)." },
+                        "caller": {
+                            "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR", "INTEGRATOR"],
+                            "description": "Filter by the agent role that performed the action."
+                        },
+                        "since_secs": { "type": "integer", "description": "Filter entries since this unix timestamp (seconds)." }
                     }
                 }
             },
@@ -142,7 +146,7 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string" }
+                        "global_id": { "type": "string", "description": "The global ID of the task (e.g., S0001-B001-T01)." }
                     },
                     "required": ["global_id"]
                 }
@@ -154,7 +158,7 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "global_id": { "type": "string" },
-                        "agent": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR"] },
+                        "agent": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR", "INTEGRATOR"] },
                         "type": { "enum": ["VERDICT", "CHECKPOINT", "LESSON", "STATE_CHANGE"] },
                         "verdict": { "enum": ["PASS", "FAIL", "REWORK"] },
                         "details": { "type": "string" },
@@ -170,7 +174,7 @@ pub fn list_tools() -> serde_json::Value {
                     "type": "object",
                     "properties": {
                         "global_id": { "type": "string" },
-                        "agent": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR"] },
+                        "agent": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR", "INTEGRATOR"] },
                         "details": { "type": "string" },
                         "type": { "type": "string", "default": "AUDIT" }
                     },

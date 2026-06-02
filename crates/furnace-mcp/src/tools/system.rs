@@ -228,11 +228,13 @@ fn handle_read_audit_log(
     let global_id = arguments["global_id"].as_str().map(String::from);
     let req_id = arguments["requirement_id"].as_str().map(String::from);
     let caller = arguments["caller"].as_str().map(String::from);
+    let since_secs = arguments["since_secs"].as_u64();
 
     let filter = forge_core::pure::audit::AuditFilter {
         global_id: global_id.clone(),
         requirement_id: req_id,
         caller,
+        since_secs,
     };
 
     let log_path = if let Some(ref gid) = global_id {

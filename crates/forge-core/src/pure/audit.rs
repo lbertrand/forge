@@ -20,6 +20,7 @@ pub struct AuditFilter {
     pub global_id: Option<String>,
     pub requirement_id: Option<String>,
     pub caller: Option<String>,
+    pub since_secs: Option<u64>,
 }
 
 impl AuditFilter {
@@ -42,6 +43,13 @@ impl AuditFilter {
             .caller
             .as_ref()
             .is_some_and(|c| entry.caller.as_deref() != Some(c))
+        {
+            return false;
+        }
+        if self
+            .since_secs
+            .as_ref()
+            .is_some_and(|since| entry.timestamp_secs < *since)
         {
             return false;
         }
@@ -189,6 +197,7 @@ mod tests {
                 global_id: Some("S1-B1-T1".to_string()),
                 requirement_id: Some("RE-01".to_string()),
                 caller: Some("SMITH".to_string()),
+                since_secs: None,
             }
             .matches(&entry)
         );
@@ -197,6 +206,7 @@ mod tests {
         assert!(
             !AuditFilter {
                 global_id: Some("S1-B1-T2".to_string()),
+                since_secs: None,
                 ..Default::default()
             }
             .matches(&entry)
@@ -206,6 +216,7 @@ mod tests {
         assert!(
             !AuditFilter {
                 requirement_id: Some("RE-02".to_string()),
+                since_secs: None,
                 ..Default::default()
             }
             .matches(&entry)
@@ -215,6 +226,7 @@ mod tests {
         assert!(
             !AuditFilter {
                 caller: Some("AUDITOR".to_string()),
+                since_secs: None,
                 ..Default::default()
             }
             .matches(&entry)
@@ -224,6 +236,7 @@ mod tests {
         assert!(
             AuditFilter {
                 global_id: Some("S1-B1-T1".to_string()),
+                since_secs: None,
                 ..Default::default()
             }
             .matches(&entry)
@@ -234,6 +247,7 @@ mod tests {
         assert!(
             !AuditFilter {
                 global_id: Some("S1-B1-T1".to_string()),
+                since_secs: None,
                 ..Default::default()
             }
             .matches(&entry_none)
@@ -241,6 +255,7 @@ mod tests {
         assert!(
             !AuditFilter {
                 requirement_id: Some("RE-01".to_string()),
+                since_secs: None,
                 ..Default::default()
             }
             .matches(&entry_none)
@@ -248,6 +263,7 @@ mod tests {
         assert!(
             !AuditFilter {
                 caller: Some("SMITH".to_string()),
+                since_secs: None,
                 ..Default::default()
             }
             .matches(&entry_none)
@@ -287,6 +303,7 @@ mod tests {
                 global_id: global_id.clone(),
                 requirement_id: req_id.clone(),
                 caller: caller.clone(),
+                since_secs: None,
             };
 
             let result = filter.matches(&entry);

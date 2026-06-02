@@ -1325,6 +1325,18 @@ async fn test_read_audit_log_filtering() {
             .unwrap()
             .contains("RE-01")
     );
+
+    // Filter by since_secs (Future)
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"since_secs": 2_000_000_000u64}),
+        root,
+        None,
+        None,
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap());
+    assert_eq!(res["content"][0]["text"].as_str().unwrap(), "[]");
 }
 
 #[tokio::test]
