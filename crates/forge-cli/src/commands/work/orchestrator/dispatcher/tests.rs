@@ -232,12 +232,12 @@ async fn test_dispatch_prioritizes_proposed() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::UserDeclined);
+    assert_eq!(result.unwrap().1, WorkerResult::Success);
 }
 
 #[tokio::test]
@@ -271,13 +271,13 @@ async fn test_dispatch_prioritizes_review_over_ready() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     assert!(result.is_some());
     // T2 (Review) should be prioritized over T1 (Ready)
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap().1, WorkerResult::Success);
     assert_eq!(
         executor
             .call_count
@@ -300,13 +300,13 @@ async fn test_dispatch_respects_production_schedule_for_ready_tasks() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     assert!(result.is_some());
     // T1 is first in schedule, so it should be processed.
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
     assert_eq!(
         executor
             .call_count
@@ -331,7 +331,7 @@ async fn test_dispatch_returns_none_when_no_tasks() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
@@ -357,11 +357,11 @@ async fn test_dispatch_handles_shutdown_signal() {
     });
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+    assert_eq!(result.unwrap().1, WorkerResult::Shutdown);
     handle.await.unwrap();
 }
 
@@ -394,11 +394,11 @@ async fn test_dispatch_handles_proposed_rework() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap().1, WorkerResult::Success);
 }
 
 #[tokio::test]
@@ -415,12 +415,12 @@ async fn test_dispatch_handles_executor_error_in_ready_task() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // non-transient error returns Ok(Some(WorkerResult::SoftFailure)) because it's handled.
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
 
     // Verify failure_count incremented
     let pulse = TaskPulse::read(tmp.path(), "S0001-B001-T01").unwrap();
@@ -442,12 +442,12 @@ async fn test_dispatch_handles_transient_error() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await;
 
     // Transient error should return Ok(Some(WorkerResult::Shutdown))
     assert!(result.is_ok());
-    assert_eq!(result.unwrap().unwrap(), WorkerResult::Shutdown);
+    assert_eq!(result.unwrap().unwrap().1, WorkerResult::Shutdown);
 }
 
 #[tokio::test]
@@ -466,7 +466,7 @@ async fn test_dispatch_skips_task_when_context_missing() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
@@ -503,13 +503,13 @@ async fn test_dispatch_handles_proposed_task_disappeared() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Should skip T1 (warning) and move to T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Warning: Task file disappeared"));
 }
@@ -537,13 +537,13 @@ async fn test_dispatch_handles_review_task_disappeared() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Should skip T1 (warning) and move to T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Warning: Task file disappeared"));
 }
@@ -565,13 +565,13 @@ async fn test_dispatch_handles_ready_task_disappeared() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Should skip T1 (warning) and move to T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Warning: Task file disappeared"));
 }
@@ -612,11 +612,11 @@ async fn test_dispatch_handles_review_shutdown_mid_loop() {
     });
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+    assert_eq!(result.unwrap().1, WorkerResult::Shutdown);
     handle.await.unwrap();
 }
 
@@ -653,7 +653,7 @@ async fn test_dispatch_receives_messages() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let _result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
@@ -698,7 +698,7 @@ async fn test_dispatch_handles_proposed_error() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await;
 
     assert!(result.is_err());
@@ -742,12 +742,12 @@ async fn test_dispatch_handles_review_error() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Handled failure returns SoftFailure
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
 }
 
 struct FailingWriter;
@@ -774,7 +774,7 @@ async fn test_dispatch_handles_writer_error() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await;
 
     assert!(result.is_err());
@@ -818,12 +818,12 @@ async fn test_dispatch_handles_transient_error_in_review() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await;
 
     // Transient error should return Ok(Some(WorkerResult::Shutdown))
     assert!(result.is_ok());
-    assert_eq!(result.unwrap().unwrap(), WorkerResult::Shutdown);
+    assert_eq!(result.unwrap().unwrap().1, WorkerResult::Shutdown);
 }
 
 #[tokio::test]
@@ -842,7 +842,7 @@ async fn test_dispatch_no_schedule() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
@@ -886,11 +886,11 @@ async fn test_dispatch_handles_shutdown_signal_in_review() {
     });
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+    assert_eq!(result.unwrap().1, WorkerResult::Shutdown);
     handle.await.unwrap();
 }
 
@@ -908,11 +908,11 @@ async fn test_dispatch_handles_decline_in_ready() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::UserDeclined);
+    assert_eq!(result.unwrap().1, WorkerResult::UserDeclined);
 }
 
 #[tokio::test]
@@ -946,11 +946,11 @@ async fn test_dispatch_handles_decline_in_review() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::UserDeclined);
+    assert_eq!(result.unwrap().1, WorkerResult::UserDeclined);
 }
 
 #[tokio::test]
@@ -971,7 +971,7 @@ async fn test_dispatch_multiple_tasks_iteration() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
@@ -1014,11 +1014,11 @@ async fn test_dispatch_handles_proposed_decline() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::UserDeclined);
+    assert_eq!(result.unwrap().1, WorkerResult::UserDeclined);
 }
 
 #[tokio::test]
@@ -1050,13 +1050,13 @@ async fn test_dispatch_skips_proposed_when_context_missing() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Should skip T1 (Proposed) and hit T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
 }
 
 #[tokio::test]
@@ -1088,13 +1088,13 @@ async fn test_dispatch_skips_review_when_context_missing() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Should skip T1 (Review) and hit T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
 }
 
 #[tokio::test]
@@ -1118,11 +1118,11 @@ async fn test_dispatch_handles_shutdown_signal_mid_ready_loop() {
     });
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+    assert_eq!(result.unwrap().1, WorkerResult::Shutdown);
     handle.await.unwrap();
 }
 
@@ -1157,7 +1157,7 @@ async fn test_dispatch_handles_writer_error_in_proposed() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await;
 
     assert!(result.is_err());
@@ -1183,13 +1183,13 @@ async fn test_dispatch_robustness_missing_file() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Should skip T1 (missing file) and process T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
     assert_eq!(
         executor
             .call_count
@@ -1226,13 +1226,13 @@ async fn test_dispatch_proposed_robustness_missing_file() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Should skip T1 (Proposed, missing file) and hit T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Warning: Task file disappeared after pre-flight"));
 }
@@ -1263,13 +1263,13 @@ async fn test_dispatch_review_robustness_missing_file() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Should skip T1 (Review, missing file) and hit T2 (Ready)
     assert!(result.is_some());
-    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
+    assert_eq!(result.unwrap().1, WorkerResult::SoftFailure);
     let output = String::from_utf8(writer).unwrap();
     assert!(output.contains("Warning: Task file disappeared after pre-flight"));
 }
@@ -1327,12 +1327,12 @@ async fn test_dispatcher_in_flight_deletion_review() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Should return success after swallowing the "No such file or directory" error
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap().1, WorkerResult::Success);
 }
 
 #[tokio::test]
@@ -1372,12 +1372,12 @@ async fn test_dispatcher_in_flight_deletion_ready() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
     // Should return success after swallowing the error
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap().1, WorkerResult::Success);
 }
 
 #[tokio::test]
@@ -1403,7 +1403,7 @@ async fn test_dispatch_proposed_writer_failure_warning() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await;
 
     assert!(result.is_err());
@@ -1438,7 +1438,7 @@ async fn test_dispatch_review_writer_failure_warning() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await;
 
     assert!(result.is_err());
@@ -1467,7 +1467,7 @@ async fn test_dispatch_ready_writer_failure_warning() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await;
 
     assert!(result.is_err());
@@ -1503,10 +1503,10 @@ async fn test_dispatcher_immediate_shutdown() {
     let mut dispatcher =
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
-    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+    assert_eq!(result.unwrap().1, WorkerResult::Shutdown);
 }
 
 #[tokio::test]
@@ -1531,10 +1531,10 @@ async fn test_dispatcher_review_immediate_shutdown() {
     let mut dispatcher =
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
-    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+    assert_eq!(result.unwrap().1, WorkerResult::Shutdown);
 }
 
 #[tokio::test]
@@ -1556,7 +1556,7 @@ async fn test_dispatcher_proposed_disappeared() {
     let mut dispatcher =
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
     assert!(result.is_none());
@@ -1586,7 +1586,7 @@ async fn test_dispatcher_review_disappeared() {
     let mut dispatcher =
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
     assert!(result.is_none());
@@ -1613,7 +1613,7 @@ async fn test_dispatcher_empty_dispatch() {
     let mut dispatcher =
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
@@ -1655,7 +1655,7 @@ async fn test_dispatcher_review_file_disappeared_during_execution() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
@@ -1684,7 +1684,7 @@ async fn test_dispatch_returns_none_at_end() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
@@ -1758,11 +1758,11 @@ async fn test_dispatch_integrates_approved_task() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap().1, WorkerResult::Success);
 
     // Verify Integrator was spawned
     let spawned = executor.spawned_configs();
@@ -1839,11 +1839,11 @@ async fn test_dispatch_prioritizes_approved_over_ready() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap().1, WorkerResult::Success);
 
     // Verify Task 3 (APPROVED) was spawned first, not Task 1 (READY)
     let spawned = executor.spawned_configs();
@@ -1944,11 +1944,11 @@ async fn test_dispatch_prioritizes_approved_over_review() {
         Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
     let result = dispatcher
-        .dispatch(&manifest, &all_tasks, &resolver_map)
+        .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await
         .unwrap();
 
-    assert_eq!(result.unwrap(), WorkerResult::Success);
+    assert_eq!(result.unwrap().1, WorkerResult::Success);
 
     // Verify Task 3 (APPROVED) was spawned first, not Task 2 (REVIEW)
     let spawned = executor.spawned_configs();

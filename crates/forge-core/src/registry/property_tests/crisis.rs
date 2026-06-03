@@ -75,7 +75,7 @@ impl Arbitrary for Crisis {
         )
             .prop_map(
                 |(
-                    global_id,
+                    gid,
                     status,
                     failure_count,
                     title,
@@ -85,7 +85,7 @@ impl Arbitrary for Crisis {
                     verification_check,
                 )| {
                     Crisis {
-                        global_id,
+                        gid,
                         status,
                         failure_count,
                         title,
@@ -112,9 +112,9 @@ proptest! {
 
         let patch = serde_json::json!({"title": new_title});
 
-        patch_crisis(project_root, &crisis.global_id, patch).unwrap();
+        patch_crisis(project_root, &crisis.gid, patch).unwrap();
 
-        let updated = read_crisis(project_root, &crisis.global_id).unwrap();
+        let updated = read_crisis(project_root, &crisis.gid).unwrap();
         assert_eq!(updated.title, new_title);
         // Status should be preserved
         assert_eq!(updated.status, crisis.status);

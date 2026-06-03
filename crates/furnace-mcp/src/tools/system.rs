@@ -34,12 +34,12 @@ fn handle_read_pulse(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["gid"].as_str() else {
         return crate::tools::tool_error(
-            "Missing required parameter: global_id (Ensure you are not using task_id)",
+            "Missing required parameter: gid (Ensure you are not using task_id)",
         );
     };
-    match forge_core::registry::TaskPulse::read(project_root, global_id) {
+    match forge_core::registry::TaskPulse::read(project_root, gid) {
         Ok(p) => crate::tools::tool_result(p),
         Err(e) => crate::tools::tool_error(format!("Failed to read pulse state: {}", e)),
     }
@@ -50,14 +50,14 @@ fn handle_patch_pulse(
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
 ) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["gid"].as_str() else {
         return crate::tools::tool_error(
-            "Missing required parameter: global_id (Ensure you are not using task_id)",
+            "Missing required parameter: gid (Ensure you are not using task_id)",
         );
     };
     let patch = arguments["patch"].clone();
 
-    match forge_core::registry::TaskPulse::write_patch(project_root, global_id, patch, role) {
+    match forge_core::registry::TaskPulse::write_patch(project_root, gid, patch, role) {
         Ok(_) => crate::tools::tool_result("Pulse state patched successfully"),
         Err(e) => crate::tools::tool_error(format!("Failed to patch pulse state: {}", e)),
     }
@@ -68,8 +68,8 @@ fn handle_transition_pulse_phase(
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
 ) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let Some(gid) = arguments["gid"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: gid");
     };
     let from_phase: forge_core::registry::PulsePhase =
         match serde_json::from_value(arguments["from_phase"].clone()) {
@@ -84,7 +84,7 @@ fn handle_transition_pulse_phase(
 
     match forge_core::registry::TaskPulse::transition_phase(
         project_root,
-        global_id,
+        gid,
         from_phase,
         to_phase,
         role,
@@ -98,12 +98,12 @@ fn handle_read_crisis(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["gid"].as_str() else {
         return crate::tools::tool_error(
-            "Missing required parameter: global_id (Ensure you are not using task_id)",
+            "Missing required parameter: gid (Ensure you are not using task_id)",
         );
     };
-    match forge_core::registry::read_crisis(project_root, global_id) {
+    match forge_core::registry::read_crisis(project_root, gid) {
         Ok(c) => crate::tools::tool_result(c),
         Err(e) => crate::tools::tool_error(format!("Failed to read crisis report: {}", e)),
     }
@@ -113,14 +113,14 @@ fn handle_patch_crisis(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["gid"].as_str() else {
         return crate::tools::tool_error(
-            "Missing required parameter: global_id (Ensure you are not using task_id)",
+            "Missing required parameter: gid (Ensure you are not using task_id)",
         );
     };
     let patch = arguments["patch"].clone();
 
-    match forge_core::registry::patch_crisis(project_root, global_id, patch) {
+    match forge_core::registry::patch_crisis(project_root, gid, patch) {
         Ok(_) => crate::tools::tool_result("Crisis report patched successfully"),
         Err(e) => crate::tools::tool_error(format!("Failed to patch crisis report: {}", e)),
     }
@@ -130,22 +130,20 @@ fn handle_read_audit_log(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let global_id = arguments["global_id"].as_str().map(String::from);
-    let req_id = arguments["requirement_id"].as_str().map(String::from);
-    let caller = arguments["caller"].as_str().map(String::from);
+    let gid = arguments["gid"].as_str().map(String::from);
+    let agent = arguments["agent"].as_str().map(String::from);
     let since_secs = arguments["since_secs"].as_u64();
 
     let filter = forge_core::pure::audit::AuditFilter {
-        global_id: global_id.clone(),
-        requirement_id: req_id,
-        caller,
+        gid: gid.clone(),
+        agent,
         since_secs,
     };
 
-    let log_path = if let Some(ref gid) = global_id {
+    let log_path = if let Some(ref id) = gid {
         project_root
             .join("forge/_runtime/tasks")
-            .join(gid)
+            .join(id)
             .join("audit.log")
     } else {
         project_root.join("forge/_runtime/audit/audit.log")
@@ -169,10 +167,10 @@ fn handle_read_findings(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let Some(gid) = arguments["gid"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: gid");
     };
-    match forge_core::registry::TaskPulse::read_findings(project_root, global_id) {
+    match forge_core::registry::TaskPulse::read_findings(project_root, gid) {
         Ok(findings) => crate::tools::tool_result(findings),
         Err(e) => crate::tools::tool_error(format!("Failed to read findings: {}", e)),
     }
@@ -183,8 +181,8 @@ fn handle_append_finding(
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
 ) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let Some(gid) = arguments["gid"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: gid");
     };
     let Some(type_str) = arguments["type"].as_str() else {
         return crate::tools::tool_error("Missing required parameter: type");
@@ -230,7 +228,7 @@ fn handle_append_finding(
         extra: std::collections::BTreeMap::new(),
     };
 
-    match forge_core::registry::TaskPulse::append_finding(project_root, global_id, entry) {
+    match forge_core::registry::TaskPulse::append_finding(project_root, gid, entry) {
         Ok(_) => crate::tools::tool_result("Finding appended successfully"),
         Err(e) => crate::tools::tool_error(format!("Failed to append finding: {}", e)),
     }
@@ -241,8 +239,8 @@ fn handle_append_audit(
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
 ) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let Some(gid) = arguments["gid"].as_str() else {
+        return crate::tools::tool_error("Missing required parameter: gid");
     };
     let Some(details) = arguments["details"].as_str() else {
         return crate::tools::tool_error("Missing required parameter: details");
@@ -259,7 +257,7 @@ fn handle_append_audit(
     let audit_type = arguments["type"].as_str().unwrap_or("AUDIT");
 
     let logger = forge_core::audit::AuditLog::new(project_root);
-    match logger.append_custom_audit(global_id, &agent, details, audit_type) {
+    match logger.append_custom_audit(gid, &agent, details, audit_type) {
         Ok(_) => crate::tools::tool_result("Audit entry appended successfully"),
         Err(e) => crate::tools::tool_error(format!("Failed to append audit entry: {}", e)),
     }

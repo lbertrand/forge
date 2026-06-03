@@ -78,6 +78,7 @@ pub mod ready_lifecycle {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
         assert!(res.is_ok(), "Result error: {:?}", res.err());
@@ -132,6 +133,7 @@ pub mod ready_lifecycle {
             task_path,
             tx,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -201,6 +203,7 @@ pub mod ready_lifecycle {
             tx,
             std::io::Cursor::new(b"y\n"),
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
         assert!(
@@ -271,6 +274,7 @@ pub mod ready_lifecycle {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -347,6 +351,7 @@ pub mod ready_interactive {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -397,6 +402,7 @@ pub mod ready_interactive {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -534,6 +540,7 @@ pub mod ready_interactive {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -595,6 +602,7 @@ pub mod ready_errors {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -654,6 +662,7 @@ pub mod ready_errors {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -704,6 +713,7 @@ pub mod ready_errors {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -748,6 +758,7 @@ pub mod ready_errors {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -825,6 +836,7 @@ pub mod ready_errors {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 

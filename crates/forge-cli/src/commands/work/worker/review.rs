@@ -18,6 +18,7 @@ pub async fn process_review_task(
     task_path: PathBuf,
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
+    skip_prompt: bool,
 ) -> Result<WorkerResult> {
     process_review_task_inner(
         executor,
@@ -28,6 +29,7 @@ pub async fn process_review_task(
         tx,
         std::io::stdin(),
         shutdown_rx,
+        skip_prompt,
     )
     .await
 }
@@ -42,6 +44,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
     tx: tokio::sync::mpsc::UnboundedSender<String>,
     reader: R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
+    skip_prompt: bool,
 ) -> Result<WorkerResult> {
     let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
@@ -57,7 +60,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
     };
 
     let mut line_reader = std::io::BufReader::new(reader);
-    let mut prompted = false;
+    let mut prompted = skip_prompt;
 
     loop {
         let current_task = registry::read_task(paths.task_path)?;

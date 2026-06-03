@@ -78,6 +78,7 @@ pub mod review_lifecycle {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
         assert!(res.is_ok(), "Result error: {:?}", res.err());
@@ -132,6 +133,7 @@ pub mod review_lifecycle {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -179,6 +181,7 @@ pub mod review_lifecycle {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -217,6 +220,7 @@ pub mod review_lifecycle {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -338,6 +342,7 @@ pub mod review_interactive {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -373,6 +378,7 @@ pub mod review_interactive {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -411,6 +417,7 @@ pub mod review_interactive {
             tx,
             reader,
             sh_rx,
+            false,
         )
         .await;
 
@@ -489,6 +496,7 @@ pub mod review_interactive {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -578,6 +586,7 @@ pub mod review_interactive {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -627,6 +636,7 @@ pub mod review_interactive {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -671,6 +681,7 @@ pub mod review_interactive {
             task_path,
             tx,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -773,6 +784,7 @@ pub mod review_errors {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -813,6 +825,7 @@ pub mod review_errors {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 
@@ -854,6 +867,7 @@ pub mod review_errors {
             tx,
             reader,
             tokio::sync::watch::channel(false).1,
+            false,
         )
         .await;
 

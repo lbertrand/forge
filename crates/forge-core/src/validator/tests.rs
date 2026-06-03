@@ -330,24 +330,26 @@ fn test_protocol_validator() {
     let sig = repo.signature().unwrap();
 
     let entry1 = AuditEntry {
-        timestamp_secs: 100,
+        ts: 100,
         tool: "run_shell_command".to_string(),
-        parameters: serde_json::json!({"command": "cargo test"}),
-        result: serde_json::json!({"exit_code": 1}), // RED
-        duration_ms: 10,
-        global_id: Some("B0001-T01".to_string()),
-        requirement_id: Some("RE-01".to_string()),
-        caller: None,
+        entry_type: "TOOL".to_string(),
+        params: serde_json::json!({"command": "cargo test"}),
+        res: serde_json::json!({"exit_code": 1}), // RED
+        dur_ms: 10,
+        gid: Some("B0001-T01".to_string()),
+        agent: None,
+        ..Default::default()
     };
     let entry2 = AuditEntry {
-        timestamp_secs: 200,
+        ts: 200,
         tool: "run_shell_command".to_string(),
-        parameters: serde_json::json!({"command": "cargo test"}),
-        result: serde_json::json!({"exit_code": 0}), // GREEN
-        duration_ms: 10,
-        global_id: Some("B0001-T01".to_string()),
-        requirement_id: Some("RE-01".to_string()),
-        caller: None,
+        entry_type: "TOOL".to_string(),
+        params: serde_json::json!({"command": "cargo test"}),
+        res: serde_json::json!({"exit_code": 0}), // GREEN
+        dur_ms: 10,
+        gid: Some("B0001-T01".to_string()),
+        agent: None,
+        ..Default::default()
     };
 
     let log_path = audit_dir.join("audit.log");

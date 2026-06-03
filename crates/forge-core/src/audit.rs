@@ -35,7 +35,6 @@ impl AuditLog {
         result: &serde_json::Value,
         duration_ms: u64,
         global_id: Option<String>,
-        requirement_id: Option<String>,
         caller: Option<String>,
     ) -> Result<()> {
         let mut target_global_id = global_id;
@@ -64,17 +63,18 @@ impl AuditLog {
         let truncated_result = truncate_json(result.clone(), 10_000);
 
         let entry = AuditEntry {
-            timestamp_secs: SystemTime::now()
+            ts: SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap_or_default()
                 .as_secs(),
             tool: tool.to_string(),
-            parameters: truncated_params,
-            result: truncated_result,
-            duration_ms,
-            global_id: target_global_id,
-            requirement_id,
-            caller,
+            params: truncated_params,
+            res: truncated_result,
+            dur_ms: duration_ms,
+            gid: target_global_id,
+            agent: caller,
+            entry_type: "TOOL".to_string(),
+            ..Default::default()
         };
 
         let mut file = OpenOptions::new()
@@ -129,13 +129,14 @@ impl AuditLog {
             details.to_string()
         };
 
-        let entry = serde_json::json!({
-            "ts": timestamp,
-            "agent": agent,
-            "details": details,
-            "type": audit_type,
-            "global_id": target_gid // Keep context if routed to global
-        });
+        let entry = AuditEntry {
+            ts: timestamp,
+            agent: Some(agent.to_string()),
+            details: Some(details),
+            entry_type: audit_type.to_string(),
+            gid: target_gid,
+            ..Default::default()
+        };
 
         let mut file = OpenOptions::new()
             .create(true)
@@ -241,7 +242,6 @@ mod tests {
                 &result,
                 100,
                 Some(global_id.clone()),
-                Some("RE-01".to_string()),
                 Some("SMITH".to_string()),
             )
             .unwrap();
@@ -251,10 +251,9 @@ mod tests {
         let content = std::fs::read_to_string(&task_log).unwrap();
         let entry: AuditEntry = serde_json::from_str(&content).unwrap();
         assert_eq!(entry.tool, "test_tool");
-        assert_eq!(entry.duration_ms, 100);
-        assert_eq!(entry.global_id, Some(global_id));
-        assert_eq!(entry.requirement_id, Some("RE-01".to_string()));
-        assert_eq!(entry.caller, Some("SMITH".to_string()));
+        assert_eq!(entry.dur_ms, 100);
+        assert_eq!(entry.gid, Some(global_id));
+        assert_eq!(entry.agent, Some("SMITH".to_string()));
     }
 
     #[test]
@@ -268,7 +267,6 @@ mod tests {
                 &serde_json::json!({}),
                 &serde_json::json!({}),
                 50,
-                None,
                 None,
                 None,
             )
@@ -371,7 +369,6 @@ mod tests {
             0,
             None,
             None,
-            None,
         );
         assert!(res.is_err());
     }
@@ -447,7 +444,6 @@ mod tests {
                 &serde_json::json!({}),
                 10,
                 Some(gid.to_string()),
-                None,
                 None,
             )
             .unwrap();

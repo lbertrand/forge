@@ -13,8 +13,7 @@ async fn test_process_jsonrpc_initialize() {
         id: serde_json::json!(1),
         method: "initialize".to_string(),
         params: serde_json::json!({}),
-        global_id: None,
-        requirement_id: None,
+        gid: None,
         agent_role: None,
     };
     let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
@@ -30,8 +29,7 @@ async fn test_process_jsonrpc_tools_list() {
         id: serde_json::json!(1),
         method: "tools/list".to_string(),
         params: serde_json::json!({}),
-        global_id: None,
-        requirement_id: None,
+        gid: None,
         agent_role: None,
     };
     let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
@@ -47,8 +45,7 @@ async fn test_process_jsonrpc_safety_valve() {
         id: serde_json::json!(1),
         method: "tools/call".to_string(),
         params: serde_json::json!({"name": "test"}),
-        global_id: None,
-        requirement_id: None,
+        gid: None,
         agent_role: None,
     };
     let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
@@ -78,8 +75,7 @@ async fn test_process_jsonrpc_tools_call() {
             "name": "read_manifest",
             "arguments": {}
         }),
-        global_id: Some(global_id.clone()),
-        requirement_id: Some("RE-01".to_string()),
+        gid: Some(global_id.clone()),
         agent_role: None,
     };
     let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
@@ -87,14 +83,13 @@ async fn test_process_jsonrpc_tools_call() {
     assert!(!result["isError"].as_bool().unwrap());
     assert!(result["content"][0]["text"].as_str().unwrap().contains("T"));
 
-    // Verify audit entry has the global and requirement IDs in task-specific log
+    // Verify audit entry has the global ID in task-specific log
     let audit = AuditLog::new(temp.path());
     let task_log = audit.task_log_path(&global_id);
     assert!(task_log.exists());
     let content = std::fs::read_to_string(task_log).unwrap();
     let entry: forge_core::pure::audit::AuditEntry = serde_json::from_str(&content).unwrap();
-    assert_eq!(entry.global_id, Some(global_id));
-    assert_eq!(entry.requirement_id, Some("RE-01".to_string()));
+    assert_eq!(entry.gid, Some(global_id));
 }
 
 #[tokio::test]
@@ -104,7 +99,6 @@ async fn test_process_jsonrpc_tools_call_env_fallback() {
 
     unsafe {
         std::env::set_var("FORGE_GLOBAL_ID", "ENV_G1");
-        std::env::set_var("FORGE_REQUIREMENT_ID", "ENV_RE1");
         std::env::set_var("FORGE_AGENT_ROLE", "GOVERNOR");
     }
 
@@ -125,8 +119,7 @@ async fn test_process_jsonrpc_tools_call_env_fallback() {
             "name": "read_manifest",
             "arguments": {}
         }),
-        global_id: None,
-        requirement_id: None,
+        gid: None,
         agent_role: None,
     };
     let res = process_jsonrpc(req, temp.path(), &count, Some(AgentRole::Governor), None).await;
@@ -138,13 +131,11 @@ async fn test_process_jsonrpc_tools_call_env_fallback() {
     assert!(task_log.exists());
     let content = std::fs::read_to_string(task_log).unwrap();
     let entry: forge_core::pure::audit::AuditEntry = serde_json::from_str(&content).unwrap();
-    assert_eq!(entry.global_id, Some("ENV_G1".to_string()));
-    assert_eq!(entry.requirement_id, Some("ENV_RE1".to_string()));
-    assert_eq!(entry.caller, Some("GOVERNOR".to_string()));
+    assert_eq!(entry.gid, Some("ENV_G1".to_string()));
+    assert_eq!(entry.agent, Some("GOVERNOR".to_string()));
 
     unsafe {
         std::env::remove_var("FORGE_GLOBAL_ID");
-        std::env::remove_var("FORGE_REQUIREMENT_ID");
         std::env::remove_var("FORGE_AGENT_ROLE");
     }
 }
@@ -159,8 +150,7 @@ async fn test_process_jsonrpc_unknown_method() {
         id: serde_json::json!(1),
         method: "unknown_method".to_string(),
         params: serde_json::json!({}),
-        global_id: None,
-        requirement_id: None,
+        gid: None,
         agent_role: None,
     };
     let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
@@ -184,8 +174,7 @@ async fn test_process_jsonrpc_role_denied() {
             "name": "write_task",
             "arguments": {}
         }),
-        global_id: None,
-        requirement_id: None,
+        gid: None,
         agent_role: None,
     };
     let res = process_jsonrpc(req, temp.path(), &count, Some(AgentRole::Smith), None).await;
@@ -218,8 +207,7 @@ fn test_resolve_role_and_scope() {
         id: serde_json::json!(1),
         method: "tools/call".to_string(),
         params: serde_json::json!({}),
-        global_id: Some("BODY_SCOPE".to_string()),
-        requirement_id: None,
+        gid: Some("BODY_SCOPE".to_string()),
         agent_role: Some("SMITH".to_string()),
     };
 
@@ -274,8 +262,7 @@ fn test_resolve_role_and_scope() {
         id: serde_json::json!(1),
         method: "tools/call".to_string(),
         params: serde_json::json!({}),
-        global_id: None,
-        requirement_id: None,
+        gid: None,
         agent_role: None,
     };
     unsafe {

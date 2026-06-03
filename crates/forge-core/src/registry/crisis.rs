@@ -33,7 +33,7 @@ pub struct VerificationCheck {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Crisis {
-    pub global_id: String,
+    pub gid: String,
     pub status: TaskStatus,
     pub failure_count: u32,
     pub title: String,
@@ -49,13 +49,13 @@ pub struct Crisis {
 
 impl crate::transaction::RegistryData for Crisis {}
 
-pub fn read_crisis(project_root: &Path, global_id: &str) -> Result<Crisis> {
-    let task_dir = project_root.join("forge/_runtime/tasks").join(global_id);
+pub fn read_crisis(project_root: &Path, gid: &str) -> Result<Crisis> {
+    let task_dir = project_root.join("forge/_runtime/tasks").join(gid);
     let json_path = task_dir.join("crisis.json");
 
     if !json_path.exists() {
         return Ok(Crisis {
-            global_id: global_id.to_string(),
+            gid: gid.to_string(),
             ..Default::default()
         });
     }
@@ -64,9 +64,7 @@ pub fn read_crisis(project_root: &Path, global_id: &str) -> Result<Crisis> {
 }
 
 pub fn write_crisis(project_root: &Path, crisis: &Crisis) -> Result<()> {
-    let task_dir = project_root
-        .join("forge/_runtime/tasks")
-        .join(&crisis.global_id);
+    let task_dir = project_root.join("forge/_runtime/tasks").join(&crisis.gid);
     std::fs::create_dir_all(&task_dir)?;
 
     let json_path = task_dir.join("crisis.json");
@@ -79,8 +77,8 @@ pub fn write_crisis(project_root: &Path, crisis: &Crisis) -> Result<()> {
     })
 }
 
-pub fn patch_crisis(project_root: &Path, global_id: &str, patch: serde_json::Value) -> Result<()> {
-    let task_dir = project_root.join("forge/_runtime/tasks").join(global_id);
+pub fn patch_crisis(project_root: &Path, gid: &str, patch: serde_json::Value) -> Result<()> {
+    let task_dir = project_root.join("forge/_runtime/tasks").join(gid);
     std::fs::create_dir_all(&task_dir)?;
 
     let json_path = task_dir.join("crisis.json");
@@ -98,7 +96,7 @@ mod tests {
     #[test]
     fn test_crisis_lax_validation() {
         let json = serde_json::json!({
-            "global_id": "S0001-B001-T01",
+            "gid": "S0001-B001-T01",
             "status": "STUCK",
             "failure_count": 3,
             "title": "Test Task",

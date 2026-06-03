@@ -1407,12 +1407,12 @@ pub mod executor_and_dispatcher_robustness {
         let mut dispatcher =
             Dispatcher::new(&executor, &path, &mut buffer, &mut reader, shutdown_rx);
         let result = dispatcher
-            .dispatch(&manifest, &all_tasks, &resolver_map)
+            .dispatch(&manifest, &all_tasks, &resolver_map, None)
             .await;
 
         // Transient error should return Ok(Some(WorkerResult::Shutdown))
         assert!(result.is_ok());
-        assert_eq!(result.unwrap().unwrap(), WorkerResult::Shutdown);
+        assert_eq!(result.unwrap().unwrap().1, WorkerResult::Shutdown);
     }
 
     #[tokio::test]
@@ -1483,12 +1483,12 @@ pub mod executor_and_dispatcher_robustness {
         let mut dispatcher =
             Dispatcher::new(&executor, &path, &mut buffer, &mut reader, shutdown_rx);
         let result = dispatcher
-            .dispatch(&manifest, &all_tasks, &resolver_map)
+            .dispatch(&manifest, &all_tasks, &resolver_map, None)
             .await;
 
         // Transient error should return Ok(Some(WorkerResult::Shutdown))
         assert!(result.is_ok());
-        assert_eq!(result.unwrap().unwrap(), WorkerResult::Shutdown);
+        assert_eq!(result.unwrap().unwrap().1, WorkerResult::Shutdown);
     }
 
     #[tokio::test]
@@ -1543,7 +1543,7 @@ pub mod executor_and_dispatcher_robustness {
         let mut dispatcher =
             Dispatcher::new(&executor, &path, &mut buffer, &mut reader, shutdown_rx);
         let result = dispatcher
-            .dispatch(&manifest, &all_tasks, &resolver_map)
+            .dispatch(&manifest, &all_tasks, &resolver_map, None)
             .await
             .unwrap();
 
@@ -1604,7 +1604,7 @@ pub mod executor_and_dispatcher_robustness {
         let mut dispatcher =
             Dispatcher::new(&executor, &path, &mut buffer, &mut reader, shutdown_rx);
         let result = dispatcher
-            .dispatch(&manifest, &all_tasks, &resolver_map)
+            .dispatch(&manifest, &all_tasks, &resolver_map, None)
             .await
             .unwrap();
 

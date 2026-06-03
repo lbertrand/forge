@@ -11,13 +11,13 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "read_pulse",
-                "description": "Get the transient operational state for a task (context, checkpoints, memory). Use global_id (e.g., S0001-B001-T01).",
+                "description": "Get the transient operational state for a task (context, checkpoints, memory). Use gid (e.g., S0001-B001-T01).",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string" }
+                        "gid": { "type": "string" }
                     },
-                    "required": ["global_id"]
+                    "required": ["gid"]
                 }
             },
             {
@@ -26,7 +26,7 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string" },
+                        "gid": { "type": "string" },
                         "patch": {
                            "anyOf": [
                                 { "type": "object" },
@@ -34,7 +34,7 @@ pub fn list_tools() -> serde_json::Value {
                             ]
                         }
                     },
-                    "required": ["global_id", "patch"]
+                    "required": ["gid", "patch"]
                 }
             },
             {
@@ -43,22 +43,22 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string" },
+                        "gid": { "type": "string" },
                         "from_phase": { "enum": ["IDLE", "IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED", "PROPOSED"] },
                         "to_phase": { "enum": ["IDLE", "IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED", "PROPOSED"] }
                     },
-                    "required": ["global_id", "from_phase", "to_phase"]
+                    "required": ["gid", "from_phase", "to_phase"]
                 }
             },
             {
                 "name": "read_crisis",
-                "description": "Read the crisis report for a task. Use global_id (e.g., S0001-B001-T01).",
+                "description": "Read the crisis report for a task. Use gid (e.g., S0001-B001-T01).",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string" }
+                        "gid": { "type": "string" }
                     },
-                    "required": ["global_id"]
+                    "required": ["gid"]
                 }
             },
             {
@@ -67,7 +67,7 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string" },
+                        "gid": { "type": "string" },
                         "patch": {
                             "anyOf": [
                                 { "type": "object" },
@@ -75,18 +75,17 @@ pub fn list_tools() -> serde_json::Value {
                             ]
                         }
                     },
-                    "required": ["global_id", "patch"]
+                    "required": ["gid", "patch"]
                 }
             },
             {
                 "name": "read_audit_log",
-                "description": "Read and filter the facility audit log. Filtering by global_id or caller is recommended.",
+                "description": "Read and filter the facility audit log. Filtering by gid or agent is recommended.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "Filter by task global ID (e.g., S0001-B001-T01)." },
-                        "requirement_id": { "type": "string", "description": "Filter by requirement ID (e.g., RE-01)." },
-                        "caller": {
+                        "gid": { "type": "string", "description": "Filter by task global ID (e.g., S0001-B001-T01)." },
+                        "agent": {
                             "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR", "INTEGRATOR"],
                             "description": "Filter by the agent role that performed the action."
                         },
@@ -96,13 +95,13 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "read_findings",
-                "description": "Read the findings log for a task. Use global_id (e.g., S0001-B001-T01).",
+                "description": "Read the findings log for a task. Use gid (e.g., S0001-B001-T01).",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "The global ID of the task (e.g., S0001-B001-T01)." }
+                        "gid": { "type": "string", "description": "The global ID of the task (e.g., S0001-B001-T01)." }
                     },
-                    "required": ["global_id"]
+                    "required": ["gid"]
                 }
             },
             {
@@ -111,14 +110,14 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string" },
+                        "gid": { "type": "string" },
                         "agent": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR", "INTEGRATOR"] },
                         "type": { "enum": ["VERDICT", "CHECKPOINT", "LESSON", "STATE_CHANGE"] },
                         "verdict": { "enum": ["PASS", "FAIL", "REWORK"] },
                         "details": { "type": "string" },
                         "data": { "type": "object" }
                     },
-                    "required": ["global_id", "type", "details"]
+                    "required": ["gid", "type", "details"]
                 }
             },
             {
@@ -127,12 +126,12 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string" },
+                        "gid": { "type": "string", "description": "The task global ID." },
                         "agent": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR", "INTEGRATOR"] },
-                        "details": { "type": "string" },
+                        "details": { "type": "string", "description": "The audit message." },
                         "type": { "type": "string", "default": "AUDIT" }
                     },
-                    "required": ["global_id", "details"]
+                    "required": ["gid", "details"]
                 }
             }
         ]

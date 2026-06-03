@@ -70,6 +70,7 @@ pub async fn run_with_writer_inner<
 
     let manifest = registry::read_manifest(&manifest_path)?;
     let all_tasks = build_task_context_map(&root, &manifest);
+    let mut last_task_id: Option<String> = None;
 
     loop {
         if *shutdown_rx.borrow() {
@@ -107,10 +108,28 @@ pub async fn run_with_writer_inner<
 
         let mut dispatcher =
             Dispatcher::new(executor, &root, writer, &mut reader, shutdown_rx.clone());
-        if let Some(result) = dispatcher
-            .dispatch(&current_manifest, &all_tasks, &current_resolver_map)
+        if let Some((global_id, result)) = dispatcher
+            .dispatch(
+                &current_manifest,
+                &all_tasks,
+                &current_resolver_map,
+                last_task_id.as_deref(),
+            )
             .await?
         {
+            let current_task = all_tasks.get(global_id.as_ref().unwrap_or(&String::new()));
+            let is_proposed = current_task
+                .map(|t| t.task.status == registry::TaskStatus::Proposed)
+                .unwrap_or(false);
+
+            if is_proposed {
+                // RE-36: Proposed tasks are HITL gates. Always clear last_task_id to ensure
+                // we prompt before starting any subsequent phase (Integration or Rework).
+                last_task_id = None;
+            } else {
+                last_task_id = global_id;
+            }
+
             match result {
                 WorkerResult::UserDeclined
                 | WorkerResult::Shutdown

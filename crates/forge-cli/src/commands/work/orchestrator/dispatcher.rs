@@ -61,9 +61,10 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
         manifest: &registry::Manifest,
         all_tasks: &HashMap<String, TaskContext>,
         current_resolver_map: &HashMap<String, forge_core::pure::graph_solver::ResolverTask>,
-    ) -> Result<Option<WorkerResult>> {
+        last_task_id: Option<&str>,
+    ) -> Result<Option<(Option<String>, WorkerResult)>> {
         if *self.shutdown_rx.borrow() {
-            return Ok(Some(WorkerResult::Shutdown));
+            return Ok(Some((None, WorkerResult::Shutdown)));
         }
 
         // 1. Prioritize PROPOSED tasks (HITL Approval)
@@ -95,7 +96,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
                 }
 
                 return match res {
-                    Ok(r) => Ok(Some(r)),
+                    Ok(r) => Ok(Some((Some(global_id.clone()), r))),
                     Err(e) => Err(e),
                 };
             }
@@ -138,7 +139,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
                     continue;
                 }
 
-                return Ok(Some(result));
+                return Ok(Some((Some(global_id.clone()), result)));
             }
         }
 
@@ -151,6 +152,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
                     warn_missing_task(self.writer, global_id, &ctx.path)?;
                     continue;
                 }
+                let skip_prompt = last_task_id == Some(global_id);
                 let (tx_p, rx_p) = tokio::sync::mpsc::unbounded_channel();
                 let process_fut = Box::pin(process_review_task_inner(
                     self.executor,
@@ -161,6 +163,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
                     tx_p.clone(),
                     &mut *self.reader,
                     self.shutdown_rx.clone(),
+                    skip_prompt,
                 ));
 
                 let result = execute_task_with_select(
@@ -178,7 +181,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
                     continue;
                 }
 
-                return Ok(Some(result));
+                return Ok(Some((Some(global_id.clone()), result)));
             }
         }
 
@@ -192,6 +195,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
                     warn_missing_task(self.writer, global_id, &ctx.path)?;
                     continue;
                 }
+                let skip_prompt = last_task_id == Some(global_id);
                 let (tx_p, rx_p) = tokio::sync::mpsc::unbounded_channel();
                 let process_fut = Box::pin(process_ready_task_inner(
                     self.executor,
@@ -202,6 +206,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
                     tx_p.clone(),
                     &mut *self.reader,
                     self.shutdown_rx.clone(),
+                    skip_prompt,
                 ));
 
                 let result = execute_task_with_select(
@@ -219,7 +224,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
                     continue;
                 }
 
-                return Ok(Some(result));
+                return Ok(Some((Some(global_id.clone()), result)));
             }
         }
 

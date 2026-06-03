@@ -2,54 +2,56 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
 pub struct AuditEntry {
-    pub timestamp_secs: u64,
+    pub ts: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
+    #[serde(rename = "type")]
+    pub entry_type: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gid: Option<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub tool: String,
-    pub parameters: serde_json::Value,
-    pub result: serde_json::Value,
-    pub duration_ms: u64,
+    #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
+    pub params: serde_json::Value,
+    #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
+    pub res: serde_json::Value,
+    #[serde(default, skip_serializing_if = "u64_is_zero")]
+    pub dur_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub global_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub requirement_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub caller: Option<String>,
+    pub details: Option<String>,
+}
+
+fn u64_is_zero(v: &u64) -> bool {
+    *v == 0
 }
 
 #[derive(Default, Debug, Clone)]
 pub struct AuditFilter {
-    pub global_id: Option<String>,
-    pub requirement_id: Option<String>,
-    pub caller: Option<String>,
+    pub gid: Option<String>,
+    pub agent: Option<String>,
     pub since_secs: Option<u64>,
 }
 
 impl AuditFilter {
     pub fn matches(&self, entry: &AuditEntry) -> bool {
         if self
-            .global_id
+            .gid
             .as_ref()
-            .is_some_and(|gid| entry.global_id.as_deref() != Some(gid))
+            .is_some_and(|gid| entry.gid.as_deref() != Some(gid))
         {
             return false;
         }
         if self
-            .requirement_id
+            .agent
             .as_ref()
-            .is_some_and(|rid| entry.requirement_id.as_deref() != Some(rid))
-        {
-            return false;
-        }
-        if self
-            .caller
-            .as_ref()
-            .is_some_and(|c| entry.caller.as_deref() != Some(c))
+            .is_some_and(|a| entry.agent.as_deref() != Some(a))
         {
             return false;
         }
         if self
             .since_secs
             .as_ref()
-            .is_some_and(|since| entry.timestamp_secs < *since)
+            .is_some_and(|since| entry.ts < *since)
         {
             return false;
         }
@@ -140,32 +142,31 @@ mod tests {
     #[test]
     fn test_audit_entry_default() {
         let entry = AuditEntry::default();
-        assert_eq!(entry.timestamp_secs, 0);
+        assert_eq!(entry.ts, 0);
         assert_eq!(entry.tool, "");
-        assert!(entry.global_id.is_none());
-        assert!(entry.requirement_id.is_none());
-        assert!(entry.caller.is_none());
+        assert!(entry.gid.is_none());
+        assert!(entry.agent.is_none());
     }
 
     #[test]
     fn test_filter_matching_exhaustive() {
         let entry = AuditEntry {
-            timestamp_secs: 100,
+            ts: 100,
             tool: "t".to_string(),
-            parameters: json!({}),
-            result: json!({}),
-            duration_ms: 0,
-            global_id: Some("S1-B1-T1".to_string()),
-            requirement_id: Some("RE-01".to_string()),
-            caller: Some("SMITH".to_string()),
+            entry_type: "TOOL".to_string(),
+            params: json!({}),
+            res: json!({}),
+            dur_ms: 0,
+            gid: Some("S1-B1-T1".to_string()),
+            agent: Some("SMITH".to_string()),
+            ..Default::default()
         };
 
         // All match
         assert!(
             AuditFilter {
-                global_id: Some("S1-B1-T1".to_string()),
-                requirement_id: Some("RE-01".to_string()),
-                caller: Some("SMITH".to_string()),
+                gid: Some("S1-B1-T1".to_string()),
+                agent: Some("SMITH".to_string()),
                 since_secs: None,
             }
             .matches(&entry)
@@ -174,17 +175,7 @@ mod tests {
         // Global mismatch
         assert!(
             !AuditFilter {
-                global_id: Some("S1-B1-T2".to_string()),
-                since_secs: None,
-                ..Default::default()
-            }
-            .matches(&entry)
-        );
-
-        // Requirement mismatch
-        assert!(
-            !AuditFilter {
-                requirement_id: Some("RE-02".to_string()),
+                gid: Some("S1-B1-T2".to_string()),
                 since_secs: None,
                 ..Default::default()
             }
@@ -194,7 +185,7 @@ mod tests {
         // Caller mismatch
         assert!(
             !AuditFilter {
-                caller: Some("AUDITOR".to_string()),
+                agent: Some("AUDITOR".to_string()),
                 since_secs: None,
                 ..Default::default()
             }
@@ -204,7 +195,7 @@ mod tests {
         // Since_secs mismatch (Future)
         assert!(
             !AuditFilter {
-                since_secs: Some(entry.timestamp_secs + 1),
+                since_secs: Some(entry.ts + 1),
                 ..Default::default()
             }
             .matches(&entry)
@@ -213,7 +204,7 @@ mod tests {
         // Since_secs match (Past)
         assert!(
             AuditFilter {
-                since_secs: Some(entry.timestamp_secs - 1),
+                since_secs: Some(entry.ts - 1),
                 ..Default::default()
             }
             .matches(&entry)
@@ -222,7 +213,7 @@ mod tests {
         // Since_secs match (Exact)
         assert!(
             AuditFilter {
-                since_secs: Some(entry.timestamp_secs),
+                since_secs: Some(entry.ts),
                 ..Default::default()
             }
             .matches(&entry)
@@ -232,7 +223,7 @@ mod tests {
         let entry_none = AuditEntry::default();
         assert!(
             !AuditFilter {
-                global_id: Some("S1-B1-T1".to_string()),
+                gid: Some("S1-B1-T1".to_string()),
                 since_secs: None,
                 ..Default::default()
             }
@@ -240,15 +231,7 @@ mod tests {
         );
         assert!(
             !AuditFilter {
-                requirement_id: Some("RE-01".to_string()),
-                since_secs: None,
-                ..Default::default()
-            }
-            .matches(&entry_none)
-        );
-        assert!(
-            !AuditFilter {
-                caller: Some("SMITH".to_string()),
+                agent: Some("SMITH".to_string()),
                 since_secs: None,
                 ..Default::default()
             }
@@ -260,27 +243,25 @@ mod tests {
         #[test]
         fn prop_filter_consistency(
             global_id in any::<Option<String>>(),
-            req_id in any::<Option<String>>(),
             caller in any::<Option<String>>(),
             entry_global_id in any::<Option<String>>(),
-            entry_req_id in any::<Option<String>>(),
             entry_caller in any::<Option<String>>()
         ) {
             let entry = AuditEntry {
-                timestamp_secs: 0,
+                ts: 0,
                 tool: "test".to_string(),
-                parameters: json!({}),
-                result: json!({}),
-                duration_ms: 0,
-                global_id: entry_global_id.clone(),
-                requirement_id: entry_req_id.clone(),
-                caller: entry_caller.clone(),
+                entry_type: "TOOL".to_string(),
+                params: json!({}),
+                res: json!({}),
+                dur_ms: 0,
+                gid: entry_global_id.clone(),
+                agent: entry_caller.clone(),
+                ..Default::default()
             };
 
             let filter = AuditFilter {
-                global_id: global_id.clone(),
-                requirement_id: req_id.clone(),
-                caller: caller.clone(),
+                gid: global_id.clone(),
+                agent: caller.clone(),
                 since_secs: None,
             };
 
@@ -289,9 +270,6 @@ mod tests {
             // Manual verification of the logic
             let mut expected = true;
             if global_id.as_ref().is_some_and(|gid| entry_global_id.as_deref() != Some(gid)) {
-                expected = false;
-            }
-            if req_id.as_ref().is_some_and(|rid| entry_req_id.as_deref() != Some(rid)) {
                 expected = false;
             }
             if caller.as_ref().is_some_and(|c| entry_caller.as_deref() != Some(c)) {

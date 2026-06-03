@@ -244,7 +244,7 @@ fn test_crisis_schema_compiles_and_validates_default() {
     let validator = Validator::new(&schema_json).expect("Invalid JSON schema for crisis");
 
     let default_instance = Crisis {
-        global_id: "S0001-B001-T01".to_string(),
+        gid: "S0001-B001-T01".to_string(),
         status: TaskStatus::Stuck,
         title: "Sample Task".to_string(),
         ..Default::default()

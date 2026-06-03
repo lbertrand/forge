@@ -9,8 +9,7 @@ pub struct JsonRpcRequest {
     pub id: serde_json::Value,
     pub method: String,
     pub params: serde_json::Value,
-    pub global_id: Option<String>,
-    pub requirement_id: Option<String>,
+    pub gid: Option<String>,
     #[serde(default)]
     pub agent_role: Option<String>,
 }
@@ -109,7 +108,7 @@ pub fn resolve_role_and_scope(
 
     // Check request body fields
     if resolved_scope.is_none() {
-        resolved_scope = request.global_id.clone();
+        resolved_scope = request.gid.clone();
     }
 
     // Check env var dynamically
@@ -186,13 +185,9 @@ pub async fn process_jsonrpc(
             let duration = start_time.elapsed().as_millis() as u64;
 
             let global_id = request
-                .global_id
+                .gid
                 .clone()
                 .or_else(|| std::env::var("FORGE_GLOBAL_ID").ok());
-            let requirement_id = request
-                .requirement_id
-                .clone()
-                .or_else(|| std::env::var("FORGE_REQUIREMENT_ID").ok());
             let caller = role.map(|r| r.to_string());
 
             let audit_log = forge_core::audit::AuditLog::new(project_root);
@@ -203,15 +198,7 @@ pub async fn process_jsonrpc(
                 res.clone()
             };
 
-            let _ = audit_log.record(
-                name,
-                arguments,
-                &audit_res,
-                duration,
-                global_id,
-                requirement_id,
-                caller,
-            );
+            let _ = audit_log.record(name, arguments, &audit_res, duration, global_id, caller);
             result = Some(res);
         }
     } else {

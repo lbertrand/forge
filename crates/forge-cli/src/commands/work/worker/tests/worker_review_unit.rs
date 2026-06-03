@@ -313,6 +313,7 @@ async fn test_process_review_task_shutdown() {
         tx,
         reader,
         shutdown_rx,
+        false,
     )
     .await
     .unwrap();
@@ -360,6 +361,7 @@ async fn test_transition_to_proposed_successful() {
         tx,
         reader,
         shutdown_rx,
+        false,
     )
     .await
     .unwrap();
@@ -541,6 +543,7 @@ async fn test_process_review_task_user_declined() {
         tx,
         reader,
         shutdown_rx,
+        false,
     )
     .await
     .unwrap();
@@ -579,6 +582,7 @@ async fn test_process_review_task_error_handling() {
         tx,
         reader,
         shutdown_rx,
+        false,
     )
     .await
     .unwrap();
@@ -615,7 +619,16 @@ async fn test_process_review_task_public_entry() {
 
     // This will return immediately because the task is no longer in REVIEW status,
     // covering the public entry point without blocking on stdin.
-    let _ = process_review_task(&executor, cwd, task.clone(), task_path, tx, shutdown_rx).await;
+    let _ = process_review_task(
+        &executor,
+        cwd,
+        task.clone(),
+        task_path,
+        tx,
+        shutdown_rx,
+        false,
+    )
+    .await;
 }
 
 #[tokio::test]
@@ -648,6 +661,7 @@ async fn test_process_review_task_not_in_review() {
         tx,
         reader,
         shutdown_rx,
+        false,
     )
     .await
     .unwrap();
