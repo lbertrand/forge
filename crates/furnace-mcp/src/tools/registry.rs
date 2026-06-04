@@ -405,15 +405,35 @@ fn handle_transition_task(
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
 ) -> serde_json::Value {
-    let Some(spec_id) = arguments["specification_id"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: specification_id");
+    let spec_id = arguments["specification_id"].as_str();
+    let bp_id = arguments["blueprint_id"].as_str();
+    let task_id = arguments["task_id"].as_str();
+    let gid_param = arguments["gid"]
+        .as_str()
+        .or_else(|| arguments["global_id"].as_str());
+
+    // Support both explicit IDs OR a gid/global_id string (S0001-B001-T01)
+    let (s_id, b_id, t_id) = if let (Some(s), Some(b), Some(t)) = (spec_id, bp_id, task_id) {
+        (s.to_string(), b.to_string(), t.to_string())
+    } else if let Some(gid) = gid_param {
+        let parts: Vec<&str> = gid.split('-').collect();
+        if parts.len() < 3 {
+            return crate::tools::tool_error(format!(
+                "Invalid gid/global_id format: {}. Expected Sxxx-Bxxx-Txxx",
+                gid
+            ));
+        }
+        (
+            parts[0].to_string(),
+            parts[1].to_string(),
+            parts[2].to_string(),
+        )
+    } else {
+        return crate::tools::tool_error(
+            "Missing task identification: provide (specification_id, blueprint_id, task_id) OR (gid/global_id)",
+        );
     };
-    let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: blueprint_id");
-    };
-    let Some(task_id) = arguments["task_id"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: task_id");
-    };
+
     let Some(from_status_str) = arguments["from_status"].as_str() else {
         return crate::tools::tool_error("Missing required parameter: from_status");
     };
@@ -465,15 +485,15 @@ fn handle_transition_task(
 
     let task_dir = project_root
         .join("forge/registry/specifications")
-        .join(spec_id)
+        .join(&s_id)
         .join("blueprints")
-        .join(bp_id)
+        .join(&b_id)
         .join("tasks");
-    let path_json = task_dir.join(format!("{}.json", task_id));
-    let path_md = task_dir.join(format!("{}.md", task_id));
+    let path_json = task_dir.join(format!("{}.json", t_id));
+    let path_md = task_dir.join(format!("{}.md", t_id));
     let path = if path_md.exists() { path_md } else { path_json };
 
-    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+    let global_id = format!("{}-{}-{}", s_id, b_id, t_id);
     match forge_core::registry::transition_task(
         &path,
         from_status,

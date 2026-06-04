@@ -30,14 +30,18 @@ fn handle_sync_facility(project_root: &std::path::Path) -> serde_json::Value {
     }
 }
 
+fn get_gid(arguments: &serde_json::Value) -> Option<&str> {
+    arguments["gid"]
+        .as_str()
+        .or_else(|| arguments["global_id"].as_str())
+}
+
 fn handle_read_pulse(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["gid"].as_str() else {
-        return crate::tools::tool_error(
-            "Missing required parameter: gid (Ensure you are not using task_id)",
-        );
+    let Some(gid) = get_gid(arguments) else {
+        return crate::tools::tool_error("Missing required parameter: gid or global_id");
     };
     match forge_core::registry::TaskPulse::read(project_root, gid) {
         Ok(p) => crate::tools::tool_result(p),
@@ -50,10 +54,8 @@ fn handle_patch_pulse(
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["gid"].as_str() else {
-        return crate::tools::tool_error(
-            "Missing required parameter: gid (Ensure you are not using task_id)",
-        );
+    let Some(gid) = get_gid(arguments) else {
+        return crate::tools::tool_error("Missing required parameter: gid or global_id");
     };
     let patch = arguments["patch"].clone();
 
@@ -68,8 +70,8 @@ fn handle_transition_pulse_phase(
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["gid"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: gid");
+    let Some(gid) = get_gid(arguments) else {
+        return crate::tools::tool_error("Missing required parameter: gid or global_id");
     };
     let from_phase: forge_core::registry::PulsePhase =
         match serde_json::from_value(arguments["from_phase"].clone()) {
@@ -98,10 +100,8 @@ fn handle_read_crisis(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["gid"].as_str() else {
-        return crate::tools::tool_error(
-            "Missing required parameter: gid (Ensure you are not using task_id)",
-        );
+    let Some(gid) = get_gid(arguments) else {
+        return crate::tools::tool_error("Missing required parameter: gid or global_id");
     };
     match forge_core::registry::read_crisis(project_root, gid) {
         Ok(c) => crate::tools::tool_result(c),
@@ -113,10 +113,8 @@ fn handle_patch_crisis(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["gid"].as_str() else {
-        return crate::tools::tool_error(
-            "Missing required parameter: gid (Ensure you are not using task_id)",
-        );
+    let Some(gid) = get_gid(arguments) else {
+        return crate::tools::tool_error("Missing required parameter: gid or global_id");
     };
     let patch = arguments["patch"].clone();
 
@@ -130,7 +128,7 @@ fn handle_read_audit_log(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let gid = arguments["gid"].as_str().map(String::from);
+    let gid = get_gid(arguments).map(String::from);
     let agent = arguments["agent"].as_str().map(String::from);
     let since_secs = arguments["since_secs"].as_u64();
 
@@ -150,7 +148,9 @@ fn handle_read_audit_log(
     };
 
     if !log_path.exists() {
-        return crate::tools::tool_result::<Vec<serde_json::Value>>(vec![]);
+        return crate::tools::tool_result(
+            serde_json::json!({ "entries": Vec::<serde_json::Value>::new() }),
+        );
     }
 
     let entries: Vec<serde_json::Value> = std::fs::read_to_string(log_path)
@@ -160,18 +160,23 @@ fn handle_read_audit_log(
         .filter(|entry| filter.matches(entry))
         .map(|entry| serde_json::to_value(entry).unwrap())
         .collect();
-    crate::tools::tool_result(entries)
+
+    // RE-64: Wrap in an object to satisfy schema-driven parsers that expect records, not bare arrays.
+    crate::tools::tool_result(serde_json::json!({ "entries": entries }))
 }
 
 fn handle_read_findings(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["gid"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: gid");
+    let Some(gid) = get_gid(arguments) else {
+        return crate::tools::tool_error("Missing required parameter: gid or global_id");
     };
     match forge_core::registry::TaskPulse::read_findings(project_root, gid) {
-        Ok(findings) => crate::tools::tool_result(findings),
+        Ok(findings) => {
+            // RE-64: Wrap in an object to satisfy schema-driven parsers.
+            crate::tools::tool_result(serde_json::json!({ "findings": findings }))
+        }
         Err(e) => crate::tools::tool_error(format!("Failed to read findings: {}", e)),
     }
 }
@@ -181,8 +186,8 @@ fn handle_append_finding(
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["gid"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: gid");
+    let Some(gid) = get_gid(arguments) else {
+        return crate::tools::tool_error("Missing required parameter: gid or global_id");
     };
     let Some(type_str) = arguments["type"].as_str() else {
         return crate::tools::tool_error("Missing required parameter: type");
@@ -239,8 +244,8 @@ fn handle_append_audit(
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["gid"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: gid");
+    let Some(gid) = get_gid(arguments) else {
+        return crate::tools::tool_error("Missing required parameter: gid or global_id");
     };
     let Some(details) = arguments["details"].as_str() else {
         return crate::tools::tool_error("Missing required parameter: details");

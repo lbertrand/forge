@@ -239,7 +239,8 @@ async fn test_read_audit_log() {
     let res = call_tool("read_audit_log", &json!({}), root, None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
     let text = res["content"][0]["text"].as_str().unwrap();
-    let entries: Vec<serde_json::Value> = serde_json::from_str(text).unwrap();
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    let entries = val["entries"].as_array().unwrap();
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0]["tool"], "test_tool");
 }
@@ -253,11 +254,11 @@ async fn test_read_audit_log_filtering() {
     let audit_dir = root.join("forge/_runtime/audit");
     fs::create_dir_all(&audit_dir).unwrap();
 
-    let entries = [
+    let entries_raw = [
         json!({"ts": 100, "tool": "t1", "params": {}, "res": {}, "dur_ms": 1, "gid": "S1", "agent": "SMITH", "type": "TOOL"}),
         json!({"ts": 200, "tool": "t2", "params": {}, "res": {}, "dur_ms": 1, "gid": "S2", "agent": "AUDITOR", "type": "TOOL"}),
     ];
-    let log_content = entries
+    let log_content = entries_raw
         .iter()
         .map(|e| e.to_string())
         .collect::<Vec<_>>()
@@ -268,12 +269,17 @@ async fn test_read_audit_log_filtering() {
     // Create task-specific log
     let task_dir = root.join("forge/_runtime/tasks/S1");
     fs::create_dir_all(&task_dir).unwrap();
-    fs::write(task_dir.join("audit.log"), entries[0].to_string() + "\n").unwrap();
+    fs::write(
+        task_dir.join("audit.log"),
+        entries_raw[0].to_string() + "\n",
+    )
+    .unwrap();
 
     // Filter by gid (should look in task-specific log)
     let res = call_tool("read_audit_log", &json!({"gid": "S1"}), root, None, None).await;
     let text = res["content"][0]["text"].as_str().unwrap();
-    let filtered: Vec<serde_json::Value> = serde_json::from_str(text).unwrap();
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    let filtered = val["entries"].as_array().unwrap();
     assert_eq!(filtered.len(), 1);
     assert_eq!(filtered[0]["gid"], "S1");
 
@@ -287,7 +293,8 @@ async fn test_read_audit_log_filtering() {
     )
     .await;
     let text = res["content"][0]["text"].as_str().unwrap();
-    let filtered: Vec<serde_json::Value> = serde_json::from_str(text).unwrap();
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    let filtered = val["entries"].as_array().unwrap();
     assert_eq!(filtered.len(), 1);
     assert_eq!(filtered[0]["ts"], 200);
 }
@@ -318,7 +325,8 @@ async fn test_read_findings() {
     .await;
     assert!(!res["isError"].as_bool().unwrap());
     let text = res["content"][0]["text"].as_str().unwrap();
-    let findings: Vec<serde_json::Value> = serde_json::from_str(text).unwrap();
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    let findings = val["findings"].as_array().unwrap();
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0]["details"], "Test finding");
 }
