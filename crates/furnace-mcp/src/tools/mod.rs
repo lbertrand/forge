@@ -104,8 +104,9 @@ pub fn tool_result<T: serde::Serialize>(val: T) -> serde_json::Value {
 }
 
 pub fn tool_error(msg: impl Into<String>) -> serde_json::Value {
+    let message: String = msg.into();
     serde_json::json!({
-        "content": [{ "type": "text", "text": msg.into() }],
+        "content": [{ "type": "text", "text": format!("FURNACE_ERROR: {}", message) }],
         "isError": true
     })
 }

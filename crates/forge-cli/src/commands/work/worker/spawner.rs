@@ -123,6 +123,15 @@ pub fn process_log_line(
         return;
     }
 
+    if lower.contains("mcp error") {
+        println!(
+            "[{}] [{}] [{}] ⚠ MCP Tool Error detected. Check the agent log for specific details.",
+            timestamp(),
+            agent_tag,
+            global_id
+        );
+    }
+
     if lower.contains("jsonrpc")
         || lower.contains("v1internal:")
         || lower.contains("trace: 0x")
