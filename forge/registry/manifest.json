@@ -50,8 +50,7 @@
             "cmd": "cargo",
             "args": [
               "mutants",
-              "--version",
-              "DOCUMENTATION: To run formal mutation testing, use: python3 scripts/run_mutation_tests.py"
+              "--version"
             ]
           }
         ]
