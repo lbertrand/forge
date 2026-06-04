@@ -92,9 +92,12 @@ where
     Ok(())
 }
 
-pub fn stop(cwd: PathBuf) -> Result<()> {
+pub fn stop(cwd: PathBuf, quiet: bool) -> Result<()> {
     let lock_file = cwd.join("forge/_runtime/furnace.lock");
     if !lock_file.exists() {
+        if quiet {
+            return Ok(());
+        }
         return Err(anyhow::anyhow!(
             "The Furnace is not running (no lock file found)."
         ));
@@ -103,7 +106,9 @@ pub fn stop(cwd: PathBuf) -> Result<()> {
     if let Ok(pid_str) = fs::read_to_string(&lock_file)
         && let Ok(pid) = pid_str.trim().parse::<i32>()
     {
-        println!("Stopping The Furnace (PID: {})...", pid);
+        if !quiet {
+            println!("Stopping The Furnace (PID: {})...", pid);
+        }
 
         {
             use std::process::{Command, Stdio};
@@ -118,7 +123,9 @@ pub fn stop(cwd: PathBuf) -> Result<()> {
     }
 
     let _ = fs::remove_file(lock_file);
-    println!("The Furnace has been stopped.");
+    if !quiet {
+        println!("The Furnace has been stopped.");
+    }
 
     Ok(())
 }
@@ -189,7 +196,7 @@ mod tests {
     fn test_furnace_stop_fails_if_not_running() {
         let sandbox = Sandbox::new();
         let path = sandbox.path();
-        let result = stop(path);
+        let result = stop(path, false);
         assert!(result.is_err());
         assert_eq!(
             result.unwrap_err().to_string(),
@@ -215,7 +222,7 @@ mod tests {
             .write_file("forge/_runtime/furnace.lock", pid.to_string())
             .unwrap();
 
-        let result = stop(path.clone());
+        let result = stop(path.clone(), false);
         assert!(result.is_ok());
         assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
 
@@ -234,7 +241,7 @@ mod tests {
             .write_file("forge/_runtime/furnace.lock", "999999")
             .unwrap();
 
-        let result = stop(path.clone());
+        let result = stop(path.clone(), false);
         assert!(result.is_ok());
         assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
     }
@@ -255,7 +262,7 @@ mod tests {
         sandbox
             .write_file("forge/_runtime/furnace.lock", "not-a-pid")
             .unwrap();
-        let result = stop(path);
+        let result = stop(path, false);
         assert!(result.is_ok());
         assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
     }

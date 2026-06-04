@@ -17,7 +17,8 @@ impl Drop for FurnaceGuard {
         // This will only succeed if NO OTHER process (cli instance) holds a shared lock.
         if self._usage_lock.try_lock_exclusive().is_ok() {
             // We are the last ones using the furnace. Stop it.
-            let _ = commands::furnace::stop(self.cwd.clone());
+            // RE-64: Make automatic shutdown quiet.
+            let _ = commands::furnace::stop(self.cwd.clone(), true);
         }
     }
 }
@@ -64,7 +65,7 @@ pub async fn run_internal(
         Commands::Init => commands::init::run(check_deps, cwd).await,
         Commands::Furnace { command } => match command {
             crate::cli::FurnaceCommands::Start => commands::furnace::run(root).await,
-            crate::cli::FurnaceCommands::Stop => commands::furnace::stop(root),
+            crate::cli::FurnaceCommands::Stop => commands::furnace::stop(root, false),
         },
         Commands::Status => commands::status::run(root),
         Commands::Vision => commands::vision::run(root, shutdown_rx.clone()).await,
