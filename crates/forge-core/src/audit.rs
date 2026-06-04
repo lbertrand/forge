@@ -71,7 +71,7 @@ impl AuditLog {
             params: truncated_params,
             res: truncated_result,
             dur_ms: duration_ms,
-            gid: target_global_id,
+            global_id: target_global_id,
             agent: caller,
             entry_type: "TOOL".to_string(),
             ..Default::default()
@@ -134,7 +134,7 @@ impl AuditLog {
             agent: Some(agent.to_string()),
             details: Some(details),
             entry_type: audit_type.to_string(),
-            gid: target_gid,
+            global_id: target_gid,
             ..Default::default()
         };
 
@@ -252,7 +252,7 @@ mod tests {
         let entry: AuditEntry = serde_json::from_str(&content).unwrap();
         assert_eq!(entry.tool, "test_tool");
         assert_eq!(entry.dur_ms, 100);
-        assert_eq!(entry.gid, Some(global_id));
+        assert_eq!(entry.global_id, Some(global_id));
         assert_eq!(entry.agent, Some("SMITH".to_string()));
     }
 

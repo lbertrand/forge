@@ -8,7 +8,7 @@ pub struct AuditEntry {
     #[serde(rename = "type")]
     pub entry_type: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub gid: Option<String>,
+    pub global_id: Option<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub tool: String,
     #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
@@ -27,7 +27,7 @@ fn u64_is_zero(v: &u64) -> bool {
 
 #[derive(Default, Debug, Clone)]
 pub struct AuditFilter {
-    pub gid: Option<String>,
+    pub global_id: Option<String>,
     pub agent: Option<String>,
     pub since_secs: Option<u64>,
 }
@@ -35,9 +35,9 @@ pub struct AuditFilter {
 impl AuditFilter {
     pub fn matches(&self, entry: &AuditEntry) -> bool {
         if self
-            .gid
+            .global_id
             .as_ref()
-            .is_some_and(|gid| entry.gid.as_deref() != Some(gid))
+            .is_some_and(|global_id| entry.global_id.as_deref() != Some(global_id))
         {
             return false;
         }
@@ -144,7 +144,7 @@ mod tests {
         let entry = AuditEntry::default();
         assert_eq!(entry.ts, 0);
         assert_eq!(entry.tool, "");
-        assert!(entry.gid.is_none());
+        assert!(entry.global_id.is_none());
         assert!(entry.agent.is_none());
     }
 
@@ -157,7 +157,7 @@ mod tests {
             params: json!({}),
             res: json!({}),
             dur_ms: 0,
-            gid: Some("S1-B1-T1".to_string()),
+            global_id: Some("S1-B1-T1".to_string()),
             agent: Some("SMITH".to_string()),
             ..Default::default()
         };
@@ -165,7 +165,7 @@ mod tests {
         // All match
         assert!(
             AuditFilter {
-                gid: Some("S1-B1-T1".to_string()),
+                global_id: Some("S1-B1-T1".to_string()),
                 agent: Some("SMITH".to_string()),
                 since_secs: None,
             }
@@ -175,7 +175,7 @@ mod tests {
         // Global mismatch
         assert!(
             !AuditFilter {
-                gid: Some("S1-B1-T2".to_string()),
+                global_id: Some("S1-B1-T2".to_string()),
                 since_secs: None,
                 ..Default::default()
             }
@@ -223,7 +223,7 @@ mod tests {
         let entry_none = AuditEntry::default();
         assert!(
             !AuditFilter {
-                gid: Some("S1-B1-T1".to_string()),
+                global_id: Some("S1-B1-T1".to_string()),
                 since_secs: None,
                 ..Default::default()
             }
@@ -254,13 +254,13 @@ mod tests {
                 params: json!({}),
                 res: json!({}),
                 dur_ms: 0,
-                gid: entry_global_id.clone(),
+                global_id: entry_global_id.clone(),
                 agent: entry_caller.clone(),
                 ..Default::default()
             };
 
             let filter = AuditFilter {
-                gid: global_id.clone(),
+                global_id: global_id.clone(),
                 agent: caller.clone(),
                 since_secs: None,
             };
@@ -269,7 +269,7 @@ mod tests {
 
             // Manual verification of the logic
             let mut expected = true;
-            if global_id.as_ref().is_some_and(|gid| entry_global_id.as_deref() != Some(gid)) {
+            if global_id.as_ref().is_some_and(|global_id| entry_global_id.as_deref() != Some(global_id)) {
                 expected = false;
             }
             if caller.as_ref().is_some_and(|c| entry_caller.as_deref() != Some(c)) {

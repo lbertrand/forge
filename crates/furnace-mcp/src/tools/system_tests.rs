@@ -16,7 +16,7 @@ async fn test_read_pulse_state_robustness() {
     let temp = tempdir().unwrap();
     let res = call_tool(
         "read_pulse",
-        &json!({"gid": "S1-B1-T1"}),
+        &json!({"global_id": "S1-B1-T1"}),
         temp.path(),
         None,
         None,
@@ -29,9 +29,9 @@ async fn test_read_pulse_state_robustness() {
     assert!(pulse.is_object());
 }
 
-fn create_valid_crisis(gid: &str) -> serde_json::Value {
+fn create_valid_crisis(global_id: &str) -> serde_json::Value {
     json!({
-        "gid": gid,
+        "gid": global_id,
         "status": "STUCK",
         "failure_count": 1,
         "title": "Task",
@@ -81,7 +81,7 @@ async fn test_patch_pulse_and_crisis_success() {
         "patch": [
             { "op": "replace", "path": "/context/status", "value": "STUCK" }
         ],
-        "gid": "S1-B1-T1"
+        "global_id": "S1-B1-T1"
     });
     let res = call_tool("patch_pulse", &patch, root, Some(AgentRole::Governor), None).await;
     assert!(!res["isError"].as_bool().unwrap());
@@ -89,7 +89,7 @@ async fn test_patch_pulse_and_crisis_success() {
     // Patch Crisis (Strategic merge)
     let crisis_patch = json!({
         "patch": { "reason": "Updated reason" },
-        "gid": "S1-B1-T1"
+        "global_id": "S1-B1-T1"
     });
     let res = call_tool("patch_crisis", &crisis_patch, root, None, None).await;
     assert!(!res["isError"].as_bool().unwrap());
@@ -125,7 +125,7 @@ async fn test_patch_pulse_rfc6902_success() {
     .unwrap();
 
     let patch = json!({
-        "gid": "S1-B1-T1",
+        "global_id": "S1-B1-T1",
         "patch": [
             { "op": "replace", "path": "/context/failure_count", "value": 5 }
         ]
@@ -154,7 +154,7 @@ async fn test_patch_pulse_schema_violation() {
     .unwrap();
 
     let patch = json!({
-        "gid": "S1-B1-T1",
+        "global_id": "S1-B1-T1",
         "patch": [
             { "op": "invalid_op", "path": "/status", "value": "STUCK" }
         ]
@@ -178,7 +178,14 @@ async fn test_read_crisis() {
     )
     .unwrap();
 
-    let res = call_tool("read_crisis", &json!({"gid": "S1-B1-T1"}), root, None, None).await;
+    let res = call_tool(
+        "read_crisis",
+        &json!({"global_id": "S1-B1-T1"}),
+        root,
+        None,
+        None,
+    )
+    .await;
     assert!(!res["isError"].as_bool().unwrap());
     assert!(
         res["content"][0]["text"]
@@ -203,7 +210,7 @@ async fn test_patch_crisis_rfc6902_success() {
     .unwrap();
 
     let patch = json!({
-        "gid": "S1-B1-T1",
+        "global_id": "S1-B1-T1",
         "patch": [
             { "op": "replace", "path": "/reason", "value": "New reason" }
         ]
@@ -230,7 +237,7 @@ async fn test_read_audit_log() {
         "params": {},
         "res": {},
         "dur_ms": 10,
-        "gid": "S1-B1-T1",
+        "global_id": "S1-B1-T1",
         "agent": "SMITH",
         "type": "TOOL"
     });
@@ -255,8 +262,8 @@ async fn test_read_audit_log_filtering() {
     fs::create_dir_all(&audit_dir).unwrap();
 
     let entries_raw = [
-        json!({"ts": 100, "tool": "t1", "params": {}, "res": {}, "dur_ms": 1, "gid": "S1", "agent": "SMITH", "type": "TOOL"}),
-        json!({"ts": 200, "tool": "t2", "params": {}, "res": {}, "dur_ms": 1, "gid": "S2", "agent": "AUDITOR", "type": "TOOL"}),
+        json!({"ts": 100, "tool": "t1", "params": {}, "res": {}, "dur_ms": 1, "global_id": "S1", "agent": "SMITH", "type": "TOOL"}),
+        json!({"ts": 200, "tool": "t2", "params": {}, "res": {}, "dur_ms": 1, "global_id": "S2", "agent": "AUDITOR", "type": "TOOL"}),
     ];
     let log_content = entries_raw
         .iter()
@@ -276,12 +283,19 @@ async fn test_read_audit_log_filtering() {
     .unwrap();
 
     // Filter by gid (should look in task-specific log)
-    let res = call_tool("read_audit_log", &json!({"gid": "S1"}), root, None, None).await;
+    let res = call_tool(
+        "read_audit_log",
+        &json!({"global_id": "S1"}),
+        root,
+        None,
+        None,
+    )
+    .await;
     let text = res["content"][0]["text"].as_str().unwrap();
     let val: serde_json::Value = serde_json::from_str(text).unwrap();
     let filtered = val["entries"].as_array().unwrap();
     assert_eq!(filtered.len(), 1);
-    assert_eq!(filtered[0]["gid"], "S1");
+    assert_eq!(filtered[0]["global_id"], "S1");
 
     // Filter by since_secs (looks in global log if no gid provided)
     let res = call_tool(
@@ -317,7 +331,7 @@ async fn test_read_findings() {
 
     let res = call_tool(
         "read_findings",
-        &json!({"gid": "S1-B1-T1"}),
+        &json!({"global_id": "S1-B1-T1"}),
         root,
         None,
         None,
@@ -339,7 +353,7 @@ async fn test_append_finding_success() {
     fs::create_dir_all(&task_dir).unwrap();
 
     let params = json!({
-        "gid": "S1-B1-T1",
+        "global_id": "S1-B1-T1",
         "type": "CHECKPOINT",
         "details": "Saved state",
         "agent": "FOREMAN"
@@ -358,7 +372,7 @@ async fn test_append_audit_success() {
     let root = temp.path();
 
     let params = json!({
-        "gid": "S1-B1-T1",
+        "global_id": "S1-B1-T1",
         "details": "Manual audit entry",
         "agent": "CHIEF"
     });
@@ -386,7 +400,7 @@ async fn test_transition_pulse_phase_success() {
     .unwrap();
 
     let params = json!({
-        "gid": "S1-B1-T1",
+        "global_id": "S1-B1-T1",
         "from_phase": "IDLE",
         "to_phase": "IMPLEMENTATION"
     });
@@ -429,7 +443,7 @@ async fn test_system_error_paths() {
         res["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("Missing required parameter: gid")
+            .contains("Missing required parameter: global_id")
     );
 
     // Missing gid in patch_pulse
@@ -439,13 +453,13 @@ async fn test_system_error_paths() {
         res["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("Missing required parameter: gid")
+            .contains("Missing required parameter: global_id")
     );
 
     // Invalid from_phase in transition_pulse_phase
     let res = call_tool(
         "transition_pulse_phase",
-        &json!({"gid": "S1", "from_phase": "INVALID", "to_phase": "IDLE"}),
+        &json!({"global_id": "S1", "from_phase": "INVALID", "to_phase": "IDLE"}),
         root,
         None,
         None,
@@ -462,7 +476,7 @@ async fn test_system_error_paths() {
     // Invalid to_phase in transition_pulse_phase
     let res = call_tool(
         "transition_pulse_phase",
-        &json!({"gid": "S1", "from_phase": "IDLE", "to_phase": "INVALID"}),
+        &json!({"global_id": "S1", "from_phase": "IDLE", "to_phase": "INVALID"}),
         root,
         None,
         None,
@@ -482,7 +496,7 @@ async fn test_invalid_json_formats() {
     let temp = tempdir().unwrap();
     let res = call_tool(
         "patch_pulse",
-        &json!({"gid": "S1", "patch": "not an array"}),
+        &json!({"global_id": "S1", "patch": "not an array"}),
         temp.path(),
         None,
         None,

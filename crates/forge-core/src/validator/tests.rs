@@ -336,7 +336,7 @@ fn test_protocol_validator() {
         params: serde_json::json!({"command": "cargo test"}),
         res: serde_json::json!({"exit_code": 1}), // RED
         dur_ms: 10,
-        gid: Some("B0001-T01".to_string()),
+        global_id: Some("B0001-T01".to_string()),
         agent: None,
         ..Default::default()
     };
@@ -347,7 +347,7 @@ fn test_protocol_validator() {
         params: serde_json::json!({"command": "cargo test"}),
         res: serde_json::json!({"exit_code": 0}), // GREEN
         dur_ms: 10,
-        gid: Some("B0001-T01".to_string()),
+        global_id: Some("B0001-T01".to_string()),
         agent: None,
         ..Default::default()
     };

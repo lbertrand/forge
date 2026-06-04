@@ -89,7 +89,7 @@ async fn test_process_jsonrpc_tools_call() {
     assert!(task_log.exists());
     let content = std::fs::read_to_string(task_log).unwrap();
     let entry: forge_core::pure::audit::AuditEntry = serde_json::from_str(&content).unwrap();
-    assert_eq!(entry.gid, Some(global_id));
+    assert_eq!(entry.global_id, Some(global_id));
 }
 
 #[tokio::test]
@@ -131,7 +131,7 @@ async fn test_process_jsonrpc_tools_call_env_fallback() {
     assert!(task_log.exists());
     let content = std::fs::read_to_string(task_log).unwrap();
     let entry: forge_core::pure::audit::AuditEntry = serde_json::from_str(&content).unwrap();
-    assert_eq!(entry.gid, Some("ENV_G1".to_string()));
+    assert_eq!(entry.global_id, Some("ENV_G1".to_string()));
     assert_eq!(entry.agent, Some("GOVERNOR".to_string()));
 
     unsafe {
