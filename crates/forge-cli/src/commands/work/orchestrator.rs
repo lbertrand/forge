@@ -9,7 +9,7 @@ use crate::commands::work::worker::{AgentExecutor, RealExecutor, WorkerResult};
 use anyhow::{Result, anyhow};
 use dispatcher::Dispatcher;
 use forge_core::industrial::merge::archival::perform_archival_sweep;
-use forge_core::registry::{self, TaskStatus};
+use forge_core::registry::{self, PulsePhase, TaskStatus};
 use forge_core::workspace_manager::WorkspaceManager;
 use promoter::Promoter;
 use std::collections::HashMap;
@@ -79,6 +79,11 @@ pub async fn run_with_writer_inner<
 
         let mut current_manifest = registry::read_manifest(&manifest_path)?;
         let mut current_resolver_map = current_manifest.to_resolver_map();
+
+        if reconcile_registry_state(&root, &current_manifest, &all_tasks, writer)? {
+            current_manifest = registry::read_manifest(&manifest_path)?;
+            current_resolver_map = current_manifest.to_resolver_map();
+        }
 
         Promoter::detect_deadlocks(&current_resolver_map)?;
 
@@ -384,4 +389,94 @@ async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read + Send>(
         }
     }
     Ok(None)
+}
+
+/// RE-64: Active State Reconciliation.
+/// Synchronizes the manifest status with the pulse state status for all tasks.
+/// This acts as a self-healing mechanism for state discrepancies that could cause infinite loops.
+fn reconcile_registry_state<W: Write>(
+    _root: &std::path::Path,
+    manifest: &registry::Manifest,
+    all_tasks: &HashMap<String, TaskContext>,
+    writer: &mut W,
+) -> Result<bool> {
+    let mut changed = false;
+
+    for spec in &manifest.specifications {
+        for bp in &spec.blueprints {
+            for task_entry in &bp.tasks {
+                let global_id = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);
+
+                // Skip terminal states for basic reconciliation
+                if task_entry.status.is_terminal() {
+                    continue;
+                }
+
+                let pulse_status = task_entry.computed_status;
+                let pulse_phase = task_entry.computed_phase;
+
+                // 1. Status Reconciliation: Sync Manifest Ledger to Pulse Reality
+                if pulse_status != task_entry.status {
+                    let _ = writeln!(
+                        writer,
+                        "[{}] [GOVERNOR] [{}] RECONCILIATION: Syncing manifest status ({} -> {}) with pulse state.",
+                        timestamp(),
+                        global_id,
+                        task_entry.status,
+                        pulse_status
+                    );
+
+                    if let Some(task_ctx) = all_tasks.get(&global_id) {
+                        registry::transition_task(
+                            &task_ctx.path,
+                            pulse_status,
+                            pulse_status,
+                            Some(registry::AgentRole::Governor),
+                            Some(&global_id),
+                            None,
+                        )?;
+                        changed = true;
+                    }
+                }
+
+                // 2. Phase Reconciliation: Repair 'Lost' or 'Idle' phases for active statuses
+                // If a task is in REVIEW but the phase is IDLE, it needs to be "jump-started".
+                let target_phase = match pulse_status {
+                    TaskStatus::Review if pulse_phase == PulsePhase::Idle => {
+                        Some(PulsePhase::ReviewPending)
+                    }
+                    TaskStatus::Proposed if pulse_phase == PulsePhase::Idle => {
+                        Some(PulsePhase::Proposed)
+                    }
+                    _ => None,
+                };
+
+                if let Some(target) = target_phase {
+                    let _ = writeln!(
+                        writer,
+                        "[{}] [GOVERNOR] [{}] RECONCILIATION: Repairing pulse phase ({} -> {}) for status {}.",
+                        timestamp(),
+                        global_id,
+                        pulse_phase,
+                        target,
+                        pulse_status
+                    );
+
+                    if let Some(task_ctx) = all_tasks.get(&global_id) {
+                        registry::transition_task(
+                            &task_ctx.path,
+                            pulse_status,
+                            pulse_status,
+                            Some(registry::AgentRole::Governor),
+                            Some(&global_id),
+                            Some(target),
+                        )?;
+                        changed = true;
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(changed)
 }

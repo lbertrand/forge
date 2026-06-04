@@ -73,14 +73,51 @@ pub async fn process_review_task_inner<R: std::io::Read>(
 
         // Terminate if task is no longer in REVIEW status
         // OR if the phase has reached PROPOSED (Chief finished)
-        // OR if the phase is not a valid review phase
         if status != TaskStatus::Review
-            || pulse.context.as_ref().is_some_and(|c| {
-                c.phase == PulsePhase::Proposed
-                    || !matches!(c.phase, PulsePhase::ReviewPending | PulsePhase::Review)
-            })
+            || pulse
+                .context
+                .as_ref()
+                .is_some_and(|c| c.phase == PulsePhase::Proposed)
         {
+            // RE-64: Active Reconciliation. If the pulse status differs from the manifest status (Review),
+            // force a unified transition to sync the manifest and prevent infinite loops.
+            if status != TaskStatus::Review {
+                let _ = registry::transition_task(
+                    paths.task_path,
+                    status,
+                    status,
+                    Some(registry::AgentRole::Governor),
+                    Some(paths.global_id),
+                    None,
+                );
+            }
             return Ok(WorkerResult::Success);
+        }
+
+        // RE-64: Phase Reconciliation. If in REVIEW status but NOT in a review-related phase,
+        // force a transition to REVIEW_PENDING to boot the task.
+        let current_phase = pulse.context.as_ref().map(|c| c.phase).unwrap_or_default();
+        if !matches!(
+            current_phase,
+            PulsePhase::ReviewPending | PulsePhase::Review | PulsePhase::Proposed
+        ) {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] RECONCILIATION: Repairing pulse phase ({} -> REVIEW_PENDING) for status REVIEW.",
+                timestamp(),
+                paths.global_id,
+                current_phase
+            ));
+
+            registry::transition_task(
+                paths.task_path,
+                TaskStatus::Review,
+                TaskStatus::Review,
+                Some(registry::AgentRole::Governor),
+                Some(paths.global_id),
+                Some(PulsePhase::ReviewPending),
+            )?;
+            // Re-read pulse after transition
+            pulse = TaskPulse::read(paths.cwd, &global_id)?;
         }
 
         let role = pulse.context.as_ref().map(|c| c.phase.active_role());

@@ -27,6 +27,8 @@ pub use crate::pure::task_machine::{
 };
 
 #[cfg(test)]
+mod manifest_tests;
+#[cfg(test)]
 mod property_tests;
 #[cfg(test)]
 mod registry_concurrency_tests;

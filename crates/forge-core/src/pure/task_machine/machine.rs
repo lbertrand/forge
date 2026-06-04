@@ -95,10 +95,14 @@ impl PulseMachine {
             return true;
         }
 
-        // Recovery/Reset (Governor, Planner, and Foreman)
+        // Facility Authority Escape Hatches
+        if matches!(role, Some(AgentRole::Governor)) {
+            return true;
+        }
+
+        // Recovery/Reset (Planner and Foreman)
         if matches!(to, PulsePhase::Idle)
-            && (matches!(role, Some(AgentRole::Governor))
-                || matches!(role, Some(AgentRole::Planner))
+            && (matches!(role, Some(AgentRole::Planner))
                 || matches!(role, Some(AgentRole::Foreman)))
         {
             return true;

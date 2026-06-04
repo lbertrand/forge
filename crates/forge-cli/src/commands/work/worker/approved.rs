@@ -52,6 +52,16 @@ pub async fn process_approved_task_inner<R: std::io::Read>(
 
     let current_task = registry::read_task(paths.task_path)?;
     if current_task.status != TaskStatus::Approved {
+        // RE-64: Active Reconciliation. If the pulse status (read_task) differs from the manifest status (Approved),
+        // force a unified transition to sync the manifest and prevent infinite loops.
+        let _ = registry::transition_task(
+            paths.task_path,
+            current_task.status,
+            current_task.status,
+            Some(registry::AgentRole::Governor),
+            Some(paths.global_id),
+            None,
+        );
         return Ok(WorkerResult::Success);
     }
 

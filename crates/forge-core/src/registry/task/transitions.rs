@@ -107,23 +107,26 @@ pub fn transition_task(
         }
 
         // HARDENING: Phase Integrity (S0015)
+        // RE-64: The Governor bypasses these checks for reconciliation and recovery.
         use crate::pure::task_machine::PulsePhase;
-        if to_status == TaskStatus::Review
-            && !matches!(
-                original_phase,
-                PulsePhase::ReviewPending | PulsePhase::Review
-            )
-        {
-            return Err(anyhow::anyhow!(
-                "PHASE_VIOLATION: Transition to REVIEW requires pulse phase REVIEW_PENDING or REVIEW (current: {})",
-                original_phase
-            ));
-        }
-        if to_status == TaskStatus::Proposed && original_phase != PulsePhase::Review {
-            return Err(anyhow::anyhow!(
-                "PHASE_VIOLATION: Transition to PROPOSED requires pulse phase REVIEW (current: {})",
-                original_phase
-            ));
+        if !matches!(role, Some(AgentRole::Governor)) {
+            if to_status == TaskStatus::Review
+                && !matches!(
+                    original_phase,
+                    PulsePhase::ReviewPending | PulsePhase::Review
+                )
+            {
+                return Err(anyhow::anyhow!(
+                    "PHASE_VIOLATION: Transition to REVIEW requires pulse phase REVIEW_PENDING or REVIEW (current: {})",
+                    original_phase
+                ));
+            }
+            if to_status == TaskStatus::Proposed && original_phase != PulsePhase::Review {
+                return Err(anyhow::anyhow!(
+                    "PHASE_VIOLATION: Transition to PROPOSED requires pulse phase REVIEW (current: {})",
+                    original_phase
+                ));
+            }
         }
 
         // Logic Enhancement: Reset transient failures and track rework cycles (S0012 2.3)

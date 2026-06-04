@@ -89,6 +89,22 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
         };
 
         if !is_task_active(&current_task, &pulse) {
+            // RE-64: Active Reconciliation. If the pulse status differs from the manifest status (Ready/InProgress),
+            // force a unified transition to sync the manifest and prevent infinite loops.
+            let status = pulse
+                .context
+                .as_ref()
+                .and_then(|c| c.status)
+                .unwrap_or(current_task.status);
+
+            let _ = registry::transition_task(
+                paths.task_path,
+                status,
+                status,
+                Some(AgentRole::Governor),
+                Some(paths.global_id),
+                None,
+            );
             return Ok(WorkerResult::Success);
         }
 

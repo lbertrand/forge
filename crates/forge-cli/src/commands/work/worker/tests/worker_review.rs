@@ -601,7 +601,7 @@ pub mod review_interactive {
     }
 
     #[tokio::test]
-    async fn test_process_review_task_next_role_none() {
+    async fn test_process_review_task_phase_reconciliation() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -620,7 +620,7 @@ pub mod review_interactive {
 
         let mut pulse = TaskPulse::read(&path, &global_id).unwrap();
         let mut context = pulse.context.unwrap();
-        context.phase = PulsePhase::Implementation; // Smith is active (should return Success immediately because task status is REVIEW but active phase is Implementation)
+        context.phase = PulsePhase::Implementation; // Smith is active, but task is REVIEW (Inconsistent)
         pulse.context = Some(context);
         pulse.write(&path, &global_id).unwrap();
 
@@ -640,8 +640,17 @@ pub mod review_interactive {
         )
         .await;
 
+        // Should return SoftFailure because reconciliation worked (phase moved to ReviewPending),
+        // then it tried to run the task, but the mock didn't pass the baton.
         assert!(res.is_ok(), "res is Err: {:?}", res.err());
-        assert_eq!(res.unwrap(), WorkerResult::Success);
+        assert_eq!(res.unwrap(), WorkerResult::SoftFailure);
+
+        // Verify phase was repaired
+        let repaired_pulse = TaskPulse::read(&path, &global_id).unwrap();
+        assert_eq!(
+            repaired_pulse.context.unwrap().phase,
+            PulsePhase::ReviewPending
+        );
 
         unsafe {
             std::env::remove_var("FORGE_GEMINI_BINARY");
