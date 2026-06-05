@@ -148,24 +148,35 @@ elif [ -f "MOCK_BATON_FAIL" ]; then
 else
   # Success pass
   if [ "$FORGE_AGENT_ROLE" = "SMITH" ]; then
-    PHASE="INSPECTION_PENDING"
+    PHASE="INSPECTION"
     STATUS="IN_PROGRESS"
   elif [ "$FORGE_AGENT_ROLE" = "INSPECTOR" ]; then
-    PHASE="AUDIT_PENDING"
+    PHASE="AUDIT"
     STATUS="IN_PROGRESS"
   elif [ "$FORGE_AGENT_ROLE" = "AUDITOR" ]; then
-    PHASE="REVIEW_PENDING"
+    PHASE="REVIEW"
     STATUS="IN_PROGRESS"
   elif [ "$FORGE_AGENT_ROLE" = "CHIEF" ]; then
-    PHASE="REVIEW" 
-    STATUS="REVIEW"
-  elif [ "$FORGE_AGENT_ROLE" = "PLANNER" ] || [ "$FORGE_AGENT_ROLE" = "FOREMAN" ]; then
-    # Orchestrator flow
-    PHASE="PROPOSED"
-    STATUS="APPROVED"
-  else
+    PHASE="PROPOSED" 
+    STATUS="PROPOSED"
+  elif [ "$FORGE_AGENT_ROLE" = "PLANNER" ]; then
+    if [ -f "MOCK_LOGICALLY_IMPOSSIBLE" ] || [ -f "MOCK_CLIPPY_FAIL" ] || [ -f "MOCK_TEST_FAIL" ]; then
+       PHASE="IDLE"
+       STATUS="STUCK"
+    else
+       PHASE="IDLE"
+       STATUS="READY"
+    fi
+  elif [ "$FORGE_AGENT_ROLE" = "FOREMAN" ]; then
     PHASE="IMPLEMENTATION"
     STATUS="IN_PROGRESS"
+  elif [ "$FORGE_AGENT_ROLE" = "INTEGRATOR" ]; then
+    PHASE="IDLE"
+    STATUS="COMPLETED"
+  else
+    # Safety fallback
+    PHASE="IDLE"
+    STATUS="STUCK"
   fi
   printf "{{\n  \"context\": {{\n    \"status\": \"$STATUS\",\n    \"phase\": \"$PHASE\",\n    \"failure_count\": 0\n  }}\n}}" > "$RUNTIME_DIR/pulse.json"
 fi

@@ -105,6 +105,9 @@ pub async fn run_with_writer_inner<
         )
         .await?
         {
+            // After an escalation, reset last_task_id to ensure we re-prompt for the next action
+            last_task_id = None;
+
             match result {
                 WorkerResult::Success | WorkerResult::SoftFailure => continue,
                 _ => return Ok(()),

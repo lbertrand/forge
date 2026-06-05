@@ -1,7 +1,9 @@
 #[cfg(test)]
 mod tests {
     use crate::pure::task_machine::TaskStatus;
-    use crate::registry::manifest::{Manifest, TaskEntry, read_manifest, write_manifest};
+    use crate::registry::manifest::{
+        BlueprintEntry, Manifest, SpecificationEntry, TaskEntry, read_manifest, write_manifest,
+    };
     use std::fs;
     use tempfile::tempdir;
 
@@ -12,23 +14,30 @@ mod tests {
         let manifest_path = root.join("forge/registry/manifest.json");
         fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
 
-        let mut manifest = Manifest::default();
-        manifest.project = "test".to_string();
-        manifest.version = "0.1.0".to_string();
+        let task = TaskEntry {
+            id: "T1".to_string(),
+            status: TaskStatus::Ready, // Ledger status
+            ..Default::default()
+        };
 
-        let mut task = TaskEntry::default();
-        task.id = "T1".to_string();
-        task.status = TaskStatus::Ready; // Ledger status
+        let bp = BlueprintEntry {
+            id: "B1".to_string(),
+            tasks: vec![task],
+            ..Default::default()
+        };
 
-        let mut bp = crate::registry::manifest::BlueprintEntry::default();
-        bp.id = "B1".to_string();
-        bp.tasks.push(task);
+        let spec = SpecificationEntry {
+            id: "S1".to_string(),
+            blueprints: vec![bp],
+            ..Default::default()
+        };
 
-        let mut spec = crate::registry::manifest::SpecificationEntry::default();
-        spec.id = "S1".to_string();
-        spec.blueprints.push(bp);
-
-        manifest.specifications.push(spec);
+        let manifest = Manifest {
+            project: "test".to_string(),
+            version: "0.1.0".to_string(),
+            specifications: vec![spec],
+            ..Default::default()
+        };
 
         write_manifest(&manifest_path, &manifest).unwrap();
 

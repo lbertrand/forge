@@ -182,7 +182,7 @@ async fn test_orchestrator_proposed_integration() {
     assert!(result.is_ok());
 
     let updated = registry::read_task(&bp_dir.join("tasks/T01.md")).unwrap();
-    assert_eq!(updated.status, TaskStatus::Approved);
+    assert_eq!(updated.status, TaskStatus::Completed);
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
@@ -389,7 +389,7 @@ async fn test_orchestrator_gemini_fallback_integration() {
     assert!(result.is_ok());
 
     let updated = registry::read_task(&bp_dir.join("tasks/T01.md")).unwrap();
-    assert_eq!(updated.status, TaskStatus::Approved);
+    assert_eq!(updated.status, TaskStatus::Completed);
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
