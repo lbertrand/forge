@@ -33,14 +33,14 @@ impl MergeGitService {
         let branch_name = format!("task/{}", global_id);
 
         if self.is_already_merged(&branch_name)? {
-            println!(
+            eprintln!(
                 "Task {} is already integrated into the current branch. Finalizing status...",
                 global_id
             );
             return Ok(());
         }
 
-        println!("Merging Task: {} - {}", global_id, task.title);
+        eprintln!("Merging Task: {} - {}", global_id, task.title);
 
         let commit_msg = self.build_merge_commit_message(global_id, task);
 

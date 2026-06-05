@@ -32,7 +32,7 @@ impl MergeDependencyService {
             })?;
 
             if !self.is_terminal_status(&dep_task.status) {
-                println!(
+                eprintln!(
                     "Skipping {}: dependency {} is not COMPLETED (status: {})",
                     global_id, dep_id, dep_task.status
                 );

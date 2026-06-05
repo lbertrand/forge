@@ -168,7 +168,7 @@ mod tests {
         let result = validator.validate("task", &invalid_task);
         assert!(result.is_err());
         let err = result.unwrap_err().to_string();
-        println!("Actual error: {}", err);
+        eprintln!("Actual error: {}", err);
         assert!(err.contains("\"title\" is a required property"));
     }
 
@@ -197,7 +197,7 @@ mod tests {
         let result = validator.validate("test", &invalid_data);
         assert!(result.is_err());
         let err = result.unwrap_err().to_string();
-        println!("Multiple errors: {}", err);
+        eprintln!("Multiple errors: {}", err);
         // We want both errors to be present
         assert!(err.contains("\"not an integer\" is not of type \"integer\""));
         assert!(err.contains("\"bad\" is shorter than 5 characters"));

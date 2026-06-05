@@ -75,7 +75,7 @@ impl IndustrialMergeService {
 
     /// Integrates all approved tasks, sorting them by dependencies first.
     pub fn perform_industrial_merge_all(&self) -> Result<()> {
-        println!("Integration Started (Merging approved tasks)");
+        eprintln!("Integration Started (Merging approved tasks)");
 
         let manifest_path = self.cwd.join("forge/registry/manifest.json");
         if !manifest_path.exists() {
@@ -93,7 +93,7 @@ impl IndustrialMergeService {
         }
 
         if approved_tasks.is_empty() {
-            println!("No APPROVED tasks ready for merge.");
+            eprintln!("No APPROVED tasks ready for merge.");
             return Ok(());
         }
 
@@ -108,7 +108,7 @@ impl IndustrialMergeService {
             }
 
             self.perform_industrial_merge(&global_id)?;
-            println!("Task {} integrated successfully.", global_id);
+            eprintln!("Task {} integrated successfully.", global_id);
 
             if let Some(entry) = all_tasks.get_mut(&global_id) {
                 entry.0.status = TaskStatus::Completed;
