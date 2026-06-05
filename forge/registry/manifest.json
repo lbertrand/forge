@@ -8,6 +8,7 @@
     "S0017",
     "S0019",
     "S0008",
+    "S0020",
     "S0018",
     "S0004",
     "S0013",
@@ -2340,6 +2341,51 @@
               "status": "COMPLETED",
               "depends_on": [
                 "T06"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0020",
+      "title": "Robust Schema Evolution & Multi-Stage Migrations",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Migration Engine & Version Alignment",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Implement MigrationEngine and SchemaMigration trait",
+              "status": "READY"
+            },
+            {
+              "id": "T02",
+              "title": "Integrate MigrationEngine into Registry I/O",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Implement Furnace Version Alignment in Launcher",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T04",
+              "title": "Add schema_version to durable structs",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T05",
+              "title": "Forward/Backward Compatibility Property Tests",
+              "depends_on": [
+                "T04"
               ]
             }
           ]
