@@ -340,6 +340,7 @@ pub mod deadlocks {
                     stdout: None,
                     stderr: None,
                     exit_status: rx_res,
+                    pgid: None,
                 })
             }
         }

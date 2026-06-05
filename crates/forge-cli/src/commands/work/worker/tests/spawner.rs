@@ -4,8 +4,8 @@ use once_cell::sync::Lazy;
 use std::fs;
 use std::path::Path;
 use tempfile::tempdir;
-use tokio::sync::watch;
 use tokio::sync::Mutex;
+use tokio::sync::watch;
 
 static SERIAL_TEST: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 
@@ -120,16 +120,19 @@ async fn test_spawn_agent_shutdown() {
     let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(10));
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
 
-    let task = tokio::spawn(async move {
-        spawn_agent(&executor, config, shutdown_rx).await
-    });
+    let task = tokio::spawn(async move { spawn_agent(&executor, config, shutdown_rx).await });
 
     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     shutdown_tx.send(true).unwrap();
 
     let result = task.await.unwrap();
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("Shutdown requested"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("Shutdown requested")
+    );
 }
 
 #[tokio::test]
@@ -297,7 +300,9 @@ async fn test_spawn_agent_critical_error_from_log() {
     let config = create_test_config(path, global_id);
 
     // Mock an agent that exits with 0 but prints a critical error
-    let executor = MockExecutor::new(true).with_stdout("E0605 21:10:18.368523 25743 log.go:398] RESOURCE_EXHAUSTED: Individual quota reached.\n");
+    let executor = MockExecutor::new(true).with_stdout(
+        "E0605 21:10:18.368523 25743 log.go:398] RESOURCE_EXHAUSTED: Individual quota reached.\n",
+    );
     let (_shutdown_tx, shutdown_rx) = watch::channel(false);
 
     let result = spawn_agent(&executor, config, shutdown_rx).await;

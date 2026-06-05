@@ -480,6 +480,7 @@ pub mod review_interactive {
                     stdout: None,
                     stderr: None,
                     exit_status: rx,
+                    pgid: None,
                 })
             }
         }
@@ -567,6 +568,7 @@ pub mod review_interactive {
                     stdout: None,
                     stderr: None,
                     exit_status: rx,
+                    pgid: None,
                 })
             }
         }

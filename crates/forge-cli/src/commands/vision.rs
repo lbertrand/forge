@@ -78,6 +78,7 @@ mod tests {
                     stdout: None,
                     stderr: None,
                     exit_status: erx,
+                    pgid: None,
                 })
             }
         }
@@ -122,6 +123,7 @@ mod tests {
                     stdout: None,
                     stderr: None,
                     exit_status: erx,
+                    pgid: None,
                 })
             }
         }

@@ -638,6 +638,7 @@ async fn test_dispatch_receives_messages() {
                 stdout: None,
                 stderr: None,
                 exit_status: rx,
+                pgid: None,
             })
         }
     }
@@ -1308,6 +1309,7 @@ async fn test_dispatcher_in_flight_deletion_review() {
                 stdout: None,
                 stderr: None,
                 exit_status: rx,
+                pgid: None,
             })
         }
     }
@@ -1353,6 +1355,7 @@ async fn test_dispatcher_in_flight_deletion_ready() {
                 stdout: None,
                 stderr: None,
                 exit_status: rx,
+                pgid: None,
             })
         }
     }
@@ -1486,6 +1489,7 @@ async fn test_agent_process_debug() {
         stdout: None,
         stderr: None,
         exit_status: rx,
+        pgid: None,
     };
     let debug = format!("{:?}", process);
     assert!(debug.contains("AgentProcess"));

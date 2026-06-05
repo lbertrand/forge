@@ -17,6 +17,18 @@ pub struct AgentProcess {
     pub stdout: Option<Box<dyn tokio::io::AsyncBufRead + Unpin + Send>>,
     pub stderr: Option<Box<dyn tokio::io::AsyncBufRead + Unpin + Send>>,
     pub exit_status: tokio::sync::oneshot::Receiver<Result<std::process::ExitStatus>>,
+    pub pgid: Option<i32>,
+}
+
+impl AgentProcess {
+    /// Kills the entire process group.
+    pub fn kill(&self) -> Result<()> {
+        if let Some(pgid) = self.pgid {
+            forge_core::process_manager::ProcessManager::kill_group(pgid)
+        } else {
+            Ok(())
+        }
+    }
 }
 
 impl std::fmt::Debug for AgentProcess {
@@ -170,6 +182,11 @@ impl AgentExecutor for RealExecutor {
         }
 
         let mut cmd = tokio::process::Command::new(provider.bin_path());
+        #[cfg(unix)]
+        {
+            cmd.process_group(0);
+        }
+
         cmd.kill_on_drop(true)
             .current_dir(config.workspace_path)
             .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase())
@@ -197,6 +214,8 @@ impl AgentExecutor for RealExecutor {
         }
 
         let mut child = cmd.spawn()?;
+        let pgid = child.id().map(|id| id as i32);
+
         let stdout = child.stdout.take().map(|s| {
             Box::new(tokio::io::BufReader::new(s))
                 as Box<dyn tokio::io::AsyncBufRead + Unpin + Send>
@@ -216,6 +235,7 @@ impl AgentExecutor for RealExecutor {
             stdout,
             stderr,
             exit_status: rx,
+            pgid,
         })
     }
 }
@@ -368,6 +388,7 @@ impl AgentExecutor for MockExecutor {
             stdout,
             stderr,
             exit_status: rx,
+            pgid: Some(1234),
         })
     }
 }
