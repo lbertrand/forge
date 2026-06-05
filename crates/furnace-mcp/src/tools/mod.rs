@@ -1,4 +1,5 @@
 pub mod registry;
+pub mod spec_task_tools;
 pub mod system;
 pub mod system_list;
 pub mod verification;

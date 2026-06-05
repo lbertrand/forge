@@ -5,7 +5,7 @@ use crate::commands::work::worker::{
 };
 use anyhow::Result;
 use forge_core::registry::{self, AgentRole, TaskPulse, TaskStatus};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use forge_core::workspace::WorkspaceManager;
 
@@ -356,7 +356,10 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
 
     let extra_instruction =
         if ctx.task.status == TaskStatus::InProgress && ctx.role == AgentRole::Smith {
-            analyze_failure_patterns(ctx.paths.cwd, ctx.global_id)?
+            crate::commands::work::worker::errors::analyze_failure_patterns(
+                ctx.paths.cwd,
+                ctx.global_id,
+            )?
         } else {
             None
         };
@@ -488,34 +491,6 @@ pub(crate) async fn pre_flight_oracle(
                 start_ts
             )));
         }
-    }
-
-    Ok(None)
-}
-
-pub(crate) fn analyze_failure_patterns(
-    project_root: &Path,
-    global_id: &str,
-) -> Result<Option<String>> {
-    let findings = registry::TaskPulse::read_findings(project_root, global_id)?;
-    let failures: Vec<_> = findings
-        .iter()
-        .filter(|f| f.verdict.as_deref() == Some("FAIL") || f.verdict.as_deref() == Some("REWORK"))
-        .collect();
-
-    if failures.is_empty() {
-        return Ok(None);
-    }
-
-    // Get the most recent failure
-    if let Some(last_failure) = failures.last() {
-        let hint = format!(
-            "CRITICAL REWORK DIRECTIVE: Previous attempt by {} failed with verdict {}. \nReason: {}\nFocus on resolving this specific failure before yielding.",
-            last_failure.agent,
-            last_failure.verdict.as_deref().unwrap_or("UNKNOWN"),
-            last_failure.details
-        );
-        return Ok(Some(hint));
     }
 
     Ok(None)

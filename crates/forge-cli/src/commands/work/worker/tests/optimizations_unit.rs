@@ -1,5 +1,6 @@
 use crate::commands::work::worker::TaskPulsePaths;
-use crate::commands::work::worker::ready::{analyze_failure_patterns, pre_flight_oracle};
+use crate::commands::work::worker::errors::analyze_failure_patterns;
+use crate::commands::work::worker::ready::pre_flight_oracle;
 use forge_core::registry::pulse::{FindingLogEntry, FindingType, PulseContext};
 use forge_core::registry::{PulsePhase, TaskPulse};
 use std::collections::BTreeMap;
