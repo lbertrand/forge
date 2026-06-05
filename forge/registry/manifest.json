@@ -1181,7 +1181,7 @@
             {
               "id": "T02",
               "title": "Implement Unix Process Group (setpgid) recursive termination",
-              "status": "APPROVED",
+              "status": "COMPLETED",
               "depends_on": [
                 "T01"
               ]
