@@ -304,5 +304,5 @@ async fn test_spawn_agent_critical_error_from_log() {
     assert!(result.is_err());
     let err = result.unwrap_err().to_string();
     assert!(err.contains("RESOURCE_EXHAUSTED"));
-    assert!(err.contains("failed with critical error"));
+    assert!(err.contains("SMITH: "));
 }

@@ -171,21 +171,30 @@ pub fn process_log_line(
         || lower.contains("streaming conversation")
         || lower.contains("starting conversation update stream")
         || lower.contains("failed to set auth token")
+        || lower.contains("error getting token source")
+        || lower.contains("failed to get load code assist response")
+        || lower.contains("failed to get oauth token")
     {
         return;
     }
 
     // Whitelist critical errors to ensure they are visible to the Director even if they follow standard log formats (RE-62)
-    let is_critical_error = lower.contains("resource_exhausted")
+    let is_quota_error = lower.contains("resource_exhausted")
         || lower.contains("quota reached")
         || lower.contains("quota exceeded")
         || lower.contains("429")
-        || lower.contains("individual quota reached")
-        || lower.contains("not logged into antigravity")
+        || lower.contains("individual quota reached");
+
+    let is_auth_error = lower.contains("not logged into antigravity")
         || lower.contains("error getting token source")
         || lower.contains("failed to get oauth token");
 
-    if is_critical_error && critical_error.is_none() {
+    let is_critical_error = is_quota_error || is_auth_error;
+
+    // Quota errors take precedence over auth errors as they are the true root cause if both occur
+    if is_quota_error {
+        *critical_error = Some(cleaned_line.to_string());
+    } else if is_auth_error && critical_error.is_none() {
         *critical_error = Some(cleaned_line.to_string());
     }
 
@@ -512,7 +521,7 @@ pub async fn spawn_agent(
                 return Ok(());
             } else {
                 let mut msg = if let Some(ref err) = critical_error {
-                    format!("{} subagent failed with critical error: {}", agent_tag, err)
+                    format!("{}: {}", agent_tag, err)
                 } else {
                     format!("{} subagent exited with status: {}", agent_tag, status)
                 };
@@ -554,11 +563,20 @@ pub async fn spawn_agent(
                                 return true;
                             }
 
-                            // Infrastructure filters
+                            // Infrastructure and transient auth filters
                             !(lower.contains(".go:")
                                 || lower.contains("server.go:")
                                 || lower.contains("v1internal:")
-                                || lower.contains("jsonrpc"))
+                                || lower.contains("jsonrpc")
+                                || lower.contains("error getting token source")
+                                || lower.contains("failed to get load code assist response")
+                                || lower.contains("failed to get oauth token")
+                                || lower.contains("cache(")
+                                || lower.contains("singleflight refresh failed")
+                                || lower.contains("failed to poll")
+                                || lower.contains("initialized server successfully")
+                                || lower.contains("synced active project")
+                                || lower.contains("auth done received"))
                         })
                         .map(|l| l.to_string())
                         .collect();
