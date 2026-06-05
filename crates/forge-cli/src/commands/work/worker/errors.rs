@@ -38,6 +38,7 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
         || msg.contains("silence timeout")
         || msg.contains("hard timed out")
         || msg.contains("resource exhausted")
+        || msg.contains("resource_exhausted")
         || msg.contains("service unavailable")
         || contains_status_code(&msg, "503")
         || contains_status_code(&msg, "502")
@@ -48,7 +49,9 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
 /// Hard failures that should halt the swarm immediately (RE-45).
 fn is_hard_failure(error: &anyhow::Error) -> bool {
     let msg = error.to_string().to_lowercase();
-    msg.contains("not logged into antigravity") || msg.contains("error getting token source")
+    msg.contains("not logged into antigravity")
+        || msg.contains("error getting token source")
+        || msg.contains("failed to get oauth token")
 }
 
 pub async fn handle_task_error(

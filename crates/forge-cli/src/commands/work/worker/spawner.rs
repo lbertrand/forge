@@ -14,6 +14,7 @@ pub fn process_log_line(
     agent_tag: &str,
     global_id: &str,
     suppressing_error: &mut bool,
+    critical_error: &mut Option<String>,
 ) {
     if let Some(f) = log_file.as_mut() {
         let max_line_len = 20_000;
@@ -50,6 +51,10 @@ pub fn process_log_line(
                 .trim()
                 .to_string()
         };
+
+        if critical_error.is_none() {
+            *critical_error = Some(summary.clone());
+        }
 
         println!(
             "[{}] [{}] [{}] {}",
@@ -97,6 +102,18 @@ pub fn process_log_line(
         || lower.contains("telemetry propagation")
         || lower.contains("experiments refreshed")
         || lower.contains("oauth: authenticated")
+        || lower.contains("backend project id")
+        || lower.contains("permissiongrants")
+        || lower.contains("synced active project")
+        || lower.contains("print mode:")
+        || lower.contains("sending message")
+        || lower.contains("forwarding user message")
+        || lower.contains("plannerresponse")
+        || lower.contains("store manager shutting down")
+        || lower.contains("stopping conversation stream")
+        || lower.contains("language server shutting down")
+        || lower.contains("node:internal")
+        || lower.contains("task_queues")
     {
         return;
     }
@@ -108,14 +125,17 @@ pub fn process_log_line(
         || lower.contains("429")
         || lower.contains("individual quota reached")
         || lower.contains("not logged into antigravity")
-        || lower.contains("error getting token source");
+        || lower.contains("error getting token source")
+        || lower.contains("failed to get oauth token");
+
+    if is_critical_error && critical_error.is_none() {
+        *critical_error = Some(trimmed.to_string());
+    }
 
     // Noise suppression: Catch infrastructure logs, stack traces, and tool confirmation noise (RE-43)
+    // RE-62: Generalize .go: noise suppression for AGY
     if !is_critical_error
-        && (lower.contains("server.go:")
-            || lower.contains("tool_confirmation_manager.go:")
-            || lower.contains("log_context.go:")
-            || lower.contains("g3syslog.go:")
+        && (lower.contains(".go:")
             || trimmed.starts_with("at ")
             || (line.starts_with(' ') && trimmed.starts_with("at "))
             || trimmed.contains("auto-approving tool confirmation"))
@@ -317,6 +337,7 @@ pub async fn spawn_agent(
 
     let mut watched_logs: HashMap<PathBuf, u64> = HashMap::new();
     let mut suppressing_error = false;
+    let mut critical_error: Option<String> = None;
 
     let mut stdout_done = false;
     let mut stderr_done = false;
@@ -340,7 +361,7 @@ pub async fn spawn_agent(
                 match line_res {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error);
+                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error);
                     }
                     _ => {
                         stdout_done = true;
@@ -357,7 +378,7 @@ pub async fn spawn_agent(
                 match line_res {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error);
+                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error);
                     }
                     _ => {
                         stderr_done = true;
@@ -415,7 +436,7 @@ pub async fn spawn_agent(
                 return Err(anyhow::anyhow!("Shutdown requested by user"));
             }
 
-            if status.success() {
+            if status.success() && critical_error.is_none() {
                 println!(
                     "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
                     timestamp(),
@@ -425,7 +446,12 @@ pub async fn spawn_agent(
                 );
                 return Ok(());
             } else {
-                let mut msg = format!("{} subagent exited with status: {}", agent_tag, status);
+                let mut msg = if let Some(ref err) = critical_error {
+                    format!("{} subagent failed with critical error: {}", agent_tag, err)
+                } else {
+                    format!("{} subagent exited with status: {}", agent_tag, status)
+                };
+
                 if let Some(path) = log_path_val
                     && let Ok(content) = std::fs::read_to_string(&path)
                 {
@@ -434,6 +460,19 @@ pub async fn spawn_agent(
                         .lines()
                         .filter(|l| {
                             let trimmed = l.trim();
+                            let lower = trimmed.to_lowercase();
+                            let is_critical = lower.contains("resource_exhausted")
+                                || lower.contains("quota reached")
+                                || lower.contains("quota exceeded")
+                                || lower.contains("429")
+                                || lower.contains("individual quota reached")
+                                || lower.contains("not logged into antigravity")
+                                || lower.contains("error getting token source");
+
+                            if is_critical {
+                                return true;
+                            }
+
                             !(trimmed.starts_with('I')
                                 || trimmed.starts_with('W')
                                 || trimmed.starts_with('E')

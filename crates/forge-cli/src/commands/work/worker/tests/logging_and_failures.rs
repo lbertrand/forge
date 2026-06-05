@@ -14,6 +14,7 @@ async fn test_process_log_line_agy_noise_filtering() {
     let log_path = temp.path().join("test.log");
     let mut log_file = Some(fs::File::create(&log_path).unwrap());
     let mut suppressing_error = false;
+    let mut critical_error = None;
 
     // Use a custom writer or capture stdout to verify println!
     // For simplicity, we'll verify that they DON'T affect suppressing_error and ARE written to the log file.
@@ -38,6 +39,7 @@ async fn test_process_log_line_agy_noise_filtering() {
             "SMITH",
             "S1-B1-T1",
             &mut suppressing_error,
+            &mut critical_error,
         );
         assert!(
             !suppressing_error,
@@ -53,10 +55,32 @@ async fn test_process_log_line_agy_noise_filtering() {
 }
 
 #[tokio::test]
+async fn test_process_log_line_critical_error_detection() {
+    let temp = tempdir().unwrap();
+    let mut log_file = Some(fs::File::create(temp.path().join("test.log")).unwrap());
+    let mut suppressing_error = false;
+    let mut critical_error = None;
+
+    let line = "E0605 21:10:18.368523 25743 log.go:398] agent executor error: RESOURCE_EXHAUSTED (code 429): Individual quota reached.";
+    process_log_line(
+        line,
+        &mut log_file,
+        "SMITH",
+        "S1-B1-T1",
+        &mut suppressing_error,
+        &mut critical_error,
+    );
+
+    assert!(critical_error.is_some());
+    assert!(critical_error.unwrap().contains("RESOURCE_EXHAUSTED"));
+}
+
+#[tokio::test]
 async fn test_process_log_line_verdict_elevation() {
     let temp = tempdir().unwrap();
     let mut log_file = Some(fs::File::create(temp.path().join("test.log")).unwrap());
     let mut suppressing_error = false;
+    let mut critical_error = None;
 
     let verdict_json = r#"{"ts":1779385866,"agent":"SMITH","type":"VERDICT","verdict":"PASS","details":"[unit_tests]\nVerdict: PASS"}"#;
 
@@ -68,6 +92,7 @@ async fn test_process_log_line_verdict_elevation() {
         "SMITH",
         "S1-B1-T1",
         &mut suppressing_error,
+        &mut critical_error,
     );
     assert!(!suppressing_error);
 }
@@ -128,7 +153,23 @@ async fn test_handle_task_error_hard_failure_detection() {
 
     assert_eq!(result, WorkerResult::HardFailure);
 
-    // 2. Test Soft Failure (Test Failure)
+    // 2. Test Transient Failure (Quota)
+    let quota_err = anyhow::anyhow!("agent executor error: RESOURCE_EXHAUSTED (code 429): Individual quota reached.");
+    let result = handle_task_error(
+        &executor,
+        paths,
+        quota_err,
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+        shutdown_rx.clone(),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(result, WorkerResult::Shutdown);
+
+    // 3. Test Soft Failure (Test Failure)
     let soft_err = anyhow::anyhow!("cargo test failed with exit code 1");
     let result = handle_task_error(
         &executor,

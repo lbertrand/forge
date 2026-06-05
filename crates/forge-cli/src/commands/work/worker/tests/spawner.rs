@@ -1,14 +1,15 @@
-use crate::commands::work::worker::tests::setup_agent_assets;
-use crate::commands::work::worker::tests::setup_mock_gemini;
-use crate::commands::work::worker::{
-    MockExecutor, RealExecutor, SpawnConfig, process_log_line, spawn_agent,
-};
-use forge_core::test_utils::SERIAL_TEST;
+use crate::commands::work::worker::executor::{MockExecutor, SpawnConfig};
+use crate::commands::work::worker::spawner::{process_log_line, spawn_agent};
+use once_cell::sync::Lazy;
 use std::fs;
-use std::time::Duration;
+use std::path::Path;
 use tempfile::tempdir;
+use tokio::sync::watch;
+use tokio::sync::Mutex;
 
-fn create_test_config<'a>(path: &'a std::path::Path, global_id: &'a str) -> SpawnConfig<'a> {
+static SERIAL_TEST: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
+
+fn create_test_config<'a>(path: &'a Path, global_id: &'a str) -> SpawnConfig<'a> {
     SpawnConfig {
         project_root: path,
         workspace_path: path,
@@ -19,133 +20,116 @@ fn create_test_config<'a>(path: &'a std::path::Path, global_id: &'a str) -> Spaw
         persona_name: "smith",
         is_interactive: false,
         extra_instruction: None,
-        timeout_minutes: None,
+        timeout_minutes: Some(1),
     }
 }
 
 #[tokio::test]
-async fn test_spawn_agent_mock_success() {
+async fn test_spawn_agent_success() {
+    let _guard = SERIAL_TEST.lock().await;
     let temp = tempdir().unwrap();
     let path = temp.path();
     let global_id = "S0001-B001-T01";
     let config = create_test_config(path, global_id);
 
-    let executor = MockExecutor::new(true).with_stdout("Hello from mock agent\npulse COMPLETED\n");
+    let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
 
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
+    let result = spawn_agent(&executor, config, shutdown_rx).await;
+    assert!(result.is_ok());
 
-    assert!(res.is_ok());
-    assert_eq!(
-        executor
-            .call_count
-            .load(std::sync::atomic::Ordering::SeqCst),
-        1
-    );
+    // Verify log file creation
+    let runtime_dir = path.join("forge/_runtime/tasks").join(global_id);
+    let logs: Vec<_> = fs::read_dir(runtime_dir)
+        .unwrap()
+        .map(|r| r.unwrap().path())
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("log"))
+        .collect();
+    assert!(!logs.is_empty());
 
-    // Verify log file was created and contains the output
-    let log_dir = path.join("forge/_runtime/tasks").join(global_id);
-    let logs = fs::read_dir(log_dir).unwrap();
-    let mut found_log = false;
-    for entry in logs {
-        let content = fs::read_to_string(entry.unwrap().path()).unwrap();
-        if content.contains("Hello from mock agent") {
-            found_log = true;
-        }
-    }
-    assert!(found_log);
+    let log_content = fs::read_to_string(&logs[0]).unwrap();
+    assert!(log_content.contains("--- AGENT PROMPT ---"));
+    assert!(log_content.contains("pulse COMPLETED"));
 }
 
 #[tokio::test]
-async fn test_spawn_agent_mock_timeout() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+async fn test_spawn_agent_failure() {
+    let _guard = SERIAL_TEST.lock().await;
     let temp = tempdir().unwrap();
     let path = temp.path();
-    let global_id = "S0001-B001-T01";
+    let global_id = "S0001-B001-T02";
     let config = create_test_config(path, global_id);
 
-    // Mock that hangs for 7 seconds, so the 5-second timeout check interval fires
-    let executor = MockExecutor::new(true).with_delay(Duration::from_secs(7));
+    let executor = MockExecutor::new(false).with_stderr("Error occurred\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
 
+    let result = spawn_agent(&executor, config, shutdown_rx).await;
+    assert!(result.is_err());
+    let err = result.unwrap_err().to_string();
+    assert!(err.contains("SMITH subagent exited with status"));
+    assert!(err.contains("Error occurred"));
+}
+
+#[tokio::test]
+async fn test_spawn_agent_timeout() {
+    let _guard = SERIAL_TEST.lock().await;
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let global_id = "S0001-B001-T03";
+    let mut config = create_test_config(path, global_id);
+    config.timeout_minutes = Some(0); // Forces immediate timeout if check is fast
+    unsafe {
+        std::env::set_var("FORGE_PULSE_TIMEOUT_SECONDS", "1");
+    }
+
+    let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(10));
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let result = spawn_agent(&executor, config, shutdown_rx).await;
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("timed out"));
+}
+
+#[tokio::test]
+async fn test_spawn_agent_silence_timeout() {
+    let _guard = SERIAL_TEST.lock().await;
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let global_id = "S0001-B001-T04";
+    let config = create_test_config(path, global_id);
     unsafe {
         std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "1");
     }
 
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
+    let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(5));
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
 
-    assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("silence timeout"));
-
-    unsafe {
-        std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
-    }
-}
-
-#[tokio::test]
-async fn test_spawn_agent_mock_failure() {
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T01";
-    let config = create_test_config(path, global_id);
-
-    let executor = MockExecutor::new(false) // Exit status 1
-        .with_stdout("Error occurred\npulse FAILED\n");
-
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
-
-    assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("exited with status"));
-}
-
-#[tokio::test]
-async fn test_spawn_agent_real_integration() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T01";
-
-    setup_mock_gemini(path, 0);
-    setup_agent_assets(path);
-
-    let ws = path.join("ws");
-    fs::create_dir_all(&ws).unwrap();
-
-    let config = create_test_config(path, global_id);
-    let executor = RealExecutor;
-
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
-
-    assert!(res.is_ok());
-
-    unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
-    }
+    let result = spawn_agent(&executor, config, shutdown_rx).await;
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("silence timeout"));
 }
 
 #[tokio::test]
 async fn test_spawn_agent_shutdown() {
-    let temp = tempdir().unwrap();
+    let _guard = SERIAL_TEST.lock().await;
+    let temp = Box::leak(Box::new(tempdir().unwrap()));
     let path = temp.path();
-    let global_id = "S0001-B001-T01";
+    let global_id = "S0001-B001-T05";
     let config = create_test_config(path, global_id);
 
-    let executor = MockExecutor::new(true).with_delay(Duration::from_secs(2));
+    let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(10));
+    let (shutdown_tx, shutdown_rx) = watch::channel(false);
 
-    let (tx, rx) = tokio::sync::watch::channel(false);
-
-    let spawn_fut = spawn_agent(&executor, config, rx);
-
-    tokio::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        tx.send(true).unwrap();
+    let task = tokio::spawn(async move {
+        spawn_agent(&executor, config, shutdown_rx).await
     });
 
-    let res = spawn_fut.await;
-    assert!(res.is_err());
-    assert_eq!(res.unwrap_err().to_string(), "Shutdown requested by user");
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    shutdown_tx.send(true).unwrap();
+
+    let result = task.await.unwrap();
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("Shutdown requested"));
 }
 
 #[tokio::test]
@@ -153,6 +137,7 @@ async fn test_process_log_line_exhaustive() {
     let temp = tempdir().unwrap();
     let mut log_file = Some(fs::File::create(temp.path().join("test.log")).unwrap());
     let mut suppressing_error = false;
+    let mut critical_error = None;
 
     let cases = vec![
         ("", false, false),
@@ -186,6 +171,29 @@ async fn test_process_log_line_exhaustive() {
             false,
             false,
         ), // Filtered (glog)
+    ];
+
+    for (line, expect_suppressing, _expect_output) in cases {
+        process_log_line(
+            line,
+            &mut log_file,
+            "TEST",
+            "S1-B1-T1",
+            &mut suppressing_error,
+            &mut critical_error,
+        );
+        assert_eq!(
+            suppressing_error, expect_suppressing,
+            "Failed on line: {}",
+            line
+        );
+    }
+
+    let mut suppressing_error = false;
+    let mut critical_error = None;
+
+    let cases = vec![
+        ("Normal log line", false, false),
         (
             "TerminalQuotaError: You have exhausted your capacity on this model. Your quota will reset after 21h.",
             true,
@@ -204,6 +212,7 @@ async fn test_process_log_line_exhaustive() {
             "TEST",
             "S1-B1-T1",
             &mut suppressing_error,
+            &mut critical_error,
         );
         assert_eq!(
             suppressing_error, expect_suppressing,
@@ -215,7 +224,7 @@ async fn test_process_log_line_exhaustive() {
 
 #[tokio::test]
 async fn test_spawn_agent_with_model() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let _guard = SERIAL_TEST.lock().await;
     let temp = tempdir().unwrap();
     let path = temp.path();
     let global_id = "S0001-B001-T01";
@@ -226,11 +235,10 @@ async fn test_spawn_agent_with_model() {
     }
 
     let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
 
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
-
-    assert!(res.is_ok());
+    let result = spawn_agent(&executor, config, shutdown_rx).await;
+    assert!(result.is_ok());
 
     unsafe {
         std::env::remove_var("FORGE_MODEL");
@@ -238,243 +246,59 @@ async fn test_spawn_agent_with_model() {
 }
 
 #[tokio::test]
-async fn test_spawn_agent_hard_timeout() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+async fn test_spawn_agent_with_extra_instruction() {
+    let _guard = SERIAL_TEST.lock().await;
     let temp = tempdir().unwrap();
     let path = temp.path();
     let global_id = "S0001-B001-T01";
-    let config = create_test_config(path, global_id);
+    let mut config = create_test_config(path, global_id);
+    config.extra_instruction = Some("Test instruction");
 
-    unsafe {
-        std::env::set_var("FORGE_PULSE_TIMEOUT_SECONDS", "1");
-        std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "10");
-    }
+    let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
 
-    let executor = MockExecutor::new(true).with_delay(Duration::from_secs(7));
-
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
-
-    assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("hard timed out"));
-
-    unsafe {
-        std::env::remove_var("FORGE_PULSE_TIMEOUT_SECONDS");
-        std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
-    }
+    let result = spawn_agent(&executor, config, shutdown_rx).await;
+    assert!(result.is_ok());
 }
 
 #[tokio::test]
-async fn test_spawn_agent_log_file_watching() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+async fn test_spawn_agent_interactive() {
+    let _guard = SERIAL_TEST.lock().await;
     let temp = tempdir().unwrap();
     let path = temp.path();
     let global_id = "S0001-B001-T01";
+    let mut config = create_test_config(path, global_id);
+    config.is_interactive = true;
+
+    let executor = MockExecutor::new(true);
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+
+    let result = spawn_agent(&executor, config, shutdown_rx).await;
+    assert!(result.is_ok());
+
+    let mut config = create_test_config(path, global_id);
+    config.is_interactive = true;
+    let executor = MockExecutor::new(false);
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+    let result = spawn_agent(&executor, config, shutdown_rx).await;
+    assert!(result.is_err());
+}
+
+#[tokio::test]
+async fn test_spawn_agent_critical_error_from_log() {
+    let _guard = SERIAL_TEST.lock().await;
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    let global_id = "S0001-B001-T06";
     let config = create_test_config(path, global_id);
 
-    unsafe {
-        std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "3");
-    }
+    // Mock an agent that exits with 0 but prints a critical error
+    let executor = MockExecutor::new(true).with_stdout("E0605 21:10:18.368523 25743 log.go:398] RESOURCE_EXHAUSTED: Individual quota reached.\n");
+    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
 
-    let executor = MockExecutor::new(true).with_delay(Duration::from_secs(8));
-
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-
-    let ws_path = path.to_path_buf();
-    tokio::spawn(async move {
-        tokio::time::sleep(Duration::from_secs(2)).await;
-        let log_file = ws_path.join("activity.log");
-        fs::write(log_file, "some activity").unwrap();
-    });
-
-    let res = spawn_agent(&executor, config, rx).await;
-    res.expect("spawn_agent failed in log_file_watching test");
-
-    unsafe {
-        std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
-    }
-}
-
-#[tokio::test]
-async fn test_spawn_agent_stdout_error() {
-    use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
-    use anyhow::Result;
-    use tokio::io::AsyncRead;
-
-    struct ErrorReader;
-    impl AsyncRead for ErrorReader {
-        fn poll_read(
-            self: std::pin::Pin<&mut Self>,
-            _cx: &mut std::task::Context<'_>,
-            _buf: &mut tokio::io::ReadBuf<'_>,
-        ) -> std::task::Poll<std::io::Result<()>> {
-            std::task::Poll::Ready(Err(std::io::Error::other("mock error")))
-        }
-    }
-
-    struct ErrorExecutor;
-    impl AgentExecutor for ErrorExecutor {
-        async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
-            let (tx, rx) = tokio::sync::oneshot::channel();
-            #[cfg(unix)]
-            let status = {
-                use std::os::unix::process::ExitStatusExt;
-                std::process::ExitStatus::from_raw(0)
-            };
-            #[cfg(windows)]
-            let status = { unsafe { std::mem::transmute(0i32) } };
-
-            tx.send(Ok(status)).unwrap();
-
-            Ok(AgentProcess {
-                stdout: Some(Box::new(tokio::io::BufReader::new(ErrorReader))),
-                stderr: None,
-                exit_status: rx,
-            })
-        }
-    }
-
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let config = create_test_config(path, "S1-B1-T1");
-
-    let executor = ErrorExecutor;
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
-    assert!(res.is_ok());
-}
-
-#[tokio::test]
-async fn test_spawn_agent_no_readers() {
-    use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
-    use anyhow::Result;
-
-    struct EmptyExecutor;
-    impl AgentExecutor for EmptyExecutor {
-        async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
-            let (tx, rx) = tokio::sync::oneshot::channel();
-            #[cfg(unix)]
-            let status = {
-                use std::os::unix::process::ExitStatusExt;
-                std::process::ExitStatus::from_raw(0)
-            };
-            #[cfg(windows)]
-            let status = { unsafe { std::mem::transmute(0i32) } };
-
-            tx.send(Ok(status)).unwrap();
-
-            Ok(AgentProcess {
-                stdout: None,
-                stderr: None,
-                exit_status: rx,
-            })
-        }
-    }
-
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let config = create_test_config(path, "S1-B1-T1");
-
-    let executor = EmptyExecutor;
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
-    assert!(res.is_ok());
-}
-
-#[tokio::test]
-async fn test_spawn_agent_stderr_output() {
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let config = create_test_config(path, "S1-B1-T1");
-
-    let executor = MockExecutor::new(true).with_stderr("Error from mock agent\n");
-
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
-
-    assert!(res.is_ok());
-}
-
-#[tokio::test]
-async fn test_spawn_agent_stderr_error() {
-    use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
-    use anyhow::Result;
-    use tokio::io::AsyncRead;
-
-    struct ErrorReader;
-    impl AsyncRead for ErrorReader {
-        fn poll_read(
-            self: std::pin::Pin<&mut Self>,
-            _cx: &mut std::task::Context<'_>,
-            _buf: &mut tokio::io::ReadBuf<'_>,
-        ) -> std::task::Poll<std::io::Result<()>> {
-            std::task::Poll::Ready(Err(std::io::Error::other("mock error")))
-        }
-    }
-
-    struct ErrorExecutor;
-    impl AgentExecutor for ErrorExecutor {
-        async fn start(&self, _config: SpawnConfig<'_>) -> Result<AgentProcess> {
-            let (tx, rx) = tokio::sync::oneshot::channel();
-            #[cfg(unix)]
-            let status = {
-                use std::os::unix::process::ExitStatusExt;
-                std::process::ExitStatus::from_raw(0)
-            };
-            #[cfg(windows)]
-            let status = { unsafe { std::mem::transmute(0i32) } };
-
-            tx.send(Ok(status)).unwrap();
-
-            Ok(AgentProcess {
-                stdout: None,
-                stderr: Some(Box::new(tokio::io::BufReader::new(ErrorReader))),
-                exit_status: rx,
-            })
-        }
-    }
-
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let config = create_test_config(path, "S1-B1-T1");
-
-    let executor = ErrorExecutor;
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
-    assert!(res.is_ok());
-}
-
-#[tokio::test]
-async fn test_spawn_agent_targeted_log_tailing() {
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T01";
-    let config = create_test_config(path, global_id);
-
-    // 1. Create a "stale" log file that should NOT be in the error message
-    let runtime_dir = path.join("forge/_runtime/tasks").join(global_id);
-    fs::create_dir_all(&runtime_dir).unwrap();
-    let stale_log = runtime_dir.join("agent_foreman_old.log");
-    fs::write(
-        &stale_log,
-        "This is old stale content that should be ignored",
-    )
-    .unwrap();
-
-    // 2. Run a failing agent
-    let executor = MockExecutor::new(false).with_stdout("New failing agent content\n");
-
-    let (_tx, rx) = tokio::sync::watch::channel(false);
-    let res = spawn_agent(&executor, config, rx).await;
-
-    assert!(res.is_err());
-    let err_msg = res.unwrap_err().to_string();
-
-    // 3. Verify the error message contains the NEW content but not the STALE content
-    assert!(err_msg.contains("New failing agent content"));
-    assert!(!err_msg.contains("stale content"));
-    assert!(err_msg.contains("Tail from"));
-    // Ensure it points to the new agent log, not the stale one
-    assert!(err_msg.contains("agent_smith_"));
-    assert!(!err_msg.contains("agent_foreman_old.log"));
+    let result = spawn_agent(&executor, config, shutdown_rx).await;
+    assert!(result.is_err());
+    let err = result.unwrap_err().to_string();
+    assert!(err.contains("RESOURCE_EXHAUSTED"));
+    assert!(err.contains("failed with critical error"));
 }

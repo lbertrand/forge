@@ -21,6 +21,7 @@ clap.workspace = true
 console.workspace = true
 dialoguer.workspace = true
 fs2.workspace = true
+once_cell.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 walkdir.workspace = true
