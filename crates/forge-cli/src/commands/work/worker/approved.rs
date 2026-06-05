@@ -119,5 +119,17 @@ pub async fn process_approved_task_inner<R: std::io::Read>(
         final_task.status
     ));
 
+    // RE-19/RE-20: Ensure final integration logs are committed to the archive
+    if final_task.status == TaskStatus::Completed {
+        let root = forge_core::workspace::WorkspaceManager::find_forge_root_from(&cwd)
+            .unwrap_or_else(|| cwd.clone());
+        let archive_base = root.join("forge/archives").join(paths.global_id);
+        if archive_base.exists() {
+            let ws_manager = forge_core::workspace::WorkspaceManager::new(&root);
+            let commit_msg = format!("chore({}): finalize task archive", paths.global_id);
+            let _ = ws_manager.commit_file(&archive_base, &commit_msg);
+        }
+    }
+
     Ok(WorkerResult::Success)
 }
