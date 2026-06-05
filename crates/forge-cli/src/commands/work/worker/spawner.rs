@@ -8,6 +8,15 @@ use std::time::Duration;
 use tokio::io::AsyncBufReadExt;
 use tokio::time::Instant;
 
+struct ProcessGuard(Option<i32>);
+impl Drop for ProcessGuard {
+    fn drop(&mut self) {
+        if let Some(pgid) = self.0 {
+            let _ = forge_core::process_manager::ProcessManager::kill_group(pgid);
+        }
+    }
+}
+
 pub fn process_log_line(
     line: &str,
     log_file: &mut Option<std::fs::File>,
@@ -590,14 +599,6 @@ pub async fn spawn_agent(
                         filtered_lines.join("\n")
                     };
                     msg.push_str(&format!("\nTail from {}:\n{}", path.display(), tail));
-                }
-
-                return Err(anyhow::anyhow!(msg));
-            }
-        }
-    }
-}
-      msg.push_str(&format!("\nTail from {}:\n{}", path.display(), tail));
                 }
 
                 return Err(anyhow::anyhow!(msg));

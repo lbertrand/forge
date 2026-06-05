@@ -234,14 +234,33 @@ pub async fn process_review_task_inner<R: std::io::Read>(
                 .map(|c| c.phase == PulsePhase::Review)
                 .unwrap_or(false)
         {
-            registry::transition_task(
+            if let Err(e) = registry::transition_task(
                 paths.task_path,
                 updated_task.status,
                 registry::TaskStatus::Proposed,
                 Some(AgentRole::Chief),
                 Some(&global_id),
                 None,
-            )?;
+            ) {
+                if e.to_string().contains("HYGIENE_VIOLATION") {
+                    let _ = tx.send(format!(
+                        "[{}] [GOVERNOR] [{}] ⚠ PROTOCOL VIOLATION: Chief attempted to propose task with uncommitted changes. Transitioning to STUCK.",
+                        timestamp(),
+                        paths.global_id
+                    ));
+
+                    registry::transition_task(
+                        paths.task_path,
+                        updated_task.status,
+                        TaskStatus::Stuck,
+                        Some(registry::AgentRole::Governor),
+                        Some(&global_id),
+                        None,
+                    )?;
+                    return Ok(WorkerResult::SoftFailure);
+                }
+                return Err(e);
+            }
 
             // Transition pulse phase to PROPOSED as well
             registry::TaskPulse::transition_phase(
