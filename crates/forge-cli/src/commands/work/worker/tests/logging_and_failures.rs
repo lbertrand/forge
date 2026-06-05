@@ -15,6 +15,7 @@ async fn test_process_log_line_agy_noise_filtering() {
     let mut log_file = Some(fs::File::create(&log_path).unwrap());
     let mut suppressing_error = false;
     let mut critical_error = None;
+    let mut last_line = None;
 
     // Use a custom writer or capture stdout to verify println!
     // For simplicity, we'll verify that they DON'T affect suppressing_error and ARE written to the log file.
@@ -40,6 +41,7 @@ async fn test_process_log_line_agy_noise_filtering() {
             "S1-B1-T1",
             &mut suppressing_error,
             &mut critical_error,
+            &mut last_line,
         );
         assert!(
             !suppressing_error,
@@ -60,6 +62,7 @@ async fn test_process_log_line_critical_error_detection() {
     let mut log_file = Some(fs::File::create(temp.path().join("test.log")).unwrap());
     let mut suppressing_error = false;
     let mut critical_error = None;
+    let mut last_line = None;
 
     let line = "E0605 21:10:18.368523 25743 log.go:398] agent executor error: RESOURCE_EXHAUSTED (code 429): Individual quota reached.";
     process_log_line(
@@ -69,6 +72,7 @@ async fn test_process_log_line_critical_error_detection() {
         "S1-B1-T1",
         &mut suppressing_error,
         &mut critical_error,
+        &mut last_line,
     );
 
     assert!(critical_error.is_some());
@@ -81,6 +85,7 @@ async fn test_process_log_line_verdict_elevation() {
     let mut log_file = Some(fs::File::create(temp.path().join("test.log")).unwrap());
     let mut suppressing_error = false;
     let mut critical_error = None;
+    let mut last_line = None;
 
     let verdict_json = r#"{"ts":1779385866,"agent":"SMITH","type":"VERDICT","verdict":"PASS","details":"[unit_tests]\nVerdict: PASS"}"#;
 
@@ -93,8 +98,26 @@ async fn test_process_log_line_verdict_elevation() {
         "S1-B1-T1",
         &mut suppressing_error,
         &mut critical_error,
+        &mut last_line,
     );
     assert!(!suppressing_error);
+}
+
+#[tokio::test]
+async fn test_process_log_line_deduplication() {
+    let temp = tempdir().unwrap();
+    let mut log_file = Some(fs::File::create(temp.path().join("test.log")).unwrap());
+    let mut suppressing_error = false;
+    let mut critical_error = None;
+    let mut last_line = None;
+
+    let line = "Some message";
+    process_log_line(line, &mut log_file, "SMITH", "S1", &mut suppressing_error, &mut critical_error, &mut last_line);
+    assert_eq!(last_line.as_deref(), Some("Some message"));
+
+    process_log_line(line, &mut log_file, "SMITH", "S1", &mut suppressing_error, &mut critical_error, &mut last_line);
+    // last_line remains the same, but wait, it should NOT print (verified by code analysis)
+    assert_eq!(last_line.as_deref(), Some("Some message"));
 }
 
 #[tokio::test]

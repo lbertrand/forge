@@ -15,6 +15,7 @@ pub fn process_log_line(
     global_id: &str,
     suppressing_error: &mut bool,
     critical_error: &mut Option<String>,
+    last_line: &mut Option<String>,
 ) {
     if let Some(f) = log_file.as_mut() {
         let max_line_len = 20_000;
@@ -72,13 +73,16 @@ pub fn process_log_line(
             *critical_error = Some(summary.clone());
         }
 
-        println!(
-            "[{}] [{}] [{}] {}",
-            timestamp(),
-            agent_tag,
-            global_id,
-            summary
-        );
+        if last_line.as_deref() != Some(&summary) {
+            println!(
+                "[{}] [{}] [{}] {}",
+                timestamp(),
+                agent_tag,
+                global_id,
+                summary
+            );
+            *last_line = Some(summary);
+        }
         return;
     }
 
@@ -134,6 +138,39 @@ pub fn process_log_line(
         || lower.contains("singleflight refresh failed")
         || lower.contains("failed to poll")
         || lower.contains("fetchadmincontrols")
+        || lower.contains("starting language server")
+        || lower.contains("language server will attempt to listen")
+        || lower.contains("language server listening on")
+        || lower.contains("entering local chrome mode")
+        || lower.contains("creating trajectory store manager")
+        || lower.contains("auth succeeded, refreshing")
+        || lower.contains("state refresh took")
+        || lower.contains("initialized server successfully")
+        || lower.contains("last check was less than")
+        || lower.contains("launching cli mode")
+        || lower.contains("failed to resolve geminidir")
+        || lower.contains("cli app data directory")
+        || lower.contains("creating cli server backend")
+        || lower.contains("project: discovered project")
+        || lower.contains("project: failed to add project resource")
+        || lower.contains("initializing cli store manager")
+        || lower.contains("cli settings initialized")
+        || lower.contains("cli store manager initialized")
+        || lower.contains("applyauthresult:")
+        || lower.contains("authprovider")
+        || lower.contains("propagating selected model override")
+        || lower.contains("auth done received")
+        || lower.contains("starting experiment refresh")
+        || lower.contains("reloading system slash commands")
+        || lower.contains("starting new conversation")
+        || lower.contains("creating new cascade trajectory")
+        || lower.contains("conversation using project id")
+        || lower.contains("created conversation")
+        || lower.contains("getconversationdetail")
+        || lower.contains("project: switching to conversation")
+        || lower.contains("streaming conversation")
+        || lower.contains("starting conversation update stream")
+        || lower.contains("failed to set auth token")
     {
         return;
     }
@@ -224,6 +261,12 @@ pub fn process_log_line(
     if cleaned_line.ends_with("()") && !cleaned_line.contains(' ') {
         return;
     }
+
+    // Deduplication filter for sysout
+    if last_line.as_deref() == Some(cleaned_line) {
+        return;
+    }
+
     println!(
         "[{}] [{}] [{}] {}",
         timestamp(),
@@ -231,6 +274,7 @@ pub fn process_log_line(
         global_id,
         cleaned_line
     );
+    *last_line = Some(cleaned_line.to_string());
 }
 
 #[allow(unexpected_cfgs)]
@@ -358,6 +402,7 @@ pub async fn spawn_agent(
     let mut watched_logs: HashMap<PathBuf, u64> = HashMap::new();
     let mut suppressing_error = false;
     let mut critical_error: Option<String> = None;
+    let mut last_line: Option<String> = None;
 
     let mut stdout_done = false;
     let mut stderr_done = false;
@@ -381,7 +426,7 @@ pub async fn spawn_agent(
                 match line_res {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error);
+                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error, &mut last_line);
                     }
                     _ => {
                         stdout_done = true;
@@ -398,7 +443,7 @@ pub async fn spawn_agent(
                 match line_res {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error);
+                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error, &mut last_line);
                     }
                     _ => {
                         stderr_done = true;
@@ -478,8 +523,24 @@ pub async fn spawn_agent(
                     // Filter noise from tail (RE-66 Freshness Horizon)
                     let filtered_lines: Vec<String> = content
                         .lines()
-                        .filter(|l| {
+                        .map(|l| {
                             let trimmed = l.trim();
+                            // Strip prefix for tail display as well
+                            if (trimmed.starts_with('I')
+                                || trimmed.starts_with('W')
+                                || trimmed.starts_with('E')
+                                || trimmed.starts_with('F'))
+                                && trimmed.len() > 30
+                                && trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
+                                && trimmed.as_bytes()[5] == b' '
+                            {
+                                if let Some(idx) = trimmed.find(']') {
+                                    return trimmed[idx + 1..].trim();
+                                }
+                            }
+                            trimmed
+                        })
+                        .filter(|trimmed| {
                             let lower = trimmed.to_lowercase();
                             let is_critical = lower.contains("resource_exhausted")
                                 || lower.contains("quota reached")
@@ -493,15 +554,12 @@ pub async fn spawn_agent(
                                 return true;
                             }
 
-                            !(trimmed.starts_with('I')
-                                || trimmed.starts_with('W')
-                                || trimmed.starts_with('E')
-                                || trimmed.starts_with('F'))
-                                || trimmed.len() <= 5
-                                || !trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
-                                || trimmed.as_bytes()[5] != b' '
+                            // Infrastructure filters
+                            !(lower.contains(".go:")
+                                || lower.contains("server.go:")
+                                || lower.contains("v1internal:")
+                                || lower.contains("jsonrpc"))
                         })
-                        .filter(|l| !l.contains("v1internal:") && !l.contains("jsonrpc"))
                         .map(|l| l.to_string())
                         .collect();
 

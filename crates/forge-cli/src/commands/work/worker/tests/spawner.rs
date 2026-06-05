@@ -138,6 +138,7 @@ async fn test_process_log_line_exhaustive() {
     let mut log_file = Some(fs::File::create(temp.path().join("test.log")).unwrap());
     let mut suppressing_error = false;
     let mut critical_error = None;
+    let mut last_line = None;
 
     let cases = vec![
         ("", false, false),
@@ -181,6 +182,7 @@ async fn test_process_log_line_exhaustive() {
             "S1-B1-T1",
             &mut suppressing_error,
             &mut critical_error,
+            &mut last_line,
         );
         assert_eq!(
             suppressing_error, expect_suppressing,
@@ -191,6 +193,7 @@ async fn test_process_log_line_exhaustive() {
 
     let mut suppressing_error = false;
     let mut critical_error = None;
+    let mut last_line = None;
 
     let cases = vec![
         ("Normal log line", false, false),
@@ -213,6 +216,7 @@ async fn test_process_log_line_exhaustive() {
             "S1-B1-T1",
             &mut suppressing_error,
             &mut critical_error,
+            &mut last_line,
         );
         assert_eq!(
             suppressing_error, expect_suppressing,
