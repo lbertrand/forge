@@ -520,11 +520,12 @@ pub async fn spawn_agent(
                 );
                 return Ok(());
             } else {
-                let mut msg = if let Some(ref err) = critical_error {
-                    format!("{}: {}", agent_tag, err)
-                } else {
-                    format!("{} subagent exited with status: {}", agent_tag, status)
-                };
+                if let Some(ref err) = critical_error {
+                    // If we have a clear critical error, skip the tail to keep sysout clean
+                    return Err(anyhow::anyhow!("{}: {}", agent_tag, err));
+                }
+
+                let mut msg = format!("{} subagent exited with status: {}", agent_tag, status);
 
                 if let Some(path) = log_path_val
                     && let Ok(content) = std::fs::read_to_string(&path)
