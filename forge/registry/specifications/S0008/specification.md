@@ -49,10 +49,13 @@
 - **Language:** Rust (Syscall wrappers).
 
 ### 4.3 Architectural Rationale
-- Selected Approach: macOS Seatbelt sandbox profile compilation.
+- Selected Approach: Raw macOS Seatbelt sandboxing utilizing dynamic Scheme-based (`.sb`) profiles.
 - Alternatives Considered: 
-  - **Docker/Virtualization:** Rejected because of heavy host environment dependencies.
-- Expected Consequences: macOS-only compatibility for Seatbelt rules.
+  - **Docker/Virtualization**: Rejected due to heavy host environment dependencies and startup latency.
+  - **Zerobox**: Evaluated as a potential high-level wrapper. While it offers domain-level filtering and credential injection via an embedded MITM proxy, it was rejected due to its heavy runtime dependency footprint, potential performance overhead (~20-50ms), and added complexity.
+  - **Birdcage**: Evaluated as a library-level sandboxing wrapper. Rejected because it restricts configuration expressiveness and obscures direct Scheme manipulation, which is required to dynamically whitelist interpreter stacks.
+- Technical Recommendation Rationale: Raw macOS Seatbelt (either via `sandbox-exec` or direct FFI calls to `sandbox_init` in `libsystem_sandbox.dylib`) offers microscopic performance overhead (<2ms), zero third-party dependencies, and absolute flexibility in specifying least-privilege whitelists for technology-stack interpreters and POSIX process groups.
+- Expected Consequences: macOS-only compatibility for the `SandboxedExecutor` implementation.
 
 ## 5. TECHNICAL DEVIATIONS
 - N/A
