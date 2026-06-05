@@ -36,18 +36,34 @@ pub fn process_log_line(
         return;
     }
 
-    if (trimmed.contains("Retrying with backoff...") && trimmed.contains("GaxiosError:"))
-        || (trimmed.contains("TerminalQuotaError:") || trimmed.contains("QUOTA_EXHAUSTED"))
+    // Strip glog-style prefix if present (e.g., E0605 21:10:18.368523 25743 log.go:398])
+    let mut cleaned_line = trimmed;
+    if (trimmed.starts_with('I')
+        || trimmed.starts_with('W')
+        || trimmed.starts_with('E')
+        || trimmed.starts_with('F'))
+        && trimmed.len() > 30
+        && trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
+        && trimmed.as_bytes()[5] == b' '
+    {
+        if let Some(idx) = trimmed.find(']') {
+            cleaned_line = trimmed[idx + 1..].trim();
+        }
+    }
+
+    if (cleaned_line.contains("Retrying with backoff...") && cleaned_line.contains("GaxiosError:"))
+        || (cleaned_line.contains("TerminalQuotaError:") || cleaned_line.contains("QUOTA_EXHAUSTED"))
     {
         *suppressing_error = true;
-        let summary = if let Some(idx) = trimmed.find("TerminalQuotaError:") {
-            trimmed[idx..].to_string()
-        } else if let Some(idx) = trimmed.find("QUOTA_EXHAUSTED") {
-            trimmed[idx..].to_string()
+        let summary = if let Some(idx) = cleaned_line.find("TerminalQuotaError:") {
+            cleaned_line[idx..].to_string()
+        } else if let Some(idx) = cleaned_line.find("QUOTA_EXHAUSTED") {
+            cleaned_line[idx..].to_string()
         } else {
-            line.split("GaxiosError:")
+            cleaned_line
+                .split("GaxiosError:")
                 .next()
-                .unwrap_or(line)
+                .unwrap_or(cleaned_line)
                 .trim()
                 .to_string()
         };
@@ -93,7 +109,7 @@ pub fn process_log_line(
         }
     }
 
-    let lower = trimmed.to_lowercase();
+    let lower = cleaned_line.to_lowercase();
     if lower.contains("yolo mode")
         || lower.contains("cached credentials")
         || lower.contains("automatically approved")
@@ -114,6 +130,10 @@ pub fn process_log_line(
         || lower.contains("language server shutting down")
         || lower.contains("node:internal")
         || lower.contains("task_queues")
+        || lower.contains("cache(")
+        || lower.contains("singleflight refresh failed")
+        || lower.contains("failed to poll")
+        || lower.contains("fetchadmincontrols")
     {
         return;
     }
@@ -129,16 +149,16 @@ pub fn process_log_line(
         || lower.contains("failed to get oauth token");
 
     if is_critical_error && critical_error.is_none() {
-        *critical_error = Some(trimmed.to_string());
+        *critical_error = Some(cleaned_line.to_string());
     }
 
     // Noise suppression: Catch infrastructure logs, stack traces, and tool confirmation noise (RE-43)
     // RE-62: Generalize .go: noise suppression for AGY
     if !is_critical_error
         && (lower.contains(".go:")
-            || trimmed.starts_with("at ")
-            || (line.starts_with(' ') && trimmed.starts_with("at "))
-            || trimmed.contains("auto-approving tool confirmation"))
+            || cleaned_line.starts_with("at ")
+            || (line.starts_with(' ') && cleaned_line.starts_with("at "))
+            || cleaned_line.contains("auto-approving tool confirmation"))
     {
         return;
     }
@@ -156,23 +176,23 @@ pub fn process_log_line(
         || lower.contains("v1internal:")
         || lower.contains("trace: 0x")
         || lower.contains("executing tool")
-        || (trimmed.starts_with("●") && !is_critical_error)
-        || ((trimmed.starts_with('I')
-            || trimmed.starts_with('W')
-            || trimmed.starts_with('E')
-            || trimmed.starts_with('F'))
-            && trimmed.len() > 5
-            && trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
-            && trimmed.as_bytes()[5] == b' '
+        || (cleaned_line.starts_with("●") && !is_critical_error)
+        || ((cleaned_line.starts_with('I')
+            || cleaned_line.starts_with('W')
+            || cleaned_line.starts_with('E')
+            || cleaned_line.starts_with('F'))
+            && cleaned_line.len() > 5
+            && cleaned_line.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
+            && cleaned_line.as_bytes()[5] == b' '
             && !is_critical_error)
     {
         return;
     }
 
     // Elevate JSON verdicts and checkpoints (RE-10)
-    if trimmed.starts_with('{')
-        && trimmed.ends_with('}')
-        && let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed)
+    if cleaned_line.starts_with('{')
+        && cleaned_line.ends_with('}')
+        && let Ok(v) = serde_json::from_str::<serde_json::Value>(cleaned_line)
         && let Some(t) = v.get("type").and_then(|t| t.as_str())
     {
         if t == "VERDICT" || t == "CHECKPOINT" {
@@ -195,13 +215,13 @@ pub fn process_log_line(
         return;
     }
 
-    if trimmed.contains("pulse FINISHED")
-        || trimmed.contains("pulse COMPLETED")
-        || trimmed.contains("pulse FAILED")
+    if cleaned_line.contains("pulse FINISHED")
+        || cleaned_line.contains("pulse COMPLETED")
+        || cleaned_line.contains("pulse FAILED")
     {
         return;
     }
-    if trimmed.ends_with("()") && !trimmed.contains(' ') {
+    if cleaned_line.ends_with("()") && !cleaned_line.contains(' ') {
         return;
     }
     println!(
@@ -209,7 +229,7 @@ pub fn process_log_line(
         timestamp(),
         agent_tag,
         global_id,
-        trimmed
+        cleaned_line
     );
 }
 
