@@ -2,6 +2,7 @@ pub mod audit;
 pub mod industrial;
 pub mod init;
 pub mod launcher;
+pub mod process_manager;
 pub mod pure;
 pub mod registry;
 pub mod sandbox;

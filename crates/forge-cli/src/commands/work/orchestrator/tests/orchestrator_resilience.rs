@@ -573,6 +573,7 @@ pub mod deprecated_warnings {
                     stdout: None,
                     stderr: None,
                     exit_status: rx,
+                    pgid: None,
                 })
             }
         }
@@ -1136,6 +1137,7 @@ pub mod mid_loop_and_archival_failures {
                     stdout: None,
                     stderr: None,
                     exit_status: rx_res,
+                    pgid: None,
                 })
             }
         }
@@ -1272,6 +1274,7 @@ pub mod mid_loop_and_archival_failures {
                     stdout: None,
                     stderr: None,
                     exit_status: rx_res,
+                    pgid: None,
                 })
             }
         }
@@ -1328,6 +1331,7 @@ pub mod executor_and_dispatcher_robustness {
                     stdout: None,
                     stderr: None,
                     exit_status: rx_res,
+                    pgid: None,
                 })
             }
         }
@@ -2040,6 +2044,7 @@ pub mod cleanup_archival_and_promotion_failures {
                     stdout: None,
                     stderr: None,
                     exit_status: rx,
+                    pgid: None,
                 })
             }
         }
@@ -2125,6 +2130,7 @@ pub mod cleanup_archival_and_promotion_failures {
                     stdout: None,
                     stderr: None,
                     exit_status: rx,
+                    pgid: None,
                 })
             }
         }

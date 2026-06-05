@@ -154,7 +154,9 @@ async fn test_handle_task_error_hard_failure_detection() {
     assert_eq!(result, WorkerResult::HardFailure);
 
     // 2. Test Transient Failure (Quota)
-    let quota_err = anyhow::anyhow!("agent executor error: RESOURCE_EXHAUSTED (code 429): Individual quota reached.");
+    let quota_err = anyhow::anyhow!(
+        "agent executor error: RESOURCE_EXHAUSTED (code 429): Individual quota reached."
+    );
     let result = handle_task_error(
         &executor,
         paths,

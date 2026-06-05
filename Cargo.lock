@@ -519,6 +519,7 @@ dependencies = [
  "git2",
  "json-patch",
  "jsonschema",
+ "libc",
  "once_cell",
  "proptest",
  "reqwest",

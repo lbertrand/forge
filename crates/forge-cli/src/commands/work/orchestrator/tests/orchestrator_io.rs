@@ -461,6 +461,7 @@ pub mod state_change_and_missing_files_shutdowns {
                     stdout: None,
                     stderr: None,
                     exit_status: rx_res,
+                    pgid: None,
                 })
             }
         }
@@ -869,6 +870,7 @@ pub mod shutdown_hardening {
                     stdout: None,
                     stderr: None,
                     exit_status: rx_res,
+                    pgid: None,
                 })
             }
         }
@@ -1342,6 +1344,7 @@ pub mod writer_failures {
                     stdout: None,
                     stderr: None,
                     exit_status: rx,
+                    pgid: None,
                 })
             }
         }

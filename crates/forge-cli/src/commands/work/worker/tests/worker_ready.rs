@@ -520,6 +520,7 @@ pub mod ready_interactive {
                     )))),
                     stderr: None,
                     exit_status: rx,
+                    pgid: None,
                 })
             }
         }

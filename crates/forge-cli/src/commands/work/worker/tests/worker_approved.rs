@@ -396,6 +396,7 @@ async fn test_process_approved_task_read_final_failure() {
                 stdout: None,
                 stderr: None,
                 exit_status: rx,
+                pgid: None,
             })
         }
     }
