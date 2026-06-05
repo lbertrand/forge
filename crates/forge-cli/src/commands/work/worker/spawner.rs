@@ -356,6 +356,7 @@ pub async fn spawn_agent(
     }
 
     let mut agent_process = executor.start(config.clone()).await?;
+    let _guard = ProcessGuard(agent_process.pgid);
 
     if config.is_interactive {
         let status = agent_process.exit_status.await??;
@@ -589,6 +590,14 @@ pub async fn spawn_agent(
                         filtered_lines.join("\n")
                     };
                     msg.push_str(&format!("\nTail from {}:\n{}", path.display(), tail));
+                }
+
+                return Err(anyhow::anyhow!(msg));
+            }
+        }
+    }
+}
+      msg.push_str(&format!("\nTail from {}:\n{}", path.display(), tail));
                 }
 
                 return Err(anyhow::anyhow!(msg));

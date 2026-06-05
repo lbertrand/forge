@@ -21,8 +21,8 @@ impl MergeFinalizationService {
         task: &Task,
         main_branch: &str,
     ) -> Result<()> {
-        self.delete_task_branch(global_id)?;
         self.prune_task_worktree(global_id, main_branch)?;
+        self.delete_task_branch(global_id)?;
         self.perform_archival_sweep(global_id, task)?;
         self.truncate_global_audit_log()?;
         Ok(())
@@ -30,11 +30,18 @@ impl MergeFinalizationService {
 
     fn delete_task_branch(&self, global_id: &str) -> Result<()> {
         let branch_name = format!("task/{}", global_id);
-        let _ = Command::new("git")
+        let output = Command::new("git")
             .arg("-C")
             .arg(&self.root_dir)
             .args(["branch", "-D", &branch_name])
-            .output();
+            .output()?;
+
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if !stderr.contains("not found") {
+                eprintln!("Warning: Failed to delete branch {}: {}", branch_name, stderr);
+            }
+        }
         Ok(())
     }
 
