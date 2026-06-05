@@ -196,3 +196,31 @@ pub async fn handle_task_error(
     )?;
     Ok(WorkerResult::SoftFailure)
 }
+
+pub(crate) fn analyze_failure_patterns(
+    project_root: &std::path::Path,
+    global_id: &str,
+) -> Result<Option<String>> {
+    let findings = registry::TaskPulse::read_findings(project_root, global_id)?;
+    let failures: Vec<_> = findings
+        .iter()
+        .filter(|f| f.verdict.as_deref() == Some("FAIL") || f.verdict.as_deref() == Some("REWORK"))
+        .collect();
+
+    if failures.is_empty() {
+        return Ok(None);
+    }
+
+    // Get the most recent failure
+    if let Some(last_failure) = failures.last() {
+        let hint = format!(
+            "CRITICAL REWORK DIRECTIVE: Previous attempt by {} failed with verdict {}. \nReason: {}\nFocus on resolving this specific failure before yielding.",
+            last_failure.agent,
+            last_failure.verdict.as_deref().unwrap_or("UNKNOWN"),
+            last_failure.details
+        );
+        return Ok(Some(hint));
+    }
+
+    Ok(None)
+}
