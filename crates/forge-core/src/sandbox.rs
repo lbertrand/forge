@@ -188,6 +188,91 @@ impl Drop for MockCliGuard {
     }
 }
 
+pub struct SandboxProfile;
+
+impl SandboxProfile {
+    pub fn generate(
+        workspace_path: &Path,
+        stack_config: Option<&crate::registry::TechnologyStack>,
+    ) -> Result<String> {
+        let mut profile = String::new();
+        profile.push_str("(version 1)\n");
+        profile.push_str("(deny default)\n\n");
+
+        // Allow read/write in workspace
+        let workspace_str = workspace_path
+            .to_str()
+            .ok_or_else(|| anyhow!("Invalid workspace path encoding"))?;
+
+        profile.push_str(&format!(
+            "(allow file-read* (subpath \"{}\"))\n",
+            workspace_str
+        ));
+        profile.push_str(&format!(
+            "(allow file-write* (subpath \"{}\"))\n\n",
+            workspace_str
+        ));
+
+        // Essential system runtimes on macOS
+        profile.push_str(";; Essential system runtimes\n");
+        profile.push_str("(allow file-read* (subpath \"/usr/lib\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/System/Library\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/Library\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/usr/share\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/private/var\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/dev\"))\n");
+        profile.push_str("(allow sysctl-read)\n\n");
+
+        // Process stack_config dependencies
+        if let Some(stack) = stack_config {
+            profile.push_str(&format!(";; Stack: {}\n", stack.name));
+            for dep in &stack.dependencies {
+                if let Some(path) = Self::resolve_command_path(&dep.cmd) {
+                    let path_str = path
+                        .to_str()
+                        .ok_or_else(|| anyhow!("Invalid path encoding for dependency command"))?;
+
+                    profile.push_str(&format!("(allow file-read* (literal \"{}\"))\n", path_str));
+
+                    // Attempt canonicalized path if it differs
+                    if let Ok(canon) = path.canonicalize() {
+                        let canon_str = canon
+                            .to_str()
+                            .ok_or_else(|| anyhow!("Invalid canonicalized path encoding"))?;
+                        if canon_str != path_str {
+                            profile.push_str(&format!(
+                                "(allow file-read* (literal \"{}\"))\n",
+                                canon_str
+                            ));
+                        }
+                    }
+                } else {
+                    // Fallback: If not found on the system (e.g. in test envs), whitelist the path as literal anyway
+                    profile.push_str(&format!("(allow file-read* (literal \"{}\"))\n", dep.cmd));
+                }
+            }
+        }
+
+        Ok(profile)
+    }
+
+    fn resolve_command_path(cmd: &str) -> Option<PathBuf> {
+        let path_buf = PathBuf::from(cmd);
+        if path_buf.is_absolute() {
+            return Some(path_buf);
+        }
+        if let Some(paths) = std::env::var_os("PATH") {
+            for path in std::env::split_paths(&paths) {
+                let candidate = path.join(cmd);
+                if candidate.exists() {
+                    return Some(candidate);
+                }
+            }
+        }
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -309,5 +394,45 @@ mod tests {
         let real_root = crate::workspace::discovery::PathDiscovery::find_forge_root_from(&current)
             .expect("Should discover forge root from current directory");
         assert!(real_root.join("Cargo.toml").exists());
+    }
+
+    #[test]
+    fn test_sandbox_profile_generation() -> Result<()> {
+        use crate::registry::{StackDependency, TechnologyStack};
+
+        let workspace_path = Path::new("/tmp/test-workspace");
+        let python_dep = StackDependency {
+            name: "python3".to_string(),
+            cmd: "python3".to_string(),
+            args: vec![],
+        };
+        let stack = TechnologyStack {
+            name: "Python".to_string(),
+            dependencies: vec![python_dep],
+        };
+
+        let profile = SandboxProfile::generate(workspace_path, Some(&stack))?;
+
+        assert!(profile.contains("(version 1)"));
+        assert!(profile.contains("(deny default)"));
+        assert!(profile.contains("(allow file-write* (subpath \"/tmp/test-workspace\"))"));
+        assert!(profile.contains("(allow file-read* (subpath \"/tmp/test-workspace\"))"));
+
+        // Let's verify that a custom absolute command is whitelisted literally
+        let custom_dep = StackDependency {
+            name: "custom_cmd".to_string(),
+            cmd: "/usr/local/bin/custom_cmd".to_string(),
+            args: vec![],
+        };
+        let custom_stack = TechnologyStack {
+            name: "Custom Stack".to_string(),
+            dependencies: vec![custom_dep],
+        };
+        let custom_profile = SandboxProfile::generate(workspace_path, Some(&custom_stack))?;
+        assert!(
+            custom_profile.contains("(allow file-read* (literal \"/usr/local/bin/custom_cmd\"))")
+        );
+
+        Ok(())
     }
 }
