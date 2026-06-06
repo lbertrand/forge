@@ -195,6 +195,8 @@ impl SandboxProfile {
         project_root: &Path,
         workspace_path: &Path,
         stack_config: Option<&crate::registry::TechnologyStack>,
+        persona_name: &str,
+        global_id: Option<&str>,
     ) -> Result<String> {
         let mut profile = String::new();
         profile.push_str("(version 1)\n");
@@ -223,6 +225,42 @@ impl SandboxProfile {
             project_str
         ));
 
+        // Role-Based Access Control
+        profile.push_str(";; Role-Based Access Control\n");
+        let persona = persona_name.to_lowercase();
+        match persona.as_str() {
+            "foreman" | "planner" | "analyst" | "chief" | "governor" | "integrator" => {
+                profile.push_str(";; Privileged access to Registry and Runtime\n");
+                profile.push_str(&format!(
+                    "(allow file-write* (subpath \"{}/forge/registry\"))\n",
+                    project_str
+                ));
+                profile.push_str(&format!(
+                    "(allow file-write* (subpath \"{}/forge/_runtime\"))\n",
+                    project_str
+                ));
+                profile.push_str(&format!(
+                    "(allow file-write* (subpath \"{}/forge/archives\"))\n",
+                    project_str
+                ));
+            }
+            _ => {
+                // All agents need write access to their specific task runtime directory
+                if let Some(gid) = global_id {
+                    profile.push_str(";; Access to specific task runtime\n");
+                    profile.push_str(&format!(
+                        "(allow file-write* (subpath \"{}/forge/_runtime/tasks/{}\"))\n",
+                        project_str, gid
+                    ));
+                    profile.push_str(&format!(
+                        "(allow file-write* (subpath \"{}/forge/archives/{}\"))\n",
+                        project_str, gid
+                    ));
+                }
+            }
+        }
+        profile.push_str("\n");
+
         // Essential system runtimes on macOS
         profile.push_str(";; Essential system runtimes\n");
         profile.push_str("(allow file-read* (subpath \"/usr/lib\"))\n");
@@ -235,6 +273,14 @@ impl SandboxProfile {
         profile.push_str("(allow file-read* (subpath \"/dev\"))\n");
         profile.push_str("(allow sysctl-read)\n\n");
 
+        // Allow writing to temporary directories (essential for many tools/tests)
+        profile.push_str(";; Temporary directories\n");
+        profile.push_str("(allow file-write* (subpath \"/private/var/folders\"))\n");
+        profile.push_str("(allow file-write* (subpath \"/private/var/tmp\"))\n");
+        profile.push_str("(allow file-write* (subpath \"/tmp\"))\n\n");
+
+        profile.push_str("(allow file-write-data (subpath \"/dev\"))\n"); // For /dev/null, etc.
+
         // Process control
         profile.push_str(";; Process control\n");
         profile.push_str("(allow process-fork)\n");
@@ -245,8 +291,9 @@ impl SandboxProfile {
         profile.push_str(";; Network outbound rules\n");
         profile.push_str("(allow network-outbound (literal \"/private/var/run/syslog\"))\n");
         profile.push_str("(allow network-outbound (literal \"/private/var/run/mDNSResponder\"))\n");
-        profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");
-        profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n\n");
+        // Broad outbound access is PROHIBITED by S0008 unless specific API endpoints are known
+        // (allow network-outbound (remote ip \"*:53\"))
+        // (allow network-outbound (remote ip \"*:443\"))\n\n");
 
         // Process stack_config dependencies
         if let Some(stack) = stack_config {
@@ -301,6 +348,24 @@ impl SandboxProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_sandbox_profile_role_based_access() -> Result<()> {
+        let project_root = Path::new("/tmp/test-project");
+        let workspace_path = Path::new("/tmp/test-workspace");
+
+        // Foreman should have privileged write access
+        let foreman_profile = SandboxProfile::generate(project_root, workspace_path, None, "foreman", None)?;
+        assert!(foreman_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(foreman_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
+
+        // Smith should NOT have privileged write access by default, but should have task-specific access
+        let smith_profile = SandboxProfile::generate(project_root, workspace_path, None, "smith", Some("S0001-B001-T01"))?;
+        assert!(!smith_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(smith_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/_runtime/tasks/S0001-B001-T01\"))"));
+
+        Ok(())
+    }
 
     #[test]
     fn test_sandbox_creates_temp_dir() {
@@ -437,7 +502,7 @@ mod tests {
             dependencies: vec![python_dep],
         };
 
-        let profile = SandboxProfile::generate(project_root, workspace_path, Some(&stack))?;
+        let profile = SandboxProfile::generate(project_root, workspace_path, Some(&stack), "smith", None)?;
 
         assert!(profile.contains("(version 1)"));
         assert!(profile.contains("(deny default)"));
@@ -448,7 +513,7 @@ mod tests {
         assert!(profile.contains("(allow file-read* (subpath \"/bin\"))"));
         assert!(profile.contains("(allow process-fork)"));
         assert!(profile.contains("(allow process-exec*)"));
-        assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
+        assert!(!profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
 
         // Let's verify that a custom absolute command is whitelisted literally
         let custom_dep = StackDependency {
@@ -461,7 +526,7 @@ mod tests {
             dependencies: vec![custom_dep],
         };
         let custom_profile =
-            SandboxProfile::generate(project_root, workspace_path, Some(&custom_stack))?;
+            SandboxProfile::generate(project_root, workspace_path, Some(&custom_stack), "smith", None)?;
         assert!(
             custom_profile.contains("(allow file-read* (literal \"/usr/local/bin/custom_cmd\"))")
         );

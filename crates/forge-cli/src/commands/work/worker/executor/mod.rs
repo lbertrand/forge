@@ -102,6 +102,11 @@ impl AgentExecutor for SandboxedExecutor {
     }
 
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
+        if std::env::var("FORGE_SANDBOXED").is_ok() {
+            // Fallback to RealExecutor if already sandboxed to avoid nested Seatbelt issues
+            return RealExecutor.start(config).await;
+        }
+
         Self::check_isolation(config.project_root)?;
         Self::verify_sandbox_enforcement()?;
 
@@ -128,6 +133,8 @@ impl AgentExecutor for SandboxedExecutor {
             config.project_root,
             config.workspace_path,
             stack_config,
+            config.persona_name,
+            config.global_id,
         )?;
 
         // Build command using sandbox-exec
@@ -140,7 +147,8 @@ impl AgentExecutor for SandboxedExecutor {
         cmd.kill_on_drop(true)
             .current_dir(config.workspace_path)
             .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase())
-            .env("FORGE_ROOT", config.project_root);
+            .env("FORGE_ROOT", config.project_root)
+            .env("FORGE_SANDBOXED", "1");
 
         if let Some(gid) = config.global_id {
             cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
