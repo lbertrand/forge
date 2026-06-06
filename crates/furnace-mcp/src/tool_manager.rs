@@ -32,7 +32,7 @@ pub async fn call_tool(
         && !role.is_tool_permitted(name)
     {
         return tools::tool_error(format!(
-            "ACCESS_DENIED: Role {} is not permitted to use tool '{}'",
+            "ACCESS_DENIED: Role {} is not permitted to call {}.",
             role, name
         ));
     }
@@ -202,7 +202,7 @@ mod tests {
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
         assert!(res_str.contains("ACCESS_DENIED"));
-        assert!(res_str.contains("Role SMITH is not permitted to use tool 'patch_manifest'"));
+        assert!(res_str.contains("Role SMITH is not permitted to call patch_manifest."));
     }
 
     #[tokio::test]

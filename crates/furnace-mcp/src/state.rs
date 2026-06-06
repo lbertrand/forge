@@ -40,6 +40,7 @@ pub fn parse_role(s: &str) -> Option<AgentRole> {
         "PLANNER" => Some(AgentRole::Planner),
         "CHIEF" => Some(AgentRole::Chief),
         "GOVERNOR" => Some(AgentRole::Governor),
+        "INTEGRATOR" => Some(AgentRole::Integrator),
         _ => None,
     }
 }
