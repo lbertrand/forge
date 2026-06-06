@@ -399,7 +399,9 @@ impl SandboxProfile {
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
         profile.push_str("(allow network-bind (local ip \"localhost:*\"))\n");
-        profile.push_str("(allow network-bind (local ip \"127.0.0.1:*\"))\n");
+        profile.push_str("(allow network-bind (local ip \"*:*\"))\n");
+        profile.push_str("(allow network-inbound (local ip \"localhost:*\"))\n");
+        profile.push_str("(allow network-inbound (local ip \"*:*\"))\n");
         profile.push_str("(allow mach-lookup (global-name \"com.apple.SystemConfiguration.DNSConfiguration\"))\n");
         profile.push_str("(allow system-socket)\n\n");
 
