@@ -88,6 +88,11 @@ fn test_noise_filter() {
     assert!(noise::noise_filter(&mut ctx, "cached credentials"));
     assert!(noise::noise_filter(&mut ctx, "YOLO MODE"));
     assert!(!noise::noise_filter(&mut ctx, "Important message"));
+
+    // Critical error suppression test
+    ctx.is_critical = true;
+    assert!(!noise::noise_filter(&mut ctx, "error getting token source"));
+    assert!(!noise::noise_filter(&mut ctx, "failed to get oauth token"));
 }
 
 #[test]

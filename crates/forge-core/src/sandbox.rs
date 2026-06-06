@@ -226,6 +226,8 @@ impl SandboxProfile {
         // Essential system runtimes on macOS
         profile.push_str(";; Essential system runtimes\n");
         profile.push_str("(allow file-read* (subpath \"/usr/lib\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/usr/bin\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/bin\"))\n");
         profile.push_str("(allow file-read* (subpath \"/System/Library\"))\n");
         profile.push_str("(allow file-read* (subpath \"/Library\"))\n");
         profile.push_str("(allow file-read* (subpath \"/usr/share\"))\n");
@@ -442,6 +444,8 @@ mod tests {
         assert!(profile.contains("(allow file-write* (subpath \"/tmp/test-workspace\"))"));
         assert!(profile.contains("(allow file-read* (subpath \"/tmp/test-workspace\"))"));
         assert!(profile.contains("(allow file-read* (subpath \"/tmp/test-project\"))"));
+        assert!(profile.contains("(allow file-read* (subpath \"/usr/bin\"))"));
+        assert!(profile.contains("(allow file-read* (subpath \"/bin\"))"));
         assert!(profile.contains("(allow process-fork)"));
         assert!(profile.contains("(allow process-exec*)"));
         assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
