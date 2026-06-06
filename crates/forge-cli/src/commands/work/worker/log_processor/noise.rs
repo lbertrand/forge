@@ -1,7 +1,10 @@
 use super::LogContext;
 
 /// Filters common static noise patterns from the log stream.
-pub fn noise_filter(_context: &mut LogContext, cleaned_line: &str) -> bool {
+pub fn noise_filter(context: &mut LogContext, cleaned_line: &str) -> bool {
+    if context.is_critical {
+        return false;
+    }
     let lower = cleaned_line.to_lowercase();
     static NOISE_PATTERNS: &[&str] = &[
         "yolo mode",
