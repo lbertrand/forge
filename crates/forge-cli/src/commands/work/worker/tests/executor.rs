@@ -204,3 +204,78 @@ async fn test_new_registry_interaction_isolation() {
         std::env::remove_var("FORGE_ROOT");
     }
 }
+
+#[tokio::test]
+async fn test_sandboxed_executor_success() {
+    use crate::commands::work::worker::executor::SandboxedExecutor;
+    use crate::commands::work::worker::tests::setup_mock_gemini;
+    use forge_core::test_utils::SERIAL_TEST;
+    use tempfile::tempdir;
+
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+    setup_mock_gemini(path, 0);
+
+    // Setup minimum registry structure so read_manifest works inside start()
+    let manifest_path = path.join("forge/registry/manifest.json");
+    std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    std::fs::write(
+        &manifest_path,
+        r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
+    ).unwrap();
+
+    let executor = SandboxedExecutor;
+    let config = create_test_config(path);
+
+    let process = executor.start(config).await.unwrap();
+    let result = process.exit_status.await.unwrap();
+    assert!(result.is_ok());
+}
+
+#[tokio::test]
+async fn test_sandboxed_executor_failure() {
+    use crate::commands::work::worker::executor::SandboxedExecutor;
+    use crate::commands::work::worker::tests::setup_mock_gemini;
+    use forge_core::test_utils::SERIAL_TEST;
+    use tempfile::tempdir;
+
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+    setup_mock_gemini(path, 1);
+
+    let manifest_path = path.join("forge/registry/manifest.json");
+    std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    std::fs::write(
+        &manifest_path,
+        r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
+    ).unwrap();
+
+    let executor = SandboxedExecutor;
+    let config = create_test_config(path);
+
+    let process = executor.start(config).await.unwrap();
+    let result = process.exit_status.await.unwrap();
+    assert!(result.is_ok());
+    assert!(!result.unwrap().success());
+}
+
+#[tokio::test]
+async fn test_sandboxed_executor_isolation_failure() {
+    use crate::commands::work::worker::executor::SandboxedExecutor;
+    use forge_core::test_utils::SERIAL_TEST;
+
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+
+    let executor = SandboxedExecutor;
+    let path = Path::new(".");
+    let config = create_test_config(path);
+
+    let result = executor.start(config).await;
+    assert!(result.is_err());
+    let err_msg = result.err().unwrap().to_string();
+    assert!(err_msg.contains("Test isolation violation"));
+}
