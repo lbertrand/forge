@@ -66,17 +66,27 @@ async fn sse_handler(
         state.scope.clone(),
     );
 
-    let metadata = crate::state::SessionMetadata {
-        role: role.unwrap_or(AgentRole::Foreman), // Default to Foreman if unresolved
-        scope: scope.clone(),
-        transition_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
+    let mut sessions = state.sessions.write().unwrap();
+    let metadata = if let Some((_, existing_metadata)) = sessions.get(&query.session_id) {
+        let mut meta = existing_metadata.clone();
+        // Update if new info provided
+        if let Some(r) = role {
+            meta.role = r;
+        }
+        if let Some(s) = scope {
+            meta.scope = Some(s);
+        }
+        meta
+    } else {
+        crate::state::SessionMetadata {
+            role: role.unwrap_or(AgentRole::Foreman), // Default to Foreman if unresolved
+            scope,
+            transition_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        }
     };
 
-    state
-        .sessions
-        .write()
-        .unwrap()
-        .insert(query.session_id.clone(), (tx, metadata));
+    sessions.insert(query.session_id.clone(), (tx, metadata));
+    drop(sessions);
 
     Sse::new(stream::unfold(rx, |mut rx| async move {
         rx.recv().await.map(|event| (Ok(event), rx))

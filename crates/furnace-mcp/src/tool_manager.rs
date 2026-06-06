@@ -38,20 +38,55 @@ pub async fn call_tool(
     }
 
     // Enforce transition limits (RE-42 Hardening)
-    if (name == "transition_task" || name == "transition_pulse_phase")
-        && let Some(metadata) = &metadata
-        && !matches!(
-            metadata.role,
-            forge_core::pure::task_machine::role::AgentRole::Governor
-                | forge_core::pure::task_machine::role::AgentRole::Planner
-        )
-    {
+    if let Some(metadata) = &metadata {
         let count = metadata
             .transition_call_count
-            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        if count >= 1 {
+            .load(std::sync::atomic::Ordering::SeqCst);
+
+        // 1. Block multiple transitions
+        if (name == "transition_task" || name == "transition_pulse_phase")
+            && !matches!(
+                metadata.role,
+                forge_core::pure::task_machine::role::AgentRole::Governor
+                    | forge_core::pure::task_machine::role::AgentRole::Planner
+            )
+        {
+            if count >= 1 {
+                return tools::tool_error(format!(
+                    "ACCESS_DENIED: Role {:?} has already performed a transition in this pulse. Baton protocol violation. You MUST yield now.",
+                    metadata.role
+                ));
+            }
+            // Increment the counter for the transition
+            metadata
+                .transition_call_count
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+
+        // 2. Post-transition Lock: Block all mutating tools if a transition has already occurred
+        if count >= 1
+            && !matches!(
+                metadata.role,
+                forge_core::pure::task_machine::role::AgentRole::Governor
+                    | forge_core::pure::task_machine::role::AgentRole::Planner
+            )
+            && matches!(
+                name,
+                "write_task_definition"
+                    | "patch_pulse"
+                    | "write_pulse"
+                    | "transition_pulse_phase"
+                    | "transition_task"
+                    | "append_finding"
+                    | "append_audit"
+                    | "patch_crisis"
+                    | "write_crisis"
+                    | "run_shell_command"
+                    | "industrial_merge"
+            )
+        {
             return tools::tool_error(format!(
-                "ACCESS_DENIED: Role {:?} has exceeded the limit of 1 transition call per pulse. Baton protocol violation.",
+                "ACCESS_DENIED: Role {:?} has already passed the baton. The pulse is now in a READ-ONLY state for this session. You MUST yield now.",
                 metadata.role
             ));
         }
@@ -66,11 +101,13 @@ pub async fn call_tool(
             name,
             "write_task_definition"
                 | "transition_task"
+                | "transition_pulse_phase"
                 | "patch_pulse"
                 | "write_pulse"
                 | "patch_crisis"
                 | "write_crisis"
                 | "append_finding"
+                | "append_audit"
                 | "industrial_merge"
         )
         && let Some(ref scope) = scope
@@ -479,10 +516,23 @@ mod tests {
         assert!(!res1_str.contains("ACCESS_DENIED"));
 
         // Second call should fail with ACCESS_DENIED due to transition limit
-        let res2 = call_tool("transition_task", &args, temp.path(), Some(metadata)).await;
+        let res2 = call_tool("transition_task", &args, temp.path(), Some(metadata.clone())).await;
         let res2_str = serde_json::to_string(&res2).unwrap();
         assert!(res2_str.contains("ACCESS_DENIED"));
-        assert!(res2_str.contains("has exceeded the limit of 1 transition call per pulse"));
+        assert!(res2_str.contains("has already performed a transition in this pulse"));
+
+        // Third call to a non-transition mutating tool should also fail due to post-transition lock
+        let args_finding = serde_json::json!({
+            "global_id": "S0003-B001-T07",
+            "type": "VERDICT",
+            "verdict": "PASS",
+            "details": "Test finding"
+        });
+        let res3 = call_tool("append_finding", &args_finding, temp.path(), Some(metadata)).await;
+        let res3_str = serde_json::to_string(&res3).unwrap();
+        assert!(res3_str.contains("ACCESS_DENIED"));
+        assert!(res3_str.contains("has already passed the baton"));
+        assert!(res3_str.contains("READ-ONLY state"));
     }
 
     #[test]
