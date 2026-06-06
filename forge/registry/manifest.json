@@ -1197,7 +1197,7 @@
             {
               "id": "T04",
               "title": "Implement SandboxedExecutor (implementing AgentExecutor from S0015)",
-              "status": "PROPOSED",
+              "status": "APPROVED",
               "depends_on": [
                 "T02",
                 "T03"
