@@ -516,7 +516,13 @@ mod tests {
         assert!(!res1_str.contains("ACCESS_DENIED"));
 
         // Second call should fail with ACCESS_DENIED due to transition limit
-        let res2 = call_tool("transition_task", &args, temp.path(), Some(metadata.clone())).await;
+        let res2 = call_tool(
+            "transition_task",
+            &args,
+            temp.path(),
+            Some(metadata.clone()),
+        )
+        .await;
         let res2_str = serde_json::to_string(&res2).unwrap();
         assert!(res2_str.contains("ACCESS_DENIED"));
         assert!(res2_str.contains("has already performed a transition in this pulse"));
