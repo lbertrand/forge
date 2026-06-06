@@ -224,7 +224,8 @@ async fn test_sandboxed_executor_success() {
     std::fs::write(
         &manifest_path,
         r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
-    ).unwrap();
+    )
+    .unwrap();
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path);
@@ -252,7 +253,8 @@ async fn test_sandboxed_executor_failure() {
     std::fs::write(
         &manifest_path,
         r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
-    ).unwrap();
+    )
+    .unwrap();
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path);

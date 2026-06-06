@@ -27,7 +27,14 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     writer: &mut W,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
-    run_with_writer_inner(&SandboxedExecutor, cwd, writer, std::io::stdin(), shutdown_rx).await
+    run_with_writer_inner(
+        &SandboxedExecutor,
+        cwd,
+        writer,
+        std::io::stdin(),
+        shutdown_rx,
+    )
+    .await
 }
 
 #[allow(clippy::too_many_arguments)]

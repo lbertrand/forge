@@ -5,6 +5,8 @@ pub mod server;
 pub mod state;
 pub mod stdio;
 pub mod tool_manager;
+#[cfg(test)]
+pub mod tool_manager_tests;
 pub mod tools;
 
 pub use server::run_server;

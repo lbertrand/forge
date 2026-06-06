@@ -456,7 +456,8 @@ mod tests {
             name: "Custom Stack".to_string(),
             dependencies: vec![custom_dep],
         };
-        let custom_profile = SandboxProfile::generate(project_root, workspace_path, Some(&custom_stack))?;
+        let custom_profile =
+            SandboxProfile::generate(project_root, workspace_path, Some(&custom_stack))?;
         assert!(
             custom_profile.contains("(allow file-read* (literal \"/usr/local/bin/custom_cmd\"))")
         );
