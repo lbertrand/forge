@@ -52,17 +52,17 @@ pub fn process_log_line(
         || trimmed.starts_with('W')
         || trimmed.starts_with('E')
         || trimmed.starts_with('F'))
-        && trimmed.len() > 30
+        && trimmed.len() > 5
         && trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
         && trimmed.as_bytes()[5] == b' '
+        && let Some(idx) = trimmed.find(']')
     {
-        if let Some(idx) = trimmed.find(']') {
-            cleaned_line = trimmed[idx + 1..].trim();
-        }
+        cleaned_line = trimmed[idx + 1..].trim();
     }
 
     if (cleaned_line.contains("Retrying with backoff...") && cleaned_line.contains("GaxiosError:"))
-        || (cleaned_line.contains("TerminalQuotaError:") || cleaned_line.contains("QUOTA_EXHAUSTED"))
+        || (cleaned_line.contains("TerminalQuotaError:")
+            || cleaned_line.contains("QUOTA_EXHAUSTED"))
     {
         *suppressing_error = true;
         let summary = if let Some(idx) = cleaned_line.find("TerminalQuotaError:") {
@@ -202,9 +202,7 @@ pub fn process_log_line(
     let is_critical_error = is_quota_error || is_auth_error;
 
     // Quota errors take precedence over auth errors as they are the true root cause if both occur
-    if is_quota_error {
-        *critical_error = Some(cleaned_line.to_string());
-    } else if is_auth_error && critical_error.is_none() {
+    if is_quota_error || (is_auth_error && critical_error.is_none()) {
         *critical_error = Some(cleaned_line.to_string());
     }
 
@@ -238,7 +236,9 @@ pub fn process_log_line(
             || cleaned_line.starts_with('E')
             || cleaned_line.starts_with('F'))
             && cleaned_line.len() > 5
-            && cleaned_line.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
+            && cleaned_line.as_bytes()[1..5]
+                .iter()
+                .all(|b| b.is_ascii_digit())
             && cleaned_line.as_bytes()[5] == b' '
             && !is_critical_error)
     {
@@ -556,10 +556,9 @@ pub async fn spawn_agent(
                                 && trimmed.len() > 30
                                 && trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
                                 && trimmed.as_bytes()[5] == b' '
+                                && let Some(idx) = trimmed.find(']')
                             {
-                                if let Some(idx) = trimmed.find(']') {
-                                    return trimmed[idx + 1..].trim();
-                                }
+                                return trimmed[idx + 1..].trim();
                             }
                             trimmed
                         })

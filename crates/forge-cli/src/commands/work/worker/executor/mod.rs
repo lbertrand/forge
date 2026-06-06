@@ -217,15 +217,15 @@ impl AgentExecutor for RealExecutor {
         let mut child = cmd.spawn()?;
         let pgid = child.id().map(|id| id as i32);
 
-        if !config.is_interactive {
-            if let Some(mut stdin) = child.stdin.take() {
-                let prompt = config.build_prompt(&provider);
-                tokio::spawn(async move {
-                    use tokio::io::AsyncWriteExt;
-                    let _ = stdin.write_all(prompt.as_bytes()).await;
-                    let _ = stdin.shutdown().await;
-                });
-            }
+        if !config.is_interactive
+            && let Some(mut stdin) = child.stdin.take()
+        {
+            let prompt = config.build_prompt(&provider);
+            tokio::spawn(async move {
+                use tokio::io::AsyncWriteExt;
+                let _ = stdin.write_all(prompt.as_bytes()).await;
+                let _ = stdin.shutdown().await;
+            });
         }
 
         let stdout = child.stdout.take().map(|s| {

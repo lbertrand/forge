@@ -64,7 +64,7 @@ pub fn transition_task(
     // The Governor bypasses this check for reconciliation.
     if to_status == TaskStatus::Proposed && !matches!(role, Some(AgentRole::Governor)) {
         let workspace_path = forge_root.join("forge/_runtime/workspaces").join(gid);
-        if workspace_path.exists() {
+        if workspace_path.exists() && workspace_path.join(".git").exists() {
             use crate::workspace::sanitization::Sanitizer;
             if !Sanitizer::is_path_sanitary(&workspace_path)? {
                 return Err(anyhow::anyhow!(

@@ -39,7 +39,10 @@ impl MergeFinalizationService {
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
             if !stderr.contains("not found") {
-                eprintln!("Warning: Failed to delete branch {}: {}", branch_name, stderr);
+                eprintln!(
+                    "Warning: Failed to delete branch {}: {}",
+                    branch_name, stderr
+                );
             }
         }
         Ok(())

@@ -112,10 +112,26 @@ async fn test_process_log_line_deduplication() {
     let mut last_line = None;
 
     let line = "Some message";
-    process_log_line(line, &mut log_file, "SMITH", "S1", &mut suppressing_error, &mut critical_error, &mut last_line);
+    process_log_line(
+        line,
+        &mut log_file,
+        "SMITH",
+        "S1",
+        &mut suppressing_error,
+        &mut critical_error,
+        &mut last_line,
+    );
     assert_eq!(last_line.as_deref(), Some("Some message"));
 
-    process_log_line(line, &mut log_file, "SMITH", "S1", &mut suppressing_error, &mut critical_error, &mut last_line);
+    process_log_line(
+        line,
+        &mut log_file,
+        "SMITH",
+        "S1",
+        &mut suppressing_error,
+        &mut critical_error,
+        &mut last_line,
+    );
     // last_line remains the same, but wait, it should NOT print (verified by code analysis)
     assert_eq!(last_line.as_deref(), Some("Some message"));
 }
