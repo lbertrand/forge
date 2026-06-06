@@ -118,7 +118,6 @@ impl RealExecutor {
 impl AgentExecutor for RealExecutor {
     fn args(&self, config: &SpawnConfig<'_>) -> Vec<String> {
         let provider = CLIProvider::discover();
-        let prompt = config.build_prompt(&provider);
         let mut args = Vec::new();
 
         // Parse FORGE_MODEL if set
@@ -137,7 +136,7 @@ impl AgentExecutor for RealExecutor {
                 args.push(config.workspace_path.to_str().unwrap().to_string());
                 if config.is_interactive {
                     args.push("--prompt-interactive".to_string());
-                    args.push(prompt);
+                    args.push(config.build_prompt(&provider));
                 } else {
                     args.push("--dangerously-skip-permissions".to_string());
                     if let Ok(timeout) = std::env::var("FORGE_PRINT_TIMEOUT") {
@@ -149,17 +148,17 @@ impl AgentExecutor for RealExecutor {
                         args.push(format!("{}m", minutes));
                     }
                     args.push("--print".to_string());
-                    args.push(prompt);
+                    args.push("-".to_string());
                 }
             }
             CLIProvider::Gemini(_) => {
                 args.push("--skip-trust".to_string());
                 if config.is_interactive {
                     args.push("-i".to_string());
-                    args.push(prompt);
+                    args.push(config.build_prompt(&provider));
                 } else {
                     args.push("-p".to_string());
-                    args.push(prompt);
+                    args.push("-".to_string());
                     args.push("-y".to_string());
                 }
             }
@@ -210,11 +209,24 @@ impl AgentExecutor for RealExecutor {
                 .stdout(Stdio::inherit())
                 .stderr(Stdio::inherit());
         } else {
-            cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+            cmd.stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped());
         }
 
         let mut child = cmd.spawn()?;
         let pgid = child.id().map(|id| id as i32);
+
+        if !config.is_interactive {
+            if let Some(mut stdin) = child.stdin.take() {
+                let prompt = config.build_prompt(&provider);
+                tokio::spawn(async move {
+                    use tokio::io::AsyncWriteExt;
+                    let _ = stdin.write_all(prompt.as_bytes()).await;
+                    let _ = stdin.shutdown().await;
+                });
+            }
+        }
 
         let stdout = child.stdout.take().map(|s| {
             Box::new(tokio::io::BufReader::new(s))

@@ -341,8 +341,10 @@ pub async fn spawn_agent(
 
     // Build a display string of arguments, replacing the full prompt with the preview
     let mut display_args = Vec::new();
+    let mut prompt_replaced = false;
     for arg in args {
-        if arg == prompt {
+        if (arg == prompt || arg == "-") && !prompt_replaced {
+            prompt_replaced = true;
             if prompt_display.ends_with("...") {
                 display_args.push(format!("\"{}\"", prompt_display));
             } else {
