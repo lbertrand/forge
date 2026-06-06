@@ -28,10 +28,12 @@ pub fn contains_status_code(msg: &str, code: &str) -> bool {
         };
         let post_char = msg.as_bytes().get(abs_idx + code.len()).copied();
 
-        let pre_is_digit = pre_char.map(|b| b.is_ascii_digit()).unwrap_or(false);
-        let post_is_digit = post_char.map(|b| b.is_ascii_digit()).unwrap_or(false);
+        let pre_is_alphanumeric = pre_char.map(|b| b.is_ascii_alphanumeric()).unwrap_or(false);
+        let post_is_alphanumeric = post_char
+            .map(|b| b.is_ascii_alphanumeric())
+            .unwrap_or(false);
 
-        if !pre_is_digit && !post_is_digit {
+        if !pre_is_alphanumeric && !post_is_alphanumeric {
             return true;
         }
         start = abs_idx + 1;
