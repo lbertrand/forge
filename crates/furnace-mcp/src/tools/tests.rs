@@ -33,7 +33,7 @@ async fn test_unknown_tool() {
         let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
     }
     let temp = tempdir().unwrap();
-    let res = call_tool("unknown", &json!({}), temp.path(), None, None).await;
+    let res = call_tool("unknown", &json!({}), temp.path(), None).await;
     assert!(res["isError"].as_bool().unwrap());
 }
 
@@ -50,7 +50,6 @@ async fn test_modularity_tool() {
         "verify_modularity",
         &json!({"path": "test.rs"}),
         temp.path(),
-        None,
         None,
     )
     .await;

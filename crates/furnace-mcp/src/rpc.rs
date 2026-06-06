@@ -9,13 +9,10 @@ pub struct JsonRpcRequest {
     pub id: serde_json::Value,
     pub method: String,
     pub params: serde_json::Value,
-    pub gid: Option<String>,
-    #[serde(default)]
-    pub agent_role: Option<String>,
 }
 
 pub fn resolve_role_and_scope(
-    request: &JsonRpcRequest,
+    _request: &JsonRpcRequest,
     headers: Option<&axum::http::HeaderMap>,
     query: Option<&std::collections::HashMap<String, String>>,
     fallback_role: Option<AgentRole>,
@@ -56,21 +53,6 @@ pub fn resolve_role_and_scope(
         }
     }
 
-    // Check request body field
-    if resolved_role.is_none() {
-        resolved_role = request
-            .agent_role
-            .as_deref()
-            .and_then(crate::state::parse_role);
-    }
-
-    // Check env var dynamically
-    if resolved_role.is_none() {
-        resolved_role = std::env::var("FORGE_AGENT_ROLE")
-            .ok()
-            .and_then(|s| crate::state::parse_role(&s));
-    }
-
     // Fallback
     if resolved_role.is_none() {
         resolved_role = fallback_role;
@@ -106,18 +88,6 @@ pub fn resolve_role_and_scope(
         }
     }
 
-    // Check request body fields
-    if resolved_scope.is_none() {
-        resolved_scope = request.gid.clone();
-    }
-
-    // Check env var dynamically
-    if resolved_scope.is_none() {
-        resolved_scope = std::env::var("FORGE_TASK_SCOPE")
-            .or_else(|_| std::env::var("FORGE_GLOBAL_ID"))
-            .ok();
-    }
-
     // Fallback
     if resolved_scope.is_none() {
         resolved_scope = fallback_scope;
@@ -146,8 +116,7 @@ pub async fn process_jsonrpc(
     request: JsonRpcRequest,
     project_root: &Path,
     tool_call_count: &std::sync::atomic::AtomicU32,
-    role: Option<AgentRole>,
-    scope: Option<String>,
+    metadata: Option<crate::state::SessionMetadata>,
 ) -> JsonRpcResponse {
     let mut error = None;
     let mut result = None;
@@ -168,7 +137,7 @@ pub async fn process_jsonrpc(
     } else if request.method == "tools/list" {
         // Reset the safety valve counter for each new agent discovery session
         tool_call_count.store(0, std::sync::atomic::Ordering::SeqCst);
-        result = Some(tool_manager::list_tools(role));
+        result = Some(tool_manager::list_tools(metadata.as_ref().map(|m| m.role)));
     } else if request.method == "tools/call" {
         let count = tool_call_count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         if count >= 1000 {
@@ -181,14 +150,12 @@ pub async fn process_jsonrpc(
             let arguments = &request.params["arguments"];
 
             let start_time = std::time::Instant::now();
-            let res = tool_manager::call_tool(name, arguments, project_root, role, scope).await;
+            let res =
+                tool_manager::call_tool(name, arguments, project_root, metadata.clone()).await;
             let duration = start_time.elapsed().as_millis() as u64;
 
-            let global_id = request
-                .gid
-                .clone()
-                .or_else(|| std::env::var("FORGE_GLOBAL_ID").ok());
-            let caller = role.map(|r| r.to_string());
+            let global_id = metadata.as_ref().and_then(|m| m.scope.clone());
+            let caller = metadata.as_ref().map(|m| m.role.to_string());
 
             let audit_log = forge_core::audit::AuditLog::new(project_root);
 

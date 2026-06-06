@@ -6,9 +6,24 @@ use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 use tokio::sync::mpsc;
 
+#[derive(Clone, Serialize, Deserialize, Debug)]
+pub struct SessionMetadata {
+    pub role: AgentRole,
+    pub scope: Option<String>,
+    #[serde(skip)]
+    #[serde(default = "default_transition_count")]
+    pub transition_call_count: Arc<std::sync::atomic::AtomicU32>,
+}
+
+fn default_transition_count() -> Arc<std::sync::atomic::AtomicU32> {
+    Arc::new(std::sync::atomic::AtomicU32::new(0))
+}
+
+pub type SessionRegistry = Arc<RwLock<HashMap<String, (mpsc::Sender<Event>, SessionMetadata)>>>;
+
 #[derive(Clone)]
 pub struct AppState {
-    pub sessions: Arc<RwLock<HashMap<String, mpsc::Sender<Event>>>>,
+    pub sessions: SessionRegistry,
     pub project_root: PathBuf,
     pub tool_call_count: Arc<std::sync::atomic::AtomicU32>,
     pub role: Option<AgentRole>,

@@ -17,18 +17,34 @@ where
     });
 
     let mut lines = reader.lines();
+    let mut session_metadata: Option<crate::state::SessionMetadata> = None;
+
     while let Ok(Some(l)) = lines.next_line().await {
         if let Ok(request) = serde_json::from_str::<JsonRpcRequest>(&l) {
-            let (role, scope) = crate::rpc::resolve_role_and_scope(
-                &request,
-                None,
-                None,
-                state.role,
-                state.scope.clone(),
-            );
+            if session_metadata.is_none() {
+                let (role, scope) = crate::rpc::resolve_role_and_scope(
+                    &request,
+                    None,
+                    None,
+                    state.role,
+                    state.scope.clone(),
+                );
+                session_metadata = Some(crate::state::SessionMetadata {
+                    role: role.unwrap_or(forge_core::pure::task_machine::role::AgentRole::Foreman),
+                    scope,
+                    transition_call_count: std::sync::Arc::new(std::sync::atomic::AtomicU32::new(
+                        0,
+                    )),
+                });
+            }
 
-            let response =
-                process_jsonrpc(request, &project_root, &tool_call_count, role, scope).await;
+            let response = process_jsonrpc(
+                request,
+                &project_root,
+                &tool_call_count,
+                session_metadata.clone(),
+            )
+            .await;
             let response_json = serde_json::to_string(&response).unwrap();
             println!("{}", response_json);
         }

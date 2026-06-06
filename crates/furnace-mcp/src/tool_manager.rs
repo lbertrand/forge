@@ -23,65 +23,87 @@ pub async fn call_tool(
     name: &str,
     arguments: &serde_json::Value,
     project_root: &Path,
-    role: Option<AgentRole>,
-    scope: Option<String>,
+    metadata: Option<crate::state::SessionMetadata>,
 ) -> serde_json::Value {
-    if let Some(role) = role {
-        if !role.is_tool_permitted(name) {
+    let role = metadata.as_ref().map(|m| m.role);
+    let scope = metadata.as_ref().and_then(|m| m.scope.clone());
+
+    if let Some(role) = role
+        && !role.is_tool_permitted(name)
+    {
+        return tools::tool_error(format!(
+            "ACCESS_DENIED: Role {} is not permitted to use tool '{}'",
+            role, name
+        ));
+    }
+
+    // Enforce transition limits (RE-42 Hardening)
+    if (name == "transition_task" || name == "transition_pulse_phase")
+        && let Some(metadata) = &metadata
+        && !matches!(
+            metadata.role,
+            forge_core::pure::task_machine::role::AgentRole::Governor
+                | forge_core::pure::task_machine::role::AgentRole::Planner
+        )
+    {
+        let count = metadata
+            .transition_call_count
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if count >= 1 {
             return tools::tool_error(format!(
-                "ACCESS_DENIED: Role {} is not permitted to call {}.",
-                role, name
+                "ACCESS_DENIED: Role {:?} has exceeded the limit of 1 transition call per pulse. Baton protocol violation.",
+                metadata.role
             ));
         }
+    }
 
-        // Scope enforcement (RE-9)
-        // Applies to: patch_task, write_task, transition_task, patch_pulse, append_finding
-        // GOVERNOR and PLANNER (for registry writes) are exempt
-        if role != AgentRole::Governor
-            && (role != AgentRole::Planner || name == "transition_task")
-            && matches!(
-                name,
-                "write_task_definition"
-                    | "transition_task"
-                    | "patch_pulse"
-                    | "write_pulse"
-                    | "patch_crisis"
-                    | "write_crisis"
-                    | "append_finding"
-                    | "industrial_merge"
-            )
-            && let Some(ref scope) = scope
-        {
-            let target_global_id = if matches!(
-                name,
-                "patch_pulse"
-                    | "write_pulse"
-                    | "patch_crisis"
-                    | "write_crisis"
-                    | "append_finding"
-                    | "industrial_merge"
-            ) {
-                arguments["global_id"].as_str().map(|s| s.to_string())
+    // Scope enforcement (RE-9)
+    // Applies to: patch_task, write_task, transition_task, patch_pulse, append_finding
+    // GOVERNOR and PLANNER (for registry writes) are exempt
+    if role != Some(AgentRole::Governor)
+        && (role != Some(AgentRole::Planner) || name == "transition_task")
+        && matches!(
+            name,
+            "write_task_definition"
+                | "transition_task"
+                | "patch_pulse"
+                | "write_pulse"
+                | "patch_crisis"
+                | "write_crisis"
+                | "append_finding"
+                | "industrial_merge"
+        )
+        && let Some(ref scope) = scope
+    {
+        let target_global_id = if matches!(
+            name,
+            "patch_pulse"
+                | "write_pulse"
+                | "patch_crisis"
+                | "write_crisis"
+                | "append_finding"
+                | "industrial_merge"
+        ) {
+            arguments["global_id"].as_str().map(|s| s.to_string())
+        } else {
+            let target_spec = arguments["specification_id"].as_str();
+            let target_bp = arguments["blueprint_id"].as_str();
+            let target_task = arguments["task_id"].as_str();
+
+            if let (Some(ts), Some(tb), Some(tt)) = (target_spec, target_bp, target_task) {
+                Some(format!("{}-{}-{}", ts, tb, tt))
             } else {
-                let target_spec = arguments["specification_id"].as_str();
-                let target_bp = arguments["blueprint_id"].as_str();
-                let target_task = arguments["task_id"].as_str();
-
-                if let (Some(ts), Some(tb), Some(tt)) = (target_spec, target_bp, target_task) {
-                    Some(format!("{}-{}-{}", ts, tb, tt))
-                } else {
-                    None
-                }
-            };
-
-            if let Some(target) = target_global_id
-                && target != *scope
-            {
-                return tools::tool_error(format!(
-                    "SCOPE_VIOLATION: Agent scoped to {} cannot modify {}.",
-                    scope, target
-                ));
+                None
             }
+        };
+
+        if let Some(target) = target_global_id
+            && target != *scope
+        {
+            return tools::tool_error(format!(
+                "SCOPE_VIOLATION: Agent scoped to {} cannot modify {}.",
+                scope, target
+            ));
         }
     }
 
@@ -91,6 +113,9 @@ pub async fn call_tool(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::state::SessionMetadata;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicU32;
     use tempfile::tempdir;
 
     #[tokio::test]
@@ -98,7 +123,7 @@ mod tests {
         let temp = tempdir().unwrap();
         let args = serde_json::json!({});
         // read_manifest is permitted for everyone if no role
-        let res = call_tool("read_manifest", &args, temp.path(), None, None).await;
+        let res = call_tool("read_manifest", &args, temp.path(), None).await;
         // It might fail because files don't exist, but it shouldn't be ACCESS_DENIED
         let res_str = serde_json::to_string(&res).unwrap();
         assert!(!res_str.contains("ACCESS_DENIED"));
@@ -112,8 +137,11 @@ mod tests {
             "read_task_definition",
             &args,
             temp.path(),
-            Some(AgentRole::Smith),
-            None,
+            Some(SessionMetadata {
+                role: AgentRole::Smith,
+                scope: None,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
@@ -128,13 +156,16 @@ mod tests {
             "patch_manifest",
             &args,
             temp.path(),
-            Some(AgentRole::Smith),
-            None,
+            Some(SessionMetadata {
+                role: AgentRole::Smith,
+                scope: None,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
         assert!(res_str.contains("ACCESS_DENIED"));
-        assert!(res_str.contains("Role SMITH is not permitted to call patch_manifest"));
+        assert!(res_str.contains("Role SMITH is not permitted to use tool 'patch_manifest'"));
     }
 
     #[tokio::test]
@@ -153,8 +184,11 @@ mod tests {
             "transition_task",
             &args,
             temp.path(),
-            Some(AgentRole::Planner),
-            scope,
+            Some(SessionMetadata {
+                role: AgentRole::Planner,
+                scope,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
@@ -182,8 +216,11 @@ mod tests {
             "read_task_definition",
             &args,
             temp.path(),
-            Some(AgentRole::Foreman),
-            scope,
+            Some(SessionMetadata {
+                role: AgentRole::Foreman,
+                scope,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
@@ -213,8 +250,11 @@ mod tests {
             "transition_task",
             &args,
             temp.path(),
-            Some(AgentRole::Governor),
-            scope,
+            Some(SessionMetadata {
+                role: AgentRole::Governor,
+                scope,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
@@ -237,8 +277,11 @@ mod tests {
             "transition_task",
             &args,
             temp.path(),
-            Some(AgentRole::Foreman),
-            scope,
+            Some(SessionMetadata {
+                role: AgentRole::Foreman,
+                scope,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
@@ -258,8 +301,11 @@ mod tests {
             "patch_pulse",
             &args,
             temp.path(),
-            Some(AgentRole::Smith),
-            scope,
+            Some(SessionMetadata {
+                role: AgentRole::Smith,
+                scope,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
@@ -281,8 +327,11 @@ mod tests {
             "append_finding",
             &args,
             temp.path(),
-            Some(AgentRole::Inspector),
-            scope,
+            Some(SessionMetadata {
+                role: AgentRole::Inspector,
+                scope,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
@@ -302,8 +351,11 @@ mod tests {
             "patch_crisis",
             &args,
             temp.path(),
-            Some(AgentRole::Foreman),
-            scope,
+            Some(SessionMetadata {
+                role: AgentRole::Foreman,
+                scope,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
@@ -328,8 +380,11 @@ mod tests {
             "write_task_definition",
             &args,
             temp.path(),
-            Some(AgentRole::Smith),
-            None,
+            Some(SessionMetadata {
+                role: AgentRole::Smith,
+                scope: None,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
@@ -351,8 +406,11 @@ mod tests {
             "patch_task",
             &args,
             temp.path(),
-            Some(AgentRole::Foreman),
-            None,
+            Some(SessionMetadata {
+                role: AgentRole::Foreman,
+                scope: None,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
@@ -374,12 +432,57 @@ mod tests {
             "write_task_definition",
             &args,
             temp.path(),
-            Some(AgentRole::Planner),
-            scope,
+            Some(SessionMetadata {
+                role: AgentRole::Planner,
+                scope,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
         )
         .await;
         let res_str = serde_json::to_string(&res).unwrap();
         assert!(!res_str.contains("SCOPE_VIOLATION"));
+    }
+
+    #[tokio::test]
+    async fn test_call_tool_transition_limit() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "specification_id": "S0003",
+            "blueprint_id": "B001",
+            "task_id": "T07",
+            "from_status": "READY",
+            "to_status": "IN_PROGRESS"
+        });
+
+        // Setup dummy file
+        let task_dir = temp
+            .path()
+            .join("forge/registry/specifications/S0003/blueprints/B001/tasks");
+        std::fs::create_dir_all(&task_dir).unwrap();
+        std::fs::write(task_dir.join("T07.json"), "{\"status\":\"READY\"}").unwrap();
+
+        let metadata = SessionMetadata {
+            role: AgentRole::Foreman,
+            scope: Some("S0003-B001-T07".to_string()),
+            transition_call_count: Arc::new(AtomicU32::new(0)),
+        };
+
+        // First call should succeed (it will fail on actual tool logic but not on RBAC)
+        let res1 = call_tool(
+            "transition_task",
+            &args,
+            temp.path(),
+            Some(metadata.clone()),
+        )
+        .await;
+        let res1_str = serde_json::to_string(&res1).unwrap();
+        assert!(!res1_str.contains("ACCESS_DENIED"));
+
+        // Second call should fail with ACCESS_DENIED due to transition limit
+        let res2 = call_tool("transition_task", &args, temp.path(), Some(metadata)).await;
+        let res2_str = serde_json::to_string(&res2).unwrap();
+        assert!(res2_str.contains("ACCESS_DENIED"));
+        assert!(res2_str.contains("has exceeded the limit of 1 transition call per pulse"));
     }
 
     #[test]

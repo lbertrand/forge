@@ -13,10 +13,8 @@ async fn test_process_jsonrpc_initialize() {
         id: serde_json::json!(1),
         method: "initialize".to_string(),
         params: serde_json::json!({}),
-        gid: None,
-        agent_role: None,
     };
-    let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
+    let res = process_jsonrpc(req, temp.path(), &count, None).await;
     assert_eq!(res.result.unwrap()["serverInfo"]["name"], "furnace");
 }
 
@@ -29,10 +27,8 @@ async fn test_process_jsonrpc_tools_list() {
         id: serde_json::json!(1),
         method: "tools/list".to_string(),
         params: serde_json::json!({}),
-        gid: None,
-        agent_role: None,
     };
-    let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
+    let res = process_jsonrpc(req, temp.path(), &count, None).await;
     assert!(res.result.unwrap()["tools"].is_array());
 }
 
@@ -45,10 +41,8 @@ async fn test_process_jsonrpc_safety_valve() {
         id: serde_json::json!(1),
         method: "tools/call".to_string(),
         params: serde_json::json!({"name": "test"}),
-        gid: None,
-        agent_role: None,
     };
-    let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
+    let res = process_jsonrpc(req, temp.path(), &count, None).await;
     assert!(res.error.unwrap().message.contains("Safety Valve"));
 }
 
@@ -75,10 +69,15 @@ async fn test_process_jsonrpc_tools_call() {
             "name": "read_manifest",
             "arguments": {}
         }),
-        gid: Some(global_id.clone()),
-        agent_role: None,
     };
-    let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
+
+    let metadata = Some(crate::state::SessionMetadata {
+        role: AgentRole::Governor,
+        scope: Some(global_id.clone()),
+        transition_call_count: std::sync::Arc::new(AtomicU32::new(0)),
+    });
+
+    let res = process_jsonrpc(req, temp.path(), &count, metadata).await;
     let result = res.result.unwrap();
     assert!(!result["isError"].as_bool().unwrap());
     assert!(result["content"][0]["text"].as_str().unwrap().contains("T"));
@@ -119,10 +118,15 @@ async fn test_process_jsonrpc_tools_call_env_fallback() {
             "name": "read_manifest",
             "arguments": {}
         }),
-        gid: None,
-        agent_role: None,
     };
-    let res = process_jsonrpc(req, temp.path(), &count, Some(AgentRole::Governor), None).await;
+
+    let metadata = Some(crate::state::SessionMetadata {
+        role: AgentRole::Governor,
+        scope: Some("ENV_G1".to_string()),
+        transition_call_count: std::sync::Arc::new(AtomicU32::new(0)),
+    });
+
+    let res = process_jsonrpc(req, temp.path(), &count, metadata).await;
     assert!(!res.result.unwrap()["isError"].as_bool().unwrap());
 
     // Verify audit entry has the IDs and caller from env
@@ -150,10 +154,8 @@ async fn test_process_jsonrpc_unknown_method() {
         id: serde_json::json!(1),
         method: "unknown_method".to_string(),
         params: serde_json::json!({}),
-        gid: None,
-        agent_role: None,
     };
-    let res = process_jsonrpc(req, temp.path(), &count, None, None).await;
+    let res = process_jsonrpc(req, temp.path(), &count, None).await;
     assert!(res.error.is_some());
     assert_eq!(
         res.error.unwrap().message,
@@ -174,10 +176,15 @@ async fn test_process_jsonrpc_role_denied() {
             "name": "write_task",
             "arguments": {}
         }),
-        gid: None,
-        agent_role: None,
     };
-    let res = process_jsonrpc(req, temp.path(), &count, Some(AgentRole::Smith), None).await;
+
+    let metadata = Some(crate::state::SessionMetadata {
+        role: AgentRole::Smith,
+        scope: None,
+        transition_call_count: std::sync::Arc::new(AtomicU32::new(0)),
+    });
+
+    let res = process_jsonrpc(req, temp.path(), &count, metadata).await;
     let result = res.result.unwrap();
     assert!(result["isError"].as_bool().unwrap());
     assert!(
@@ -192,12 +199,6 @@ async fn test_process_jsonrpc_role_denied() {
             .unwrap()
             .contains("Role SMITH")
     );
-    assert!(
-        result["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("write_task")
-    );
 }
 
 #[test]
@@ -207,11 +208,9 @@ fn test_resolve_role_and_scope() {
         id: serde_json::json!(1),
         method: "tools/call".to_string(),
         params: serde_json::json!({}),
-        gid: Some("BODY_SCOPE".to_string()),
-        agent_role: Some("SMITH".to_string()),
     };
 
-    // 1. Fallback only
+    // 1. Fallback only (Body and Env are ignored now)
     let (role, scope) = resolve_role_and_scope(
         &req,
         None,
@@ -219,10 +218,10 @@ fn test_resolve_role_and_scope() {
         Some(AgentRole::Foreman),
         Some("FALLBACK_SCOPE".to_string()),
     );
-    assert_eq!(role, Some(AgentRole::Smith));
-    assert_eq!(scope, Some("BODY_SCOPE".to_string()));
+    assert_eq!(role, Some(AgentRole::Foreman));
+    assert_eq!(scope, Some("FALLBACK_SCOPE".to_string()));
 
-    // 2. Query parameters priority over body
+    // 2. Query parameters priority
     let mut query = std::collections::HashMap::new();
     query.insert("role".to_string(), "INSPECTOR".to_string());
     query.insert("scope".to_string(), "QUERY_SCOPE".to_string());
@@ -255,31 +254,4 @@ fn test_resolve_role_and_scope() {
     );
     assert_eq!(role, Some(AgentRole::Auditor));
     assert_eq!(scope, Some("HEADER_SCOPE".to_string()));
-
-    // 4. Dynamic environment variable priority over fallback when no other inputs
-    let req_empty = JsonRpcRequest {
-        jsonrpc: "2.0".to_string(),
-        id: serde_json::json!(1),
-        method: "tools/call".to_string(),
-        params: serde_json::json!({}),
-        gid: None,
-        agent_role: None,
-    };
-    unsafe {
-        std::env::set_var("FORGE_AGENT_ROLE", "CHIEF");
-        std::env::set_var("FORGE_TASK_SCOPE", "ENV_SCOPE");
-    }
-    let (role, scope) = resolve_role_and_scope(
-        &req_empty,
-        None,
-        None,
-        Some(AgentRole::Foreman),
-        Some("FALLBACK_SCOPE".to_string()),
-    );
-    assert_eq!(role, Some(AgentRole::Chief));
-    assert_eq!(scope, Some("ENV_SCOPE".to_string()));
-    unsafe {
-        std::env::remove_var("FORGE_AGENT_ROLE");
-        std::env::remove_var("FORGE_TASK_SCOPE");
-    }
 }

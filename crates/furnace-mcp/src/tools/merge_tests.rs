@@ -1,7 +1,10 @@
 #[cfg(test)]
 mod tests {
+    use crate::state::SessionMetadata;
     use crate::tools::registry::call_tool;
     use serde_json::json;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicU32;
     use tempfile::tempdir;
 
     #[tokio::test]
@@ -27,12 +30,20 @@ mod tests {
         let args = json!({
             "global_id": "S0001-B001-T01"
         });
-        let role = Some(forge_core::pure::task_machine::role::AgentRole::Integrator);
+        let role = forge_core::pure::task_machine::role::AgentRole::Integrator;
 
         // Use crate::tool_manager::call_tool which handles RBAC
-        let res =
-            crate::tool_manager::call_tool("industrial_merge", &args, temp.path(), role, None)
-                .await;
+        let res = crate::tool_manager::call_tool(
+            "industrial_merge",
+            &args,
+            temp.path(),
+            Some(SessionMetadata {
+                role,
+                scope: None,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
+        )
+        .await;
         let res_str = serde_json::to_string(&res).unwrap();
 
         assert!(!res_str.contains("ACCESS_DENIED"));
@@ -44,11 +55,19 @@ mod tests {
         let args = json!({
             "global_id": "S0001-B001-T01"
         });
-        let role = Some(forge_core::pure::task_machine::role::AgentRole::Smith);
+        let role = forge_core::pure::task_machine::role::AgentRole::Smith;
 
-        let res =
-            crate::tool_manager::call_tool("industrial_merge", &args, temp.path(), role, None)
-                .await;
+        let res = crate::tool_manager::call_tool(
+            "industrial_merge",
+            &args,
+            temp.path(),
+            Some(SessionMetadata {
+                role,
+                scope: None,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
+        )
+        .await;
         let res_str = serde_json::to_string(&res).unwrap();
 
         assert!(res_str.contains("ACCESS_DENIED"));
@@ -60,12 +79,20 @@ mod tests {
         let args = json!({
             "global_id": "S0001-B001-T02"
         });
-        let role = Some(forge_core::pure::task_machine::role::AgentRole::Integrator);
+        let role = forge_core::pure::task_machine::role::AgentRole::Integrator;
         let scope = Some("S0001-B001-T01".to_string());
 
-        let res =
-            crate::tool_manager::call_tool("industrial_merge", &args, temp.path(), role, scope)
-                .await;
+        let res = crate::tool_manager::call_tool(
+            "industrial_merge",
+            &args,
+            temp.path(),
+            Some(SessionMetadata {
+                role,
+                scope,
+                transition_call_count: Arc::new(AtomicU32::new(0)),
+            }),
+        )
+        .await;
         let res_str = serde_json::to_string(&res).unwrap();
 
         assert!(res_str.contains("SCOPE_VIOLATION"));

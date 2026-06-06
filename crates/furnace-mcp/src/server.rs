@@ -7,7 +7,9 @@ use axum::{
     response::sse::{Event, Sse},
     routing::{get, post},
 };
+use forge_core::pure::task_machine::role::AgentRole;
 use futures_util::stream::{self, Stream};
+use std::sync::Arc;
 use tokio::sync::mpsc;
 
 pub async fn run_server(addr: String, state: AppState) -> anyhow::Result<()> {
@@ -29,10 +31,52 @@ async fn health_handler() -> StatusCode {
 
 async fn sse_handler(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<MessageQuery>,
 ) -> Sse<impl Stream<Item = Result<Event, mpsc::error::SendError<Event>>>> {
     let (tx, rx) = mpsc::channel(100);
-    state.sessions.write().unwrap().insert(query.session_id, tx);
+
+    let mut query_params = std::collections::HashMap::new();
+    query_params.insert("session_id".to_string(), query.session_id.clone());
+    if let Some(ref r) = query.role {
+        query_params.insert("role".to_string(), r.clone());
+    }
+    if let Some(ref ar) = query.agent_role {
+        query_params.insert("agent_role".to_string(), ar.clone());
+    }
+    if let Some(ref s) = query.scope {
+        query_params.insert("scope".to_string(), s.clone());
+    }
+    if let Some(ref g) = query.global_id {
+        query_params.insert("global_id".to_string(), g.clone());
+    }
+
+    // Resolve initial role and scope for the session
+    let (role, scope) = crate::rpc::resolve_role_and_scope(
+        &serde_json::from_value(serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 0,
+            "method": "dummy",
+            "params": {}
+        }))
+        .unwrap(), // dummy request for resolution
+        Some(&headers),
+        Some(&query_params),
+        state.role,
+        state.scope.clone(),
+    );
+
+    let metadata = crate::state::SessionMetadata {
+        role: role.unwrap_or(AgentRole::Foreman), // Default to Foreman if unresolved
+        scope: scope.clone(),
+        transition_call_count: Arc::new(std::sync::atomic::AtomicU32::new(0)),
+    };
+
+    state
+        .sessions
+        .write()
+        .unwrap()
+        .insert(query.session_id.clone(), (tx, metadata));
 
     Sse::new(stream::unfold(rx, |mut rx| async move {
         rx.recv().await.map(|event| (Ok(event), rx))
@@ -41,43 +85,20 @@ async fn sse_handler(
 
 async fn messages_handler(
     State(state): State<AppState>,
-    headers: axum::http::HeaderMap,
+    _headers: axum::http::HeaderMap,
     Query(query): Query<MessageQuery>,
     Json(request): Json<JsonRpcRequest>,
 ) -> StatusCode {
     let sessions = state.sessions.read().unwrap();
-    if let Some(tx) = sessions.get(&query.session_id) {
+    if let Some((tx, metadata)) = sessions.get(&query.session_id) {
         let tx = tx.clone();
+        let metadata = metadata.clone();
         let project_root = state.project_root.clone();
         let tool_call_count = state.tool_call_count.clone();
 
-        let mut query_params = std::collections::HashMap::new();
-        query_params.insert("session_id".to_string(), query.session_id.clone());
-        if let Some(ref r) = query.role {
-            query_params.insert("role".to_string(), r.clone());
-        }
-        if let Some(ref ar) = query.agent_role {
-            query_params.insert("agent_role".to_string(), ar.clone());
-        }
-        if let Some(ref s) = query.scope {
-            query_params.insert("scope".to_string(), s.clone());
-        }
-        if let Some(ref g) = query.global_id {
-            query_params.insert("global_id".to_string(), g.clone());
-        }
-
-        // Dynamically resolve role and scope from headers, query params, request body, env, or fallback
-        let (role, scope) = crate::rpc::resolve_role_and_scope(
-            &request,
-            Some(&headers),
-            Some(&query_params),
-            state.role,
-            state.scope.clone(),
-        );
-
         tokio::spawn(async move {
             let response =
-                process_jsonrpc(request, &project_root, &tool_call_count, role, scope).await;
+                process_jsonrpc(request, &project_root, &tool_call_count, Some(metadata)).await;
             let event = Event::default()
                 .event("message")
                 .data(serde_json::to_string(&response).unwrap());
@@ -166,12 +187,18 @@ mod tests {
         let state = AppState::new(temp.path().to_path_buf());
         let (tx, mut rx) = tokio::sync::mpsc::channel(10);
 
+        let metadata = crate::state::SessionMetadata {
+            role: AgentRole::Foreman,
+            scope: None,
+            transition_call_count: std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        };
+
         // Manual insertion into state to simulate SSE handler
         state
             .sessions
             .write()
             .unwrap()
-            .insert("test-sid".to_string(), tx);
+            .insert("test-sid".to_string(), (tx, metadata));
 
         let app = Router::new()
             .route("/messages", post(messages_handler))

@@ -183,6 +183,7 @@ pub fn process_log_line(
         || lower.contains("error getting token source")
         || lower.contains("failed to get load code assist response")
         || lower.contains("failed to get oauth token")
+        || lower.contains("drip stopped")
     {
         return;
     }
