@@ -197,12 +197,12 @@ impl<'a> SpawnConfig<'a> {
 
         if let Some(extra) = self.extra_instruction {
             format!(
-                "{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use the furnace MCP server tools.\n\n{}",
+                "{} | ADDITIONAL INSTRUCTION: {} | NOTE: Use the furnace MCP server tools by their tool names (e.g., read_manifest, read_findings). DO NOT attempt to access them via file paths or .json files.\n\n{}",
                 agent_ref, extra, context_content
             )
         } else {
             format!(
-                "{} | NOTE: Use the furnace MCP server tools.\n\n{}",
+                "{} | NOTE: Use the furnace MCP server tools by their tool names (e.g., read_manifest, read_findings). DO NOT attempt to access them via file paths or .json files.\n\n{}",
                 agent_ref, context_content
             )
         }
