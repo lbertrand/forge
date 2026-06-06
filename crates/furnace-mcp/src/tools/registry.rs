@@ -120,7 +120,7 @@ pub fn list_tools() -> serde_json::Value {
                         "from_status": { "enum": ["PENDING", "READY", "IN_PROGRESS", "REVIEW", "PROPOSED", "APPROVED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"] },
                         "to_status": { "enum": ["PENDING", "READY", "IN_PROGRESS", "REVIEW", "PROPOSED", "APPROVED", "COMPLETED", "STUCK", "DEPRECATED", "DEAD-LETTER"] },
                         "to_phase": { "enum": ["IDLE", "IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED", "PROPOSED"] },
-                        "role": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR"] }
+                        "role": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR", "INTEGRATOR"] }
                     },
                     "required": ["specification_id", "blueprint_id", "task_id", "from_status", "to_status"]
                 }

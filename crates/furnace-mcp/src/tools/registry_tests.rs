@@ -2147,3 +2147,56 @@ async fn test_transition_pending_to_ready_dependency_success() {
 
     assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
 }
+
+#[tokio::test]
+async fn test_transition_task_integrator_success() {
+    let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    let root = temp.path();
+    let task_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    fs::create_dir_all(&task_dir).unwrap();
+    let task_content = "# T01: Title\n\n## 1. EARS REQUIREMENTS\n\n## 2. BDD SCENARIOS";
+    fs::write(task_dir.join("T01.md"), task_content).unwrap();
+
+    // Create pulse state to set current status to APPROVED (S0012 2.1)
+    let pulse_dir = root.join("forge/_runtime/tasks/S0001-B001-T01");
+    fs::create_dir_all(&pulse_dir).unwrap();
+    let pulse_content = json!({
+        "context": {
+            "phase": "REVIEW",
+            "status": "APPROVED",
+            "failure_count": 0,
+            "rework_count": 0
+        }
+    });
+    fs::write(pulse_dir.join("pulse.json"), pulse_content.to_string()).unwrap();
+
+    let res = call_tool(
+        "transition_task",
+        &json!({
+            "specification_id": "S0001",
+            "blueprint_id": "B001",
+            "task_id": "T01",
+            "from_status": "APPROVED",
+            "to_status": "COMPLETED",
+            "role": "INTEGRATOR"
+        }),
+        root,
+        None,
+        None,
+    )
+    .await;
+
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+    assert!(
+        res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("transitioned from APPROVED to COMPLETED")
+    );
+}
