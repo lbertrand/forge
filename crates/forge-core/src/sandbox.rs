@@ -194,11 +194,15 @@ impl SandboxProfile {
     pub fn generate(
         project_root: &Path,
         workspace_path: &Path,
+        persona_name: &str,
+        global_id: Option<&str>,
         stack_config: Option<&crate::registry::TechnologyStack>,
+        extra_binaries: &[&str],
     ) -> Result<String> {
         let mut profile = String::new();
         profile.push_str("(version 1)\n");
-        profile.push_str("(deny default)\n\n");
+        profile.push_str("(deny default)\n");
+        profile.push_str("(import \"system.sb\")\n\n");
 
         // Allow read/write in workspace
         let workspace_str = workspace_path
@@ -223,6 +227,100 @@ impl SandboxProfile {
             project_str
         ));
 
+        // Shared runtime directories write access for all agents
+        profile.push_str(";; Task run and shared runtime metadata writes\n");
+        if let Some(gid) = global_id {
+            let task_runtime_dir = project_root.join("forge/_runtime/tasks").join(gid);
+            if let Some(s) = task_runtime_dir.to_str() {
+                profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
+            }
+        }
+
+        let furnace_usage = project_root.join("forge/_runtime/furnace.usage");
+        if let Some(s) = furnace_usage.to_str() {
+            profile.push_str(&format!("(allow file-write* (literal \"{}\"))\n", s));
+        }
+
+        let furnace_lock = project_root.join("forge/_runtime/furnace.lock");
+        if let Some(s) = furnace_lock.to_str() {
+            profile.push_str(&format!("(allow file-write* (literal \"{}\"))\n", s));
+        }
+
+        let audit_dir = project_root.join("forge/_runtime/audit");
+        if let Some(s) = audit_dir.to_str() {
+            profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
+        }
+
+        // Privileged roles registry write access
+        let persona_lower = persona_name.to_lowercase();
+        if persona_lower == "foreman"
+            || persona_lower == "planner"
+            || persona_lower == "analyst"
+            || persona_lower == "integrator"
+        {
+            profile.push_str(";; Privileged role registry writes\n");
+            let registry_dir = project_root.join("forge/registry");
+            if let Some(s) = registry_dir.to_str() {
+                profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
+            }
+        }
+        profile.push_str("\n");
+
+        // Allow read-metadata on workspace and project parent directories to support path resolution
+        profile.push_str(";; Parent directory metadata access\n");
+        profile.push_str("(allow file-read-metadata (literal \"/\"))\n");
+        let mut current = workspace_path;
+        while let Some(parent) = current.parent() {
+            if let Some(parent_str) = parent.to_str() {
+                if !parent_str.is_empty() && parent_str != "/" {
+                    profile.push_str(&format!(
+                        "(allow file-read-metadata (literal \"{}\"))\n",
+                        parent_str
+                    ));
+                }
+            }
+            current = parent;
+        }
+
+        let mut current = project_root;
+        while let Some(parent) = current.parent() {
+            if let Some(parent_str) = parent.to_str() {
+                if !parent_str.is_empty() && parent_str != "/" {
+                    profile.push_str(&format!(
+                        "(allow file-read-metadata (literal \"{}\"))\n",
+                        parent_str
+                    ));
+                }
+            }
+            current = parent;
+        }
+        profile.push_str("\n");
+
+        // Whitelist CLI tool configuration directories in HOME if they exist (allow both read and write)
+        if let Ok(home) = std::env::var("HOME") {
+            let home_path = Path::new(&home);
+            let gemini_dir = home_path.join(".gemini");
+            if gemini_dir.exists() {
+                if let Some(s) = gemini_dir.to_str() {
+                    profile.push_str(&format!("(allow file-read* (subpath \"{}\"))\n", s));
+                    profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
+                }
+            }
+            let agy_dir = home_path.join(".antigravity");
+            if agy_dir.exists() {
+                if let Some(s) = agy_dir.to_str() {
+                    profile.push_str(&format!("(allow file-read* (subpath \"{}\"))\n", s));
+                    profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
+                }
+            }
+            let dotfiles_dir = home_path.join(".dotfiles");
+            if dotfiles_dir.exists() {
+                if let Some(s) = dotfiles_dir.to_str() {
+                    profile.push_str(&format!("(allow file-read* (subpath \"{}\"))\n", s));
+                }
+            }
+        }
+
         // Essential system runtimes on macOS
         profile.push_str(";; Essential system runtimes\n");
         profile.push_str("(allow file-read* (subpath \"/usr/lib\"))\n");
@@ -233,6 +331,22 @@ impl SandboxProfile {
         profile.push_str("(allow file-read* (subpath \"/usr/share\"))\n");
         profile.push_str("(allow file-read* (subpath \"/private/var\"))\n");
         profile.push_str("(allow file-read* (subpath \"/dev\"))\n");
+        if Path::new("/System/Cryptexes").exists() {
+            profile.push_str("(allow file-read* (subpath \"/System/Cryptexes\"))\n");
+        }
+        if Path::new("/System/Volumes/Preboot/Cryptexes").exists() {
+            profile.push_str("(allow file-read* (subpath \"/System/Volumes/Preboot/Cryptexes\"))\n");
+        }
+        if Path::new("/private/etc").exists() {
+            profile.push_str("(allow file-read* (subpath \"/private/etc\"))\n");
+            profile.push_str("(allow file-read* (literal \"/etc\"))\n");
+        }
+        if Path::new("/opt").exists() {
+            profile.push_str("(allow file-read* (subpath \"/opt\"))\n");
+        }
+        if Path::new("/usr/local").exists() {
+            profile.push_str("(allow file-read* (subpath \"/usr/local\"))\n");
+        }
         profile.push_str("(allow sysctl-read)\n\n");
 
         // Process control
@@ -241,12 +355,73 @@ impl SandboxProfile {
         profile.push_str("(allow process-exec*)\n");
         profile.push_str("(allow signal)\n\n");
 
+        // Whitelist temporary directories for read/write
+        profile.push_str(";; Temporary directories access\n");
+        if let Ok(tmpdir) = std::env::var("TMPDIR") {
+            profile.push_str(&format!("(allow file-read* (subpath \"{}\"))\n", tmpdir));
+            profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", tmpdir));
+        }
+        profile.push_str("(allow file-read* (subpath \"/private/var/tmp\"))\n");
+        profile.push_str("(allow file-write* (subpath \"/private/var/tmp\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/private/tmp\"))\n");
+        profile.push_str("(allow file-write* (subpath \"/private/tmp\"))\n");
+        profile.push_str("(allow file-read* (literal \"/tmp\"))\n");
+        profile.push_str("(allow file-write* (literal \"/tmp\"))\n\n");
+
         // Network isolation
         profile.push_str(";; Network outbound rules\n");
         profile.push_str("(allow network-outbound (literal \"/private/var/run/syslog\"))\n");
         profile.push_str("(allow network-outbound (literal \"/private/var/run/mDNSResponder\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");
-        profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n\n");
+        profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
+        profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
+        profile.push_str("(allow mach-lookup (global-name \"com.apple.SystemConfiguration.DNSConfiguration\"))\n");
+        profile.push_str("(allow system-socket)\n\n");
+
+        // Whitelist extra binaries (e.g. CLI provider)
+        if !extra_binaries.is_empty() {
+            profile.push_str(";; Extra binaries\n");
+            for bin in extra_binaries {
+                if let Some(path) = Self::resolve_command_path(bin) {
+                    let path_str = path
+                        .to_str()
+                        .ok_or_else(|| anyhow!("Invalid path encoding for extra binary"))?;
+                    profile.push_str(&format!("(allow file-read* (literal \"{}\"))\n", path_str));
+
+                    // Attempt canonicalized path if it differs
+                    let mut canon_path = None;
+                    if let Ok(canon) = path.canonicalize() {
+                        let canon_str = canon
+                            .to_str()
+                            .ok_or_else(|| anyhow!("Invalid canonicalized path encoding"))?;
+                        if canon_str != path_str {
+                            profile.push_str(&format!(
+                                "(allow file-read* (literal \"{}\"))\n",
+                                canon_str
+                            ));
+                            canon_path = Some(canon);
+                        }
+                    }
+
+                    // Standard prefix layout check: if binary parent is 'bin', allow read on the grandparent subtree
+                    let path_to_inspect = canon_path.as_ref().unwrap_or(&path);
+                    if let Some(parent) = path_to_inspect.parent() {
+                        if parent.file_name().and_then(|n| n.to_str()) == Some("bin") {
+                            if let Some(prefix) = parent.parent() {
+                                if let Some(prefix_str) = prefix.to_str() {
+                                    profile.push_str(&format!(
+                                        "(allow file-read* (subpath \"{}\"))\n",
+                                        prefix_str
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    profile.push_str(&format!("(allow file-read* (literal \"{}\"))\n", bin));
+                }
+            }
+        }
 
         // Process stack_config dependencies
         if let Some(stack) = stack_config {
@@ -437,7 +612,7 @@ mod tests {
             dependencies: vec![python_dep],
         };
 
-        let profile = SandboxProfile::generate(project_root, workspace_path, Some(&stack))?;
+        let profile = SandboxProfile::generate(project_root, workspace_path, "smith", None, Some(&stack), &[])?;
 
         assert!(profile.contains("(version 1)"));
         assert!(profile.contains("(deny default)"));
@@ -461,7 +636,7 @@ mod tests {
             dependencies: vec![custom_dep],
         };
         let custom_profile =
-            SandboxProfile::generate(project_root, workspace_path, Some(&custom_stack))?;
+            SandboxProfile::generate(project_root, workspace_path, "smith", None, Some(&custom_stack), &[])?;
         assert!(
             custom_profile.contains("(allow file-read* (literal \"/usr/local/bin/custom_cmd\"))")
         );

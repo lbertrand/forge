@@ -127,7 +127,10 @@ impl AgentExecutor for SandboxedExecutor {
         let profile_content = forge_core::sandbox::SandboxProfile::generate(
             config.project_root,
             config.workspace_path,
+            config.persona_name,
+            config.global_id,
             stack_config,
+            &[provider.bin_path()],
         )?;
 
         // Build command using sandbox-exec
