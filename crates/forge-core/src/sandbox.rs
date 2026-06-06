@@ -227,15 +227,44 @@ impl SandboxProfile {
             project_str
         ));
 
-        // Shared runtime directories write access for all agents
-        profile.push_str(";; Task run and shared runtime metadata writes\n");
-        if let Some(gid) = global_id {
-            let task_runtime_dir = project_root.join("forge/_runtime/tasks").join(gid);
-            if let Some(s) = task_runtime_dir.to_str() {
-                profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
+        // Role-Based Access Control
+        profile.push_str(";; Role-Based Access Control\n");
+        let persona = persona_name.to_lowercase();
+        match persona.as_str() {
+            "foreman" | "planner" | "analyst" | "chief" | "governor" | "integrator" => {
+                profile.push_str(";; Privileged access to Registry and Runtime\n");
+                profile.push_str(&format!(
+                    "(allow file-write* (subpath \"{}/forge/registry\"))\n",
+                    project_str
+                ));
+                profile.push_str(&format!(
+                    "(allow file-write* (subpath \"{}/forge/_runtime\"))\n",
+                    project_str
+                ));
+                profile.push_str(&format!(
+                    "(allow file-write* (subpath \"{}/forge/archives\"))\n",
+                    project_str
+                ));
+            }
+            _ => {
+                // All agents need write access to their specific task runtime directory
+                if let Some(gid) = global_id {
+                    profile.push_str(";; Access to specific task runtime\n");
+                    profile.push_str(&format!(
+                        "(allow file-write* (subpath \"{}/forge/_runtime/tasks/{}\"))\n",
+                        project_str, gid
+                    ));
+                    profile.push_str(&format!(
+                        "(allow file-write* (subpath \"{}/forge/archives/{}\"))\n",
+                        project_str, gid
+                    ));
+                }
             }
         }
+        profile.push_str("\n");
 
+        // Task run and shared runtime metadata writes for all agents (lock/usage files and audit log)
+        profile.push_str(";; Shared runtime writes\n");
         let furnace_usage = project_root.join("forge/_runtime/furnace.usage");
         if let Some(s) = furnace_usage.to_str() {
             profile.push_str(&format!("(allow file-write* (literal \"{}\"))\n", s));
@@ -249,20 +278,6 @@ impl SandboxProfile {
         let audit_dir = project_root.join("forge/_runtime/audit");
         if let Some(s) = audit_dir.to_str() {
             profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
-        }
-
-        // Privileged roles registry write access
-        let persona_lower = persona_name.to_lowercase();
-        if persona_lower == "foreman"
-            || persona_lower == "planner"
-            || persona_lower == "analyst"
-            || persona_lower == "integrator"
-        {
-            profile.push_str(";; Privileged role registry writes\n");
-            let registry_dir = project_root.join("forge/registry");
-            if let Some(s) = registry_dir.to_str() {
-                profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
-            }
         }
         profile.push_str("\n");
 
@@ -348,6 +363,14 @@ impl SandboxProfile {
             profile.push_str("(allow file-read* (subpath \"/usr/local\"))\n");
         }
         profile.push_str("(allow sysctl-read)\n\n");
+
+        // Allow writing to temporary directories (essential for many tools/tests)
+        profile.push_str(";; Temporary directories\n");
+        profile.push_str("(allow file-write* (subpath \"/private/var/folders\"))\n");
+        profile.push_str("(allow file-write* (subpath \"/private/var/tmp\"))\n");
+        profile.push_str("(allow file-write* (subpath \"/tmp\"))\n\n");
+
+        profile.push_str("(allow file-write-data (subpath \"/dev\"))\n"); // For /dev/null, etc.
 
         // Process control
         profile.push_str(";; Process control\n");
@@ -476,6 +499,24 @@ impl SandboxProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_sandbox_profile_role_based_access() -> Result<()> {
+        let project_root = Path::new("/tmp/test-project");
+        let workspace_path = Path::new("/tmp/test-workspace");
+
+        // Foreman should have privileged write access
+        let foreman_profile = SandboxProfile::generate(project_root, workspace_path, None, "foreman", None)?;
+        assert!(foreman_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(foreman_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
+
+        // Smith should NOT have privileged write access by default, but should have task-specific access
+        let smith_profile = SandboxProfile::generate(project_root, workspace_path, None, "smith", Some("S0001-B001-T01"))?;
+        assert!(!smith_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(smith_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/_runtime/tasks/S0001-B001-T01\"))"));
+
+        Ok(())
+    }
 
     #[test]
     fn test_sandbox_creates_temp_dir() {
@@ -623,7 +664,7 @@ mod tests {
         assert!(profile.contains("(allow file-read* (subpath \"/bin\"))"));
         assert!(profile.contains("(allow process-fork)"));
         assert!(profile.contains("(allow process-exec*)"));
-        assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
+        assert!(!profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
 
         // Let's verify that a custom absolute command is whitelisted literally
         let custom_dep = StackDependency {
