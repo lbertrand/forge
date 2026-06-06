@@ -1189,7 +1189,7 @@
             {
               "id": "T03",
               "title": "Implement Dynamic Sandbox Profile Generator (Scheme-based whitelisting)",
-              "status": "REVIEW",
+              "status": "PROPOSED",
               "depends_on": [
                 "T01"
               ]
