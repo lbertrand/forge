@@ -392,12 +392,14 @@ impl SandboxProfile {
         profile.push_str("(allow file-write* (literal \"/tmp\"))\n\n");
 
         // Network isolation
-        profile.push_str(";; Network outbound rules\n");
+        profile.push_str(";; Network outbound and bind rules\n");
         profile.push_str("(allow network-outbound (literal \"/private/var/run/syslog\"))\n");
         profile.push_str("(allow network-outbound (literal \"/private/var/run/mDNSResponder\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
+        profile.push_str("(allow network-bind (local ip \"localhost:*\"))\n");
+        profile.push_str("(allow network-bind (local ip \"127.0.0.1:*\"))\n");
         profile.push_str("(allow mach-lookup (global-name \"com.apple.SystemConfiguration.DNSConfiguration\"))\n");
         profile.push_str("(allow system-socket)\n\n");
 
