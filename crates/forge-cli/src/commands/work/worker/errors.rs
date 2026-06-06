@@ -1,29 +1,7 @@
-use crate::commands::work::utils::timestamp;
+use crate::commands::work::utils::{contains_status_code, timestamp};
 use crate::commands::work::worker::{AgentExecutor, TaskPulsePaths, WorkerResult};
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
-
-fn contains_status_code(msg: &str, code: &str) -> bool {
-    let mut start = 0;
-    while let Some(idx) = msg[start..].find(code) {
-        let abs_idx = start + idx;
-        let pre_char = if abs_idx > 0 {
-            msg.as_bytes().get(abs_idx - 1).copied()
-        } else {
-            None
-        };
-        let post_char = msg.as_bytes().get(abs_idx + code.len()).copied();
-
-        let pre_is_digit = pre_char.map(|b| b.is_ascii_digit()).unwrap_or(false);
-        let post_is_digit = post_char.map(|b| b.is_ascii_digit()).unwrap_or(false);
-
-        if !pre_is_digit && !post_is_digit {
-            return true;
-        }
-        start = abs_idx + 1;
-    }
-    false
-}
 
 /// Transient errors that should NOT increment failure_count.
 /// These are infrastructure/quota issues, not implementation failures.
