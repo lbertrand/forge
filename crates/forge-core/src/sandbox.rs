@@ -192,6 +192,7 @@ pub struct SandboxProfile;
 
 impl SandboxProfile {
     pub fn generate(
+        project_root: &Path,
         workspace_path: &Path,
         stack_config: Option<&crate::registry::TechnologyStack>,
     ) -> Result<String> {
@@ -213,15 +214,39 @@ impl SandboxProfile {
             workspace_str
         ));
 
+        // Allow read-only in project root
+        let project_str = project_root
+            .to_str()
+            .ok_or_else(|| anyhow!("Invalid project root encoding"))?;
+        profile.push_str(&format!(
+            "(allow file-read* (subpath \"{}\"))\n\n",
+            project_str
+        ));
+
         // Essential system runtimes on macOS
         profile.push_str(";; Essential system runtimes\n");
         profile.push_str("(allow file-read* (subpath \"/usr/lib\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/usr/bin\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/bin\"))\n");
         profile.push_str("(allow file-read* (subpath \"/System/Library\"))\n");
         profile.push_str("(allow file-read* (subpath \"/Library\"))\n");
         profile.push_str("(allow file-read* (subpath \"/usr/share\"))\n");
         profile.push_str("(allow file-read* (subpath \"/private/var\"))\n");
         profile.push_str("(allow file-read* (subpath \"/dev\"))\n");
         profile.push_str("(allow sysctl-read)\n\n");
+
+        // Process control
+        profile.push_str(";; Process control\n");
+        profile.push_str("(allow process-fork)\n");
+        profile.push_str("(allow process-exec*)\n");
+        profile.push_str("(allow signal)\n\n");
+
+        // Network isolation
+        profile.push_str(";; Network outbound rules\n");
+        profile.push_str("(allow network-outbound (literal \"/private/var/run/syslog\"))\n");
+        profile.push_str("(allow network-outbound (literal \"/private/var/run/mDNSResponder\"))\n");
+        profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");
+        profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n\n");
 
         // Process stack_config dependencies
         if let Some(stack) = stack_config {
@@ -400,6 +425,7 @@ mod tests {
     fn test_sandbox_profile_generation() -> Result<()> {
         use crate::registry::{StackDependency, TechnologyStack};
 
+        let project_root = Path::new("/tmp/test-project");
         let workspace_path = Path::new("/tmp/test-workspace");
         let python_dep = StackDependency {
             name: "python3".to_string(),
@@ -411,12 +437,18 @@ mod tests {
             dependencies: vec![python_dep],
         };
 
-        let profile = SandboxProfile::generate(workspace_path, Some(&stack))?;
+        let profile = SandboxProfile::generate(project_root, workspace_path, Some(&stack))?;
 
         assert!(profile.contains("(version 1)"));
         assert!(profile.contains("(deny default)"));
         assert!(profile.contains("(allow file-write* (subpath \"/tmp/test-workspace\"))"));
         assert!(profile.contains("(allow file-read* (subpath \"/tmp/test-workspace\"))"));
+        assert!(profile.contains("(allow file-read* (subpath \"/tmp/test-project\"))"));
+        assert!(profile.contains("(allow file-read* (subpath \"/usr/bin\"))"));
+        assert!(profile.contains("(allow file-read* (subpath \"/bin\"))"));
+        assert!(profile.contains("(allow process-fork)"));
+        assert!(profile.contains("(allow process-exec*)"));
+        assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
 
         // Let's verify that a custom absolute command is whitelisted literally
         let custom_dep = StackDependency {
@@ -428,7 +460,8 @@ mod tests {
             name: "Custom Stack".to_string(),
             dependencies: vec![custom_dep],
         };
-        let custom_profile = SandboxProfile::generate(workspace_path, Some(&custom_stack))?;
+        let custom_profile =
+            SandboxProfile::generate(project_root, workspace_path, Some(&custom_stack))?;
         assert!(
             custom_profile.contains("(allow file-read* (literal \"/usr/local/bin/custom_cmd\"))")
         );

@@ -1,6 +1,7 @@
 pub mod approved;
 pub mod errors;
 pub mod executor;
+pub mod log_processor;
 pub mod proposed;
 pub mod ready;
 pub mod review;
@@ -61,10 +62,11 @@ pub use self::approved::process_approved_task_inner;
 pub use self::errors::handle_task_error;
 #[cfg(test)]
 pub use self::executor::MockExecutor;
-pub use self::executor::{AgentExecutor, RealExecutor, SpawnConfig};
+pub use self::executor::{AgentExecutor, RealExecutor, SandboxedExecutor, SpawnConfig};
+pub use self::log_processor::process_log_line;
 pub use self::proposed::process_proposed_task_inner;
 pub use self::ready::process_ready_task;
 pub use self::ready::process_ready_task_inner;
 pub use self::review::process_review_task;
 pub use self::review::process_review_task_inner;
-pub use self::spawner::{process_log_line, spawn_agent};
+pub use self::spawner::spawn_agent;

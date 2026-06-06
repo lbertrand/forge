@@ -1,5 +1,5 @@
 use crate::commands::work::worker::executor::{MockExecutor, SpawnConfig};
-use crate::commands::work::worker::spawner::{process_log_line, spawn_agent};
+use crate::commands::work::worker::{process_log_line, spawn_agent};
 use once_cell::sync::Lazy;
 use std::fs;
 use std::path::Path;

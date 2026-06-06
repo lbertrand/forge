@@ -1,0 +1,211 @@
+use anyhow::Result;
+use std::path::Path;
+use std::process::Stdio;
+
+use super::{AgentExecutor, AgentProcess, CLIProvider, SpawnConfig};
+
+pub struct RealExecutor;
+
+impl RealExecutor {
+    pub(crate) fn is_test_context() -> bool {
+        #[cfg(test)]
+        {
+            true
+        }
+        #[cfg(not(test))]
+        {
+            std::env::var("FORGE_TEST_CONTEXT").is_ok()
+                || std::env::var("CARGO_TARGET_TMPDIR").is_ok()
+                || std::env::current_exe()
+                    .map(|p| {
+                        let path_str = p.to_string_lossy();
+                        path_str.contains("/deps/") || path_str.contains("test")
+                    })
+                    .unwrap_or(false)
+        }
+    }
+
+    pub fn check_isolation(project_root: &Path) -> Result<()> {
+        if !Self::is_test_context() {
+            return Ok(());
+        }
+
+        if let Ok(exe) = std::env::current_exe() {
+            let mut curr = exe.parent();
+            let mut prod_root = None;
+            while let Some(path) = curr {
+                if path.join(".git").exists() || path.join("Cargo.toml").exists() {
+                    prod_root = Some(path.to_path_buf());
+                    break;
+                }
+                curr = path.parent();
+            }
+
+            if let Some(prod_root) = prod_root {
+                let canon_prod_root = prod_root.canonicalize().unwrap_or(prod_root);
+
+                let verify_path = |p: &Path| -> Result<()> {
+                    let canon_path = p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+                    if canon_path == canon_prod_root || canon_path.starts_with(&canon_prod_root) {
+                        let temp_dir = std::env::temp_dir()
+                            .canonicalize()
+                            .unwrap_or_else(|_| std::env::temp_dir());
+                        if !canon_path.starts_with(&temp_dir) {
+                            return Err(anyhow::anyhow!(
+                                "Test isolation violation: FORGE_ROOT ({:?}) is not isolated from production root ({:?})",
+                                canon_path,
+                                canon_prod_root
+                            ));
+                        }
+                    }
+                    Ok(())
+                };
+
+                verify_path(project_root)?;
+
+                if let Ok(forge_root_env) = std::env::var("FORGE_ROOT") {
+                    verify_path(Path::new(&forge_root_env))?;
+                }
+            }
+        }
+
+        Ok(())
+    }
+}
+
+impl AgentExecutor for RealExecutor {
+    fn args(&self, config: &SpawnConfig<'_>) -> Vec<String> {
+        let provider = CLIProvider::discover();
+        let mut args = Vec::new();
+
+        // Parse FORGE_MODEL if set
+        if let Ok(model) = std::env::var("FORGE_MODEL")
+            && let CLIProvider::Gemini(_) = provider
+        {
+            args.push("-m".to_string());
+            args.push(model);
+        }
+
+        match provider {
+            CLIProvider::Antigravity(_) => {
+                args.push("--log-file".to_string());
+                args.push("/dev/stderr".to_string());
+                args.push("--add-dir".to_string());
+                args.push(config.workspace_path.to_str().unwrap().to_string());
+                if config.is_interactive {
+                    args.push("--prompt-interactive".to_string());
+                    args.push(config.build_prompt(&provider));
+                } else {
+                    args.push("--dangerously-skip-permissions".to_string());
+                    if let Ok(timeout) = std::env::var("FORGE_PRINT_TIMEOUT") {
+                        args.push("--print-timeout".to_string());
+                        args.push(timeout);
+                    } else {
+                        let minutes = config.timeout_minutes.unwrap_or(60);
+                        args.push("--print-timeout".to_string());
+                        args.push(format!("{}m", minutes));
+                    }
+                    args.push("--print".to_string());
+                    args.push("-".to_string());
+                }
+            }
+            CLIProvider::Gemini(_) => {
+                args.push("--skip-trust".to_string());
+                if config.is_interactive {
+                    args.push("-i".to_string());
+                    args.push(config.build_prompt(&provider));
+                } else {
+                    args.push("-p".to_string());
+                    args.push("-".to_string());
+                    args.push("-y".to_string());
+                }
+            }
+        }
+        args
+    }
+
+    async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
+        Self::check_isolation(config.project_root)?;
+
+        let provider = CLIProvider::discover();
+
+        if let CLIProvider::Gemini(_) = provider {
+            let gid = config.global_id.unwrap_or("FORGE");
+            println!(
+                "[{}] [GOVERNOR] [{}] [WARNING] Gemini CLI is deprecated and will be removed in a future version. Please install Antigravity (agy).",
+                crate::commands::work::utils::timestamp(),
+                gid
+            );
+        }
+
+        let mut cmd = tokio::process::Command::new(provider.bin_path());
+        #[cfg(unix)]
+        {
+            cmd.process_group(0);
+        }
+
+        cmd.kill_on_drop(true)
+            .current_dir(config.workspace_path)
+            .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase())
+            .env("FORGE_ROOT", config.project_root);
+
+        if let Some(gid) = config.global_id {
+            cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
+        }
+
+        // Parse FORGE_MODEL if set
+        if let Ok(model) = std::env::var("FORGE_MODEL") {
+            cmd.env("ANTIGRAVITY_MODEL", &model)
+                .env("GEMINI_MODEL", &model);
+        }
+
+        let args = self.args(&config);
+        cmd.args(&args);
+
+        if config.is_interactive {
+            cmd.stdin(Stdio::inherit())
+                .stdout(Stdio::inherit())
+                .stderr(Stdio::inherit());
+        } else {
+            cmd.stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped());
+        }
+
+        let mut child = cmd.spawn()?;
+        let pgid = child.id().map(|id| id as i32);
+
+        if !config.is_interactive
+            && let Some(mut stdin) = child.stdin.take()
+        {
+            let prompt = config.build_prompt(&provider);
+            tokio::spawn(async move {
+                use tokio::io::AsyncWriteExt;
+                let _ = stdin.write_all(prompt.as_bytes()).await;
+                let _ = stdin.shutdown().await;
+            });
+        }
+
+        let stdout = child.stdout.take().map(|s| {
+            Box::new(tokio::io::BufReader::new(s))
+                as Box<dyn tokio::io::AsyncBufRead + Unpin + Send>
+        });
+        let stderr = child.stderr.take().map(|s| {
+            Box::new(tokio::io::BufReader::new(s))
+                as Box<dyn tokio::io::AsyncBufRead + Unpin + Send>
+        });
+
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        tokio::spawn(async move {
+            let res = child.wait().await.map_err(|e| anyhow::anyhow!(e));
+            let _ = tx.send(res);
+        });
+
+        Ok(AgentProcess {
+            stdout,
+            stderr,
+            exit_status: rx,
+            pgid,
+        })
+    }
+}

@@ -5,7 +5,7 @@ mod promoter;
 pub mod tests;
 
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{AgentExecutor, RealExecutor, WorkerResult};
+use crate::commands::work::worker::{AgentExecutor, RealExecutor, SandboxedExecutor, WorkerResult};
 use anyhow::{Result, anyhow};
 use dispatcher::Dispatcher;
 use forge_core::industrial::merge::archival::perform_archival_sweep;
@@ -27,7 +27,14 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     writer: &mut W,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
-    run_with_writer_inner(&RealExecutor, cwd, writer, std::io::stdin(), shutdown_rx).await
+    run_with_writer_inner(
+        &SandboxedExecutor,
+        cwd,
+        writer,
+        std::io::stdin(),
+        shutdown_rx,
+    )
+    .await
 }
 
 #[allow(clippy::too_many_arguments)]
