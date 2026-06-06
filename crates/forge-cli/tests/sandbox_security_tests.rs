@@ -2,8 +2,7 @@ use forge_core::test_utils::SERIAL_TEST;
 use tempfile::tempdir;
 use std::fs;
 use std::path::Path;
-use crate::commands::work::worker::executor::{SandboxedExecutor, AgentExecutor, SpawnConfig};
-use crate::commands::work::worker::tests::{setup_mock_cli, create_test_config};
+use forge_cli::commands::work::worker::executor::{SandboxedExecutor, AgentExecutor, SpawnConfig};
 
 #[tokio::test]
 async fn test_sandbox_prevents_unauthorized_write() {
@@ -17,9 +16,10 @@ async fn test_sandbox_prevents_unauthorized_write() {
     let bin_path = bin_dir.join("gemini");
     
     let script = r#"#!/bin/sh
-touch /private/var/tmp/sandbox_violation_test 2>/dev/null
+touch "$HOME/sandbox_violation_test" 2>/dev/null
 if [ $? -eq 0 ]; then
     echo "VIOLATION: Unauthorized write succeeded!"
+    rm "$HOME/sandbox_violation_test" 2>/dev/null
     exit 0
 else
     echo "SUCCESS: Unauthorized write blocked."

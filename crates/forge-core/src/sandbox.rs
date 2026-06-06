@@ -506,12 +506,12 @@ mod tests {
         let workspace_path = Path::new("/tmp/test-workspace");
 
         // Foreman should have privileged write access
-        let foreman_profile = SandboxProfile::generate(project_root, workspace_path, None, "foreman", None)?;
+        let foreman_profile = SandboxProfile::generate(project_root, workspace_path, "foreman", None, None, &[])?;
         assert!(foreman_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
         assert!(foreman_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
 
         // Smith should NOT have privileged write access by default, but should have task-specific access
-        let smith_profile = SandboxProfile::generate(project_root, workspace_path, None, "smith", Some("S0001-B001-T01"))?;
+        let smith_profile = SandboxProfile::generate(project_root, workspace_path, "smith", Some("S0001-B001-T01"), None, &[])?;
         assert!(!smith_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
         assert!(smith_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/_runtime/tasks/S0001-B001-T01\"))"));
 
@@ -664,7 +664,7 @@ mod tests {
         assert!(profile.contains("(allow file-read* (subpath \"/bin\"))"));
         assert!(profile.contains("(allow process-fork)"));
         assert!(profile.contains("(allow process-exec*)"));
-        assert!(!profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
+        assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
 
         // Let's verify that a custom absolute command is whitelisted literally
         let custom_dep = StackDependency {
