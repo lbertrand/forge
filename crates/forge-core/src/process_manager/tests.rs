@@ -26,19 +26,23 @@ fn test_kill_group_recursive() -> Result<()> {
 
     let pid = child.id() as i32;
 
-    // Wait a bit for the script to spawn the background child
-    thread::sleep(Duration::from_millis(500));
+    // Find the child PID (sleep 10) with retries to handle startup delay under coverage/instrumentation
+    let mut child_pid_str = String::new();
+    let start_time = std::time::Instant::now();
+    while start_time.elapsed() < Duration::from_secs(5) {
+        let pgrep_output = Command::new("pgrep")
+            .arg("-P")
+            .arg(pid.to_string())
+            .output()?;
+        let stdout = String::from_utf8_lossy(&pgrep_output.stdout);
+        let trimmed = stdout.trim().lines().next().unwrap_or("").to_string();
+        if !trimmed.is_empty() {
+            child_pid_str = trimmed;
+            break;
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
 
-    // Find the child PID (sleep 10)
-    let pgrep_output = Command::new("pgrep")
-        .arg("-P")
-        .arg(pid.to_string())
-        .output()?;
-    let stdout = String::from_utf8_lossy(&pgrep_output.stdout);
-    let stderr = String::from_utf8_lossy(&pgrep_output.stderr);
-    println!("pgrep stdout: '{}', stderr: '{}'", stdout, stderr);
-
-    let child_pid_str = stdout.trim().lines().next().unwrap_or("").to_string();
     let child_pid: i32 = child_pid_str
         .parse()
         .map_err(|e| anyhow::anyhow!("Failed to parse PID '{}': {}", child_pid_str, e))?;
