@@ -1,4 +1,4 @@
-use crate::commands::work::utils::timestamp;
+use crate::commands::work::utils::{contains_status_code, timestamp};
 use crate::commands::work::worker::executor::{AgentExecutor, SpawnConfig};
 use anyhow::Result;
 use std::collections::HashMap;
@@ -192,7 +192,7 @@ pub fn process_log_line(
     let is_quota_error = lower.contains("resource_exhausted")
         || lower.contains("quota reached")
         || lower.contains("quota exceeded")
-        || lower.contains("429")
+        || contains_status_code(&lower, "429")
         || lower.contains("individual quota reached");
 
     let is_auth_error = lower.contains("not logged into antigravity")
@@ -210,6 +210,9 @@ pub fn process_log_line(
     // RE-62: Generalize .go: noise suppression for AGY
     if !is_critical_error
         && (lower.contains(".go:")
+            || lower.contains("v1internal:")
+            || lower.contains("trace: 0x")
+            || lower.contains("streamgeneratecontent")
             || cleaned_line.starts_with("at ")
             || (line.starts_with(' ') && cleaned_line.starts_with("at "))
             || cleaned_line.contains("auto-approving tool confirmation"))
