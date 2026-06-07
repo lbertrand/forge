@@ -194,310 +194,96 @@ impl SandboxProfile {
     pub fn generate(
         project_root: &Path,
         workspace_path: &Path,
-        persona_name: &str,
-        global_id: Option<&str>,
-        stack_config: Option<&crate::registry::TechnologyStack>,
-        extra_binaries: &[&str],
+        _persona_name: &str,
+        _global_id: Option<&str>,
+        _stack_config: Option<&crate::registry::TechnologyStack>,
+        _extra_binaries: &[&str],
     ) -> Result<String> {
         let mut profile = String::new();
         profile.push_str("(version 1)\n");
-        profile.push_str("(deny default)\n");
-        profile.push_str("(import \"system.sb\")\n\n");
+        profile.push_str("(allow default)\n\n");
 
-        // Allow read/write in workspace
+        profile.push_str(";; --- Security Perimeter (Open/Close Strategy) ---\n");
+        profile.push_str(";; By default, everything is allowed. We explicitly deny dangerous operations.\n\n");
+
+        // 1. Protect System Integrity
+        profile.push_str(";; 1. Protect System Integrity\n");
+        profile.push_str("(deny file-write*\n");
+        profile.push_str("    (subpath \"/System\")\n");
+        profile.push_str("    (subpath \"/usr\")\n");
+        profile.push_str("    (subpath \"/bin\")\n");
+        profile.push_str("    (subpath \"/sbin\")\n");
+        profile.push_str("    (subpath \"/Library\")\n");
+        profile.push_str("    (subpath \"/private/etc\")\n");
+        profile.push_str("    (subpath \"/private/var/db\")\n");
+        profile.push_str(")\n\n");
+
+        // 2. Protect User Data (Deny write to HOME by default)
+        if let Ok(home) = std::env::var("HOME") {
+            let home_path = std::path::Path::new(&home);
+            if let Some(home_str) = home_path.to_str() {
+                profile.push_str(";; 2. Protect User Data\n");
+                profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n\n", home_str));
+
+                // 2.1 Prevent Reading Sensitive Data (Always deny both read and write)
+                profile.push_str(";; 2.1 Prevent Reading Sensitive Data\n");
+                let sensitive_home_dirs = vec![
+                    ".ssh", ".aws", ".gnupg", ".kube", ".azure", ".docker", ".npmrc", ".netrc",
+                    ".pypirc", ".git-credentials", "Library/Keychains", "Documents", "Desktop", "Downloads", "Pictures"
+                ];
+                for dir in sensitive_home_dirs {
+                    let p = home_path.join(dir);
+                    if let Some(s) = p.to_str() {
+                        profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}\"))\n", s));
+                    }
+                }
+                profile.push_str("\n");
+
+                // 2.2 Allow write to specific package manager caches and tool directories in HOME
+                profile.push_str(";; 2.2 Allow package manager caches\n");
+                let allowed_home_dirs = vec![
+                    ".cargo", ".rustup", ".npm", ".nvm", ".gradle", ".m2", ".cache", ".bun",
+                    ".pyenv", ".poetry", ".gem", ".composer", ".nuget", ".gemini", ".antigravity",
+                    ".local/share", ".local/state", "Library/Caches", ".yarn"
+                ];
+                for dir in allowed_home_dirs {
+                    let p = home_path.join(dir);
+                    if let Some(s) = p.to_str() {
+                        profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
+                    }
+                }
+                profile.push_str("\n");
+            }
+        }
+
+        // 3. Deny reading system sensitive data
+        profile.push_str(";; 3. Deny reading system sensitive data\n");
+        profile.push_str("(deny file-read* file-write*\n");
+        profile.push_str("    (subpath \"/private/etc/master.passwd\")\n");
+        profile.push_str("    (subpath \"/private/etc/shadow\")\n");
+        profile.push_str("    (subpath \"/private/var/db/shadow\")\n");
+        profile.push_str(")\n\n");
+
+        // 4. Workspace write access
         let workspace_str = workspace_path
             .to_str()
-            .ok_or_else(|| anyhow!("Invalid workspace path encoding"))?;
+            .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
+        profile.push_str(";; 4. Workspace write access\n");
+        profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n\n", workspace_str));
 
-        profile.push_str(&format!(
-            "(allow file-read* (subpath \"{}\"))\n",
-            workspace_str
-        ));
-        profile.push_str(&format!(
-            "(allow file-write* (subpath \"{}\"))\n\n",
-            workspace_str
-        ));
-
-        // Allow read-only in project root
+        // 5. Project Registry/Internals Protection
         let project_str = project_root
             .to_str()
-            .ok_or_else(|| anyhow!("Invalid project root encoding"))?;
-        profile.push_str(&format!(
-            "(allow file-read* (subpath \"{}\"))\n\n",
-            project_str
-        ));
-
-        // Role-Based Access Control
-        profile.push_str(";; Role-Based Access Control\n");
-        let persona = persona_name.to_lowercase();
-        match persona.as_str() {
-            "foreman" | "planner" | "analyst" | "chief" | "governor" | "integrator" => {
-                profile.push_str(";; Privileged access to Registry and Runtime\n");
-                profile.push_str(&format!(
-                    "(allow file-write* (subpath \"{}/forge/registry\"))\n",
-                    project_str
-                ));
-                profile.push_str(&format!(
-                    "(allow file-write* (subpath \"{}/forge/_runtime\"))\n",
-                    project_str
-                ));
-                profile.push_str(&format!(
-                    "(allow file-write* (subpath \"{}/forge/archives\"))\n",
-                    project_str
-                ));
-            }
-            _ => {
-                // All agents need write access to their specific task runtime directory
-                if let Some(gid) = global_id {
-                    profile.push_str(";; Access to specific task runtime\n");
-                    profile.push_str(&format!(
-                        "(allow file-write* (subpath \"{}/forge/_runtime/tasks/{}\"))\n",
-                        project_str, gid
-                    ));
-                    profile.push_str(&format!(
-                        "(allow file-write* (subpath \"{}/forge/archives/{}\"))\n",
-                        project_str, gid
-                    ));
-                }
-            }
-        }
-        profile.push_str("\n");
-
-        // Task run and shared runtime metadata writes for all agents (lock/usage files and audit log)
-        profile.push_str(";; Shared runtime writes\n");
-        let furnace_usage = project_root.join("forge/_runtime/furnace.usage");
-        if let Some(s) = furnace_usage.to_str() {
-            profile.push_str(&format!("(allow file-write* (literal \"{}\"))\n", s));
-        }
-
-        let furnace_lock = project_root.join("forge/_runtime/furnace.lock");
-        if let Some(s) = furnace_lock.to_str() {
-            profile.push_str(&format!("(allow file-write* (literal \"{}\"))\n", s));
-        }
-
-        let audit_dir = project_root.join("forge/_runtime/audit");
-        if let Some(s) = audit_dir.to_str() {
-            profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
-        }
-        profile.push_str("\n");
-
-        // Allow read-metadata on workspace and project parent directories to support path resolution
-        profile.push_str(";; Parent directory metadata access\n");
-        profile.push_str("(allow file-read-metadata (literal \"/\"))\n");
-        let mut current = workspace_path;
-        while let Some(parent) = current.parent() {
-            if let Some(parent_str) = parent.to_str() {
-                if !parent_str.is_empty() && parent_str != "/" {
-                    profile.push_str(&format!(
-                        "(allow file-read-metadata (literal \"{}\"))\n",
-                        parent_str
-                    ));
-                }
-            }
-            current = parent;
-        }
-
-        let mut current = project_root;
-        while let Some(parent) = current.parent() {
-            if let Some(parent_str) = parent.to_str() {
-                if !parent_str.is_empty() && parent_str != "/" {
-                    profile.push_str(&format!(
-                        "(allow file-read-metadata (literal \"{}\"))\n",
-                        parent_str
-                    ));
-                }
-            }
-            current = parent;
-        }
-        profile.push_str("\n");
-
-        // Whitelist CLI tool configuration directories in HOME if they exist (allow both read and write)
-        if let Ok(home) = std::env::var("HOME") {
-            let home_path = Path::new(&home);
-            let gemini_dir = home_path.join(".gemini");
-            if gemini_dir.exists() {
-                if let Some(s) = gemini_dir.to_str() {
-                    profile.push_str(&format!("(allow file-read* (subpath \"{}\"))\n", s));
-                    profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
-                }
-            }
-            let agy_dir = home_path.join(".antigravity");
-            if agy_dir.exists() {
-                if let Some(s) = agy_dir.to_str() {
-                    profile.push_str(&format!("(allow file-read* (subpath \"{}\"))\n", s));
-                    profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
-                }
-            }
-            let dotfiles_dir = home_path.join(".dotfiles");
-            if dotfiles_dir.exists() {
-                if let Some(s) = dotfiles_dir.to_str() {
-                    profile.push_str(&format!("(allow file-read* (subpath \"{}\"))\n", s));
-                }
-            }
-        }
-
-        // Essential system runtimes on macOS
-        profile.push_str(";; Essential system runtimes\n");
-        profile.push_str("(allow file-read* (subpath \"/usr/lib\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/usr/bin\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/bin\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/System/Library\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/Library\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/usr/share\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/private/var\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/dev\"))\n");
-        if Path::new("/System/Cryptexes").exists() {
-            profile.push_str("(allow file-read* (subpath \"/System/Cryptexes\"))\n");
-        }
-        if Path::new("/System/Volumes/Preboot/Cryptexes").exists() {
-            profile.push_str("(allow file-read* (subpath \"/System/Volumes/Preboot/Cryptexes\"))\n");
-        }
-        if Path::new("/private/etc").exists() {
-            profile.push_str("(allow file-read* (subpath \"/private/etc\"))\n");
-            profile.push_str("(allow file-read* (literal \"/etc\"))\n");
-        }
-        if Path::new("/opt").exists() {
-            profile.push_str("(allow file-read* (subpath \"/opt\"))\n");
-        }
-        if Path::new("/usr/local").exists() {
-            profile.push_str("(allow file-read* (subpath \"/usr/local\"))\n");
-        }
-        profile.push_str("(allow sysctl-read)\n\n");
-
-        // Allow writing to temporary directories (essential for many tools/tests)
-        profile.push_str(";; Temporary directories\n");
-        profile.push_str("(allow file-write* (subpath \"/private/var/folders\"))\n");
-        profile.push_str("(allow file-write* (subpath \"/private/var/tmp\"))\n");
-        profile.push_str("(allow file-write* (subpath \"/tmp\"))\n\n");
-
-        profile.push_str("(allow file-write-data (subpath \"/dev\"))\n"); // For /dev/null, etc.
-
-        // Process control
-        profile.push_str(";; Process control\n");
-        profile.push_str("(allow process-fork)\n");
-        profile.push_str("(allow process-exec*)\n");
-        profile.push_str("(allow signal)\n\n");
-
-        // Whitelist temporary directories for read/write
-        profile.push_str(";; Temporary directories access\n");
-        if let Ok(tmpdir) = std::env::var("TMPDIR") {
-            profile.push_str(&format!("(allow file-read* (subpath \"{}\"))\n", tmpdir));
-            profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", tmpdir));
-        }
-        profile.push_str("(allow file-read* (subpath \"/private/var/tmp\"))\n");
-        profile.push_str("(allow file-write* (subpath \"/private/var/tmp\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/private/tmp\"))\n");
-        profile.push_str("(allow file-write* (subpath \"/private/tmp\"))\n");
-        profile.push_str("(allow file-read* (literal \"/tmp\"))\n");
-        profile.push_str("(allow file-write* (literal \"/tmp\"))\n\n");
-
-        // Network isolation
-        profile.push_str(";; Network outbound and bind rules\n");
-        profile.push_str("(allow network-outbound (literal \"/private/var/run/syslog\"))\n");
-        profile.push_str("(allow network-outbound (literal \"/private/var/run/mDNSResponder\"))\n");
-        profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");
-        profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
-        profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
-        profile.push_str("(allow network-bind (local ip \"localhost:*\"))\n");
-        profile.push_str("(allow network-bind (local ip \"*:*\"))\n");
-        profile.push_str("(allow network-inbound (local ip \"localhost:*\"))\n");
-        profile.push_str("(allow network-inbound (local ip \"*:*\"))\n");
-        profile.push_str("(allow mach-lookup (global-name \"com.apple.SystemConfiguration.DNSConfiguration\"))\n");
-        profile.push_str("(allow system-socket)\n\n");
-
-        // Whitelist extra binaries (e.g. CLI provider)
-        if !extra_binaries.is_empty() {
-            profile.push_str(";; Extra binaries\n");
-            for bin in extra_binaries {
-                if let Some(path) = Self::resolve_command_path(bin) {
-                    let path_str = path
-                        .to_str()
-                        .ok_or_else(|| anyhow!("Invalid path encoding for extra binary"))?;
-                    profile.push_str(&format!("(allow file-read* (literal \"{}\"))\n", path_str));
-
-                    // Attempt canonicalized path if it differs
-                    let mut canon_path = None;
-                    if let Ok(canon) = path.canonicalize() {
-                        let canon_str = canon
-                            .to_str()
-                            .ok_or_else(|| anyhow!("Invalid canonicalized path encoding"))?;
-                        if canon_str != path_str {
-                            profile.push_str(&format!(
-                                "(allow file-read* (literal \"{}\"))\n",
-                                canon_str
-                            ));
-                            canon_path = Some(canon);
-                        }
-                    }
-
-                    // Standard prefix layout check: if binary parent is 'bin', allow read on the grandparent subtree
-                    let path_to_inspect = canon_path.as_ref().unwrap_or(&path);
-                    if let Some(parent) = path_to_inspect.parent() {
-                        if parent.file_name().and_then(|n| n.to_str()) == Some("bin") {
-                            if let Some(prefix) = parent.parent() {
-                                if let Some(prefix_str) = prefix.to_str() {
-                                    profile.push_str(&format!(
-                                        "(allow file-read* (subpath \"{}\"))\n",
-                                        prefix_str
-                                    ));
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    profile.push_str(&format!("(allow file-read* (literal \"{}\"))\n", bin));
-                }
-            }
-        }
-
-        // Process stack_config dependencies
-        if let Some(stack) = stack_config {
-            profile.push_str(&format!(";; Stack: {}\n", stack.name));
-            for dep in &stack.dependencies {
-                if let Some(path) = Self::resolve_command_path(&dep.cmd) {
-                    let path_str = path
-                        .to_str()
-                        .ok_or_else(|| anyhow!("Invalid path encoding for dependency command"))?;
-
-                    profile.push_str(&format!("(allow file-read* (literal \"{}\"))\n", path_str));
-
-                    // Attempt canonicalized path if it differs
-                    if let Ok(canon) = path.canonicalize() {
-                        let canon_str = canon
-                            .to_str()
-                            .ok_or_else(|| anyhow!("Invalid canonicalized path encoding"))?;
-                        if canon_str != path_str {
-                            profile.push_str(&format!(
-                                "(allow file-read* (literal \"{}\"))\n",
-                                canon_str
-                            ));
-                        }
-                    }
-                } else {
-                    // Fallback: If not found on the system (e.g. in test envs), whitelist the path as literal anyway
-                    profile.push_str(&format!("(allow file-read* (literal \"{}\"))\n", dep.cmd));
-                }
-            }
-        }
+            .ok_or_else(|| anyhow::anyhow!("Invalid project root encoding"))?;
+        
+        profile.push_str(";; 5. Deny direct access to Project Registry and Internals (Force Furnace usage)\n");
+        profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/registry\"))\n", project_str));
+        profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
+        profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/archives\"))\n", project_str));
 
         Ok(profile)
-    }
+}
 
-    fn resolve_command_path(cmd: &str) -> Option<PathBuf> {
-        let path_buf = PathBuf::from(cmd);
-        if path_buf.is_absolute() {
-            return Some(path_buf);
-        }
-        if let Some(paths) = std::env::var_os("PATH") {
-            for path in std::env::split_paths(&paths) {
-                let candidate = path.join(cmd);
-                if candidate.exists() {
-                    return Some(candidate);
-                }
-            }
-        }
-        None
-    }
 }
 
 #[cfg(test)]
@@ -505,19 +291,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_sandbox_profile_role_based_access() -> Result<()> {
+    fn test_sandbox_profile_registry_denied_for_all() -> Result<()> {
         let project_root = Path::new("/tmp/test-project");
         let workspace_path = Path::new("/tmp/test-workspace");
 
-        // Foreman should have privileged write access
         let foreman_profile = SandboxProfile::generate(project_root, workspace_path, "foreman", None, None, &[])?;
-        assert!(foreman_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
-        assert!(foreman_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
+        assert!(foreman_profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(foreman_profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
 
-        // Smith should NOT have privileged write access by default, but should have task-specific access
         let smith_profile = SandboxProfile::generate(project_root, workspace_path, "smith", Some("S0001-B001-T01"), None, &[])?;
-        assert!(!smith_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
-        assert!(smith_profile.contains("(allow file-write* (subpath \"/tmp/test-project/forge/_runtime/tasks/S0001-B001-T01\"))"));
+        assert!(smith_profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(smith_profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
 
         Ok(())
     }
@@ -660,31 +444,11 @@ mod tests {
         let profile = SandboxProfile::generate(project_root, workspace_path, "smith", None, Some(&stack), &[])?;
 
         assert!(profile.contains("(version 1)"));
-        assert!(profile.contains("(deny default)"));
+        assert!(profile.contains("(allow default)"));
+        assert!(profile.contains("(deny file-write*"));
+        assert!(profile.contains("(subpath \"/System\")"));
         assert!(profile.contains("(allow file-write* (subpath \"/tmp/test-workspace\"))"));
-        assert!(profile.contains("(allow file-read* (subpath \"/tmp/test-workspace\"))"));
-        assert!(profile.contains("(allow file-read* (subpath \"/tmp/test-project\"))"));
-        assert!(profile.contains("(allow file-read* (subpath \"/usr/bin\"))"));
-        assert!(profile.contains("(allow file-read* (subpath \"/bin\"))"));
-        assert!(profile.contains("(allow process-fork)"));
-        assert!(profile.contains("(allow process-exec*)"));
-        assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
-
-        // Let's verify that a custom absolute command is whitelisted literally
-        let custom_dep = StackDependency {
-            name: "custom_cmd".to_string(),
-            cmd: "/usr/local/bin/custom_cmd".to_string(),
-            args: vec![],
-        };
-        let custom_stack = TechnologyStack {
-            name: "Custom Stack".to_string(),
-            dependencies: vec![custom_dep],
-        };
-        let custom_profile =
-            SandboxProfile::generate(project_root, workspace_path, "smith", None, Some(&custom_stack), &[])?;
-        assert!(
-            custom_profile.contains("(allow file-read* (literal \"/usr/local/bin/custom_cmd\"))")
-        );
+        assert!(profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
 
         Ok(())
     }
