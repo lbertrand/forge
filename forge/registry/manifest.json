@@ -1206,7 +1206,7 @@
             {
               "id": "T05",
               "title": "Security Integration Tests (Unauthorized Write/Network Leak)",
-              "status": "IN_PROGRESS",
+              "status": "STUCK",
               "depends_on": [
                 "T04"
               ]
