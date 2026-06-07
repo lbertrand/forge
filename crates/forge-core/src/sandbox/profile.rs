@@ -26,28 +26,48 @@ impl SandboxProfile {
         if let Ok(home) = std::env::var("HOME") {
             let home_path = std::path::Path::new(&home);
             let secrets = vec![
-                ".ssh", ".aws", ".gnupg", ".kube", ".azure", ".docker", ".npmrc", ".netrc",
-                ".pypirc", ".git-credentials"
+                ".ssh",
+                ".aws",
+                ".gnupg",
+                ".kube",
+                ".azure",
+                ".docker",
+                ".npmrc",
+                ".netrc",
+                ".pypirc",
+                ".git-credentials",
             ];
             for dir in secrets {
                 let p = home_path.join(dir);
                 if let Some(s) = p.to_str() {
-                    profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}\"))\n", s));
+                    profile.push_str(&format!(
+                        "(deny file-read* file-write* (subpath \"{}\"))\n",
+                        s
+                    ));
                 }
             }
         }
-        profile.push_str("\n");
+        profile.push('\n');
 
         // 2. Block System Writes
         profile.push_str(";; 2. Block System Writes\n");
         let sys_paths = vec![
-            "/System", "/usr", "/bin", "/sbin", "/Library", "/private/etc", "/private/var/db",
-            "/tmp", "/var/tmp", "/private/tmp", "/private/var/tmp"
+            "/System",
+            "/usr",
+            "/bin",
+            "/sbin",
+            "/Library",
+            "/private/etc",
+            "/private/var/db",
+            "/tmp",
+            "/var/tmp",
+            "/private/tmp",
+            "/private/var/tmp",
         ];
         for path in sys_paths {
             profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", path));
         }
-        profile.push_str("\n");
+        profile.push('\n');
 
         // 3. Block Home Writes (with explicit exceptions for tools)
         if let Ok(home) = std::env::var("HOME") {
@@ -59,12 +79,34 @@ impl SandboxProfile {
 
                 // Overrides: Allow tools to manage their state
                 let tool_dirs = vec![
-                    ".cargo", ".rustup", ".npm", ".nvm", ".gradle", ".m2", ".cache", ".bun",
-                    ".pyenv", ".poetry", ".gem", ".composer", ".nuget", ".gemini", ".antigravity",
-                    ".antigravitycli", ".antigravity-ide", ".local/share", ".local/state",
-                    ".mcp-auth", ".dotfiles", ".codeartifact_token",
-                    "Library/Application Support/Antigravity", "Library/Application Support/Google",
-                    "Library/Caches/Google", "Library/Caches", "Library/Keychains", ".yarn"
+                    ".cargo",
+                    ".rustup",
+                    ".npm",
+                    ".nvm",
+                    ".gradle",
+                    ".m2",
+                    ".cache",
+                    ".bun",
+                    ".pyenv",
+                    ".poetry",
+                    ".gem",
+                    ".composer",
+                    ".nuget",
+                    ".gemini",
+                    ".antigravity",
+                    ".antigravitycli",
+                    ".antigravity-ide",
+                    ".local/share",
+                    ".local/state",
+                    ".mcp-auth",
+                    ".dotfiles",
+                    ".codeartifact_token",
+                    "Library/Application Support/Antigravity",
+                    "Library/Application Support/Google",
+                    "Library/Caches/Google",
+                    "Library/Caches",
+                    "Library/Keychains",
+                    ".yarn",
                 ];
                 for dir in tool_dirs {
                     let p = home_path.join(dir);
@@ -74,26 +116,39 @@ impl SandboxProfile {
                 }
             }
         }
-        profile.push_str("\n");
+        profile.push('\n');
 
         // 4. Project RBAC (Write Protection)
         let project_str = project_root
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid project root encoding"))?;
-        
+
         profile.push_str(";; 4. Project Registry/Internals Protection (RBAC)\n");
         let persona_lower = persona_name.to_lowercase();
-        let is_privileged = persona_lower == "foreman" || persona_lower == "planner" || persona_lower == "analyst";
+        let is_privileged =
+            persona_lower == "foreman" || persona_lower == "planner" || persona_lower == "analyst";
 
         if !is_privileged {
             // Unprivileged agents cannot write to registry or archives
-            profile.push_str(&format!("(deny file-write* (subpath \"{}/forge/registry\"))\n", project_str));
-            profile.push_str(&format!("(deny file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
-            profile.push_str(&format!("(deny file-write* (subpath \"{}/forge/archives\"))\n", project_str));
-            
+            profile.push_str(&format!(
+                "(deny file-write* (subpath \"{}/forge/registry\"))\n",
+                project_str
+            ));
+            profile.push_str(&format!(
+                "(deny file-write* (subpath \"{}/forge/_runtime\"))\n",
+                project_str
+            ));
+            profile.push_str(&format!(
+                "(deny file-write* (subpath \"{}/forge/archives\"))\n",
+                project_str
+            ));
+
             // But they CAN write to their specific task workspace
             if let Some(gid) = global_id {
-                profile.push_str(&format!("(allow file-write* (subpath \"{}/forge/_runtime/workspaces/{}\"))\n", project_str, gid));
+                profile.push_str(&format!(
+                    "(allow file-write* (subpath \"{}/forge/_runtime/workspaces/{}\"))\n",
+                    project_str, gid
+                ));
             }
         }
 
@@ -102,7 +157,10 @@ impl SandboxProfile {
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
         profile.push_str("\n;; 5. Final Workspace Override\n");
-        profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}\"))\n", workspace_str));
+        profile.push_str(&format!(
+            "(allow file-read* file-write* (subpath \"{}\"))\n",
+            workspace_str
+        ));
 
         // 6. Network Restriction
         profile.push_str("\n;; 6. Network Restriction\n");
@@ -112,7 +170,7 @@ impl SandboxProfile {
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
         profile.push_str("(allow network-bind)\n");
         profile.push_str("(allow network-inbound)\n");
-        
+
         // --- Essential System Plumbing ---
         profile.push_str(";; --- Essential System Plumbing ---\n");
         profile.push_str("(allow network-outbound (literal \"/private/var/run/mDNSResponder\"))\n");

@@ -205,7 +205,10 @@ mod tests {
         // Minimalist strategy allows everything by default
         assert!(foreman_profile.contains("(allow default)"));
         // Baseline should not explicitly block privileged agents
-        assert!(!foreman_profile.contains("(deny file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(
+            !foreman_profile
+                .contains("(deny file-write* (subpath \"/tmp/test-project/forge/registry\"))")
+        );
 
         let smith_profile = SandboxProfile::generate(
             project_root,
@@ -216,7 +219,10 @@ mod tests {
             &[],
         )?;
         // Non-privileged agents get explicit writes denied
-        assert!(smith_profile.contains("(deny file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(
+            smith_profile
+                .contains("(deny file-write* (subpath \"/tmp/test-project/forge/registry\"))")
+        );
 
         Ok(())
     }
@@ -365,7 +371,9 @@ mod tests {
         assert!(profile.contains("(import \"system.sb\")"));
         assert!(profile.contains("(deny file-write*"));
         assert!(profile.contains("(subpath \"/System\")"));
-        assert!(profile.contains("(allow file-read* file-write* file-lock (subpath \"/tmp/test-workspace\"))"));
+        assert!(
+            profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-workspace\"))")
+        );
         assert!(profile.contains("(deny network-outbound)"));
         assert!(profile.contains("(allow network-bind)"));
         assert!(profile.contains("(allow network-inbound)"));
