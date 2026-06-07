@@ -194,8 +194,8 @@ impl SandboxProfile {
     pub fn generate(
         project_root: &Path,
         workspace_path: &Path,
-        _persona_name: &str,
-        _global_id: Option<&str>,
+        persona_name: &str,
+        global_id: Option<&str>,
         _stack_config: Option<&crate::registry::TechnologyStack>,
         _extra_binaries: &[&str],
     ) -> Result<String> {
@@ -277,13 +277,29 @@ impl SandboxProfile {
             .ok_or_else(|| anyhow::anyhow!("Invalid project root encoding"))?;
         
         profile.push_str(";; 5. Deny direct access to Project Registry and Internals (Force Furnace usage)\n");
-        profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/registry\"))\n", project_str));
-        profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
+        let persona_lower = persona_name.to_lowercase();
+        let is_privileged = persona_lower == "foreman" || persona_lower == "planner" || persona_lower == "analyst";
+
+        if is_privileged {
+            profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/registry\"))\n", project_str));
+            profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
+        } else {
+            profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/registry\"))\n", project_str));
+            profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
+            if let Some(gid) = global_id {
+                profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/_runtime/tasks/{}\"))\n", project_str, gid));
+            }
+        }
         profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/archives\"))\n", project_str));
 
-        Ok(profile)
-}
+        // 6. Network Whitelisting
+        profile.push_str("\n;; 6. Network Whitelisting (Deny outbound except HTTPS/443 and localhost)\n");
+        profile.push_str("(deny network-outbound)\n");
+        profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
+        profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
 
+        Ok(profile)
+    }
 }
 
 #[cfg(test)]
@@ -296,12 +312,13 @@ mod tests {
         let workspace_path = Path::new("/tmp/test-workspace");
 
         let foreman_profile = SandboxProfile::generate(project_root, workspace_path, "foreman", None, None, &[])?;
-        assert!(foreman_profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
-        assert!(foreman_profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
+        assert!(foreman_profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(foreman_profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
 
         let smith_profile = SandboxProfile::generate(project_root, workspace_path, "smith", Some("S0001-B001-T01"), None, &[])?;
         assert!(smith_profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
         assert!(smith_profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
+        assert!(smith_profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime/tasks/S0001-B001-T01\"))"));
 
         Ok(())
     }
@@ -449,6 +466,9 @@ mod tests {
         assert!(profile.contains("(subpath \"/System\")"));
         assert!(profile.contains("(allow file-write* (subpath \"/tmp/test-workspace\"))"));
         assert!(profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(profile.contains("(deny network-outbound)"));
+        assert!(profile.contains("(allow network-outbound (remote ip \"localhost:*\"))"));
+        assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
 
         Ok(())
     }
