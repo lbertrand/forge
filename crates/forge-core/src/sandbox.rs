@@ -201,7 +201,8 @@ impl SandboxProfile {
     ) -> Result<String> {
         let mut profile = String::new();
         profile.push_str("(version 1)\n");
-        profile.push_str("(allow default)\n\n");
+        profile.push_str("(allow default)\n");
+        profile.push_str("(import \"system.sb\")\n\n");
 
         profile.push_str(";; --- Security Perimeter (Open/Close Strategy) ---\n");
         profile.push_str(";; By default, everything is allowed. We explicitly deny dangerous operations.\n\n");
@@ -229,7 +230,7 @@ impl SandboxProfile {
                 profile.push_str(";; 2.1 Prevent Reading Sensitive Data\n");
                 let sensitive_home_dirs = vec![
                     ".ssh", ".aws", ".gnupg", ".kube", ".azure", ".docker", ".npmrc", ".netrc",
-                    ".pypirc", ".git-credentials", "Library/Keychains", "Documents", "Desktop", "Downloads", "Pictures"
+                    ".pypirc", ".git-credentials", "Documents", "Desktop", "Downloads", "Pictures"
                 ];
                 for dir in sensitive_home_dirs {
                     let p = home_path.join(dir);
@@ -244,7 +245,7 @@ impl SandboxProfile {
                 let allowed_home_dirs = vec![
                     ".cargo", ".rustup", ".npm", ".nvm", ".gradle", ".m2", ".cache", ".bun",
                     ".pyenv", ".poetry", ".gem", ".composer", ".nuget", ".gemini", ".antigravity",
-                    ".local/share", ".local/state", "Library/Caches", ".yarn"
+                    ".antigravitycli", ".local/share", ".local/state", "Library/Caches", ".yarn"
                 ];
                 for dir in allowed_home_dirs {
                     let p = home_path.join(dir);
@@ -298,6 +299,7 @@ impl SandboxProfile {
         profile.push_str("(allow network-bind)\n");
         profile.push_str("(allow network-inbound)\n");
         profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
+        profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
 
         Ok(profile)
@@ -464,6 +466,7 @@ mod tests {
 
         assert!(profile.contains("(version 1)"));
         assert!(profile.contains("(allow default)"));
+        assert!(profile.contains("(import \"system.sb\")"));
         assert!(profile.contains("(deny file-write*"));
         assert!(profile.contains("(subpath \"/System\")"));
         assert!(profile.contains("(allow file-write* (subpath \"/tmp/test-workspace\"))"));
@@ -472,6 +475,7 @@ mod tests {
         assert!(profile.contains("(allow network-bind)"));
         assert!(profile.contains("(allow network-inbound)"));
         assert!(profile.contains("(allow network-outbound (remote ip \"localhost:*\"))"));
+        assert!(profile.contains("(allow network-outbound (remote ip \"*:53\"))"));
         assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
 
         Ok(())
