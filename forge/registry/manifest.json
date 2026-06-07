@@ -1206,7 +1206,7 @@
             {
               "id": "T05",
               "title": "Hybrid Security Perimeter & Tool Integrity Verification",
-              "status": "IN_PROGRESS",
+              "status": "STUCK",
               "depends_on": [
                 "T04"
               ]
