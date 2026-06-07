@@ -164,7 +164,21 @@ impl SandboxProfile {
         profile.push_str("(allow network-outbound (literal \"/private/var/run/syslog\"))\n");
         profile.push_str("(allow mach-lookup (global-name \"com.apple.SystemConfiguration.DNSConfiguration\"))\n");
         profile.push_str("(allow mach-lookup (global-name \"com.apple.SecurityServer\"))\n");
-        profile.push_str("(allow system-socket)\n");
+        profile.push_str("(allow system-socket)\n\n");
+
+        profile.push_str(";; --- Legacy Tool Support (Homebrew/Gemini) ---\n");
+        profile.push_str("(allow file-read* (subpath \"/usr/local\"))\n");
+        profile.push_str("(allow file-read* (subpath \"/opt/homebrew\"))\n");
+        if let Ok(home) = std::env::var("HOME") {
+            profile.push_str(&format!(
+                "(allow file-read* file-write* (subpath \"{}/.gemini\"))\n",
+                home
+            ));
+            profile.push_str(&format!(
+                "(allow file-read* file-write* (subpath \"{}/.antigravity\"))\n",
+                home
+            ));
+        }
 
         Ok(profile)
     }

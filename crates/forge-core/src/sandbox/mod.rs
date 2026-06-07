@@ -381,6 +381,16 @@ mod tests {
         assert!(profile.contains("(allow network-outbound (remote ip \"*:53\"))"));
         assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
 
+        // Tool Integrity Whitelists
+        assert!(profile.contains("(allow file-read* (subpath \"/usr/local\"))"));
+        assert!(profile.contains("(allow file-read* (subpath \"/opt/homebrew\"))"));
+        if let Ok(home) = std::env::var("HOME") {
+            assert!(profile.contains(&format!(
+                "(allow file-read* file-write* (subpath \"{}/.gemini\"))",
+                home
+            )));
+        }
+
         Ok(())
     }
 }
