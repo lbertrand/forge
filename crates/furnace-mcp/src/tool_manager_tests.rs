@@ -364,7 +364,11 @@ async fn test_call_tool_transition_limit() {
     )
     .await;
     let res1_str = serde_json::to_string(&res1).unwrap();
-    assert!(!res1_str.contains("FURNACE_ERROR"), "First call failed: {}", res1_str);
+    assert!(
+        !res1_str.contains("FURNACE_ERROR"),
+        "First call failed: {}",
+        res1_str
+    );
     assert!(!res1_str.contains("ACCESS_DENIED"));
     assert_eq!(res1["isError"], false);
 

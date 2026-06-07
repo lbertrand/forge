@@ -245,6 +245,11 @@ pub async fn spawn_agent(
                 return Err(anyhow::anyhow!("Shutdown requested by user"));
             }
 
+            if let Some(ref err) = critical_error {
+                // If we have a clear critical error, treat it as a failure even if exit status is 0 (RE-40)
+                return Err(anyhow::anyhow!("{}: {}", agent_tag, err));
+            }
+
             if status.success() {
                 println!(
                     "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
@@ -255,11 +260,6 @@ pub async fn spawn_agent(
                 );
                 return Ok(());
             } else {
-                if let Some(ref err) = critical_error {
-                    // If we have a clear critical error, skip the tail to keep sysout clean
-                    return Err(anyhow::anyhow!("{}: {}", agent_tag, err));
-                }
-
                 let mut msg = format!("{} subagent exited with status: {}", agent_tag, status);
 
                 if let Some(path) = log_path_val
