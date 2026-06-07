@@ -297,7 +297,7 @@ impl SandboxProfile {
         profile.push_str("(deny network-outbound)\n");
         profile.push_str("(allow network-bind)\n");
         profile.push_str("(allow network-inbound)\n");
-        profile.push_str("(allow network-outbound (remote ip \"127.0.0.1:*\"))\n");
+        profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
 
         Ok(profile)
@@ -471,7 +471,7 @@ mod tests {
         assert!(profile.contains("(deny network-outbound)"));
         assert!(profile.contains("(allow network-bind)"));
         assert!(profile.contains("(allow network-inbound)"));
-        assert!(profile.contains("(allow network-outbound (remote ip \"127.0.0.1:*\"))"));
+        assert!(profile.contains("(allow network-outbound (remote ip \"localhost:*\"))"));
         assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
 
         Ok(())
