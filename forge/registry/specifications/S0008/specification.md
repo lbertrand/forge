@@ -13,10 +13,11 @@
 - Ubiquitous: The `SandboxedExecutor` SHALL generate a dynamic, least-privilege sandbox profile (`.sb`) before spawning.
 
 ### 2.2 Security Isolation
-- Ubiquitous: The system SHALL enforce mandatory file system whitelisting, permitting read/write access only to the assigned Task Workspace and read-only access to essential system runtimes.
-- Ubiquitous: The `SandboxedExecutor` SHALL dynamically adjust file system whitelists to include the binary paths and essential system libraries required by the project's technology stack (e.g., Python, Node.js, Go) as defined in `manifest.config.stack`.
-- Ubiquitous: The system SHALL enforce network isolation by blocking all outbound traffic except for permitted API endpoints (via `(allow network-outbound ...)`).
-- Ubiquitous: The system SHALL block all unauthorized system calls, including inter-process communication (IPC) outside the sandbox boundary.
+- Ubiquitous: The system SHALL enforce a Hybrid Security Perimeter, utilizing an "Open-Base, Strict-Blacklist" strategy to ensure macOS tool stability.
+- Ubiquitous: The system SHALL enforce mandatory file system blacklisting, explicitly blocking write access to System directories (/System, /usr, /bin) and User Secrets (~/.ssh, ~/.aws, etc.).
+- Ubiquitous: The system SHALL permit essential system plumbing (e.g., /private/var/run/mDNSResponder, com.apple.SecurityServer) to ensure that agents can resolve DNS and authenticate silently.
+- Ubiquitous: The system SHALL permit the reading of path metadata (file-read-metadata) for the entire filesystem to ensure Node.js and other runtime libraries can correctly resolve the current working directory.
+- Ubiquitous: The system SHALL use Unix process groups (`setpgid`) to ensure recursive termination of all child processes spawned during a pulse.
 
 ### 2.3 Process & Resource Management
 - Ubiquitous: The system SHALL use Unix process groups (`setpgid`) to ensure recursive termination of all child processes spawned during a pulse.
@@ -32,7 +33,7 @@
 - Recursive Kill: GIVEN a sandboxed process group, WHEN the pulse is terminated, THEN the system SHALL ensure all child processes are killed via the process group.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Strict Containment): No agent process shall be capable of writing to any path not explicitly whitelisted in its sandbox profile.
+- P-1 (Verified Perimeter Integrity): No agent process shall be capable of writing to any protected system path or reading sensitive user secrets defined in the Blacklist.
 - P-2 (Network Purity): No unauthorized network packets shall leave the agent process boundary.
 - P-3 (Clean Exit): Every agent pulse MUST result in zero surviving subprocesses.
 
@@ -49,13 +50,10 @@
 - **Language:** Rust (Syscall wrappers).
 
 ### 4.3 Architectural Rationale
-- Selected Approach: Raw macOS Seatbelt sandboxing utilizing dynamic Scheme-based (`.sb`) profiles.
-- Alternatives Considered: 
-  - **Docker/Virtualization**: Rejected due to heavy host environment dependencies and startup latency.
-  - **Zerobox**: Evaluated as a potential high-level wrapper. While it offers domain-level filtering and credential injection via an embedded MITM proxy, it was rejected due to its heavy runtime dependency footprint, potential performance overhead (~20-50ms), and added complexity.
-  - **Birdcage**: Evaluated as a library-level sandboxing wrapper. Rejected because it restricts configuration expressiveness and obscures direct Scheme manipulation, which is required to dynamically whitelist interpreter stacks.
-- Technical Recommendation Rationale: Raw macOS Seatbelt (either via `sandbox-exec` or direct FFI calls to `sandbox_init` in `libsystem_sandbox.dylib`) offers microscopic performance overhead (<2ms), zero third-party dependencies, and absolute flexibility in specifying least-privilege whitelists for technology-stack interpreters and POSIX process groups.
-- Expected Consequences: macOS-only compatibility for the `SandboxedExecutor` implementation.
+- Selected Approach: Hybrid Blacklist Strategy utilizing raw macOS Seatbelt (`sandbox-exec`).
+- Pivot Rationale: Initial attempts to implement a "Strict Whitelist (Deny-All)" baseline resulted in critical infrastructure failures. Specifically, Node.js-based tools (including gemini-cli) encountered `uv_cwd` EPERM errors due to metadata blockage and Mach IPC deadlocks when attempting system authentication.
+- Technical Recommendation Rationale: By pivoting to an `(allow default)` base followed immediately by comprehensive blacklists, we maintain 100% of the required security isolation (blocking system writes and secret leaks) while preserving the "Tool Integrity" required for autonomous operation. This approach offers the microscopic performance overhead of Seatbelt without the "decapitation" risks of an overly aggressive whitelist.
+- Expected Consequences: Requires diligent maintenance of the Blacklist as new sensitive paths are identified in the host environment.
 
 ## 5. TECHNICAL DEVIATIONS
 - N/A

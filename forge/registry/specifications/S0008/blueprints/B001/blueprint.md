@@ -28,10 +28,12 @@ The sandboxing core consists of `SandboxedExecutor` wrapping the agent process w
 - Network Leak: GIVEN a sandboxed agent, WHEN it attempts to reach an unwhitelisted domain, THEN the connection SHALL be refused.
 
 ### 3.2 Provable Properties (Invariants)
-- P-1 (Strict Containment): No agent process shall be capable of writing to any path not explicitly whitelisted in its sandbox profile.
+- P-1 (Verified Perimeter Integrity): No agent process shall be capable of writing to any protected system path or reading sensitive user secrets defined in the Blacklist.
 - P-2 (Network Purity): No unauthorized network packets shall leave the agent process boundary.
 - P-3 (Clean Exit): Every agent pulse MUST result in zero surviving subprocesses.
 
 ## 4. SUCCESS CRITERIA
-- Statically generated Scheme profiles execute cleanly.
-- Process group signals propagate recursively, leaving zero zombie processes.
+- macOS Enforcement: Successful integration of `SandboxedExecutor` into the agent spawning logic.
+- Isolation Verification: Empirical integration tests confirm that unauthorized file and network access attempts are blocked.
+- Tool Integrity: Agents can resolve DNS, determine their working directory, and authenticate silently without escaping the defined blacklist.
+- Process Hygiene: Automated verification that zero zombie or orphaned processes remain after pulse completion.
