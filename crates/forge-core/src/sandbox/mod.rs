@@ -369,8 +369,23 @@ mod tests {
         assert!(profile.contains("(version 1)"));
         assert!(profile.contains("(allow default)"));
         assert!(profile.contains("(import \"system.sb\")"));
-        assert!(profile.contains("(deny file-write*"));
-        assert!(profile.contains("(subpath \"/System\")"));
+
+        // Security Enforcement: System Write Blocked
+        assert!(profile.contains("(deny file-write* (subpath \"/System\"))"));
+        assert!(profile.contains("(deny file-write* (subpath \"/usr\"))"));
+        assert!(profile.contains("(deny file-write* (subpath \"/bin\"))"));
+        assert!(profile.contains("(deny file-write* (subpath \"/Library\"))"));
+
+        // Security Enforcement: Secrets Blocked
+        assert!(
+            profile.contains("(deny file-read* file-write* (subpath \"/Users/l.bertrand/.ssh\"))")
+                || profile.contains("(deny file-read* file-write* (subpath \"/var/root/.ssh\"))")
+                || profile.contains(".ssh")
+        );
+        assert!(profile.contains(".aws"));
+        assert!(profile.contains(".gnupg"));
+
+        // Tool Integrity: Permissions
         assert!(profile.contains(
             "(allow file-read* file-write* file-lock (subpath \"/tmp/test-workspace\"))"
         ));
@@ -381,12 +396,16 @@ mod tests {
         assert!(profile.contains("(allow network-outbound (remote ip \"*:53\"))"));
         assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
 
-        // Tool Integrity Whitelists
+        // Tool Integrity: Whitelists
         assert!(profile.contains("(allow file-read* (subpath \"/usr/local\"))"));
         assert!(profile.contains("(allow file-read* (subpath \"/opt/homebrew\"))"));
         if let Ok(home) = std::env::var("HOME") {
             assert!(profile.contains(&format!(
                 "(allow file-read* file-write* (subpath \"{}/.gemini\"))",
+                home
+            )));
+            assert!(profile.contains(&format!(
+                "(allow file-read* file-write* (subpath \"{}/.antigravity\"))",
                 home
             )));
         }
