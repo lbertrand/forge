@@ -41,7 +41,8 @@ impl SandboxProfile {
         // 2. Block System Writes
         profile.push_str(";; 2. Block System Writes\n");
         let sys_paths = vec![
-            "/System", "/usr", "/bin", "/sbin", "/Library", "/private/etc", "/private/var/db"
+            "/System", "/usr", "/bin", "/sbin", "/Library", "/private/etc", "/private/var/db",
+            "/tmp", "/var/tmp", "/private/tmp", "/private/var/tmp"
         ];
         for path in sys_paths {
             profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", path));
@@ -101,16 +102,24 @@ impl SandboxProfile {
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
         profile.push_str("\n;; 5. Final Workspace Override\n");
-        profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", workspace_str));
+        profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}\"))\n", workspace_str));
 
         // 6. Network Restriction
-        profile.push_str("\n;; 6. Network Restriction (Deny outbound except HTTPS/DNS/Local)\n");
+        profile.push_str("\n;; 6. Network Restriction\n");
         profile.push_str("(deny network-outbound)\n");
         profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
         profile.push_str("(allow network-bind)\n");
         profile.push_str("(allow network-inbound)\n");
+        
+        // --- Essential System Plumbing (Restored) ---
+        profile.push_str(";; --- Essential System Plumbing ---\n");
+        profile.push_str("(allow network-outbound (literal \"/private/var/run/mDNSResponder\"))\n");
+        profile.push_str("(allow network-outbound (literal \"/private/var/run/syslog\"))\n");
+        profile.push_str("(allow mach-lookup (global-name \"com.apple.SystemConfiguration.DNSConfiguration\"))\n");
+        profile.push_str("(allow mach-lookup (global-name \"com.apple.SecurityServer\"))\n");
+        profile.push_str("(allow system-socket)\n");
 
         Ok(profile)
     }
