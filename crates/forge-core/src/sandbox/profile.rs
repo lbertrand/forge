@@ -69,61 +69,35 @@ impl SandboxProfile {
         }
         profile.push('\n');
 
-        // 3. Block Home Writes (with explicit exceptions for tools)
+        // 3. Selective Home Protection (RE-11)
+        // Instead of denying all of HOME, we deny specific sensitive user folders if they exist
+        // to avoid "operation not permitted" on the workspace if it's in a subfolder of HOME.
+        profile.push_str(";; 3. Selective Home Protection\n");
         if let Ok(home) = std::env::var("HOME") {
             let home_path = std::path::Path::new(&home);
-            if let Some(home_str) = home_path.to_str() {
-                profile.push_str(";; 3. Home Directory Protection\n");
-                // Baseline: Deny all writes to HOME
-                profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", home_str));
-
-                // Overrides: Allow tools to manage their state
-                let tool_dirs = vec![
-                    ".cargo",
-                    ".rustup",
-                    ".npm",
-                    ".nvm",
-                    ".gradle",
-                    ".m2",
-                    ".cache",
-                    ".bun",
-                    ".pyenv",
-                    ".poetry",
-                    ".gem",
-                    ".composer",
-                    ".nuget",
-                    ".gemini",
-                    ".antigravity",
-                    ".antigravitycli",
-                    ".antigravity-ide",
-                    ".local/share",
-                    ".local/state",
-                    ".mcp-auth",
-                    ".dotfiles",
-                    ".codeartifact_token",
-                    "Library/Application Support/Antigravity",
-                    "Library/Application Support/Google",
-                    "Library/Caches/Google",
-                    "Library/Caches",
-                    "Library/Keychains",
-                    ".yarn",
-                ];
-                for dir in tool_dirs {
-                    let p = home_path.join(dir);
-                    if let Some(s) = p.to_str() {
-                        profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
-                    }
+            let sensitive = vec![
+                "Documents",
+                "Downloads",
+                "Desktop",
+                "Pictures",
+                "Movies",
+                "Music",
+            ];
+            for dir in sensitive {
+                let p = home_path.join(dir);
+                if let Some(s) = p.to_str() {
+                    profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", s));
                 }
             }
         }
         profile.push('\n');
 
-        // 4. Project RBAC (Write Protection)
+        // 4. Project RBAC (Write Protection for unprivileged agents)
+        profile.push_str(";; 4. Project Registry/Internals Protection (RBAC)\n");
         let project_str = project_root
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid project root encoding"))?;
 
-        profile.push_str(";; 4. Project Registry/Internals Protection (RBAC)\n");
         let persona_lower = persona_name.to_lowercase();
         let is_privileged =
             persona_lower == "foreman" || persona_lower == "planner" || persona_lower == "analyst";
@@ -142,25 +116,37 @@ impl SandboxProfile {
                 "(deny file-write* (subpath \"{}/forge/archives\"))\n",
                 project_str
             ));
+        }
+        profile.push('\n');
 
-            // But they CAN write to their specific task workspace
+        // 5. Final Workspace & Project Root Overrides (MANDATORY: MUST BE AFTER DENIES)
+        let workspace_str = workspace_path
+            .to_str()
+            .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
+
+        profile.push_str(";; 5. Workspace & Project Root Permissions (Final Overrides)\n");
+        profile.push_str(&format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))\n",
+            workspace_str
+        ));
+        profile.push_str(&format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))\n",
+            project_str
+        ));
+
+        if !is_privileged {
+            // Re-allow specific task paths that were denied by Section 4
             if let Some(gid) = global_id {
                 profile.push_str(&format!(
                     "(allow file-write* (subpath \"{}/forge/_runtime/workspaces/{}\"))\n",
                     project_str, gid
                 ));
+                profile.push_str(&format!(
+                    "(allow file-write* (subpath \"{}/forge/_runtime/tasks/{}\"))\n",
+                    project_str, gid
+                ));
             }
         }
-
-        // 5. Final Workspace Override
-        let workspace_str = workspace_path
-            .to_str()
-            .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
-        profile.push_str("\n;; 5. Final Workspace Override\n");
-        profile.push_str(&format!(
-            "(allow file-read* file-write* (subpath \"{}\"))\n",
-            workspace_str
-        ));
 
         // 6. Network Restriction
         profile.push_str("\n;; 6. Network Restriction\n");
@@ -170,8 +156,9 @@ impl SandboxProfile {
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
         profile.push_str("(allow network-bind)\n");
         profile.push_str("(allow network-inbound)\n");
+        profile.push_str("(allow network-inbound (local ip \"localhost:*\"))\n");
 
-        // --- Essential System Plumbing ---
+        // --- Essential System Plumbing (Restored) ---
         profile.push_str(";; --- Essential System Plumbing ---\n");
         profile.push_str("(allow network-outbound (literal \"/private/var/run/mDNSResponder\"))\n");
         profile.push_str("(allow network-outbound (literal \"/private/var/run/syslog\"))\n");
