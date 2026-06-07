@@ -68,6 +68,16 @@ pub fn noise_filter(context: &mut LogContext, cleaned_line: &str) -> bool {
         "failed to get load code assist response",
         "failed to get oauth token",
         "drip stopped",
+        "tool confirmation for conversation",
+        "model output error:",
+        "is not fully accessible (readable: true, writable: false), skipping update",
+        "sending user message to conversation",
+        "slash commands unchanged",
+        "error executing cascade step:",
+        "listexperiments",
+        "fetchavailablemodels",
+        "spawned background update process",
+        "userinfo",
     ];
 
     NOISE_PATTERNS.iter().any(|p| lower.contains(p))
@@ -81,6 +91,7 @@ pub fn infrastructure_noise_filter(context: &mut LogContext, cleaned_line: &str)
 
     static INFRA_PATTERNS: &[&str] = &[
         ".go:",
+        "server.go:",
         "v1internal:",
         "trace: 0x",
         "streamgeneratecontent",
