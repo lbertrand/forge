@@ -15,6 +15,7 @@ impl SandboxProfile {
         let mut profile = String::new();
         profile.push_str("(version 1)\n");
         profile.push_str("(deny default)\n");
+        profile.push_str("(import \"system.sb\")\n");
         profile.push_str("(allow process-fork)\n");
         profile.push_str("(allow process-exec*)\n");
         profile.push_str("(allow signal)\n");
@@ -56,7 +57,7 @@ impl SandboxProfile {
                 profile.push_str(&format!("(allow file-read* (subpath \"{}\"))\n", s));
             }
 
-            let allowed_home_write_dirs = vec![
+            let allowed_home_dirs = vec![
                 ".cargo",
                 ".rustup",
                 ".npm",
@@ -72,12 +73,15 @@ impl SandboxProfile {
                 ".nuget",
                 ".gemini",
                 ".antigravity",
+                ".antigravitycli",
+                ".antigravity-ide",
                 ".local/share",
                 ".local/state",
+                "Library/Application Support/Antigravity",
                 "Library/Caches",
                 ".yarn",
             ];
-            for dir in allowed_home_write_dirs {
+            for dir in allowed_home_dirs {
                 let p = home_path.join(dir);
                 if let Some(s) = p.to_str() {
                     profile.push_str(&format!(
@@ -99,7 +103,6 @@ impl SandboxProfile {
                 ".netrc",
                 ".pypirc",
                 ".git-credentials",
-                "Library/Keychains",
                 "Documents",
                 "Desktop",
                 "Downloads",
@@ -178,8 +181,8 @@ impl SandboxProfile {
         profile.push_str(";; 8. Network Whitelisting (Deny outbound except essential APIs and localhost, allow local bind/inbound)\n");
         profile.push_str("(deny network-outbound)\n");
         profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
+        profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
-        profile.push_str("(allow network-outbound (remote ip \"*:80\"))\n"); // For some legacy APIs if needed
 
         // Explicitly allow known LLM API endpoints for robustness
         profile.push_str(

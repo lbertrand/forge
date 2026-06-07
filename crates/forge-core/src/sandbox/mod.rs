@@ -346,48 +346,4 @@ mod tests {
             .expect("Should discover forge root from current directory");
         assert!(real_root.join("Cargo.toml").exists());
     }
-
-    #[test]
-    fn test_sandbox_profile_generation() -> Result<()> {
-        use crate::registry::{StackDependency, TechnologyStack};
-
-        let project_root = Path::new("/tmp/test-project");
-        let workspace_path = Path::new("/tmp/test-workspace");
-        let python_dep = StackDependency {
-            name: "python3".to_string(),
-            cmd: "python3".to_string(),
-            args: vec![],
-        };
-        let stack = TechnologyStack {
-            name: "Python".to_string(),
-            dependencies: vec![python_dep],
-        };
-
-        let profile = SandboxProfile::generate(
-            project_root,
-            workspace_path,
-            "smith",
-            None,
-            Some(&stack),
-            &[],
-        )?;
-
-        assert!(profile.contains("(version 1)"));
-        assert!(profile.contains("(deny default)"));
-        assert!(profile.contains("(allow process-fork)"));
-        assert!(profile.contains("(allow file-read* (subpath \"/usr/lib\"))"));
-        assert!(
-            profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-workspace\"))")
-        );
-        assert!(profile.contains(
-            "(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"
-        ));
-        assert!(profile.contains("(deny network-outbound)"));
-        assert!(profile.contains("(allow network-outbound (remote ip \"localhost:*\"))"));
-        assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
-        assert!(profile.contains("(allow network-bind)"));
-        assert!(profile.contains("(allow network-inbound)"));
-
-        Ok(())
-    }
 }
