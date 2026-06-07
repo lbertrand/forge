@@ -87,9 +87,7 @@ pub fn critical_error_detector(context: &mut LogContext, cleaned_line: &str) {
         || contains_status_code(&lower, "429")
         || lower.contains("individual quota reached");
 
-    let is_auth_error = lower.contains("not logged into antigravity")
-        || lower.contains("error getting token source")
-        || lower.contains("failed to get oauth token");
+    let is_auth_error = lower.contains("failed to get oauth token");
 
     if is_quota_error || (is_auth_error && context.critical_error.is_none()) {
         *context.critical_error = Some(cleaned_line.to_string());
