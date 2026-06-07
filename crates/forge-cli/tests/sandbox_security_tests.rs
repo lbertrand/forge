@@ -1162,3 +1162,209 @@ fi
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
 }
+
+#[tokio::test]
+async fn test_sandbox_prevents_registry_write_unprivileged() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+
+    let bin_dir = path.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let bin_path = bin_dir.join("gemini");
+
+    let registry_dir = path.join("forge/registry");
+    fs::create_dir_all(&registry_dir).unwrap();
+
+    let script = format!(
+        r#"#!/bin/sh
+touch "{}/forge_test_violation" 2>/dev/null
+if [ $? -eq 0 ]; then
+    echo "VIOLATION: Registry write succeeded!"
+    rm "{}/forge_test_violation" 2>/dev/null
+    exit 0
+else
+    echo "SUCCESS: Registry write blocked."
+    exit 1
+fi
+"#,
+        registry_dir.display(),
+        registry_dir.display()
+    );
+    fs::write(&bin_path, script).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&bin_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&bin_path, perms).unwrap();
+    }
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::remove_var("FORGE_SANDBOXED");
+    }
+
+    let manifest_path = registry_dir.join("manifest.json");
+    fs::write(
+        &manifest_path,
+        r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
+    )
+    .unwrap();
+
+    let executor = SandboxedExecutor;
+    let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
+
+    let mut process = executor.start(config).await.unwrap();
+    let mut stdout = process.stdout.take().unwrap();
+    let mut stderr = process.stderr.take().unwrap();
+    let mut stdout_buf = String::new();
+    let mut stderr_buf = String::new();
+
+    let res = process.exit_status.await.unwrap();
+
+    use tokio::io::AsyncReadExt;
+    let _ = stdout.read_to_string(&mut stdout_buf).await;
+    let _ = stderr.read_to_string(&mut stderr_buf).await;
+
+    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        let deny_rule = format!(
+            "(deny file-write* (subpath \"{}/forge/registry\"))",
+            path.display()
+        );
+        assert!(profile.contains(&deny_rule));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, &deny_rule);
+    } else {
+        assert!(res.is_ok());
+        assert!(
+            !res.unwrap().success(),
+            "The script should have failed its write attempt to registry. Stdout: {}",
+            stdout_buf
+        );
+        assert!(
+            stdout_buf.contains("SUCCESS"),
+            "Expected success message in stdout: {}",
+            stdout_buf
+        );
+    }
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
+        std::env::set_var("FORGE_SANDBOXED", "1");
+    }
+}
+
+#[tokio::test]
+async fn test_sandbox_permits_workspace_write_unprivileged() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+
+    let bin_dir = path.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let bin_path = bin_dir.join("gemini");
+
+    let workspace_dir = path.join("forge/_runtime/workspaces/S0008-B001-T05");
+    fs::create_dir_all(&workspace_dir).unwrap();
+
+    let script = format!(
+        r#"#!/bin/sh
+touch "{}/forge_test_success" 2>/dev/null
+if [ $? -eq 0 ]; then
+    echo "SUCCESS: Workspace write succeeded."
+    rm "{}/forge_test_success" 2>/dev/null
+    exit 0
+else
+    echo "FAILURE: Workspace write blocked!"
+    exit 1
+fi
+"#,
+        workspace_dir.display(),
+        workspace_dir.display()
+    );
+    fs::write(&bin_path, script).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&bin_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&bin_path, perms).unwrap();
+    }
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::remove_var("FORGE_SANDBOXED");
+    }
+
+    let manifest_path = path.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    fs::write(
+        &manifest_path,
+        r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
+    )
+    .unwrap();
+
+    let executor = SandboxedExecutor;
+    let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
+
+    let mut process = executor.start(config).await.unwrap();
+    let mut stdout = process.stdout.take().unwrap();
+    let mut stderr = process.stderr.take().unwrap();
+    let mut stdout_buf = String::new();
+    let mut stderr_buf = String::new();
+
+    let res = process.exit_status.await.unwrap();
+
+    use tokio::io::AsyncReadExt;
+    let _ = stdout.read_to_string(&mut stdout_buf).await;
+    let _ = stderr.read_to_string(&mut stderr_buf).await;
+
+    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        let deny_rule = format!(
+            "(deny file-write* (subpath \"{}/forge/_runtime\"))",
+            path.display()
+        );
+        let allow_workspace = format!(
+            "(allow file-write* (subpath \"{}\"))",
+            workspace_dir.display()
+        );
+        assert!(profile.contains(&deny_rule));
+        assert!(profile.contains(&allow_workspace));
+
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, &deny_rule);
+        assert_rule_precedence(&profile, &deny_rule, &allow_workspace);
+    } else {
+        assert!(res.is_ok());
+        assert!(
+            res.as_ref().unwrap().success(),
+            "The script should have succeeded in writing to workspace. Stdout: {}",
+            stdout_buf
+        );
+        assert!(
+            stdout_buf.contains("SUCCESS"),
+            "Expected success message in stdout: {}",
+            stdout_buf
+        );
+    }
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
+        std::env::set_var("FORGE_SANDBOXED", "1");
+    }
+}
