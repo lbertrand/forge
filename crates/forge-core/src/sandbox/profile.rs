@@ -88,6 +88,7 @@ impl SandboxProfile {
                 ".cargo", ".rustup", ".npm", ".nvm", ".gradle", ".m2", ".cache", ".bun",
                 ".pyenv", ".poetry", ".gem", ".composer", ".nuget", ".gemini", ".antigravity",
                 ".antigravitycli", ".antigravity-ide", ".local/share", ".local/state",
+                ".mcp-auth", ".dotfiles", ".codeartifact_token",
                 "Library/Application Support/Antigravity", "Library/Application Support/Google",
                 "Library/Caches/Google", "Library/Caches", "Library/Keychains", ".yarn"
             ];
@@ -138,6 +139,9 @@ impl SandboxProfile {
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
         profile.push_str("(allow network-bind)\n");
         profile.push_str("(allow network-inbound)\n");
+        
+        // Essential Mach Services
+        profile.push_str("(allow mach-lookup (global-name \"com.apple.SecurityServer\"))\n");
 
         Ok(profile)
     }
