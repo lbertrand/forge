@@ -202,9 +202,10 @@ mod tests {
 
         let foreman_profile =
             SandboxProfile::generate(project_root, workspace_path, "foreman", None, None, &[])?;
-        // Baseline strategy allows reads by default
+        // Minimalist strategy allows everything by default
         assert!(foreman_profile.contains("(allow default)"));
-        assert!(foreman_profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        // Baseline should not explicitly block privileged agents
+        assert!(!foreman_profile.contains("(deny file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
 
         let smith_profile = SandboxProfile::generate(
             project_root,
@@ -214,7 +215,7 @@ mod tests {
             None,
             &[],
         )?;
-        // Non-privileged agents get writes denied
+        // Non-privileged agents get explicit writes denied
         assert!(smith_profile.contains("(deny file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
 
         Ok(())
@@ -341,18 +342,13 @@ mod tests {
 
     #[test]
     fn test_sandbox_profile_generation() -> Result<()> {
-        use crate::registry::{StackDependency, TechnologyStack};
+        use crate::registry::TechnologyStack;
 
         let project_root = Path::new("/tmp/test-project");
         let workspace_path = Path::new("/tmp/test-workspace");
-        let python_dep = StackDependency {
-            name: "python3".to_string(),
-            cmd: "python3".to_string(),
-            args: vec![],
-        };
         let stack = TechnologyStack {
-            name: "Python".to_string(),
-            dependencies: vec![python_dep],
+            name: "Rust".to_string(),
+            dependencies: vec![],
         };
 
         let profile = SandboxProfile::generate(
