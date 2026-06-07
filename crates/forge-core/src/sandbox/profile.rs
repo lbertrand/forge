@@ -17,9 +17,31 @@ impl SandboxProfile {
         profile.push_str("(allow default)\n");
         profile.push_str("(import \"system.sb\")\n\n");
 
+        let project_str = project_root
+            .to_str()
+            .ok_or_else(|| anyhow::anyhow!("Invalid project root encoding"))?;
+        let workspace_str = workspace_path
+            .to_str()
+            .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
+
+        profile.push_str(";; --- Broad Baseline Permissions ---\n");
+        profile.push_str(
+            ";; Broad allows MUST come before specific denies for last-match-wins to work.\n",
+        );
+        profile.push_str(&format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))\n",
+            workspace_str
+        ));
+        profile.push_str(&format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))\n",
+            project_str
+        ));
+        profile.push('\n');
+
         profile.push_str(";; --- Security Perimeter (Minimalist Blacklist) ---\n");
-        profile.push_str(";; Start with allow default for maximum tool compatibility.\n");
-        profile.push_str(";; Explicitly block only the truly sensitive or dangerous areas.\n\n");
+        profile.push_str(
+            ";; Start with broad allows above, then explicitly block sensitive areas.\n\n",
+        );
 
         // 1. Block Read/Write to Secrets
         profile.push_str(";; 1. Block Secrets\n");
@@ -92,11 +114,9 @@ impl SandboxProfile {
         }
         profile.push('\n');
 
-        // 4. Project RBAC (Write Protection for unprivileged agents)
-        profile.push_str(";; 4. Project Registry/Internals Protection (RBAC)\n");
-        let project_str = project_root
-            .to_str()
-            .ok_or_else(|| anyhow::anyhow!("Invalid project root encoding"))?;
+        // 5. Project RBAC (Write Protection for unprivileged agents)
+        profile.push_str(";; 5. Project Registry/Internals Protection (RBAC)\n");
+        profile.push_str(";; Specific denies MUST come after broad allows for last-match-wins.\n");
 
         let persona_lower = persona_name.to_lowercase();
         let is_privileged =
@@ -116,26 +136,10 @@ impl SandboxProfile {
                 "(deny file-write* (subpath \"{}/forge/archives\"))\n",
                 project_str
             ));
-        }
-        profile.push('\n');
+            profile.push('\n');
 
-        // 5. Final Workspace & Project Root Overrides (MANDATORY: MUST BE AFTER DENIES)
-        let workspace_str = workspace_path
-            .to_str()
-            .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
-
-        profile.push_str(";; 5. Workspace & Project Root Permissions (Final Overrides)\n");
-        profile.push_str(&format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))\n",
-            workspace_str
-        ));
-        profile.push_str(&format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))\n",
-            project_str
-        ));
-
-        if !is_privileged {
-            // Re-allow specific task paths that were denied by Section 4
+            // 6. Specific Task Permissions (Re-allow paths denied by Section 5)
+            profile.push_str(";; 6. Specific Task Permissions\n");
             if let Some(gid) = global_id {
                 profile.push_str(&format!(
                     "(allow file-write* (subpath \"{}/forge/_runtime/workspaces/{}\"))\n",
@@ -148,8 +152,8 @@ impl SandboxProfile {
             }
         }
 
-        // 6. Network Restriction
-        profile.push_str("\n;; 6. Network Restriction\n");
+        // 7. Network Restriction
+        profile.push_str("\n;; 7. Network Restriction\n");
         profile.push_str("(deny network-outbound)\n");
         profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");

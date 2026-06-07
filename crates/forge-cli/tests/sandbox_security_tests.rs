@@ -4,6 +4,21 @@ use std::fs;
 use std::path::Path;
 use tempfile::tempdir;
 
+fn assert_rule_precedence(profile: &str, first: &str, second: &str) {
+    let idx1 = profile
+        .find(first)
+        .unwrap_or_else(|| panic!("Could not find first rule: {}", first));
+    let idx2 = profile
+        .find(second)
+        .unwrap_or_else(|| panic!("Could not find second rule: {}", second));
+    assert!(
+        idx1 < idx2,
+        "Rule precedence violation: '{}' MUST come before '{}' for last-match-wins.",
+        first,
+        second
+    );
+}
+
 #[tokio::test]
 async fn test_sandbox_prevents_unauthorized_write() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
@@ -50,6 +65,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -64,13 +80,21 @@ fi
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING enforcement check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        assert!(profile.contains("(deny file-read* file-write* (subpath"));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, ".ssh");
+        assert_rule_precedence(&profile, &allow_proj, ".aws");
     } else {
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
-            "The script should have failed its write attempt. Stdout: {}",
-            stdout_buf
+            "The script should have failed its write attempt. Stdout: {}. Stderr: {}",
+            stdout_buf,
+            stderr_buf
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
@@ -132,6 +156,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -146,7 +171,13 @@ fi
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING enforcement check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        assert!(profile.contains("(deny network-outbound)"));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, "(deny network-outbound)");
     } else {
         assert!(res.is_ok());
         assert!(
@@ -214,6 +245,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -228,7 +260,14 @@ fi
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING enforcement check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        let deny_rule = "(deny file-write* (subpath \"/tmp\"))";
+        assert!(profile.contains(deny_rule));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, deny_rule);
     } else {
         assert!(res.is_ok());
         assert!(
@@ -296,6 +335,7 @@ exit 0
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let _profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let pgid = process.pgid.expect("Should have a PGID");
@@ -309,7 +349,11 @@ exit 0
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING recursive kill check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked. Verifying PGID assignment only.");
+        assert!(
+            pgid > 0,
+            "Should have a valid PGID even if sandboxing is blocked at kernel level."
+        );
     } else {
         assert!(
             res.is_ok() && res.as_ref().unwrap().success(),
@@ -390,6 +434,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -405,7 +450,8 @@ fi
         let mut stderr_buf = String::new();
         let _ = stderr.read_to_string(&mut stderr_buf).await;
         if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-            println!("SKIPPING metadata check: Nested sandboxing blocked by environment.");
+            println!("Nested sandboxing blocked. Falling back to structural verification.");
+            assert!(profile.contains("(allow default)"));
             return;
         }
     }
@@ -489,6 +535,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -503,7 +550,14 @@ fi
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING enforcement check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        let deny_rule = "(deny file-write* (subpath \"/usr\"))";
+        assert!(profile.contains(deny_rule));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, deny_rule);
     } else {
         assert!(res.is_ok());
         assert!(
@@ -585,6 +639,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -599,7 +654,14 @@ fi
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING enforcement check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        assert!(profile.contains("(deny file-read* file-write* (subpath"));
+        assert!(profile.contains(".ssh"));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, ".ssh");
     } else {
         assert!(res.is_ok());
         assert!(
@@ -680,6 +742,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -693,7 +756,11 @@ fi
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING auth access check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        assert!(profile.contains(".gemini"));
+        // Auth should be allowed at the end, overriding earlier blocks if any
+        let allow_gemini = ".gemini";
+        assert!(profile.contains(allow_gemini));
     } else {
         assert!(
             res.is_ok() && res.unwrap().success(),
@@ -768,6 +835,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -781,7 +849,10 @@ fi
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING DNS resolution check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        let allow_dns = "(allow network-outbound (remote ip \"*:53\"))";
+        assert!(profile.contains(allow_dns));
+        assert_rule_precedence(&profile, "(deny network-outbound)", allow_dns);
     } else {
         // DNS might fail if no internet, so we don't assert strictly unless we know we have it.
         // But on the CI/Forge environment, it should work.
@@ -863,6 +934,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -877,7 +949,14 @@ fi
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING enforcement check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        assert!(profile.contains("(deny file-read* file-write* (subpath"));
+        assert!(profile.contains(".aws"));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, ".aws");
     } else {
         assert!(res.is_ok());
         assert!(
@@ -945,6 +1024,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -959,7 +1039,14 @@ fi
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING enforcement check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        let deny_rule = "(deny file-write* (subpath \"/System\"))";
+        assert!(profile.contains(deny_rule));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, deny_rule);
     } else {
         assert!(res.is_ok());
         assert!(
@@ -1037,6 +1124,7 @@ fi
 
     let executor = SandboxedExecutor;
     let config = create_test_config(path, "S0008-B001-T05");
+    let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
     let mut stdout = process.stdout.take().unwrap();
@@ -1050,7 +1138,10 @@ fi
     let _ = stderr.read_to_string(&mut stderr_buf).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("SKIPPING keychain access check: Nested sandboxing blocked by environment.");
+        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+        assert!(profile.contains("(allow default)"));
+        assert!(profile.contains("(import \"system.sb\")"));
+        // Keychain access is typically covered by system.sb and allow default
     } else {
         assert!(
             res.is_ok() && res.unwrap().success(),

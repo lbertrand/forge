@@ -94,6 +94,26 @@ impl SandboxedExecutor {
             }
         }
     }
+
+    pub fn generate_profile(&self, config: &SpawnConfig<'_>) -> Result<String> {
+        let manifest_path = config.project_root.join("forge/registry/manifest.json");
+        let manifest = if manifest_path.exists() {
+            forge_core::registry::read_manifest(&manifest_path).ok()
+        } else {
+            None
+        };
+        let stack_config = manifest.as_ref().and_then(|m| m.config.stack.as_ref());
+
+        let provider = CLIProvider::discover();
+        forge_core::sandbox::SandboxProfile::generate(
+            config.project_root,
+            config.workspace_path,
+            config.persona_name,
+            config.global_id,
+            stack_config,
+            &[provider.bin_path()],
+        )
+    }
 }
 
 impl AgentExecutor for SandboxedExecutor {
@@ -122,21 +142,7 @@ impl AgentExecutor for SandboxedExecutor {
         }
 
         // Generate the sandbox profile
-        let manifest_path = config.project_root.join("forge/registry/manifest.json");
-        let manifest = if manifest_path.exists() {
-            forge_core::registry::read_manifest(&manifest_path).ok()
-        } else {
-            None
-        };
-        let stack_config = manifest.as_ref().and_then(|m| m.config.stack.as_ref());
-        let profile_content = forge_core::sandbox::SandboxProfile::generate(
-            config.project_root,
-            config.workspace_path,
-            config.persona_name,
-            config.global_id,
-            stack_config,
-            &[provider.bin_path()],
-        )?;
+        let profile_content = self.generate_profile(&config)?;
 
         // Build command using sandbox-exec
         let mut cmd = tokio::process::Command::new("sandbox-exec");
