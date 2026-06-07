@@ -50,17 +50,12 @@ pub async fn call_tool(
                 forge_core::pure::task_machine::role::AgentRole::Governor
                     | forge_core::pure::task_machine::role::AgentRole::Planner
             )
+            && count >= 1
         {
-            if count >= 1 {
-                return tools::tool_error(format!(
-                    "ACCESS_DENIED: Role {:?} has already performed a transition in this pulse. Baton protocol violation. You MUST yield now.",
-                    metadata.role
-                ));
-            }
-            // Increment the counter for the transition
-            metadata
-                .transition_call_count
-                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            return tools::tool_error(format!(
+                "ACCESS_DENIED: Role {:?} has already performed a transition in this pulse. Baton protocol violation. You MUST yield now.",
+                metadata.role
+            ));
         }
 
         // 2. Post-transition Lock: Block all mutating tools if a transition has already occurred
@@ -144,5 +139,22 @@ pub async fn call_tool(
         }
     }
 
-    tools::call_tool(name, arguments, project_root, role, scope).await
+    let res = tools::call_tool(name, arguments, project_root, role, scope).await;
+
+    // Increment transition counter only on success
+    if let Some(metadata) = &metadata
+        && !res["isError"].as_bool().unwrap_or(false)
+        && (name == "transition_task" || name == "transition_pulse_phase")
+        && !matches!(
+            metadata.role,
+            forge_core::pure::task_machine::role::AgentRole::Governor
+                | forge_core::pure::task_machine::role::AgentRole::Planner
+        )
+    {
+        metadata
+            .transition_call_count
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    res
 }

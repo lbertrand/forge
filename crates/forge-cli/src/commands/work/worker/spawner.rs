@@ -245,7 +245,7 @@ pub async fn spawn_agent(
                 return Err(anyhow::anyhow!("Shutdown requested by user"));
             }
 
-            if status.success() && critical_error.is_none() {
+            if status.success() {
                 println!(
                     "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
                     timestamp(),
@@ -290,11 +290,13 @@ pub async fn spawn_agent(
                                 || lower.contains("quota reached")
                                 || lower.contains("quota exceeded")
                                 || lower.contains("429")
-                                || lower.contains("individual quota reached")
-                                || lower.contains("not logged into antigravity")
-                                || lower.contains("error getting token source");
+                                || lower.contains("individual quota reached");
 
                             if is_critical {
+                                // Skip retry/attempt lines even in tail
+                                if lower.contains("retrying") || lower.contains("attempt") {
+                                    return false;
+                                }
                                 return true;
                             }
 
@@ -311,7 +313,11 @@ pub async fn spawn_agent(
                                 || lower.contains("failed to poll")
                                 || lower.contains("initialized server successfully")
                                 || lower.contains("synced active project")
-                                || lower.contains("auth done received"))
+                                || lower.contains("auth done received")
+                                || lower.contains("listexperiments")
+                                || lower.contains("fetchavailablemodels")
+                                || lower.contains("spawned background update process")
+                                || lower.contains("userinfo"))
                         })
                         .map(|l| l.to_string())
                         .collect();
