@@ -14,183 +14,121 @@ impl SandboxProfile {
     ) -> Result<String> {
         let mut profile = String::new();
         profile.push_str("(version 1)\n");
-        profile.push_str("(deny default)\n");
-        profile.push_str("(import \"system.sb\")\n");
-        profile.push_str("(allow process-fork)\n");
-        profile.push_str("(allow process-exec*)\n");
-        profile.push_str("(allow signal)\n");
-        profile.push_str("(allow sysctl-read)\n\n");
+        profile.push_str("(allow default)\n");
+        profile.push_str("(import \"system.sb\")\n\n");
 
-        profile.push_str(";; --- Essential System Whitelist (Read-Only) ---\n");
-        profile.push_str("(allow file-read* (subpath \"/usr/lib\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/usr/share\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/System/Library\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/var/db/dyld\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/private/var/db/dyld\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/etc\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/private/etc\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/dev\"))\n");
-        profile.push_str("(allow file-read-metadata)\n\n");
+        profile.push_str(";; --- Security Perimeter (Blacklist Strategy) ---\n");
+        profile.push_str(";; Essential system plumbing is allowed by default to prevent hangs.\n");
+        profile.push_str(";; We explicitly deny access to sensitive areas.\n\n");
 
-        profile.push_str(";; --- Essential Binaries & Temp Space ---\n");
-        profile.push_str("(allow file-read* file-write* (subpath \"/private/var/folders\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/usr/bin\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/bin\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/usr/sbin\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/sbin\"))\n\n");
+        // 1. Protect System Integrity
+        profile.push_str(";; 1. Protect System Integrity\n");
+        profile.push_str("(deny file-write*\n");
+        profile.push_str("    (subpath \"/System\")\n");
+        profile.push_str("    (subpath \"/usr\")\n");
+        profile.push_str("    (subpath \"/bin\")\n");
+        profile.push_str("    (subpath \"/sbin\")\n");
+        profile.push_str("    (subpath \"/Library\")\n");
+        profile.push_str("    (subpath \"/private/etc\")\n");
+        profile.push_str("    (subpath \"/private/var/db\")\n");
+        profile.push_str("    (subpath \"/tmp\")\n");
+        profile.push_str("    (subpath \"/var/tmp\")\n");
+        profile.push_str("    (subpath \"/private/tmp\")\n");
+        profile.push_str("    (subpath \"/private/var/tmp\")\n");
+        profile.push_str(")\n\n");
 
-        // 2. Deny reading system sensitive data (Explicitly re-enforce for safety)
-        profile.push_str(";; 2. Deny reading system sensitive data\n");
+        // 2. Protect User Data (Deny write to HOME by default)
+        if let Ok(home) = std::env::var("HOME") {
+            let home_path = std::path::Path::new(&home);
+            if let Some(home_str) = home_path.to_str() {
+                profile.push_str(";; 2. Protect User Data\n");
+                profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n\n", home_str));
+
+                // 2.1 Prevent Reading Sensitive Data (Always deny both read and write)
+                profile.push_str(";; 2.1 Prevent Reading Sensitive Data\n");
+                let sensitive_home_dirs = vec![
+                    ".ssh", ".aws", ".gnupg", ".kube", ".azure", ".docker", ".npmrc", ".netrc",
+                    ".pypirc", ".git-credentials", "Documents", "Desktop", "Downloads", "Pictures"
+                ];
+                for dir in sensitive_home_dirs {
+                    let p = home_path.join(dir);
+                    if let Some(s) = p.to_str() {
+                        profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}\"))\n", s));
+                    }
+                }
+                profile.push_str("\n");
+
+                // 2.2 Allow write to specific package manager caches and tool directories in HOME
+                profile.push_str(";; 2.2 Allow package manager caches\n");
+                let allowed_home_dirs = vec![
+                    ".cargo", ".rustup", ".npm", ".nvm", ".gradle", ".m2", ".cache", ".bun",
+                    ".pyenv", ".poetry", ".gem", ".composer", ".nuget", ".gemini", ".antigravity",
+                    ".antigravitycli", ".antigravity-ide", ".local/share", ".local/state",
+                    "Library/Application Support/Antigravity", "Library/Caches", ".yarn"
+                ];
+                for dir in allowed_home_dirs {
+                    let p = home_path.join(dir);
+                    if let Some(s) = p.to_str() {
+                        profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
+                    }
+                }
+            }
+        }
+        profile.push_str("\n");
+
+        // 3. Deny reading system sensitive data
+        profile.push_str(";; 3. Deny reading system sensitive data\n");
         profile.push_str("(deny file-read* file-write*\n");
         profile.push_str("    (subpath \"/private/etc/master.passwd\")\n");
         profile.push_str("    (subpath \"/private/etc/shadow\")\n");
         profile.push_str("    (subpath \"/private/var/db/shadow\")\n");
         profile.push_str(")\n\n");
 
-        // 3. HOME directory: Strict Whitelist for package manager caches
-        if let Ok(home) = std::env::var("HOME") {
-            let home_path = std::path::Path::new(&home);
-            profile.push_str(";; 3. HOME directory Whitelist\n");
+        // 4. Execution Restrictions (RE-01)
+        profile.push_str(";; 4. Execution Restrictions\n");
+        profile.push_str("(deny process-exec*\n");
+        profile.push_str("    (subpath \"/tmp\")\n");
+        profile.push_str("    (subpath \"/var/tmp\")\n");
+        profile.push_str(")\n\n");
 
-            // Basic read access to HOME for configuration discovery
-            if let Some(s) = home_path.to_str() {
-                profile.push_str(&format!("(allow file-read* (subpath \"{}\"))\n", s));
-            }
-
-            let allowed_home_dirs = vec![
-                ".cargo",
-                ".rustup",
-                ".npm",
-                ".nvm",
-                ".gradle",
-                ".m2",
-                ".cache",
-                ".bun",
-                ".pyenv",
-                ".poetry",
-                ".gem",
-                ".composer",
-                ".nuget",
-                ".gemini",
-                ".antigravity",
-                ".antigravitycli",
-                ".antigravity-ide",
-                ".local/share",
-                ".local/state",
-                "Library/Application Support/Antigravity",
-                "Library/Caches",
-                ".yarn",
-            ];
-            for dir in allowed_home_dirs {
-                let p = home_path.join(dir);
-                if let Some(s) = p.to_str() {
-                    profile.push_str(&format!(
-                        "(allow file-read* file-write* (subpath \"{}\"))\n",
-                        s
-                    ));
-                }
-            }
-
-            // Deny sensitive dirs in HOME explicitly even if read is allowed above
-            let sensitive_home_dirs = vec![
-                ".ssh",
-                ".aws",
-                ".gnupg",
-                ".kube",
-                ".azure",
-                ".docker",
-                ".npmrc",
-                ".netrc",
-                ".pypirc",
-                ".git-credentials",
-                "Documents",
-                "Desktop",
-                "Downloads",
-                "Pictures",
-            ];
-            for dir in sensitive_home_dirs {
-                let p = home_path.join(dir);
-                if let Some(s) = p.to_str() {
-                    profile.push_str(&format!(
-                        "(deny file-read* file-write* (subpath \"{}\"))\n",
-                        s
-                    ));
-                }
-            }
-            profile.push('\n');
-        }
-
-        // 4. Project access
+        // 5. Project Registry/Internals Protection
         let project_str = project_root
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid project root encoding"))?;
-
-        profile.push_str(";; 4. Project read/write access (Baseline for Registry/Runtime)\n");
-        profile.push_str(&format!(
-            "(allow file-read* (subpath \"{}\"))\n",
-            project_str
-        ));
-        profile.push_str(&format!(
-            "(allow file-write* (subpath \"{}/forge/registry\"))\n",
-            project_str
-        ));
-        profile.push_str(&format!(
-            "(allow file-write* (subpath \"{}/forge/_runtime\"))\n",
-            project_str
-        ));
-        profile.push_str(&format!(
-            "(allow file-write* (subpath \"{}/forge/archives\"))\n\n",
-            project_str
-        ));
-
-        // 5. Privileged access (Optional refinements for personas)
+        
+        profile.push_str(";; 5. Deny direct access to Project Registry and Internals\n");
         let persona_lower = persona_name.to_lowercase();
-        let _is_privileged =
-            persona_lower == "foreman" || persona_lower == "planner" || persona_lower == "analyst";
+        let is_privileged = persona_lower == "foreman" || persona_lower == "planner" || persona_lower == "analyst";
 
-        // Baseline write access already granted above to prevent decapitation of MCP tools.
-        // We can add persona-specific read/write if needed later.
-
-        // 6. Technology Stack Whitelisting
-        if let Some(stack) = _stack_config {
-            profile.push_str(";; 6. Technology Stack Whitelisting\n");
-            for dep in &stack.dependencies {
-                // We don't know the exact path here without 'which',
-                // but we've allowed /usr/bin and /bin above which covers most.
-                // For custom paths, we might need a more dynamic way.
-                profile.push_str(&format!(";; Allowed dependency: {}\n", dep.name));
+        if is_privileged {
+            // Privileged agents have full access
+            profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/registry\"))\n", project_str));
+            profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
+        } else {
+            // Unprivileged agents: Read registry but deny writes
+            profile.push_str(&format!("(deny file-write* (subpath \"{}/forge/registry\"))\n", project_str));
+            profile.push_str(&format!("(deny file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
+            
+            // Allow writes only to their specific task workspace
+            if let Some(gid) = global_id {
+                profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/_runtime/workspaces/{}\"))\n", project_str, gid));
             }
         }
+        profile.push_str(&format!("(deny file-write* (subpath \"{}/forge/archives\"))\n", project_str));
 
-        for bin in _extra_binaries {
-            profile.push_str(&format!("(allow file-read* (literal \"{}\"))\n", bin));
-        }
-        profile.push('\n');
-
-        // 7. Workspace write access
+        // 6. Workspace write access (Baseline override)
         let workspace_str = workspace_path
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
-        profile.push_str(";; 7. Workspace write access\n");
-        profile.push_str(&format!(
-            "(allow file-read* file-write* (subpath \"{}\"))\n\n",
-            workspace_str
-        ));
+        profile.push_str("\n;; 6. Workspace write access\n");
+        profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}\"))\n\n", workspace_str));
 
-        // 8. Network Whitelisting
-        profile.push_str(";; 8. Network Whitelisting (Deny outbound except essential APIs and localhost, allow local bind/inbound)\n");
+        // 7. Network Whitelisting
+        profile.push_str(";; 7. Network Whitelisting\n");
         profile.push_str("(deny network-outbound)\n");
         profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
-
-        // Explicitly allow known LLM API endpoints for robustness
-        profile.push_str(
-            "(allow network-outbound (remote host \"generativelanguage.googleapis.com\"))\n",
-        );
-        profile.push_str("(allow network-outbound (remote host \"api.openai.com\"))\n");
-        profile.push_str("(allow network-outbound (remote host \"api.anthropic.com\"))\n");
-
         profile.push_str("(allow network-bind)\n");
         profile.push_str("(allow network-inbound)\n");
 

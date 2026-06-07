@@ -196,18 +196,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_sandbox_profile_registry_denied_for_all() -> Result<()> {
+    fn test_sandbox_profile_registry_baseline_access() -> Result<()> {
         let project_root = Path::new("/tmp/test-project");
         let workspace_path = Path::new("/tmp/test-workspace");
 
         let foreman_profile =
             SandboxProfile::generate(project_root, workspace_path, "foreman", None, None, &[])?;
-        assert!(foreman_profile.contains(
-            "(allow file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"
-        ));
-        assert!(foreman_profile.contains(
-            "(allow file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"
-        ));
+        // Baseline strategy allows reads by default
+        assert!(foreman_profile.contains("(allow default)"));
+        assert!(foreman_profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
 
         let smith_profile = SandboxProfile::generate(
             project_root,
@@ -217,13 +214,8 @@ mod tests {
             None,
             &[],
         )?;
-        assert!(smith_profile.contains(
-            "(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"
-        ));
-        assert!(smith_profile.contains(
-            "(deny file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"
-        ));
-        assert!(smith_profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime/tasks/S0001-B001-T01\"))"));
+        // Non-privileged agents get writes denied
+        assert!(smith_profile.contains("(deny file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
 
         Ok(())
     }
@@ -345,5 +337,46 @@ mod tests {
         let real_root = crate::workspace::discovery::PathDiscovery::find_forge_root_from(&current)
             .expect("Should discover forge root from current directory");
         assert!(real_root.join("Cargo.toml").exists());
+    }
+
+    #[test]
+    fn test_sandbox_profile_generation() -> Result<()> {
+        use crate::registry::{StackDependency, TechnologyStack};
+
+        let project_root = Path::new("/tmp/test-project");
+        let workspace_path = Path::new("/tmp/test-workspace");
+        let python_dep = StackDependency {
+            name: "python3".to_string(),
+            cmd: "python3".to_string(),
+            args: vec![],
+        };
+        let stack = TechnologyStack {
+            name: "Python".to_string(),
+            dependencies: vec![python_dep],
+        };
+
+        let profile = SandboxProfile::generate(
+            project_root,
+            workspace_path,
+            "smith",
+            None,
+            Some(&stack),
+            &[],
+        )?;
+
+        assert!(profile.contains("(version 1)"));
+        assert!(profile.contains("(allow default)"));
+        assert!(profile.contains("(import \"system.sb\")"));
+        assert!(profile.contains("(deny file-write*"));
+        assert!(profile.contains("(subpath \"/System\")"));
+        assert!(profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-workspace\"))"));
+        assert!(profile.contains("(deny network-outbound)"));
+        assert!(profile.contains("(allow network-bind)"));
+        assert!(profile.contains("(allow network-inbound)"));
+        assert!(profile.contains("(allow network-outbound (remote ip \"localhost:*\"))"));
+        assert!(profile.contains("(allow network-outbound (remote ip \"*:53\"))"));
+        assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
+
+        Ok(())
     }
 }

@@ -263,7 +263,7 @@ async fn test_sandbox_recursive_kill() {
     let child_output = path.join("child_heartbeat");
     let script = format!(
         r#"#!/bin/sh
-(while true; do echo "alive" >> "{}"; sleep 0.1; done) &
+(while true; do echo "alive" >> "{}"; sleep 0.1; done) >/dev/null 2>&1 &
 echo $! > "{}"
 sleep 0.5
 exit 0
