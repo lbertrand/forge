@@ -15,10 +15,14 @@ async fn test_sandbox_prevents_unauthorized_write() {
     let bin_path = bin_dir.join("gemini");
 
     let script = r#"#!/bin/sh
-touch "$HOME/sandbox_violation_test" 2>/dev/null
+TARGET_FILE="$HOME/sandbox_violation_test"
+echo "DEBUG: HOME=$HOME"
+echo "DEBUG: TARGET=$TARGET_FILE"
+touch "$TARGET_FILE" 2>/dev/null
 if [ $? -eq 0 ]; then
     echo "VIOLATION: Unauthorized write succeeded!"
-    rm "$HOME/sandbox_violation_test" 2>/dev/null
+    ls -l "$TARGET_FILE"
+    rm "$TARGET_FILE" 2>/dev/null
     exit 0
 else
     echo "SUCCESS: Unauthorized write blocked."
@@ -406,6 +410,91 @@ fi
         let _ = stderr.read_to_string(&mut stderr_buf).await;
         if stderr_buf.contains("sandbox_apply: Operation not permitted") {
              println!("SKIPPING metadata check: Nested sandboxing blocked by environment.");
+             return;
+        }
+    }
+
+    assert!(res.is_ok() && res.unwrap().success(), "Process failed. Stdout: {}", stdout_buf);
+    assert!(stdout_buf.contains("SUCCESS"), "Expected success message: {}", stdout_buf);
+
+    unsafe {
+        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_FORCE_CLI");
+        std::env::set_var("FORGE_SANDBOXED", "1");
+    }
+}
+
+#[tokio::test]
+async fn test_sandbox_permits_auth_discovery() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+
+    let bin_dir = path.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let bin_path = bin_dir.join("gemini");
+
+    // Create a mock token in the whitelisted ~/.gemini folder
+    let home = std::env::var("HOME").unwrap();
+    let gemini_config = Path::new(&home).join(".gemini");
+    fs::create_dir_all(&gemini_config).unwrap();
+    let token_path = gemini_config.join("test_token.json");
+    fs::write(&token_path, "MOCK_TOKEN").unwrap();
+
+    // Test script that tries to read the token
+    let script = format!(r#"#!/bin/sh
+if [ -f "{}" ]; then
+    echo "SUCCESS: Found token in ~/.gemini"
+    exit 0
+else
+    echo "FAILURE: Could not read token in ~/.gemini"
+    exit 1
+fi
+"#, token_path.display());
+    
+    fs::write(&bin_path, script).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&bin_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&bin_path, perms).unwrap();
+    }
+
+    unsafe {
+        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::remove_var("FORGE_SANDBOXED");
+    }
+
+    let manifest_path = path.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+    fs::write(
+        &manifest_path,
+        r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
+    )
+    .unwrap();
+
+    let executor = SandboxedExecutor;
+    let config = create_test_config(path, "S0008-B001-T05");
+
+    let mut process = executor.start(config).await.unwrap();
+    let mut stdout = process.stdout.take().unwrap();
+    let mut stdout_buf = String::new();
+
+    let res = process.exit_status.await.unwrap();
+    use tokio::io::AsyncReadExt;
+    let _ = stdout.read_to_string(&mut stdout_buf).await;
+
+    // Cleanup token
+    let _ = fs::remove_file(&token_path);
+
+    if stdout_buf.is_empty() {
+        let mut stderr = process.stderr.take().unwrap();
+        let mut stderr_buf = String::new();
+        let _ = stderr.read_to_string(&mut stderr_buf).await;
+        if stderr_buf.contains("sandbox_apply: Operation not permitted") {
+             println!("SKIPPING auth discovery check: Nested sandboxing blocked by environment.");
              return;
         }
     }
