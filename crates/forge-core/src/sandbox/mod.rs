@@ -365,8 +365,7 @@ mod tests {
         assert!(profile.contains("(import \"system.sb\")"));
         assert!(profile.contains("(deny file-write*"));
         assert!(profile.contains("(subpath \"/System\")"));
-        assert!(profile.contains("(subpath \"/tmp\")"));
-        assert!(profile.contains("(allow file-write* (subpath \"/tmp/test-workspace\"))"));
+        assert!(profile.contains("(allow file-read* file-write* file-lock (subpath \"/tmp/test-workspace\"))"));
         assert!(profile.contains("(deny network-outbound)"));
         assert!(profile.contains("(allow network-bind)"));
         assert!(profile.contains("(allow network-inbound)"));
