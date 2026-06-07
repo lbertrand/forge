@@ -89,7 +89,7 @@ impl SandboxProfile {
                 ".pyenv", ".poetry", ".gem", ".composer", ".nuget", ".gemini", ".antigravity",
                 ".antigravitycli", ".antigravity-ide", ".local/share", ".local/state",
                 "Library/Application Support/Antigravity", "Library/Application Support/Google",
-                "Library/Caches/Google", "Library/Caches", ".yarn"
+                "Library/Caches/Google", "Library/Caches", "Library/Keychains", ".yarn"
             ];
             for dir in tool_dirs {
                 let p = home_path.join(dir);
