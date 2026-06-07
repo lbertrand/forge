@@ -1205,8 +1205,8 @@
             },
             {
               "id": "T05",
-              "title": "Security Integration Tests (Unauthorized Write/Network Leak)",
-              "status": "STUCK",
+              "title": "Hybrid Security Perimeter & Tool Integrity Verification",
+              "status": "READY",
               "depends_on": [
                 "T04"
               ]
