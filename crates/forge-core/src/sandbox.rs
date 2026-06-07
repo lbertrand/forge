@@ -295,7 +295,9 @@ impl SandboxProfile {
         // 6. Network Whitelisting
         profile.push_str("\n;; 6. Network Whitelisting (Deny outbound except HTTPS/443 and localhost)\n");
         profile.push_str("(deny network-outbound)\n");
-        profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
+        profile.push_str("(allow network-bind)\n");
+        profile.push_str("(allow network-inbound)\n");
+        profile.push_str("(allow network-outbound (remote ip \"127.0.0.1:*\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
 
         Ok(profile)
@@ -467,7 +469,9 @@ mod tests {
         assert!(profile.contains("(allow file-write* (subpath \"/tmp/test-workspace\"))"));
         assert!(profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
         assert!(profile.contains("(deny network-outbound)"));
-        assert!(profile.contains("(allow network-outbound (remote ip \"localhost:*\"))"));
+        assert!(profile.contains("(allow network-bind)"));
+        assert!(profile.contains("(allow network-inbound)"));
+        assert!(profile.contains("(allow network-outbound (remote ip \"127.0.0.1:*\"))"));
         assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
 
         Ok(())
