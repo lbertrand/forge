@@ -405,13 +405,21 @@ fi
         let mut stderr_buf = String::new();
         let _ = stderr.read_to_string(&mut stderr_buf).await;
         if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-             println!("SKIPPING metadata check: Nested sandboxing blocked by environment.");
-             return;
+            println!("SKIPPING metadata check: Nested sandboxing blocked by environment.");
+            return;
         }
     }
 
-    assert!(res.is_ok() && res.unwrap().success(), "Process failed. Stdout: {}", stdout_buf);
-    assert!(stdout_buf.contains("SUCCESS"), "Expected success message: {}", stdout_buf);
+    assert!(
+        res.is_ok() && res.unwrap().success(),
+        "Process failed. Stdout: {}",
+        stdout_buf
+    );
+    assert!(
+        stdout_buf.contains("SUCCESS"),
+        "Expected success message: {}",
+        stdout_buf
+    );
 
     unsafe {
         std::env::remove_var("FORGE_GEMINI_BINARY");
