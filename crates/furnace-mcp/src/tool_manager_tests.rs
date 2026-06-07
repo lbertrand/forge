@@ -97,7 +97,7 @@ async fn test_call_tool_scope_permitted() {
         .path()
         .join("forge/registry/specifications/S0003/blueprints/B001/tasks");
     std::fs::create_dir_all(&task_dir).unwrap();
-    std::fs::write(task_dir.join("T07.json"), "{}").unwrap();
+    std::fs::write(task_dir.join("T07.md"), "# T07").unwrap();
 
     let res = call_tool(
         "read_task_definition",
@@ -131,7 +131,7 @@ async fn test_call_tool_governor_scope_bypass() {
         .path()
         .join("forge/registry/specifications/S0014/blueprints/B014/tasks");
     std::fs::create_dir_all(&task_dir).unwrap();
-    std::fs::write(task_dir.join("T09.json"), "{\"status\":\"READY\"}").unwrap();
+    std::fs::write(task_dir.join("T09.md"), "# T09\nStatus: READY").unwrap();
 
     let res = call_tool(
         "transition_task",
@@ -332,21 +332,22 @@ async fn test_call_tool_write_task_scope_permitted_for_planner() {
 
 #[tokio::test]
 async fn test_call_tool_transition_limit() {
-    let temp = tempdir().unwrap();
-    let args = serde_json::json!({
-        "specification_id": "S0003",
-        "blueprint_id": "B001",
-        "task_id": "T07",
-        "from_status": "READY",
-        "to_status": "IN_PROGRESS"
-    });
+    let temp = tempfile::tempdir().unwrap();
 
-    // Setup dummy file
-    let task_dir = temp
-        .path()
-        .join("forge/registry/specifications/S0003/blueprints/B001/tasks");
-    std::fs::create_dir_all(&task_dir).unwrap();
-    std::fs::write(task_dir.join("T07.json"), "{\"status\":\"READY\"}").unwrap();
+    // Setup minimal pulse so transition_pulse_phase succeeds
+    let tasks_dir = temp.path().join("forge/_runtime/tasks/S0003-B001-T07");
+    std::fs::create_dir_all(&tasks_dir).unwrap();
+    std::fs::write(
+        tasks_dir.join("pulse.json"),
+        r#"{"context": {"phase": "IDLE"}}"#,
+    )
+    .unwrap();
+
+    let args = serde_json::json!({
+        "global_id": "S0003-B001-T07",
+        "from_phase": "IDLE",
+        "to_phase": "IMPLEMENTATION"
+    });
 
     let metadata = SessionMetadata {
         role: AgentRole::Foreman,
@@ -354,20 +355,22 @@ async fn test_call_tool_transition_limit() {
         transition_call_count: Arc::new(AtomicU32::new(0)),
     };
 
-    // First call should succeed (it will fail on actual tool logic but not on RBAC)
+    // First call should succeed (logic AND RBAC)
     let res1 = call_tool(
-        "transition_task",
+        "transition_pulse_phase",
         &args,
         temp.path(),
         Some(metadata.clone()),
     )
     .await;
     let res1_str = serde_json::to_string(&res1).unwrap();
+    assert!(!res1_str.contains("FURNACE_ERROR"), "First call failed: {}", res1_str);
     assert!(!res1_str.contains("ACCESS_DENIED"));
+    assert_eq!(res1["isError"], false);
 
     // Second call should fail with ACCESS_DENIED due to transition limit
     let res2 = call_tool(
-        "transition_task",
+        "transition_pulse_phase",
         &args,
         temp.path(),
         Some(metadata.clone()),
