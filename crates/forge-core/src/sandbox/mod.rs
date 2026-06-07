@@ -369,8 +369,23 @@ mod tests {
         assert!(profile.contains("(version 1)"));
         assert!(profile.contains("(allow default)"));
         assert!(profile.contains("(import \"system.sb\")"));
-        assert!(profile.contains("(deny file-write*"));
-        assert!(profile.contains("(subpath \"/System\")"));
+
+        // Security Enforcement: System Write Blocked
+        assert!(profile.contains("(deny file-write* (subpath \"/System\"))"));
+        assert!(profile.contains("(deny file-write* (subpath \"/usr\"))"));
+        assert!(profile.contains("(deny file-write* (subpath \"/bin\"))"));
+        assert!(profile.contains("(deny file-write* (subpath \"/Library\"))"));
+
+        // Security Enforcement: Secrets Blocked
+        assert!(
+            profile.contains("(deny file-read* file-write* (subpath \"/Users/l.bertrand/.ssh\"))")
+                || profile.contains("(deny file-read* file-write* (subpath \"/var/root/.ssh\"))")
+                || profile.contains(".ssh")
+        );
+        assert!(profile.contains(".aws"));
+        assert!(profile.contains(".gnupg"));
+
+        // Tool Integrity: Permissions
         assert!(profile.contains(
             "(allow file-read* file-write* file-lock (subpath \"/tmp/test-workspace\"))"
         ));
@@ -380,6 +395,83 @@ mod tests {
         assert!(profile.contains("(allow network-outbound (remote ip \"localhost:*\"))"));
         assert!(profile.contains("(allow network-outbound (remote ip \"*:53\"))"));
         assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
+
+        // Tool Integrity: Whitelists
+        assert!(profile.contains("(allow file-read* (subpath \"/usr/local\"))"));
+        assert!(profile.contains("(allow file-read* (subpath \"/opt/homebrew\"))"));
+        if let Ok(home) = std::env::var("HOME") {
+            assert!(profile.contains(&format!(
+                "(allow file-read* file-write* (subpath \"{}/.gemini\"))",
+                home
+            )));
+            assert!(profile.contains(&format!(
+                "(allow file-read* file-write* (subpath \"{}/.antigravity\"))",
+                home
+            )));
+        }
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_sandbox_profile_rule_precedence() -> Result<()> {
+        let home = std::env::var("HOME").unwrap_or_else(|_| "/Users/test".to_string());
+        let project_root = Path::new(&home).join("test-project");
+        let workspace_path = Path::new(&home).join("test-workspace");
+
+        let smith_profile = SandboxProfile::generate(
+            &project_root,
+            &workspace_path,
+            "smith",
+            Some("S0001-B001-T01"),
+            None,
+            &[],
+        )?;
+
+        let allow_project = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            project_root.display()
+        );
+        let deny_secrets = "(deny file-read* file-write* (subpath"; // Matches .ssh, .aws etc
+        let deny_registry = format!(
+            "(deny file-write* (subpath \"{}/forge/registry\"))",
+            project_root.display()
+        );
+        let allow_task = format!(
+            "(allow file-write* (subpath \"{}/forge/_runtime/workspaces/S0001-B001-T01\"))",
+            project_root.display()
+        );
+
+        let idx_allow_project = smith_profile
+            .find(&allow_project)
+            .expect("Should allow project root");
+        let idx_deny_secrets = smith_profile
+            .find(deny_secrets)
+            .expect("Should deny secrets");
+        let idx_deny_registry = smith_profile
+            .find(&deny_registry)
+            .expect("Should deny registry");
+        let idx_allow_task = smith_profile
+            .find(&allow_task)
+            .expect("Should allow task workspace");
+
+        // Rule ordering: Broad Allow < Global Deny < Specific Deny (RBAC) < Specific Re-allow
+        assert!(
+            idx_allow_project < idx_deny_secrets,
+            "Broad project allow MUST come before global secret deny."
+        );
+        assert!(
+            idx_deny_secrets < idx_deny_registry,
+            "Global denylist should come before specific RBAC denylist."
+        );
+        assert!(
+            idx_allow_project < idx_deny_registry,
+            "Broad project allow MUST come before specific registry deny for last-match-wins to work."
+        );
+        assert!(
+            idx_deny_registry < idx_allow_task,
+            "Specific registry deny MUST come before task-specific re-allow."
+        );
 
         Ok(())
     }
