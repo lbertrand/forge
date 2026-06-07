@@ -146,4 +146,3 @@ pub async fn call_tool(
 
     tools::call_tool(name, arguments, project_root, role, scope).await
 }
-

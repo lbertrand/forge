@@ -3,6 +3,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+pub mod profile;
+pub use profile::SandboxProfile;
+
 pub struct Sandbox {
     #[allow(dead_code)]
     temp_dir: tempfile::TempDir,
@@ -188,120 +191,6 @@ impl Drop for MockCliGuard {
     }
 }
 
-pub struct SandboxProfile;
-
-impl SandboxProfile {
-    pub fn generate(
-        project_root: &Path,
-        workspace_path: &Path,
-        persona_name: &str,
-        global_id: Option<&str>,
-        _stack_config: Option<&crate::registry::TechnologyStack>,
-        _extra_binaries: &[&str],
-    ) -> Result<String> {
-        let mut profile = String::new();
-        profile.push_str("(version 1)\n");
-        profile.push_str("(allow default)\n\n");
-
-        profile.push_str(";; --- Security Perimeter (Open/Close Strategy) ---\n");
-        profile.push_str(";; By default, everything is allowed. We explicitly deny dangerous operations.\n\n");
-
-        // 1. Protect System Integrity
-        profile.push_str(";; 1. Protect System Integrity\n");
-        profile.push_str("(deny file-write*\n");
-        profile.push_str("    (subpath \"/System\")\n");
-        profile.push_str("    (subpath \"/usr\")\n");
-        profile.push_str("    (subpath \"/bin\")\n");
-        profile.push_str("    (subpath \"/sbin\")\n");
-        profile.push_str("    (subpath \"/Library\")\n");
-        profile.push_str("    (subpath \"/private/etc\")\n");
-        profile.push_str("    (subpath \"/private/var/db\")\n");
-        profile.push_str(")\n\n");
-
-        // 2. Protect User Data (Deny write to HOME by default)
-        if let Ok(home) = std::env::var("HOME") {
-            let home_path = std::path::Path::new(&home);
-            if let Some(home_str) = home_path.to_str() {
-                profile.push_str(";; 2. Protect User Data\n");
-                profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n\n", home_str));
-
-                // 2.1 Prevent Reading Sensitive Data (Always deny both read and write)
-                profile.push_str(";; 2.1 Prevent Reading Sensitive Data\n");
-                let sensitive_home_dirs = vec![
-                    ".ssh", ".aws", ".gnupg", ".kube", ".azure", ".docker", ".npmrc", ".netrc",
-                    ".pypirc", ".git-credentials", "Library/Keychains", "Documents", "Desktop", "Downloads", "Pictures"
-                ];
-                for dir in sensitive_home_dirs {
-                    let p = home_path.join(dir);
-                    if let Some(s) = p.to_str() {
-                        profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}\"))\n", s));
-                    }
-                }
-                profile.push_str("\n");
-
-                // 2.2 Allow write to specific package manager caches and tool directories in HOME
-                profile.push_str(";; 2.2 Allow package manager caches\n");
-                let allowed_home_dirs = vec![
-                    ".cargo", ".rustup", ".npm", ".nvm", ".gradle", ".m2", ".cache", ".bun",
-                    ".pyenv", ".poetry", ".gem", ".composer", ".nuget", ".gemini", ".antigravity",
-                    ".local/share", ".local/state", "Library/Caches", ".yarn"
-                ];
-                for dir in allowed_home_dirs {
-                    let p = home_path.join(dir);
-                    if let Some(s) = p.to_str() {
-                        profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
-                    }
-                }
-                profile.push_str("\n");
-            }
-        }
-
-        // 3. Deny reading system sensitive data
-        profile.push_str(";; 3. Deny reading system sensitive data\n");
-        profile.push_str("(deny file-read* file-write*\n");
-        profile.push_str("    (subpath \"/private/etc/master.passwd\")\n");
-        profile.push_str("    (subpath \"/private/etc/shadow\")\n");
-        profile.push_str("    (subpath \"/private/var/db/shadow\")\n");
-        profile.push_str(")\n\n");
-
-        // 4. Workspace write access
-        let workspace_str = workspace_path
-            .to_str()
-            .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
-        profile.push_str(";; 4. Workspace write access\n");
-        profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n\n", workspace_str));
-
-        // 5. Project Registry/Internals Protection
-        let project_str = project_root
-            .to_str()
-            .ok_or_else(|| anyhow::anyhow!("Invalid project root encoding"))?;
-        
-        profile.push_str(";; 5. Deny direct access to Project Registry and Internals (Force Furnace usage)\n");
-        let persona_lower = persona_name.to_lowercase();
-        let is_privileged = persona_lower == "foreman" || persona_lower == "planner" || persona_lower == "analyst";
-
-        if is_privileged {
-            profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/registry\"))\n", project_str));
-            profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
-        } else {
-            profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/registry\"))\n", project_str));
-            profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
-            if let Some(gid) = global_id {
-                profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/_runtime/tasks/{}\"))\n", project_str, gid));
-            }
-        }
-        profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}/forge/archives\"))\n", project_str));
-
-        // 6. Network Whitelisting
-        profile.push_str("\n;; 6. Network Whitelisting (Deny outbound except HTTPS/443 and localhost)\n");
-        profile.push_str("(deny network-outbound)\n");
-        profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
-        profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
-
-        Ok(profile)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -311,13 +200,29 @@ mod tests {
         let project_root = Path::new("/tmp/test-project");
         let workspace_path = Path::new("/tmp/test-workspace");
 
-        let foreman_profile = SandboxProfile::generate(project_root, workspace_path, "foreman", None, None, &[])?;
-        assert!(foreman_profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
-        assert!(foreman_profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
+        let foreman_profile =
+            SandboxProfile::generate(project_root, workspace_path, "foreman", None, None, &[])?;
+        assert!(foreman_profile.contains(
+            "(allow file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"
+        ));
+        assert!(foreman_profile.contains(
+            "(allow file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"
+        ));
 
-        let smith_profile = SandboxProfile::generate(project_root, workspace_path, "smith", Some("S0001-B001-T01"), None, &[])?;
-        assert!(smith_profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
-        assert!(smith_profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"));
+        let smith_profile = SandboxProfile::generate(
+            project_root,
+            workspace_path,
+            "smith",
+            Some("S0001-B001-T01"),
+            None,
+            &[],
+        )?;
+        assert!(smith_profile.contains(
+            "(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"
+        ));
+        assert!(smith_profile.contains(
+            "(deny file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime\"))"
+        ));
         assert!(smith_profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-project/forge/_runtime/tasks/S0001-B001-T01\"))"));
 
         Ok(())
@@ -458,17 +363,30 @@ mod tests {
             dependencies: vec![python_dep],
         };
 
-        let profile = SandboxProfile::generate(project_root, workspace_path, "smith", None, Some(&stack), &[])?;
+        let profile = SandboxProfile::generate(
+            project_root,
+            workspace_path,
+            "smith",
+            None,
+            Some(&stack),
+            &[],
+        )?;
 
         assert!(profile.contains("(version 1)"));
-        assert!(profile.contains("(allow default)"));
-        assert!(profile.contains("(deny file-write*"));
-        assert!(profile.contains("(subpath \"/System\")"));
-        assert!(profile.contains("(allow file-write* (subpath \"/tmp/test-workspace\"))"));
-        assert!(profile.contains("(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"));
+        assert!(profile.contains("(deny default)"));
+        assert!(profile.contains("(allow process-fork)"));
+        assert!(profile.contains("(allow file-read* (subpath \"/usr/lib\"))"));
+        assert!(
+            profile.contains("(allow file-read* file-write* (subpath \"/tmp/test-workspace\"))")
+        );
+        assert!(profile.contains(
+            "(deny file-read* file-write* (subpath \"/tmp/test-project/forge/registry\"))"
+        ));
         assert!(profile.contains("(deny network-outbound)"));
         assert!(profile.contains("(allow network-outbound (remote ip \"localhost:*\"))"));
         assert!(profile.contains("(allow network-outbound (remote ip \"*:443\"))"));
+        assert!(profile.contains("(allow network-bind)"));
+        assert!(profile.contains("(allow network-inbound)"));
 
         Ok(())
     }
