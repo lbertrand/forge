@@ -17,131 +17,100 @@ impl SandboxProfile {
         profile.push_str("(allow default)\n");
         profile.push_str("(import \"system.sb\")\n\n");
 
-        profile.push_str(";; --- Security Perimeter (Hybrid Strategy) ---\n");
-        profile.push_str(";; Essential system plumbing is allowed by default to prevent hangs.\n");
-        profile.push_str(";; We explicitly deny access to sensitive areas and enforce RBAC.\n\n");
+        profile.push_str(";; --- Security Perimeter (Minimalist Blacklist) ---\n");
+        profile.push_str(";; Start with allow default for maximum tool compatibility.\n");
+        profile.push_str(";; Explicitly block only the truly sensitive or dangerous areas.\n\n");
 
-        // 1. General Denials (Baselines)
-        profile.push_str(";; 1. General Denials\n");
-        
-        // Protect System Integrity
-        profile.push_str("(deny file-write*\n");
-        profile.push_str("    (subpath \"/System\")\n");
-        profile.push_str("    (subpath \"/usr\")\n");
-        profile.push_str("    (subpath \"/bin\")\n");
-        profile.push_str("    (subpath \"/sbin\")\n");
-        profile.push_str("    (subpath \"/Library\")\n");
-        profile.push_str("    (subpath \"/private/etc\")\n");
-        profile.push_str("    (subpath \"/private/var/db\")\n");
-        profile.push_str("    (subpath \"/tmp\")\n");
-        profile.push_str("    (subpath \"/var/tmp\")\n");
-        profile.push_str("    (subpath \"/private/tmp\")\n");
-        profile.push_str("    (subpath \"/private/var/tmp\")\n");
-        profile.push_str(")\n\n");
+        // 1. Block Read/Write to Secrets
+        profile.push_str(";; 1. Block Secrets\n");
+        if let Ok(home) = std::env::var("HOME") {
+            let home_path = std::path::Path::new(&home);
+            let secrets = vec![
+                ".ssh", ".aws", ".gnupg", ".kube", ".azure", ".docker", ".npmrc", ".netrc",
+                ".pypirc", ".git-credentials"
+            ];
+            for dir in secrets {
+                let p = home_path.join(dir);
+                if let Some(s) = p.to_str() {
+                    profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}\"))\n", s));
+                }
+            }
+        }
+        profile.push_str("\n");
 
-        // Protect User Data (Deny write to HOME by default)
+        // 2. Block System Writes
+        profile.push_str(";; 2. Block System Writes\n");
+        let sys_paths = vec![
+            "/System", "/usr", "/bin", "/sbin", "/Library", "/private/etc", "/private/var/db"
+        ];
+        for path in sys_paths {
+            profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", path));
+        }
+        profile.push_str("\n");
+
+        // 3. Block Home Writes (with explicit exceptions for tools)
         if let Ok(home) = std::env::var("HOME") {
             let home_path = std::path::Path::new(&home);
             if let Some(home_str) = home_path.to_str() {
+                profile.push_str(";; 3. Home Directory Protection\n");
+                // Baseline: Deny all writes to HOME
                 profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", home_str));
 
-                // Prevent Reading Sensitive Data (Always deny both read and write)
-                let sensitive_home_dirs = vec![
-                    ".ssh", ".aws", ".gnupg", ".kube", ".azure", ".docker", ".npmrc", ".netrc",
-                    ".pypirc", ".git-credentials", "Documents", "Desktop", "Downloads", "Pictures"
+                // Overrides: Allow tools to manage their state
+                let tool_dirs = vec![
+                    ".cargo", ".rustup", ".npm", ".nvm", ".gradle", ".m2", ".cache", ".bun",
+                    ".pyenv", ".poetry", ".gem", ".composer", ".nuget", ".gemini", ".antigravity",
+                    ".antigravitycli", ".antigravity-ide", ".local/share", ".local/state",
+                    ".mcp-auth", ".dotfiles", ".codeartifact_token",
+                    "Library/Application Support/Antigravity", "Library/Application Support/Google",
+                    "Library/Caches/Google", "Library/Caches", "Library/Keychains", ".yarn"
                 ];
-                for dir in sensitive_home_dirs {
+                for dir in tool_dirs {
                     let p = home_path.join(dir);
                     if let Some(s) = p.to_str() {
-                        profile.push_str(&format!("(deny file-read* file-write* (subpath \"{}\"))\n", s));
+                        profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", s));
                     }
                 }
             }
         }
         profile.push_str("\n");
 
-        // Deny reading system sensitive data
-        profile.push_str("(deny file-read* file-write*\n");
-        profile.push_str("    (subpath \"/private/etc/master.passwd\")\n");
-        profile.push_str("    (subpath \"/private/etc/shadow\")\n");
-        profile.push_str("    (subpath \"/private/var/db/shadow\")\n");
-        profile.push_str(")\n\n");
-
-        // Execution Restrictions (RE-01)
-        profile.push_str("(deny process-exec*\n");
-        profile.push_str("    (subpath \"/tmp\")\n");
-        profile.push_str("    (subpath \"/var/tmp\")\n");
-        profile.push_str(")\n\n");
-
-        // 2. Specific Whitelists (Overrides - Rule order: Last wins)
-        profile.push_str(";; 2. Specific Whitelists (Overrides)\n");
-
-        // System Whitelist for Homebrew & Runtimes
-        profile.push_str("(allow file-read* (subpath \"/usr/local\"))\n");
-        profile.push_str("(allow file-read* (subpath \"/opt/homebrew\"))\n");
-        profile.push_str("(allow file-read-metadata (subpath \"/\"))\n\n");
-
-        // Tool Access in HOME
-        if let Ok(home) = std::env::var("HOME") {
-            let home_path = std::path::Path::new(&home);
-            let tool_dirs = vec![
-                ".cargo", ".rustup", ".npm", ".nvm", ".gradle", ".m2", ".cache", ".bun",
-                ".pyenv", ".poetry", ".gem", ".composer", ".nuget", ".gemini", ".antigravity",
-                ".antigravitycli", ".antigravity-ide", ".local/share", ".local/state",
-                ".mcp-auth", ".dotfiles", ".codeartifact_token",
-                "Library/Application Support/Antigravity", "Library/Application Support/Google",
-                "Library/Caches/Google", "Library/Caches", "Library/Keychains", ".yarn"
-            ];
-            for dir in tool_dirs {
-                let p = home_path.join(dir);
-                if let Some(s) = p.to_str() {
-                    profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}\"))\n", s));
-                }
-            }
-        }
-        profile.push_str("\n");
-
-        // Project Registry/Internals Protection (RBAC)
+        // 4. Project RBAC (Write Protection)
         let project_str = project_root
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid project root encoding"))?;
         
+        profile.push_str(";; 4. Project Registry/Internals Protection (RBAC)\n");
         let persona_lower = persona_name.to_lowercase();
         let is_privileged = persona_lower == "foreman" || persona_lower == "planner" || persona_lower == "analyst";
 
-        if is_privileged {
-            // Privileged agents have full access
-            profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/registry\"))\n", project_str));
-            profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
-        } else {
-            // Unprivileged agents: Read registry but deny writes
+        if !is_privileged {
+            // Unprivileged agents cannot write to registry or archives
             profile.push_str(&format!("(deny file-write* (subpath \"{}/forge/registry\"))\n", project_str));
             profile.push_str(&format!("(deny file-write* (subpath \"{}/forge/_runtime\"))\n", project_str));
+            profile.push_str(&format!("(deny file-write* (subpath \"{}/forge/archives\"))\n", project_str));
             
-            // Allow writes only to their specific task workspace
+            // But they CAN write to their specific task workspace
             if let Some(gid) = global_id {
-                profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}/forge/_runtime/workspaces/{}\"))\n", project_str, gid));
+                profile.push_str(&format!("(allow file-write* (subpath \"{}/forge/_runtime/workspaces/{}\"))\n", project_str, gid));
             }
         }
-        profile.push_str(&format!("(deny file-write* (subpath \"{}/forge/archives\"))\n", project_str));
 
-        // Workspace write access (Final override)
+        // 5. Final Workspace Override
         let workspace_str = workspace_path
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
-        profile.push_str(&format!("(allow file-read* file-write* (subpath \"{}\"))\n\n", workspace_str));
+        profile.push_str("\n;; 5. Final Workspace Override\n");
+        profile.push_str(&format!("(allow file-write* (subpath \"{}\"))\n", workspace_str));
 
-        // 3. Network Whitelisting
-        profile.push_str(";; 3. Network Whitelisting\n");
+        // 6. Network Restriction
+        profile.push_str("\n;; 6. Network Restriction (Deny outbound except HTTPS/DNS/Local)\n");
         profile.push_str("(deny network-outbound)\n");
         profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:53\"))\n");
         profile.push_str("(allow network-outbound (remote ip \"*:443\"))\n");
         profile.push_str("(allow network-bind)\n");
         profile.push_str("(allow network-inbound)\n");
-        
-        // Essential Mach Services
-        profile.push_str("(allow mach-lookup (global-name \"com.apple.SecurityServer\"))\n");
 
         Ok(profile)
     }
