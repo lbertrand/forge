@@ -50,12 +50,13 @@ impl RealExecutor {
                         let temp_dir = std::env::temp_dir()
                             .canonicalize()
                             .unwrap_or_else(|_| std::env::temp_dir());
-                        
+
                         // Allow if it's in a temp dir OR if we are explicitly forcing this workspace
                         // or if it's the known Forge runtime directory.
                         let is_in_temp = canon_path.starts_with(&temp_dir);
                         let is_forced = std::env::var("FORGE_FORCE_WORKSPACE").is_ok();
-                        let is_runtime = canon_path.starts_with(canon_prod_root.join("forge/_runtime/workspaces"));
+                        let is_runtime = canon_path
+                            .starts_with(canon_prod_root.join("forge/_runtime/workspaces"));
 
                         if !is_in_temp && !is_forced && !is_runtime {
                             return Err(anyhow::anyhow!(
