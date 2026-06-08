@@ -298,6 +298,22 @@ fn test_success_detector_clears_error() {
     // Detection of success should clear the critical error
     detectors::success_detector(&mut ctx, "I have successfully completed Task T01");
     assert!(ctx.critical_error.is_none());
+
+    // Should handle Auditor pattern
+    *ctx.critical_error = Some("status: 429".to_string());
+    detectors::success_detector(
+        &mut ctx,
+        "The industrial compliance audit has been successfully completed.",
+    );
+    assert!(ctx.critical_error.is_none());
+
+    // Should handle PASS verdict pattern
+    *ctx.critical_error = Some("status: 429".to_string());
+    detectors::success_detector(
+        &mut ctx,
+        "The pulse state has been updated with a PASS verdict",
+    );
+    assert!(ctx.critical_error.is_none());
 }
 
 #[test]

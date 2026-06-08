@@ -106,11 +106,12 @@ pub fn critical_error_detector(context: &mut LogContext, cleaned_line: &str) {
 /// This prevents transient errors during a successful run from triggering false stand-downs (RE-67).
 pub fn success_detector(context: &mut LogContext, cleaned_line: &str) {
     let lower = cleaned_line.to_lowercase();
-    if (lower.contains("successfully completed task")
+    if (lower.contains("successfully completed")
         || (lower.contains("\"type\"")
             && lower.contains("\"verdict\"")
             && lower.contains("\"pass\""))
-        || lower.contains("verdict: pass"))
+        || lower.contains("verdict: pass")
+        || lower.contains("pass verdict"))
         && context.critical_error.is_some()
     {
         *context.critical_error = None;
