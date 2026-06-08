@@ -87,14 +87,34 @@ pub fn critical_error_detector(context: &mut LogContext, cleaned_line: &str) {
         || contains_status_code(&lower, "429")
         || lower.contains("individual quota reached");
 
-    let is_auth_error = lower.contains("failed to get oauth token");
+    // RE-67: Ignore transient auth errors that are immediately followed by silent auth recovery.
+    let is_auth_error = lower.contains("failed to get oauth token")
+        && !lower.contains("trying silent auth")
+        && !lower.contains("authenticated successfully");
 
-    if is_quota_error || (is_auth_error && context.critical_error.is_none()) {
+    // RE-67: Ignore transient quota errors that are being retried.
+    let is_retry = lower.contains("retrying") || lower.contains("backoff");
+
+    if (is_quota_error && !is_retry) || (is_auth_error && context.critical_error.is_none()) {
         *context.critical_error = Some(cleaned_line.to_string());
     }
 
-    context.is_critical = is_quota_error || is_auth_error;
+    context.is_critical = (is_quota_error && !is_retry) || is_auth_error;
 }
+
+/// Clears residual critical errors if a definitive success signal is detected.
+/// This prevents transient errors during a successful run from triggering false stand-downs (RE-67).
+pub fn success_detector(context: &mut LogContext, cleaned_line: &str) {
+    let lower = cleaned_line.to_lowercase();
+    if (lower.contains("successfully completed task")
+        || (lower.contains("\"type\"") && lower.contains("\"verdict\"") && lower.contains("\"pass\""))
+        || lower.contains("verdict: pass"))
+        && context.critical_error.is_some()
+    {
+        *context.critical_error = None;
+    }
+}
+
 
 /// Specifically highlights MCP tool errors in the console.
 pub fn mcp_error_filter(context: &mut LogContext, cleaned_line: &str) -> bool {
