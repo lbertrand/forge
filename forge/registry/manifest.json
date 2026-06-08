@@ -2367,7 +2367,7 @@
             {
               "id": "T02",
               "title": "Integrate MigrationEngine into Registry I/O",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T01"
               ]
