@@ -17,36 +17,50 @@ impl SandboxProfile {
         profile.push_str("(allow default)\n");
         profile.push_str("(import \"system.sb\")\n\n");
 
-        let project_str = project_root
+        let project_root_canonical = project_root.canonicalize().unwrap_or_else(|_| project_root.to_path_buf());
+        let workspace_path_canonical = workspace_path.canonicalize().unwrap_or_else(|_| workspace_path.to_path_buf());
+
+        let project_str = project_root_canonical
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid project root encoding"))?;
-        let workspace_str = workspace_path
+        let workspace_str = workspace_path_canonical
             .to_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid workspace path encoding"))?;
 
         profile.push_str(";; --- Broad Baseline Permissions ---\n");
-        profile.push_str(
-            ";; Broad allows MUST come before specific denies for last-match-wins to work.\n",
-        );
         profile.push_str(&format!(
             "(allow file-read* file-write* file-lock (subpath \"{}\"))\n",
             workspace_str
         ));
+        // Project-wide access is READ-ONLY by default, except for the workspace above.
         profile.push_str(&format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))\n",
+            "(allow file-read* file-lock (subpath \"{}\"))\n",
             project_str
         ));
         profile.push('\n');
 
         profile.push_str(";; --- Security Perimeter (Minimalist Blacklist) ---\n");
-        profile.push_str(
-            ";; Start with broad allows above, then explicitly block sensitive areas.\n\n",
-        );
-
+        
         // 1. Block Read/Write to Secrets
         profile.push_str(";; 1. Block Secrets\n");
         if let Ok(home) = std::env::var("HOME") {
             let home_path = std::path::Path::new(&home);
+            
+            // Explicitly deny writing to HOME by default for unprivileged agents (Whitelist-like behavior for HOME)
+            let persona_lower = persona_name.to_lowercase();
+            let is_privileged = persona_lower == "foreman"
+                || persona_lower == "planner"
+                || persona_lower == "analyst"
+                || persona_lower == "integrator"
+                || persona_lower == "governor";
+
+            if !is_privileged {
+                profile.push_str(&format!(
+                    "(deny file-write* (subpath \"{}\"))\n",
+                    home
+                ));
+            }
+
             let secrets = vec![
                 ".ssh",
                 ".aws",
@@ -92,8 +106,6 @@ impl SandboxProfile {
         profile.push('\n');
 
         // 3. Selective Home Protection (RE-11)
-        // Instead of denying all of HOME, we deny specific sensitive user folders if they exist
-        // to avoid "operation not permitted" on the workspace if it's in a subfolder of HOME.
         profile.push_str(";; 3. Selective Home Protection\n");
         if let Ok(home) = std::env::var("HOME") {
             let home_path = std::path::Path::new(&home);
@@ -108,7 +120,10 @@ impl SandboxProfile {
             for dir in sensitive {
                 let p = home_path.join(dir);
                 if let Some(s) = p.to_str() {
-                    profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", s));
+                    profile.push_str(&format!(
+                        "(deny file-write* (subpath \"{}\"))\n",
+                        s
+                    ));
                 }
             }
         }
@@ -116,7 +131,6 @@ impl SandboxProfile {
 
         // 5. Project RBAC (Write Protection for unprivileged agents)
         profile.push_str(";; 5. Project Registry/Internals Protection (RBAC)\n");
-        profile.push_str(";; Specific denies MUST come after broad allows for last-match-wins.\n");
 
         let persona_lower = persona_name.to_lowercase();
         let is_privileged = persona_lower == "foreman"
@@ -153,6 +167,18 @@ impl SandboxProfile {
                     project_str, gid
                 ));
             }
+        }
+
+        // Re-allow writing to specific home tool directories that were blocked by broad HOME deny
+        if let Ok(home) = std::env::var("HOME") {
+             profile.push_str(&format!(
+                "(allow file-read* file-write* (subpath \"{}/.gemini\"))\n",
+                home
+            ));
+            profile.push_str(&format!(
+                "(allow file-read* file-write* (subpath \"{}/.antigravity\"))\n",
+                home
+            ));
         }
 
         // 7. Network Restriction
