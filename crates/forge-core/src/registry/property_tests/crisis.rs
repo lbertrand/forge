@@ -85,6 +85,7 @@ impl Arbitrary for Crisis {
                     verification_check,
                 )| {
                     Crisis {
+                        schema_version: 0,
                         gid,
                         status,
                         failure_count,

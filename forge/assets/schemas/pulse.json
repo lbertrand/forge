@@ -5,6 +5,11 @@
   "type": "object",
   "additionalProperties": true,
   "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The schema version for the registry artifact."
+    },
     "context": {
       "type": "object",
       "description": "State tracking for the current agent's progress.",

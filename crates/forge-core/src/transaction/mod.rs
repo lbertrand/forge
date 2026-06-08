@@ -1,3 +1,4 @@
+use crate::registry::migration::get_migration_engine;
 use crate::validator::SchemaValidator;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -98,7 +99,10 @@ impl<'a> AtomicTransaction<'a> {
         let mut data: D = if content.trim().is_empty() {
             D::default()
         } else {
-            serde_json::from_str(&content)?
+            let value: serde_json::Value = serde_json::from_str(&content)?;
+            let engine = get_migration_engine();
+            let migrated_value = engine.migrate(value)?;
+            serde_json::from_value(migrated_value)?
         };
 
         let result = f(&mut data)?;
@@ -159,7 +163,9 @@ impl<'a> AtomicTransaction<'a> {
         let mut data_val: serde_json::Value = if content.trim().is_empty() {
             D::default_value()
         } else {
-            serde_json::from_str(&content)?
+            let value: serde_json::Value = serde_json::from_str(&content)?;
+            let engine = get_migration_engine();
+            engine.migrate(value)?
         };
 
         if !data_val.is_object() {

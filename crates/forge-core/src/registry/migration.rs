@@ -73,6 +73,10 @@ impl MigrationEngine {
     pub fn migrate(&self, mut data: Value) -> Result<Value> {
         let mut current_version = self.get_version(&data);
 
+        if current_version == self.target_version {
+            return Ok(data);
+        }
+
         if current_version > self.target_version {
             return Err(anyhow::anyhow!(
                 "Unsupported future state: data version {} is higher than target version {}",

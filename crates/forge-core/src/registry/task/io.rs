@@ -1,4 +1,5 @@
 use crate::pure::task_machine::TaskStatus;
+use crate::registry::migration::get_migration_engine;
 use crate::registry::task::transitions::get_task_status;
 use crate::registry::task::types::Task;
 use crate::registry::utils::read_registry;
@@ -21,40 +22,52 @@ impl Task {
             if let Some(metadata) = trimmed.strip_prefix("<!-- FORGE_METADATA:") {
                 if let Some(end_pos) = metadata.find("-->") {
                     let json_str = metadata[..end_pos].trim();
-                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str)
-                        && let Some(obj) = val.as_object()
-                    {
-                        for (k, v) in obj {
-                            match k.as_str() {
-                                "id" => task.id = v.as_str().unwrap_or("").to_string(),
-                                "blueprint" => {
-                                    task.blueprint = v.as_str().unwrap_or("").to_string()
-                                }
-                                "specification" => {
-                                    task.specification = v.as_str().unwrap_or("").to_string()
-                                }
-                                "depends_on" => {
-                                    task.depends_on = v
-                                        .as_array()
-                                        .map(|a| {
-                                            a.iter()
-                                                .filter_map(|x| x.as_str().map(|s| s.to_string()))
-                                                .collect()
-                                        })
-                                        .unwrap_or_default();
-                                }
-                                "blocks" => {
-                                    task.blocks = v
-                                        .as_array()
-                                        .map(|a| {
-                                            a.iter()
-                                                .filter_map(|x| x.as_str().map(|s| s.to_string()))
-                                                .collect()
-                                        })
-                                        .unwrap_or_default();
-                                }
-                                _ => {
-                                    task.extra.insert(k.clone(), v.clone());
+                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
+                        // Apply migrations
+                        let engine = get_migration_engine();
+                        let migrated_val = engine.migrate(val)?;
+
+                        if let Some(obj) = migrated_val.as_object() {
+                            for (k, v) in obj {
+                                match k.as_str() {
+                                    "id" => task.id = v.as_str().unwrap_or("").to_string(),
+                                    "blueprint" => {
+                                        task.blueprint = v.as_str().unwrap_or("").to_string()
+                                    }
+                                    "specification" => {
+                                        task.specification = v.as_str().unwrap_or("").to_string()
+                                    }
+                                    "schema_version" => {
+                                        task.schema_version =
+                                            v.as_u64().map(|x| x as u32).unwrap_or(0)
+                                    }
+                                    "depends_on" => {
+                                        task.depends_on = v
+                                            .as_array()
+                                            .map(|a| {
+                                                a.iter()
+                                                    .filter_map(|x| {
+                                                        x.as_str().map(|s| s.to_string())
+                                                    })
+                                                    .collect()
+                                            })
+                                            .unwrap_or_default();
+                                    }
+                                    "blocks" => {
+                                        task.blocks = v
+                                            .as_array()
+                                            .map(|a| {
+                                                a.iter()
+                                                    .filter_map(|x| {
+                                                        x.as_str().map(|s| s.to_string())
+                                                    })
+                                                    .collect()
+                                            })
+                                            .unwrap_or_default();
+                                    }
+                                    _ => {
+                                        task.extra.insert(k.clone(), v.clone());
+                                    }
                                 }
                             }
                         }
@@ -119,6 +132,12 @@ impl Task {
             metadata.insert(
                 "blueprint".to_string(),
                 serde_json::to_value(&self.blueprint).unwrap(),
+            );
+        }
+        if self.schema_version > 0 {
+            metadata.insert(
+                "schema_version".to_string(),
+                serde_json::to_value(self.schema_version).unwrap(),
             );
         }
 

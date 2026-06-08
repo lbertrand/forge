@@ -1,3 +1,4 @@
+use crate::registry::migration::get_migration_engine;
 use crate::transaction::get_thread_lock;
 use crate::validator::SchemaValidator;
 use crate::workspace::WorkspaceManager;
@@ -36,7 +37,7 @@ pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
         return Err(anyhow::anyhow!("Registry file is empty: {:?}", actual_path));
     }
 
-    let value = serde_json::from_str(trimmed_content).map_err(|e| {
+    let value: serde_json::Value = serde_json::from_str(trimmed_content).map_err(|e| {
         anyhow::anyhow!(
             "Failed to parse registry file at {:?} as JSON: {}",
             actual_path,
@@ -44,8 +45,26 @@ pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
         )
     })?;
 
+    // Apply migrations
+    let engine = get_migration_engine();
+    let migrated_value = engine.migrate(value).map_err(|e| {
+        anyhow::anyhow!(
+            "Failed to migrate registry file at {:?}: {}",
+            actual_path,
+            e
+        )
+    })?;
+
+    let result = serde_json::from_value(migrated_value).map_err(|e| {
+        anyhow::anyhow!(
+            "Failed to deserialize registry file at {:?} after migration: {}",
+            actual_path,
+            e
+        )
+    })?;
+
     let _ = file.unlock();
-    Ok(value)
+    Ok(result)
 }
 
 pub fn get_validator_for_path(path: &Path) -> Option<SchemaValidator> {
