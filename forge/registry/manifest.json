@@ -2362,7 +2362,7 @@
             {
               "id": "T01",
               "title": "Implement MigrationEngine and SchemaMigration trait",
-              "status": "APPROVED"
+              "status": "COMPLETED"
             },
             {
               "id": "T02",
