@@ -176,10 +176,12 @@ pub struct VisionEntry {
     pub status: VisionStatus,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct Manifest {
     pub project: String,
     pub version: String,
+    #[serde(default = "crate::registry::migration::default_schema_version")]
+    pub schema_version: u32,
     #[serde(default)]
     pub vision: VisionEntry,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -187,6 +189,20 @@ pub struct Manifest {
     #[serde(default)]
     pub config: FacilityConfig,
     pub specifications: Vec<SpecificationEntry>,
+}
+
+impl Default for Manifest {
+    fn default() -> Self {
+        Self {
+            project: String::new(),
+            version: String::new(),
+            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            vision: VisionEntry::default(),
+            production_schedule: None,
+            config: FacilityConfig::default(),
+            specifications: Vec::new(),
+        }
+    }
 }
 
 impl crate::transaction::RegistryData for Manifest {}

@@ -33,6 +33,8 @@ pub struct VerificationCheck {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct Crisis {
+    #[serde(default)]
+    pub schema_version: u32,
     pub gid: String,
     pub status: TaskStatus,
     pub failure_count: u32,

@@ -216,6 +216,7 @@ impl Arbitrary for Manifest {
                     Manifest {
                         project,
                         version,
+                        schema_version: 0,
                         vision,
                         production_schedule,
                         config,

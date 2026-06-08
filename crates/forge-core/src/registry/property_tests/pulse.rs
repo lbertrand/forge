@@ -76,7 +76,11 @@ impl Arbitrary for TaskPulse {
                 if let Some(lease) = lease {
                     extra.insert("lease".to_string(), serde_json::to_value(lease).unwrap());
                 }
-                TaskPulse { context, extra }
+                TaskPulse {
+                    schema_version: 0,
+                    context,
+                    extra,
+                }
             })
             .boxed()
     }

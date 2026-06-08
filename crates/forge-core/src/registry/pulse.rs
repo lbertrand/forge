@@ -42,12 +42,24 @@ pub struct Lease {
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct TaskPulse {
+    #[serde(default = "crate::registry::migration::default_schema_version")]
+    pub schema_version: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub context: Option<PulseContext>,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+impl Default for TaskPulse {
+    fn default() -> Self {
+        Self {
+            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            context: None,
+            extra: std::collections::BTreeMap::new(),
+        }
+    }
 }
 
 impl crate::transaction::RegistryData for TaskPulse {}
@@ -124,7 +136,13 @@ impl TaskPulse {
         if json_path.exists() {
             let content = std::fs::read_to_string(&json_path)?;
             if !content.trim().is_empty() {
-                let pulse = serde_json::from_str(&content)?;
+                let value: serde_json::Value = serde_json::from_str(&content)?;
+
+                // Apply migrations
+                let engine = crate::registry::migration::get_migration_engine();
+                let migrated_value = engine.migrate(value)?;
+
+                let pulse = serde_json::from_value(migrated_value)?;
                 return Ok(pulse);
             }
         }
