@@ -2383,6 +2383,7 @@
             {
               "id": "T04",
               "title": "Add schema_version to durable structs",
+              "status": "READY",
               "depends_on": [
                 "T01"
               ]
