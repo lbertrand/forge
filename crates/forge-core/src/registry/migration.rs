@@ -2,16 +2,42 @@ use anyhow::Result;
 use serde_json::Value;
 
 /// The current schema version of the facility.
-pub const CURRENT_SCHEMA_VERSION: u32 = 0;
+pub const CURRENT_SCHEMA_VERSION: u32 = 1;
+
+/// Returns the default schema version for serde.
+pub fn default_schema_version() -> u32 {
+    CURRENT_SCHEMA_VERSION
+}
 
 /// Returns the default MigrationEngine with all registered migrations.
 pub fn get_migration_engine() -> MigrationEngine {
-    MigrationEngine::new(CURRENT_SCHEMA_VERSION)
+    let mut engine = MigrationEngine::new(CURRENT_SCHEMA_VERSION);
+
+    // Register migrations here
+    engine.register(Box::new(V0ToV1));
+
+    engine
+}
+
+struct V0ToV1;
+
+impl SchemaMigration for V0ToV1 {
+    fn from_version(&self) -> u32 {
+        0
+    }
+    fn to_version(&self) -> u32 {
+        1
+    }
+    fn up(&self, data: Value) -> Result<Value> {
+        // Identity migration for V0 to V1
+        Ok(data)
+    }
 }
 
 /// A single schema migration transformation.
 pub trait SchemaMigration: Send + Sync {
     /// The version this migration starts from.
+    #[allow(clippy::wrong_self_convention)]
     fn from_version(&self) -> u32;
 
     /// The version this migration reaches.
@@ -196,6 +222,24 @@ mod tests {
                 .unwrap_err()
                 .to_string()
                 .contains("Circular or regressive migration detected")
+        );
+    }
+
+    #[test]
+    fn test_missing_migration_step_rejected() {
+        let mut engine = MigrationEngine::new(2);
+        engine.register(Box::new(TestMigration { from: 0, to: 1 }));
+        // Missing 1 -> 2 migration
+
+        let data = json!({ "schema_version": 0 });
+        let result = engine.migrate(data);
+
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No migration found for version 1")
         );
     }
 }

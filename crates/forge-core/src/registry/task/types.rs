@@ -2,12 +2,14 @@ use crate::pure::task_machine::TaskStatus;
 use crate::registry::pulse::{Lease, TaskPulse};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct Task {
     pub id: String,
     pub blueprint: String,
     pub specification: String,
     pub title: String,
+    #[serde(default = "crate::registry::migration::default_schema_version")]
+    pub schema_version: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     #[serde(default)]
@@ -25,6 +27,25 @@ pub struct Task {
     /// Extra fields for machine-readable metadata. Persisted in MD comment (T09).
     #[serde(flatten, default)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+impl Default for Task {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            blueprint: String::new(),
+            specification: String::new(),
+            title: String::new(),
+            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            description: None,
+            depends_on: Vec::new(),
+            blocks: Vec::new(),
+            ears_requirements: Vec::new(),
+            bdd_scenarios: Vec::new(),
+            status: TaskStatus::default(),
+            extra: std::collections::BTreeMap::new(),
+        }
+    }
 }
 
 impl Task {
