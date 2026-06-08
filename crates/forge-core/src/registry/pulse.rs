@@ -77,6 +77,8 @@ pub enum FindingType {
 pub struct FindingLogEntry {
     #[serde(rename = "ts")]
     pub timestamp_secs: u64,
+    #[serde(default = "crate::registry::migration::default_schema_version")]
+    pub schema_version: u32,
     pub agent: String,
     #[serde(rename = "type")]
     pub entry_type: FindingType,
@@ -97,6 +99,9 @@ impl TaskPulse {
     ) -> Result<()> {
         let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
         std::fs::create_dir_all(&pulse_dir)?;
+
+        // Ensure schema_version is set to current
+        entry.schema_version = crate::registry::migration::CURRENT_SCHEMA_VERSION;
 
         // Truncate massive strings in details and data to prevent log bloat
         if entry.details.len() > 10_000 {
@@ -140,7 +145,32 @@ impl TaskPulse {
 
                 // Apply migrations
                 let engine = crate::registry::migration::get_migration_engine();
+                let initial_version = engine.get_version(&value);
                 let migrated_value = engine.migrate(value)?;
+                let final_version = engine.get_version(&migrated_value);
+
+                if final_version > initial_version {
+                    let _ = Self::append_finding(
+                        project_root,
+                        global_id,
+                        FindingLogEntry {
+                            timestamp_secs: std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .unwrap_or_default()
+                                .as_secs(),
+                            schema_version: final_version,
+                            agent: "SYSTEM".to_string(),
+                            entry_type: FindingType::StateChange,
+                            verdict: None,
+                            details: format!(
+                                "Migrated pulse.json from V{} to V{}",
+                                initial_version, final_version
+                            ),
+                            data: None,
+                            extra: std::collections::BTreeMap::new(),
+                        },
+                    );
+                }
 
                 let pulse = serde_json::from_value(migrated_value)?;
                 return Ok(pulse);
@@ -166,9 +196,16 @@ impl TaskPulse {
 
         let content = std::fs::read_to_string(log_path)?;
         let mut entries = Vec::new();
+        let engine = crate::registry::migration::get_migration_engine();
+
         for line in content.lines() {
-            if let Ok(entry) = serde_json::from_str::<FindingLogEntry>(line) {
-                entries.push(entry);
+            if let Ok(value) = serde_json::from_str::<serde_json::Value>(line) {
+                // Apply migrations to each individual entry
+                if let Ok(migrated_value) = engine.migrate(value) {
+                    if let Ok(entry) = serde_json::from_value::<FindingLogEntry>(migrated_value) {
+                        entries.push(entry);
+                    }
+                }
             }
         }
         Ok(entries)
@@ -436,5 +473,34 @@ mod tests {
         // Status should NOT have changed because terminal transitions are blocked in patch
         let status = base.context.unwrap().status.unwrap();
         assert_eq!(status, TaskStatus::InProgress);
+    }
+
+    #[test]
+    fn test_read_findings_migration() {
+        use tempfile::tempdir;
+        let temp = tempdir().unwrap();
+        let root = temp.path();
+        let gid = "S1-B1-T1";
+        let task_dir = root.join("forge/_runtime/tasks").join(gid);
+        std::fs::create_dir_all(&task_dir).unwrap();
+
+        // Write a legacy entry (no schema_version)
+        let legacy_entry = serde_json::json!({
+            "ts": 123456789,
+            "agent": "SMITH",
+            "type": "VERDICT",
+            "verdict": "PASS",
+            "details": "Legacy finding"
+        });
+        let log_path = task_dir.join("findings.log");
+        std::fs::write(&log_path, format!("{}\n", legacy_entry)).unwrap();
+
+        let findings = TaskPulse::read_findings(root, gid).unwrap();
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].details, "Legacy finding");
+        assert_eq!(
+            findings[0].schema_version,
+            crate::registry::migration::CURRENT_SCHEMA_VERSION
+        );
     }
 }

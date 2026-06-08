@@ -45,6 +45,7 @@ async fn test_oracle_freshness_check() {
         global_id,
         FindingLogEntry {
             timestamp_secs: 500,
+            schema_version: 1,
             agent: "SMITH".to_string(),
             verdict: Some("PASS".to_string()),
             details: "Old stuff".to_string(),
@@ -65,6 +66,7 @@ async fn test_oracle_freshness_check() {
         global_id,
         FindingLogEntry {
             timestamp_secs: 1500,
+            schema_version: 1,
             agent: "SMITH".to_string(),
             verdict: Some("PASS".to_string()),
             details: "New stuff".to_string(),
@@ -94,6 +96,7 @@ fn test_analyze_failure_patterns_hint() {
         global_id,
         FindingLogEntry {
             timestamp_secs: 100,
+            schema_version: 1,
             agent: "AUDITOR".to_string(),
             verdict: Some("REWORK".to_string()),
             details: "Coverage too low (85%)".to_string(),

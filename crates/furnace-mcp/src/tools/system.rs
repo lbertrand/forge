@@ -147,10 +147,15 @@ fn handle_read_audit_log(
         );
     }
 
+    let engine = forge_core::registry::migration::get_migration_engine();
     let entries: Vec<serde_json::Value> = std::fs::read_to_string(log_path)
         .unwrap_or_default()
         .lines()
-        .filter_map(|line| serde_json::from_str::<forge_core::pure::audit::AuditEntry>(line).ok())
+        .filter_map(|line| {
+            let value: serde_json::Value = serde_json::from_str(line).ok()?;
+            let migrated = engine.migrate(value).ok()?;
+            serde_json::from_value::<forge_core::pure::audit::AuditEntry>(migrated).ok()
+        })
         .filter(|entry| filter.matches(entry))
         .map(|entry| serde_json::to_value(entry).unwrap())
         .collect();
@@ -219,6 +224,7 @@ fn handle_append_finding(
 
     let entry = forge_core::registry::pulse::FindingLogEntry {
         timestamp_secs,
+        schema_version: forge_core::registry::migration::CURRENT_SCHEMA_VERSION,
         agent,
         entry_type,
         verdict: arguments["verdict"].as_str().map(|s| s.to_string()),

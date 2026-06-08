@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct AuditEntry {
     pub ts: u64,
+    #[serde(default = "crate::registry::migration::default_schema_version")]
+    pub schema_version: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agent: Option<String>,
     #[serde(rename = "type")]
@@ -19,6 +21,23 @@ pub struct AuditEntry {
     pub dur_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub details: Option<String>,
+}
+
+impl Default for AuditEntry {
+    fn default() -> Self {
+        Self {
+            ts: 0,
+            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            agent: None,
+            entry_type: String::new(),
+            global_id: None,
+            tool: String::new(),
+            params: serde_json::Value::Null,
+            res: serde_json::Value::Null,
+            dur_ms: 0,
+            details: None,
+        }
+    }
 }
 
 fn u64_is_zero(v: &u64) -> bool {

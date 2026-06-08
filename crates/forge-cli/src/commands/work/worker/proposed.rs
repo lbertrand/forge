@@ -56,6 +56,7 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
                 paths.global_id,
                 registry::pulse::FindingLogEntry {
                     timestamp_secs: crate::commands::work::utils::timestamp_secs(),
+                    schema_version: forge_core::registry::migration::CURRENT_SCHEMA_VERSION,
                     agent: "DIRECTOR".to_string(),
                     verdict: None,
                     details: feedback.to_string(),
@@ -70,6 +71,7 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
                 paths.global_id,
                 registry::pulse::FindingLogEntry {
                     timestamp_secs: crate::commands::work::utils::timestamp_secs(),
+                    schema_version: forge_core::registry::migration::CURRENT_SCHEMA_VERSION,
                     agent: "DIRECTOR".to_string(),
                     verdict: None,
                     details: "Director rejected proposal without specific comments.".to_string(),
