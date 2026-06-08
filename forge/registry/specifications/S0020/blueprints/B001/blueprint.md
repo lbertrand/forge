@@ -7,27 +7,26 @@
 ## 2. TECHNICAL DESIGN (RE-28, RE-29)
 
 ### 2.1 Architecture Overview
-The system introduces a `MigrationEngine` in `forge-core::registry`. It intercepts the raw JSON string during `read_manifest` and `read_task`, transforms it via a chain of `SchemaMigration` implementations, and passes the updated JSON to the standard `serde` deserializer.
+The system introduces a `MigrationEngine` in `forge-core::registry`. It intercepts raw JSON artifacts during I/O, transforms them via a chain of `SchemaMigration` implementations, and passes the updated JSON to the standard `serde` deserializer.
 
-### 2.2 Interface Contracts (RE-29)
+### 2.2 Durable Schema Boundary
+- **Single JSON Objects:** `manifest.json`, `pulse.json`, `crisis.json` use `read_registry` for atomic migration.
+- **JSONL Streams:** `findings.log`, `audit.log` perform line-level migration during record iteration to preserve append-only integrity.
+- **Excluded:** Markdown files (`Tzz.md`) are treated as human-readable documents/templates and do not participate in formal schema migration.
+
+### 2.3 Interface Contracts (RE-29)
 - `SchemaMigration`: trait defining `from_version()`, `to_version()`, and `up(Value) -> Result<Value>`.
 - `MigrationEngine`: struct managing registration and execution of migration chains.
 
-### 2.3 I/O Boundary & Trait Abstractions (RE-28, RE-26)
-- Registry Filesystem: Trait: `RegistryReader` (Refactored from existing static methods) | Real impl: `crate::registry::FileRegistryReader` | Test double: `crate::registry::MockRegistryReader`
-- Furnace Process Management: Trait: `FurnaceManager` | Real impl: `crate::launcher::RealFurnaceManager` | Test double: `crate::launcher::MockFurnaceManager`
-
-### 2.4 Hyrum's Law Awareness
-- Field preservation: The migration engine preserves unknown fields (Forward Compatibility), which may lead to older binaries seeing "future state" that they shouldn't depend on.
-
-### 2.5 External Dependencies (RE-35)
-- `serde_json`: standard library for JSON manipulation in the project.
+### 2.4 I/O Boundary & Trait Abstractions (RE-28, RE-26)
+- Registry Filesystem: Trait: `RegistryReader` (Refactored from existing static methods) | Real impl: `crate::registry::FileRegistryReader`.
+- Furnace Process Management: Trait: `FurnaceManager` | Real impl: `crate::launcher::RealFurnaceManager`.
 
 ## 3. BDD SCENARIOS (RE-20)
 
 ### 3.1 Edge Case Catalog
-- Missing Version: GIVEN a JSON object without a `schema_version`, WHEN the engine runs, THEN it SHALL treat it as "Version 0" and migrate accordingly.
-- Version Mismatch (Furnace): GIVEN a running furnace with version "0.1.0", WHEN a "0.2.0" CLI connects, THEN the CLI SHALL restart the furnace.
+- Missing Version: GIVEN a JSON artifact without a `schema_version`, WHEN the engine runs, THEN it SHALL treat it as "Version 0" and migrate accordingly.
+- Mixed Version Stream: GIVEN a `findings.log` with entries from different schema versions, WHEN `read_findings` is called, THEN each entry SHALL be migrated in-memory to the current version.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Unidirectional): Migrations SHALL only proceed in increasing version order.
