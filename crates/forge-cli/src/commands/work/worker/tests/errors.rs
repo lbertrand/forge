@@ -210,11 +210,11 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
         std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS");
     }
 
-    assert_eq!(res.unwrap(), WorkerResult::Shutdown);
+    assert_eq!(res.unwrap(), WorkerResult::SoftFailure);
 
-    // Task status should be unchanged (still InProgress) — transient error, no status change
+    // Task status should be transitioned to fallback_status (Ready)
     let updated = forge_core::registry::read_task(&task_path).unwrap();
-    assert_eq!(updated.status, TaskStatus::InProgress);
+    assert_eq!(updated.status, TaskStatus::Ready);
 
     // failure_count should still be 4 — not incremented
     let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
@@ -292,7 +292,7 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
         std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS");
     }
 
-    assert_eq!(res.unwrap(), WorkerResult::Shutdown);
+    assert_eq!(res.unwrap(), WorkerResult::SoftFailure);
 
     // failure_count should be 0 — silence timeout is transient
     let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
@@ -302,6 +302,7 @@ async fn test_handle_task_error_silence_timeout_is_transient() {
 
 #[tokio::test]
 async fn test_handle_task_error_econnreset_is_transient() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path();
 
@@ -366,8 +367,14 @@ async fn test_handle_task_error_econnreset_is_transient() {
     )
     .await;
 
-    assert_eq!(res.unwrap(), WorkerResult::Shutdown);
+    match &res {
+        Ok(r) => println!("handle_task_error returned Ok({:?})", r),
+        Err(e) => println!("handle_task_error returned Err({:?})", e),
+    }
+
+    assert_eq!(res.unwrap(), WorkerResult::SoftFailure);
     let updated_pulse = TaskPulse::read(root, &global_id).unwrap();
+    println!("Updated pulse: {:?}", updated_pulse);
     assert_eq!(updated_pulse.context.unwrap().failure_count, 0);
 }
 
@@ -671,7 +678,7 @@ async fn test_is_transient_error_comprehensive() {
 
         assert_eq!(
             res.unwrap(),
-            WorkerResult::Shutdown,
+            WorkerResult::SoftFailure,
             "Error containing '{}' should be transient",
             s
         );
@@ -824,7 +831,7 @@ async fn test_handle_task_error_connection_reset_is_transient() {
 
     assert_eq!(
         res.unwrap(),
-        WorkerResult::Shutdown,
+        WorkerResult::SoftFailure,
         "Connection reset should be transient"
     );
 }

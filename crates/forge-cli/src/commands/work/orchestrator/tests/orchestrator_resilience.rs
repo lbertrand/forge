@@ -1414,9 +1414,9 @@ pub mod executor_and_dispatcher_robustness {
             .dispatch(&manifest, &all_tasks, &resolver_map, None)
             .await;
 
-        // Transient error should return Ok(Some(WorkerResult::Shutdown))
+        // Transient error should return Ok(Some(WorkerResult::SoftFailure))
         assert!(result.is_ok());
-        assert_eq!(result.unwrap().unwrap().1, WorkerResult::Shutdown);
+        assert_eq!(result.unwrap().unwrap().1, WorkerResult::SoftFailure);
     }
 
     #[tokio::test]
@@ -1490,9 +1490,9 @@ pub mod executor_and_dispatcher_robustness {
             .dispatch(&manifest, &all_tasks, &resolver_map, None)
             .await;
 
-        // Transient error should return Ok(Some(WorkerResult::Shutdown))
+        // Transient error should return Ok(Some(WorkerResult::SoftFailure))
         assert!(result.is_ok());
-        assert_eq!(result.unwrap().unwrap().1, WorkerResult::Shutdown);
+        assert_eq!(result.unwrap().unwrap().1, WorkerResult::SoftFailure);
     }
 
     #[tokio::test]

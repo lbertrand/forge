@@ -418,7 +418,7 @@ mod tests {
         let home = std::env::var("HOME").unwrap_or_else(|_| "/Users/test".to_string());
         let project_root = Path::new(&home).join("test-project");
         let workspace_path = Path::new(&home).join("test-workspace");
-        
+
         let project_root = project_root.canonicalize().unwrap_or(project_root);
         let workspace_path = workspace_path.canonicalize().unwrap_or(workspace_path);
 

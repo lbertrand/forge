@@ -17,8 +17,12 @@ impl SandboxProfile {
         profile.push_str("(allow default)\n");
         profile.push_str("(import \"system.sb\")\n\n");
 
-        let project_root_canonical = project_root.canonicalize().unwrap_or_else(|_| project_root.to_path_buf());
-        let workspace_path_canonical = workspace_path.canonicalize().unwrap_or_else(|_| workspace_path.to_path_buf());
+        let project_root_canonical = project_root
+            .canonicalize()
+            .unwrap_or_else(|_| project_root.to_path_buf());
+        let workspace_path_canonical = workspace_path
+            .canonicalize()
+            .unwrap_or_else(|_| workspace_path.to_path_buf());
 
         let project_str = project_root_canonical
             .to_str()
@@ -40,12 +44,12 @@ impl SandboxProfile {
         profile.push('\n');
 
         profile.push_str(";; --- Security Perimeter (Minimalist Blacklist) ---\n");
-        
+
         // 1. Block Read/Write to Secrets
         profile.push_str(";; 1. Block Secrets\n");
         if let Ok(home) = std::env::var("HOME") {
             let home_path = std::path::Path::new(&home);
-            
+
             // Explicitly deny writing to HOME by default for unprivileged agents (Whitelist-like behavior for HOME)
             let persona_lower = persona_name.to_lowercase();
             let is_privileged = persona_lower == "foreman"
@@ -55,10 +59,7 @@ impl SandboxProfile {
                 || persona_lower == "governor";
 
             if !is_privileged {
-                profile.push_str(&format!(
-                    "(deny file-write* (subpath \"{}\"))\n",
-                    home
-                ));
+                profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", home));
             }
 
             let secrets = vec![
@@ -120,10 +121,7 @@ impl SandboxProfile {
             for dir in sensitive {
                 let p = home_path.join(dir);
                 if let Some(s) = p.to_str() {
-                    profile.push_str(&format!(
-                        "(deny file-write* (subpath \"{}\"))\n",
-                        s
-                    ));
+                    profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", s));
                 }
             }
         }
@@ -166,12 +164,17 @@ impl SandboxProfile {
                     "(allow file-write* (subpath \"{}/forge/_runtime/tasks/{}\"))\n",
                     project_str, gid
                 ));
+                // Allow writing to the git worktree administrative area for this specific task
+                profile.push_str(&format!(
+                    "(allow file-write* file-lock (subpath \"{}/.git/worktrees/{}\"))\n",
+                    project_str, gid
+                ));
             }
         }
 
         // Re-allow writing to specific home tool directories that were blocked by broad HOME deny
         if let Ok(home) = std::env::var("HOME") {
-             profile.push_str(&format!(
+            profile.push_str(&format!(
                 "(allow file-read* file-write* (subpath \"{}/.gemini\"))\n",
                 home
             ));

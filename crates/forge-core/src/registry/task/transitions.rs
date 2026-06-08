@@ -173,7 +173,7 @@ pub fn transition_task(
             to_status,
             TaskStatus::Pending | TaskStatus::Ready
         );
-        let has_no_transient_state = ctx.failure_count == 0 && ctx.rework_count == 0;
+        let has_no_transient_state = ctx.failure_count == 0 && ctx.rework_count == 0 && ctx.extra.is_empty();
 
         if is_resting_state && has_no_transient_state {
             p.context = None;

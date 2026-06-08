@@ -445,9 +445,9 @@ async fn test_dispatch_handles_transient_error() {
         .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await;
 
-    // Transient error should return Ok(Some(WorkerResult::Shutdown))
+    // Transient error should return Ok(Some(WorkerResult::SoftFailure))
     assert!(result.is_ok());
-    assert_eq!(result.unwrap().unwrap().1, WorkerResult::Shutdown);
+    assert_eq!(result.unwrap().unwrap().1, WorkerResult::SoftFailure);
 }
 
 #[tokio::test]
@@ -822,9 +822,9 @@ async fn test_dispatch_handles_transient_error_in_review() {
         .dispatch(&manifest, &all_tasks, &resolver_map, None)
         .await;
 
-    // Transient error should return Ok(Some(WorkerResult::Shutdown))
+    // Transient error should return Ok(Some(WorkerResult::SoftFailure))
     assert!(result.is_ok());
-    assert_eq!(result.unwrap().unwrap().1, WorkerResult::Shutdown);
+    assert_eq!(result.unwrap().unwrap().1, WorkerResult::SoftFailure);
 }
 
 #[tokio::test]
