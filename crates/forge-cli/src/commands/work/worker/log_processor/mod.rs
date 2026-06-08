@@ -50,6 +50,7 @@ pub fn process_log_line(
 
     // Filter Pipeline: Each filter returns true if processing should stop (line suppressed).
     detectors::critical_error_detector(&mut context, cleaned_line);
+    detectors::success_detector(&mut context, cleaned_line);
 
     if detectors::quota_filter(&mut context, cleaned_line)
         || detectors::error_dump_filter(&mut context, cleaned_line, line)

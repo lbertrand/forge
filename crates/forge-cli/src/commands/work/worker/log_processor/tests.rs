@@ -228,3 +228,128 @@ fn test_write_to_log_file_truncation() {
     assert!(content.contains("[TRUNCATED"));
     assert!(content.len() < 3000);
 }
+#[test]
+fn test_critical_error_detector_ignores_retries() {
+    let mut suppressing = false;
+    let mut critical = None;
+    let mut last = None;
+    let mut ctx = LogContext {
+        agent_tag: "TEST",
+        global_id: "S1",
+        suppressing_error: &mut suppressing,
+        critical_error: &mut critical,
+        last_line: &mut last,
+        is_critical: false,
+    };
+
+    // Should ignore retry lines
+    detectors::critical_error_detector(
+        &mut ctx,
+        "Attempt 1 failed with status 429. Retrying with backoff...",
+    );
+    assert!(!ctx.is_critical);
+    assert!(ctx.critical_error.is_none());
+
+    // Should still catch real terminal errors
+    detectors::critical_error_detector(&mut ctx, "status: 429");
+    assert!(ctx.is_critical);
+    assert_eq!(ctx.critical_error.as_deref(), Some("status: 429"));
+}
+
+#[test]
+fn test_critical_error_detector_ignores_transient_auth() {
+    let mut suppressing = false;
+    let mut critical = None;
+    let mut last = None;
+    let mut ctx = LogContext {
+        agent_tag: "TEST",
+        global_id: "S1",
+        suppressing_error: &mut suppressing,
+        critical_error: &mut critical,
+        last_line: &mut last,
+        is_critical: false,
+    };
+
+    // Should ignore transient auth with recovery intent
+    detectors::critical_error_detector(&mut ctx, "Failed to get OAuth token... trying silent auth");
+    assert!(!ctx.is_critical);
+    assert!(ctx.critical_error.is_none());
+
+    // Should still catch terminal auth errors
+    detectors::critical_error_detector(&mut ctx, "Failed to get OAuth token: permission denied");
+    assert!(ctx.is_critical);
+    assert!(ctx.critical_error.is_some());
+}
+
+#[test]
+fn test_success_detector_clears_error() {
+    let mut suppressing = false;
+    let mut critical = Some("status: 429".to_string());
+    let mut last = None;
+    let mut ctx = LogContext {
+        agent_tag: "TEST",
+        global_id: "S1",
+        suppressing_error: &mut suppressing,
+        critical_error: &mut critical,
+        last_line: &mut last,
+        is_critical: true,
+    };
+
+    // Detection of success should clear the critical error
+    detectors::success_detector(&mut ctx, "I have successfully completed Task T01");
+    assert!(ctx.critical_error.is_none());
+}
+
+#[test]
+fn test_success_detector_json_verdict() {
+    let mut suppressing = false;
+    let mut critical = Some("quota exceeded".to_string());
+    let mut last = None;
+    let mut ctx = LogContext {
+        agent_tag: "TEST",
+        global_id: "S1",
+        suppressing_error: &mut suppressing,
+        critical_error: &mut critical,
+        last_line: &mut last,
+        is_critical: true,
+    };
+
+    // Detection of JSON PASS verdict should clear the critical error
+    detectors::success_detector(
+        &mut ctx,
+        r#"{"type":"VERDICT","agent":"SMITH","verdict":"PASS","details":"..."}"#,
+    );
+    assert!(ctx.critical_error.is_none());
+}
+
+#[test]
+fn test_integration_transient_recovery() {
+    let mut suppressing = false;
+    let mut critical = None;
+    let mut last = None;
+
+    let lines = vec![
+        "Starting task...",
+        "Attempt 1 failed with status 429. Retrying with backoff...",
+        "status: 429", // This will set critical_error
+        "Successfully retried!",
+        "I have successfully completed Task T01", // This should clear it
+    ];
+
+    for line in lines {
+        process_log_line(
+            line,
+            &mut None,
+            "SMITH",
+            "S0020-B001-T01",
+            &mut suppressing,
+            &mut critical,
+            &mut last,
+        );
+    }
+
+    assert!(
+        critical.is_none(),
+        "Critical error should have been cleared by success message"
+    );
+}
