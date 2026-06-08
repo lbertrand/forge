@@ -631,7 +631,7 @@ async fn test_is_transient_error_comprehensive() {
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let (_, shutdown_rx) = tokio::sync::watch::channel(false);
 
-    let transient_strings = vec![
+    let transient_strings = [
         "silence timeout",
         "hard timed out",
         "service unavailable",
@@ -640,7 +640,7 @@ async fn test_is_transient_error_comprehensive() {
         "econnreset",
     ];
 
-    let fatal_quota_strings = vec![
+    let fatal_quota_strings = [
         "rate limit",
         "quota",
         "429",
