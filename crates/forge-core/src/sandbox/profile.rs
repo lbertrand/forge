@@ -119,8 +119,11 @@ impl SandboxProfile {
         profile.push_str(";; Specific denies MUST come after broad allows for last-match-wins.\n");
 
         let persona_lower = persona_name.to_lowercase();
-        let is_privileged =
-            persona_lower == "foreman" || persona_lower == "planner" || persona_lower == "analyst";
+        let is_privileged = persona_lower == "foreman"
+            || persona_lower == "planner"
+            || persona_lower == "analyst"
+            || persona_lower == "integrator"
+            || persona_lower == "governor";
 
         if !is_privileged {
             // Unprivileged agents cannot write to registry or archives
