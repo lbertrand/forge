@@ -64,7 +64,7 @@ async fn test_handle_task_error_transient() {
     assert_eq!(final_pulse.context.unwrap().failure_count, 0);
 
     let msg = rx.recv().await.unwrap();
-    assert!(msg.contains("Transient capacity error"));
+    assert!(msg.contains("Transient error:"));
 }
 
 #[tokio::test]

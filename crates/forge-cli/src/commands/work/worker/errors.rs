@@ -3,9 +3,8 @@ use crate::commands::work::worker::{AgentExecutor, TaskPulsePaths, WorkerResult}
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 
-/// Transient errors that should NOT increment failure_count.
-/// These are infrastructure/quota issues, not implementation failures.
-fn is_transient_error(error: &anyhow::Error) -> bool {
+/// Fatal quota errors that should halt the swarm immediately (RE-45), but not penalize the task.
+fn is_fatal_quota_error(error: &anyhow::Error) -> bool {
     let msg = error.to_string().to_lowercase();
     msg.contains("rate limit")
         || msg.contains("quota")
@@ -13,10 +12,16 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
         || msg.contains("gaxioserror")
         || msg.contains("terminalquotaerror")
         || msg.contains("quota_exhausted")
-        || msg.contains("silence timeout")
-        || msg.contains("hard timed out")
         || msg.contains("resource exhausted")
         || msg.contains("resource_exhausted")
+}
+
+/// Transient errors that should NOT increment failure_count.
+/// These are infrastructure/quota issues, not implementation failures.
+fn is_transient_error(error: &anyhow::Error) -> bool {
+    let msg = error.to_string().to_lowercase();
+    msg.contains("silence timeout")
+        || msg.contains("hard timed out")
         || msg.contains("service unavailable")
         || contains_status_code(&msg, "503")
         || contains_status_code(&msg, "502")
@@ -55,6 +60,7 @@ pub async fn handle_task_error(
     }
 
     let transient = is_transient_error(&error);
+    let fatal_quota = is_fatal_quota_error(&error);
 
     // Propagate all findings to pulse evidence for traceability (RE-10)
     // This ensures that even if an agent crashes, we keep its findings.
@@ -74,7 +80,7 @@ pub async fn handle_task_error(
 
     // Record error in pulse state — only increment failure_count for real failures
     let mut context = pulse.context.take().unwrap_or_default();
-    if !transient && !ghost_pass {
+    if !transient && !fatal_quota && !ghost_pass {
         context.failure_count += 1;
     }
 
@@ -105,9 +111,31 @@ pub async fn handle_task_error(
     let failure_count = context.failure_count;
     let rework_count = context.rework_count;
 
+    if fatal_quota {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Terminal capacity error: {} — halting cleanly to wait for quota reset.",
+            timestamp(), paths.global_id, error
+        ));
+
+        // Reset phase to Idle to allow recovery when the swarm is restarted
+        context.phase = forge_core::registry::PulsePhase::Idle;
+        pulse.context = Some(context);
+        pulse.write(paths.cwd, paths.global_id)?;
+
+        registry::transition_task(
+            paths.task_path,
+            updated_task.status,
+            fallback_status,
+            Some(registry::AgentRole::Governor),
+            Some(paths.global_id),
+            None,
+        )?;
+        return Ok(WorkerResult::Shutdown);
+    }
+
     if transient {
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Transient capacity error: {} — task returning to {} (Failure #{}).",
+            "[{}] [GOVERNOR] [{}] Transient error: {} — task returning to {} (Failure #{}).",
             timestamp(), paths.global_id, error, fallback_status, failure_count
         ));
 

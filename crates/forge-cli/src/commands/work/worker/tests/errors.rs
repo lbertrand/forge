@@ -198,7 +198,7 @@ async fn test_handle_task_error_transient_does_not_increment_failure_count() {
     let res: anyhow::Result<WorkerResult> = handle_task_error(
         &MockExecutor::new(true),
         paths,
-        anyhow::anyhow!("rate limit exceeded: 429 Too Many Requests"),
+        anyhow::anyhow!("502 Bad Gateway"),
         &tx,
         "smith",
         TaskStatus::Ready,
@@ -631,23 +631,26 @@ async fn test_is_transient_error_comprehensive() {
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     let (_, shutdown_rx) = tokio::sync::watch::channel(false);
 
-    let transient_strings = vec![
-        "rate limit",
-        "quota",
-        "429",
-        "gaxioserror",
-        "terminalquotaerror",
-        "quota_exhausted",
+    let transient_strings = [
         "silence timeout",
         "hard timed out",
-        "resource exhausted",
         "service unavailable",
         "503",
         "502",
         "econnreset",
     ];
 
-    for s in transient_strings {
+    let fatal_quota_strings = [
+        "rate limit",
+        "quota",
+        "429",
+        "gaxioserror",
+        "terminalquotaerror",
+        "quota_exhausted",
+        "resource exhausted",
+    ];
+
+    for s in transient_strings.iter().chain(fatal_quota_strings.iter()) {
         let pulse = TaskPulse {
             context: Some(forge_core::registry::PulseContext {
                 status: Some(TaskStatus::InProgress),
@@ -676,10 +679,16 @@ async fn test_is_transient_error_comprehensive() {
         )
         .await;
 
+        let expected_result = if fatal_quota_strings.contains(s) {
+            WorkerResult::Shutdown
+        } else {
+            WorkerResult::SoftFailure
+        };
+
         assert_eq!(
             res.unwrap(),
-            WorkerResult::SoftFailure,
-            "Error containing '{}' should be transient",
+            expected_result,
+            "Error containing '{}' should be handled correctly",
             s
         );
     }

@@ -21,7 +21,9 @@ pub fn quota_filter(context: &mut LogContext, cleaned_line: &str) -> bool {
                 .to_string()
         };
 
-        if context.critical_error.is_none() {
+        let is_retry = cleaned_line.contains("Retrying with backoff...");
+
+        if context.critical_error.is_none() && !is_retry {
             *context.critical_error = Some(summary.clone());
         }
 

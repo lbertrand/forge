@@ -433,7 +433,7 @@ async fn test_dispatch_handles_transient_error() {
     let (manifest, all_tasks, resolver_map) = setup_registry(tmp.path());
 
     // Rate limit is transient
-    let executor = MockExecutor::with_error("Rate limit exceeded");
+    let executor = MockExecutor::with_error("502 Bad Gateway");
     let mut writer = Vec::new();
     let mut reader = Cursor::new("y\n");
     let (_shutdown_tx, shutdown_rx) = watch::channel(false);
@@ -810,7 +810,7 @@ async fn test_dispatch_handles_transient_error_in_review() {
     );
 
     // Rate limit is transient
-    let executor = MockExecutor::with_error("Rate limit exceeded");
+    let executor = MockExecutor::with_error("502 Bad Gateway");
     let mut writer = Vec::new();
     let mut reader = Cursor::new("y\n");
     let (_shutdown_tx, shutdown_rx) = watch::channel(false);
