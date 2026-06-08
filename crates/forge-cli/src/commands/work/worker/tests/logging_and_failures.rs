@@ -208,7 +208,7 @@ async fn test_handle_task_error_hard_failure_detection() {
     .await
     .unwrap();
 
-    assert_eq!(result, WorkerResult::Shutdown);
+    assert_eq!(result, WorkerResult::SoftFailure);
 
     // 3. Test Soft Failure (Test Failure)
     let soft_err = anyhow::anyhow!("cargo test failed with exit code 1");

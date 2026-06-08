@@ -58,13 +58,13 @@ async fn test_handle_task_error_transient() {
     .await;
 
     assert!(result.is_ok());
-    assert_eq!(result.unwrap(), WorkerResult::Shutdown);
+    assert_eq!(result.unwrap(), WorkerResult::SoftFailure);
 
     let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
     assert_eq!(final_pulse.context.unwrap().failure_count, 0);
 
     let msg = rx.recv().await.unwrap();
-    assert!(msg.contains("Facility stand-down"));
+    assert!(msg.contains("Transient capacity error"));
 }
 
 #[tokio::test]
@@ -119,7 +119,7 @@ async fn test_handle_task_error_econnreset() {
     .await
     .unwrap();
 
-    assert_eq!(result, WorkerResult::Shutdown);
+    assert_eq!(result, WorkerResult::SoftFailure);
 
     let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
     assert_eq!(final_pulse.context.unwrap().failure_count, 1); // It started at 1 and remains 1

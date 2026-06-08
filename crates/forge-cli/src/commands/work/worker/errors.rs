@@ -104,16 +104,31 @@ pub async fn handle_task_error(
 
     let failure_count = context.failure_count;
     let rework_count = context.rework_count;
-    pulse.context = Some(context);
-    pulse.write(paths.cwd, paths.global_id)?;
 
     if transient {
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Facility stand-down: {} — halting cleanly to preserve resource capacity.",
-            timestamp(), paths.global_id, error
+            "[{}] [GOVERNOR] [{}] Transient capacity error: {} — task returning to {} (Failure #{}).",
+            timestamp(), paths.global_id, error, fallback_status, failure_count
         ));
-        return Ok(WorkerResult::Shutdown);
+
+        // Reset phase to Idle to allow recovery/retry (RE-62)
+        context.phase = forge_core::registry::PulsePhase::Idle;
+        pulse.context = Some(context);
+        pulse.write(paths.cwd, paths.global_id)?;
+
+        registry::transition_task(
+            paths.task_path,
+            updated_task.status,
+            fallback_status,
+            Some(registry::AgentRole::Governor),
+            Some(paths.global_id),
+            None,
+        )?;
+        return Ok(WorkerResult::SoftFailure);
     }
+
+    pulse.context = Some(context);
+    pulse.write(paths.cwd, paths.global_id)?;
 
     let final_status = if rework_count >= 5 {
         let _ = tx.send(format!(

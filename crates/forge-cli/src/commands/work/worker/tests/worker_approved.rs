@@ -247,7 +247,7 @@ async fn test_process_approved_task_failure() {
 }
 
 #[tokio::test]
-async fn test_process_approved_task_shutdown() {
+async fn test_process_approved_task_transient_error() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -265,8 +265,8 @@ async fn test_process_approved_task_shutdown() {
     };
 
     let (tx, _) = tokio::sync::mpsc::unbounded_channel();
-    // Executor returns shutdown error
-    let executor = MockExecutor::with_error("Shutdown requested by user");
+    // Executor returns transient error
+    let executor = MockExecutor::with_error("Rate limit exceeded");
     let shutdown_rx = tokio::sync::watch::channel(false).1;
 
     let res = process_approved_task_inner(
@@ -282,7 +282,7 @@ async fn test_process_approved_task_shutdown() {
     .await;
 
     assert!(res.is_ok(), "Result error: {:?}", res.err());
-    assert_eq!(res.unwrap(), WorkerResult::Shutdown);
+    assert_eq!(res.unwrap(), WorkerResult::SoftFailure);
 }
 
 #[tokio::test]
