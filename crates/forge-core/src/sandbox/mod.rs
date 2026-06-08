@@ -418,6 +418,9 @@ mod tests {
         let home = std::env::var("HOME").unwrap_or_else(|_| "/Users/test".to_string());
         let project_root = Path::new(&home).join("test-project");
         let workspace_path = Path::new(&home).join("test-workspace");
+        
+        let project_root = project_root.canonicalize().unwrap_or(project_root);
+        let workspace_path = workspace_path.canonicalize().unwrap_or(workspace_path);
 
         let smith_profile = SandboxProfile::generate(
             &project_root,
@@ -429,7 +432,7 @@ mod tests {
         )?;
 
         let allow_project = format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            "(allow file-read* file-lock (subpath \"{}\"))",
             project_root.display()
         );
         let deny_secrets = "(deny file-read* file-write* (subpath"; // Matches .ssh, .aws etc
