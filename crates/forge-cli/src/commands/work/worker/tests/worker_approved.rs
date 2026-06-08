@@ -266,7 +266,7 @@ async fn test_process_approved_task_transient_error() {
 
     let (tx, _) = tokio::sync::mpsc::unbounded_channel();
     // Executor returns transient error
-    let executor = MockExecutor::with_error("Rate limit exceeded");
+    let executor = MockExecutor::with_error("502 Bad Gateway");
     let shutdown_rx = tokio::sync::watch::channel(false).1;
 
     let res = process_approved_task_inner(

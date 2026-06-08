@@ -1395,11 +1395,11 @@ pub mod executor_and_dispatcher_robustness {
         };
         pulse.write(&path, "S0001-B001-T01").unwrap();
 
-        // Use a transient error (Rate limit) to force handle_task_error to return Err
+        // Use a transient error (502) to force handle_task_error to return Err
         struct TransientErrorExecutor;
         impl AgentExecutor for TransientErrorExecutor {
             async fn start(&self, _config: SpawnConfig<'_>) -> anyhow::Result<AgentProcess> {
-                Err(anyhow::anyhow!("Rate limit reached"))
+                Err(anyhow::anyhow!("502 Bad Gateway"))
             }
         }
 
@@ -1471,11 +1471,11 @@ pub mod executor_and_dispatcher_robustness {
         };
         pulse.write(&path, "S0001-B001-T01").unwrap();
 
-        // Use a transient error (Rate limit) to force handle_task_error to return Err
+        // Use a transient error (502) to force handle_task_error to return Err
         struct TransientErrorExecutor;
         impl AgentExecutor for TransientErrorExecutor {
             async fn start(&self, _config: SpawnConfig<'_>) -> anyhow::Result<AgentProcess> {
-                Err(anyhow::anyhow!("Rate limit reached"))
+                Err(anyhow::anyhow!("502 Bad Gateway"))
             }
         }
 
