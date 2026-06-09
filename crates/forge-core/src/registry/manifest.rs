@@ -274,7 +274,10 @@ pub fn read_manifest_with_tracing(path: &Path, global_id: Option<&str>) -> Resul
         read_registry_with_version(path)?;
 
     if final_version > initial_version {
-        if let Some(gid) = global_id {
+        let gid_env = std::env::var("FORGE_GLOBAL_ID").ok();
+        let effective_gid = global_id.or(gid_env.as_deref());
+
+        if let Some(gid) = effective_gid {
             if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
                 let _ = TaskPulse::append_finding(
                     &root,

@@ -108,4 +108,86 @@ mod tests {
             "Migration finding should be present"
         );
     }
+
+    #[tokio::test]
+    async fn test_read_manifest_env_tracing() {
+        use crate::registry::pulse::TaskPulse;
+        use crate::test_utils::SERIAL_TEST;
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+
+        let temp = tempdir().unwrap();
+        let root = temp.path();
+        let manifest_path = root.join("forge/registry/manifest.json");
+        fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+
+        // Write a V0 manifest
+        let v0_manifest = serde_json::json!({
+            "project": "test",
+            "version": "0.1.0",
+            "schema_version": 0,
+            "specifications": []
+        });
+        fs::write(&manifest_path, serde_json::to_string(&v0_manifest).unwrap()).unwrap();
+
+        let gid = "S1-B1-T1";
+
+        // Set environment variable
+        unsafe {
+            std::env::set_var("FORGE_GLOBAL_ID", gid);
+        }
+
+        // Call read_manifest (the default one)
+        let _ = read_manifest(&manifest_path).unwrap();
+
+        // Clear environment variable
+        unsafe {
+            std::env::remove_var("FORGE_GLOBAL_ID");
+        }
+
+        // Verify finding was recorded
+        let findings = TaskPulse::read_findings(root, gid).unwrap();
+        assert!(!findings.is_empty(), "Findings log should not be empty");
+        let migration_finding = findings
+            .iter()
+            .find(|f| f.details.contains("Migrated manifest.json from V0 to V1"));
+        assert!(
+            migration_finding.is_some(),
+            "Migration finding should be present via env tracing"
+        );
+    }
+
+    #[tokio::test]
+    async fn test_read_manifest_no_tracing_without_context() {
+        use crate::test_utils::SERIAL_TEST;
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+
+        let temp = tempdir().unwrap();
+        let root = temp.path();
+        let manifest_path = root.join("forge/registry/manifest.json");
+        fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+
+        // Write a V0 manifest
+        let v0_manifest = serde_json::json!({
+            "project": "test",
+            "version": "0.1.0",
+            "schema_version": 0,
+            "specifications": []
+        });
+        fs::write(&manifest_path, serde_json::to_string(&v0_manifest).unwrap()).unwrap();
+
+        // Ensure environment variable is NOT set
+        unsafe {
+            std::env::remove_var("FORGE_GLOBAL_ID");
+        }
+
+        // Call read_manifest (the default one)
+        let _ = read_manifest(&manifest_path).unwrap();
+
+        // Verify NO finding was recorded (we can't easily check all possible gid, but we can check if any directory was created under _runtime/tasks)
+        let tasks_dir = root.join("forge/_runtime/tasks");
+        if tasks_dir.exists() {
+            let entries = std::fs::read_dir(tasks_dir).unwrap();
+            assert_eq!(entries.count(), 0, "No task findings should be recorded");
+        }
+    }
 }

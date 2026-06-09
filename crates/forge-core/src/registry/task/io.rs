@@ -2,8 +2,7 @@ use crate::pure::task_machine::TaskStatus;
 use crate::registry::migration::get_migration_engine;
 use crate::registry::task::transitions::get_task_status;
 use crate::registry::task::types::Task;
-use crate::registry::pulse::{FindingLogEntry, FindingType, TaskPulse};
-use crate::registry::utils::{read_registry, read_registry_with_version};
+use crate::registry::utils::read_registry_with_version;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -294,33 +293,10 @@ fn populate_task_metadata_from_manifest(task: &mut Task, root: &Path) {
     if !manifest_path.exists() {
         return;
     }
-    let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
-    if let Ok((manifest, initial_version, final_version)) =
+    let _global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
+    if let Ok((manifest, _, _)) =
         read_registry_with_version::<crate::registry::manifest::Manifest>(&manifest_path)
     {
-        if final_version > initial_version {
-            let _ = TaskPulse::append_finding(
-                root,
-                &global_id,
-                FindingLogEntry {
-                    timestamp_secs: std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .unwrap_or_default()
-                        .as_secs(),
-                    schema_version: final_version,
-                    agent: "SYSTEM".to_string(),
-                    entry_type: FindingType::StateChange,
-                    verdict: None,
-                    details: format!(
-                        "Migrated manifest.json from V{} to V{}",
-                        initial_version, final_version
-                    ),
-                    data: None,
-                    extra: std::collections::BTreeMap::new(),
-                },
-            );
-        }
-
         for spec in &manifest.specifications {
             if spec.id == task.specification {
                 for bp in &spec.blueprints {
