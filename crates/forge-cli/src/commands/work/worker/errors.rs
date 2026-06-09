@@ -6,12 +6,10 @@ use forge_core::registry::{self, TaskPulse, TaskStatus};
 /// Fatal quota errors that should halt the swarm immediately (RE-45), but not penalize the task.
 fn is_fatal_quota_error(error: &anyhow::Error) -> bool {
     let msg = error.to_string().to_lowercase();
-    msg.contains("rate limit")
-        || msg.contains("quota")
-        || contains_status_code(&msg, "429")
-        || msg.contains("gaxioserror")
-        || msg.contains("terminalquotaerror")
+    msg.contains("terminalquotaerror")
         || msg.contains("quota_exhausted")
+        || msg.contains("quota exceeded")
+        || msg.contains("individual quota reached")
         || msg.contains("resource exhausted")
         || msg.contains("resource_exhausted")
 }
@@ -20,7 +18,11 @@ fn is_fatal_quota_error(error: &anyhow::Error) -> bool {
 /// These are infrastructure/quota issues, not implementation failures.
 fn is_transient_error(error: &anyhow::Error) -> bool {
     let msg = error.to_string().to_lowercase();
-    msg.contains("silence timeout")
+    msg.contains("rate limit")
+        || msg.contains("quota")
+        || contains_status_code(&msg, "429")
+        || msg.contains("gaxioserror")
+        || msg.contains("silence timeout")
         || msg.contains("hard timed out")
         || msg.contains("service unavailable")
         || contains_status_code(&msg, "503")
