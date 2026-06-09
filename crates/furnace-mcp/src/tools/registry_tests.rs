@@ -2200,3 +2200,49 @@ async fn test_transition_task_integrator_success() {
             .contains("transitioned from APPROVED to COMPLETED")
     );
 }
+
+#[tokio::test]
+async fn test_read_manifest_migration_trace_mcp() {
+    let temp = tempdir().unwrap();
+    // Initialize git repo to prevent leaking up to real project root
+    std::process::Command::new("git")
+        .arg("init")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    let root = temp.path();
+    let manifest_path = root.join("forge/registry/manifest.json");
+    fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+
+    // Write V0 manifest
+    let v0_manifest = json!({
+        "project": "test",
+        "version": "0.1.0",
+        "schema_version": 0,
+        "specifications": []
+    });
+    fs::write(&manifest_path, v0_manifest.to_string()).unwrap();
+
+    let gid = "S1-B1-T1";
+
+    // Call read_manifest tool with scope
+    let res = call_tool(
+        "read_manifest",
+        &json!({}),
+        root,
+        None,
+        Some(gid.to_string()),
+    )
+    .await;
+    assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+
+    // Verify finding was recorded
+    let findings = forge_core::registry::TaskPulse::read_findings(root, gid).unwrap();
+    assert!(!findings.is_empty(), "Findings log should not be empty");
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.details.contains("Migrated manifest.json from V0 to V1")),
+        "Migration finding should be present in findings log"
+    );
+}

@@ -137,7 +137,7 @@ pub fn patch_manifest(path: PathBuf) -> Result<()> {
     if !path.exists() {
         return Ok(());
     }
-    let manifest = registry::read_manifest(&path)?;
+    let manifest = registry::read_manifest(&path, None)?;
     let mut updated = manifest.clone();
 
     // Ensure all standard gates exist

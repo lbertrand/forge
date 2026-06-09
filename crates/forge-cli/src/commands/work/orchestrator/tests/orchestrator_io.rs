@@ -27,7 +27,7 @@ pub mod coordination {
         std::fs::write(b_dir.join("T02.md"), task2_md).unwrap();
 
         let manifest_path = path.join("forge/registry/manifest.json");
-        let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+        let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
         manifest.specifications[0].blueprints[0]
             .tasks
             .push(registry::manifest::TaskEntry {
@@ -708,7 +708,7 @@ pub mod shutdown_hardening {
         unsafe impl Send for ShutdownOnWrite {}
 
         let manifest_path = path.join("forge/registry/manifest.json");
-        let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+        let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
 
         // T01 is READY
         manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Ready;
@@ -796,7 +796,7 @@ pub mod shutdown_hardening {
         unsafe impl Send for ShutdownOnRework {}
 
         let manifest_path = path.join("forge/registry/manifest.json");
-        let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+        let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
         // Set T01 as Proposed
         manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Proposed;
         write_manifest(&manifest_path, &manifest).unwrap();
@@ -845,7 +845,7 @@ pub mod shutdown_hardening {
         let (_tx, shutdown_rx) = watch::channel(false);
 
         let manifest_path = path.join("forge/registry/manifest.json");
-        let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+        let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
         manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Ready;
         write_manifest(&manifest_path, &manifest).unwrap();
 
@@ -899,7 +899,7 @@ pub mod shutdown_hardening {
         let (tx, shutdown_rx) = watch::channel(false);
 
         let manifest_path = path.join("forge/registry/manifest.json");
-        let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+        let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
         manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Ready;
         write_manifest(&manifest_path, &manifest).unwrap();
 
@@ -946,7 +946,7 @@ pub mod shutdown_hardening {
         let (tx, shutdown_rx) = watch::channel(false);
 
         let manifest_path = path.join("forge/registry/manifest.json");
-        let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+        let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
         manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Review;
         write_manifest(&manifest_path, &manifest).unwrap();
 
@@ -1001,7 +1001,7 @@ pub mod shutdown_hardening {
         let (_tx, shutdown_rx) = watch::channel(false);
 
         let manifest_path = path.join("forge/registry/manifest.json");
-        let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+        let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
         manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Proposed;
         write_manifest(&manifest_path, &manifest).unwrap();
 

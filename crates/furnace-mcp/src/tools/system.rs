@@ -147,13 +147,39 @@ fn handle_read_audit_log(
         );
     }
 
-    let entries: Vec<serde_json::Value> = std::fs::read_to_string(log_path)
-        .unwrap_or_default()
-        .lines()
-        .filter_map(|line| serde_json::from_str::<forge_core::pure::audit::AuditEntry>(line).ok())
-        .filter(|entry| filter.matches(entry))
-        .map(|entry| serde_json::to_value(entry).unwrap())
-        .collect();
+    let engine = forge_core::registry::migration::get_migration_engine();
+    let content = match std::fs::read_to_string(log_path) {
+        Ok(c) => c,
+        Err(e) => return crate::tools::tool_error(format!("Failed to read audit log: {}", e)),
+    };
+
+    let mut entries = Vec::new();
+    for line in content.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let value: serde_json::Value = match serde_json::from_str(line) {
+            Ok(v) => v,
+            Err(e) => return crate::tools::tool_error(format!("JSON parse error: {}", e)),
+        };
+        let migrated = match engine.migrate(value) {
+            Ok(v) => v,
+            Err(e) => return crate::tools::tool_error(format!("Migration failure: {}", e)),
+        };
+        let entry: forge_core::pure::audit::AuditEntry = match serde_json::from_value(migrated) {
+            Ok(e) => e,
+            Err(e) => {
+                return crate::tools::tool_error(format!(
+                    "AuditEntry deserialization error: {}",
+                    e
+                ));
+            }
+        };
+
+        if filter.matches(&entry) {
+            entries.push(serde_json::to_value(entry).unwrap());
+        }
+    }
 
     // RE-64: Wrap in an object to satisfy schema-driven parsers that expect records, not bare arrays.
     crate::tools::tool_result(serde_json::json!({ "entries": entries }))
@@ -219,6 +245,7 @@ fn handle_append_finding(
 
     let entry = forge_core::registry::pulse::FindingLogEntry {
         timestamp_secs,
+        schema_version: forge_core::registry::migration::CURRENT_SCHEMA_VERSION,
         agent,
         entry_type,
         verdict: arguments["verdict"].as_str().map(|s| s.to_string()),

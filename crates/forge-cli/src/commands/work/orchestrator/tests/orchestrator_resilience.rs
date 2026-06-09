@@ -38,7 +38,7 @@ pub mod coordination {
                 .unwrap();
 
                 let manifest_path = self.root.join("forge/registry/manifest.json");
-                let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+                let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
 
                 // Add T02 as DeadLetter
                 manifest.specifications[0].blueprints[0].tasks.push(
@@ -114,7 +114,7 @@ pub mod coordination {
                 .unwrap();
 
                 let manifest_path = self.root.join("forge/registry/manifest.json");
-                let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+                let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
 
                 // Add T03 as Stuck
                 manifest.specifications[0].blueprints[0].tasks.push(
@@ -208,7 +208,7 @@ pub mod coordination {
                 pulse3.write(&self.root, "S0001-B001-T03").unwrap();
 
                 let manifest_path = self.root.join("forge/registry/manifest.json");
-                let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+                let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
                 for spec in &mut manifest.specifications {
                     for bp in &mut spec.blueprints {
                         for task in &mut bp.tasks {
@@ -249,7 +249,7 @@ pub mod coordination {
         std::fs::write(b_dir.join("T03.md"), task3_md).unwrap();
 
         let manifest_path = path.join("forge/registry/manifest.json");
-        let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+        let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
         manifest.specifications[0].blueprints[0]
             .tasks
             .push(registry::manifest::TaskEntry {

@@ -2,9 +2,13 @@ use crate::registry::read_manifest;
 use anyhow::{Result, anyhow};
 use std::path::Path;
 
-pub fn read_specification(project_root: &Path, specification_id: &str) -> Result<String> {
+pub fn read_specification(
+    project_root: &Path,
+    specification_id: &str,
+    global_id: Option<&str>,
+) -> Result<String> {
     let manifest_path = project_root.join("forge/registry/manifest.json");
-    let manifest = read_manifest(&manifest_path)?;
+    let manifest = read_manifest(&manifest_path, global_id)?;
 
     if manifest
         .specifications

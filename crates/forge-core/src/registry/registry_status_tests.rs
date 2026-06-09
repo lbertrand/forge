@@ -392,7 +392,7 @@ fn test_manifest_computed_blueprint_status() {
     fs::write(tasks_dir.join("T01.md"), "# T01: Task 1\n").unwrap();
     fs::write(tasks_dir.join("T02.md"), "# T02: Task 2\n").unwrap();
 
-    let manifest = read_manifest(&manifest_path).unwrap();
+    let manifest = read_manifest(&manifest_path, None).unwrap();
     let spec = &manifest.specifications[0];
     let bp = &spec.blueprints[0];
 
@@ -424,7 +424,7 @@ fn test_patch_manifest_restrictions() {
     let patch = serde_json::json!([
         { "op": "replace", "path": "/specifications/0/status", "value": "APPROVED" }
     ]);
-    let res = crate::registry::manifest::patch_manifest(&manifest_path, patch);
+    let res = crate::registry::manifest::patch_manifest(&manifest_path, patch, None);
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("RESTRICTED_PATH"));
 
@@ -432,7 +432,7 @@ fn test_patch_manifest_restrictions() {
     let patch_nested = serde_json::json!([
         { "op": "replace", "path": "/specifications/0/blueprints/0/tasks/0/status", "value": "APPROVED" }
     ]);
-    let res_nested = crate::registry::manifest::patch_manifest(&manifest_path, patch_nested);
+    let res_nested = crate::registry::manifest::patch_manifest(&manifest_path, patch_nested, None);
     assert!(res_nested.is_err());
     assert!(
         res_nested
@@ -445,7 +445,7 @@ fn test_patch_manifest_restrictions() {
     let patch2 = serde_json::json!([
         { "op": "replace", "path": "/project", "value": "New Name" }
     ]);
-    let res2 = crate::registry::manifest::patch_manifest(&manifest_path, patch2);
+    let res2 = crate::registry::manifest::patch_manifest(&manifest_path, patch2, None);
     assert!(res2.is_err());
     assert!(res2.unwrap_err().to_string().contains("ACCESS_DENIED"));
 }
@@ -503,7 +503,7 @@ fn test_read_manifest_multiple_specs_computed_status() {
     fs::create_dir_all(&b1_tasks).unwrap();
     fs::write(b1_tasks.join("T01.md"), "# T01").unwrap();
 
-    let manifest = read_manifest(&manifest_path).unwrap();
+    let manifest = read_manifest(&manifest_path, None).unwrap();
     assert_eq!(manifest.specifications[0].id, "S0001");
     // S0001 has one task COMPLETED -> Verified
     assert_eq!(
@@ -615,21 +615,21 @@ fn test_patch_manifest_restrictions_comprehensive() {
 
     // 1. Object-style patch (Merge Patch) - Restricted key "specifications"
     let patch_obj_fail = serde_json::json!({ "specifications": [] });
-    let res = crate::registry::manifest::patch_manifest(&manifest_path, patch_obj_fail);
+    let res = crate::registry::manifest::patch_manifest(&manifest_path, patch_obj_fail, None);
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("RESTRICTED_PATH"));
 
     // 2. Object-style patch - Restricted key "project"
     let patch_obj_fail2 = serde_json::json!({ "project": "New" });
-    let res2 = crate::registry::manifest::patch_manifest(&manifest_path, patch_obj_fail2);
+    let res2 = crate::registry::manifest::patch_manifest(&manifest_path, patch_obj_fail2, None);
     assert!(res2.is_err());
     assert!(res2.unwrap_err().to_string().contains("ACCESS_DENIED"));
 
     // 3. Object-style patch - Allowed key "config"
     let patch_obj_ok = serde_json::json!({ "config": { "modularity": { "max_file_lines": 100 } } });
-    crate::registry::manifest::patch_manifest(&manifest_path, patch_obj_ok)
+    crate::registry::manifest::patch_manifest(&manifest_path, patch_obj_ok, None)
         .expect("Should allow config patch");
-    let updated = crate::registry::manifest::read_manifest(&manifest_path).unwrap();
+    let updated = crate::registry::manifest::read_manifest(&manifest_path, None).unwrap();
     assert_eq!(updated.config.modularity.max_file_lines, 100);
 
     // 4. JSON Patch - Forbidden variants of status
@@ -640,7 +640,7 @@ fn test_patch_manifest_restrictions_comprehensive() {
     ];
     for path in forbidden_paths {
         let patch = serde_json::json!([{ "op": "replace", "path": path, "value": "VAL" }]);
-        let res = crate::registry::manifest::patch_manifest(&manifest_path, patch);
+        let res = crate::registry::manifest::patch_manifest(&manifest_path, patch, None);
         assert!(res.is_err(), "Path {} should be restricted", path);
     }
 }
@@ -680,7 +680,7 @@ fn test_ready_task_sorting_priority() {
         )
         .unwrap();
 
-    let manifest = read_manifest(&manifest_path).unwrap();
+    let manifest = read_manifest(&manifest_path, None).unwrap();
     let resolver_map = manifest.to_resolver_map();
     let ready_ids: Vec<String> = vec!["S0012-B001-T10".to_string(), "S0012-B001-T11".to_string()];
 
@@ -969,7 +969,7 @@ fn test_manifest_populate_statuses() {
 
     // 4. Read manifest (should call populate_computed_statuses)
     let manifest_path = root.join("forge/registry/manifest.json");
-    let manifest = read_manifest(&manifest_path).unwrap();
+    let manifest = read_manifest(&manifest_path, None).unwrap();
 
     // 5. Verify statuses
     let spec = &manifest.specifications[0];
@@ -1168,7 +1168,7 @@ fn test_manifest_removes_derived_status_from_disk() {
     .unwrap();
 
     // Call read_manifest (it populates computed_status)
-    let manifest = crate::registry::manifest::read_manifest(&manifest_path).unwrap();
+    let manifest = crate::registry::manifest::read_manifest(&manifest_path, None).unwrap();
     assert_eq!(
         manifest.specifications[0].computed_status,
         crate::pure::task_machine::SpecificationStatus::Verified

@@ -3,11 +3,12 @@ use crate::tools::{tool_error, tool_result};
 pub fn handle_read_specification(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
+    scope: Option<String>,
 ) -> serde_json::Value {
     let Some(spec_id) = arguments["specification_id"].as_str() else {
         return tool_error("Missing required parameter: specification_id");
     };
-    match forge_core::registry::read_specification(project_root, spec_id) {
+    match forge_core::registry::read_specification(project_root, spec_id, scope.as_deref()) {
         Ok(content) => tool_result(content),
         Err(e) => tool_error(format!("Error reading spec {}: {}", spec_id, e)),
     }

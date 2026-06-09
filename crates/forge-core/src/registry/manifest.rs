@@ -2,8 +2,9 @@ use crate::pure::graph_solver::{ResolverTask, StatusEngine};
 use crate::pure::task_machine::{
     BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus, VisionStatus,
 };
+use crate::registry::pulse::{FindingLogEntry, FindingType, TaskPulse};
 use crate::registry::task::get_task_status;
-use crate::registry::utils::read_registry;
+use crate::registry::utils::read_registry_with_version;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -29,6 +30,9 @@ pub struct TaskEntry {
     /// Computed at runtime from pulse state. Not persisted in manifest.
     #[serde(skip)]
     pub computed_phase: crate::pure::task_machine::PulsePhase,
+
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 fn is_pending(status: &TaskStatus) -> bool {
@@ -45,6 +49,13 @@ pub struct BlueprintEntry {
     /// Computed at runtime from constituent tasks. Not persisted in manifest.
     #[serde(skip)]
     pub computed_status: BlueprintStatus,
+
+    /// Legacy field to prevent status from being captured in 'extra' map and re-persisted (S0011-T13)
+    #[serde(skip_serializing, default, rename = "status")]
+    pub _status_ignore: serde_json::Value,
+
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl BlueprintEntry {
@@ -70,6 +81,13 @@ pub struct SpecificationEntry {
     /// Computed at runtime from constituent blueprints. Not persisted in manifest.
     #[serde(skip)]
     pub computed_status: SpecificationStatus,
+
+    /// Legacy field to prevent status from being captured in 'extra' map and re-persisted (S0011-T13)
+    #[serde(skip_serializing, default, rename = "status")]
+    pub _status_ignore: serde_json::Value,
+
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl SpecificationEntry {
@@ -117,6 +135,8 @@ pub struct GateDefinition {
     pub summary_line_pattern: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dependencies: Vec<StackDependency>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl PartialEq for GateDefinition {
@@ -124,6 +144,7 @@ impl PartialEq for GateDefinition {
         self.command == other.command
             && self.dependencies == other.dependencies
             && self.summary_line_pattern == other.summary_line_pattern
+            && self.extra == other.extra
             && match (self.threshold, other.threshold) {
                 (Some(a), Some(b)) => (a - b).abs() < f64::EPSILON || (a / b - 1.0).abs() < 1e-10,
                 (None, None) => true,
@@ -169,6 +190,8 @@ pub struct FacilityConfig {
     pub retention: Option<RetentionPolicy>,
     #[serde(default)]
     pub purity: Option<PurityConfig>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -189,6 +212,8 @@ pub struct Manifest {
     #[serde(default)]
     pub config: FacilityConfig,
     pub specifications: Vec<SpecificationEntry>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl Default for Manifest {
@@ -201,6 +226,7 @@ impl Default for Manifest {
             production_schedule: None,
             config: FacilityConfig::default(),
             specifications: Vec::new(),
+            extra: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -264,10 +290,49 @@ impl Manifest {
     }
 }
 
-pub fn read_manifest(path: &Path) -> Result<Manifest> {
-    let mut manifest: Manifest = read_registry(path)?;
+pub fn read_manifest(path: &Path, global_id: Option<&str>) -> Result<Manifest> {
+    read_manifest_ext(path, global_id, true)
+}
 
-    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+pub fn read_manifest_ext(
+    path: &Path,
+    global_id: Option<&str>,
+    populate_computed: bool,
+) -> Result<Manifest> {
+    let (mut manifest, initial_version, final_version): (Manifest, u32, u32) =
+        read_registry_with_version(path)?;
+
+    if final_version > initial_version {
+        let gid_env = std::env::var("FORGE_GLOBAL_ID").ok();
+        let effective_gid = global_id.or(gid_env.as_deref());
+
+        if let Some(gid) = effective_gid
+            && let Some(root) = WorkspaceManager::find_forge_root_from(path)
+        {
+            let _ = TaskPulse::append_finding(
+                &root,
+                gid,
+                FindingLogEntry {
+                    timestamp_secs: std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap_or_default()
+                        .as_secs(),
+                    schema_version: final_version,
+                    agent: "SYSTEM".to_string(),
+                    entry_type: FindingType::StateChange,
+                    verdict: None,
+                    details: format!(
+                        "Migrated manifest.json from V{} to V{}",
+                        initial_version, final_version
+                    ),
+                    data: None,
+                    extra: std::collections::BTreeMap::new(),
+                },
+            );
+        }
+    }
+
+    if populate_computed && let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         manifest.populate_computed_statuses(&root);
     }
 
@@ -286,7 +351,11 @@ pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
     })
 }
 
-pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
+pub fn patch_manifest(
+    path: &Path,
+    patch: serde_json::Value,
+    global_id: Option<&str>,
+) -> Result<()> {
     // Restriction: config.*, production_schedule, and task statuses (S0012 2.1, B001 2.1)
     let restricted_msg = "ACCESS_DENIED: patch_manifest is restricted to config, production_schedule, and specifications paths only.";
     let status_restricted_msg = "RESTRICTED_PATH: patch_manifest is restricted from targeting blueprint or specification level status fields.";
@@ -330,7 +399,7 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
     // Purge blueprint/spec status fields by round-tripping through Manifest struct (RE-16, S0012 2.4)
     // read_manifest will read from disk, and write_manifest will write it back
     // without the #[serde(skip)] fields. TaskEntry::status is NOT skipped and will be preserved.
-    let manifest = read_manifest(path)?;
+    let manifest = read_manifest(path, global_id)?;
     write_manifest(path, &manifest)?;
 
     Ok(())

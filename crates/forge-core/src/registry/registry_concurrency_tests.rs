@@ -63,7 +63,7 @@ fn test_registry_stress_concurrency() {
         handle.join().unwrap();
     }
 
-    let final_manifest = read_manifest(file.path()).unwrap();
+    let final_manifest = read_manifest(file.path(), None).unwrap();
     assert!(final_manifest.project == "StressTest");
 }
 

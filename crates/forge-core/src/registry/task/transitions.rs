@@ -1,7 +1,6 @@
 use crate::pure::task_machine::{AgentRole, PulsePhase, TaskStatus};
 use crate::registry::pulse::TaskPulse;
 use crate::registry::task::io::read_task;
-use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -247,7 +246,9 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
     let mut manifest_status = None;
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         let manifest_path = root.join("forge/registry/manifest.json");
-        if let Ok(manifest) = read_registry::<crate::registry::manifest::Manifest>(&manifest_path) {
+        if let Ok(manifest) =
+            crate::registry::manifest::read_manifest_ext(&manifest_path, Some(global_id), false)
+        {
             for spec in &manifest.specifications {
                 for bp in &spec.blueprints {
                     for task_entry in &bp.tasks {

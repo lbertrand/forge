@@ -7,6 +7,11 @@ use serde::de::DeserializeOwned;
 use std::path::Path;
 
 pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
+    let (result, _, _) = read_registry_with_version(path)?;
+    Ok(result)
+}
+
+pub fn read_registry_with_version<T: DeserializeOwned>(path: &Path) -> Result<(T, u32, u32)> {
     let json_path = path.with_extension("json");
 
     let actual_path = if json_path.exists() {
@@ -47,6 +52,7 @@ pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
 
     // Apply migrations
     let engine = get_migration_engine();
+    let initial_version = engine.get_version(&value);
     let migrated_value = engine.migrate(value).map_err(|e| {
         anyhow::anyhow!(
             "Failed to migrate registry file at {:?}: {}",
@@ -54,6 +60,7 @@ pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
             e
         )
     })?;
+    let final_version = engine.get_version(&migrated_value);
 
     let result = serde_json::from_value(migrated_value).map_err(|e| {
         anyhow::anyhow!(
@@ -64,7 +71,7 @@ pub fn read_registry<T: DeserializeOwned>(path: &Path) -> Result<T> {
     })?;
 
     let _ = file.unlock();
-    Ok(result)
+    Ok((result, initial_version, final_version))
 }
 
 pub fn get_validator_for_path(path: &Path) -> Option<SchemaValidator> {

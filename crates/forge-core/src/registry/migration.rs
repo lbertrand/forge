@@ -121,7 +121,8 @@ impl MigrationEngine {
         Ok(data)
     }
 
-    fn get_version(&self, data: &Value) -> u32 {
+    /// Returns the schema_version of the given JSON object, defaulting to 0.
+    pub fn get_version(&self, data: &Value) -> u32 {
         data.get("schema_version")
             .and_then(|v| v.as_u64())
             .map(|v| v as u32)

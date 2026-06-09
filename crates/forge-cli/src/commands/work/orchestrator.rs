@@ -75,7 +75,7 @@ pub async fn run_with_writer_inner<
 
     check_registry_consistency(&root, writer)?;
 
-    let manifest = registry::read_manifest(&manifest_path)?;
+    let manifest = registry::read_manifest(&manifest_path, None)?;
     let all_tasks = build_task_context_map(&root, &manifest);
     let mut last_task_id: Option<String> = None;
 
@@ -84,11 +84,11 @@ pub async fn run_with_writer_inner<
             return Ok(());
         }
 
-        let mut current_manifest = registry::read_manifest(&manifest_path)?;
+        let mut current_manifest = registry::read_manifest(&manifest_path, None)?;
         let mut current_resolver_map = current_manifest.to_resolver_map();
 
         if reconcile_registry_state(&root, &current_manifest, &all_tasks, writer)? {
-            current_manifest = registry::read_manifest(&manifest_path)?;
+            current_manifest = registry::read_manifest(&manifest_path, None)?;
             current_resolver_map = current_manifest.to_resolver_map();
         }
 
@@ -97,7 +97,7 @@ pub async fn run_with_writer_inner<
         cleanup_deprecated_tasks(&root, writer, &all_tasks, &current_resolver_map);
 
         if Promoter::promote_tasks(writer, &all_tasks, &current_resolver_map)? > 0 {
-            current_manifest = registry::read_manifest(&manifest_path)?;
+            current_manifest = registry::read_manifest(&manifest_path, None)?;
             current_resolver_map = current_manifest.to_resolver_map();
         }
 

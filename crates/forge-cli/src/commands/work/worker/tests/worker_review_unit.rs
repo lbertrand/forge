@@ -48,6 +48,7 @@ async fn test_check_escalation_dead_letter() {
 
     let findings = vec![forge_core::registry::pulse::FindingLogEntry {
         timestamp_secs: 123456,
+        schema_version: 1,
         agent: "inspector".to_string(),
         entry_type: forge_core::registry::pulse::FindingType::Verdict,
         verdict: Some("LOGICALLY_IMPOSSIBLE".to_string()),
@@ -163,6 +164,7 @@ async fn test_try_process_review_task_findings_propagation() {
     let findings_log_path = findings_log_dir.join("findings.log");
     let finding1 = forge_core::registry::pulse::FindingLogEntry {
         timestamp_secs: 123456,
+        schema_version: 1,
         agent: "inspector".to_string(),
         entry_type: forge_core::registry::pulse::FindingType::Verdict,
         verdict: None,
@@ -172,6 +174,7 @@ async fn test_try_process_review_task_findings_propagation() {
     };
     let finding2 = forge_core::registry::pulse::FindingLogEntry {
         timestamp_secs: 123457,
+        schema_version: 1,
         agent: "inspector".to_string(),
         entry_type: forge_core::registry::pulse::FindingType::Verdict,
         verdict: None,
@@ -437,6 +440,7 @@ async fn test_try_process_review_task_multiple_agent_findings() {
     let findings_log_path = findings_log_dir.join("findings.log");
     let finding_inspector = forge_core::registry::pulse::FindingLogEntry {
         timestamp_secs: 123456,
+        schema_version: 1,
         agent: "inspector".to_string(),
         entry_type: forge_core::registry::pulse::FindingType::Verdict,
         verdict: None,
@@ -446,6 +450,7 @@ async fn test_try_process_review_task_multiple_agent_findings() {
     };
     let finding_auditor = forge_core::registry::pulse::FindingLogEntry {
         timestamp_secs: 123457,
+        schema_version: 1,
         agent: "auditor".to_string(),
         entry_type: forge_core::registry::pulse::FindingType::Verdict,
         verdict: None,

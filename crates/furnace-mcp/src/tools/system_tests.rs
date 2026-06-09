@@ -253,6 +253,39 @@ async fn test_read_audit_log() {
 }
 
 #[tokio::test]
+async fn test_read_audit_log_migration() {
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let audit_dir = root.join("forge/_runtime/audit");
+    fs::create_dir_all(&audit_dir).unwrap();
+
+    // Write a legacy entry (no schema_version)
+    let legacy_entry = json!({
+        "ts": 123456789,
+        "tool": "legacy_tool",
+        "params": {},
+        "res": {},
+        "dur_ms": 10,
+        "global_id": "S1-B1-T1",
+        "agent": "SMITH",
+        "type": "TOOL"
+    });
+    fs::write(audit_dir.join("audit.log"), format!("{}\n", legacy_entry)).unwrap();
+
+    let res = call_tool("read_audit_log", &json!({}), root, None, None).await;
+    assert!(!res["isError"].as_bool().unwrap());
+    let text = res["content"][0]["text"].as_str().unwrap();
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    let entries = val["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["tool"], "legacy_tool");
+    assert_eq!(
+        entries[0]["schema_version"],
+        forge_core::registry::migration::CURRENT_SCHEMA_VERSION
+    );
+}
+
+#[tokio::test]
 async fn test_read_audit_log_filtering() {
     let temp = tempdir().unwrap();
     let root = temp.path();

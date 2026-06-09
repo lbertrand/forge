@@ -273,6 +273,7 @@ async fn test_handle_task_error_findings_propagation() {
     let findings_log_path = findings_log_dir.join("findings.log");
     let finding = forge_core::registry::pulse::FindingLogEntry {
         timestamp_secs: 123456,
+        schema_version: 1,
         agent: "smith".to_string(),
         entry_type: forge_core::registry::pulse::FindingType::Verdict,
         verdict: None,

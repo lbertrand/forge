@@ -46,7 +46,7 @@ fn test_specification_io_errors_exhaustive() {
     )
     .unwrap();
 
-    let res = crate::registry::specification::read_specification(root, "S1");
+    let res = crate::registry::specification::read_specification(root, "S1", None);
     assert!(res.is_err());
     assert!(
         res.unwrap_err()
@@ -68,7 +68,7 @@ fn test_specification_io_errors_exhaustive() {
     )
     .unwrap();
 
-    let res2 = crate::registry::specification::read_specification(root, "S2");
+    let res2 = crate::registry::specification::read_specification(root, "S2", None);
     assert!(res2.is_err());
     assert!(res2.unwrap_err().to_string().contains("not found at"));
 
@@ -86,7 +86,7 @@ fn test_specification_io_errors_exhaustive() {
         perms.set_mode(0o000);
         std::fs::set_permissions(&spec_path, perms).unwrap();
 
-        let res3 = crate::registry::specification::read_specification(root, "S2");
+        let res3 = crate::registry::specification::read_specification(root, "S2", None);
         assert!(res3.is_err());
         assert!(
             res3.unwrap_err()
@@ -389,7 +389,7 @@ fn test_read_manifest_success() {
     }"#;
     file.write_all(content.as_bytes()).unwrap();
 
-    let manifest = read_manifest(file.path()).unwrap();
+    let manifest = read_manifest(file.path(), None).unwrap();
     assert_eq!(manifest.project, "Forge");
     assert_eq!(manifest.specifications.len(), 1);
     assert_eq!(manifest.specifications[0].id, "S0001");
@@ -482,11 +482,11 @@ fn test_specification_io() {
         .unwrap();
 
     // 3. Read spec success
-    let read_back = read_specification(&root, spec_id).unwrap();
+    let read_back = read_specification(&root, spec_id, None).unwrap();
     assert_eq!(read_back, content);
 
     // 4. Read missing spec from manifest
-    let res = read_specification(&root, "S9999");
+    let res = read_specification(&root, "S9999", None);
     assert!(res.is_err());
     assert!(
         res.unwrap_err()
@@ -508,7 +508,7 @@ fn test_specification_io() {
             serde_json::to_string(&manifest2).unwrap(),
         )
         .unwrap();
-    let res2 = read_specification(&root, "S2");
+    let res2 = read_specification(&root, "S2", None);
     assert!(res2.is_err());
     assert!(res2.unwrap_err().to_string().contains("not found at"));
 }
@@ -628,7 +628,7 @@ fn test_manifest_serialization_removes_status() {
         .unwrap();
 
     // Read manifest
-    let manifest = read_manifest(&manifest_path).unwrap();
+    let manifest = read_manifest(&manifest_path, None).unwrap();
 
     // Write manifest back
     write_manifest(&manifest_path, &manifest).unwrap();

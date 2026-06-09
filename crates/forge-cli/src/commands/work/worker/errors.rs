@@ -120,7 +120,8 @@ pub async fn handle_task_error(
         "chief" => forge_core::registry::PulsePhase::Review,
         _ => forge_core::registry::PulsePhase::Idle,
     };
-    let phase_advanced = context.phase != execution_phase && context.phase != forge_core::registry::PulsePhase::Idle;
+    let phase_advanced =
+        context.phase != execution_phase && context.phase != forge_core::registry::PulsePhase::Idle;
 
     if fatal_quota {
         let _ = tx.send(format!(
@@ -134,10 +135,12 @@ pub async fn handle_task_error(
         } else {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Preserving successfully transitioned phase: {}",
-                timestamp(), paths.global_id, context.phase
+                timestamp(),
+                paths.global_id,
+                context.phase
             ));
         }
-        
+
         pulse.context = Some(context);
         pulse.write(paths.cwd, paths.global_id)?;
 
@@ -171,7 +174,7 @@ pub async fn handle_task_error(
                 timestamp(), paths.global_id, agent_name, context.phase
             ));
         }
-        
+
         pulse.context = Some(context);
         pulse.write(paths.cwd, paths.global_id)?;
 

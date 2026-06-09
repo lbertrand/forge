@@ -148,10 +148,10 @@ pub async fn call_tool(
     scope: Option<String>,
 ) -> serde_json::Value {
     match name {
-        "read_gates" => handle_read_gates(project_root),
-        "read_manifest" => handle_read_manifest(project_root),
+        "read_gates" => handle_read_gates(project_root, scope),
+        "read_manifest" => handle_read_manifest(project_root, scope),
         "read_specification" => {
-            super::spec_task_tools::handle_read_specification(arguments, project_root)
+            super::spec_task_tools::handle_read_specification(arguments, project_root, scope)
         }
         "write_specification" => {
             super::spec_task_tools::handle_write_specification(arguments, project_root)
@@ -189,10 +189,10 @@ fn handle_industrial_merge(
     }
 }
 
-fn handle_read_gates(project_root: &std::path::Path) -> serde_json::Value {
+fn handle_read_gates(project_root: &std::path::Path, scope: Option<String>) -> serde_json::Value {
     let path = project_root.join("forge/registry/manifest.json");
 
-    match forge_core::registry::read_manifest(&path) {
+    match forge_core::registry::manifest::read_manifest(&path, scope.as_deref()) {
         Ok(m) => match serde_json::to_value(&m.config.gates) {
             Ok(val) => crate::tools::tool_result(serde_json::to_string_pretty(&val).unwrap()),
             Err(e) => crate::tools::tool_error(format!("Error serializing gates: {}", e)),
@@ -201,10 +201,13 @@ fn handle_read_gates(project_root: &std::path::Path) -> serde_json::Value {
     }
 }
 
-fn handle_read_manifest(project_root: &std::path::Path) -> serde_json::Value {
+fn handle_read_manifest(
+    project_root: &std::path::Path,
+    scope: Option<String>,
+) -> serde_json::Value {
     let path = project_root.join("forge/registry/manifest.json");
 
-    match forge_core::registry::read_manifest(&path) {
+    match forge_core::registry::manifest::read_manifest(&path, scope.as_deref()) {
         Ok(m) => {
             let mut val = serde_json::to_value(&m).unwrap();
             // Inject computed statuses that are marked as #[serde(skip)]
@@ -271,7 +274,7 @@ fn handle_patch_manifest(
         }
     }
 
-    match forge_core::registry::patch_manifest(&path, patch) {
+    match forge_core::registry::patch_manifest(&path, patch, scope.as_deref()) {
         Ok(_) => {
             // Commit manifest changes to the primary branch (RE-67)
             let id = scope.as_deref().unwrap_or("manifest");

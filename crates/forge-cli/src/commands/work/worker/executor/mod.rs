@@ -98,7 +98,7 @@ impl SandboxedExecutor {
     pub fn generate_profile(&self, config: &SpawnConfig<'_>) -> Result<String> {
         let manifest_path = config.project_root.join("forge/registry/manifest.json");
         let manifest = if manifest_path.exists() {
-            forge_core::registry::read_manifest(&manifest_path).ok()
+            forge_core::registry::read_manifest(&manifest_path, None).ok()
         } else {
             None
         };

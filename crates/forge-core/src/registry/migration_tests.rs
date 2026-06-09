@@ -30,7 +30,7 @@ mod migration_integration_tests {
         .unwrap();
 
         // WHEN we read it
-        let manifest = read_manifest(&manifest_path).unwrap();
+        let manifest = read_manifest(&manifest_path, None).unwrap();
 
         // THEN it SHALL be migrated to the CURRENT_SCHEMA_VERSION
         // Note: If CURRENT_SCHEMA_VERSION > 0, this will fail if migration isn't implemented.
@@ -60,5 +60,110 @@ mod migration_integration_tests {
 
         // THEN it SHALL be migrated to the CURRENT_SCHEMA_VERSION
         assert_eq!(pulse.schema_version, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn test_manifest_no_data_loss_on_unknown_fields() {
+        use crate::registry::manifest::{read_manifest, write_manifest};
+        let temp = tempdir().unwrap();
+        let root = temp.path();
+        let manifest_path = root.join("forge/registry/manifest.json");
+        fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+
+        // Write a manifest with unknown fields at multiple levels
+        let original_json = json!({
+            "project": "test",
+            "version": "0.1.0",
+            "schema_version": 1,
+            "future_field": "preserved",
+            "config": {
+                "gates": {},
+                "modularity": {
+                    "max_file_lines": 500,
+                    "max_test_file_lines": 6000
+                },
+                "unknown_config_field": 42
+            },
+            "specifications": [
+                {
+                    "id": "S1",
+                    "title": "Spec 1",
+                    "unknown_spec_field": true,
+                    "blueprints": [
+                        {
+                            "id": "B1",
+                            "title": "BP 1",
+                            "unknown_bp_field": "BP",
+                            "tasks": [
+                                {
+                                    "id": "T1",
+                                    "title": "Task 1",
+                                    "unknown_task_field": [1, 2, 3]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        });
+
+        fs::write(
+            &manifest_path,
+            serde_json::to_string_pretty(&original_json).unwrap(),
+        )
+        .unwrap();
+
+        // Read and write back
+        let manifest = read_manifest(&manifest_path, None).unwrap();
+        write_manifest(&manifest_path, &manifest).unwrap();
+
+        // Verify preservation
+        let saved_content = fs::read_to_string(&manifest_path).unwrap();
+        let saved_json: serde_json::Value = serde_json::from_str(&saved_content).unwrap();
+
+        assert_eq!(saved_json["future_field"], "preserved");
+        assert_eq!(saved_json["config"]["unknown_config_field"], 42);
+        assert_eq!(saved_json["specifications"][0]["unknown_spec_field"], true);
+        assert_eq!(
+            saved_json["specifications"][0]["blueprints"][0]["unknown_bp_field"],
+            "BP"
+        );
+        assert_eq!(
+            saved_json["specifications"][0]["blueprints"][0]["tasks"][0]["unknown_task_field"],
+            json!([1, 2, 3])
+        );
+    }
+
+    #[test]
+    fn test_read_findings_halts_on_migration_failure() {
+        let temp = tempdir().unwrap();
+        let root = temp.path();
+        let gid = "S1-B1-T1";
+        let pulse_dir = root.join("forge/_runtime/tasks").join(gid);
+        fs::create_dir_all(&pulse_dir).unwrap();
+        let log_path = pulse_dir.join("findings.log");
+
+        // Write finding with future version to trigger migration failure
+        let future_finding = json!({
+            "ts": 100,
+            "schema_version": 999,
+            "agent": "SYSTEM",
+            "type": "VERDICT",
+            "details": "Future finding"
+        });
+        fs::write(
+            &log_path,
+            serde_json::to_string(&future_finding).unwrap() + "\n",
+        )
+        .unwrap();
+
+        let result = TaskPulse::read_findings(root, gid);
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Unsupported future state")
+        );
     }
 }

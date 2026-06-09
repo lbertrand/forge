@@ -48,6 +48,7 @@ mod tests {
         let manifest = serde_json::json!({
             "project": "Test",
             "version": "0.1.0",
+            "schema_version": 1,
             "specifications": [{
                 "id": spec_id,
                 "title": "Spec",

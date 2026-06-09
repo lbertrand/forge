@@ -85,7 +85,7 @@ fn test_sync_audit_consistency() -> Result<()> {
         serde_json::to_string(&task_with_dangling)?,
     )?;
     // Add to manifest to avoid UNTRACKED warning
-    let mut manifest = read_manifest(&manifest_path)?;
+    let mut manifest = read_manifest(&manifest_path, None)?;
     manifest.specifications[0].blueprints[0]
         .tasks
         .push(TaskEntry {

@@ -1,6 +1,5 @@
 use crate::pure::task_machine::TaskStatus;
 use crate::registry::pulse::ErrorContext;
-use crate::registry::utils::read_registry;
 use crate::transaction::AtomicTransaction;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -62,7 +61,38 @@ pub fn read_crisis(project_root: &Path, gid: &str) -> Result<Crisis> {
         });
     }
 
-    read_registry(&json_path)
+    let content = std::fs::read_to_string(&json_path)?;
+    let value: serde_json::Value = serde_json::from_str(&content)?;
+
+    let engine = crate::registry::migration::get_migration_engine();
+    let initial_version = engine.get_version(&value);
+    let migrated_value = engine.migrate(value)?;
+    let final_version = engine.get_version(&migrated_value);
+
+    if final_version > initial_version {
+        let _ = crate::registry::TaskPulse::append_finding(
+            project_root,
+            gid,
+            crate::registry::pulse::FindingLogEntry {
+                timestamp_secs: std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs(),
+                schema_version: final_version,
+                agent: "SYSTEM".to_string(),
+                entry_type: crate::registry::pulse::FindingType::StateChange,
+                verdict: None,
+                details: format!(
+                    "Migrated crisis.json from V{} to V{}",
+                    initial_version, final_version
+                ),
+                data: None,
+                extra: std::collections::BTreeMap::new(),
+            },
+        );
+    }
+
+    Ok(serde_json::from_value(migrated_value)?)
 }
 
 pub fn write_crisis(project_root: &Path, crisis: &Crisis) -> Result<()> {
