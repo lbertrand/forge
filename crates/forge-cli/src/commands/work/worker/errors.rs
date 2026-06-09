@@ -113,14 +113,31 @@ pub async fn handle_task_error(
     let failure_count = context.failure_count;
     let rework_count = context.rework_count;
 
+    let execution_phase = match agent_name.to_lowercase().as_str() {
+        "smith" => forge_core::registry::PulsePhase::Implementation,
+        "inspector" => forge_core::registry::PulsePhase::Inspection,
+        "auditor" => forge_core::registry::PulsePhase::Audit,
+        "chief" => forge_core::registry::PulsePhase::Review,
+        _ => forge_core::registry::PulsePhase::Idle,
+    };
+    let phase_advanced = context.phase != execution_phase && context.phase != forge_core::registry::PulsePhase::Idle;
+
     if fatal_quota {
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Terminal capacity error: {} — halting cleanly to wait for quota reset.",
             timestamp(), paths.global_id, error
         ));
 
-        // Reset phase to Idle to allow recovery when the swarm is restarted
-        context.phase = forge_core::registry::PulsePhase::Idle;
+        if !phase_advanced {
+            // Reset phase to Idle to allow recovery when the swarm is restarted
+            context.phase = forge_core::registry::PulsePhase::Idle;
+        } else {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Preserving successfully transitioned phase: {}",
+                timestamp(), paths.global_id, context.phase
+            ));
+        }
+        
         pulse.context = Some(context);
         pulse.write(paths.cwd, paths.global_id)?;
 
@@ -145,8 +162,16 @@ pub async fn handle_task_error(
             failure_count
         ));
 
-        // Reset phase to Idle to allow recovery/retry (RE-62)
-        context.phase = forge_core::registry::PulsePhase::Idle;
+        if !phase_advanced {
+            // Reset phase to Idle to allow recovery/retry (RE-62)
+            context.phase = forge_core::registry::PulsePhase::Idle;
+        } else {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Agent {} completed pulse phase successfully before transient error. Preserving phase: {}",
+                timestamp(), paths.global_id, agent_name, context.phase
+            ));
+        }
+        
         pulse.context = Some(context);
         pulse.write(paths.cwd, paths.global_id)?;
 
