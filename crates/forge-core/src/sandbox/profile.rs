@@ -164,10 +164,10 @@ impl SandboxProfile {
                     "(allow file-write* (subpath \"{}/forge/_runtime/tasks/{}\"))\n",
                     project_str, gid
                 ));
-                // Allow writing to the git worktree administrative area for this specific task
+                // Allow writing to the main git database and administrative area for this specific task
                 profile.push_str(&format!(
-                    "(allow file-write* file-lock (subpath \"{}/.git/worktrees/{}\"))\n",
-                    project_str, gid
+                    "(allow file-write* file-lock (subpath \"{}/.git\"))\n",
+                    project_str
                 ));
             }
         }
