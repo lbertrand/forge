@@ -230,7 +230,7 @@ impl SyncTool {
 
     pub fn sync(&self) -> Result<SyncReport> {
         let manifest_path = self.project_root.join("forge/registry/manifest.json");
-        let manifest = match read_manifest(&manifest_path) {
+        let manifest = match read_manifest(&manifest_path, None) {
             Ok(m) => m,
             Err(e) => {
                 let mut report = SyncReport::default();

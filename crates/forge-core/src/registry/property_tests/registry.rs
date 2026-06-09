@@ -297,9 +297,8 @@ proptest! {
 
         let patch = serde_json::json!({"config": {"modularity": {"max_file_lines": max_lines}}});
 
-        patch_manifest(&manifest_path, patch).unwrap();
-
-        let updated = read_manifest(&manifest_path).unwrap();
+        patch_manifest(&manifest_path, patch, None).unwrap();
+                let updated = read_manifest(&manifest_path, None).unwrap();
         assert_eq!(updated.config.modularity.max_file_lines, max_lines);
         assert_eq!(updated.project, manifest.project);
     }

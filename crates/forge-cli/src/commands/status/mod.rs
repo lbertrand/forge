@@ -24,7 +24,7 @@ pub fn run_with_writer<W: std::io::Write>(cwd: PathBuf, writer: &mut W) -> Resul
         anyhow::bail!("Manifest not found in forge/registry/. Run 'forge init' first.");
     }
 
-    let manifest = registry::read_manifest(&manifest_path)?;
+    let manifest = registry::read_manifest(&manifest_path, None)?;
     let data = dashboard::get_dashboard_data(&root, &manifest)?;
 
     writeln!(

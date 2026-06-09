@@ -58,7 +58,7 @@ mod tests {
         .unwrap();
 
         // Read manifest - it should NOT overwrite task.status with computed_status
-        let loaded = read_manifest(&manifest_path).unwrap();
+        let loaded = read_manifest(&manifest_path, None).unwrap();
         let loaded_task = &loaded.specifications[0].blueprints[0].tasks[0];
 
         assert_eq!(
@@ -75,7 +75,6 @@ mod tests {
 
     #[test]
     fn test_read_manifest_migration_tracing() {
-        use crate::registry::manifest::read_manifest_with_tracing;
         use crate::registry::pulse::TaskPulse;
 
         let temp = tempdir().unwrap();
@@ -94,8 +93,8 @@ mod tests {
 
         let gid = "S1-B1-T1";
 
-        // Call read_manifest_with_tracing
-        let _ = read_manifest_with_tracing(&manifest_path, Some(gid)).unwrap();
+        // Call read_manifest with tracing
+        let _ = read_manifest(&manifest_path, Some(gid)).unwrap();
 
         // Verify finding was recorded
         let findings = TaskPulse::read_findings(root, gid).unwrap();
@@ -136,8 +135,8 @@ mod tests {
             std::env::set_var("FORGE_GLOBAL_ID", gid);
         }
 
-        // Call read_manifest (the default one)
-        let _ = read_manifest(&manifest_path).unwrap();
+        // Call read_manifest (should pick up env var)
+        let _ = read_manifest(&manifest_path, None).unwrap();
 
         // Clear environment variable
         unsafe {
@@ -180,8 +179,8 @@ mod tests {
             std::env::remove_var("FORGE_GLOBAL_ID");
         }
 
-        // Call read_manifest (the default one)
-        let _ = read_manifest(&manifest_path).unwrap();
+        // Call read_manifest without context
+        let _ = read_manifest(&manifest_path, None).unwrap();
 
         // Verify NO finding was recorded (we can't easily check all possible gid, but we can check if any directory was created under _runtime/tasks)
         let tasks_dir = root.join("forge/_runtime/tasks");

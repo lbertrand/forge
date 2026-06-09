@@ -2,7 +2,6 @@ use crate::pure::task_machine::TaskStatus;
 use crate::registry::migration::get_migration_engine;
 use crate::registry::task::transitions::get_task_status;
 use crate::registry::task::types::Task;
-use crate::registry::utils::read_registry_with_version;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -293,10 +292,8 @@ fn populate_task_metadata_from_manifest(task: &mut Task, root: &Path) {
     if !manifest_path.exists() {
         return;
     }
-    let _global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
-    if let Ok((manifest, _, _)) =
-        read_registry_with_version::<crate::registry::manifest::Manifest>(&manifest_path)
-    {
+    let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
+    if let Ok(manifest) = crate::registry::read_manifest(&manifest_path, Some(&global_id)) {
         for spec in &manifest.specifications {
             if spec.id == task.specification {
                 for bp in &spec.blueprints {
@@ -319,7 +316,7 @@ fn populate_task_metadata_from_manifest(task: &mut Task, root: &Path) {
     }
 }
 
-pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<()> {
+pub fn write_task(path: &Path, task: &Task, global_id: Option<&str>) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
@@ -351,12 +348,17 @@ pub fn write_task(path: &Path, task: &Task, _global_id: Option<&str>) -> Result<
     std::fs::write(path, content)?;
 
     // Update Manifest Ledger (T09)
-    sync_task_to_manifest(path, task, true)?;
+    sync_task_to_manifest(path, task, true, global_id)?;
 
     Ok(())
 }
 
-fn sync_task_to_manifest(path: &Path, task: &Task, update_dependencies: bool) -> Result<()> {
+fn sync_task_to_manifest(
+    path: &Path,
+    task: &Task,
+    update_dependencies: bool,
+    global_id: Option<&str>,
+) -> Result<()> {
     let mut task = task.clone();
 
     // Infer IDs from path if missing (T09)
@@ -397,6 +399,9 @@ fn sync_task_to_manifest(path: &Path, task: &Task, update_dependencies: bool) ->
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         let manifest_path = root.join("forge/registry/manifest.json");
         if manifest_path.exists() {
+            // Ensure migration trace is recorded before transaction if needed
+            let _ = crate::registry::read_manifest(&manifest_path, global_id);
+
             let tx = AtomicTransaction::new(&manifest_path);
             tx.execute(|m: &mut crate::registry::manifest::Manifest| {
                 for spec in &mut m.specifications {

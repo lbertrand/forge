@@ -265,11 +265,15 @@ impl Manifest {
     }
 }
 
-pub fn read_manifest(path: &Path) -> Result<Manifest> {
-    read_manifest_with_tracing(path, None)
+pub fn read_manifest(path: &Path, global_id: Option<&str>) -> Result<Manifest> {
+    read_manifest_ext(path, global_id, true)
 }
 
-pub fn read_manifest_with_tracing(path: &Path, global_id: Option<&str>) -> Result<Manifest> {
+pub fn read_manifest_ext(
+    path: &Path,
+    global_id: Option<&str>,
+    populate_computed: bool,
+) -> Result<Manifest> {
     let (mut manifest, initial_version, final_version): (Manifest, u32, u32) =
         read_registry_with_version(path)?;
 
@@ -277,33 +281,35 @@ pub fn read_manifest_with_tracing(path: &Path, global_id: Option<&str>) -> Resul
         let gid_env = std::env::var("FORGE_GLOBAL_ID").ok();
         let effective_gid = global_id.or(gid_env.as_deref());
 
-        if let Some(gid) = effective_gid {
-            if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
-                let _ = TaskPulse::append_finding(
-                    &root,
-                    gid,
-                    FindingLogEntry {
-                        timestamp_secs: std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .unwrap_or_default()
-                            .as_secs(),
-                        schema_version: final_version,
-                        agent: "SYSTEM".to_string(),
-                        entry_type: FindingType::StateChange,
-                        verdict: None,
-                        details: format!(
-                            "Migrated manifest.json from V{} to V{}",
-                            initial_version, final_version
-                        ),
-                        data: None,
-                        extra: std::collections::BTreeMap::new(),
-                    },
-                );
-            }
+        if let Some(gid) = effective_gid
+            && let Some(root) = WorkspaceManager::find_forge_root_from(path)
+        {
+            let _ = TaskPulse::append_finding(
+                &root,
+                gid,
+                FindingLogEntry {
+                    timestamp_secs: std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap_or_default()
+                        .as_secs(),
+                    schema_version: final_version,
+                    agent: "SYSTEM".to_string(),
+                    entry_type: FindingType::StateChange,
+                    verdict: None,
+                    details: format!(
+                        "Migrated manifest.json from V{} to V{}",
+                        initial_version, final_version
+                    ),
+                    data: None,
+                    extra: std::collections::BTreeMap::new(),
+                },
+            );
         }
     }
 
-    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+    if populate_computed
+        && let Some(root) = WorkspaceManager::find_forge_root_from(path)
+    {
         manifest.populate_computed_statuses(&root);
     }
 
@@ -322,7 +328,7 @@ pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
     })
 }
 
-pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
+pub fn patch_manifest(path: &Path, patch: serde_json::Value, global_id: Option<&str>) -> Result<()> {
     // Restriction: config.*, production_schedule, and task statuses (S0012 2.1, B001 2.1)
     let restricted_msg = "ACCESS_DENIED: patch_manifest is restricted to config, production_schedule, and specifications paths only.";
     let status_restricted_msg = "RESTRICTED_PATH: patch_manifest is restricted from targeting blueprint or specification level status fields.";
@@ -366,7 +372,7 @@ pub fn patch_manifest(path: &Path, patch: serde_json::Value) -> Result<()> {
     // Purge blueprint/spec status fields by round-tripping through Manifest struct (RE-16, S0012 2.4)
     // read_manifest will read from disk, and write_manifest will write it back
     // without the #[serde(skip)] fields. TaskEntry::status is NOT skipped and will be preserved.
-    let manifest = read_manifest(path)?;
+    let manifest = read_manifest(path, global_id)?;
     write_manifest(path, &manifest)?;
 
     Ok(())

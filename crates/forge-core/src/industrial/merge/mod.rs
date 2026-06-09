@@ -39,7 +39,7 @@ impl IndustrialMergeService {
         if !manifest_path.exists() {
             anyhow::bail!("Manifest not found in forge/registry/. Run 'forge init' first.");
         }
-        let manifest = registry::read_manifest(&manifest_path)?;
+        let manifest = registry::read_manifest(&manifest_path, Some(global_id))?;
         let all_tasks = self.discovery.collect_all_tasks(&manifest)?;
 
         let (task, path) = all_tasks
@@ -81,7 +81,7 @@ impl IndustrialMergeService {
         if !manifest_path.exists() {
             anyhow::bail!("Manifest not found in forge/registry/. Run 'forge init' first.");
         }
-        let manifest = registry::read_manifest(&manifest_path)?;
+        let manifest = registry::read_manifest(&manifest_path, None)?;
 
         let mut all_tasks = self.discovery.collect_all_tasks(&manifest)?;
 

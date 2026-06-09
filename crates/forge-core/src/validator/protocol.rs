@@ -15,9 +15,9 @@ impl ProtocolValidator {
         }
     }
 
-    pub fn validate(&self, _task_id: &str, _test_command: &str) -> Result<()> {
+    pub fn validate(&self, _task_id: &str, _test_command: &str, global_id: Option<&str>) -> Result<()> {
         let manifest_path = self.forge_dir.join("registry/manifest.json");
-        let manifest = read_manifest(&manifest_path)?;
+        let manifest = read_manifest(&manifest_path, global_id)?;
 
         // 1. Coverage Gate Threshold Check
         if let Some(coverage_gate) = manifest.config.gates.get("coverage") {
@@ -76,7 +76,7 @@ mod tests {
         .unwrap();
 
         let validator = ProtocolValidator::new(path, &forge_dir);
-        let res = validator.validate("T1", "llvm-cov");
+        let res = validator.validate("T1", "llvm-cov", None);
         assert!(res.is_err());
         assert!(
             res.unwrap_err()

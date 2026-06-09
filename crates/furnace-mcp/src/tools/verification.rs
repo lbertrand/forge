@@ -134,7 +134,7 @@ pub async fn call_tool(
                 Err(e) => tool_result(format!("Mutation report error: {}", e)),
             }
         }
-        "verify_purity" => match PurityValidator::check(project_root) {
+        "verify_purity" => match PurityValidator::check(project_root, scope.as_deref()) {
             Ok(_) => tool_result("Pure Core verified"),
             Err(e) => tool_error(format!("Purity Violation: {}", e)),
         },
@@ -148,7 +148,7 @@ pub async fn call_tool(
             }
 
             let manifest_path = project_root.join("forge/registry/manifest.json");
-            let (limit, test_limit) = if let Ok(m) = forge_core::registry::manifest::read_manifest_with_tracing(
+            let (limit, test_limit) = if let Ok(m) = forge_core::registry::manifest::read_manifest(
                 &manifest_path,
                 scope.as_deref(),
             ) {
@@ -167,7 +167,7 @@ pub async fn call_tool(
         }
         "run_quality_gates" => {
             let manifest_path = project_root.join("forge/registry/manifest.json");
-            let manifest = match forge_core::registry::manifest::read_manifest_with_tracing(
+            let manifest = match forge_core::registry::manifest::read_manifest(
                 &manifest_path,
                 scope.as_deref(),
             ) {

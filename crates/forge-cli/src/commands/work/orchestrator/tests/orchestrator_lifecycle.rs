@@ -443,7 +443,7 @@ pub mod review_agent_run {
         let (_tx, shutdown_rx) = watch::channel(false);
 
         let manifest_path = path.join("forge/registry/manifest.json");
-        let mut manifest = registry::read_manifest(&manifest_path).unwrap();
+        let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
         manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Review;
         registry::write_manifest(&manifest_path, &manifest).unwrap();
 

@@ -6,9 +6,9 @@ use walkdir::WalkDir;
 pub struct PurityValidator;
 
 impl PurityValidator {
-    pub fn check(project_root: &Path) -> Result<()> {
+    pub fn check(project_root: &Path, global_id: Option<&str>) -> Result<()> {
         let manifest_path = project_root.join("forge/registry/manifest.json");
-        let manifest = read_manifest(&manifest_path)?;
+        let manifest = read_manifest(&manifest_path, global_id)?;
 
         let config = match &manifest.config.purity {
             Some(c) => c,

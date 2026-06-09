@@ -24,7 +24,7 @@ pub async fn run(cwd: PathBuf) -> Result<()> {
         ));
     }
 
-    let manifest = registry::read_manifest(&manifest_path)?;
+    let manifest = registry::read_manifest(&manifest_path, None)?;
 
     // 1. Get eligible specifications
     let eligible_specs = get_eligible_specs(&manifest);
@@ -102,7 +102,7 @@ pub fn apply_prioritization(
     let patch = serde_json::json!({
         "production_schedule": new_schedule
     });
-    registry::patch_manifest(manifest_path, patch)?;
+    registry::patch_manifest(manifest_path, patch, None)?;
 
     println!();
     println!(
@@ -253,7 +253,7 @@ mod tests {
         let indices = vec![1, 0]; // Swap order
         apply_prioritization(&manifest_path, &[s1, s2], &indices, &workspace).unwrap();
 
-        let updated = registry::read_manifest(&manifest_path).unwrap();
+        let updated = registry::read_manifest(&manifest_path, None).unwrap();
         assert_eq!(updated.production_schedule.unwrap(), vec!["S2", "S1"]);
     }
 

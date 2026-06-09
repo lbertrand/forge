@@ -18,7 +18,7 @@ pub fn check_dependencies(path: &Path) -> Vec<DependencyCheck> {
     let manifest_json = path.join("forge/registry/manifest.json");
 
     let manifest = if manifest_json.exists() {
-        registry::read_manifest(&manifest_json).ok()
+        registry::read_manifest(&manifest_json, None).ok()
     } else {
         None
     };

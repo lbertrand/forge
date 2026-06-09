@@ -30,7 +30,7 @@ mod migration_integration_tests {
         .unwrap();
 
         // WHEN we read it
-        let manifest = read_manifest(&manifest_path).unwrap();
+        let manifest = read_manifest(&manifest_path, None).unwrap();
 
         // THEN it SHALL be migrated to the CURRENT_SCHEMA_VERSION
         // Note: If CURRENT_SCHEMA_VERSION > 0, this will fail if migration isn't implemented.
