@@ -25,6 +25,7 @@ impl Arbitrary for TaskEntry {
                         blocks,
                         computed_status,
                         computed_phase,
+                        ..Default::default()
                     }
                 },
             )
@@ -95,6 +96,7 @@ impl Arbitrary for GateDefinition {
                     threshold,
                     summary_line_pattern,
                     dependencies,
+                    ..Default::default()
                 },
             )
             .boxed()
@@ -164,6 +166,7 @@ impl Arbitrary for FacilityConfig {
                     stack: Some(stack),
                     retention,
                     purity,
+                    ..Default::default()
                 },
             )
             .boxed()
@@ -221,6 +224,7 @@ impl Arbitrary for Manifest {
                         production_schedule,
                         config,
                         specifications,
+                        ..Default::default()
                     }
                 },
             )

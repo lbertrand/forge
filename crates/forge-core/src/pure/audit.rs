@@ -21,6 +21,8 @@ pub struct AuditEntry {
     pub dur_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub details: Option<String>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl Default for AuditEntry {
@@ -36,6 +38,7 @@ impl Default for AuditEntry {
             res: serde_json::Value::Null,
             dur_ms: 0,
             details: None,
+            extra: std::collections::BTreeMap::new(),
         }
     }
 }

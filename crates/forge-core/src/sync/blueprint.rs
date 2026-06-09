@@ -116,6 +116,7 @@ impl SyncTool {
                                                     blocks: task.blocks.clone(),
                                                     computed_status,
                                                     computed_phase,
+                                                    ..Default::default()
                                                 },
                                             );
                                         }

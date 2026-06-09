@@ -30,6 +30,9 @@ pub struct TaskEntry {
     /// Computed at runtime from pulse state. Not persisted in manifest.
     #[serde(skip)]
     pub computed_phase: crate::pure::task_machine::PulsePhase,
+
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 fn is_pending(status: &TaskStatus) -> bool {
@@ -46,6 +49,9 @@ pub struct BlueprintEntry {
     /// Computed at runtime from constituent tasks. Not persisted in manifest.
     #[serde(skip)]
     pub computed_status: BlueprintStatus,
+
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl BlueprintEntry {
@@ -71,6 +77,9 @@ pub struct SpecificationEntry {
     /// Computed at runtime from constituent blueprints. Not persisted in manifest.
     #[serde(skip)]
     pub computed_status: SpecificationStatus,
+
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl SpecificationEntry {
@@ -118,6 +127,8 @@ pub struct GateDefinition {
     pub summary_line_pattern: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dependencies: Vec<StackDependency>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl PartialEq for GateDefinition {
@@ -125,6 +136,7 @@ impl PartialEq for GateDefinition {
         self.command == other.command
             && self.dependencies == other.dependencies
             && self.summary_line_pattern == other.summary_line_pattern
+            && self.extra == other.extra
             && match (self.threshold, other.threshold) {
                 (Some(a), Some(b)) => (a - b).abs() < f64::EPSILON || (a / b - 1.0).abs() < 1e-10,
                 (None, None) => true,
@@ -170,6 +182,8 @@ pub struct FacilityConfig {
     pub retention: Option<RetentionPolicy>,
     #[serde(default)]
     pub purity: Option<PurityConfig>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
@@ -190,6 +204,8 @@ pub struct Manifest {
     #[serde(default)]
     pub config: FacilityConfig,
     pub specifications: Vec<SpecificationEntry>,
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl Default for Manifest {
@@ -202,6 +218,7 @@ impl Default for Manifest {
             production_schedule: None,
             config: FacilityConfig::default(),
             specifications: Vec::new(),
+            extra: std::collections::BTreeMap::new(),
         }
     }
 }

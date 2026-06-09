@@ -197,14 +197,16 @@ impl TaskPulse {
         let content = std::fs::read_to_string(log_path)?;
         let engine = crate::registry::migration::get_migration_engine();
 
-        let entries = content
-            .lines()
-            .filter_map(|line| {
-                let value = serde_json::from_str::<serde_json::Value>(line).ok()?;
-                let migrated_value = engine.migrate(value).ok()?;
-                serde_json::from_value::<FindingLogEntry>(migrated_value).ok()
-            })
-            .collect();
+        let mut entries = Vec::new();
+        for line in content.lines() {
+            if line.trim().is_empty() {
+                continue;
+            }
+            let value = serde_json::from_str::<serde_json::Value>(line)?;
+            let migrated_value = engine.migrate(value)?;
+            let entry = serde_json::from_value::<FindingLogEntry>(migrated_value)?;
+            entries.push(entry);
+        }
         Ok(entries)
     }
 
