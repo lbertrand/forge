@@ -96,10 +96,6 @@ impl SandboxProfile {
             "/Library",
             "/private/etc",
             "/private/var/db",
-            "/tmp",
-            "/var/tmp",
-            "/private/tmp",
-            "/private/var/tmp",
         ];
         for path in sys_paths {
             profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", path));
