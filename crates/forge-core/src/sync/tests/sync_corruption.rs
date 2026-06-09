@@ -520,7 +520,23 @@ fn test_sync_blueprint_unreadable_tasks_dir() -> Result<()> {
 
         let sync_tool = SyncTool::new(&root);
         let mut report = crate::validator::ValidationReport::default();
-        let res = sync_tool.sync_blueprint("S0001", "B001", &mut report);
+        let manifest_path = root.join("forge/registry/manifest.json");
+        std::fs::create_dir_all(manifest_path.parent().unwrap())?;
+        let manifest = Manifest {
+            project: "Forge".to_string(),
+            version: "0.1.0".to_string(),
+            specifications: vec![SpecificationEntry {
+                id: "S0001".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    id: "B001".to_string(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        write_manifest(&manifest_path, &manifest)?;
+        let res = sync_tool.sync_blueprint("S0001", "B001", &mut report, &manifest);
 
         // Restore permissions so sandbox can clean up
         let mut perms = fs::metadata(&tasks_dir)?.permissions();
@@ -550,7 +566,23 @@ fn test_sync_blueprint_corrupted_task_discovery() -> Result<()> {
 
     let sync_tool = SyncTool::new(&root);
     let mut report = crate::validator::ValidationReport::default();
-    let res = sync_tool.sync_blueprint("S0001", "B001", &mut report);
+    let manifest_path = root.join("forge/registry/manifest.json");
+    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
+    let manifest = Manifest {
+        project: "Forge".to_string(),
+        version: "0.1.0".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S0001".to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: "B001".to_string(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    write_manifest(&manifest_path, &manifest)?;
+    let res = sync_tool.sync_blueprint("S0001", "B001", &mut report, &manifest);
 
     assert!(
         res.inconsistencies
@@ -575,7 +607,23 @@ fn test_sync_blueprint_validation_failure() -> Result<()> {
 
     let sync_tool = SyncTool::new(&root);
     let mut report = crate::validator::ValidationReport::default();
-    let res = sync_tool.sync_blueprint("S0001", "B001", &mut report);
+    let manifest_path = root.join("forge/registry/manifest.json");
+    std::fs::create_dir_all(manifest_path.parent().unwrap())?;
+    let manifest = Manifest {
+        project: "Forge".to_string(),
+        version: "0.1.0".to_string(),
+        specifications: vec![SpecificationEntry {
+            id: "S0001".to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: "B001".to_string(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    write_manifest(&manifest_path, &manifest)?;
+    let res = sync_tool.sync_blueprint("S0001", "B001", &mut report, &manifest);
 
     assert!(
         res.inconsistencies

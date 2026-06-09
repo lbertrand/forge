@@ -259,7 +259,8 @@ impl SyncTool {
             }
 
             for blueprint in &spec.blueprints {
-                let sync_res = self.sync_blueprint(&spec.id, &blueprint.id, &mut global_val_report);
+                let sync_res =
+                    self.sync_blueprint(&spec.id, &blueprint.id, &mut global_val_report, &manifest);
 
                 if sync_res.is_missing {
                     let inc = Inconsistency::MissingBlueprint {

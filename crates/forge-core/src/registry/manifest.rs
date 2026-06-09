@@ -3,7 +3,6 @@ use crate::pure::task_machine::{
     BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus, VisionStatus,
 };
 use crate::registry::pulse::{FindingLogEntry, FindingType, TaskPulse};
-use crate::registry::task::get_task_status;
 use crate::registry::utils::read_registry_with_version;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
@@ -267,6 +266,11 @@ impl Manifest {
     }
 
     pub fn populate_computed_statuses(&mut self, project_root: &Path) {
+        // Create a clone of the manifest to pass to get_task_status_ext
+        // We can't pass &self directly because we are mutating it in the loop.
+        // Actually, we only need the status ledger, but let's see.
+        let manifest_ref = self.clone();
+
         for spec in &mut self.specifications {
             for bp in &mut spec.blueprints {
                 for task_entry in &mut bp.tasks {
@@ -279,7 +283,11 @@ impl Manifest {
                         .join("tasks")
                         .join(format!("{}.md", task_entry.id));
 
-                    task_entry.computed_status = get_task_status(&task_path, &global_id);
+                    task_entry.computed_status = crate::registry::task::get_task_status_ext(
+                        &task_path,
+                        &global_id,
+                        Some(&manifest_ref),
+                    );
                     task_entry.computed_phase =
                         crate::registry::task::get_task_phase(&task_path, &global_id);
                 }

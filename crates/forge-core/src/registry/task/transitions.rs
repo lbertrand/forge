@@ -243,13 +243,44 @@ pub fn transition_task(
 }
 
 pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
+    get_task_status_ext(path, global_id, None)
+}
+
+pub fn get_task_status_ext(
+    path: &Path,
+    global_id: &str,
+    manifest: Option<&crate::registry::manifest::Manifest>,
+) -> TaskStatus {
     let mut manifest_status = None;
-    if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+
+    if let Some(m) = manifest {
+        let parts: Vec<&str> = global_id.split('-').collect();
+        if parts.len() >= 3 {
+            let spec_id = parts[0];
+            let bp_id = parts[1];
+            let t_id = parts[2];
+
+            for spec in &m.specifications {
+                if spec.id == spec_id {
+                    for bp in &spec.blueprints {
+                        if bp.id == bp_id {
+                            for task_entry in &bp.tasks {
+                                if task_entry.id == t_id {
+                                    manifest_status = Some(task_entry.status);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         let manifest_path = root.join("forge/registry/manifest.json");
-        if let Ok(manifest) =
+        if let Ok(m) =
             crate::registry::manifest::read_manifest_ext(&manifest_path, Some(global_id), false)
         {
-            for spec in &manifest.specifications {
+            for spec in &m.specifications {
                 for bp in &spec.blueprints {
                     for task_entry in &bp.tasks {
                         let gid = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);

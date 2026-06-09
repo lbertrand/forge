@@ -8,6 +8,7 @@ impl SyncTool {
         specification_id: &str,
         blueprint_id: &str,
         report: &mut ValidationReport,
+        manifest: &crate::registry::Manifest,
     ) -> BlueprintSyncResult {
         let blueprint_dir = self
             .project_root
@@ -64,7 +65,7 @@ impl SyncTool {
                                         .file_stem()
                                         .and_then(|s| s.to_str())
                                         .unwrap_or("unknown");
-                                    match crate::registry::read_task(&path) {
+                                    match crate::registry::read_task_ext(&path, Some(manifest)) {
                                         Ok(task) => {
                                             // Technical Validation (Task Record)
                                             match SpecificationValidator::validate_task(
@@ -94,7 +95,11 @@ impl SyncTool {
                                                 specification_id, blueprint_id, task.id
                                             );
                                             let computed_status =
-                                                crate::registry::get_task_status(&path, &global_id);
+                                                crate::registry::get_task_status_ext(
+                                                    &path,
+                                                    &global_id,
+                                                    Some(manifest),
+                                                );
                                             let computed_phase =
                                                 crate::registry::get_task_phase(&path, &global_id);
 

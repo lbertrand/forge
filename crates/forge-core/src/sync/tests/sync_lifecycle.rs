@@ -30,9 +30,24 @@ fn test_sync_blueprint_task_discovery() -> Result<()> {
     };
     write_task(&bp_dir.join("tasks/T01.md"), &task, None)?;
 
+    let manifest = Manifest {
+        specifications: vec![SpecificationEntry {
+            id: spec_id.to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: bp_id.to_string(),
+                tasks: vec![TaskEntry {
+                    id: "T01".to_string(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    let res = sync_tool.sync_blueprint(spec_id, bp_id, &mut report);
+    let res = sync_tool.sync_blueprint(spec_id, bp_id, &mut report, &manifest);
 
     assert!(!res.is_missing);
     assert_eq!(res.task_entries.len(), 1);
@@ -51,10 +66,11 @@ fn test_sync_blueprint_not_found() -> Result<()> {
     let sandbox = Sandbox::new();
     let project_root = sandbox.path();
 
+    let manifest = Manifest::default();
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
     // sync_blueprint returns (true, empty vec, empty vec) if file not found
-    let res = sync_tool.sync_blueprint("S_MISSING", "B_MISSING", &mut report);
+    let res = sync_tool.sync_blueprint("S_MISSING", "B_MISSING", &mut report, &manifest);
     assert!(res.is_missing);
     assert!(res.task_entries.is_empty());
     Ok(())
@@ -80,9 +96,20 @@ fn test_sync_blueprint_invalid_ears_warning() -> Result<()> {
         "# B001\n\n## 2. FUNCTIONAL REQUIREMENTS\n- Invalid shall\n",
     )?;
 
+    let manifest = Manifest {
+        specifications: vec![SpecificationEntry {
+            id: spec_id.to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: bp_id.to_string(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
     let sync_tool = SyncTool::new(project_root);
     let mut report = crate::validator::ValidationReport::default();
-    sync_tool.sync_blueprint(spec_id, bp_id, &mut report);
+    sync_tool.sync_blueprint(spec_id, bp_id, &mut report, &manifest);
     assert!(!report.ears_warnings.is_empty());
     Ok(())
 }

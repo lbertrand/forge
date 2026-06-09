@@ -1,6 +1,5 @@
 use crate::pure::task_machine::TaskStatus;
 use crate::registry::migration::get_migration_engine;
-use crate::registry::task::transitions::get_task_status;
 use crate::registry::task::types::Task;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
@@ -205,6 +204,13 @@ pub fn write_task_definition(
 }
 
 pub fn read_task(path: &Path) -> Result<Task> {
+    read_task_ext(path, None)
+}
+
+pub fn read_task_ext(
+    path: &Path,
+    manifest: Option<&crate::registry::manifest::Manifest>,
+) -> Result<Task> {
     let content = std::fs::read_to_string(path)?;
 
     // Only support Markdown (S0012-B001-T09)
@@ -227,9 +233,9 @@ pub fn read_task(path: &Path) -> Result<Task> {
     // Compute runtime fields from pulse state or manifest (Source of Truth).
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
-        task.status = get_task_status(path, &global_id);
+        task.status = crate::registry::get_task_status_ext(path, &global_id, manifest);
 
-        populate_task_metadata_from_manifest(&mut task, &root);
+        populate_task_metadata_from_manifest(&mut task, &root, manifest);
     }
 
     Ok(task)
@@ -287,14 +293,15 @@ fn infer_task_identifiers(task: &mut Task, path: &Path) {
     }
 }
 
-fn populate_task_metadata_from_manifest(task: &mut Task, root: &Path) {
-    let manifest_path = root.join("forge/registry/manifest.json");
-    if !manifest_path.exists() {
-        return;
-    }
+fn populate_task_metadata_from_manifest(
+    task: &mut Task,
+    root: &Path,
+    manifest: Option<&crate::registry::manifest::Manifest>,
+) {
     let global_id = format!("{}-{}-{}", task.specification, task.blueprint, task.id);
-    if let Ok(manifest) = crate::registry::read_manifest(&manifest_path, Some(&global_id)) {
-        for spec in &manifest.specifications {
+
+    if let Some(m) = manifest {
+        for spec in &m.specifications {
             if spec.id == task.specification {
                 for bp in &spec.blueprints {
                     if bp.id == task.blueprint {
@@ -307,6 +314,32 @@ fn populate_task_metadata_from_manifest(task: &mut Task, root: &Path) {
                                     task.blocks = task_entry.blocks.clone();
                                 }
                                 return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        let manifest_path = root.join("forge/registry/manifest.json");
+        if !manifest_path.exists() {
+            return;
+        }
+        if let Ok(m) = crate::registry::read_manifest(&manifest_path, Some(&global_id)) {
+            for spec in &m.specifications {
+                if spec.id == task.specification {
+                    for bp in &spec.blueprints {
+                        if bp.id == task.blueprint {
+                            for task_entry in &bp.tasks {
+                                if task_entry.id == task.id {
+                                    if task.depends_on.is_empty() {
+                                        task.depends_on = task_entry.depends_on.clone();
+                                    }
+                                    if task.blocks.is_empty() {
+                                        task.blocks = task_entry.blocks.clone();
+                                    }
+                                    return;
+                                }
                             }
                         }
                     }
