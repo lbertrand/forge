@@ -201,7 +201,10 @@ fn handle_read_gates(project_root: &std::path::Path, scope: Option<String>) -> s
     }
 }
 
-fn handle_read_manifest(project_root: &std::path::Path, scope: Option<String>) -> serde_json::Value {
+fn handle_read_manifest(
+    project_root: &std::path::Path,
+    scope: Option<String>,
+) -> serde_json::Value {
     let path = project_root.join("forge/registry/manifest.json");
 
     match forge_core::registry::manifest::read_manifest(&path, scope.as_deref()) {

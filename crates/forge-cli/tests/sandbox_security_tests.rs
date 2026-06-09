@@ -23,7 +23,7 @@ fn assert_rule_precedence(profile: &str, first: &str, second: &str) {
 async fn test_sandbox_prevents_unauthorized_write() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -64,7 +64,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -114,7 +114,7 @@ fi
 async fn test_sandbox_prevents_network_leak() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -155,7 +155,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -203,7 +203,7 @@ fi
 async fn test_sandbox_prevents_tmp_write() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -244,7 +244,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -293,7 +293,7 @@ fi
 async fn test_sandbox_recursive_kill() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -334,7 +334,7 @@ exit 0
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let _profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -392,7 +392,7 @@ exit 0
 async fn test_sandbox_permits_cwd_metadata() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -433,7 +433,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -493,7 +493,7 @@ fn create_test_config<'a>(path: &'a Path, gid: &'a str) -> SpawnConfig<'a> {
 async fn test_sandbox_prevents_system_write() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -534,7 +534,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -583,7 +583,7 @@ fi
 async fn test_sandbox_prevents_secrets_access() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -638,7 +638,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -687,7 +687,7 @@ fi
 async fn test_sandbox_permits_auth_access() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -741,7 +741,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -786,7 +786,7 @@ fi
 async fn test_sandbox_permits_dns_resolution() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -834,7 +834,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -881,7 +881,7 @@ fi
 async fn test_sandbox_prevents_aws_access() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -933,7 +933,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -982,7 +982,7 @@ fi
 async fn test_sandbox_prevents_system_folder_write() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -1023,7 +1023,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -1072,7 +1072,7 @@ fi
 async fn test_sandbox_permits_keychain_access() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -1123,7 +1123,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -1167,7 +1167,7 @@ fi
 async fn test_sandbox_prevents_registry_write_unprivileged() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -1214,7 +1214,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();
@@ -1266,7 +1266,7 @@ fi
 async fn test_sandbox_permits_workspace_write_unprivileged() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let dir = tempdir().unwrap();
-    let path = dir.path();
+    let path = dir.path().canonicalize().unwrap();
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -1314,7 +1314,7 @@ fi
     .unwrap();
 
     let executor = SandboxedExecutor;
-    let config = create_test_config(path, "S0008-B001-T05");
+    let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
     let mut process = executor.start(config).await.unwrap();

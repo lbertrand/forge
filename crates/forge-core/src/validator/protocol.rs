@@ -15,7 +15,12 @@ impl ProtocolValidator {
         }
     }
 
-    pub fn validate(&self, _task_id: &str, _test_command: &str, global_id: Option<&str>) -> Result<()> {
+    pub fn validate(
+        &self,
+        _task_id: &str,
+        _test_command: &str,
+        global_id: Option<&str>,
+    ) -> Result<()> {
         let manifest_path = self.forge_dir.join("registry/manifest.json");
         let manifest = read_manifest(&manifest_path, global_id)?;
 

@@ -148,10 +148,9 @@ pub async fn call_tool(
             }
 
             let manifest_path = project_root.join("forge/registry/manifest.json");
-            let (limit, test_limit) = if let Ok(m) = forge_core::registry::manifest::read_manifest(
-                &manifest_path,
-                scope.as_deref(),
-            ) {
+            let (limit, test_limit) = if let Ok(m) =
+                forge_core::registry::manifest::read_manifest(&manifest_path, scope.as_deref())
+            {
                 (
                     m.config.modularity.max_file_lines,
                     m.config.modularity.max_test_file_lines,

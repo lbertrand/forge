@@ -50,6 +50,10 @@ pub struct BlueprintEntry {
     #[serde(skip)]
     pub computed_status: BlueprintStatus,
 
+    /// Legacy field to prevent status from being captured in 'extra' map and re-persisted (S0011-T13)
+    #[serde(skip_serializing, default, rename = "status")]
+    pub _status_ignore: serde_json::Value,
+
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
@@ -77,6 +81,10 @@ pub struct SpecificationEntry {
     /// Computed at runtime from constituent blueprints. Not persisted in manifest.
     #[serde(skip)]
     pub computed_status: SpecificationStatus,
+
+    /// Legacy field to prevent status from being captured in 'extra' map and re-persisted (S0011-T13)
+    #[serde(skip_serializing, default, rename = "status")]
+    pub _status_ignore: serde_json::Value,
 
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
@@ -324,9 +332,7 @@ pub fn read_manifest_ext(
         }
     }
 
-    if populate_computed
-        && let Some(root) = WorkspaceManager::find_forge_root_from(path)
-    {
+    if populate_computed && let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         manifest.populate_computed_statuses(&root);
     }
 
@@ -345,7 +351,11 @@ pub fn write_manifest(path: &Path, manifest: &Manifest) -> Result<()> {
     })
 }
 
-pub fn patch_manifest(path: &Path, patch: serde_json::Value, global_id: Option<&str>) -> Result<()> {
+pub fn patch_manifest(
+    path: &Path,
+    patch: serde_json::Value,
+    global_id: Option<&str>,
+) -> Result<()> {
     // Restriction: config.*, production_schedule, and task statuses (S0012 2.1, B001 2.1)
     let restricted_msg = "ACCESS_DENIED: patch_manifest is restricted to config, production_schedule, and specifications paths only.";
     let status_restricted_msg = "RESTRICTED_PATH: patch_manifest is restricted from targeting blueprint or specification level status fields.";

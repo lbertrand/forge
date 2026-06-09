@@ -107,7 +107,11 @@ mod migration_integration_tests {
             ]
         });
 
-        fs::write(&manifest_path, serde_json::to_string_pretty(&original_json).unwrap()).unwrap();
+        fs::write(
+            &manifest_path,
+            serde_json::to_string_pretty(&original_json).unwrap(),
+        )
+        .unwrap();
 
         // Read and write back
         let manifest = read_manifest(&manifest_path, None).unwrap();
@@ -120,8 +124,14 @@ mod migration_integration_tests {
         assert_eq!(saved_json["future_field"], "preserved");
         assert_eq!(saved_json["config"]["unknown_config_field"], 42);
         assert_eq!(saved_json["specifications"][0]["unknown_spec_field"], true);
-        assert_eq!(saved_json["specifications"][0]["blueprints"][0]["unknown_bp_field"], "BP");
-        assert_eq!(saved_json["specifications"][0]["blueprints"][0]["tasks"][0]["unknown_task_field"], json!([1, 2, 3]));
+        assert_eq!(
+            saved_json["specifications"][0]["blueprints"][0]["unknown_bp_field"],
+            "BP"
+        );
+        assert_eq!(
+            saved_json["specifications"][0]["blueprints"][0]["tasks"][0]["unknown_task_field"],
+            json!([1, 2, 3])
+        );
     }
 
     #[test]
@@ -141,10 +151,19 @@ mod migration_integration_tests {
             "type": "VERDICT",
             "details": "Future finding"
         });
-        fs::write(&log_path, serde_json::to_string(&future_finding).unwrap() + "\n").unwrap();
+        fs::write(
+            &log_path,
+            serde_json::to_string(&future_finding).unwrap() + "\n",
+        )
+        .unwrap();
 
         let result = TaskPulse::read_findings(root, gid);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Unsupported future state"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Unsupported future state")
+        );
     }
 }

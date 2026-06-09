@@ -168,7 +168,12 @@ fn handle_read_audit_log(
         };
         let entry: forge_core::pure::audit::AuditEntry = match serde_json::from_value(migrated) {
             Ok(e) => e,
-            Err(e) => return crate::tools::tool_error(format!("AuditEntry deserialization error: {}", e)),
+            Err(e) => {
+                return crate::tools::tool_error(format!(
+                    "AuditEntry deserialization error: {}",
+                    e
+                ));
+            }
         };
 
         if filter.matches(&entry) {
