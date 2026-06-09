@@ -72,4 +72,40 @@ mod tests {
             "Pulse Reality status should be identified"
         );
     }
+
+    #[test]
+    fn test_read_manifest_migration_tracing() {
+        use crate::registry::manifest::read_manifest_with_tracing;
+        use crate::registry::pulse::TaskPulse;
+
+        let temp = tempdir().unwrap();
+        let root = temp.path();
+        let manifest_path = root.join("forge/registry/manifest.json");
+        fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+
+        // Write a V0 manifest
+        let v0_manifest = serde_json::json!({
+            "project": "test",
+            "version": "0.1.0",
+            "schema_version": 0,
+            "specifications": []
+        });
+        fs::write(&manifest_path, serde_json::to_string(&v0_manifest).unwrap()).unwrap();
+
+        let gid = "S1-B1-T1";
+
+        // Call read_manifest_with_tracing
+        let _ = read_manifest_with_tracing(&manifest_path, Some(gid)).unwrap();
+
+        // Verify finding was recorded
+        let findings = TaskPulse::read_findings(root, gid).unwrap();
+        assert!(!findings.is_empty(), "Findings log should not be empty");
+        let migration_finding = findings
+            .iter()
+            .find(|f| f.details.contains("Migrated manifest.json from V0 to V1"));
+        assert!(
+            migration_finding.is_some(),
+            "Migration finding should be present"
+        );
+    }
 }

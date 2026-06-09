@@ -91,7 +91,7 @@ pub async fn call_tool(
     arguments: &serde_json::Value,
     project_root: &Path,
     _role: Option<forge_core::pure::task_machine::role::AgentRole>,
-    _scope: Option<String>,
+    scope: Option<String>,
 ) -> serde_json::Value {
     match name {
         "verify_ears" => {
@@ -148,15 +148,17 @@ pub async fn call_tool(
             }
 
             let manifest_path = project_root.join("forge/registry/manifest.json");
-            let (limit, test_limit) =
-                if let Ok(m) = forge_core::registry::read_manifest(&manifest_path) {
-                    (
-                        m.config.modularity.max_file_lines,
-                        m.config.modularity.max_test_file_lines,
-                    )
-                } else {
-                    (500, 1500)
-                };
+            let (limit, test_limit) = if let Ok(m) = forge_core::registry::manifest::read_manifest_with_tracing(
+                &manifest_path,
+                scope.as_deref(),
+            ) {
+                (
+                    m.config.modularity.max_file_lines,
+                    m.config.modularity.max_test_file_lines,
+                )
+            } else {
+                (500, 1500)
+            };
 
             match ModularityValidator::check_file_health(&full_path, limit, test_limit) {
                 Ok(report) => tool_result(report),
@@ -165,7 +167,10 @@ pub async fn call_tool(
         }
         "run_quality_gates" => {
             let manifest_path = project_root.join("forge/registry/manifest.json");
-            let manifest = match forge_core::registry::read_manifest(&manifest_path) {
+            let manifest = match forge_core::registry::manifest::read_manifest_with_tracing(
+                &manifest_path,
+                scope.as_deref(),
+            ) {
                 Ok(m) => m,
                 Err(e) => return tool_error(format!("Failed to read manifest: {}", e)),
             };

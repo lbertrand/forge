@@ -2,8 +2,9 @@ use crate::pure::graph_solver::{ResolverTask, StatusEngine};
 use crate::pure::task_machine::{
     BlueprintStatus, ProjectPhase, SpecificationStatus, TaskStatus, VisionStatus,
 };
+use crate::registry::pulse::{FindingLogEntry, FindingType, TaskPulse};
 use crate::registry::task::get_task_status;
-use crate::registry::utils::read_registry;
+use crate::registry::utils::read_registry_with_version;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -265,7 +266,39 @@ impl Manifest {
 }
 
 pub fn read_manifest(path: &Path) -> Result<Manifest> {
-    let mut manifest: Manifest = read_registry(path)?;
+    read_manifest_with_tracing(path, None)
+}
+
+pub fn read_manifest_with_tracing(path: &Path, global_id: Option<&str>) -> Result<Manifest> {
+    let (mut manifest, initial_version, final_version): (Manifest, u32, u32) =
+        read_registry_with_version(path)?;
+
+    if final_version > initial_version {
+        if let Some(gid) = global_id {
+            if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+                let _ = TaskPulse::append_finding(
+                    &root,
+                    gid,
+                    FindingLogEntry {
+                        timestamp_secs: std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_secs(),
+                        schema_version: final_version,
+                        agent: "SYSTEM".to_string(),
+                        entry_type: FindingType::StateChange,
+                        verdict: None,
+                        details: format!(
+                            "Migrated manifest.json from V{} to V{}",
+                            initial_version, final_version
+                        ),
+                        data: None,
+                        extra: std::collections::BTreeMap::new(),
+                    },
+                );
+            }
+        }
+    }
 
     if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
         manifest.populate_computed_statuses(&root);
