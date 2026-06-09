@@ -78,6 +78,7 @@ pub fn noise_filter(context: &mut LogContext, cleaned_line: &str) -> bool {
         "fetchavailablemodels",
         "spawned background update process",
         "userinfo",
+        "mcp issues detected",
     ];
 
     NOISE_PATTERNS.iter().any(|p| lower.contains(p))
