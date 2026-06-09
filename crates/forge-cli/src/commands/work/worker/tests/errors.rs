@@ -632,6 +632,9 @@ async fn test_is_transient_error_comprehensive() {
     let (_, shutdown_rx) = tokio::sync::watch::channel(false);
 
     let transient_strings = [
+        "rate limit",
+        "429",
+        "gaxioserror",
         "silence timeout",
         "hard timed out",
         "service unavailable",
@@ -641,10 +644,6 @@ async fn test_is_transient_error_comprehensive() {
     ];
 
     let fatal_quota_strings = [
-        "rate limit",
-        "quota",
-        "429",
-        "gaxioserror",
         "terminalquotaerror",
         "quota_exhausted",
         "resource exhausted",
