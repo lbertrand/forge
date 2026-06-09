@@ -136,7 +136,11 @@ pub async fn handle_task_error(
     if transient {
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] Transient error: {} — task returning to {} (Failure #{}).",
-            timestamp(), paths.global_id, error, fallback_status, failure_count
+            timestamp(),
+            paths.global_id,
+            error,
+            fallback_status,
+            failure_count
         ));
 
         // Reset phase to Idle to allow recovery/retry (RE-62)
