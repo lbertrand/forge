@@ -193,9 +193,7 @@ async fn test_handle_task_error_hard_failure_detection() {
     assert_eq!(result, WorkerResult::HardFailure);
 
     // 2. Test Transient Failure (502)
-    let quota_err = anyhow::anyhow!(
-        "502 Bad Gateway"
-    );
+    let quota_err = anyhow::anyhow!("502 Bad Gateway");
     let result = handle_task_error(
         &executor,
         paths,
