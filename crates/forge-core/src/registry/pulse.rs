@@ -91,6 +91,21 @@ pub struct FindingLogEntry {
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
+impl Default for FindingLogEntry {
+    fn default() -> Self {
+        Self {
+            timestamp_secs: 0,
+            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            agent: "UNKNOWN".to_string(),
+            entry_type: FindingType::Checkpoint,
+            verdict: None,
+            details: String::new(),
+            data: None,
+            extra: std::collections::BTreeMap::new(),
+        }
+    }
+}
+
 impl TaskPulse {
     pub fn append_finding(
         project_root: &Path,

@@ -166,4 +166,42 @@ mod migration_integration_tests {
                 .contains("Unsupported future state")
         );
     }
+
+    #[test]
+    fn test_crisis_lazy_migration() {
+        use crate::registry::crisis::{read_crisis, Crisis};
+        let temp = tempdir().unwrap();
+        let gid = "S0001-B001-T01";
+        let task_dir = temp.path().join("forge/_runtime/tasks").join(gid);
+        fs::create_dir_all(&task_dir).unwrap();
+        let crisis_path = task_dir.join("crisis.json");
+
+        // GIVEN a crisis without schema_version (Version 0)
+        let legacy_crisis = json!({
+            "gid": gid,
+            "status": "STUCK",
+            "failure_count": 1,
+            "title": "Test",
+            "dependency_analysis": {},
+            "error_history": []
+        });
+        fs::write(
+            &crisis_path,
+            serde_json::to_string(&legacy_crisis).unwrap(),
+        )
+        .unwrap();
+
+        // WHEN we read it
+        let crisis = read_crisis(temp.path(), gid).unwrap();
+
+        // THEN it SHALL be migrated to the CURRENT_SCHEMA_VERSION
+        assert_eq!(crisis.schema_version, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn test_crisis_default_version() {
+        use crate::registry::crisis::Crisis;
+        let crisis = Crisis::default();
+        assert_eq!(crisis.schema_version, CURRENT_SCHEMA_VERSION);
+    }
 }

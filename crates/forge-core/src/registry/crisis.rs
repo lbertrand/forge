@@ -30,9 +30,9 @@ pub struct VerificationCheck {
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct Crisis {
-    #[serde(default)]
+    #[serde(default = "crate::registry::migration::default_schema_version")]
     pub schema_version: u32,
     pub gid: String,
     pub status: TaskStatus,
@@ -46,6 +46,23 @@ pub struct Crisis {
     pub verification_check: Option<VerificationCheck>,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+impl Default for Crisis {
+    fn default() -> Self {
+        Self {
+            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            gid: String::new(),
+            status: TaskStatus::Pending,
+            failure_count: 0,
+            title: String::new(),
+            dependency_analysis: DependencyAnalysis::default(),
+            error_history: Vec::new(),
+            implementation_state: None,
+            verification_check: None,
+            extra: std::collections::BTreeMap::new(),
+        }
+    }
 }
 
 impl crate::transaction::RegistryData for Crisis {}
