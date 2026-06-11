@@ -1,17 +1,12 @@
 #[cfg(test)]
-mod formalization_tests {
-    use crate::registry::manifest::Manifest;
-    use crate::registry::pulse::{TaskPulse, FindingLogEntry};
-    use crate::registry::crisis::Crisis;
+mod tests {
     use crate::registry::migration::CURRENT_SCHEMA_VERSION;
-    use serde_json::json;
+    use crate::registry::pulse::TaskPulse;
+    use std::fs;
+    use tempfile::tempdir;
 
     #[test]
     fn test_pulse_read_archive_no_side_effects() {
-        use tempfile::tempdir;
-        use std::fs;
-        use crate::registry::pulse::TaskPulse;
-
         let root = tempdir().unwrap();
         let archive_dir = root.path().join("forge/archives/S1-B1-T1");
         fs::create_dir_all(&archive_dir).unwrap();
@@ -24,8 +19,9 @@ mod formalization_tests {
         });
         fs::write(
             archive_dir.join("pulse.json"),
-            serde_json::to_string(&v0_pulse).unwrap()
-        ).unwrap();
+            serde_json::to_string(&v0_pulse).unwrap(),
+        )
+        .unwrap();
 
         // Ensure runtime dir does NOT exist
         let runtime_dir = root.path().join("forge/_runtime/tasks/S1-B1-T1");
@@ -38,6 +34,9 @@ mod formalization_tests {
         assert_eq!(pulse.schema_version, CURRENT_SCHEMA_VERSION);
 
         // Verify NO runtime directory was created
-        assert!(!runtime_dir.exists(), "Runtime directory should NOT be created when reading from archive");
+        assert!(
+            !runtime_dir.exists(),
+            "Runtime directory should NOT be created when reading from archive"
+        );
     }
 }
