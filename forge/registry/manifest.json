@@ -2376,7 +2376,7 @@
             {
               "id": "T03",
               "title": "Implement Furnace Version Alignment in Launcher",
-              "status": "IN_PROGRESS",
+              "status": "READY",
               "depends_on": [
                 "T01"
               ]
@@ -2384,7 +2384,7 @@
             {
               "id": "T04",
               "title": "Add schema_version to durable structs",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T01"
               ]
