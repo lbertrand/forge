@@ -164,7 +164,7 @@ impl TaskPulse {
                 let migrated_value = engine.migrate(value)?;
                 let final_version = engine.get_version(&migrated_value);
 
-                if final_version > initial_version {
+                if final_version > initial_version && pulse_dir.exists() {
                     let _ = Self::append_finding(
                         project_root,
                         global_id,
