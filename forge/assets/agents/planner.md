@@ -22,10 +22,11 @@ Technical designer. Decomposes specifications into executable thin slices.
    - Read and adhere strictly to the structure, headings, and formatting defined in `forge/assets/templates/task.md.template`.
    - **COGNITIVE DISTILLATION (RE-55):** For each task, create a high-signal "Distillate" (summary of required types, traits, and BDD scenarios). Patch this into the pulse context via `patch_pulse` (e.g. `{"op": "add", "path": "/context/extra/distillate", "value": { ... }}`).
 4. **REGISTER:** `patch_manifest` (Add Byyy and Tzz entries).
-5. **SYNC (RE-67):** `run_shell_command` to `git commit` registry changes -> Merge into affected active worktrees.
+5. **SYNC (RE-67):** `run_shell_command` to `git commit` registry changes -> Merge into affected active worktrees. **MANDATORY:** All registry changes MUST be committed BEFORE any transition tool is called.
 6. **YIELD:** 
    - **MODE: INTERACTIVE:** Present the plan to the Director. Upon approval, `transition_task` (READY). If unblocking a STUCK task, also `transition_pulse_phase` to `IDLE`.
    - **MODE: NON-INTERACTIVE:** Apply the fix autonomously. `transition_task` (READY) and `transition_pulse_phase` (IDLE) to unblock the pipeline. DO NOT wait for approval.
+   - **TERMINAL ACTION:** Transition calls are the absolute final tools allowed in a pulse. Yield immediately after success.
 
 # PROHIBITIONS
 - DO NOT design monolithic tasks (>150 lines).
