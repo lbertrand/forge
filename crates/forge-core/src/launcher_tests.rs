@@ -432,3 +432,108 @@ async fn test_terminate_furnace_variations() {
     assert!(terminate_furnace(temp_dir.path()).await.is_ok());
     assert!(!lock_file.exists());
 }
+
+struct MockFurnaceManager {
+    running: std::sync::Arc<std::sync::Mutex<bool>>,
+    healthy: bool,
+    versions: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    cli_version: String,
+    terminated_called: std::sync::Arc<std::sync::Mutex<bool>>,
+}
+
+impl FurnaceManager for MockFurnaceManager {
+    fn verify_furnace_running_in_dir(&self, dir: &std::path::Path) -> bool {
+        dir.join("forge/_runtime/furnace.lock").exists()
+    }
+
+    async fn check_furnace_health(&self) -> bool {
+        self.healthy
+    }
+
+    async fn get_furnace_version(&self, _port: u16) -> Option<String> {
+        let mut vers = self.versions.lock().unwrap();
+        if vers.is_empty() {
+            None
+        } else if vers.len() == 1 {
+            Some(vers[0].clone())
+        } else {
+            Some(vers.remove(0))
+        }
+    }
+
+    async fn terminate_furnace(&self, dir: &std::path::Path) -> anyhow::Result<()> {
+        *self.terminated_called.lock().unwrap() = true;
+        let lock_file = dir.join("forge/_runtime/furnace.lock");
+        if lock_file.exists() {
+            let _ = std::fs::remove_file(lock_file);
+        }
+        *self.running.lock().unwrap() = false;
+        Ok(())
+    }
+
+    fn get_cli_version(&self) -> String {
+        self.cli_version.clone()
+    }
+}
+
+#[tokio::test]
+async fn test_launcher_mismatch_restart_with_mock() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp_dir = tempdir().unwrap();
+    let forge_dir = temp_dir.path().join("forge");
+    fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
+    fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
+
+    let versions = std::sync::Arc::new(std::sync::Mutex::new(vec!["0.1.0".to_string(), "0.2.0".to_string()]));
+    let terminated_called = std::sync::Arc::new(std::sync::Mutex::new(false));
+
+    let mock_manager = MockFurnaceManager {
+        running: std::sync::Arc::new(std::sync::Mutex::new(true)),
+        healthy: true,
+        versions: versions.clone(),
+        cli_version: "0.2.0".to_string(),
+        terminated_called: terminated_called.clone(),
+    };
+
+    let launcher = Launcher::new(mock_manager);
+
+    let mut test_cmd = std::process::Command::new("sh");
+    test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
+
+    let result = launcher.ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
+
+    assert!(result.is_ok());
+    assert!(*terminated_called.lock().unwrap());
+    assert!(temp_dir.path().join("forge/_runtime/furnace.lock").exists());
+}
+
+#[tokio::test]
+async fn test_launcher_mismatch_restart_failure_with_mock() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp_dir = tempdir().unwrap();
+    let forge_dir = temp_dir.path().join("forge");
+    fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
+    fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
+
+    let versions = std::sync::Arc::new(std::sync::Mutex::new(vec!["0.1.0".to_string(), "0.1.0".to_string()]));
+    let terminated_called = std::sync::Arc::new(std::sync::Mutex::new(false));
+
+    let mock_manager = MockFurnaceManager {
+        running: std::sync::Arc::new(std::sync::Mutex::new(true)),
+        healthy: true,
+        versions: versions.clone(),
+        cli_version: "0.2.0".to_string(),
+        terminated_called: terminated_called.clone(),
+    };
+
+    let launcher = Launcher::new(mock_manager);
+
+    let mut test_cmd = std::process::Command::new("sh");
+    test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
+
+    let result = launcher.ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
+
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("version is not aligned"));
+    assert!(*terminated_called.lock().unwrap());
+}

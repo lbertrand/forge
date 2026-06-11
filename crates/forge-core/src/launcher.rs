@@ -1,6 +1,139 @@
 use serde::Deserialize;
 use std::path::Path;
 
+pub trait FurnaceManager: Send + Sync {
+    fn verify_furnace_running_in_dir(&self, dir: &Path) -> bool;
+    async fn check_furnace_health(&self) -> bool;
+    async fn get_furnace_version(&self, port: u16) -> Option<String>;
+    async fn terminate_furnace(&self, dir: &Path) -> anyhow::Result<()>;
+    fn get_cli_version(&self) -> String;
+}
+
+pub struct RealFurnaceManager;
+
+impl FurnaceManager for RealFurnaceManager {
+    fn verify_furnace_running_in_dir(&self, dir: &Path) -> bool {
+        verify_furnace_running_in_dir(dir)
+    }
+
+    async fn check_furnace_health(&self) -> bool {
+        check_furnace_health().await
+    }
+
+    async fn get_furnace_version(&self, port: u16) -> Option<String> {
+        get_furnace_version(port).await
+    }
+
+    async fn terminate_furnace(&self, dir: &Path) -> anyhow::Result<()> {
+        terminate_furnace(dir).await
+    }
+
+    fn get_cli_version(&self) -> String {
+        get_cli_version()
+    }
+}
+
+pub struct Launcher<M: FurnaceManager> {
+    manager: M,
+}
+
+impl<M: FurnaceManager> Launcher<M> {
+    pub fn new(manager: M) -> Self {
+        Self { manager }
+    }
+
+    pub async fn ensure_furnace_running_in_dir(&self, dir: &Path) -> anyhow::Result<()> {
+        let exe = std::env::current_exe()?;
+        let mut cmd = std::process::Command::new(exe);
+        cmd.arg("furnace").arg("start");
+        self.ensure_furnace_running_ext(dir, cmd, 50).await
+    }
+
+    pub async fn ensure_furnace_running_ext(
+        &self,
+        dir: &Path,
+        mut cmd: std::process::Command,
+        iterations: usize,
+    ) -> anyhow::Result<()> {
+        let port = std::env::var("FURNACE_PORT")
+            .ok()
+            .and_then(|p| p.parse().ok())
+            .unwrap_or(3000);
+
+        let is_running = self.manager.verify_furnace_running_in_dir(dir);
+
+        if is_running {
+            let healthy = self.manager.check_furnace_health().await;
+            let mut aligned = false;
+            if healthy {
+                if let Some(running_version) = self.manager.get_furnace_version(port).await {
+                    let current_version = self.manager.get_cli_version();
+                    if running_version == current_version {
+                        aligned = true;
+                    }
+                }
+            }
+            if aligned {
+                return Ok(());
+            } else {
+                let _ = self.manager.terminate_furnace(dir).await;
+            }
+        }
+
+        let mut child = cmd
+            .current_dir(dir)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()?;
+
+        // Verify availability
+        let mut lock_found = false;
+        for _ in 0..iterations {
+            let exited = child.try_wait()?.is_some();
+            let lock_exists = self.manager.verify_furnace_running_in_dir(dir);
+
+            if lock_exists {
+                lock_found = true;
+                break;
+            } else if exited {
+                anyhow::bail!("Furnace process exited unexpectedly without creating lock file");
+            }
+
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+
+        if lock_found || self.manager.verify_furnace_running_in_dir(dir) {
+            // Verify new furnace is aligned
+            let current_version = self.manager.get_cli_version();
+            let mut new_aligned = false;
+            for _ in 0..5 {
+                if let Some(new_version) = self.manager.get_furnace_version(port).await
+                    && new_version == current_version
+                {
+                    new_aligned = true;
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+            if new_aligned {
+                return Ok(());
+            } else {
+                let _ = child.kill();
+                let _ = child.wait();
+                anyhow::bail!("New Furnace started but version is not aligned with CLI");
+            }
+        }
+
+        // Cleanup before failure to avoid zombie process
+        let _ = child.kill();
+        let _ = child.wait();
+
+        Err(anyhow::anyhow!(
+            "Timeout waiting for Furnace to start or respond to heartbeat"
+        ))
+    }
+}
+
 pub fn verify_furnace_running_in_dir(dir: &Path) -> bool {
     dir.join("forge/_runtime/furnace.lock").exists()
 }
@@ -41,10 +174,8 @@ pub async fn check_furnace_health() -> bool {
 }
 
 pub async fn ensure_furnace_running_in_dir(dir: &Path) -> anyhow::Result<()> {
-    let exe = std::env::current_exe()?;
-    let mut cmd = std::process::Command::new(exe);
-    cmd.arg("furnace").arg("start");
-    ensure_furnace_running_ext(dir, cmd, 50).await
+    let launcher = Launcher::new(RealFurnaceManager);
+    launcher.ensure_furnace_running_in_dir(dir).await
 }
 
 pub fn get_cli_version() -> String {
@@ -149,83 +280,9 @@ pub async fn terminate_furnace(dir: &Path) -> anyhow::Result<()> {
 
 pub async fn ensure_furnace_running_ext(
     dir: &Path,
-    mut cmd: std::process::Command,
+    cmd: std::process::Command,
     iterations: usize,
 ) -> anyhow::Result<()> {
-    let port = std::env::var("FURNACE_PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(3000);
-
-    let is_running = verify_furnace_running_in_dir(dir);
-
-    if is_running {
-        let healthy = check_furnace_health().await;
-        if healthy {
-            let mut aligned = false;
-            if let Some(running_version) = get_furnace_version(port).await {
-                let current_version = get_cli_version();
-                if running_version == current_version {
-                    aligned = true;
-                }
-            }
-            if aligned {
-                return Ok(());
-            } else {
-                let _ = terminate_furnace(dir).await;
-            }
-        }
-    }
-
-    let mut child = cmd
-        .current_dir(dir)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()?;
-
-    // Verify availability
-    let mut lock_found = false;
-    for _ in 0..iterations {
-        let exited = child.try_wait()?.is_some();
-        let lock_exists = verify_furnace_running_in_dir(dir);
-
-        if lock_exists {
-            lock_found = true;
-            break;
-        } else if exited {
-            anyhow::bail!("Furnace process exited unexpectedly without creating lock file");
-        }
-
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-    }
-
-    if lock_found || verify_furnace_running_in_dir(dir) {
-        // Verify new furnace is aligned
-        let current_version = get_cli_version();
-        let mut new_aligned = false;
-        for _ in 0..5 {
-            if let Some(new_version) = get_furnace_version(port).await
-                && new_version == current_version
-            {
-                new_aligned = true;
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        }
-        if new_aligned {
-            return Ok(());
-        } else {
-            let _ = child.kill();
-            let _ = child.wait();
-            anyhow::bail!("New Furnace started but version is not aligned with CLI");
-        }
-    }
-
-    // Cleanup before failure to avoid zombie process
-    let _ = child.kill();
-    let _ = child.wait();
-
-    Err(anyhow::anyhow!(
-        "Timeout waiting for Furnace to start or respond to heartbeat"
-    ))
+    let launcher = Launcher::new(RealFurnaceManager);
+    launcher.ensure_furnace_running_ext(dir, cmd, iterations).await
 }
