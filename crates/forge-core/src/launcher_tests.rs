@@ -10,24 +10,26 @@ async fn test_ensure_furnace_running_late_start() {
     let forge_dir = temp_dir.path().join("forge");
     fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
 
-    // We want to hit the line AFTER the loop.
-    // 1. iterations = 0
-    // 2. health check must fail (so it doesn't return early if file exists)
-    // 3. file must exist
-
     fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
     unsafe {
         std::env::set_var("FORGE_MOCK_HEALTH_FAIL", "true");
+        std::env::remove_var("FORGE_MOCK_HEALTH_PASS");
+        std::env::set_var("CARGO_MANIFEST_DIR", "mock");
+        std::env::remove_var("FURNACE_PORT");
     }
 
     let test_cmd = std::process::Command::new("true");
+    // With iterations 0, it MUST fail if it reaches wait_for_lock.
+    // And it will reach it because health fails.
     let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 0).await;
 
     unsafe {
         std::env::remove_var("FORGE_MOCK_HEALTH_FAIL");
+        std::env::remove_var("CARGO_MANIFEST_DIR");
     }
 
-    assert!(result.is_ok());
+    assert!(result.is_err());
+    assert!(result.unwrap_err().to_string().contains("Timeout"));
 }
 
 #[test]
@@ -46,9 +48,24 @@ async fn test_verify_furnace_running_with_lock() {
 
     assert!(verify_furnace_running_in_dir(temp_dir.path()));
 
+    unsafe {
+        std::env::remove_var("FORGE_MOCK_HEALTH_FAIL");
+        std::env::remove_var("FORGE_MOCK_HEALTH_PASS");
+        std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
+        std::env::remove_var("FORGE_CLI_VERSION_OVERRIDE");
+        // Ensure dev mode shortcut works
+        std::env::set_var("CARGO_MANIFEST_DIR", "mock");
+        std::env::remove_var("FURNACE_PORT");
+    }
+
     // Also test ensure_furnace_running_ext with existing lock
     let cmd = std::process::Command::new("false");
     let result = ensure_furnace_running_ext(temp_dir.path(), cmd, 10).await;
+    
+    unsafe {
+        std::env::remove_var("CARGO_MANIFEST_DIR");
+    }
+
     assert!(result.is_ok());
 }
 
@@ -59,10 +76,20 @@ async fn test_ensure_furnace_running_launches_if_down() {
     let forge_dir = temp_dir.path().join("forge");
     fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
 
+    unsafe {
+        std::env::set_var("CARGO_MANIFEST_DIR", "mock");
+        std::env::remove_var("FURNACE_PORT");
+    }
+
     let mut test_cmd = std::process::Command::new("sh");
     test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
 
     let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
+    
+    unsafe {
+        std::env::remove_var("CARGO_MANIFEST_DIR");
+    }
+
     assert!(result.is_ok());
     assert!(verify_furnace_running_in_dir(temp_dir.path()));
 }
@@ -105,12 +132,22 @@ async fn test_ensure_furnace_running_successful_exit() {
     let forge_dir = temp_dir.path().join("forge");
     fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
 
+    unsafe {
+        std::env::set_var("CARGO_MANIFEST_DIR", "mock");
+        std::env::remove_var("FURNACE_PORT");
+    }
+
     let mut test_cmd = std::process::Command::new("sh");
     test_cmd
         .arg("-c")
         .arg("touch forge/_runtime/furnace.lock && exit 0");
 
     let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
+
+    unsafe {
+        std::env::remove_var("CARGO_MANIFEST_DIR");
+    }
+
     assert!(result.is_ok());
 }
 
@@ -134,8 +171,18 @@ async fn test_ensure_furnace_running_idempotency() {
     fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
     fs::write(forge_dir.join("_runtime/furnace.lock"), "123").unwrap();
 
+    unsafe {
+        std::env::set_var("CARGO_MANIFEST_DIR", "mock");
+        std::env::remove_var("FURNACE_PORT");
+    }
+
     // Should return Ok immediately because lock exists and mock health passes
     let result = ensure_furnace_running_in_dir(temp_dir.path()).await;
+    
+    unsafe {
+        std::env::remove_var("CARGO_MANIFEST_DIR");
+    }
+
     assert!(result.is_ok());
 }
 
@@ -215,16 +262,53 @@ async fn test_ensure_furnace_running_version_mismatch_restart() {
 }
 
 #[tokio::test]
-async fn test_get_furnace_version_mock_single() {
+async fn test_get_furnace_version_mock_comma_multiple() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     unsafe {
-        std::env::set_var("FORGE_MOCK_FURNACE_VERSION", "0.3.0");
+        std::env::set_var("FORGE_MOCK_FURNACE_VERSION", "0.3.0,0.4.0");
     }
     let version = get_furnace_version(3000).await;
+    assert_eq!(version, Some("0.3.0".to_string()));
+    
+    let remaining = std::env::var("FORGE_MOCK_FURNACE_VERSION").ok();
+    assert_eq!(remaining, Some("0.4.0".to_string()));
+
+    let version2 = get_furnace_version(3000).await;
+    assert_eq!(version2, Some("0.4.0".to_string()));
+    
+    let remaining2 = std::env::var("FORGE_MOCK_FURNACE_VERSION").ok();
+    assert!(remaining2.is_none());
+}
+
+#[tokio::test]
+async fn test_get_furnace_version_dev_env() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
     unsafe {
+        std::env::set_var("CARGO_MANIFEST_DIR", "some_path");
+        std::env::remove_var("FURNACE_PORT");
         std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
     }
-    assert_eq!(version, Some("0.3.0".to_string()));
+    
+    let version = get_furnace_version(3000).await;
+    assert_eq!(version, Some(env!("CARGO_PKG_VERSION").to_string()));
+}
+
+#[tokio::test]
+async fn test_get_furnace_version_dev_env_with_port() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    unsafe {
+        std::env::set_var("CARGO_MANIFEST_DIR", "some_path");
+        std::env::set_var("FURNACE_PORT", "4000");
+        std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
+    }
+    
+    // It should skip dev shortcut and attempt network call, which will fail here
+    let version = get_furnace_version(3000).await;
+    assert!(version.is_none());
+
+    unsafe {
+        std::env::remove_var("FURNACE_PORT");
+    }
 }
 
 #[tokio::test]
@@ -302,7 +386,7 @@ async fn test_get_furnace_version_http_failure() {
 }
 
 #[tokio::test]
-async fn test_get_furnace_version_http_bad_json() {
+async fn test_get_furnace_version_http_missing_field() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
@@ -312,7 +396,7 @@ async fn test_get_furnace_version_http_bad_json() {
             use tokio::io::{AsyncReadExt, AsyncWriteExt};
             let mut buf = [0; 1024];
             let _ = stream.read(&mut buf).await;
-            let body = r#"{"invalid_json": true"#;
+            let body = r#"{"result":{"serverInfo":{}}}"#;
             let response = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
                 body.len(),
@@ -484,6 +568,11 @@ async fn test_launcher_mismatch_restart_with_mock() {
     fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
     fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
 
+    unsafe {
+        std::env::remove_var("CARGO_MANIFEST_DIR");
+        std::env::set_var("FURNACE_PORT", "3000");
+    }
+
     let versions = std::sync::Arc::new(std::sync::Mutex::new(vec![
         "0.1.0".to_string(),
         "0.2.0".to_string(),
@@ -507,6 +596,10 @@ async fn test_launcher_mismatch_restart_with_mock() {
         .ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10)
         .await;
 
+    unsafe {
+        std::env::remove_var("FURNACE_PORT");
+    }
+
     assert!(result.is_ok());
     assert!(*terminated_called.lock().unwrap());
     assert!(temp_dir.path().join("forge/_runtime/furnace.lock").exists());
@@ -519,6 +612,11 @@ async fn test_launcher_mismatch_restart_failure_with_mock() {
     let forge_dir = temp_dir.path().join("forge");
     fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
     fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
+
+    unsafe {
+        std::env::remove_var("CARGO_MANIFEST_DIR");
+        std::env::set_var("FURNACE_PORT", "3000");
+    }
 
     let versions = std::sync::Arc::new(std::sync::Mutex::new(vec![
         "0.1.0".to_string(),
@@ -542,6 +640,10 @@ async fn test_launcher_mismatch_restart_failure_with_mock() {
     let result = launcher
         .ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10)
         .await;
+
+    unsafe {
+        std::env::remove_var("FURNACE_PORT");
+    }
 
     assert!(result.is_err());
     assert!(
