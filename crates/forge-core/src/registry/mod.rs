@@ -33,6 +33,8 @@ mod manifest_tests;
 #[cfg(test)]
 mod migration_tests;
 #[cfg(test)]
+mod formalization_tests;
+#[cfg(test)]
 mod property_tests;
 #[cfg(test)]
 mod registry_concurrency_tests;
