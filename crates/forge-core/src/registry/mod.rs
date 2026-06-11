@@ -35,6 +35,8 @@ mod migration_tests;
 #[cfg(test)]
 mod property_tests;
 #[cfg(test)]
+mod pulse_tests;
+#[cfg(test)]
 mod registry_concurrency_tests;
 #[cfg(test)]
 mod registry_io_tests;

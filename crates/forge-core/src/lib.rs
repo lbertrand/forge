@@ -2,6 +2,8 @@ pub mod audit;
 pub mod industrial;
 pub mod init;
 pub mod launcher;
+#[cfg(test)]
+mod launcher_tests;
 pub mod process_manager;
 pub mod pure;
 pub mod registry;
