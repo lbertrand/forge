@@ -169,7 +169,7 @@ mod migration_integration_tests {
 
     #[test]
     fn test_crisis_lazy_migration() {
-        use crate::registry::crisis::{read_crisis, Crisis};
+        use crate::registry::crisis::read_crisis;
         let temp = tempdir().unwrap();
         let gid = "S0001-B001-T01";
         let task_dir = temp.path().join("forge/_runtime/tasks").join(gid);
@@ -185,11 +185,7 @@ mod migration_integration_tests {
             "dependency_analysis": {},
             "error_history": []
         });
-        fs::write(
-            &crisis_path,
-            serde_json::to_string(&legacy_crisis).unwrap(),
-        )
-        .unwrap();
+        fs::write(&crisis_path, serde_json::to_string(&legacy_crisis).unwrap()).unwrap();
 
         // WHEN we read it
         let crisis = read_crisis(temp.path(), gid).unwrap();
