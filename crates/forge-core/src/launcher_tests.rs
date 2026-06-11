@@ -484,7 +484,10 @@ async fn test_launcher_mismatch_restart_with_mock() {
     fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
     fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
 
-    let versions = std::sync::Arc::new(std::sync::Mutex::new(vec!["0.1.0".to_string(), "0.2.0".to_string()]));
+    let versions = std::sync::Arc::new(std::sync::Mutex::new(vec![
+        "0.1.0".to_string(),
+        "0.2.0".to_string(),
+    ]));
     let terminated_called = std::sync::Arc::new(std::sync::Mutex::new(false));
 
     let mock_manager = MockFurnaceManager {
@@ -500,7 +503,9 @@ async fn test_launcher_mismatch_restart_with_mock() {
     let mut test_cmd = std::process::Command::new("sh");
     test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
 
-    let result = launcher.ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
+    let result = launcher
+        .ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10)
+        .await;
 
     assert!(result.is_ok());
     assert!(*terminated_called.lock().unwrap());
@@ -515,7 +520,10 @@ async fn test_launcher_mismatch_restart_failure_with_mock() {
     fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
     fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
 
-    let versions = std::sync::Arc::new(std::sync::Mutex::new(vec!["0.1.0".to_string(), "0.1.0".to_string()]));
+    let versions = std::sync::Arc::new(std::sync::Mutex::new(vec![
+        "0.1.0".to_string(),
+        "0.1.0".to_string(),
+    ]));
     let terminated_called = std::sync::Arc::new(std::sync::Mutex::new(false));
 
     let mock_manager = MockFurnaceManager {
@@ -531,9 +539,16 @@ async fn test_launcher_mismatch_restart_failure_with_mock() {
     let mut test_cmd = std::process::Command::new("sh");
     test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
 
-    let result = launcher.ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
+    let result = launcher
+        .ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10)
+        .await;
 
     assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("version is not aligned"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("version is not aligned")
+    );
     assert!(*terminated_called.lock().unwrap());
 }

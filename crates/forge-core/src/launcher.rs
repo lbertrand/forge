@@ -1,4 +1,3 @@
-use serde::Deserialize;
 use std::path::Path;
 
 pub trait FurnaceManager: Send + Sync {
@@ -67,13 +66,11 @@ impl<M: FurnaceManager> Launcher<M> {
 
         if is_running {
             let healthy = self.manager.check_furnace_health().await;
-            if healthy {
-                if let Some(running_version) = self.manager.get_furnace_version(port).await {
-                    let current_version = self.manager.get_cli_version();
-                    if running_version == current_version {
-                        return Ok(());
-                    }
-                }
+            if healthy
+                && let Some(running_version) = self.manager.get_furnace_version(port).await
+                && running_version == self.manager.get_cli_version()
+            {
+                return Ok(());
             }
             let _ = self.manager.terminate_furnace(dir).await;
         }
