@@ -61,7 +61,7 @@ async fn test_verify_furnace_running_with_lock() {
     // Also test ensure_furnace_running_ext with existing lock
     let cmd = std::process::Command::new("false");
     let result = ensure_furnace_running_ext(temp_dir.path(), cmd, 10).await;
-    
+
     unsafe {
         std::env::remove_var("CARGO_MANIFEST_DIR");
     }
@@ -85,7 +85,7 @@ async fn test_ensure_furnace_running_launches_if_down() {
     test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
 
     let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
-    
+
     unsafe {
         std::env::remove_var("CARGO_MANIFEST_DIR");
     }
@@ -178,7 +178,7 @@ async fn test_ensure_furnace_running_idempotency() {
 
     // Should return Ok immediately because lock exists and mock health passes
     let result = ensure_furnace_running_in_dir(temp_dir.path()).await;
-    
+
     unsafe {
         std::env::remove_var("CARGO_MANIFEST_DIR");
     }
@@ -269,13 +269,13 @@ async fn test_get_furnace_version_mock_comma_multiple() {
     }
     let version = get_furnace_version(3000).await;
     assert_eq!(version, Some("0.3.0".to_string()));
-    
+
     let remaining = std::env::var("FORGE_MOCK_FURNACE_VERSION").ok();
     assert_eq!(remaining, Some("0.4.0".to_string()));
 
     let version2 = get_furnace_version(3000).await;
     assert_eq!(version2, Some("0.4.0".to_string()));
-    
+
     let remaining2 = std::env::var("FORGE_MOCK_FURNACE_VERSION").ok();
     assert!(remaining2.is_none());
 }
@@ -288,7 +288,7 @@ async fn test_get_furnace_version_dev_env() {
         std::env::remove_var("FURNACE_PORT");
         std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
     }
-    
+
     let version = get_furnace_version(3000).await;
     assert_eq!(version, Some(env!("CARGO_PKG_VERSION").to_string()));
 }
@@ -301,7 +301,7 @@ async fn test_get_furnace_version_dev_env_with_port() {
         std::env::set_var("FURNACE_PORT", "4000");
         std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
     }
-    
+
     // It should skip dev shortcut and attempt network call, which will fail here
     let version = get_furnace_version(3000).await;
     assert!(version.is_none());
