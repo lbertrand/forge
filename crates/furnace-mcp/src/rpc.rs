@@ -131,7 +131,7 @@ pub async fn process_jsonrpc(
             },
             "serverInfo": {
                 "name": "furnace",
-                "version": "0.1.0"
+                "version": env!("CARGO_PKG_VERSION")
             }
         }));
     } else if request.method == "tools/list" {

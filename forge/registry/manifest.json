@@ -2376,7 +2376,7 @@
             {
               "id": "T03",
               "title": "Implement Furnace Version Alignment in Launcher",
-              "status": "READY",
+              "status": "COMPLETED",
               "depends_on": [
                 "T01"
               ]

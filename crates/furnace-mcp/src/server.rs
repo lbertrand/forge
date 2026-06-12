@@ -1,4 +1,4 @@
-use crate::rpc::{JsonRpcRequest, process_jsonrpc};
+use crate::rpc::{JsonRpcRequest, JsonRpcResponse, process_jsonrpc};
 use crate::state::{AppState, MessageQuery};
 use axum::{
     Json, Router,
@@ -17,6 +17,7 @@ pub async fn run_server(addr: String, state: AppState) -> anyhow::Result<()> {
         .route("/health", get(health_handler))
         .route("/sse", get(sse_handler))
         .route("/messages", post(messages_handler))
+        .route("/initialize", post(initialize_handler))
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
@@ -27,6 +28,16 @@ pub async fn run_server(addr: String, state: AppState) -> anyhow::Result<()> {
 
 async fn health_handler() -> StatusCode {
     StatusCode::OK
+}
+
+async fn initialize_handler(
+    State(state): State<AppState>,
+    Json(request): Json<JsonRpcRequest>,
+) -> Json<JsonRpcResponse> {
+    let project_root = state.project_root.clone();
+    let tool_call_count = state.tool_call_count.clone();
+    let response = process_jsonrpc(request, &project_root, &tool_call_count, None).await;
+    Json(response)
 }
 
 async fn sse_handler(
@@ -139,6 +150,31 @@ mod tests {
         let req = Request::builder()
             .uri("/health")
             .body(Body::empty())
+            .unwrap();
+        let res = app.oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn test_initialize_handler() {
+        let temp = tempdir().unwrap();
+        let state = AppState::new(temp.path().to_path_buf());
+        let app = Router::new()
+            .route("/initialize", post(initialize_handler))
+            .with_state(state);
+
+        let rpc_req = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {}
+        });
+
+        let req = Request::builder()
+            .method("POST")
+            .uri("/initialize")
+            .header("content-type", "application/json")
+            .body(Body::from(serde_json::to_string(&rpc_req).unwrap()))
             .unwrap();
         let res = app.oneshot(req).await.unwrap();
         assert_eq!(res.status(), StatusCode::OK);
