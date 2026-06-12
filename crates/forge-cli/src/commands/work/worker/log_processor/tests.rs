@@ -339,6 +339,44 @@ fn test_success_detector_json_verdict() {
 }
 
 #[test]
+fn test_success_detector_new_patterns() {
+    let mut suppressing = false;
+    let mut critical = Some("failed to get oauth token".to_string());
+    let mut last = None;
+    let mut ctx = LogContext {
+        agent_tag: "TEST",
+        global_id: "S1",
+        suppressing_error: &mut suppressing,
+        critical_error: &mut critical,
+        last_line: &mut last,
+        is_critical: true,
+    };
+
+    // Should clear on "successfully implemented"
+    detectors::success_detector(
+        &mut ctx,
+        "I have successfully implemented all requirements for task S0020-B001-T04.",
+    );
+    assert!(ctx.critical_error.is_none());
+
+    // Should clear on "successfully transitioned"
+    *ctx.critical_error = Some("failed to get oauth token".to_string());
+    detectors::success_detector(
+        &mut ctx,
+        "The agent has successfully transitioned to the next phase.",
+    );
+    assert!(ctx.critical_error.is_none());
+
+    // Should clear on "transitioned the task pulse phase"
+    *ctx.critical_error = Some("failed to get oauth token".to_string());
+    detectors::success_detector(
+        &mut ctx,
+        "* Transitioned the task pulse phase from IMPLEMENTATION to INSPECTION_PENDING.",
+    );
+    assert!(ctx.critical_error.is_none());
+}
+
+#[test]
 fn test_integration_transient_recovery() {
     let mut suppressing = false;
     let mut critical = None;
