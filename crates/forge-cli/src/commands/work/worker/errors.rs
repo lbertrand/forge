@@ -79,7 +79,8 @@ pub async fn handle_task_error(
             "chief" => forge_core::registry::PulsePhase::Review,
             _ => forge_core::registry::PulsePhase::Idle,
         };
-        let phase_advanced = context.phase != execution_phase && context.phase != forge_core::registry::PulsePhase::Idle;
+        let phase_advanced = context.phase != execution_phase
+            && context.phase != forge_core::registry::PulsePhase::Idle;
 
         if !phase_advanced {
             let _ = tx.send(format!(
