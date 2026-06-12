@@ -95,4 +95,89 @@ mod tests {
             "Runtime directory should NOT be created when reading from archive"
         );
     }
+
+    #[test]
+    fn test_schema_version_auto_populated_on_write() {
+        use crate::registry::crisis::{Crisis, write_crisis};
+        use crate::registry::manifest::{Manifest, write_manifest};
+        use crate::registry::pulse::{FindingLogEntry, FindingType, TaskPulse};
+
+        let temp = tempdir().unwrap();
+        let root = temp.path();
+
+        // 1. Verify Manifest write auto-populates schema_version
+        let manifest_path = root.join("manifest.json");
+        let manifest = Manifest {
+            project: "TestProject".to_string(),
+            schema_version: 99, // Set dummy version
+            ..Default::default()
+        };
+
+        write_manifest(&manifest_path, &manifest).unwrap();
+
+        // Read raw file to verify written schema_version
+        let written_manifest_json: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+        assert_eq!(
+            written_manifest_json["schema_version"],
+            CURRENT_SCHEMA_VERSION
+        );
+
+        // 2. Verify TaskPulse write auto-populates schema_version
+        let gid = "S0001-B001-T01";
+        let pulse = TaskPulse {
+            schema_version: 99, // Set dummy version
+            ..Default::default()
+        };
+
+        pulse.write(root, gid).unwrap();
+
+        let pulse_path = root
+            .join("forge/_runtime/tasks")
+            .join(gid)
+            .join("pulse.json");
+        let written_pulse_json: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&pulse_path).unwrap()).unwrap();
+        assert_eq!(written_pulse_json["schema_version"], CURRENT_SCHEMA_VERSION);
+
+        // 3. Verify Crisis write auto-populates schema_version
+        let crisis = Crisis {
+            gid: gid.to_string(),
+            schema_version: 99, // Set dummy version
+            ..Default::default()
+        };
+
+        write_crisis(root, &crisis).unwrap();
+
+        let crisis_path = root
+            .join("forge/_runtime/tasks")
+            .join(gid)
+            .join("crisis.json");
+        let written_crisis_json: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&crisis_path).unwrap()).unwrap();
+        assert_eq!(
+            written_crisis_json["schema_version"],
+            CURRENT_SCHEMA_VERSION
+        );
+
+        // 4. Verify FindingLogEntry append auto-populates schema_version
+        let entry = FindingLogEntry {
+            timestamp_secs: 12345,
+            schema_version: 99, // Dummy version
+            agent: "TEST_AGENT".to_string(),
+            entry_type: FindingType::Checkpoint,
+            details: "Finding log test".to_string(),
+            ..Default::default()
+        };
+
+        TaskPulse::append_finding(root, gid, entry).unwrap();
+
+        let findings_log_path = root
+            .join("forge/_runtime/tasks")
+            .join(gid)
+            .join("findings.log");
+        let log_content = fs::read_to_string(&findings_log_path).unwrap();
+        let log_entry: serde_json::Value = serde_json::from_str(log_content.trim()).unwrap();
+        assert_eq!(log_entry["schema_version"], CURRENT_SCHEMA_VERSION);
+    }
 }

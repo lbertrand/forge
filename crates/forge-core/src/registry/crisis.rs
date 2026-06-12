@@ -7,7 +7,9 @@ use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct DependencyAnalysis {
+    #[serde(default)]
     pub depends_on: Vec<String>,
+    #[serde(default)]
     pub blocks: Vec<String>,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
@@ -15,7 +17,9 @@ pub struct DependencyAnalysis {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct ImplementationState {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub untracked_modified_files: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_diff: Option<String>,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
@@ -23,8 +27,11 @@ pub struct ImplementationState {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct VerificationCheck {
+    #[serde(default)]
     pub logic_consistent: bool,
+    #[serde(default)]
     pub ears_satisfiable: bool,
+    #[serde(default)]
     pub infrastructure_blockers: bool,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,

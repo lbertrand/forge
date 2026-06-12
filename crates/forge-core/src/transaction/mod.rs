@@ -107,9 +107,18 @@ impl<'a> AtomicTransaction<'a> {
 
         let result = f(&mut data)?;
 
+        // Ensure schema_version is set to the current version on write
+        let mut json_value = serde_json::to_value(&data)?;
+        if let Some(obj) = json_value.as_object_mut() {
+            obj.insert(
+                "schema_version".to_string(),
+                serde_json::json!(crate::registry::migration::CURRENT_SCHEMA_VERSION),
+            );
+        }
+        data = serde_json::from_value(json_value.clone())?;
+
         // Validation Gate (RE-31)
         if let Some((validator, entity_type)) = &self.validator {
-            let json_value = serde_json::to_value(&data)?;
             if entity_type == "pulse" || entity_type == "crisis" {
                 validator.validate_lax(entity_type, &json_value)?;
             } else {
@@ -197,6 +206,14 @@ impl<'a> AtomicTransaction<'a> {
             return Err(anyhow::anyhow!(
                 "Patch must be an object (legacy field-level) or an array (RFC 6902)"
             ));
+        }
+
+        // Ensure schema_version is set to the current version on patch save
+        if let Some(obj) = data_val.as_object_mut() {
+            obj.insert(
+                "schema_version".to_string(),
+                serde_json::json!(crate::registry::migration::CURRENT_SCHEMA_VERSION),
+            );
         }
 
         // Validation Gate (RE-31) - MUST happen before deserialization to T to catch schema violations early
