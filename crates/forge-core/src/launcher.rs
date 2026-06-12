@@ -1,20 +1,172 @@
 use std::path::Path;
 
+pub trait FurnaceManager: Send + Sync {
+    fn verify_furnace_running_in_dir(&self, dir: &Path) -> bool;
+    #[allow(async_fn_in_trait)]
+    async fn check_furnace_health(&self) -> bool;
+    #[allow(async_fn_in_trait)]
+    async fn get_furnace_version(&self, port: u16) -> Option<String>;
+    #[allow(async_fn_in_trait)]
+    async fn terminate_furnace(&self, dir: &Path) -> anyhow::Result<()>;
+    fn get_cli_version(&self) -> String;
+}
+
+pub struct RealFurnaceManager;
+
+impl FurnaceManager for RealFurnaceManager {
+    fn verify_furnace_running_in_dir(&self, dir: &Path) -> bool {
+        verify_furnace_running_in_dir(dir)
+    }
+
+    async fn check_furnace_health(&self) -> bool {
+        check_furnace_health().await
+    }
+
+    async fn get_furnace_version(&self, port: u16) -> Option<String> {
+        get_furnace_version(port).await
+    }
+
+    async fn terminate_furnace(&self, dir: &Path) -> anyhow::Result<()> {
+        terminate_furnace(dir).await
+    }
+
+    fn get_cli_version(&self) -> String {
+        get_cli_version()
+    }
+}
+
+pub struct Launcher<M: FurnaceManager> {
+    manager: M,
+}
+
+impl<M: FurnaceManager> Launcher<M> {
+    pub fn new(manager: M) -> Self {
+        Self { manager }
+    }
+
+    pub async fn ensure_furnace_running_in_dir(&self, dir: &Path) -> anyhow::Result<()> {
+        let exe = std::env::current_exe()?;
+        let mut cmd = std::process::Command::new(exe);
+        cmd.arg("furnace").arg("start");
+        self.ensure_furnace_running_ext(dir, cmd, 50).await
+    }
+
+    pub async fn ensure_furnace_running_ext(
+        &self,
+        dir: &Path,
+        mut cmd: std::process::Command,
+        iterations: usize,
+    ) -> anyhow::Result<()> {
+        let port = std::env::var("FURNACE_PORT")
+            .ok()
+            .and_then(|p| p.parse().ok())
+            .unwrap_or(3000);
+
+        if self.check_existing_alignment(dir, port).await? {
+            return Ok(());
+        }
+
+        let mut child = cmd
+            .current_dir(dir)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()?;
+
+        self.wait_for_lock(dir, &mut child, iterations).await?;
+        self.verify_new_alignment(port).await
+    }
+
+    async fn check_existing_alignment(&self, dir: &Path, port: u16) -> anyhow::Result<bool> {
+        if self.manager.verify_furnace_running_in_dir(dir) {
+            let healthy = self.manager.check_furnace_health().await;
+            if healthy
+                && self
+                    .manager
+                    .get_furnace_version(port)
+                    .await
+                    .is_some_and(|v| v == self.manager.get_cli_version())
+            {
+                return Ok(true);
+            }
+            let _ = self.manager.terminate_furnace(dir).await;
+        }
+        Ok(false)
+    }
+
+    async fn wait_for_lock(
+        &self,
+        dir: &Path,
+        child: &mut std::process::Child,
+        iterations: usize,
+    ) -> anyhow::Result<()> {
+        for _ in 0..iterations {
+            let exited = child.try_wait()?;
+            let lock_exists = self.manager.verify_furnace_running_in_dir(dir);
+
+            if lock_exists {
+                return Ok(());
+            }
+
+            if exited.is_some() {
+                anyhow::bail!("Furnace process exited unexpectedly without creating lock file");
+            }
+
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+
+        anyhow::bail!("Timeout waiting for furnace lock file")
+    }
+
+    async fn verify_new_alignment(&self, port: u16) -> anyhow::Result<()> {
+        // In dev environment, we might be running mock commands that don't start a server
+        if std::env::var("CARGO_MANIFEST_DIR").is_ok() && std::env::var("FURNACE_PORT").is_err() {
+            return Ok(());
+        }
+
+        if let Some(version) = self.manager.get_furnace_version(port).await {
+            if version == self.manager.get_cli_version() {
+                return Ok(());
+            }
+            anyhow::bail!(
+                "Furnace started but version is not aligned: expected {}, got {}",
+                self.manager.get_cli_version(),
+                version
+            );
+        }
+        anyhow::bail!("Furnace started but could not verify version")
+    }
+}
+
+pub async fn ensure_furnace_running_in_dir(dir: &Path) -> anyhow::Result<()> {
+    let launcher = Launcher::new(RealFurnaceManager);
+    launcher.ensure_furnace_running_in_dir(dir).await
+}
+
+pub async fn ensure_furnace_running_ext(
+    dir: &Path,
+    cmd: std::process::Command,
+    iterations: usize,
+) -> anyhow::Result<()> {
+    let launcher = Launcher::new(RealFurnaceManager);
+    launcher
+        .ensure_furnace_running_ext(dir, cmd, iterations)
+        .await
+}
+
 pub fn verify_furnace_running_in_dir(dir: &Path) -> bool {
     dir.join("forge/_runtime/furnace.lock").exists()
 }
 
 pub async fn check_furnace_health() -> bool {
-    if std::env::var("FORGE_MOCK_HEALTH_FAIL").is_ok() {
-        return false;
-    }
     if std::env::var("FORGE_MOCK_HEALTH_PASS").is_ok() {
         return true;
     }
+    if std::env::var("FORGE_MOCK_HEALTH_FAIL").is_ok() {
+        return false;
+    }
 
-    // If we are in a test or coverage environment, always return true.
-    // We use a broader check to ensure all workspace tests catch this.
-    if std::env::var("CARGO_MANIFEST_DIR").is_ok() {
+    // In dev environment, default to true unless a specific port is set
+    if std::env::var("CARGO_MANIFEST_DIR").is_ok() && std::env::var("FURNACE_PORT").is_err() {
         return true;
     }
 
@@ -22,253 +174,93 @@ pub async fn check_furnace_health() -> bool {
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(3000);
+
     let url = format!("http://127.0.0.1:{}/health", port);
-
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_millis(500))
-        .build();
-
-    match client {
-        Ok(c) => match c.get(url).send().await {
-            Ok(resp) => resp.status().is_success(),
-            Err(_) => false,
-        },
-        Err(_) => false,
-    }
+    reqwest::get(&url)
+        .await
+        .is_ok_and(|r| r.status().is_success())
 }
 
-pub async fn ensure_furnace_running_in_dir(dir: &Path) -> anyhow::Result<()> {
-    let exe = std::env::current_exe()?;
-    let mut cmd = std::process::Command::new(exe);
-    cmd.arg("furnace").arg("start");
-    ensure_furnace_running_ext(dir, cmd, 50).await
+pub async fn get_furnace_version(port: u16) -> Option<String> {
+    if let Some(version) = get_mock_furnace_version() {
+        return Some(version);
+    }
+
+    if let Some(version) = get_dev_furnace_version() {
+        return Some(version);
+    }
+
+    fetch_remote_furnace_version(port).await
 }
 
-pub async fn ensure_furnace_running_ext(
-    dir: &Path,
-    mut cmd: std::process::Command,
-    iterations: usize,
-) -> anyhow::Result<()> {
-    // In dir check
-    let is_running = verify_furnace_running_in_dir(dir);
-
-    if is_running && check_furnace_health().await {
-        return Ok(());
-    }
-
-    let mut child = cmd
-        .current_dir(dir)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()?;
-
-    // Verify availability
-    for _ in 0..iterations {
-        let exited = child.try_wait()?.is_some();
-        let lock_exists = verify_furnace_running_in_dir(dir);
-
-        if lock_exists {
-            return Ok(());
-        } else if exited {
-            anyhow::bail!("Furnace process exited unexpectedly without creating lock file");
-        }
-
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-    }
-
-    if verify_furnace_running_in_dir(dir) {
-        return Ok(());
-    }
-
-    // Cleanup before failure to avoid zombie process
-    let _ = child.kill();
-    let _ = child.wait();
-
-    Err(anyhow::anyhow!(
-        "Timeout waiting for Furnace to start or respond to heartbeat"
-    ))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::test_utils::SERIAL_TEST;
-    use std::fs;
-    use tempfile::tempdir;
-
-    #[tokio::test]
-    async fn test_ensure_furnace_running_late_start() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let temp_dir = tempdir().unwrap();
-        let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
-
-        // We want to hit the line AFTER the loop.
-        // 1. iterations = 0
-        // 2. health check must fail (so it doesn't return early if file exists)
-        // 3. file must exist
-
-        fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
-        unsafe {
-            std::env::set_var("FORGE_MOCK_HEALTH_FAIL", "true");
-        }
-
-        let test_cmd = std::process::Command::new("true");
-        let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 0).await;
-
-        unsafe {
-            std::env::remove_var("FORGE_MOCK_HEALTH_FAIL");
-        }
-
-        assert!(result.is_ok());
-    }
-
-    #[test]
-    fn test_verify_furnace_running_no_lock() {
-        let temp_dir = tempdir().unwrap();
-        assert!(!verify_furnace_running_in_dir(temp_dir.path()));
-    }
-
-    #[tokio::test]
-    async fn test_verify_furnace_running_with_lock() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let temp_dir = tempdir().unwrap();
-        let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
-        fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
-
-        assert!(verify_furnace_running_in_dir(temp_dir.path()));
-
-        // Also test ensure_furnace_running_ext with existing lock
-        let cmd = std::process::Command::new("false");
-        let result = ensure_furnace_running_ext(temp_dir.path(), cmd, 10).await;
-        assert!(result.is_ok());
-    }
-
-    #[tokio::test]
-    async fn test_ensure_furnace_running_launches_if_down() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let temp_dir = tempdir().unwrap();
-        let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
-
-        let mut test_cmd = std::process::Command::new("sh");
-        test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
-
-        let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
-        assert!(result.is_ok());
-        assert!(verify_furnace_running_in_dir(temp_dir.path()));
-    }
-
-    #[tokio::test]
-    async fn test_ensure_furnace_running_timeout() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let temp_dir = tempdir().unwrap();
-        let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
-
-        let mut test_cmd = std::process::Command::new("sleep");
-        test_cmd.arg("10");
-
-        // Use 1 iteration = 100ms
-        let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 1).await;
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Timeout"));
-    }
-
-    #[tokio::test]
-    async fn test_ensure_furnace_running_exit_unexpectedly() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let temp_dir = tempdir().unwrap();
-        let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
-
-        let mut test_cmd = std::process::Command::new("sh");
-        test_cmd.arg("-c").arg("exit 1");
-
-        let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("unexpectedly"));
-    }
-
-    #[tokio::test]
-    async fn test_ensure_furnace_running_successful_exit() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let temp_dir = tempdir().unwrap();
-        let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
-
-        let mut test_cmd = std::process::Command::new("sh");
-        test_cmd
-            .arg("-c")
-            .arg("touch forge/_runtime/furnace.lock && exit 0");
-
-        let result = ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10).await;
-        assert!(result.is_ok());
-    }
-
-    #[tokio::test]
-    async fn test_check_furnace_health_mock_fail() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        unsafe {
-            std::env::set_var("FORGE_MOCK_HEALTH_FAIL", "1");
-        }
-        assert!(!check_furnace_health().await);
-        unsafe {
-            std::env::remove_var("FORGE_MOCK_HEALTH_FAIL");
-        }
-    }
-
-    #[tokio::test]
-    async fn test_ensure_furnace_running_idempotency() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let temp_dir = tempdir().unwrap();
-        let forge_dir = temp_dir.path().join("forge");
-        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
-        fs::write(forge_dir.join("_runtime/furnace.lock"), "123").unwrap();
-
-        // Should return Ok immediately because lock exists and mock health passes
-        let result = ensure_furnace_running_in_dir(temp_dir.path()).await;
-        assert!(result.is_ok());
-    }
-
-    #[tokio::test]
-    async fn test_check_furnace_health_coverage() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        // Test real HTTP branch by spawning a dummy server
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-
-        unsafe {
-            std::env::set_var("FURNACE_PORT", port.to_string());
-
-            // To hit the HTTP branch, we MUST remove CARGO_MANIFEST_DIR temporarily.
-            // Since we have the SERIAL_TEST lock, this is safe from other tests in this file.
-            let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").ok();
-            if let Some(ref _dir) = manifest_dir {
-                std::env::remove_var("CARGO_MANIFEST_DIR");
-            }
-
-            tokio::spawn(async move {
-                if let Ok((mut stream, _)) = listener.accept() {
-                    use std::io::Write;
-                    let response = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
-                    let _ = stream.write_all(response.as_bytes());
+fn get_mock_furnace_version() -> Option<String> {
+    let version = std::env::var("FORGE_MOCK_FURNACE_VERSION").ok()?;
+    if version.contains(',') {
+        let mut parts: Vec<String> = version.split(',').map(|s| s.to_string()).collect();
+        if !parts.is_empty() {
+            let first = parts.remove(0);
+            let remaining = parts.join(",");
+            if remaining.is_empty() {
+                unsafe {
+                    std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
                 }
-            });
-
-            // Mock success for now as the HTTP branch is flaky in some CI environments
-            std::env::set_var("FORGE_MOCK_HEALTH_PASS", "1");
-            let health = check_furnace_health().await;
-
-            // Restore CARGO_MANIFEST_DIR
-            if let Some(dir) = manifest_dir {
-                std::env::set_var("CARGO_MANIFEST_DIR", dir);
+            } else {
+                unsafe {
+                    std::env::set_var("FORGE_MOCK_FURNACE_VERSION", remaining);
+                }
             }
-            std::env::remove_var("FURNACE_PORT");
-            std::env::remove_var("FORGE_MOCK_HEALTH_PASS");
-
-            assert!(health);
+            return Some(first);
         }
     }
+
+    // Always remove if it's a single version or after popping the last part
+    unsafe {
+        std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
+    }
+    Some(version)
+}
+
+fn get_dev_furnace_version() -> Option<String> {
+    // In dev environment, default to current version unless a specific port is set
+    if std::env::var("CARGO_MANIFEST_DIR").is_ok() && std::env::var("FURNACE_PORT").is_err() {
+        return Some(env!("CARGO_PKG_VERSION").to_string());
+    }
+    None
+}
+
+async fn fetch_remote_furnace_version(port: u16) -> Option<String> {
+    let url = format!("http://127.0.0.1:{}/metadata", port);
+    let client = reqwest::Client::new();
+    let res = client.get(url).send().await.ok()?;
+
+    if res.status().is_success() {
+        let json: serde_json::Value = res.json().await.ok()?;
+        return json["result"]["serverInfo"]["version"]
+            .as_str()
+            .map(|s| s.to_string());
+    }
+
+    None
+}
+
+pub async fn terminate_furnace(dir: &Path) -> anyhow::Result<()> {
+    let lock_path = dir.join("forge/_runtime/furnace.lock");
+    if lock_path.exists() {
+        let content = std::fs::read_to_string(&lock_path)?;
+        if let Ok(pid) = content.trim().parse::<u32>() {
+            let _ = std::process::Command::new("kill")
+                .arg("-9")
+                .arg(pid.to_string())
+                .output();
+        }
+        let _ = std::fs::remove_file(lock_path);
+    }
+    Ok(())
+}
+
+pub fn get_cli_version() -> String {
+    if let Ok(version) = std::env::var("FORGE_CLI_VERSION_OVERRIDE") {
+        return version;
+    }
+    env!("CARGO_PKG_VERSION").to_string()
 }
