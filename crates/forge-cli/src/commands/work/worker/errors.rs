@@ -29,14 +29,17 @@ fn is_transient_error(error: &anyhow::Error) -> bool {
         || contains_status_code(&msg, "502")
         || msg.contains("econnreset")
         || msg.contains("connection reset by peer")
+        || msg.contains("not logged into antigravity")
+        || msg.contains("error getting token source")
+        || msg.contains("failed to get oauth token")
 }
 
 /// Hard failures that should halt the swarm immediately (RE-45).
 fn is_hard_failure(error: &anyhow::Error) -> bool {
-    let msg = error.to_string().to_lowercase();
-    msg.contains("not logged into antigravity")
-        || msg.contains("error getting token source")
-        || msg.contains("failed to get oauth token")
+    let _msg = error.to_string().to_lowercase();
+    // Currently all previous hard failures (Auth) have been downgraded to transient
+    // to allow for Ghost Pass recovery and retry-ability.
+    false
 }
 
 pub async fn handle_task_error(
@@ -51,6 +54,50 @@ pub async fn handle_task_error(
     let updated_task = registry::read_task(paths.task_path)?;
     let mut pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
 
+    // Propagate all findings to pulse evidence for traceability (RE-10)
+    // This ensures that even if an agent crashes, we keep its findings.
+    let findings = registry::TaskPulse::read_findings(paths.cwd, paths.global_id)?;
+    crate::commands::work::worker::propagate_findings(&mut pulse, findings.clone());
+
+    // Ghost Pass Detection (S0015 Hardening)
+    // If the agent actually finished and recorded a PASS verdict but crashed before handoff,
+    // we don't count it as a failure.
+    // RE-62: Ensure the verdict belongs to the CURRENT agent to avoid false positives from previous agents.
+    let ghost_pass = findings
+        .iter()
+        .rev()
+        .find(|f| f.entry_type == registry::pulse::FindingType::Verdict)
+        .map(|f| f.agent == agent_name && f.verdict.as_deref() == Some("PASS"))
+        .unwrap_or(false);
+
+    if ghost_pass {
+        let mut context = pulse.context.take().unwrap_or_default();
+        let execution_phase = match agent_name.to_lowercase().as_str() {
+            "smith" => forge_core::registry::PulsePhase::Implementation,
+            "inspector" => forge_core::registry::PulsePhase::Inspection,
+            "auditor" => forge_core::registry::PulsePhase::Audit,
+            "chief" => forge_core::registry::PulsePhase::Review,
+            _ => forge_core::registry::PulsePhase::Idle,
+        };
+        let phase_advanced = context.phase != execution_phase && context.phase != forge_core::registry::PulsePhase::Idle;
+
+        if !phase_advanced {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS but reported an error during handoff (Error: {}). Resetting pulse to IDLE for recovery.",
+                timestamp(), paths.global_id, agent_name, error
+            ));
+            context.phase = forge_core::registry::PulsePhase::Idle;
+        } else {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS and successfully transitioned phase to {} despite trailing error ({}).",
+                timestamp(), paths.global_id, agent_name, context.phase, error
+            ));
+        }
+        pulse.context = Some(context);
+        pulse.write(paths.cwd, paths.global_id)?;
+        return Ok(WorkerResult::SoftFailure);
+    }
+
     if is_hard_failure(&error) {
         let _ = tx.send(format!(
             "\n[{}] [GOVERNOR] [{}] CRITICAL HARD FAILURE: {}\n[GOVERNOR] [SYSTEM] Halting swarm for human intervention (RE-45).\n",
@@ -64,34 +111,10 @@ pub async fn handle_task_error(
     let transient = is_transient_error(&error);
     let fatal_quota = is_fatal_quota_error(&error);
 
-    // Propagate all findings to pulse evidence for traceability (RE-10)
-    // This ensures that even if an agent crashes, we keep its findings.
-    let findings = registry::TaskPulse::read_findings(paths.cwd, paths.global_id)?;
-    crate::commands::work::worker::propagate_findings(&mut pulse, findings);
-
-    // Ghost Pass Detection (S0015 Hardening)
-    // If the agent actually finished and recorded a PASS verdict but crashed before handoff,
-    // we don't count it as a failure.
-    // RE-62: Ensure the verdict belongs to the CURRENT agent to avoid false positives from previous agents.
-    let ghost_pass = registry::TaskPulse::read_findings(paths.cwd, paths.global_id)?
-        .iter()
-        .rev()
-        .find(|f| f.entry_type == registry::pulse::FindingType::Verdict)
-        .map(|f| f.agent == agent_name && f.verdict.as_deref() == Some("PASS"))
-        .unwrap_or(false);
-
     // Record error in pulse state — only increment failure_count for real failures
     let mut context = pulse.context.take().unwrap_or_default();
-    if !transient && !fatal_quota && !ghost_pass {
+    if !transient && !fatal_quota {
         context.failure_count += 1;
-    }
-
-    if ghost_pass {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS but crashed during handoff (Error: {}). Resetting pulse to IDLE for recovery.",
-            timestamp(), paths.global_id, agent_name, error
-        ));
-        context.phase = forge_core::registry::PulsePhase::Idle;
     }
 
     context.extra.insert(

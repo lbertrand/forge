@@ -109,6 +109,9 @@ pub fn critical_error_detector(context: &mut LogContext, cleaned_line: &str) {
 pub fn success_detector(context: &mut LogContext, cleaned_line: &str) {
     let lower = cleaned_line.to_lowercase();
     if (lower.contains("successfully completed")
+        || lower.contains("successfully implemented")
+        || lower.contains("successfully transitioned")
+        || lower.contains("transitioned the task pulse phase")
         || (lower.contains("\"type\"")
             && lower.contains("\"verdict\"")
             && lower.contains("\"pass\""))
