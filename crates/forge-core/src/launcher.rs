@@ -79,12 +79,14 @@ impl<M: FurnaceManager> Launcher<M> {
     async fn check_existing_alignment(&self, dir: &Path, port: u16) -> anyhow::Result<bool> {
         if self.manager.verify_furnace_running_in_dir(dir) {
             let healthy = self.manager.check_furnace_health().await;
-            if healthy {
-                if let Some(version) = self.manager.get_furnace_version(port).await {
-                    if version == self.manager.get_cli_version() {
-                        return Ok(true);
-                    }
-                }
+            if healthy
+                && self
+                    .manager
+                    .get_furnace_version(port)
+                    .await
+                    .is_some_and(|v| v == self.manager.get_cli_version())
+            {
+                return Ok(true);
             }
             let _ = self.manager.terminate_furnace(dir).await;
         }
@@ -146,7 +148,9 @@ pub async fn ensure_furnace_running_ext(
     iterations: usize,
 ) -> anyhow::Result<()> {
     let launcher = Launcher::new(RealFurnaceManager);
-    launcher.ensure_furnace_running_ext(dir, cmd, iterations).await
+    launcher
+        .ensure_furnace_running_ext(dir, cmd, iterations)
+        .await
 }
 
 pub fn verify_furnace_running_in_dir(dir: &Path) -> bool {
@@ -198,11 +202,11 @@ fn get_mock_furnace_version() -> Option<String> {
             let remaining = parts.join(",");
             if remaining.is_empty() {
                 unsafe {
-                    let _ = std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
+                    std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
                 }
             } else {
                 unsafe {
-                    let _ = std::env::set_var("FORGE_MOCK_FURNACE_VERSION", remaining);
+                    std::env::set_var("FORGE_MOCK_FURNACE_VERSION", remaining);
                 }
             }
             return Some(first);
@@ -211,7 +215,7 @@ fn get_mock_furnace_version() -> Option<String> {
 
     // Always remove if it's a single version or after popping the last part
     unsafe {
-        let _ = std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
+        std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
     }
     Some(version)
 }
