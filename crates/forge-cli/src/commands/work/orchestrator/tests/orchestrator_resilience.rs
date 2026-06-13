@@ -1,6 +1,6 @@
 use super::*;
 
-pub mod coordination {
+mod when_coordinating_resilient_scenarios {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -65,7 +65,7 @@ pub mod coordination {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_in_flight_dead_letter_not_in_all_tasks() {
+    async fn should_handle_in_flight_dead_letter_not_in_all_tasks() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -141,7 +141,7 @@ pub mod coordination {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_in_flight_stuck_not_in_all_tasks() {
+    async fn should_handle_in_flight_stuck_not_in_all_tasks() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -234,7 +234,7 @@ pub mod coordination {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_in_flight_escalation_file_corrupted() {
+    async fn should_handle_in_flight_escalation_when_file_corrupted() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -289,7 +289,7 @@ pub mod coordination {
     }
 }
 
-pub mod deprecated {
+mod when_handling_deprecated_tasks {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::worker::MockExecutor;
@@ -301,7 +301,7 @@ pub mod deprecated {
     use crate::commands::work::tests::setup_test_repo;
 
     #[tokio::test]
-    async fn test_orchestrator_cleans_up_deprecated_task() {
+    async fn should_clean_up_deprecated_task() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -361,7 +361,7 @@ pub mod deprecated {
     }
 }
 
-pub mod deprecated_cleanup {
+mod when_cleaning_up_deprecated_tasks {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -371,7 +371,7 @@ pub mod deprecated_cleanup {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_deprecated_cleanup_with_workspace() {
+    async fn should_clean_up_deprecated_task_with_workspace() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -425,7 +425,7 @@ pub mod deprecated_cleanup {
     }
 }
 
-pub mod deprecated_warnings {
+mod when_warnings_exist_for_deprecated_tasks {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -436,7 +436,7 @@ pub mod deprecated_warnings {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_deprecated_cleanup_warnings() {
+    async fn should_log_warnings_during_deprecated_cleanup() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -501,7 +501,7 @@ pub mod deprecated_warnings {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_archival_sweep_failure() {
+    async fn should_handle_archival_sweep_failure() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -595,7 +595,7 @@ pub mod deprecated_warnings {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_tasks_dir_missing() {
+    async fn should_handle_missing_tasks_directory() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -639,7 +639,7 @@ pub mod deprecated_warnings {
     }
 }
 
-pub mod error_handling {
+mod when_errors_occur_in_workflow {
     use super::{setup_furnace_lock, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::worker::MockExecutor;
@@ -649,7 +649,7 @@ pub mod error_handling {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_dead_letter() {
+    async fn should_transition_task_to_dead_letter_on_error() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -695,7 +695,7 @@ pub mod error_handling {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_handles_task_error() {
+    async fn should_handle_task_error_correctly() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -761,7 +761,7 @@ pub mod error_handling {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_dead_letter_escalation() {
+    async fn should_escalate_dead_letter_task_correctly() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -802,7 +802,7 @@ pub mod error_handling {
     }
 }
 
-pub mod escalation_and_error_branches {
+mod when_escalating_or_encountering_error_branches {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -815,7 +815,7 @@ pub mod escalation_and_error_branches {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_escalate_dead_letter_error() {
+    async fn should_handle_error_during_dead_letter_escalation() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -851,7 +851,7 @@ pub mod escalation_and_error_branches {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_dispatch_error() {
+    async fn should_handle_dispatch_error_correctly() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -880,7 +880,7 @@ pub mod escalation_and_error_branches {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_read_manifest_mid_loop_ready() {
+    async fn should_handle_read_manifest_error_mid_loop_for_ready_task() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -918,7 +918,7 @@ pub mod escalation_and_error_branches {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_sync_error_branch() {
+    async fn should_handle_sync_error_branch() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -944,7 +944,7 @@ pub mod escalation_and_error_branches {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_read_task_error_branch() {
+    async fn should_handle_read_task_error_branch() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -970,7 +970,7 @@ pub mod escalation_and_error_branches {
     }
 }
 
-pub mod stuck_escalation_and_initialization_errors {
+mod when_tasks_are_stuck_or_initialization_fails {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -983,7 +983,7 @@ pub mod stuck_escalation_and_initialization_errors {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_escalate_stuck_error() {
+    async fn should_handle_error_during_stuck_escalation() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1019,7 +1019,7 @@ pub mod stuck_escalation_and_initialization_errors {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_promote_read_manifest_error() {
+    async fn should_handle_read_manifest_error_during_promotion() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1050,7 +1050,7 @@ pub mod stuck_escalation_and_initialization_errors {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_initialization_errors() {
+    async fn should_handle_initialization_errors() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1074,7 +1074,7 @@ pub mod stuck_escalation_and_initialization_errors {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_read_task_failure_initial_collection() {
+    async fn should_handle_read_task_failure_during_initial_collection() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1098,7 +1098,7 @@ pub mod stuck_escalation_and_initialization_errors {
     }
 }
 
-pub mod mid_loop_and_archival_failures {
+mod when_mid_loop_or_archival_fails {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -1113,7 +1113,7 @@ pub mod mid_loop_and_archival_failures {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_read_manifest_error_mid_loop() {
+    async fn should_handle_read_manifest_error_mid_loop() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1150,7 +1150,7 @@ pub mod mid_loop_and_archival_failures {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_in_flight_stuck_escalation() {
+    async fn should_handle_in_flight_stuck_escalation() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1190,7 +1190,7 @@ pub mod mid_loop_and_archival_failures {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_archival_sweep_failure_coverage() {
+    async fn should_cover_archival_sweep_failure() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1225,7 +1225,7 @@ pub mod mid_loop_and_archival_failures {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_task_missing_from_map_mid_loop() {
+    async fn should_handle_task_missing_from_map_mid_loop() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1291,7 +1291,7 @@ pub mod mid_loop_and_archival_failures {
     }
 }
 
-pub mod executor_and_dispatcher_robustness {
+mod when_testing_executor_and_dispatcher_robustness {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::dispatcher::Dispatcher;
     use crate::commands::work::orchestrator::{TaskContext, run_with_writer_inner};
@@ -1307,7 +1307,7 @@ pub mod executor_and_dispatcher_robustness {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_read_manifest_error_mid_loop_coverage() {
+    async fn should_cover_read_manifest_error_mid_loop() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1344,7 +1344,7 @@ pub mod executor_and_dispatcher_robustness {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_executor_error_review() {
+    async fn should_handle_executor_error_during_review() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1420,7 +1420,7 @@ pub mod executor_and_dispatcher_robustness {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_executor_error_ready() {
+    async fn should_handle_executor_error_during_ready() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1496,7 +1496,7 @@ pub mod executor_and_dispatcher_robustness {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_in_flight_robustness_proposed() {
+    async fn should_ensure_in_flight_robustness_during_proposed_phase() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1557,7 +1557,7 @@ pub mod executor_and_dispatcher_robustness {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_in_flight_robustness_review() {
+    async fn should_ensure_in_flight_robustness_during_review_phase() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1618,7 +1618,7 @@ pub mod executor_and_dispatcher_robustness {
     }
 }
 
-pub mod disappeared_and_unreadable_tasks {
+mod when_tasks_disappear_or_are_unreadable {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -1629,7 +1629,7 @@ pub mod disappeared_and_unreadable_tasks {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_robustness_dead_letter_disappeared_from_all_tasks() {
+    async fn should_handle_disappeared_dead_letter_task_from_all_tasks() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1674,7 +1674,7 @@ pub mod disappeared_and_unreadable_tasks {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_robustness_stuck_disappeared_from_all_tasks() {
+    async fn should_handle_disappeared_stuck_task_from_all_tasks() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1719,7 +1719,7 @@ pub mod disappeared_and_unreadable_tasks {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_robustness_dead_letter_unreadable() {
+    async fn should_handle_unreadable_dead_letter_task() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1797,7 +1797,7 @@ pub mod disappeared_and_unreadable_tasks {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_robustness_stuck_unreadable() {
+    async fn should_handle_unreadable_stuck_task() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1875,7 +1875,7 @@ pub mod disappeared_and_unreadable_tasks {
     }
 }
 
-pub mod cleanup_archival_and_promotion_failures {
+mod when_cleanup_archival_or_promotion_fails {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -1886,7 +1886,7 @@ pub mod cleanup_archival_and_promotion_failures {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_robustness_deprecated_cleanup_failure() {
+    async fn should_handle_deprecated_cleanup_failure_robustly() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1919,7 +1919,7 @@ pub mod cleanup_archival_and_promotion_failures {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_robustness_archival_sweep_failure() {
+    async fn should_handle_archival_sweep_failure_robustly() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1963,7 +1963,7 @@ pub mod cleanup_archival_and_promotion_failures {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_robustness_promote_in_flight_deletion() {
+    async fn should_handle_in_flight_deletion_during_promotion() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -2074,7 +2074,7 @@ pub mod cleanup_archival_and_promotion_failures {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_robustness_promote_missing_context() {
+    async fn should_handle_missing_context_during_promotion() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
