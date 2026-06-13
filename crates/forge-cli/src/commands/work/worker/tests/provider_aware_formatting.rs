@@ -16,61 +16,68 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
     }
 }
 
-#[test]
-fn test_gemini_formatting() {
-    let provider = CLIProvider::Gemini("gemini".to_string());
-    assert_eq!(
-        provider.format_file_ref("forge/protocol.md"),
-        "@forge/protocol.md"
-    );
+mod when_formatting_file_references {
+    use super::*;
+
+    #[test]
+    fn should_use_gemini_syntax_for_gemini_provider() {
+        let provider = CLIProvider::Gemini("gemini".to_string());
+        assert_eq!(
+            provider.format_file_ref("forge/protocol.md"),
+            "@forge/protocol.md"
+        );
+    }
+
+    #[test]
+    fn should_use_relative_paths_for_antigravity_provider() {
+        let provider = CLIProvider::Antigravity("agy".to_string());
+        assert_eq!(
+            provider.format_file_ref("forge/protocol.md"),
+            "./forge/protocol.md"
+        );
+    }
 }
 
-#[test]
-fn test_antigravity_formatting() {
-    let provider = CLIProvider::Antigravity("agy".to_string());
-    assert_eq!(
-        provider.format_file_ref("forge/protocol.md"),
-        "./forge/protocol.md"
-    );
-}
-
-#[test]
-fn test_build_prompt_with_provider_aware_formatting() {
+mod when_building_prompt {
+    use super::*;
     use tempfile::tempdir;
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let config = create_test_config(path);
 
-    // Create vision file in temp dir
-    let vision_file = path.join("forge/registry/vision.md");
-    std::fs::create_dir_all(vision_file.parent().unwrap()).unwrap();
-    std::fs::write(&vision_file, "vision info").unwrap();
+    #[test]
+    fn should_inject_provider_aware_file_references() {
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let config = create_test_config(project_path);
 
-    // Gemini provider
-    let gemini = CLIProvider::Gemini("gemini".to_string());
-    let prompt_gemini = config.build_prompt(&gemini);
-    assert!(prompt_gemini.contains("@forge/registry/vision.md"));
-    assert!(prompt_gemini.contains("@forge/assets/agents/smith.md"));
+        // Create vision file in temp dir
+        let vision_file = project_path.join("forge/registry/vision.md");
+        std::fs::create_dir_all(vision_file.parent().unwrap()).unwrap();
+        std::fs::write(&vision_file, "vision info").unwrap();
 
-    // Antigravity provider
-    let agy = CLIProvider::Antigravity("agy".to_string());
-    let prompt_agy = config.build_prompt(&agy);
-    assert!(prompt_agy.contains("./forge/registry/vision.md"));
-    assert!(!prompt_agy.contains("@forge/registry/vision.md"));
-    assert!(prompt_agy.contains("./forge/assets/agents/smith.md"));
-    assert!(!prompt_agy.contains("@forge/assets/agents/smith.md"));
-}
+        // Gemini provider
+        let gemini_provider = CLIProvider::Gemini("gemini".to_string());
+        let gemini_prompt = config.build_prompt(&gemini_provider);
+        assert!(gemini_prompt.contains("@forge/registry/vision.md"));
+        assert!(gemini_prompt.contains("@forge/assets/agents/smith.md"));
 
-#[test]
-fn test_explicit_protocol_injection() {
-    use tempfile::tempdir;
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let config = create_test_config(path);
+        // Antigravity provider
+        let antigravity_provider = CLIProvider::Antigravity("agy".to_string());
+        let antigravity_prompt = config.build_prompt(&antigravity_provider);
+        assert!(antigravity_prompt.contains("./forge/registry/vision.md"));
+        assert!(!antigravity_prompt.contains("@forge/registry/vision.md"));
+        assert!(antigravity_prompt.contains("./forge/assets/agents/smith.md"));
+        assert!(!antigravity_prompt.contains("@forge/assets/agents/smith.md"));
+    }
 
-    let agy = CLIProvider::Antigravity("agy".to_string());
-    let prompt = config.build_prompt(&agy);
+    #[test]
+    fn should_inject_explicit_protocol_reference() {
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let config = create_test_config(project_path);
 
-    // Ensure forge/protocol.md is explicitly injected
-    assert!(prompt.contains("./forge/protocol.md"));
+        let antigravity_provider = CLIProvider::Antigravity("agy".to_string());
+        let prompt = config.build_prompt(&antigravity_provider);
+
+        // Ensure forge/protocol.md is explicitly injected
+        assert!(prompt.contains("./forge/protocol.md"));
+    }
 }
