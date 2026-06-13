@@ -215,6 +215,80 @@ fn determine_final_status(
     }
 }
 
+fn map_agent_to_phase(agent_name: &str) -> forge_core::registry::PulsePhase {
+    match agent_name.to_lowercase().as_str() {
+        "smith" => forge_core::registry::PulsePhase::Implementation,
+        "inspector" => forge_core::registry::PulsePhase::Inspection,
+        "auditor" => forge_core::registry::PulsePhase::Audit,
+        "chief" => forge_core::registry::PulsePhase::Review,
+        _ => forge_core::registry::PulsePhase::Idle,
+    }
+}
+
+fn update_error_context(
+    mut context: forge_core::registry::PulseContext,
+    agent_name: &str,
+    error: &anyhow::Error,
+    transient: bool,
+    fatal_quota: bool,
+) -> forge_core::registry::PulseContext {
+    if !transient && !fatal_quota {
+        context.failure_count += 1;
+    }
+
+    context.extra.insert(
+        "last_error".to_string(),
+        serde_json::to_value(registry::ErrorContext {
+            agent: agent_name.to_string(),
+            message: error.to_string(),
+            timestamp_secs: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs(),
+            diagnostic_data: None,
+            retry_count: 0,
+            ..Default::default()
+        })
+        .unwrap_or(serde_json::Value::Null),
+    );
+    context
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handle_standard_failure(
+    pulse: &mut TaskPulse,
+    paths: &TaskPulsePaths<'_>,
+    updated_task: &registry::Task,
+    fallback_status: TaskStatus,
+    failure_count: u32,
+    rework_count: u32,
+    ghost_pass: bool,
+    error: &anyhow::Error,
+    tx: &tokio::sync::mpsc::UnboundedSender<String>,
+) -> Result<WorkerResult> {
+    let final_status = determine_final_status(
+        paths,
+        fallback_status,
+        failure_count,
+        rework_count,
+        ghost_pass,
+        error,
+        tx,
+    );
+
+    pulse.write(paths.cwd, paths.global_id)?;
+
+    registry::transition_task(
+        paths.task_path,
+        updated_task.status,
+        final_status,
+        Some(registry::AgentRole::Governor),
+        Some(paths.global_id),
+        None,
+    )?;
+    Ok(WorkerResult::SoftFailure)
+}
+
 pub async fn handle_task_error(
     _executor: &impl AgentExecutor,
     paths: TaskPulsePaths<'_>,
@@ -258,41 +332,17 @@ pub async fn handle_task_error(
     let fatal_quota = is_fatal_quota_error(&error);
 
     // Record error in pulse state — only increment failure_count for real failures
-    let mut context = pulse.context.take().unwrap_or_default();
-    if !transient && !fatal_quota {
-        context.failure_count += 1;
-    }
+    let context = pulse.context.take().unwrap_or_default();
+    let updated_context = update_error_context(context, agent_name, &error, transient, fatal_quota);
 
-    context.extra.insert(
-        "last_error".to_string(),
-        serde_json::to_value(registry::ErrorContext {
-            agent: agent_name.to_string(),
-            message: error.to_string(),
-            timestamp_secs: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_secs(),
-            diagnostic_data: None,
-            retry_count: 0,
-            ..Default::default()
-        })
-        .unwrap(),
-    );
+    let failure_count = updated_context.failure_count;
+    let rework_count = updated_context.rework_count;
 
-    let failure_count = context.failure_count;
-    let rework_count = context.rework_count;
-
-    let execution_phase = match agent_name.to_lowercase().as_str() {
-        "smith" => forge_core::registry::PulsePhase::Implementation,
-        "inspector" => forge_core::registry::PulsePhase::Inspection,
-        "auditor" => forge_core::registry::PulsePhase::Audit,
-        "chief" => forge_core::registry::PulsePhase::Review,
-        _ => forge_core::registry::PulsePhase::Idle,
-    };
+    let execution_phase = map_agent_to_phase(agent_name);
     let phase_advanced =
-        context.phase != execution_phase && context.phase != forge_core::registry::PulsePhase::Idle;
+        updated_context.phase != execution_phase && updated_context.phase != forge_core::registry::PulsePhase::Idle;
 
-    pulse.context = Some(context);
+    pulse.context = Some(updated_context);
 
     if fatal_quota {
         return handle_fatal_quota(
@@ -320,28 +370,17 @@ pub async fn handle_task_error(
         );
     }
 
-    // Write back context to let determine_final_status log properly
-    let final_status = determine_final_status(
+    handle_standard_failure(
+        &mut pulse,
         &paths,
+        &updated_task,
         fallback_status,
         failure_count,
         rework_count,
         ghost_pass,
         &error,
         tx,
-    );
-
-    pulse.write(paths.cwd, paths.global_id)?;
-
-    registry::transition_task(
-        paths.task_path,
-        updated_task.status,
-        final_status,
-        Some(registry::AgentRole::Governor),
-        Some(paths.global_id),
-        None,
-    )?;
-    Ok(WorkerResult::SoftFailure)
+    )
 }
 
 pub(crate) fn analyze_failure_patterns(
