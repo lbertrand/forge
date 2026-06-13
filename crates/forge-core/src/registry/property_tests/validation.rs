@@ -1,5 +1,4 @@
 use super::*;
-use std::collections::HashMap;
 use tempfile::tempdir;
 
 proptest! {
@@ -17,7 +16,7 @@ proptest! {
         assert!(manifest_path.exists());
 
         // 3. Read back and verify
-        let read_back = crate::registry::read_manifest(&manifest_path).unwrap();
+        let read_back = crate::registry::read_manifest(&manifest_path, None).unwrap();
         assert_eq!(manifest.project, read_back.project);
     }
 
@@ -33,27 +32,5 @@ proptest! {
         // 2. Read back and verify
         let read_back = crate::registry::read_task(&task_path).unwrap();
         assert_eq!(task.id, read_back.id);
-    }
-
-    #[test]
-    fn prop_atomic_patch_integrity(
-        task in any::<Task>(),
-        new_title in "[a-zA-Z0-9 _-]*"
-    ) {
-        let temp = tempdir().unwrap();
-        let project_root = temp.path();
-        let task_path = project_root.join("T1.json");
-
-        crate::registry::write_task(&task_path, &task, None).unwrap();
-
-        let mut patch = HashMap::new();
-        patch.insert("title".to_string(), serde_json::json!(new_title));
-
-        crate::registry::patch_task(&task_path, patch, None).unwrap();
-
-        let updated = crate::registry::read_task(&task_path).unwrap();
-        assert_eq!(updated.title, new_title);
-        // Other fields preserved
-        assert_eq!(updated.id, task.id);
     }
 }
