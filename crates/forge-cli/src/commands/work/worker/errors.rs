@@ -42,6 +42,179 @@ fn is_hard_failure(error: &anyhow::Error) -> bool {
     false
 }
 
+fn handle_ghost_pass(
+    pulse: &mut TaskPulse,
+    paths: &TaskPulsePaths<'_>,
+    agent_name: &str,
+    error: &anyhow::Error,
+    tx: &tokio::sync::mpsc::UnboundedSender<String>,
+) -> Result<WorkerResult> {
+    let mut context = pulse.context.take().unwrap_or_default();
+    let execution_phase = match agent_name.to_lowercase().as_str() {
+        "smith" => forge_core::registry::PulsePhase::Implementation,
+        "inspector" => forge_core::registry::PulsePhase::Inspection,
+        "auditor" => forge_core::registry::PulsePhase::Audit,
+        "chief" => forge_core::registry::PulsePhase::Review,
+        _ => forge_core::registry::PulsePhase::Idle,
+    };
+    let phase_advanced =
+        context.phase != execution_phase && context.phase != forge_core::registry::PulsePhase::Idle;
+
+    if !phase_advanced {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS but reported an error during handoff (Error: {}). Resetting pulse to IDLE for recovery.",
+            timestamp(), paths.global_id, agent_name, error
+        ));
+        context.phase = forge_core::registry::PulsePhase::Idle;
+    } else {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS and successfully transitioned phase to {} despite trailing error ({}).",
+            timestamp(), paths.global_id, agent_name, context.phase, error
+        ));
+    }
+    pulse.context = Some(context);
+    pulse.write(paths.cwd, paths.global_id)?;
+    Ok(WorkerResult::SoftFailure)
+}
+
+fn handle_fatal_quota(
+    pulse: &mut TaskPulse,
+    paths: &TaskPulsePaths<'_>,
+    updated_task: &forge_core::registry::Task,
+    fallback_status: TaskStatus,
+    phase_advanced: bool,
+    error: &anyhow::Error,
+    tx: &tokio::sync::mpsc::UnboundedSender<String>,
+) -> Result<WorkerResult> {
+    let mut context = pulse.context.take().unwrap_or_default();
+    let _ = tx.send(format!(
+        "[{}] [GOVERNOR] [{}] Terminal capacity error: {} — halting cleanly to wait for quota reset.",
+        timestamp(), paths.global_id, error
+    ));
+
+    if !phase_advanced {
+        context.phase = forge_core::registry::PulsePhase::Idle;
+    } else {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Preserving successfully transitioned phase: {}",
+            timestamp(),
+            paths.global_id,
+            context.phase
+        ));
+    }
+
+    pulse.context = Some(context);
+    pulse.write(paths.cwd, paths.global_id)?;
+
+    registry::transition_task(
+        paths.task_path,
+        updated_task.status,
+        fallback_status,
+        Some(registry::AgentRole::Governor),
+        Some(paths.global_id),
+        None,
+    )?;
+    Ok(WorkerResult::Shutdown)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handle_transient_error(
+    pulse: &mut TaskPulse,
+    paths: &TaskPulsePaths<'_>,
+    updated_task: &forge_core::registry::Task,
+    fallback_status: TaskStatus,
+    phase_advanced: bool,
+    failure_count: u32,
+    agent_name: &str,
+    error: &anyhow::Error,
+    tx: &tokio::sync::mpsc::UnboundedSender<String>,
+) -> Result<WorkerResult> {
+    let mut context = pulse.context.take().unwrap_or_default();
+    let _ = tx.send(format!(
+        "[{}] [GOVERNOR] [{}] Transient error: {} — task returning to {} (Failure #{}).",
+        timestamp(),
+        paths.global_id,
+        error,
+        fallback_status,
+        failure_count
+    ));
+
+    if !phase_advanced {
+        context.phase = forge_core::registry::PulsePhase::Idle;
+    } else {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Agent {} completed pulse phase successfully before transient error. Preserving phase: {}",
+            timestamp(), paths.global_id, agent_name, context.phase
+        ));
+    }
+
+    pulse.context = Some(context);
+    pulse.write(paths.cwd, paths.global_id)?;
+
+    registry::transition_task(
+        paths.task_path,
+        updated_task.status,
+        fallback_status,
+        Some(registry::AgentRole::Governor),
+        Some(paths.global_id),
+        None,
+    )?;
+    Ok(WorkerResult::SoftFailure)
+}
+
+fn determine_final_status(
+    paths: &TaskPulsePaths<'_>,
+    fallback_status: TaskStatus,
+    failure_count: u32,
+    rework_count: u32,
+    ghost_pass: bool,
+    error: &anyhow::Error,
+    tx: &tokio::sync::mpsc::UnboundedSender<String>,
+) -> TaskStatus {
+    if rework_count >= 5 {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] REWORK THRESHOLD REACHED ({}). Moving to DEAD-LETTER.",
+            timestamp(),
+            paths.global_id,
+            rework_count
+        ));
+        TaskStatus::DeadLetter
+    } else if failure_count >= 3 {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] FAILURE THRESHOLD REACHED ({}). Moving to STUCK.",
+            timestamp(),
+            paths.global_id,
+            error
+        ));
+        if let Ok(crisis) = registry::read_crisis(paths.cwd, paths.global_id) {
+            eprintln!(
+                "{}",
+                console::style(format!(
+                    "CRISIS DETECTED for {}: {:?}",
+                    paths.global_id, crisis
+                ))
+                .red()
+                .bold()
+            );
+        }
+        TaskStatus::Stuck
+    } else {
+        if ghost_pass {
+            fallback_status
+        } else {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Agent Error: {}. Task returning to {} (Failure #{}).",
+                timestamp(),
+                paths.global_id,
+                error,
+                fallback_status,
+                failure_count
+            ));
+            fallback_status
+        }
+    }
+}
+
 pub async fn handle_task_error(
     _executor: &impl AgentExecutor,
     paths: TaskPulsePaths<'_>,
@@ -60,9 +233,6 @@ pub async fn handle_task_error(
     crate::commands::work::worker::propagate_findings(&mut pulse, findings.clone());
 
     // Ghost Pass Detection (S0015 Hardening)
-    // If the agent actually finished and recorded a PASS verdict but crashed before handoff,
-    // we don't count it as a failure.
-    // RE-62: Ensure the verdict belongs to the CURRENT agent to avoid false positives from previous agents.
     let ghost_pass = findings
         .iter()
         .rev()
@@ -71,32 +241,7 @@ pub async fn handle_task_error(
         .unwrap_or(false);
 
     if ghost_pass {
-        let mut context = pulse.context.take().unwrap_or_default();
-        let execution_phase = match agent_name.to_lowercase().as_str() {
-            "smith" => forge_core::registry::PulsePhase::Implementation,
-            "inspector" => forge_core::registry::PulsePhase::Inspection,
-            "auditor" => forge_core::registry::PulsePhase::Audit,
-            "chief" => forge_core::registry::PulsePhase::Review,
-            _ => forge_core::registry::PulsePhase::Idle,
-        };
-        let phase_advanced = context.phase != execution_phase
-            && context.phase != forge_core::registry::PulsePhase::Idle;
-
-        if !phase_advanced {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS but reported an error during handoff (Error: {}). Resetting pulse to IDLE for recovery.",
-                timestamp(), paths.global_id, agent_name, error
-            ));
-            context.phase = forge_core::registry::PulsePhase::Idle;
-        } else {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS and successfully transitioned phase to {} despite trailing error ({}).",
-                timestamp(), paths.global_id, agent_name, context.phase, error
-            ));
-        }
-        pulse.context = Some(context);
-        pulse.write(paths.cwd, paths.global_id)?;
-        return Ok(WorkerResult::SoftFailure);
+        return handle_ghost_pass(&mut pulse, &paths, agent_name, &error, tx);
     }
 
     if is_hard_failure(&error) {
@@ -147,124 +292,44 @@ pub async fn handle_task_error(
     let phase_advanced =
         context.phase != execution_phase && context.phase != forge_core::registry::PulsePhase::Idle;
 
+    pulse.context = Some(context);
+
     if fatal_quota {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Terminal capacity error: {} — halting cleanly to wait for quota reset.",
-            timestamp(), paths.global_id, error
-        ));
-
-        if !phase_advanced {
-            // Reset phase to Idle to allow recovery when the swarm is restarted
-            context.phase = forge_core::registry::PulsePhase::Idle;
-        } else {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Preserving successfully transitioned phase: {}",
-                timestamp(),
-                paths.global_id,
-                context.phase
-            ));
-        }
-
-        pulse.context = Some(context);
-        pulse.write(paths.cwd, paths.global_id)?;
-
-        registry::transition_task(
-            paths.task_path,
-            updated_task.status,
+        return handle_fatal_quota(
+            &mut pulse,
+            &paths,
+            &updated_task,
             fallback_status,
-            Some(registry::AgentRole::Governor),
-            Some(paths.global_id),
-            None,
-        )?;
-        return Ok(WorkerResult::Shutdown);
+            phase_advanced,
+            &error,
+            tx,
+        );
     }
 
     if transient {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Transient error: {} — task returning to {} (Failure #{}).",
-            timestamp(),
-            paths.global_id,
-            error,
+        return handle_transient_error(
+            &mut pulse,
+            &paths,
+            &updated_task,
             fallback_status,
-            failure_count
-        ));
-
-        if !phase_advanced {
-            // Reset phase to Idle to allow recovery/retry (RE-62)
-            context.phase = forge_core::registry::PulsePhase::Idle;
-        } else {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Agent {} completed pulse phase successfully before transient error. Preserving phase: {}",
-                timestamp(), paths.global_id, agent_name, context.phase
-            ));
-        }
-
-        pulse.context = Some(context);
-        pulse.write(paths.cwd, paths.global_id)?;
-
-        registry::transition_task(
-            paths.task_path,
-            updated_task.status,
-            fallback_status,
-            Some(registry::AgentRole::Governor),
-            Some(paths.global_id),
-            None,
-        )?;
-        return Ok(WorkerResult::SoftFailure);
+            phase_advanced,
+            failure_count,
+            agent_name,
+            &error,
+            tx,
+        );
     }
 
-    pulse.context = Some(context);
-    pulse.write(paths.cwd, paths.global_id)?;
-
-    let final_status = if rework_count >= 5 {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] REWORK THRESHOLD REACHED ({}). Moving to DEAD-LETTER.",
-            timestamp(),
-            paths.global_id,
-            rework_count
-        ));
-        TaskStatus::DeadLetter
-    } else if failure_count >= 3 {
-        // RE-38: Crisis Escalation
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] FAILURE THRESHOLD REACHED ({}). Moving to STUCK.",
-            timestamp(),
-            paths.global_id,
-            error
-        ));
-        // RE-38: Crisis Escalation
-        // Log Crisis Details
-        if let Ok(crisis) = registry::read_crisis(paths.cwd, paths.global_id) {
-            eprintln!(
-                "{}",
-                console::style(format!(
-                    "CRISIS DETECTED for {}: {:?}",
-                    paths.global_id, crisis
-                ))
-                .red()
-                .bold()
-            );
-        }
-
-        // Crisis Escalation Pass: NO SILENT SPAWN (RE-54 violation removed).
-        // Planner escalation is now handled exclusively by the Governor loop
-        // which prompts the user for approval.
-        TaskStatus::Stuck
-    } else {
-        if ghost_pass {
-            fallback_status
-        } else {
-            let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Agent Error: {}. Task returning to {} (Failure #{}).",
-                timestamp(),
-                paths.global_id,
-                error,
-                fallback_status,
-                failure_count
-            ));
-            fallback_status
-        }
-    };
+    // Write back context to let determine_final_status log properly
+    let final_status = determine_final_status(
+        &paths,
+        fallback_status,
+        failure_count,
+        rework_count,
+        ghost_pass,
+        &error,
+        tx,
+    );
 
     pulse.write(paths.cwd, paths.global_id)?;
 
