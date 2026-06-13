@@ -222,6 +222,63 @@ mod when_ensuring_furnace_is_running {
         assert!(result.is_ok());
         assert!(verify_furnace_running_in_dir(temp_dir.path()));
     }
+
+    #[tokio::test]
+    async fn should_fail_if_restarted_version_remains_mismatched_with_real_manager() {
+        let temp_dir = tempdir().unwrap();
+        let forge_dir = temp_dir.path().join("forge");
+        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
+
+        // 1. Create a running furnace with a mock version
+        fs::write(forge_dir.join("_runtime/furnace.lock"), "999999").unwrap();
+
+        // Mock environment
+        let env = MockEnvProvider::new();
+        env.set_var("FORGE_MOCK_HEALTH_PASS", "true");
+        env.set_var("FORGE_MOCK_FURNACE_VERSION", "0.1.0,0.1.0");
+        env.set_var("FORGE_CLI_VERSION_OVERRIDE", "0.2.0");
+
+        // Test command that will touch the file representing a restart
+        let mut test_cmd = std::process::Command::new("sh");
+        test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
+
+        let launcher = Launcher::new_with_env(RealFurnaceManager::new(env.clone()), env.clone());
+        let result = launcher
+            .ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10)
+            .await;
+
+        let err = result.unwrap_err();
+        assert!(err.to_string().contains("version is not aligned"));
+    }
+
+    #[tokio::test]
+    async fn should_fail_if_version_retrieval_fails_after_launch() {
+        let temp_dir = tempdir().unwrap();
+        let forge_dir = temp_dir.path().join("forge");
+        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
+
+        // 1. Create a running furnace with a mock version
+        fs::write(forge_dir.join("_runtime/furnace.lock"), "999999").unwrap();
+
+        // Mock environment
+        let env = MockEnvProvider::new();
+        env.set_var("FORGE_MOCK_HEALTH_PASS", "true");
+        // Pop 0.1.0 on first call, then empty/returns None on second call
+        env.set_var("FORGE_MOCK_FURNACE_VERSION", "0.1.0");
+        env.set_var("FORGE_CLI_VERSION_OVERRIDE", "0.2.0");
+
+        // Test command that will touch the file representing a restart
+        let mut test_cmd = std::process::Command::new("sh");
+        test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
+
+        let launcher = Launcher::new_with_env(RealFurnaceManager::new(env.clone()), env.clone());
+        let result = launcher
+            .ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10)
+            .await;
+
+        let err = result.unwrap_err();
+        assert!(err.to_string().contains("could not verify version"));
+    }
 }
 
 mod when_checking_furnace_health {
@@ -287,6 +344,14 @@ mod when_checking_furnace_health {
 
         assert!(!health);
         let _ = handle.await;
+    }
+
+    #[tokio::test]
+    async fn should_return_true_on_dev_env_shortcut() {
+        let env = MockEnvProvider::new();
+        env.set_var("CARGO_MANIFEST_DIR", "some_path");
+        let health = check_furnace_health(&env).await;
+        assert!(health);
     }
 }
 
