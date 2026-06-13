@@ -2388,7 +2388,7 @@
               "depends_on": [
                 "T01"
               ]
-              },
+            },
             {
               "id": "T05",
               "title": "Forward/Backward Compatibility Property Tests",
