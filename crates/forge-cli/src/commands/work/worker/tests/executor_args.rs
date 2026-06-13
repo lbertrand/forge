@@ -18,168 +18,172 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
     }
 }
 
-#[tokio::test]
-async fn test_real_executor_args_gemini() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let dir = tempdir().unwrap();
-    let path = dir.path();
+mod when_building_executor_arguments {
+    use super::*;
 
-    // Force Gemini
-    unsafe {
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
-        std::env::set_var("FORGE_GEMINI_BINARY", "gemini-test");
+    #[tokio::test]
+    async fn should_include_gemini_flags_when_forcing_gemini() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+
+        // Force Gemini
+        unsafe {
+            std::env::set_var("FORGE_FORCE_CLI", "gemini");
+            std::env::set_var("FORGE_GEMINI_BINARY", "gemini-test");
+        }
+
+        let executor = RealExecutor;
+        let config = create_test_config(project_path);
+        let executor_arguments = executor.args(&config);
+
+        assert!(executor_arguments.contains(&"--skip-trust".to_string()));
+        assert!(executor_arguments.contains(&"-p".to_string()));
+        assert!(executor_arguments.contains(&"-y".to_string()));
+        assert!(!executor_arguments.contains(&"--log-file".to_string()));
+
+        unsafe {
+            std::env::remove_var("FORGE_FORCE_CLI");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+        }
     }
 
-    let executor = RealExecutor;
-    let config = create_test_config(path);
-    let args = executor.args(&config);
+    #[tokio::test]
+    async fn should_include_antigravity_flags_when_forcing_antigravity() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
 
-    assert!(args.contains(&"--skip-trust".to_string()));
-    assert!(args.contains(&"-p".to_string()));
-    assert!(args.contains(&"-y".to_string()));
-    assert!(!args.contains(&"--log-file".to_string()));
+        // Force Antigravity
+        unsafe {
+            std::env::set_var("FORGE_FORCE_CLI", "agy");
+            std::env::set_var("FORGE_AGY_BINARY", "agy-test");
+        }
 
-    unsafe {
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::remove_var("FORGE_GEMINI_BINARY");
-    }
-}
+        let executor = RealExecutor;
+        let config = create_test_config(project_path);
+        let executor_arguments = executor.args(&config);
 
-#[tokio::test]
-async fn test_real_executor_args_antigravity() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let dir = tempdir().unwrap();
-    let path = dir.path();
+        assert!(executor_arguments.contains(&"--log-file".to_string()));
+        assert!(executor_arguments.contains(&"/dev/stderr".to_string()));
+        assert!(executor_arguments.contains(&"--add-dir".to_string()));
+        assert!(executor_arguments.contains(&config.workspace_path.to_str().unwrap().to_string()));
+        assert!(executor_arguments.contains(&"--dangerously-skip-permissions".to_string()));
+        assert!(executor_arguments.contains(&"--print-timeout".to_string()));
+        assert!(executor_arguments.contains(&"60m".to_string()));
+        assert!(executor_arguments.contains(&"--print".to_string()));
+        assert!(!executor_arguments.contains(&"--skip-trust".to_string()));
 
-    // Force Antigravity
-    unsafe {
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::set_var("FORGE_AGY_BINARY", "agy-test");
-    }
-
-    let executor = RealExecutor;
-    let config = create_test_config(path);
-    let args = executor.args(&config);
-
-    assert!(args.contains(&"--log-file".to_string()));
-    assert!(args.contains(&"/dev/stderr".to_string()));
-    assert!(args.contains(&"--add-dir".to_string()));
-    assert!(args.contains(&config.workspace_path.to_str().unwrap().to_string()));
-    assert!(args.contains(&"--dangerously-skip-permissions".to_string()));
-    assert!(args.contains(&"--print-timeout".to_string()));
-    assert!(args.contains(&"60m".to_string()));
-    assert!(args.contains(&"--print".to_string()));
-    assert!(!args.contains(&"--skip-trust".to_string()));
-
-    unsafe {
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::remove_var("FORGE_AGY_BINARY");
-    }
-}
-
-#[tokio::test]
-async fn test_real_executor_args_interactive_agy() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let dir = tempdir().unwrap();
-    let path = dir.path();
-
-    // Force Antigravity
-    unsafe {
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::set_var("FORGE_AGY_BINARY", "agy-test");
+        unsafe {
+            std::env::remove_var("FORGE_FORCE_CLI");
+            std::env::remove_var("FORGE_AGY_BINARY");
+        }
     }
 
-    let executor = RealExecutor;
-    let mut config = create_test_config(path);
-    config.is_interactive = true;
-    let args = executor.args(&config);
+    #[tokio::test]
+    async fn should_include_interactive_flags_for_antigravity() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
 
-    assert!(args.contains(&"--log-file".to_string()));
-    assert!(args.contains(&"--add-dir".to_string()));
-    assert!(args.contains(&config.workspace_path.to_str().unwrap().to_string()));
-    assert!(args.contains(&"--prompt-interactive".to_string()));
-    assert!(!args.contains(&"--dangerously-skip-permissions".to_string()));
-    assert!(!args.contains(&"--print".to_string()));
+        // Force Antigravity
+        unsafe {
+            std::env::set_var("FORGE_FORCE_CLI", "agy");
+            std::env::set_var("FORGE_AGY_BINARY", "agy-test");
+        }
 
-    unsafe {
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::remove_var("FORGE_AGY_BINARY");
-    }
-}
+        let executor = RealExecutor;
+        let mut config = create_test_config(project_path);
+        config.is_interactive = true;
+        let executor_arguments = executor.args(&config);
 
-#[tokio::test]
-async fn test_real_executor_args_with_model() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let dir = tempdir().unwrap();
-    let path = dir.path();
+        assert!(executor_arguments.contains(&"--log-file".to_string()));
+        assert!(executor_arguments.contains(&"--add-dir".to_string()));
+        assert!(executor_arguments.contains(&config.workspace_path.to_str().unwrap().to_string()));
+        assert!(executor_arguments.contains(&"--prompt-interactive".to_string()));
+        assert!(!executor_arguments.contains(&"--dangerously-skip-permissions".to_string()));
+        assert!(!executor_arguments.contains(&"--print".to_string()));
 
-    unsafe {
-        std::env::set_var("FORGE_MODEL", "my-custom-model");
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
-    }
-
-    let executor = RealExecutor;
-    let config = create_test_config(path);
-    let args = executor.args(&config);
-
-    assert!(args.contains(&"-m".to_string()));
-    assert!(args.contains(&"my-custom-model".to_string()));
-
-    unsafe {
-        std::env::remove_var("FORGE_MODEL");
-        std::env::remove_var("FORGE_FORCE_CLI");
-    }
-}
-
-#[tokio::test]
-async fn test_real_executor_args_antigravity_with_timeout_minutes() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let dir = tempdir().unwrap();
-    let path = dir.path();
-
-    unsafe {
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::set_var("FORGE_AGY_BINARY", "agy-test");
+        unsafe {
+            std::env::remove_var("FORGE_FORCE_CLI");
+            std::env::remove_var("FORGE_AGY_BINARY");
+        }
     }
 
-    let executor = RealExecutor;
-    let mut config = create_test_config(path);
-    config.timeout_minutes = Some(15);
-    let args = executor.args(&config);
+    #[tokio::test]
+    async fn should_override_model_when_forge_model_is_set() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
 
-    assert!(args.contains(&"--print-timeout".to_string()));
-    assert!(args.contains(&"15m".to_string()));
+        unsafe {
+            std::env::set_var("FORGE_MODEL", "my-custom-model");
+            std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        }
 
-    unsafe {
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::remove_var("FORGE_AGY_BINARY");
-    }
-}
+        let executor = RealExecutor;
+        let config = create_test_config(project_path);
+        let executor_arguments = executor.args(&config);
 
-#[tokio::test]
-async fn test_real_executor_args_antigravity_with_print_timeout_env() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-    let dir = tempdir().unwrap();
-    let path = dir.path();
+        assert!(executor_arguments.contains(&"-m".to_string()));
+        assert!(executor_arguments.contains(&"my-custom-model".to_string()));
 
-    unsafe {
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::set_var("FORGE_AGY_BINARY", "agy-test");
-        std::env::set_var("FORGE_PRINT_TIMEOUT", "45m");
+        unsafe {
+            std::env::remove_var("FORGE_MODEL");
+            std::env::remove_var("FORGE_FORCE_CLI");
+        }
     }
 
-    let executor = RealExecutor;
-    let mut config = create_test_config(path);
-    config.timeout_minutes = Some(15); // Env variable should override this
-    let args = executor.args(&config);
+    #[tokio::test]
+    async fn should_use_custom_timeout_minutes() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
 
-    assert!(args.contains(&"--print-timeout".to_string()));
-    assert!(args.contains(&"45m".to_string()));
-    assert!(!args.contains(&"15m".to_string()));
+        unsafe {
+            std::env::set_var("FORGE_FORCE_CLI", "agy");
+            std::env::set_var("FORGE_AGY_BINARY", "agy-test");
+        }
 
-    unsafe {
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_PRINT_TIMEOUT");
+        let executor = RealExecutor;
+        let mut config = create_test_config(project_path);
+        config.timeout_minutes = Some(15);
+        let executor_arguments = executor.args(&config);
+
+        assert!(executor_arguments.contains(&"--print-timeout".to_string()));
+        assert!(executor_arguments.contains(&"15m".to_string()));
+
+        unsafe {
+            std::env::remove_var("FORGE_FORCE_CLI");
+            std::env::remove_var("FORGE_AGY_BINARY");
+        }
+    }
+
+    #[tokio::test]
+    async fn should_prefer_print_timeout_environment_variable_over_config() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+
+        unsafe {
+            std::env::set_var("FORGE_FORCE_CLI", "agy");
+            std::env::set_var("FORGE_AGY_BINARY", "agy-test");
+            std::env::set_var("FORGE_PRINT_TIMEOUT", "45m");
+        }
+
+        let executor = RealExecutor;
+        let mut config = create_test_config(project_path);
+        config.timeout_minutes = Some(15); // Env variable should override this
+        let executor_arguments = executor.args(&config);
+
+        assert!(executor_arguments.contains(&"--print-timeout".to_string()));
+        assert!(executor_arguments.contains(&"45m".to_string()));
+        assert!(!executor_arguments.contains(&"15m".to_string()));
+
+        unsafe {
+            std::env::remove_var("FORGE_FORCE_CLI");
+            std::env::remove_var("FORGE_AGY_BINARY");
+            std::env::remove_var("FORGE_PRINT_TIMEOUT");
+        }
     }
 }
