@@ -43,6 +43,7 @@ fn setup_basic_repo(path: &Path) {
 }
 
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod tests {
     use super::*;
 

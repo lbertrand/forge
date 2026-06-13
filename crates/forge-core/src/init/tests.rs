@@ -4,6 +4,7 @@ use std::fs;
 use tempfile::tempdir;
 
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod tests {
     use super::*;
 
