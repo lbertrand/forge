@@ -343,3 +343,85 @@ async fn test_handle_task_error_findings_propagation() {
             .contains("Crashed but saved this")
     );
 }
+
+#[tokio::test]
+async fn test_handle_task_error_ghost_pass() {
+    let tmp = tempdir().unwrap();
+    let cwd = tmp.path().to_path_buf();
+    let global_id = "S0001-B001-T01";
+
+    let task = forge_core::registry::Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        status: TaskStatus::InProgress,
+        ..Default::default()
+    };
+    let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+    std::fs::create_dir_all(&spec_dir).unwrap();
+    let task_path = spec_dir.join("T01.md");
+    std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+    let mut context = PulseContext::default();
+    context.phase = forge_core::registry::PulsePhase::Implementation;
+    let pulse = TaskPulse {
+        context: Some(context),
+        ..Default::default()
+    };
+    pulse.write(&cwd, global_id).unwrap();
+
+    // Write a PASS finding for smith to trigger ghost_pass
+    TaskPulse::append_finding(
+        &cwd,
+        global_id,
+        forge_core::registry::FindingLogEntry {
+            timestamp_secs: 100,
+            schema_version: 1,
+            agent: "SMITH".to_string(),
+            entry_type: forge_core::registry::FindingType::Verdict,
+            verdict: Some("PASS".to_string()),
+            details: "A ghost pass happened".to_string(),
+            data: None,
+            extra: Default::default(),
+        },
+    )
+    .unwrap();
+
+    let executor = MockExecutor::new(true);
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let (_, shutdown_rx) = watch::channel(false);
+
+    let paths = TaskPulsePaths {
+        cwd: &cwd,
+        task_id: "T01",
+        global_id,
+        task_path: &task_path,
+        workspace_path: &cwd,
+    };
+
+    let err = anyhow::anyhow!("Ghost Error");
+    let result = handle_task_error(
+        &executor,
+        paths,
+        err,
+        &tx,
+        "SMITH",
+        TaskStatus::Ready,
+        shutdown_rx,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(result, WorkerResult::SoftFailure);
+    let mut messages = Vec::new();
+    while let Ok(msg) = rx.try_recv() {
+        messages.push(msg);
+    }
+    assert!(messages.iter().any(|m| m.contains("GHOST PASS DETECTED")));
+
+    let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
+    assert_eq!(
+        final_pulse.context.unwrap().phase,
+        forge_core::registry::PulsePhase::Idle
+    );
+}

@@ -2,6 +2,7 @@ mod crisis;
 mod pulse;
 mod registry;
 mod serialization;
+mod validation;
 
 use crate::pure::task_machine::{PulsePhase, TaskStatus};
 use crate::registry::crisis::*;

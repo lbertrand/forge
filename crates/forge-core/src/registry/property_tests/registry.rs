@@ -7,8 +7,8 @@ impl Arbitrary for TaskEntry {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*",     // id
-            "[a-zA-Z0-9 _-]*",    // title
+            "[a-zA-Z0-9_-]+",     // id (non-empty)
+            "[a-zA-Z0-9 _-]+",    // title (non-empty)
             any::<TaskStatus>(),  // status
             any::<Vec<String>>(), // depends_on
             any::<Vec<String>>(), // blocks
@@ -237,13 +237,13 @@ impl Arbitrary for Task {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]*",  // id
-            "[a-zA-Z0-9_-]*",  // blueprint
-            "[a-zA-Z0-9_-]*",  // specification
-            "[a-zA-Z0-9 _-]*", // title
+            "[a-zA-Z0-9_-]+", // id (non-empty)
+            "[a-zA-Z0-9_-]*", // blueprint
+            "[a-zA-Z0-9_-]*", // specification
+            "[a-zA-Z0-9 _-]+", // title (non-empty)
             any::<TaskStatus>(),
-            prop::collection::vec("[a-zA-Z0-9_-]*", 0..3), // depends_on
-            prop::collection::vec("[a-zA-Z0-9_-]*", 0..3), // blocks
+            prop::collection::vec("[a-zA-Z0-9_-]*", 0..=0), // depends_on (empty to avoid DANGLING_REFERENCE)
+            prop::collection::vec("[a-zA-Z0-9_-]*", 0..=0), // blocks (empty to avoid DANGLING_REFERENCE)
             prop::collection::vec("[a-zA-Z0-9 _#-]*", 0..5), // ears_requirements
         )
             .prop_map(
