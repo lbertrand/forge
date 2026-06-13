@@ -171,6 +171,41 @@ mod tests {
     }
 
     #[test]
+    fn test_get_task_resolves_markdown() {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path();
+        let spec_id = "S0001";
+        let bp_id = "B001";
+        let task_id = "T01";
+        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+
+        let task_dir = project_root
+            .join("forge/registry/specifications")
+            .join(spec_id)
+            .join("blueprints")
+            .join(bp_id)
+            .join("tasks");
+        std::fs::create_dir_all(&task_dir).unwrap();
+
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: bp_id.to_string(),
+            title: "Markdown Test Task".to_string(),
+            ears_requirements: vec!["MarkdownRequirement".to_string()],
+            ..Default::default()
+        };
+        write_task(&task_dir.join(format!("{}.md", task_id)), &task, None).unwrap();
+
+        let provider = TraceabilityProvider::new(project_root);
+        let resolved_task = provider.get_task(&global_id).unwrap();
+        assert_eq!(resolved_task.title, "Markdown Test Task");
+        assert_eq!(
+            resolved_task.ears_requirements,
+            vec!["MarkdownRequirement".to_string()]
+        );
+    }
+
+    #[test]
     fn test_trace_commit_no_global_id() {
         let temp = tempdir().unwrap();
         let provider = TraceabilityProvider::new(temp.path());
