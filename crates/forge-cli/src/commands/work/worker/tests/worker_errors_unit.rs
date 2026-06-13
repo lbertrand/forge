@@ -362,8 +362,10 @@ async fn test_handle_task_error_ghost_pass() {
     let task_path = spec_dir.join("T01.md");
     std::fs::write(&task_path, task.to_markdown()).unwrap();
 
-    let mut context = PulseContext::default();
-    context.phase = forge_core::registry::PulsePhase::Implementation;
+    let context = PulseContext {
+        phase: forge_core::registry::PulsePhase::Implementation,
+        ..Default::default()
+    };
     let pulse = TaskPulse {
         context: Some(context),
         ..Default::default()

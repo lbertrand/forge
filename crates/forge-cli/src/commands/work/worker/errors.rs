@@ -339,8 +339,8 @@ pub async fn handle_task_error(
     let rework_count = updated_context.rework_count;
 
     let execution_phase = map_agent_to_phase(agent_name);
-    let phase_advanced =
-        updated_context.phase != execution_phase && updated_context.phase != forge_core::registry::PulsePhase::Idle;
+    let phase_advanced = updated_context.phase != execution_phase
+        && updated_context.phase != forge_core::registry::PulsePhase::Idle;
 
     pulse.context = Some(updated_context);
 

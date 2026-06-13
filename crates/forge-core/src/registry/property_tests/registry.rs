@@ -237,9 +237,9 @@ impl Arbitrary for Task {
     type Strategy = BoxedStrategy<Self>;
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         (
-            "[a-zA-Z0-9_-]+", // id (non-empty)
-            "[a-zA-Z0-9_-]*", // blueprint
-            "[a-zA-Z0-9_-]*", // specification
+            "[a-zA-Z0-9_-]+",  // id (non-empty)
+            "[a-zA-Z0-9_-]*",  // blueprint
+            "[a-zA-Z0-9_-]*",  // specification
             "[a-zA-Z0-9 _-]+", // title (non-empty)
             any::<TaskStatus>(),
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..=0), // depends_on (empty to avoid DANGLING_REFERENCE)
