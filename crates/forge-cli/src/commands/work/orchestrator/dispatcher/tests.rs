@@ -225,6 +225,7 @@ mod when_dispatching_proposed_tasks {
     use super::*;
 
     
+    #[tokio::test]
     async fn should_prioritize_proposed_tasks() {
     let tmp = tempdir().unwrap();
     let (mut manifest, all_tasks, mut resolver_map) = setup_registry(tmp.path());
