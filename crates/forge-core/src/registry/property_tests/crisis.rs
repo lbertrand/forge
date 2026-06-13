@@ -129,17 +129,17 @@ proptest! {
     ) {
         let temp = tempdir().unwrap();
         let project_root = temp.path();
-        
+
         let mut crisis = crisis;
         crisis.schema_version = crate::registry::migration::CURRENT_SCHEMA_VERSION;
-        
+
         let unique_extra_key = format!("extra_{}", extra_key);
         let val = serde_json::Value::String(extra_value.clone());
 
         let mut crisis_json = serde_json::to_value(&crisis).unwrap();
         if let Some(obj) = crisis_json.as_object_mut() {
             obj.insert(unique_extra_key.clone(), val.clone());
-            
+
             if let Some(dep) = obj.get_mut("dependency_analysis").and_then(|d| d.as_object_mut()) {
                 dep.insert(unique_extra_key.clone(), val.clone());
             }
@@ -150,7 +150,7 @@ proptest! {
                 verify.insert(unique_extra_key.clone(), val.clone());
             }
         }
-        
+
         let task_dir = project_root.join("forge/_runtime/tasks").join(&crisis.gid);
         std::fs::create_dir_all(&task_dir).unwrap();
         let json_path = task_dir.join("crisis.json");
@@ -160,14 +160,14 @@ proptest! {
         let deserialized_res = read_crisis(project_root, &crisis.gid);
         assert!(deserialized_res.is_ok(), "Deserialization failed: {:?}", deserialized_res.err());
         let deserialized = deserialized_res.unwrap();
-        
+
         assert_eq!(deserialized.gid, crisis.gid);
         assert_eq!(deserialized.status, crisis.status);
         assert_eq!(deserialized.extra.get(&unique_extra_key), Some(&val));
-        
+
         assert_eq!(deserialized.dependency_analysis.depends_on, crisis.dependency_analysis.depends_on);
         assert_eq!(deserialized.dependency_analysis.extra.get(&unique_extra_key), Some(&val));
-        
+
         if let Some(impl_state) = &crisis.implementation_state {
             let deserialized_impl = deserialized.implementation_state.as_ref().unwrap();
             assert_eq!(deserialized_impl.untracked_modified_files, impl_state.untracked_modified_files);
