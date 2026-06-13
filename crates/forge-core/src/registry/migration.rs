@@ -155,96 +155,100 @@ mod tests {
         }
     }
 
-    #[test]
-    fn test_sequential_migration() -> Result<()> {
-        let mut engine = MigrationEngine::new(2);
-        engine.register(Box::new(TestMigration { from: 0, to: 1 }));
-        engine.register(Box::new(TestMigration { from: 1, to: 2 }));
+    mod when_migrating_schemas {
+        use super::*;
 
-        let data = json!({ "foo": "bar" });
-        let result = engine.migrate(data)?;
+        #[test]
+        fn should_successfully_migrate_through_a_chain_of_sequential_steps() -> Result<()> {
+            let mut engine = MigrationEngine::new(2);
+            engine.register(Box::new(TestMigration { from: 0, to: 1 }));
+            engine.register(Box::new(TestMigration { from: 1, to: 2 }));
 
-        assert_eq!(result["schema_version"], 2);
-        assert_eq!(result["v1"], true);
-        assert_eq!(result["v2"], true);
-        assert_eq!(result["foo"], "bar");
+            let data = json!({ "foo": "bar" });
+            let result = engine.migrate(data)?;
 
-        Ok(())
-    }
+            assert_eq!(result["schema_version"], 2);
+            assert_eq!(result["v1"], true);
+            assert_eq!(result["v2"], true);
+            assert_eq!(result["foo"], "bar");
 
-    #[test]
-    fn test_missing_version_treated_as_zero() -> Result<()> {
-        let mut engine = MigrationEngine::new(1);
-        engine.register(Box::new(TestMigration { from: 0, to: 1 }));
-
-        let data = json!({ "foo": "bar" });
-        let result = engine.migrate(data)?;
-
-        assert_eq!(result["schema_version"], 1);
-        Ok(())
-    }
-
-    #[test]
-    fn test_future_version_rejected() {
-        let engine = MigrationEngine::new(1);
-        let data = json!({ "schema_version": 2 });
-        let result = engine.migrate(data);
-
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("Unsupported future state")
-        );
-    }
-
-    #[test]
-    fn test_circular_migration_rejected() {
-        let mut engine = MigrationEngine::new(2);
-        engine.register(Box::new(TestMigration { from: 0, to: 1 }));
-
-        struct LoopMigration;
-        impl SchemaMigration for LoopMigration {
-            fn from_version(&self) -> u32 {
-                1
-            }
-            fn to_version(&self) -> u32 {
-                1
-            }
-            fn up(&self, data: Value) -> Result<Value> {
-                Ok(data)
-            }
+            Ok(())
         }
-        engine.register(Box::new(LoopMigration));
 
-        let data = json!({ "schema_version": 0 });
-        let result = engine.migrate(data);
+        #[test]
+        fn should_treat_missing_schema_version_as_version_zero() -> Result<()> {
+            let mut engine = MigrationEngine::new(1);
+            engine.register(Box::new(TestMigration { from: 0, to: 1 }));
 
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("Circular or regressive migration detected")
-        );
-    }
+            let data = json!({ "foo": "bar" });
+            let result = engine.migrate(data)?;
 
-    #[test]
-    fn test_missing_migration_step_rejected() {
-        let mut engine = MigrationEngine::new(2);
-        engine.register(Box::new(TestMigration { from: 0, to: 1 }));
-        // Missing 1 -> 2 migration
+            assert_eq!(result["schema_version"], 1);
+            Ok(())
+        }
 
-        let data = json!({ "schema_version": 0 });
-        let result = engine.migrate(data);
+        #[test]
+        fn should_reject_higher_future_schema_versions() {
+            let engine = MigrationEngine::new(1);
+            let data = json!({ "schema_version": 2 });
+            let result = engine.migrate(data);
 
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("No migration found for version 1")
-        );
+            assert!(result.is_err());
+            assert!(
+                result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("Unsupported future state")
+            );
+        }
+
+        #[test]
+        fn should_reject_circular_or_regressive_migrations() {
+            let mut engine = MigrationEngine::new(2);
+            engine.register(Box::new(TestMigration { from: 0, to: 1 }));
+
+            struct LoopMigration;
+            impl SchemaMigration for LoopMigration {
+                fn from_version(&self) -> u32 {
+                    1
+                }
+                fn to_version(&self) -> u32 {
+                    1
+                }
+                fn up(&self, data: Value) -> Result<Value> {
+                    Ok(data)
+                }
+            }
+            engine.register(Box::new(LoopMigration));
+
+            let data = json!({ "schema_version": 0 });
+            let result = engine.migrate(data);
+
+            assert!(result.is_err());
+            assert!(
+                result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("Circular or regressive migration detected")
+            );
+        }
+
+        #[test]
+        fn should_fail_when_a_migration_step_in_the_chain_is_missing() {
+            let mut engine = MigrationEngine::new(2);
+            engine.register(Box::new(TestMigration { from: 0, to: 1 }));
+            // Missing 1 -> 2 migration
+
+            let data = json!({ "schema_version": 0 });
+            let result = engine.migrate(data);
+
+            assert!(result.is_err());
+            assert!(
+                result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("No migration found for version 1")
+            );
+        }
     }
 }
