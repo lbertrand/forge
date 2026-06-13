@@ -2,45 +2,49 @@ use forge_core::registry::{PulseContext, TaskPulse, TaskStatus};
 use std::fs;
 use tempfile::tempdir;
 
-#[test]
-fn test_read_task_aggregates_pulse_state() {
-    let temp = tempdir().unwrap();
-    let root = temp.path();
+mod when_reading_task_with_existing_pulse {
+    use super::*;
 
-    let spec_id = "S0001";
-    let bp_id = "B001";
-    let task_id = "T01";
-    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+    #[test]
+    fn should_aggregate_pulse_state() {
+        let temp_dir = tempdir().unwrap();
+        let root_path = temp_dir.path();
 
-    let reg_task_dir = root.join(format!(
-        "forge/registry/specifications/{}/blueprints/{}/tasks",
-        spec_id, bp_id
-    ));
-    fs::create_dir_all(&reg_task_dir).unwrap();
-    let task_path = reg_task_dir.join(format!("{}.md", task_id));
+        let specification_id = "S0001";
+        let blueprint_id = "B001";
+        let task_id = "T01";
+        let global_id = format!("{}-{}-{}", specification_id, blueprint_id, task_id);
 
-    let task = forge_core::registry::Task {
-        id: task_id.to_string(),
-        blueprint: bp_id.to_string(),
-        specification: spec_id.to_string(),
-        title: "Test Task".to_string(),
-        ears_requirements: vec!["Requirement 1".to_string()],
-        ..Default::default()
-    };
-    fs::write(&task_path, task.to_markdown()).unwrap();
+        let registry_task_dir = root_path.join(format!(
+            "forge/registry/specifications/{}/blueprints/{}/tasks",
+            specification_id, blueprint_id
+        ));
+        fs::create_dir_all(&registry_task_dir).unwrap();
+        let task_path = registry_task_dir.join(format!("{}.md", task_id));
 
-    // Pulse with status in central repo (S0012)
-    let context = PulseContext {
-        status: Some(TaskStatus::InProgress),
-        ..Default::default()
-    };
-    let pulse = TaskPulse {
-        context: Some(context),
-        ..Default::default()
-    };
-    pulse.write(root, &global_id).unwrap();
+        let task = forge_core::registry::Task {
+            id: task_id.to_string(),
+            blueprint: blueprint_id.to_string(),
+            specification: specification_id.to_string(),
+            title: "Test Task".to_string(),
+            ears_requirements: vec!["Requirement 1".to_string()],
+            ..Default::default()
+        };
+        fs::write(&task_path, task.to_markdown()).unwrap();
 
-    // read_task should now show status from pulse
-    let updated = forge_core::registry::read_task(&task_path).unwrap();
-    assert_eq!(updated.status, TaskStatus::InProgress);
+        // Pulse with status in central repo
+        let context = PulseContext {
+            status: Some(TaskStatus::InProgress),
+            ..Default::default()
+        };
+        let pulse = TaskPulse {
+            context: Some(context),
+            ..Default::default()
+        };
+        pulse.write(root_path, &global_id).unwrap();
+
+        // read_task should now show status from pulse
+        let updated_task = forge_core::registry::read_task(&task_path).unwrap();
+        assert_eq!(updated_task.status, TaskStatus::InProgress);
+    }
 }
