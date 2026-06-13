@@ -18,7 +18,6 @@ impl Drop for ProcessGuard {
 }
 use crate::commands::work::worker::log_processor::process_log_line;
 
-#[allow(unexpected_cfgs)]
 pub async fn spawn_agent(
     executor: &impl AgentExecutor,
     config: SpawnConfig<'_>,

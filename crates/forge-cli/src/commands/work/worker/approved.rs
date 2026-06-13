@@ -6,7 +6,6 @@ use anyhow::Result;
 use forge_core::registry::{self, TaskStatus};
 use std::path::PathBuf;
 
-#[allow(clippy::too_many_arguments)]
 pub async fn process_approved_task(
     executor: &impl AgentExecutor,
     cwd: PathBuf,

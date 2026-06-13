@@ -27,7 +27,6 @@ impl AuditLog {
             .join("audit.log")
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub fn record(
         &self,
         tool: &str,

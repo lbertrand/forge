@@ -37,7 +37,6 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     .await
 }
 
-#[allow(clippy::too_many_arguments)]
 pub async fn run_with_writer_inner<
     E: AgentExecutor,
     W: Write + Send + 'static,
