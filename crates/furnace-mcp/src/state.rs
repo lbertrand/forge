@@ -96,29 +96,33 @@ mod tests {
     use super::*;
     use tempfile::tempdir;
 
-    #[test]
-    fn test_app_state_new() {
-        let temp = tempdir().unwrap();
-        let state = AppState::new(temp.path().to_path_buf());
-        assert_eq!(state.project_root, temp.path());
-    }
+    mod when_creating_app_state {
+        use super::*;
 
-    #[test]
-    fn test_app_state_default() {
-        let temp = tempdir().unwrap();
-        unsafe {
-            std::env::set_var("FORGE_ROOT", temp.path());
+        #[test]
+        fn should_initialize_with_specified_project_root() {
+            let temp = tempdir().unwrap();
+            let state = AppState::new(temp.path().to_path_buf());
+            assert_eq!(state.project_root, temp.path());
         }
-        let _state = AppState::default();
-        unsafe {
-            std::env::remove_var("FORGE_ROOT");
-        }
-    }
 
-    #[test]
-    fn test_app_state_clone() {
-        let temp = tempdir().unwrap();
-        let state = AppState::new(temp.path().to_path_buf());
-        let _clone = state.clone();
+        #[test]
+        fn should_fallback_to_environment_variables_by_default() {
+            let temp = tempdir().unwrap();
+            unsafe {
+                std::env::set_var("FORGE_ROOT", temp.path());
+            }
+            let _state = AppState::default();
+            unsafe {
+                std::env::remove_var("FORGE_ROOT");
+            }
+        }
+
+        #[test]
+        fn should_allow_cloning_the_state_safely() {
+            let temp = tempdir().unwrap();
+            let state = AppState::new(temp.path().to_path_buf());
+            let _clone = state.clone();
+        }
     }
 }
