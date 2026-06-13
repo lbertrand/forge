@@ -22,7 +22,7 @@ pub fn get_migration_engine() -> MigrationEngine {
 struct V0ToV1;
 
 impl SchemaMigration for V0ToV1 {
-    fn from_version(&self) -> u32 {
+    fn source_version(&self) -> u32 {
         0
     }
     fn to_version(&self) -> u32 {
@@ -37,8 +37,7 @@ impl SchemaMigration for V0ToV1 {
 /// A single schema migration transformation.
 pub trait SchemaMigration: Send + Sync {
     /// The version this migration starts from.
-    #[allow(clippy::wrong_self_convention)]
-    fn from_version(&self) -> u32;
+    fn source_version(&self) -> u32;
 
     /// The version this migration reaches.
     fn to_version(&self) -> u32;
@@ -65,8 +64,8 @@ impl MigrationEngine {
     /// Registers a new migration.
     pub fn register(&mut self, migration: Box<dyn SchemaMigration>) {
         self.migrations.push(migration);
-        // Ensure migrations are sorted by from_version
-        self.migrations.sort_by_key(|m| m.from_version());
+        // Ensure migrations are sorted by source_version
+        self.migrations.sort_by_key(|m| m.source_version());
     }
 
     /// Migrates a JSON object to the target version.
@@ -89,7 +88,7 @@ impl MigrationEngine {
             let migration = self
                 .migrations
                 .iter()
-                .find(|m| m.from_version() == current_version);
+                .find(|m| m.source_version() == current_version);
 
             match migration {
                 Some(m) => {
@@ -141,7 +140,7 @@ mod tests {
     }
 
     impl SchemaMigration for TestMigration {
-        fn from_version(&self) -> u32 {
+        fn source_version(&self) -> u32 {
             self.from
         }
         fn to_version(&self) -> u32 {
@@ -209,7 +208,7 @@ mod tests {
 
             struct LoopMigration;
             impl SchemaMigration for LoopMigration {
-                fn from_version(&self) -> u32 {
+                fn source_version(&self) -> u32 {
                     1
                 }
                 fn to_version(&self) -> u32 {

@@ -7,8 +7,7 @@ pub mod profile;
 pub use profile::SandboxProfile;
 
 pub struct Sandbox {
-    #[allow(dead_code)]
-    temp_dir: tempfile::TempDir,
+    _temp_dir: tempfile::TempDir,
     root: PathBuf,
 }
 
@@ -28,7 +27,7 @@ impl Sandbox {
         unsafe {
             std::env::set_var("FORGE_ROOT", &root);
         }
-        Self { temp_dir, root }
+        Self { _temp_dir: temp_dir, root }
     }
 
     pub fn path(&self) -> PathBuf {
