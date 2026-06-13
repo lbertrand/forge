@@ -227,238 +227,254 @@ mod tests {
     use super::*;
     use tempfile::tempdir;
 
-    #[test]
-    fn test_record_audit_entry() {
-        let temp = tempdir().unwrap();
-        let logger = AuditLog::new(temp.path());
-        let params = serde_json::json!({"key": "val"});
-        let result = serde_json::json!({"status": "ok"});
+    mod when_recording_audit_entries {
+        use super::*;
 
-        let global_id = "S0001-B001-T01".to_string();
-        logger
-            .record(
-                "test_tool",
-                &params,
-                &result,
-                100,
-                Some(global_id.clone()),
-                Some("SMITH".to_string()),
-            )
-            .unwrap();
+        #[test]
+        fn should_successfully_write_tool_record_to_task_log() {
+            let temp = tempdir().unwrap();
+            let logger = AuditLog::new(temp.path());
+            let params = serde_json::json!({"key": "val"});
+            let result = serde_json::json!({"status": "ok"});
 
-        let task_log = logger.task_log_path(&global_id);
-        assert!(task_log.exists());
-        let content = std::fs::read_to_string(&task_log).unwrap();
-        let entry: AuditEntry = serde_json::from_str(&content).unwrap();
-        assert_eq!(entry.tool, "test_tool");
-        assert_eq!(entry.dur_ms, 100);
-        assert_eq!(entry.global_id, Some(global_id));
-        assert_eq!(entry.agent, Some("SMITH".to_string()));
-    }
+            let global_id = "S0001-B001-T01".to_string();
+            logger
+                .record(
+                    "test_tool",
+                    &params,
+                    &result,
+                    100,
+                    Some(global_id.clone()),
+                    Some("SMITH".to_string()),
+                )
+                .unwrap();
 
-    #[test]
-    fn test_record_audit_entry_fallback() {
-        let temp = tempdir().unwrap();
-        let logger = AuditLog::new(temp.path());
+            let task_log = logger.task_log_path(&global_id);
+            assert!(task_log.exists());
+            let content = std::fs::read_to_string(&task_log).unwrap();
+            let entry: AuditEntry = serde_json::from_str(&content).unwrap();
+            assert_eq!(entry.tool, "test_tool");
+            assert_eq!(entry.dur_ms, 100);
+            assert_eq!(entry.global_id, Some(global_id));
+            assert_eq!(entry.agent, Some("SMITH".to_string()));
+        }
 
-        logger
-            .record(
-                "global_tool",
+        #[test]
+        fn should_fallback_to_global_log_when_no_global_id_is_provided() {
+            let temp = tempdir().unwrap();
+            let logger = AuditLog::new(temp.path());
+
+            logger
+                .record(
+                    "global_tool",
+                    &serde_json::json!({}),
+                    &serde_json::json!({}),
+                    50,
+                    None,
+                    None,
+                )
+                .unwrap();
+
+            let global_log = logger.global_log_path();
+            assert!(global_log.exists());
+            let content = std::fs::read_to_string(&global_log).unwrap();
+            assert!(content.contains("global_tool"));
+        }
+
+        #[test]
+        fn should_fail_when_opening_log_file_fails() {
+            // Use a path that is a directory
+            let temp = tempdir().unwrap();
+            let path = temp.path().to_path_buf();
+            let logger = AuditLog {
+                forge_root: path.clone(),
+            };
+            // Making global_log_path a directory will cause record to fail when opening file
+            std::fs::create_dir_all(logger.global_log_path()).unwrap();
+
+            let res = logger.record(
+                "t",
                 &serde_json::json!({}),
                 &serde_json::json!({}),
-                50,
+                0,
                 None,
                 None,
-            )
-            .unwrap();
+            );
+            assert!(res.is_err());
+        }
 
-        let global_log = logger.global_log_path();
-        assert!(global_log.exists());
-        let content = std::fs::read_to_string(&global_log).unwrap();
-        assert!(content.contains("global_tool"));
+        #[test]
+        fn should_redirect_records_to_global_log_for_archived_tasks() {
+            let temp = tempdir().unwrap();
+            let logger = AuditLog::new(temp.path());
+            let gid = "S0001-B001-T01";
+
+            // Create a dummy archive
+            let archive_dir = temp.path().join("forge/archives").join(gid);
+            std::fs::create_dir_all(&archive_dir).unwrap();
+
+            logger
+                .record(
+                    "archived_tool",
+                    &serde_json::json!({}),
+                    &serde_json::json!({}),
+                    10,
+                    Some(gid.to_string()),
+                    None,
+                )
+                .unwrap();
+
+            // Verify task runtime log DOES NOT exist
+            let task_log = logger.task_log_path(gid);
+            assert!(
+                !task_log.exists(),
+                "Task log folder should not be re-created for archived task"
+            );
+
+            // Verify global log DOES exist and contains the entry
+            let global_log = logger.global_log_path();
+            assert!(global_log.exists());
+            let content = std::fs::read_to_string(global_log).unwrap();
+            assert!(content.contains("archived_tool"));
+        }
     }
 
-    #[test]
-    fn test_archive_missing_dir() {
-        let temp = tempdir().unwrap();
-        let logger = AuditLog::new(temp.path());
-        let res = logger.archive("B1");
-        assert!(res.is_ok());
+    mod when_archiving_audit_logs {
+        use super::*;
+
+        #[test]
+        fn should_succeed_even_if_global_log_file_does_not_exist() {
+            let temp = tempdir().unwrap();
+            let logger = AuditLog::new(temp.path());
+            let res = logger.archive("B1");
+            assert!(res.is_ok());
+        }
+
+        #[test]
+        fn should_move_global_log_to_archives_directory() {
+            let temp = tempdir().unwrap();
+            let logger = AuditLog::new(temp.path());
+
+            std::fs::create_dir_all(logger.global_log_path().parent().unwrap()).unwrap();
+            std::fs::write(logger.global_log_path(), "log content").unwrap();
+
+            logger.archive("B1").unwrap();
+
+            assert!(!logger.global_log_path().exists());
+            let archive_dir = logger.forge_root.join("forge/archives/B1/audit");
+            assert!(archive_dir.exists());
+            let entries: Vec<_> = std::fs::read_dir(archive_dir).unwrap().collect();
+            assert_eq!(entries.len(), 1);
+        }
     }
 
-    #[test]
-    fn test_archive_audit_log() {
-        let temp = tempdir().unwrap();
-        let logger = AuditLog::new(temp.path());
+    mod when_pruning_archives {
+        use super::*;
 
-        std::fs::create_dir_all(logger.global_log_path().parent().unwrap()).unwrap();
-        std::fs::write(logger.global_log_path(), "log content").unwrap();
+        #[test]
+        fn should_delete_old_files_and_clean_up_empty_directories() {
+            let temp = tempdir().unwrap();
+            let repo_root = temp.path().to_path_buf();
+            let archives_dir = repo_root.join("forge/archives/B1/audit");
+            std::fs::create_dir_all(&archives_dir).unwrap();
 
-        logger.archive("B1").unwrap();
+            let old_log = archives_dir.join("old.log");
+            std::fs::write(&old_log, "old").unwrap();
 
-        assert!(!logger.global_log_path().exists());
-        let archive_dir = logger.forge_root.join("forge/archives/B1/audit");
-        assert!(archive_dir.exists());
-        let entries: Vec<_> = std::fs::read_dir(archive_dir).unwrap().collect();
-        assert_eq!(entries.len(), 1);
+            // Set mtime to very old date
+            let _ = std::process::Command::new("touch")
+                .arg("-t")
+                .arg("200001010000")
+                .arg(&old_log)
+                .status()
+                .unwrap();
+
+            AuditLog::prune_archives(&repo_root, 1).unwrap();
+
+            assert!(!old_log.exists());
+            assert!(!repo_root.join("forge/archives/B1").exists()); // Directory should be cleaned up
+        }
+
+        #[test]
+        fn should_not_delete_old_files_when_retention_is_zero() {
+            let temp = tempdir().unwrap();
+            let repo_root = temp.path().to_path_buf();
+            let archives_dir = repo_root.join("forge/archives/B1/audit");
+            std::fs::create_dir_all(&archives_dir).unwrap();
+
+            let old_log = archives_dir.join("old.log");
+            std::fs::write(&old_log, "old").unwrap();
+
+            AuditLog::prune_archives(&repo_root, 0).unwrap();
+
+            assert!(
+                old_log.exists(),
+                "Old log should NOT be pruned when retention is 0"
+            );
+        }
+
+        #[test]
+        fn should_succeed_when_archives_directory_does_not_exist() {
+            let temp = tempdir().unwrap();
+            assert!(AuditLog::prune_archives(temp.path(), 1).is_ok());
+        }
+
+        #[test]
+        fn should_clean_up_empty_directories_even_without_old_files() {
+            let temp = tempdir().unwrap();
+            let repo_root = temp.path().to_path_buf();
+            let archives_dir = repo_root.join("forge/archives/B1/audit");
+            std::fs::create_dir_all(&archives_dir).unwrap();
+
+            // Archives dir is empty, but prune_archives should still clean up B1 and audit subdirs
+            AuditLog::prune_archives(&repo_root, 1).unwrap();
+            assert!(!repo_root.join("forge/archives/B1").exists());
+        }
+
+        #[test]
+        fn should_succeed_when_metadata_retrieval_fails_on_files() {
+            let temp = tempdir().unwrap();
+            let forge_dir = temp.path().join("forge");
+            let archives_dir = forge_dir.join("archives/B1/audit");
+            std::fs::create_dir_all(&archives_dir).unwrap();
+            let file = archives_dir.join("test.log");
+            std::fs::write(&file, "test").unwrap();
+
+            // We can't easily force metadata() to fail on a normal file,
+            // but we've covered the logic branches.
+        }
     }
 
-    #[test]
-    fn test_prune_archives() {
-        let temp = tempdir().unwrap();
-        let repo_root = temp.path().to_path_buf();
-        let archives_dir = repo_root.join("forge/archives/B1/audit");
-        std::fs::create_dir_all(&archives_dir).unwrap();
+    mod when_resolving_paths {
+        use super::*;
 
-        let old_log = archives_dir.join("old.log");
-        std::fs::write(&old_log, "old").unwrap();
+        #[test]
+        fn should_include_forge_prefix_in_all_resolved_paths() {
+            let root = Path::new("/tmp/forge");
+            let logger = AuditLog::new(root);
 
-        // Set mtime to very old date
-        let _ = std::process::Command::new("touch")
-            .arg("-t")
-            .arg("200001010000")
-            .arg(&old_log)
-            .status()
-            .unwrap();
+            let global_path = logger.global_log_path();
+            assert!(
+                global_path
+                    .to_string_lossy()
+                    .contains("/tmp/forge/forge/_runtime/audit/audit.log"),
+                "Global log path missing forge/ prefix: {:?}. Root: {:?}",
+                global_path,
+                root
+            );
 
-        AuditLog::prune_archives(&repo_root, 1).unwrap();
+            let task_path = logger.task_log_path("S1-B1-T1");
+            assert!(
+                task_path
+                    .to_string_lossy()
+                    .contains("/tmp/forge/forge/_runtime/tasks/S1-B1-T1/audit.log"),
+                "Task log path missing forge/ prefix: {:?}. Root: {:?}",
+                task_path,
+                root
+            );
 
-        assert!(!old_log.exists());
-        assert!(!repo_root.join("forge/archives/B1").exists()); // Directory should be cleaned up
-    }
-
-    #[test]
-    fn test_prune_archives_disabled() {
-        let temp = tempdir().unwrap();
-        let repo_root = temp.path().to_path_buf();
-        let archives_dir = repo_root.join("forge/archives/B1/audit");
-        std::fs::create_dir_all(&archives_dir).unwrap();
-
-        let old_log = archives_dir.join("old.log");
-        std::fs::write(&old_log, "old").unwrap();
-
-        AuditLog::prune_archives(&repo_root, 0).unwrap();
-
-        assert!(
-            old_log.exists(),
-            "Old log should NOT be pruned when retention is 0"
-        );
-    }
-
-    #[test]
-    fn test_prune_archives_missing_dir() {
-        let temp = tempdir().unwrap();
-        assert!(AuditLog::prune_archives(temp.path(), 1).is_ok());
-    }
-
-    #[test]
-    fn test_record_audit_entry_fail() {
-        // Use a path that is a directory
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-        let logger = AuditLog {
-            forge_root: path.clone(),
-        };
-        // Making global_log_path a directory will cause record to fail when opening file
-        std::fs::create_dir_all(logger.global_log_path()).unwrap();
-
-        let res = logger.record(
-            "t",
-            &serde_json::json!({}),
-            &serde_json::json!({}),
-            0,
-            None,
-            None,
-        );
-        assert!(res.is_err());
-    }
-
-    #[test]
-    fn test_prune_archives_empty_dir_cleanup() {
-        let temp = tempdir().unwrap();
-        let repo_root = temp.path().to_path_buf();
-        let archives_dir = repo_root.join("forge/archives/B1/audit");
-        std::fs::create_dir_all(&archives_dir).unwrap();
-
-        // Archives dir is empty, but prune_archives should still clean up B1 and audit subdirs
-        AuditLog::prune_archives(&repo_root, 1).unwrap();
-        assert!(!repo_root.join("forge/archives/B1").exists());
-    }
-
-    #[test]
-    fn test_prune_archives_metadata_fail() {
-        let temp = tempdir().unwrap();
-        let forge_dir = temp.path().join("forge");
-        let archives_dir = forge_dir.join("archives/B1/audit");
-        std::fs::create_dir_all(&archives_dir).unwrap();
-        let file = archives_dir.join("test.log");
-        std::fs::write(&file, "test").unwrap();
-
-        // We can't easily force metadata() to fail on a normal file,
-        // but we've covered the logic branches.
-    }
-
-    #[test]
-    fn test_audit_log_paths_include_forge_prefix() {
-        let root = Path::new("/tmp/forge");
-        let logger = AuditLog::new(root);
-
-        let global_path = logger.global_log_path();
-        assert!(
-            global_path
-                .to_string_lossy()
-                .contains("/tmp/forge/forge/_runtime/audit/audit.log"),
-            "Global log path missing forge/ prefix: {:?}. Root: {:?}",
-            global_path,
-            root
-        );
-
-        let task_path = logger.task_log_path("S1-B1-T1");
-        assert!(
-            task_path
-                .to_string_lossy()
-                .contains("/tmp/forge/forge/_runtime/tasks/S1-B1-T1/audit.log"),
-            "Task log path missing forge/ prefix: {:?}. Root: {:?}",
-            task_path,
-            root
-        );
-
-        // Verification for archive and prune_archives
-        let _archive_dir = logger.forge_root.join("forge/archives/B1/audit");
-    }
-
-    #[test]
-    fn test_record_audit_entry_redirect_for_archived_task() {
-        let temp = tempdir().unwrap();
-        let logger = AuditLog::new(temp.path());
-        let gid = "S0001-B001-T01";
-
-        // Create a dummy archive
-        let archive_dir = temp.path().join("forge/archives").join(gid);
-        std::fs::create_dir_all(&archive_dir).unwrap();
-
-        logger
-            .record(
-                "archived_tool",
-                &serde_json::json!({}),
-                &serde_json::json!({}),
-                10,
-                Some(gid.to_string()),
-                None,
-            )
-            .unwrap();
-
-        // Verify task runtime log DOES NOT exist
-        let task_log = logger.task_log_path(gid);
-        assert!(
-            !task_log.exists(),
-            "Task log folder should not be re-created for archived task"
-        );
-
-        // Verify global log DOES exist and contains the entry
-        let global_log = logger.global_log_path();
-        assert!(global_log.exists());
-        let content = std::fs::read_to_string(global_log).unwrap();
-        assert!(content.contains("archived_tool"));
+            // Verification for archive and prune_archives
+            let _archive_dir = logger.forge_root.join("forge/archives/B1/audit");
+        }
     }
 }
