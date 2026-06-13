@@ -1,6 +1,22 @@
 use super::*;
+use forge_core::test_utils::SERIAL_TEST;
 
-pub mod ready_lifecycle {
+struct EnvGuard;
+
+impl Drop for EnvGuard {
+    fn drop(&mut self) {
+        unsafe {
+            std::env::remove_var("FORGE_ROOT");
+            std::env::remove_var("FORGE_FORCE_CLI");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_AGY_BINARY");
+            std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
+            std::env::remove_var("FORGE_FORCE_HYGIENE_CHECK");
+        }
+    }
+}
+
+mod when_running_ready_task_lifecycles {
     use super::*;
     use crate::commands::work::worker::{
         MockExecutor, WorkerResult, process_ready_task, process_ready_task_inner,
@@ -69,7 +85,7 @@ pub mod ready_lifecycle {
 
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let reader = std::io::Cursor::new(b"y\n");
-        let res = process_ready_task_inner(
+        let _res = process_ready_task_inner(
             &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
             path.clone(),
             task.clone(),
@@ -80,32 +96,28 @@ pub mod ready_lifecycle {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
-        assert!(res.is_ok(), "Result error: {:?}", res.err());
+        .await
+        .unwrap();
 
         verify_prompt_formatting(&path, &global_id, use_gemini, "foreman");
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-            std::env::remove_var("FORGE_AGY_BINARY");
-            std::env::remove_var("FORGE_FORCE_CLI");
-        }
     }
 
     #[tokio::test]
-    async fn test_process_ready_task_basic_gemini() {
+    async fn should_process_ready_task_successfully_using_gemini() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         run_ready_task_basic(true).await;
     }
 
     #[tokio::test]
-    async fn test_process_ready_task_basic_agy() {
+    async fn should_process_ready_task_successfully_using_antigravity() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         run_ready_task_basic(false).await;
     }
 
     #[tokio::test]
-    async fn test_process_ready_task_completed_returns_immediately() {
+    async fn should_return_immediately_if_task_is_already_completed() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -135,17 +147,18 @@ pub mod ready_lifecycle {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(res.is_ok());
-        assert_eq!(res.unwrap(), WorkerResult::Success);
+        assert_eq!(res, WorkerResult::Success);
     }
 
     #[tokio::test]
-    async fn test_logical_impossibility_dead_letter() {
+    async fn should_transition_to_dead_letter_on_logical_impossibility() {
         use crate::commands::work::worker::RealExecutor;
 
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -205,24 +218,17 @@ pub mod ready_lifecycle {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
-        assert!(
-            res.is_ok(),
-            "Expected res to be Ok, but got Err: {:?}",
-            res.err()
-        );
+        .await
+        .unwrap();
+
+        assert_eq!(res, WorkerResult::Success);
 
         let final_task = registry::read_task(&task_path).unwrap();
         assert_eq!(final_task.status, TaskStatus::DeadLetter);
-
-        unsafe {
-            std::env::remove_var("FORGE_ROOT");
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
     }
 
     #[tokio::test]
-    async fn test_process_ready_task_failure_escalation_to_stuck() {
+    async fn should_transition_to_stuck_on_failure_limit_reached() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -276,15 +282,16 @@ pub mod ready_lifecycle {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(res.is_ok());
+        assert_eq!(res, WorkerResult::Success);
         let updated = registry::read_task(&task_path).unwrap();
         assert_eq!(updated.status, TaskStatus::Stuck);
     }
 }
 
-pub mod ready_interactive {
+mod when_running_in_interactive_mode {
     use super::*;
     use crate::commands::work::worker::executor::{AgentProcess, SpawnConfig};
     use crate::commands::work::worker::{
@@ -310,7 +317,7 @@ pub mod ready_interactive {
     }
 
     #[tokio::test]
-    async fn test_process_ready_task_user_decline() {
+    async fn should_decline_processing_if_user_declines_spawn_prompt() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -353,14 +360,14 @@ pub mod ready_interactive {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(res.is_ok());
-        assert_eq!(res.unwrap(), WorkerResult::UserDeclined);
+        assert_eq!(res, WorkerResult::UserDeclined);
     }
 
     #[tokio::test]
-    async fn test_process_ready_task_eof_input() {
+    async fn should_decline_processing_on_eof_input() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -404,15 +411,16 @@ pub mod ready_interactive {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(res.is_ok());
-        assert_eq!(res.unwrap(), WorkerResult::UserDeclined);
+        assert_eq!(res, WorkerResult::UserDeclined);
     }
 
     #[tokio::test]
-    async fn test_spawn_agent_interactive_bypasses_timeout() {
+    async fn should_bypass_silence_timeout_in_interactive_mode() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path();
         let config = create_interactive_config(path);
@@ -427,14 +435,10 @@ pub mod ready_interactive {
         let res = spawn_agent(&executor, config, rx).await;
 
         assert!(res.is_ok());
-
-        unsafe {
-            std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
-        }
     }
 
     #[tokio::test]
-    async fn test_spawn_agent_interactive_failure() {
+    async fn should_fail_when_interactive_process_exits_with_error() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path();
@@ -445,16 +449,12 @@ pub mod ready_interactive {
         let (_tx, rx) = tokio::sync::watch::channel(false);
         let res = spawn_agent(&executor, config, rx).await;
 
-        assert!(res.is_err());
-        assert!(
-            res.unwrap_err()
-                .to_string()
-                .contains("interactive session exited with status")
-        );
+        let err_msg = res.unwrap_err().to_string();
+        assert!(err_msg.contains("interactive session exited with status"));
     }
 
     #[tokio::test]
-    async fn test_bdd_success_transition_to_review() {
+    async fn should_transition_to_review_on_successful_execution() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -543,15 +543,16 @@ pub mod ready_interactive {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(res.is_ok());
+        assert_eq!(res, WorkerResult::Success);
         let updated_task = registry::read_task(&task_path).unwrap();
         assert_eq!(updated_task.status, TaskStatus::Review);
     }
 }
 
-pub mod ready_errors {
+mod when_handling_ready_task_errors {
     use super::*;
     use crate::commands::work::worker::{MockExecutor, WorkerResult, process_ready_task_inner};
     use forge_core::registry::{Task, TaskPulse, TaskStatus, write_task};
@@ -559,8 +560,9 @@ pub mod ready_errors {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_process_ready_task_corrupted_task_file() {
+    async fn should_succeed_even_if_task_file_is_corrupted() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -615,8 +617,9 @@ pub mod ready_errors {
     }
 
     #[tokio::test]
-    async fn test_process_ready_task_corrupted_pulse_file() {
+    async fn should_succeed_even_if_pulse_file_is_corrupted() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -675,7 +678,7 @@ pub mod ready_errors {
     }
 
     #[tokio::test]
-    async fn test_coverage_ready_path_parsing_none() {
+    async fn should_handle_missing_parent_directories_gracefully() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -722,7 +725,7 @@ pub mod ready_errors {
     }
 
     #[tokio::test]
-    async fn test_coverage_ready_path_parsing_no_parent() {
+    async fn should_handle_root_level_paths_gracefully() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -767,8 +770,9 @@ pub mod ready_errors {
     }
 
     #[tokio::test]
-    async fn test_pre_flight_hygiene_check_resets_phase_on_dirty_worktree() {
+    async fn should_reset_phase_to_implementation_on_dirty_worktree() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -839,15 +843,10 @@ pub mod ready_errors {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        unsafe {
-            std::env::remove_var("FORGE_FORCE_HYGIENE_CHECK");
-        }
-
-        assert!(res.is_ok());
-        // It should have returned WorkerResult::Success because it reset the phase
-        assert_eq!(res.unwrap(), WorkerResult::Success);
+        assert_eq!(res, WorkerResult::Success);
 
         // Check that a message was logged about resetting the phase
         let mut messages = Vec::new();
