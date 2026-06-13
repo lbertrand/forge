@@ -179,205 +179,209 @@ impl AgentRole {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_smith_permissions() {
-        let role = AgentRole::Smith;
+    mod when_checking_agent_role_permissions {
+        use super::*;
 
-        // Permitted
-        assert!(role.is_tool_permitted("read_task_definition"));
-        assert!(role.is_tool_permitted("read_pulse"));
-        assert!(role.is_tool_permitted("patch_pulse"));
-        assert!(role.is_tool_permitted("read_specification"));
-        assert!(role.is_tool_permitted("read_blueprint"));
-        assert!(role.is_tool_permitted("append_audit"));
-        assert!(role.is_tool_permitted("read_manifest"));
-        assert!(role.is_tool_permitted("read_findings"));
+        #[test]
+        fn should_grant_correct_permissions_for_smith_role() {
+            let role = AgentRole::Smith;
 
-        // Common tools
-        assert!(role.is_tool_permitted("list_directory"));
-        assert!(role.is_tool_permitted("read_file"));
-        assert!(role.is_tool_permitted("verify_ears"));
-        assert!(role.is_tool_permitted("read_gates"));
-        assert!(role.is_tool_permitted("patch_crisis"));
-
-        // Denied
-        assert!(!role.is_tool_permitted("write_manifest"));
-        assert!(!role.is_tool_permitted("write_task_definition"));
-
-        assert!(!role.is_tool_permitted("transition_task"));
-        assert!(role.is_tool_permitted("append_finding"));
-        assert!(!role.is_tool_permitted("add_worktree"));
-    }
-
-    #[test]
-    fn test_foreman_permissions() {
-        let role = AgentRole::Foreman;
-
-        // Permitted
-        assert!(role.is_tool_permitted("read_task_definition"));
-        assert!(role.is_tool_permitted("transition_task"));
-        assert!(role.is_tool_permitted("append_finding"));
-        assert!(role.is_tool_permitted("sync_facility"));
-        assert!(role.is_tool_permitted("append_audit"));
-        assert!(role.is_tool_permitted("add_worktree"));
-        assert!(role.is_tool_permitted("prune_worktree"));
-        assert!(role.is_tool_permitted("write_crisis"));
-        assert!(role.is_tool_permitted("patch_crisis"));
-        assert!(role.is_tool_permitted("read_audit_log"));
-        assert!(role.is_tool_permitted("read_manifest"));
-        assert!(role.is_tool_permitted("read_findings"));
-
-        // Denied
-        assert!(!role.is_tool_permitted("patch_manifest"));
-        assert!(!role.is_tool_permitted("write_manifest"));
-        assert!(!role.is_tool_permitted("write_task_definition"));
-
-        assert!(!role.is_tool_permitted("write_specification"));
-    }
-
-    #[test]
-    fn test_governor_permissions() {
-        let role = AgentRole::Governor;
-
-        // Permitted
-        assert!(role.is_tool_permitted("read_manifest"));
-        assert!(role.is_tool_permitted("patch_manifest"));
-        assert!(role.is_tool_permitted("transition_task"));
-        assert!(role.is_tool_permitted("read_task_definition"));
-        assert!(role.is_tool_permitted("sync_facility"));
-        assert!(role.is_tool_permitted("add_worktree"));
-        assert!(role.is_tool_permitted("write_crisis"));
-        assert!(role.is_tool_permitted("patch_crisis"));
-        assert!(role.is_tool_permitted("read_findings"));
-
-        // Common
-        assert!(role.is_tool_permitted("read_pulse"));
-        assert!(role.is_tool_permitted("read_crisis"));
-
-        // Denied
-        assert!(!role.is_tool_permitted("write_task_definition"));
-        assert!(!role.is_tool_permitted("write_specification"));
-        assert!(!role.is_tool_permitted("append_finding"));
-    }
-
-    #[test]
-    fn test_planner_permissions() {
-        let role = AgentRole::Planner;
-
-        // Permitted
-        assert!(role.is_tool_permitted("write_task_definition"));
-
-        assert!(role.is_tool_permitted("write_blueprint"));
-        assert!(role.is_tool_permitted("write_specification"));
-        assert!(role.is_tool_permitted("patch_manifest"));
-        assert!(role.is_tool_permitted("read_manifest"));
-        assert!(role.is_tool_permitted("read_findings"));
-        assert!(role.is_tool_permitted("verify_ears"));
-        assert!(role.is_tool_permitted("verify_bdd"));
-        assert!(role.is_tool_permitted("patch_crisis"));
-        assert!(role.is_tool_permitted("transition_task"));
-
-        // Denied
-        assert!(!role.is_tool_permitted("append_finding"));
-        assert!(!role.is_tool_permitted("add_worktree"));
-    }
-
-    #[test]
-    fn test_analyst_permissions() {
-        let role = AgentRole::Analyst;
-
-        // Permitted
-        assert!(role.is_tool_permitted("write_specification"));
-        assert!(role.is_tool_permitted("patch_manifest"));
-        assert!(role.is_tool_permitted("read_specification"));
-        assert!(role.is_tool_permitted("read_manifest"));
-        assert!(role.is_tool_permitted("read_findings"));
-        assert!(role.is_tool_permitted("verify_ears"));
-        assert!(role.is_tool_permitted("verify_bdd"));
-        assert!(role.is_tool_permitted("patch_crisis"));
-
-        // Denied
-        assert!(!role.is_tool_permitted("write_task_definition"));
-        assert!(!role.is_tool_permitted("transition_task"));
-    }
-
-    #[test]
-    fn test_chief_permissions() {
-        let role = AgentRole::Chief;
-
-        // Permitted
-        assert!(role.is_tool_permitted("read_task_definition"));
-        assert!(role.is_tool_permitted("transition_task"));
-        assert!(role.is_tool_permitted("append_finding"));
-        assert!(role.is_tool_permitted("append_audit"));
-        assert!(role.is_tool_permitted("patch_crisis"));
-        assert!(role.is_tool_permitted("prune_worktree"));
-        assert!(role.is_tool_permitted("read_manifest"));
-        assert!(role.is_tool_permitted("read_findings"));
-
-        // Denied
-        assert!(!role.is_tool_permitted("patch_manifest"));
-        assert!(!role.is_tool_permitted("write_manifest"));
-        assert!(!role.is_tool_permitted("write_task_definition"));
-
-        assert!(!role.is_tool_permitted("write_specification"));
-    }
-
-    #[test]
-    fn test_inspector_auditor_permissions() {
-        for role in [AgentRole::Inspector, AgentRole::Auditor] {
             // Permitted
             assert!(role.is_tool_permitted("read_task_definition"));
-            assert!(role.is_tool_permitted("append_finding"));
-            assert!(role.is_tool_permitted("append_audit"));
+            assert!(role.is_tool_permitted("read_pulse"));
             assert!(role.is_tool_permitted("patch_pulse"));
-            assert!(role.is_tool_permitted("read_gates"));
-            assert!(role.is_tool_permitted("patch_crisis"));
-            assert!(role.is_tool_permitted("read_crisis"));
-            assert!(role.is_tool_permitted("read_audit_log"));
-            assert!(role.is_tool_permitted("list_directory"));
+            assert!(role.is_tool_permitted("read_specification"));
+            assert!(role.is_tool_permitted("read_blueprint"));
+            assert!(role.is_tool_permitted("append_audit"));
             assert!(role.is_tool_permitted("read_manifest"));
             assert!(role.is_tool_permitted("read_findings"));
+
+            // Common tools
+            assert!(role.is_tool_permitted("list_directory"));
             assert!(role.is_tool_permitted("read_file"));
-            assert!(role.is_tool_permitted("grep_search"));
-            assert!(role.is_tool_permitted("glob"));
+            assert!(role.is_tool_permitted("verify_ears"));
+            assert!(role.is_tool_permitted("read_gates"));
+            assert!(role.is_tool_permitted("patch_crisis"));
 
             // Denied
             assert!(!role.is_tool_permitted("write_manifest"));
             assert!(!role.is_tool_permitted("write_task_definition"));
 
             assert!(!role.is_tool_permitted("transition_task"));
-            assert!(!role.is_tool_permitted("run_shell_command"));
+            assert!(role.is_tool_permitted("append_finding"));
+            assert!(!role.is_tool_permitted("add_worktree"));
         }
-    }
 
-    #[test]
-    fn test_integrator_permissions() {
-        let role = AgentRole::Integrator;
+        #[test]
+        fn should_grant_correct_permissions_for_foreman_role() {
+            let role = AgentRole::Foreman;
 
-        // Permitted registry & status tools
-        assert!(role.is_tool_permitted("read_task_definition"));
-        assert!(role.is_tool_permitted("read_pulse"));
-        assert!(role.is_tool_permitted("patch_pulse"));
-        assert!(role.is_tool_permitted("transition_pulse_phase"));
-        assert!(role.is_tool_permitted("transition_task"));
-        assert!(role.is_tool_permitted("read_specification"));
-        assert!(role.is_tool_permitted("read_blueprint"));
-        assert!(role.is_tool_permitted("read_manifest"));
-        assert!(role.is_tool_permitted("patch_manifest"));
-        assert!(role.is_tool_permitted("sync_facility"));
-        assert!(role.is_tool_permitted("run_quality_gates"));
-        assert!(role.is_tool_permitted("industrial_merge"));
+            // Permitted
+            assert!(role.is_tool_permitted("read_task_definition"));
+            assert!(role.is_tool_permitted("transition_task"));
+            assert!(role.is_tool_permitted("append_finding"));
+            assert!(role.is_tool_permitted("sync_facility"));
+            assert!(role.is_tool_permitted("append_audit"));
+            assert!(role.is_tool_permitted("add_worktree"));
+            assert!(role.is_tool_permitted("prune_worktree"));
+            assert!(role.is_tool_permitted("write_crisis"));
+            assert!(role.is_tool_permitted("patch_crisis"));
+            assert!(role.is_tool_permitted("read_audit_log"));
+            assert!(role.is_tool_permitted("read_manifest"));
+            assert!(role.is_tool_permitted("read_findings"));
 
-        // Permitted shell and filesystem tools
-        assert!(role.is_tool_permitted("run_shell_command"));
-        assert!(role.is_tool_permitted("list_directory"));
-        assert!(role.is_tool_permitted("read_file"));
-        assert!(role.is_tool_permitted("grep_search"));
-        assert!(role.is_tool_permitted("glob"));
+            // Denied
+            assert!(!role.is_tool_permitted("patch_manifest"));
+            assert!(!role.is_tool_permitted("write_manifest"));
+            assert!(!role.is_tool_permitted("write_task_definition"));
 
-        // Denied tools (like writing specification directly, only Planner/Analyst can)
-        assert!(!role.is_tool_permitted("write_specification"));
-        assert!(!role.is_tool_permitted("write_task_definition"));
+            assert!(!role.is_tool_permitted("write_specification"));
+        }
+
+        #[test]
+        fn should_grant_correct_permissions_for_governor_role() {
+            let role = AgentRole::Governor;
+
+            // Permitted
+            assert!(role.is_tool_permitted("read_manifest"));
+            assert!(role.is_tool_permitted("patch_manifest"));
+            assert!(role.is_tool_permitted("transition_task"));
+            assert!(role.is_tool_permitted("read_task_definition"));
+            assert!(role.is_tool_permitted("sync_facility"));
+            assert!(role.is_tool_permitted("add_worktree"));
+            assert!(role.is_tool_permitted("write_crisis"));
+            assert!(role.is_tool_permitted("patch_crisis"));
+            assert!(role.is_tool_permitted("read_findings"));
+
+            // Common
+            assert!(role.is_tool_permitted("read_pulse"));
+            assert!(role.is_tool_permitted("read_crisis"));
+
+            // Denied
+            assert!(!role.is_tool_permitted("write_task_definition"));
+            assert!(!role.is_tool_permitted("write_specification"));
+            assert!(!role.is_tool_permitted("append_finding"));
+        }
+
+        #[test]
+        fn should_grant_correct_permissions_for_planner_role() {
+            let role = AgentRole::Planner;
+
+            // Permitted
+            assert!(role.is_tool_permitted("write_task_definition"));
+
+            assert!(role.is_tool_permitted("write_blueprint"));
+            assert!(role.is_tool_permitted("write_specification"));
+            assert!(role.is_tool_permitted("patch_manifest"));
+            assert!(role.is_tool_permitted("read_manifest"));
+            assert!(role.is_tool_permitted("read_findings"));
+            assert!(role.is_tool_permitted("verify_ears"));
+            assert!(role.is_tool_permitted("verify_bdd"));
+            assert!(role.is_tool_permitted("patch_crisis"));
+            assert!(role.is_tool_permitted("transition_task"));
+
+            // Denied
+            assert!(!role.is_tool_permitted("append_finding"));
+            assert!(!role.is_tool_permitted("add_worktree"));
+        }
+
+        #[test]
+        fn should_grant_correct_permissions_for_analyst_role() {
+            let role = AgentRole::Analyst;
+
+            // Permitted
+            assert!(role.is_tool_permitted("write_specification"));
+            assert!(role.is_tool_permitted("patch_manifest"));
+            assert!(role.is_tool_permitted("read_specification"));
+            assert!(role.is_tool_permitted("read_manifest"));
+            assert!(role.is_tool_permitted("read_findings"));
+            assert!(role.is_tool_permitted("verify_ears"));
+            assert!(role.is_tool_permitted("verify_bdd"));
+            assert!(role.is_tool_permitted("patch_crisis"));
+
+            // Denied
+            assert!(!role.is_tool_permitted("write_task_definition"));
+            assert!(!role.is_tool_permitted("transition_task"));
+        }
+
+        #[test]
+        fn should_grant_correct_permissions_for_chief_role() {
+            let role = AgentRole::Chief;
+
+            // Permitted
+            assert!(role.is_tool_permitted("read_task_definition"));
+            assert!(role.is_tool_permitted("transition_task"));
+            assert!(role.is_tool_permitted("append_finding"));
+            assert!(role.is_tool_permitted("append_audit"));
+            assert!(role.is_tool_permitted("patch_crisis"));
+            assert!(role.is_tool_permitted("prune_worktree"));
+            assert!(role.is_tool_permitted("read_manifest"));
+            assert!(role.is_tool_permitted("read_findings"));
+
+            // Denied
+            assert!(!role.is_tool_permitted("patch_manifest"));
+            assert!(!role.is_tool_permitted("write_manifest"));
+            assert!(!role.is_tool_permitted("write_task_definition"));
+
+            assert!(!role.is_tool_permitted("write_specification"));
+        }
+
+        #[test]
+        fn should_grant_correct_permissions_for_inspector_and_auditor_roles() {
+            for role in [AgentRole::Inspector, AgentRole::Auditor] {
+                // Permitted
+                assert!(role.is_tool_permitted("read_task_definition"));
+                assert!(role.is_tool_permitted("append_finding"));
+                assert!(role.is_tool_permitted("append_audit"));
+                assert!(role.is_tool_permitted("patch_pulse"));
+                assert!(role.is_tool_permitted("read_gates"));
+                assert!(role.is_tool_permitted("patch_crisis"));
+                assert!(role.is_tool_permitted("read_crisis"));
+                assert!(role.is_tool_permitted("read_audit_log"));
+                assert!(role.is_tool_permitted("list_directory"));
+                assert!(role.is_tool_permitted("read_manifest"));
+                assert!(role.is_tool_permitted("read_findings"));
+                assert!(role.is_tool_permitted("read_file"));
+                assert!(role.is_tool_permitted("grep_search"));
+                assert!(role.is_tool_permitted("glob"));
+
+                // Denied
+                assert!(!role.is_tool_permitted("write_manifest"));
+                assert!(!role.is_tool_permitted("write_task_definition"));
+
+                assert!(!role.is_tool_permitted("transition_task"));
+                assert!(!role.is_tool_permitted("run_shell_command"));
+            }
+        }
+
+        #[test]
+        fn should_grant_correct_permissions_for_integrator_role() {
+            let role = AgentRole::Integrator;
+
+            // Permitted registry & status tools
+            assert!(role.is_tool_permitted("read_task_definition"));
+            assert!(role.is_tool_permitted("read_pulse"));
+            assert!(role.is_tool_permitted("patch_pulse"));
+            assert!(role.is_tool_permitted("transition_pulse_phase"));
+            assert!(role.is_tool_permitted("transition_task"));
+            assert!(role.is_tool_permitted("read_specification"));
+            assert!(role.is_tool_permitted("read_blueprint"));
+            assert!(role.is_tool_permitted("read_manifest"));
+            assert!(role.is_tool_permitted("patch_manifest"));
+            assert!(role.is_tool_permitted("sync_facility"));
+            assert!(role.is_tool_permitted("run_quality_gates"));
+            assert!(role.is_tool_permitted("industrial_merge"));
+
+            // Permitted shell and filesystem tools
+            assert!(role.is_tool_permitted("run_shell_command"));
+            assert!(role.is_tool_permitted("list_directory"));
+            assert!(role.is_tool_permitted("read_file"));
+            assert!(role.is_tool_permitted("grep_search"));
+            assert!(role.is_tool_permitted("glob"));
+
+            // Denied tools (like writing specification directly, only Planner/Analyst can)
+            assert!(!role.is_tool_permitted("write_specification"));
+            assert!(!role.is_tool_permitted("write_task_definition"));
+        }
     }
 }
