@@ -153,7 +153,7 @@ mod when_processing_proposed_tasks {
         std::fs::create_dir_all(&pulse_dir).unwrap();
         std::fs::write(
             pulse_dir.join("pulse.json"),
-            r#"{"context":{"phase":"PROPOSED","rework_count":0}}"#,
+            r#"{"context":{"phase":"PROPOSED","status":"PROPOSED","rework_count":0}}"#,
         )
         .unwrap();
 
@@ -211,6 +211,14 @@ mod when_processing_proposed_tasks {
         let task_path = registry_dir.join("task.md");
         std::fs::write(&task_path, "# T01\n\nStatus: Proposed").unwrap();
 
+        let pulse_dir = root.join("forge/_runtime/tasks/S0001-B001-T01");
+        std::fs::create_dir_all(&pulse_dir).unwrap();
+        std::fs::write(
+            pulse_dir.join("pulse.json"),
+            r#"{"context":{"phase":"PROPOSED","status":"PROPOSED"}}"#,
+        )
+        .unwrap();
+
         let manifest = r#"{"project":"T","version":"1","specifications":[]}"#;
         std::fs::write(registry_dir.join("manifest.json"), manifest).unwrap();
 
@@ -247,7 +255,7 @@ mod when_processing_proposed_tasks {
         std::fs::create_dir_all(&pulse_dir).unwrap();
         std::fs::write(
             pulse_dir.join("pulse.json"),
-            r#"{"context":{"phase":"PROPOSED","rework_count":0}}"#,
+            r#"{"context":{"phase":"PROPOSED","status":"PROPOSED","rework_count":0}}"#,
         )
         .unwrap();
 
@@ -295,7 +303,7 @@ mod when_processing_proposed_tasks {
         std::fs::create_dir_all(&pulse_dir).unwrap();
         std::fs::write(
             pulse_dir.join("pulse.json"),
-            r#"{"context":{"phase":"PROPOSED","rework_count":2}}"#,
+            r#"{"context":{"phase":"PROPOSED","status":"PROPOSED","rework_count":2}}"#,
         )
         .unwrap();
 
@@ -336,7 +344,7 @@ mod when_processing_proposed_tasks {
         std::fs::create_dir_all(&pulse_dir).unwrap();
         std::fs::write(
             pulse_dir.join("pulse.json"),
-            r#"{"context":{"phase":"PROPOSED","rework_count":4}}"#,
+            r#"{"context":{"phase":"PROPOSED","status":"PROPOSED","rework_count":4}}"#,
         )
         .unwrap();
 

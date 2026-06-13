@@ -165,13 +165,13 @@ fn test_get_task_status_fallbacks() {
         "Non-existent file should be PENDING"
     );
 
-    // 2. File exists, but not in manifest or pulse -> Proposed
+    // 2. File exists, but not in manifest or pulse -> Pending
     fs::write(&task_path, "{}").unwrap();
     let status = get_task_status(&task_path, "S0001-B001-T99");
     assert_eq!(
         status,
-        TaskStatus::Proposed,
-        "Existent file not in manifest/pulse should be PROPOSED"
+        TaskStatus::Pending,
+        "Existent file not in manifest/pulse should be PENDING"
     );
 }
 

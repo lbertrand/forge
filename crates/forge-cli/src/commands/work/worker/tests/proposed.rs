@@ -45,6 +45,7 @@ mod when_processing_proposed_task {
             let mut pulse = TaskPulse::default();
             pulse.context = Some(forge_core::registry::pulse::PulseContext {
                 phase: forge_core::pure::task_machine::PulsePhase::Proposed,
+                status: Some(TaskStatus::Proposed),
                 ..Default::default()
             });
             pulse.write(&$root_path, global_id).unwrap();

@@ -14,7 +14,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn should_resolve_task_id_collisions_across_blueprints_without_reporting_dangling_dependencies()
+        fn should_report_dangling_dependencies_for_cross_blueprint_dependency_reference()
         -> Result<()> {
             let sandbox = Sandbox::new();
             let project_root = sandbox.path();
@@ -110,15 +110,14 @@ mod tests {
             let sync_tool = SyncTool::new(&project_root);
             let report = sync_tool.sync()?;
 
-            // There should be no dangling dependencies if collision is handled correctly
+            // There should be a dangling dependency reported because cross-blueprint reference is disallowed
             let dangling = report
                 .inconsistencies
                 .iter()
                 .find(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
             assert!(
-                dangling.is_none(),
-                "Should not report dangling dependency for valid cross-blueprint reference: {:?}",
-                dangling
+                dangling.is_some(),
+                "Should report dangling dependency for disallowed cross-blueprint reference"
             );
 
             Ok(())
@@ -206,7 +205,7 @@ mod tests {
         }
 
         #[test]
-        fn should_resolve_global_ids() -> Result<()> {
+        fn should_fail_on_global_ids_referencing_cross_blueprint() -> Result<()> {
             let sandbox = Sandbox::new();
             let project_root = sandbox.path();
 
@@ -291,17 +290,16 @@ mod tests {
             let sync_tool = SyncTool::new(&project_root);
             let report = sync_tool.sync()?;
 
-            assert!(
-                report.is_empty(),
-                "Should resolve global IDs: {:?}",
-                report.inconsistencies
-            );
+            let dangling_dep = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
+            let dangling_block = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
+            assert!(dangling_dep, "Should report dangling dependency because cross-blueprint global dependency is disallowed");
+            assert!(dangling_block, "Should report dangling block because cross-blueprint global block is disallowed");
 
             Ok(())
         }
 
         #[test]
-        fn should_resolve_cross_blueprint_search_with_short_ids() -> Result<()> {
+        fn should_fail_on_cross_blueprint_search_with_short_ids() -> Result<()> {
             let sandbox = Sandbox::new();
             let project_root = sandbox.path();
 
@@ -386,17 +384,16 @@ mod tests {
             let sync_tool = SyncTool::new(&project_root);
             let report = sync_tool.sync()?;
 
-            assert!(
-                report.is_empty(),
-                "Should resolve cross-blueprint short IDs: {:?}",
-                report.inconsistencies
-            );
+            let dangling_dep = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
+            let dangling_block = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
+            assert!(dangling_dep, "Should report dangling dependency because cross-blueprint dependencies are disallowed");
+            assert!(dangling_block, "Should report dangling block because cross-blueprint blocks are disallowed");
 
             Ok(())
         }
 
         #[test]
-        fn should_resolve_cross_blueprint_short_id_and_stop_searching_after_first_match()
+        fn should_fail_on_cross_blueprint_short_id_due_to_local_constraint()
         -> Result<()> {
             let sandbox = Sandbox::new();
             let project_root = sandbox.path();
@@ -482,17 +479,16 @@ mod tests {
             let sync_tool = SyncTool::new(&project_root);
             let report = sync_tool.sync()?;
 
-            assert!(
-                report.is_empty(),
-                "Should resolve cross-blueprint short IDs and hit break points: {:?}",
-                report.inconsistencies
-            );
+            let dangling_dep = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
+            let dangling_block = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
+            assert!(dangling_dep, "Should report dangling dependency because cross-blueprint dependency is disallowed");
+            assert!(dangling_block, "Should report dangling block because cross-blueprint block is disallowed");
 
             Ok(())
         }
 
         #[test]
-        fn should_resolve_cross_blueprint_dependency_unambiguously() -> Result<()> {
+        fn should_fail_on_cross_blueprint_dependency() -> Result<()> {
             let sandbox = Sandbox::new();
             let root = sandbox.path();
             let reg_dir = root.join("forge/registry");
@@ -569,17 +565,14 @@ mod tests {
 
             let sync_tool = SyncTool::new(&root);
             let report = sync_tool.sync()?;
-            assert!(
-                report.inconsistencies.is_empty(),
-                "Errors: {:?}",
-                report.inconsistencies
-            );
+            let dangling = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
+            assert!(dangling, "Should report dangling dependency for cross-blueprint target");
 
             Ok(())
         }
 
         #[test]
-        fn should_resolve_cross_blueprint_block_unambiguously() -> Result<()> {
+        fn should_fail_on_cross_blueprint_block() -> Result<()> {
             let sandbox = Sandbox::new();
             let root = sandbox.path();
             let reg_dir = root.join("forge/registry");
@@ -656,11 +649,8 @@ mod tests {
 
             let sync_tool = SyncTool::new(&root);
             let report = sync_tool.sync()?;
-            assert!(
-                report.inconsistencies.is_empty(),
-                "Errors: {:?}",
-                report.inconsistencies
-            );
+            let dangling = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
+            assert!(dangling, "Should report dangling block for cross-blueprint target");
 
             Ok(())
         }

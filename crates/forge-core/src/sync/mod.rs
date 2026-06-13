@@ -326,34 +326,10 @@ impl SyncTool {
                     if let Ok(task) = crate::registry::read_task(&task_path) {
                         let global_id = format!("{}-{}-{}", spec.id, blueprint.id, task.id);
 
-                        // 1. Check dependencies against ALL discovered tasks
+                        // 1. Check dependencies (must be local to the blueprint)
                         for dep_id in &task.depends_on {
-                            // Support both local Tzz and global Sxxxx-Byyy-Tzz references
-                            let mut found = all_discovered_tasks.contains_key(dep_id);
-
-                            if !found && !dep_id.contains('-') {
-                                // 1. Try local blueprint first (Sxxxx-Byyy-Tzz)
-                                let local_global_id =
-                                    format!("{}-{}-{}", spec.id, blueprint.id, dep_id);
-                                if all_discovered_tasks.contains_key(&local_global_id) {
-                                    found = true;
-                                } else {
-                                    // 2. Search across ALL blueprints in the SAME specification (Sxxxx-*-Tzz)
-                                    // This allows cross-blueprint dependencies within a spec using just Tzz
-                                    // if it's unambiguous.
-                                    for other_bp in &spec.blueprints {
-                                        if other_bp.id == blueprint.id {
-                                            continue;
-                                        }
-                                        let cross_bp_id =
-                                            format!("{}-{}-{}", spec.id, other_bp.id, dep_id);
-                                        if all_discovered_tasks.contains_key(&cross_bp_id) {
-                                            found = true;
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
+                            let local_global_id = format!("{}-{}-{}", spec.id, blueprint.id, dep_id);
+                            let found = !dep_id.contains('-') && all_discovered_tasks.contains_key(&local_global_id);
 
                             if !found {
                                 let inc = Inconsistency::DanglingDependency {
@@ -363,7 +339,7 @@ impl SyncTool {
                                 report.inconsistencies.push(inc);
                             }
                         }
-                        // 2. Check blocks (Self-reference)
+                        // 2. Check blocks (must be local to the blueprint and check for self-reference)
                         for blocked_id in &task.blocks {
                             if blocked_id == &task.id || blocked_id == &global_id {
                                 let inc = Inconsistency::SelfReference {
@@ -372,29 +348,8 @@ impl SyncTool {
                                 report.inconsistencies.push(inc);
                             }
 
-                            let mut found = all_discovered_tasks.contains_key(blocked_id);
-
-                            if !found && !blocked_id.contains('-') {
-                                // 1. Try local blueprint first
-                                let local_global_id =
-                                    format!("{}-{}-{}", spec.id, blueprint.id, blocked_id);
-                                if all_discovered_tasks.contains_key(&local_global_id) {
-                                    found = true;
-                                } else {
-                                    // 2. Search across ALL blueprints in the SAME specification
-                                    for other_bp in &spec.blueprints {
-                                        if other_bp.id == blueprint.id {
-                                            continue;
-                                        }
-                                        let cross_bp_id =
-                                            format!("{}-{}-{}", spec.id, other_bp.id, blocked_id);
-                                        if all_discovered_tasks.contains_key(&cross_bp_id) {
-                                            found = true;
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
+                            let local_global_id = format!("{}-{}-{}", spec.id, blueprint.id, blocked_id);
+                            let found = !blocked_id.contains('-') && all_discovered_tasks.contains_key(&local_global_id);
 
                             if !found {
                                 let inc = Inconsistency::DanglingBlock {

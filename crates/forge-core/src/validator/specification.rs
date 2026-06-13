@@ -79,8 +79,6 @@ impl SpecificationValidator {
                     .to_lowercase()
                     .contains("functional requirements")
                     || current_header.to_lowercase().contains("ears requirements"))
-                    && (text.to_lowercase().contains("the system shall")
-                        || text.to_lowercase().contains("shall"))
                     && Self::verify_ears_requirement(text).is_err()
                 {
                     report.ears_warnings.push(format!(
@@ -129,10 +127,7 @@ impl SpecificationValidator {
         // 1. Task EARS Requirements (Section: ears_requirements)
         for req in &task.ears_requirements {
             match find_line_number(&content, req) {
-                Some(line_num)
-                    if req.to_lowercase().contains("shall")
-                        && Self::verify_ears_requirement(req).is_err() =>
-                {
+                Some(line_num) if Self::verify_ears_requirement(req).is_err() => {
                     report.ears_warnings.push(format!(
                         "Invalid EARS syntax in [ears_requirements] at {} (line {})",
                         rel_path.display(),

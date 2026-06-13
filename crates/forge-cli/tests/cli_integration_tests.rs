@@ -540,7 +540,7 @@ async fn test_reproduce_subdirectory_discovery_bug() {
 }
 
 #[tokio::test]
-async fn test_reproduce_cross_blueprint_dependency_bug() {
+async fn test_forbid_cross_blueprint_dependency() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
@@ -600,14 +600,14 @@ async fn test_reproduce_cross_blueprint_dependency_bug() {
     )
     .unwrap();
 
-    // Run status - it should recognize T2 across blueprints
+    // Run status - it should recognize T2 across blueprints but report it as dangling
     let sync_tool = forge_core::sync::SyncTool::new(&root);
     let report = sync_tool.sync().expect("Sync should succeed");
 
+    let has_dangling = report.inconsistencies.iter().any(|inc| matches!(inc, forge_core::sync::Inconsistency::DanglingDependency { .. }));
     assert!(
-        report.inconsistencies.is_empty(),
-        "Cross-blueprint dependency should be resolved. Found: {:?}",
-        report.inconsistencies
+        has_dangling,
+        "Cross-blueprint dependency should be flagged as dangling"
     );
 }
 

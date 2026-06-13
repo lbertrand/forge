@@ -67,6 +67,14 @@ mod when_orchestrating_lifecycle {
             };
             forge_core::registry::write_task(&task_path, &task, None).unwrap();
 
+            let pulse_dir = path.join("forge/_runtime/tasks/S0001-B001-T01");
+            std::fs::create_dir_all(&pulse_dir).unwrap();
+            std::fs::write(
+                pulse_dir.join("pulse.json"),
+                r#"{"context":{"phase":"PROPOSED","status":"PROPOSED"}}"#,
+            )
+            .unwrap();
+
             let workspace_path = path.join("forge/_runtime/workspaces/S0001-B001-T01");
             std::fs::create_dir_all(&workspace_path).unwrap();
 
@@ -150,6 +158,14 @@ mod when_orchestrating_lifecycle {
                 ..Default::default()
             };
             forge_core::registry::write_task(&task_path, &task, None).unwrap();
+
+            let pulse_dir = path.join("forge/_runtime/tasks/S0001-B001-T01");
+            std::fs::create_dir_all(&pulse_dir).unwrap();
+            std::fs::write(
+                pulse_dir.join("pulse.json"),
+                r#"{"context":{"phase":"PROPOSED","status":"PROPOSED"}}"#,
+            )
+            .unwrap();
 
             let workspace_path = path.join("forge/_runtime/workspaces/S0001-B001-T01");
             std::fs::create_dir_all(&workspace_path).unwrap();

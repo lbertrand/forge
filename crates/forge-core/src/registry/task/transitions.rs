@@ -313,7 +313,7 @@ pub fn get_task_status_ext(
     }
 
     if path.exists() {
-        TaskStatus::Proposed
+        TaskStatus::Pending
     } else {
         TaskStatus::Pending
     }
