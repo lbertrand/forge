@@ -188,8 +188,24 @@ mod tests {
     #[tokio::test]
     async fn test_run_internal_all_commands() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+
+        struct LocalEnvGuard;
+        impl Drop for LocalEnvGuard {
+            fn drop(&mut self) {
+                unsafe {
+                    std::env::remove_var("FORGE_FORCE_CLI");
+                    std::env::remove_var("FORGE_GEMINI_BINARY");
+                    std::env::remove_var("FORGE_AGY_BINARY");
+                }
+            }
+        }
+        let _env_guard = LocalEnvGuard;
+
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
+
+        // Setup mock gemini to avoid executing real interactive binaries in tests
+        crate::commands::work::worker::tests::setup_mock_gemini(&path, 0);
 
         // Setup minimal registry
         let reg_dir = path.join("forge/registry");
