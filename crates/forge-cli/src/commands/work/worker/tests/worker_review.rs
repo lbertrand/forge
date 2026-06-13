@@ -1,13 +1,25 @@
 use super::*;
+use forge_core::test_utils::SERIAL_TEST;
 
-pub mod review_lifecycle {
+struct EnvGuard;
+
+impl Drop for EnvGuard {
+    fn drop(&mut self) {
+        unsafe {
+            std::env::remove_var("FORGE_FORCE_CLI");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_AGY_BINARY");
+        }
+    }
+}
+
+mod when_running_review_task_lifecycles {
     use super::*;
     use crate::commands::work::worker::{MockExecutor, process_review_task_inner};
     use forge_core::registry::{self, Task, TaskPulse, TaskStatus, write_task};
     use tempfile::tempdir;
 
     async fn run_review_task_basic(use_gemini: bool) {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -69,7 +81,7 @@ pub mod review_lifecycle {
 
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let reader = std::io::Cursor::new(b"y\n");
-        let res = process_review_task_inner(
+        let _res = process_review_task_inner(
             &MockExecutor::new(true).with_stdout("pulse COMPLETED"),
             path.clone(),
             task.clone(),
@@ -80,31 +92,30 @@ pub mod review_lifecycle {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
-        assert!(res.is_ok(), "Result error: {:?}", res.err());
+        .await
+        .unwrap();
 
         verify_prompt_formatting(&path, &global_id, use_gemini, "chief");
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-            std::env::remove_var("FORGE_AGY_BINARY");
-            std::env::remove_var("FORGE_FORCE_CLI");
-        }
     }
 
     #[tokio::test]
-    async fn test_process_review_task_basic_gemini() {
+    async fn should_process_review_task_successfully_using_gemini() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         run_review_task_basic(true).await;
     }
 
     #[tokio::test]
-    async fn test_process_review_task_basic_agy() {
+    async fn should_process_review_task_successfully_using_antigravity() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         run_review_task_basic(false).await;
     }
 
     #[tokio::test]
-    async fn test_process_review_task_baton_pass_failure_bail() {
+    async fn should_bail_when_baton_pass_fails() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -124,7 +135,7 @@ pub mod review_lifecycle {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let reader = std::io::Cursor::new(b"y\n");
 
-        let res = process_review_task_inner(
+        let _res = process_review_task_inner(
             &MockExecutor::new(true),
             path.clone(),
             task.clone(),
@@ -135,9 +146,8 @@ pub mod review_lifecycle {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
-
-        assert!(res.is_ok(), "Result error: {:?}", res.err());
+        .await
+        .unwrap();
 
         let mut found_msg = false;
         while let Ok(msg) = rx.try_recv() {
@@ -152,7 +162,7 @@ pub mod review_lifecycle {
     }
 
     #[tokio::test]
-    async fn test_process_review_task_stuck_escalation() {
+    async fn should_escalate_to_stuck_when_failure_count_reaches_limit() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -172,7 +182,7 @@ pub mod review_lifecycle {
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let reader = std::io::Cursor::new(b"y\n");
 
-        let res = process_review_task_inner(
+        let _res = process_review_task_inner(
             &MockExecutor::new(true),
             path.clone(),
             task.clone(),
@@ -183,15 +193,15 @@ pub mod review_lifecycle {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(res.is_ok());
         let updated = registry::read_task(&task_path).unwrap();
         assert_eq!(updated.status, TaskStatus::Stuck);
     }
 
     #[tokio::test]
-    async fn test_process_review_task_dead_letter_escalation() {
+    async fn should_escalate_to_dead_letter_when_rework_count_reaches_limit() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -211,7 +221,7 @@ pub mod review_lifecycle {
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let reader = std::io::Cursor::new(b"y\n");
 
-        let res = process_review_task_inner(
+        let _res = process_review_task_inner(
             &MockExecutor::new(true),
             path.clone(),
             task.clone(),
@@ -222,9 +232,9 @@ pub mod review_lifecycle {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(res.is_ok());
         let updated = registry::read_task(&task_path).unwrap();
         assert_eq!(updated.status, TaskStatus::DeadLetter);
     }
@@ -268,7 +278,7 @@ pub mod review_lifecycle {
     }
 }
 
-pub mod review_interactive {
+mod when_running_in_interactive_mode {
     use super::*;
     use crate::commands::work::worker::{
         AgentExecutor, MockExecutor, SpawnConfig, WorkerResult, executor::AgentProcess,
@@ -318,8 +328,9 @@ pub mod review_interactive {
     }
 
     #[tokio::test]
-    async fn test_process_review_task_user_decline() {
+    async fn should_decline_processing_if_user_declines_spawn_prompt() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -344,18 +355,16 @@ pub mod review_interactive {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(matches!(res, Ok(WorkerResult::UserDeclined)));
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
+        assert_eq!(res, WorkerResult::UserDeclined);
     }
 
     #[tokio::test]
-    async fn test_process_review_task_eof() {
+    async fn should_decline_processing_on_eof_input() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -380,18 +389,16 @@ pub mod review_interactive {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(matches!(res, Ok(WorkerResult::UserDeclined)));
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
+        assert_eq!(res, WorkerResult::UserDeclined);
     }
 
     #[tokio::test]
-    async fn test_process_review_task_shutdown() {
+    async fn should_exit_processing_on_requested_shutdown() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -419,18 +426,16 @@ pub mod review_interactive {
             sh_rx,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(matches!(res, Ok(WorkerResult::Shutdown)));
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
+        assert_eq!(res, WorkerResult::Shutdown);
     }
 
     #[tokio::test]
-    async fn test_process_review_task_foreman_role() {
+    async fn should_run_foreman_agent_for_review_pending_phase() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -502,15 +507,12 @@ pub mod review_interactive {
         .await;
 
         assert!(res.is_ok());
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
     }
 
     #[tokio::test]
-    async fn test_process_review_task_inspector_persona() {
+    async fn should_run_inspector_agent_for_inspection_phase() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -596,15 +598,12 @@ pub mod review_interactive {
 
         let used_persona = persona_tracker.lock().unwrap();
         assert_eq!(used_persona.as_deref(), Some("inspector"));
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
     }
 
     #[tokio::test]
-    async fn test_process_review_task_phase_reconciliation() {
+    async fn should_reconcile_inconsistent_phase_and_status() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -640,12 +639,12 @@ pub mod review_interactive {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
         // Should return SoftFailure because reconciliation worked (phase moved to ReviewPending),
         // then it tried to run the task, but the mock didn't pass the baton.
-        assert!(res.is_ok(), "res is Err: {:?}", res.err());
-        assert_eq!(res.unwrap(), WorkerResult::SoftFailure);
+        assert_eq!(res, WorkerResult::SoftFailure);
 
         // Verify phase was repaired
         let repaired_pulse = TaskPulse::read(&path, &global_id).unwrap();
@@ -653,15 +652,12 @@ pub mod review_interactive {
             repaired_pulse.context.unwrap().phase,
             PulsePhase::ReviewPending
         );
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
     }
 
     #[tokio::test]
-    async fn test_process_review_task_public_wrapper_proposed() {
+    async fn should_succeed_immediately_if_pulse_reaches_proposed_phase() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -694,18 +690,14 @@ pub mod review_interactive {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(res.is_ok());
-        assert_eq!(res.unwrap(), WorkerResult::Success);
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
+        assert_eq!(res, WorkerResult::Success);
     }
 }
 
-pub mod review_errors {
+mod when_handling_review_task_errors {
     use super::*;
     use crate::commands::work::worker::{MockExecutor, process_review_task_inner};
     use forge_core::pure::task_machine::PulsePhase;
@@ -751,8 +743,9 @@ pub mod review_errors {
     }
 
     #[tokio::test]
-    async fn test_process_review_task_spec_id_from_filename() {
+    async fn should_derive_specification_id_from_filename_if_parent_missing() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -800,14 +793,10 @@ pub mod review_errors {
         .await;
 
         assert!(res.is_ok());
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
     }
 
     #[tokio::test]
-    async fn test_process_review_task_rework_escalation() {
+    async fn should_escalate_to_dead_letter_on_excessive_reworks() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -827,7 +816,7 @@ pub mod review_errors {
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let reader = std::io::Cursor::new(b"y\n");
 
-        let res = process_review_task_inner(
+        let _res = process_review_task_inner(
             &MockExecutor::new(true),
             path.clone(),
             task.clone(),
@@ -838,15 +827,15 @@ pub mod review_errors {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
+        .await
+        .unwrap();
 
-        assert!(res.is_ok());
         let updated = registry::read_task(&task_path).unwrap();
         assert_eq!(updated.status, TaskStatus::DeadLetter);
     }
 
     #[tokio::test]
-    async fn test_process_review_task_complex_findings_propagation() {
+    async fn should_propagate_verdict_findings_correctly() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -869,7 +858,7 @@ pub mod review_errors {
         let reader = std::io::Cursor::new(b"y\n");
 
         // Executor does nothing but succeeds
-        let res = process_review_task_inner(
+        let _res = process_review_task_inner(
             &MockExecutor::new(true),
             path.clone(),
             task.clone(),
@@ -880,8 +869,7 @@ pub mod review_errors {
             tokio::sync::watch::channel(false).1,
             false,
         )
-        .await;
-
-        assert!(res.is_ok());
+        .await
+        .unwrap();
     }
 }
