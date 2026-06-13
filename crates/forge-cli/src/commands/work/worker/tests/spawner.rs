@@ -1,13 +1,10 @@
 use crate::commands::work::worker::executor::{MockExecutor, SpawnConfig};
 use crate::commands::work::worker::{process_log_line, spawn_agent};
-use once_cell::sync::Lazy;
+use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
 use tempfile::tempdir;
-use tokio::sync::Mutex;
 use tokio::sync::watch;
-
-static SERIAL_TEST: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 
 fn create_test_config<'a>(path: &'a Path, global_id: &'a str) -> SpawnConfig<'a> {
     SpawnConfig {
@@ -24,290 +21,310 @@ fn create_test_config<'a>(path: &'a Path, global_id: &'a str) -> SpawnConfig<'a>
     }
 }
 
-#[tokio::test]
-async fn test_spawn_agent_success() {
-    let _guard = SERIAL_TEST.lock().await;
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T01";
-    let config = create_test_config(path, global_id);
+struct EnvGuard;
 
-    let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
-    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
-
-    let result = spawn_agent(&executor, config, shutdown_rx).await;
-    assert!(result.is_ok());
-
-    // Verify log file creation
-    let runtime_dir = path.join("forge/_runtime/tasks").join(global_id);
-    let logs: Vec<_> = fs::read_dir(runtime_dir)
-        .unwrap()
-        .map(|r| r.unwrap().path())
-        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("log"))
-        .collect();
-    assert!(!logs.is_empty());
-
-    let log_content = fs::read_to_string(&logs[0]).unwrap();
-    assert!(log_content.contains("--- AGENT PROMPT ---"));
-    assert!(log_content.contains("pulse COMPLETED"));
+impl Drop for EnvGuard {
+    fn drop(&mut self) {
+        unsafe {
+            std::env::remove_var("FORGE_PULSE_TIMEOUT_SECONDS");
+            std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
+            std::env::remove_var("FORGE_MODEL");
+            std::env::remove_var("FORGE_FORCE_CLI");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_AGY_BINARY");
+        }
+    }
 }
 
-#[tokio::test]
-async fn test_spawn_agent_failure() {
-    let _guard = SERIAL_TEST.lock().await;
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T02";
-    let config = create_test_config(path, global_id);
+mod when_spawning_agent {
+    use super::*;
 
-    let executor = MockExecutor::new(false).with_stderr("Error occurred\n");
-    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+    #[tokio::test]
+    async fn should_succeed_when_underlying_process_completes() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let global_id = "S0001-B001-T01";
+        let config = create_test_config(project_path, global_id);
 
-    let result = spawn_agent(&executor, config, shutdown_rx).await;
-    assert!(result.is_err());
-    let err = result.unwrap_err().to_string();
-    assert!(err.contains("SMITH subagent exited with status"));
-    assert!(err.contains("Error occurred"));
-}
+        let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
+        let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
 
-#[tokio::test]
-async fn test_spawn_agent_timeout() {
-    let _guard = SERIAL_TEST.lock().await;
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T03";
-    let mut config = create_test_config(path, global_id);
-    config.timeout_minutes = Some(0); // Forces immediate timeout if check is fast
-    unsafe {
-        std::env::set_var("FORGE_PULSE_TIMEOUT_SECONDS", "1");
+        let result = spawn_agent(&executor, config, shutdown_receiver).await;
+        assert!(result.is_ok());
+
+        // Verify log file creation
+        let runtime_dir = project_path.join("forge/_runtime/tasks").join(global_id);
+        let logs: Vec<_> = fs::read_dir(runtime_dir)
+            .unwrap()
+            .map(|r| r.unwrap().path())
+            .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("log"))
+            .collect();
+        assert!(!logs.is_empty());
+
+        let log_content = fs::read_to_string(&logs[0]).unwrap();
+        assert!(log_content.contains("--- AGENT PROMPT ---"));
+        assert!(log_content.contains("pulse COMPLETED"));
     }
 
-    let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(10));
-    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+    #[tokio::test]
+    async fn should_fail_when_underlying_process_fails() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let global_id = "S0001-B001-T02";
+        let config = create_test_config(project_path, global_id);
 
-    let result = spawn_agent(&executor, config, shutdown_rx).await;
-    assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("timed out"));
-}
+        let executor = MockExecutor::new(false).with_stderr("Error occurred\n");
+        let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
 
-#[tokio::test]
-async fn test_spawn_agent_silence_timeout() {
-    let _guard = SERIAL_TEST.lock().await;
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T04";
-    let config = create_test_config(path, global_id);
-    unsafe {
-        std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "1");
+        let result = spawn_agent(&executor, config, shutdown_receiver).await;
+        let error_message = result.unwrap_err().to_string();
+        assert!(error_message.contains("SMITH subagent exited with status"));
+        assert!(error_message.contains("Error occurred"));
     }
 
-    let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(5));
-    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+    #[tokio::test]
+    async fn should_fail_on_pulse_timeout() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let global_id = "S0001-B001-T03";
+        let mut config = create_test_config(project_path, global_id);
+        config.timeout_minutes = Some(0); // Forces immediate timeout if check is fast
+        unsafe {
+            std::env::set_var("FORGE_PULSE_TIMEOUT_SECONDS", "1");
+        }
 
-    let result = spawn_agent(&executor, config, shutdown_rx).await;
-    assert!(result.is_err());
-    assert!(result.unwrap_err().to_string().contains("silence timeout"));
-}
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(10));
+        let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
 
-#[tokio::test]
-async fn test_spawn_agent_shutdown() {
-    let _guard = SERIAL_TEST.lock().await;
-    let temp = Box::leak(Box::new(tempdir().unwrap()));
-    let path = temp.path();
-    let global_id = "S0001-B001-T05";
-    let config = create_test_config(path, global_id);
+        let result = spawn_agent(&executor, config, shutdown_receiver).await;
+        let error_message = result.unwrap_err().to_string();
+        assert!(error_message.contains("timed out"));
+    }
 
-    let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(10));
-    let (shutdown_tx, shutdown_rx) = watch::channel(false);
+    #[tokio::test]
+    async fn should_fail_on_silence_timeout() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let global_id = "S0001-B001-T04";
+        let config = create_test_config(project_path, global_id);
+        unsafe {
+            std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "1");
+        }
 
-    let task = tokio::spawn(async move { spawn_agent(&executor, config, shutdown_rx).await });
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(5));
+        let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
 
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-    shutdown_tx.send(true).unwrap();
+        let result = spawn_agent(&executor, config, shutdown_receiver).await;
+        let error_message = result.unwrap_err().to_string();
+        assert!(error_message.contains("silence timeout"));
+    }
 
-    let result = task.await.unwrap();
-    assert!(result.is_err());
-    assert!(
-        result
-            .unwrap_err()
-            .to_string()
-            .contains("Shutdown requested")
-    );
-}
+    #[tokio::test]
+    async fn should_fail_on_requested_shutdown() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let global_id = "S0001-B001-T05";
+        let config = create_test_config(project_path, global_id);
 
-#[tokio::test]
-async fn test_process_log_line_exhaustive() {
-    let temp = tempdir().unwrap();
-    let mut log_file = Some(fs::File::create(temp.path().join("test.log")).unwrap());
-    let mut suppressing_error = false;
-    let mut critical_error = None;
-    let mut last_line = None;
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(10));
+        let (shutdown_sender, shutdown_receiver) = watch::channel(false);
 
-    let cases = vec![
-        ("", false, false),
-        ("   ", false, false),
-        ("Retrying with backoff... GaxiosError: testing", true, true),
-        ("  nested detail", true, false),    // Still suppressing
-        ("New starting line", false, false), // Stops suppression
-        ("Normal line after error", false, false),
-        ("YOLO MODE active", false, false),           // Filtered
-        ("Cached credentials found", false, false),   // Filtered
-        ("Automatically approved", false, false),     // Filtered
-        ("jsonrpc request", false, false),            // Filtered
-        ("executing tool: write_file", false, false), // Filtered
-        ("● Tool called", false, false),              // Filtered
-        ("pulse FINISHED", false, false),             // Filtered
-        ("pulse COMPLETED", false, false),            // Filtered
-        ("pulse FAILED", false, false),               // Filtered
-        ("SomeFunction()", false, false),             // Filtered
-        (
-            "I0524 06:09:32.858821  7250 server.go:1301] Info log",
-            false,
-            false,
-        ), // Filtered (glog)
-        (
-            "W0524 06:09:33.189794  7250 launchmanager.go:69] Warning log",
-            false,
-            false,
-        ), // Filtered (glog)
-        (
-            "I0524 06:09:33.197069  7250 log.go:398] Error log",
-            false,
-            false,
-        ), // Filtered (glog)
-    ];
+        let spawn_future = spawn_agent(&executor, config, shutdown_receiver);
+        let shutdown_future = async {
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            shutdown_sender.send(true).unwrap();
+        };
 
-    for (line, expect_suppressing, _expect_output) in cases {
-        process_log_line(
-            line,
-            &mut log_file,
-            "TEST",
-            "S1-B1-T1",
-            &mut suppressing_error,
-            &mut critical_error,
-            &mut last_line,
+        let (result, _) = tokio::join!(spawn_future, shutdown_future);
+
+        let error_message = result.unwrap_err().to_string();
+        assert!(error_message.contains("Shutdown requested"));
+    }
+
+    #[tokio::test]
+    async fn should_succeed_with_model_configured() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let _env_guard = EnvGuard;
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let global_id = "S0001-B001-T01";
+        let config = create_test_config(project_path, global_id);
+
+        unsafe {
+            std::env::set_var("FORGE_MODEL", "gpt-4");
+        }
+
+        let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
+        let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
+
+        let result = spawn_agent(&executor, config, shutdown_receiver).await;
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn should_succeed_with_extra_instruction() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let global_id = "S0001-B001-T01";
+        let mut config = create_test_config(project_path, global_id);
+        config.extra_instruction = Some("Test instruction");
+
+        let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
+        let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
+
+        let result = spawn_agent(&executor, config, shutdown_receiver).await;
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn should_handle_interactive_mode_execution() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let global_id = "S0001-B001-T01";
+
+        // GIVEN config is interactive and mock succeeds
+        let mut config = create_test_config(project_path, global_id);
+        config.is_interactive = true;
+
+        let executor = MockExecutor::new(true);
+        let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
+
+        let result = spawn_agent(&executor, config, shutdown_receiver).await;
+        assert!(result.is_ok());
+
+        // GIVEN config is interactive and mock fails
+        let mut config = create_test_config(project_path, global_id);
+        config.is_interactive = true;
+        let executor = MockExecutor::new(false);
+        let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
+        let result = spawn_agent(&executor, config, shutdown_receiver).await;
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn should_fail_on_critical_error_printed_to_log() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let global_id = "S0001-B001-T06";
+        let config = create_test_config(project_path, global_id);
+
+        // Mock an agent that exits with 0 but prints a critical error
+        let executor = MockExecutor::new(true).with_stdout(
+            "E0605 21:10:18.368523 25743 log.go:398] RESOURCE_EXHAUSTED: Individual quota reached.\n",
         );
-        assert_eq!(
-            suppressing_error, expect_suppressing,
-            "Failed on line: {}",
-            line
-        );
-    }
+        let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
 
-    let mut suppressing_error = false;
-    let mut critical_error = None;
-    let mut last_line = None;
-
-    let cases = vec![
-        ("Normal log line", false, false),
-        (
-            "TerminalQuotaError: You have exhausted your capacity on this model. Your quota will reset after 21h.",
-            true,
-            true,
-        ),
-        ("  at classifyGoogleError (file:///...)", true, false), // Suppressed stack trace
-        ("QUOTA_EXHAUSTED: quota exceeded", true, true),
-        ("  more details", true, false), // Still suppressed
-        ("Normal line again", false, false),
-    ];
-
-    for (line, expect_suppressing, _expect_output) in cases {
-        process_log_line(
-            line,
-            &mut log_file,
-            "TEST",
-            "S1-B1-T1",
-            &mut suppressing_error,
-            &mut critical_error,
-            &mut last_line,
-        );
-        assert_eq!(
-            suppressing_error, expect_suppressing,
-            "Failed on line: {}",
-            line
-        );
+        let result = spawn_agent(&executor, config, shutdown_receiver).await;
+        let error_message = result.unwrap_err().to_string();
+        assert!(error_message.contains("RESOURCE_EXHAUSTED"));
+        assert!(error_message.contains("SMITH: "));
     }
 }
 
-#[tokio::test]
-async fn test_spawn_agent_with_model() {
-    let _guard = SERIAL_TEST.lock().await;
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T01";
-    let config = create_test_config(path, global_id);
+mod when_processing_log_lines_exhaustively {
+    use super::*;
 
-    unsafe {
-        std::env::set_var("FORGE_MODEL", "gpt-4");
+    #[tokio::test]
+    async fn should_properly_toggle_suppression_and_filtering() {
+        let temp_dir = tempdir().unwrap();
+        let mut log_file_writer = Some(fs::File::create(temp_dir.path().join("test.log")).unwrap());
+        let mut suppressing_error = false;
+        let mut critical_error = None;
+        let mut last_line = None;
+
+        let cases = vec![
+            ("", false, false),
+            ("   ", false, false),
+            ("Retrying with backoff... GaxiosError: testing", true, true),
+            ("  nested detail", true, false),    // Still suppressing
+            ("New starting line", false, false), // Stops suppression
+            ("Normal line after error", false, false),
+            ("YOLO MODE active", false, false),           // Filtered
+            ("Cached credentials found", false, false),   // Filtered
+            ("Automatically approved", false, false),     // Filtered
+            ("jsonrpc request", false, false),            // Filtered
+            ("executing tool: write_file", false, false), // Filtered
+            ("● Tool called", false, false),              // Filtered
+            ("pulse FINISHED", false, false),             // Filtered
+            ("pulse COMPLETED", false, false),            // Filtered
+            ("pulse FAILED", false, false),               // Filtered
+            ("SomeFunction()", false, false),             // Filtered
+            (
+                "I0524 06:09:32.858821  7250 server.go:1301] Info log",
+                false,
+                false,
+            ), // Filtered (glog)
+            (
+                "W0524 06:09:33.189794  7250 launchmanager.go:69] Warning log",
+                false,
+                false,
+            ), // Filtered (glog)
+            (
+                "I0524 06:09:33.197069  7250 log.go:398] Error log",
+                false,
+                false,
+            ), // Filtered (glog)
+        ];
+
+        for (line, expect_suppressing, _expect_output) in cases {
+            process_log_line(
+                line,
+                &mut log_file_writer,
+                "TEST",
+                "S1-B1-T1",
+                &mut suppressing_error,
+                &mut critical_error,
+                &mut last_line,
+            );
+            assert_eq!(
+                suppressing_error, expect_suppressing,
+                "Failed on line: {}",
+                line
+            );
+        }
+
+        let mut suppressing_error = false;
+        let mut critical_error = None;
+        let mut last_line = None;
+
+        let cases = vec![
+            ("Normal log line", false, false),
+            (
+                "TerminalQuotaError: You have exhausted your capacity on this model. Your quota will reset after 21h.",
+                true,
+                true,
+            ),
+            ("  at classifyGoogleError (file:///...)", true, false), // Suppressed stack trace
+            ("QUOTA_EXHAUSTED: quota exceeded", true, true),
+            ("  more details", true, false), // Still suppressed
+            ("Normal line again", false, false),
+        ];
+
+        for (line, expect_suppressing, _expect_output) in cases {
+            process_log_line(
+                line,
+                &mut log_file_writer,
+                "TEST",
+                "S1-B1-T1",
+                &mut suppressing_error,
+                &mut critical_error,
+                &mut last_line,
+            );
+            assert_eq!(
+                suppressing_error, expect_suppressing,
+                "Failed on line: {}",
+                line
+            );
+        }
     }
-
-    let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
-    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
-
-    let result = spawn_agent(&executor, config, shutdown_rx).await;
-    assert!(result.is_ok());
-
-    unsafe {
-        std::env::remove_var("FORGE_MODEL");
-    }
-}
-
-#[tokio::test]
-async fn test_spawn_agent_with_extra_instruction() {
-    let _guard = SERIAL_TEST.lock().await;
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T01";
-    let mut config = create_test_config(path, global_id);
-    config.extra_instruction = Some("Test instruction");
-
-    let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
-    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
-
-    let result = spawn_agent(&executor, config, shutdown_rx).await;
-    assert!(result.is_ok());
-}
-
-#[tokio::test]
-async fn test_spawn_agent_interactive() {
-    let _guard = SERIAL_TEST.lock().await;
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T01";
-    let mut config = create_test_config(path, global_id);
-    config.is_interactive = true;
-
-    let executor = MockExecutor::new(true);
-    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
-
-    let result = spawn_agent(&executor, config, shutdown_rx).await;
-    assert!(result.is_ok());
-
-    let mut config = create_test_config(path, global_id);
-    config.is_interactive = true;
-    let executor = MockExecutor::new(false);
-    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
-    let result = spawn_agent(&executor, config, shutdown_rx).await;
-    assert!(result.is_err());
-}
-
-#[tokio::test]
-async fn test_spawn_agent_critical_error_from_log() {
-    let _guard = SERIAL_TEST.lock().await;
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-    let global_id = "S0001-B001-T06";
-    let config = create_test_config(path, global_id);
-
-    // Mock an agent that exits with 0 but prints a critical error
-    let executor = MockExecutor::new(true).with_stdout(
-        "E0605 21:10:18.368523 25743 log.go:398] RESOURCE_EXHAUSTED: Individual quota reached.\n",
-    );
-    let (_shutdown_tx, shutdown_rx) = watch::channel(false);
-
-    let result = spawn_agent(&executor, config, shutdown_rx).await;
-    assert!(result.is_err());
-    let err = result.unwrap_err().to_string();
-    assert!(err.contains("RESOURCE_EXHAUSTED"));
-    assert!(err.contains("SMITH: "));
 }
