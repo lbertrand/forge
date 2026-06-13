@@ -14,7 +14,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn should_resolve_task_id_collisions_across_blueprints_without_reporting_dangling_dependencies() -> Result<()> {
+        fn should_resolve_task_id_collisions_across_blueprints_without_reporting_dangling_dependencies()
+        -> Result<()> {
             let sandbox = Sandbox::new();
             let project_root = sandbox.path();
 
@@ -161,7 +162,8 @@ mod tests {
             };
             write_manifest(&manifest_path, &manifest)?;
 
-            let tasks_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+            let tasks_dir =
+                project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
             std::fs::create_dir_all(&tasks_dir)?;
 
             for (task_id, deps) in &[("T01", vec![]), ("T02", vec!["T01"])] {
@@ -183,7 +185,8 @@ mod tests {
                 "# S1",
             )?;
             std::fs::write(
-                project_root.join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
+                project_root
+                    .join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
                 "# B1",
             )?;
 
@@ -393,7 +396,8 @@ mod tests {
         }
 
         #[test]
-        fn should_resolve_cross_blueprint_short_id_and_stop_searching_after_first_match() -> Result<()> {
+        fn should_resolve_cross_blueprint_short_id_and_stop_searching_after_first_match()
+        -> Result<()> {
             let sandbox = Sandbox::new();
             let project_root = sandbox.path();
 
@@ -1010,4 +1014,3 @@ mod tests {
         }
     }
 }
-

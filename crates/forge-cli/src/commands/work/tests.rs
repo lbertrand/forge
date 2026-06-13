@@ -2,11 +2,11 @@ use crate::commands::work::orchestrator::run_with_writer_inner;
 use crate::commands::work::worker::RealExecutor;
 use crate::commands::work::worker::tests::setup_mock_agy;
 use forge_core::registry::{self, Task, TaskStatus};
+use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 use tempfile::tempdir;
-use forge_core::test_utils::SERIAL_TEST;
 
 pub fn setup_test_agents(path: &Path) {
     let agent_dir = path.join("forge/assets/agents");
@@ -408,7 +408,8 @@ mod when_running_orchestrator_integration_scenarios {
         let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
         let _ = tx.send(true); // Immediate shutdown
 
-        let result = run_with_writer_inner(&RealExecutor, path, &mut buffer, reader, shutdown_rx).await;
+        let result =
+            run_with_writer_inner(&RealExecutor, path, &mut buffer, reader, shutdown_rx).await;
         assert!(result.is_ok());
         assert!(String::from_utf8_lossy(&buffer).contains("Shutdown requested"));
     }

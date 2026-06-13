@@ -493,7 +493,8 @@ mod when_appending_audit_entries {
         assert!(!res["isError"].as_bool().unwrap());
 
         // AuditLog::append_custom_audit should create the file and parent dirs
-        let content = fs::read_to_string(root.join("forge/_runtime/tasks/S1-B1-T1/audit.log")).unwrap();
+        let content =
+            fs::read_to_string(root.join("forge/_runtime/tasks/S1-B1-T1/audit.log")).unwrap();
         assert!(content.contains("Manual audit entry"));
     }
 }

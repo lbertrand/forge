@@ -64,7 +64,15 @@ mod when_processing_proposed_task {
     #[tokio::test]
     async fn should_approve_task_when_user_inputs_yes() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
-        setup_test!(temp_dir, root_path, task_path, workspace_path, paths, sender, _receiver);
+        setup_test!(
+            temp_dir,
+            root_path,
+            task_path,
+            workspace_path,
+            paths,
+            sender,
+            _receiver
+        );
 
         let mut writer = Vec::new();
         let reader = std::io::Cursor::new("y\n");
@@ -78,7 +86,15 @@ mod when_processing_proposed_task {
     #[tokio::test]
     async fn should_reject_task_when_user_inputs_rework() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
-        setup_test!(temp_dir, root_path, task_path, workspace_path, paths, sender, receiver);
+        setup_test!(
+            temp_dir,
+            root_path,
+            task_path,
+            workspace_path,
+            paths,
+            sender,
+            receiver
+        );
         let mut receiver = receiver;
 
         let mut writer = Vec::new();
@@ -100,7 +116,15 @@ mod when_processing_proposed_task {
     #[tokio::test]
     async fn should_escalate_to_stuck_after_three_reworks() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
-        setup_test!(temp_dir, root_path, task_path, workspace_path, paths, sender, receiver);
+        setup_test!(
+            temp_dir,
+            root_path,
+            task_path,
+            workspace_path,
+            paths,
+            sender,
+            receiver
+        );
         let mut receiver = receiver;
 
         let global_id = "S0001-B001-T01";
@@ -156,7 +180,15 @@ mod when_processing_proposed_task {
     #[tokio::test]
     async fn should_accept_rework_even_with_empty_feedback() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
-        setup_test!(temp_dir, root_path, task_path, workspace_path, paths, sender, _receiver);
+        setup_test!(
+            temp_dir,
+            root_path,
+            task_path,
+            workspace_path,
+            paths,
+            sender,
+            _receiver
+        );
 
         let global_id = "S0001-B001-T01";
 
@@ -176,7 +208,15 @@ mod when_processing_proposed_task {
     #[tokio::test]
     async fn should_decline_task_when_user_inputs_no() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
-        setup_test!(temp_dir, root_path, task_path, workspace_path, paths, sender, _receiver);
+        setup_test!(
+            temp_dir,
+            root_path,
+            task_path,
+            workspace_path,
+            paths,
+            sender,
+            _receiver
+        );
 
         let mut writer = Vec::new();
         let reader = std::io::Cursor::new("n\n");
@@ -187,7 +227,15 @@ mod when_processing_proposed_task {
     #[tokio::test]
     async fn should_default_to_approval_when_user_inputs_empty_newline() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
-        setup_test!(temp_dir, root_path, task_path, workspace_path, paths, sender, _receiver);
+        setup_test!(
+            temp_dir,
+            root_path,
+            task_path,
+            workspace_path,
+            paths,
+            sender,
+            _receiver
+        );
 
         let mut writer = Vec::new();
         let reader = std::io::Cursor::new("\n"); // Default yes

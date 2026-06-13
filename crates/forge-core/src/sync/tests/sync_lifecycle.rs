@@ -362,7 +362,8 @@ mod tests {
             };
             write_manifest(&manifest_path, &manifest)?;
 
-            let tasks_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+            let tasks_dir =
+                project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
             std::fs::create_dir_all(&tasks_dir)?;
 
             // Write a Markdown task file
@@ -388,7 +389,8 @@ mod tests {
                 "# S0001",
             )?;
             std::fs::write(
-                project_root.join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
+                project_root
+                    .join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
                 "# B001",
             )?;
 

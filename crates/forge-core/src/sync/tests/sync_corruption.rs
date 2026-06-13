@@ -43,7 +43,8 @@ mod tests {
             };
             write_manifest(&manifest_path, &manifest)?;
 
-            let tasks_dir = project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+            let tasks_dir =
+                project_root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
             std::fs::create_dir_all(&tasks_dir)?;
 
             // Write a corrupted file
@@ -55,7 +56,8 @@ mod tests {
                 "# S0001",
             )?;
             std::fs::write(
-                project_root.join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
+                project_root
+                    .join("forge/registry/specifications/S0001/blueprints/B001/blueprint.md"),
                 "# B001",
             )?;
 
@@ -195,7 +197,8 @@ mod tests {
         }
 
         #[test]
-        fn should_report_inconsistency_when_vision_file_is_corrupted_on_isolated_vision_sync() -> Result<()> {
+        fn should_report_inconsistency_when_vision_file_is_corrupted_on_isolated_vision_sync()
+        -> Result<()> {
             let sandbox = Sandbox::new();
             let root = sandbox.path();
             let reg_dir = root.join("forge/registry");
@@ -243,7 +246,8 @@ mod tests {
         }
 
         #[test]
-        fn should_report_multiple_corruptions_when_spec_and_blueprint_are_both_unreadable() -> Result<()> {
+        fn should_report_multiple_corruptions_when_spec_and_blueprint_are_both_unreadable()
+        -> Result<()> {
             let sandbox = Sandbox::new();
             let root = sandbox.path();
             let reg_dir = root.join("forge/registry");
@@ -313,7 +317,8 @@ mod tests {
 
         #[test]
         #[cfg(unix)]
-        fn should_report_inconsistency_when_specification_file_has_no_read_permissions() -> Result<()> {
+        fn should_report_inconsistency_when_specification_file_has_no_read_permissions()
+        -> Result<()> {
             let sandbox = Sandbox::new();
             let root = sandbox.path();
             let reg_dir = root.join("forge/registry");
@@ -381,7 +386,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn should_report_ears_warnings_when_task_requirements_fail_syntax_validation() -> Result<()> {
+        fn should_report_ears_warnings_when_task_requirements_fail_syntax_validation() -> Result<()>
+        {
             let sandbox = Sandbox::new();
             let root = sandbox.path();
             let reg_dir = root.join("forge/registry");

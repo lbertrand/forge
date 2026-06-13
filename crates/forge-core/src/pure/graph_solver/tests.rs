@@ -439,18 +439,14 @@ mod when_sorting_tasks_for_execution {
         let schedule = Some(vec!["S1".to_string(), "S2".to_string()]);
 
         let sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
-            &target,
-            &all_tasks,
-            &schedule,
+            &target, &all_tasks, &schedule,
         );
         assert_eq!(sorted, vec!["S1-B1-T1".to_string(), "S2-B1-T1".to_string()]);
 
         // Reverse schedule
         let schedule2 = Some(vec!["S2".to_string(), "S1".to_string()]);
         let sorted2 = DependencyResolver::sort_tasks_for_execution_with_schedule(
-            &target,
-            &all_tasks,
-            &schedule2,
+            &target, &all_tasks, &schedule2,
         );
         assert_eq!(
             sorted2,
@@ -514,9 +510,7 @@ mod when_sorting_tasks_for_execution {
         let schedule = Some(vec!["S0001".to_string()]);
         let target = vec!["S0002-B001-T02".to_string(), "S0002-B001-T01".to_string()];
         let sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
-            &target,
-            &all_tasks,
-            &schedule,
+            &target, &all_tasks, &schedule,
         );
         assert_eq!(
             sorted,
@@ -531,9 +525,7 @@ mod when_sorting_tasks_for_execution {
         let schedule = Some(vec!["S1-B1-T1".to_string(), "S1-B1-T2".to_string()]);
 
         let sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
-            &target,
-            &all_tasks,
-            &schedule,
+            &target, &all_tasks, &schedule,
         );
         assert_eq!(sorted, vec!["S1-B1-T1".to_string(), "S1-B1-T2".to_string()]);
     }
@@ -549,9 +541,7 @@ mod when_sorting_tasks_for_execution {
         let schedule = Some(vec!["S1-B1-T2".to_string(), "S1".to_string()]);
 
         let sorted = DependencyResolver::sort_tasks_for_execution_with_schedule(
-            &target,
-            &all_tasks,
-            &schedule,
+            &target, &all_tasks, &schedule,
         );
         assert_eq!(
             sorted,

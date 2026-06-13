@@ -50,8 +50,10 @@ mod when_executing_with_antigravity {
             .await
             .expect("Failed to get exit status");
 
-        let antigravity_arguments = fs::read_to_string(project_path.join("agy_args.log")).expect("Failed to read agy_args.log");
-        let antigravity_environment = fs::read_to_string(project_path.join("agy_env.log")).expect("Failed to read agy_env.log");
+        let antigravity_arguments = fs::read_to_string(project_path.join("agy_args.log"))
+            .expect("Failed to read agy_args.log");
+        let antigravity_environment = fs::read_to_string(project_path.join("agy_env.log"))
+            .expect("Failed to read agy_env.log");
 
         assert!(
             antigravity_arguments.contains("--dangerously-skip-permissions"),
@@ -77,9 +79,14 @@ mod when_executing_with_antigravity {
         let project_path = temp_dir.path();
 
         // Setup BOTH mocks without forcing either
-        let gemini_path =
-            crate::commands::work::worker::tests::setup_mock_cli_ext(project_path, "gemini", 0, false);
-        let agy_path = crate::commands::work::worker::tests::setup_mock_cli_ext(project_path, "agy", 0, false);
+        let gemini_path = crate::commands::work::worker::tests::setup_mock_cli_ext(
+            project_path,
+            "gemini",
+            0,
+            false,
+        );
+        let agy_path =
+            crate::commands::work::worker::tests::setup_mock_cli_ext(project_path, "agy", 0, false);
 
         // Verify both exist
         assert!(gemini_path.exists());
@@ -217,7 +224,8 @@ mod when_executing_with_antigravity {
             .await
             .expect("Failed to get exit status");
 
-        let antigravity_arguments = fs::read_to_string(project_path.join("agy_args.log")).expect("Failed to read agy_args.log");
+        let antigravity_arguments = fs::read_to_string(project_path.join("agy_args.log"))
+            .expect("Failed to read agy_args.log");
 
         assert!(
             antigravity_arguments.contains("--log-file /dev/stderr"),

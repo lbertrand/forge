@@ -86,7 +86,7 @@ mod when_checking_purity {
             fs::write(
                 forge_dir.join("registry/manifest.json"),
                 serde_json::to_string(&manifest).unwrap(),
-                )
+            )
             .unwrap();
 
             use std::os::unix::fs::PermissionsExt;

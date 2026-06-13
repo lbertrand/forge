@@ -100,7 +100,8 @@ mod tests {
         }
 
         #[test]
-        fn should_automatically_populate_and_overwrite_schema_version_during_file_write_operations() {
+        fn should_automatically_populate_and_overwrite_schema_version_during_file_write_operations()
+        {
             use crate::registry::crisis::{Crisis, write_crisis};
             use crate::registry::manifest::{Manifest, write_manifest};
             use crate::registry::pulse::{FindingLogEntry, FindingType, TaskPulse};

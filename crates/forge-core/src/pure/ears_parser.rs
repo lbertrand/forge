@@ -34,23 +34,30 @@ mod tests {
 
         #[test]
         fn should_permit_valid_event_driven_requirements() {
-            assert!(validate_ears_syntax("Event-driven: When trigger, the system shall work.").is_ok());
+            assert!(
+                validate_ears_syntax("Event-driven: When trigger, the system shall work.").is_ok()
+            );
         }
 
         #[test]
         fn should_permit_valid_state_driven_requirements() {
-            assert!(validate_ears_syntax("State-driven: While active, the system shall work.").is_ok());
+            assert!(
+                validate_ears_syntax("State-driven: While active, the system shall work.").is_ok()
+            );
         }
 
         #[test]
         fn should_permit_valid_optional_requirements() {
-            assert!(validate_ears_syntax("Optional: Where included, the system shall work.").is_ok());
+            assert!(
+                validate_ears_syntax("Optional: Where included, the system shall work.").is_ok()
+            );
         }
 
         #[test]
         fn should_permit_valid_unwanted_requirements() {
             assert!(
-                validate_ears_syntax("Unwanted: If failure occurs, the system shall alert.").is_ok()
+                validate_ears_syntax("Unwanted: If failure occurs, the system shall alert.")
+                    .is_ok()
             );
         }
 
@@ -73,10 +80,12 @@ mod tests {
         #[test]
         fn should_ignore_markdown_italic_markers_around_keywords() {
             assert!(
-                validate_ears_syntax("*Event-driven:* When trigger, the system shall work.").is_ok()
+                validate_ears_syntax("*Event-driven:* When trigger, the system shall work.")
+                    .is_ok()
             );
             assert!(
-                validate_ears_syntax("_State-driven:_ While active, the system shall work.").is_ok()
+                validate_ears_syntax("_State-driven:_ While active, the system shall work.")
+                    .is_ok()
             );
         }
     }

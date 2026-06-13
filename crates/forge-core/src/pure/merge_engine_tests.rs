@@ -188,7 +188,9 @@ mod when_extracting_patch_operation_properties {
     fn paths_are_resolved_for_all_variants() {
         let path = "/a".to_string();
         let ops = vec![
-            PatchOperation::Add(serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap()),
+            PatchOperation::Add(
+                serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap(),
+            ),
             PatchOperation::Remove(serde_json::from_value(json!({ "path": path })).unwrap()),
             PatchOperation::Replace(
                 serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap(),
@@ -199,7 +201,9 @@ mod when_extracting_patch_operation_properties {
             PatchOperation::Copy(
                 serde_json::from_value(json!({ "from": "/b", "path": path })).unwrap(),
             ),
-            PatchOperation::Test(serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap()),
+            PatchOperation::Test(
+                serde_json::from_value(json!({ "path": path, "value": 1 })).unwrap(),
+            ),
         ];
         for op in ops {
             assert_eq!(get_op_path(&op), "/a");
@@ -210,8 +214,9 @@ mod when_extracting_patch_operation_properties {
     fn values_are_resolved_for_all_variants() {
         let val = json!(1);
         let path = "/a".to_string();
-        let add_op =
-            PatchOperation::Add(serde_json::from_value(json!({ "path": path, "value": val })).unwrap());
+        let add_op = PatchOperation::Add(
+            serde_json::from_value(json!({ "path": path, "value": val })).unwrap(),
+        );
         let replace_op = PatchOperation::Replace(
             serde_json::from_value(json!({ "path": path, "value": val })).unwrap(),
         );
@@ -380,8 +385,8 @@ mod when_performing_complex_merges_and_schema_validation {
         let local = json!({ "tasks": [ { "id": "T2" }, { "id": "T1" } ] });
         let remote = json!({ "tasks": [ { "id": "T1" }, { "id": "T3" } ] });
 
-        let merged =
-            SemanticMergeEngine::resolve(&base, &local, &remote).expect("Should merge concurrent adds");
+        let merged = SemanticMergeEngine::resolve(&base, &local, &remote)
+            .expect("Should merge concurrent adds");
         let tasks = merged["tasks"].as_array().unwrap();
         assert_eq!(tasks.len(), 3);
     }
@@ -466,7 +471,6 @@ mod when_performing_complex_merges_and_schema_validation {
         assert_eq!(merged["tasks"]["T3"]["status"], "READY");
     }
 }
-
 
 #[cfg(test)]
 mod property_tests {

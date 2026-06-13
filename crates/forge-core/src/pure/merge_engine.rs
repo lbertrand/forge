@@ -53,7 +53,9 @@ impl SemanticMergeEngine {
 
                     // Special case: Allow concurrent 'add' to arrays at the same index.
                     // json-patch 'add' to an array index shifts elements, so it's not a lossy conflict.
-                    if is_array_index_path(local_path, base) && matches!(local_operation, PatchOperation::Add(_)) {
+                    if is_array_index_path(local_path, base)
+                        && matches!(local_operation, PatchOperation::Add(_))
+                    {
                         continue;
                     }
 
@@ -76,7 +78,8 @@ impl SemanticMergeEngine {
         }
 
         let mut result = remote.clone();
-        patch(&mut result, &local_patch).map_err(|e| anyhow!(MergeError::PatchError(e.to_string())))?;
+        patch(&mut result, &local_patch)
+            .map_err(|e| anyhow!(MergeError::PatchError(e.to_string())))?;
         Ok(result)
     }
 }

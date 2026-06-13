@@ -40,7 +40,10 @@ mod when_using_mock_executor {
 
         let execution_result = executor.start(config).await;
         assert!(execution_result.is_err());
-        assert_eq!(execution_result.err().unwrap().to_string(), "Injected failure");
+        assert_eq!(
+            execution_result.err().unwrap().to_string(),
+            "Injected failure"
+        );
     }
 
     #[tokio::test]

@@ -150,7 +150,8 @@ mod when_handling_task_errors {
                 status: TaskStatus::InProgress,
                 ..Default::default()
             };
-            let specification_dir = $cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+            let specification_dir =
+                $cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
             fs::create_dir_all(&specification_dir).unwrap();
             let $task_path = specification_dir.join("T01.md");
             fs::write(&$task_path, task.to_markdown()).unwrap();
@@ -180,7 +181,15 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_classify_auth_errors_as_soft_failures() {
-        setup_test!(temp_dir, cwd, task_path, paths, executor, sender, shutdown_receiver);
+        setup_test!(
+            temp_dir,
+            cwd,
+            task_path,
+            paths,
+            executor,
+            sender,
+            shutdown_receiver
+        );
         let authentication_error =
             anyhow::anyhow!("error getting token source: You are not logged into Antigravity.");
 
@@ -201,7 +210,15 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_classify_bad_gateway_errors_as_soft_failures() {
-        setup_test!(temp_dir, cwd, task_path, paths, executor, sender, shutdown_receiver);
+        setup_test!(
+            temp_dir,
+            cwd,
+            task_path,
+            paths,
+            executor,
+            sender,
+            shutdown_receiver
+        );
         let quota_error = anyhow::anyhow!("502 Bad Gateway");
 
         let result = handle_task_error(
@@ -221,7 +238,15 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_classify_test_failures_as_soft_failures() {
-        setup_test!(temp_dir, cwd, task_path, paths, executor, sender, shutdown_receiver);
+        setup_test!(
+            temp_dir,
+            cwd,
+            task_path,
+            paths,
+            executor,
+            sender,
+            shutdown_receiver
+        );
         let soft_failure_error = anyhow::anyhow!("cargo test failed with exit code 1");
 
         let result = handle_task_error(

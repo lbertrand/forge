@@ -323,8 +323,9 @@ mod tests {
 
             // Verify the path-based discovery logic directly using a thread-safe call
             let current = std::env::current_dir().unwrap();
-            let real_root = crate::workspace::discovery::PathDiscovery::find_forge_root_from(&current)
-                .expect("Should discover forge root from current directory");
+            let real_root =
+                crate::workspace::discovery::PathDiscovery::find_forge_root_from(&current)
+                    .expect("Should discover forge root from current directory");
             assert!(real_root.join("Cargo.toml").exists());
         }
     }
@@ -333,7 +334,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn should_allow_baseline_access_for_privileged_agents_and_deny_for_non_privileged() -> Result<()> {
+        fn should_allow_baseline_access_for_privileged_agents_and_deny_for_non_privileged()
+        -> Result<()> {
             let project_root = Path::new("/tmp/test-project");
             let workspace_path = Path::new("/tmp/test-workspace");
 
@@ -396,8 +398,10 @@ mod tests {
 
             // Security Enforcement: Secrets Blocked
             assert!(
-                profile.contains("(deny file-read* file-write* (subpath \"/Users/l.bertrand/.ssh\"))")
-                    || profile.contains("(deny file-read* file-write* (subpath \"/var/root/.ssh\"))")
+                profile
+                    .contains("(deny file-read* file-write* (subpath \"/Users/l.bertrand/.ssh\"))")
+                    || profile
+                        .contains("(deny file-read* file-write* (subpath \"/var/root/.ssh\"))")
                     || profile.contains(".ssh")
             );
             assert!(profile.contains(".aws"));

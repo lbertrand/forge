@@ -196,8 +196,10 @@ mod tests {
                                 " ... [TRUNCATED {} characters] ... ",
                                 char_count - (prefix_len + suffix_len)
                             );
-                            let expected_full =
-                                format!("{}{}{}", expected_prefix, expected_middle, expected_suffix);
+                            let expected_full = format!(
+                                "{}{}{}",
+                                expected_prefix, expected_middle, expected_suffix
+                            );
                             assert_eq!(truncated_str, &expected_full);
                         } else {
                             assert_eq!(truncated_str, &s);

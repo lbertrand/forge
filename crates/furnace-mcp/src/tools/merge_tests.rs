@@ -115,7 +115,9 @@ mod tests {
             let res_str = serde_json::to_string(&res).unwrap();
 
             assert!(res_str.contains("SCOPE_VIOLATION"));
-            assert!(res_str.contains("Agent scoped to S0001-B001-T01 cannot modify S0001-B001-T02"));
+            assert!(
+                res_str.contains("Agent scoped to S0001-B001-T01 cannot modify S0001-B001-T02")
+            );
         }
     }
 }

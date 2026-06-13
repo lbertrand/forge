@@ -133,7 +133,8 @@ mod tests {
             assert!(checks_with_gate.iter().any(|c| c.name == "git"));
 
             // Test NOT MANDATED skip
-            manifest.config.gates.get_mut("test_gate").unwrap().command = "NOT MANDATED".to_string();
+            manifest.config.gates.get_mut("test_gate").unwrap().command =
+                "NOT MANDATED".to_string();
             let content = serde_json::to_string(&manifest).unwrap();
             fs::write(forge_reg.join("manifest.json"), content).unwrap();
 
@@ -374,7 +375,8 @@ mod tests {
 
             patch_manifest(path.clone()).unwrap();
 
-            let updated: Manifest = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+            let updated: Manifest =
+                serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
             assert_eq!(updated.config.modularity.max_file_lines, 500);
         }
     }
@@ -394,8 +396,7 @@ mod tests {
 
         #[test]
         fn should_extract_inner_content_when_valid_markers_exist() {
-            let content =
-                "before\n# --- BEGIN FORGE BLOCK ---\ninner content\n# --- END FORGE BLOCK ---\nafter";
+            let content = "before\n# --- BEGIN FORGE BLOCK ---\ninner content\n# --- END FORGE BLOCK ---\nafter";
             let result = extract_block(
                 content,
                 "# --- BEGIN FORGE BLOCK ---",

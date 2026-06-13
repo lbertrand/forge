@@ -110,7 +110,9 @@ mod tests {
                     let provider = CLIProvider::discover();
                     let prompt = config.build_prompt(&provider);
                     assert!(prompt.contains(&provider.format_file_ref("forge/FORGE.md")));
-                    assert!(prompt.contains(&provider.format_file_ref("forge/registry/manifest.json")));
+                    assert!(
+                        prompt.contains(&provider.format_file_ref("forge/registry/manifest.json"))
+                    );
 
                     let (etx, erx) = tokio::sync::oneshot::channel();
                     #[cfg(unix)]

@@ -24,16 +24,37 @@ mod tests {
 
         #[test]
         fn should_parse_from_string_correctly() {
-            assert_eq!(TaskStatus::from_str("PENDING").unwrap(), TaskStatus::Pending);
+            assert_eq!(
+                TaskStatus::from_str("PENDING").unwrap(),
+                TaskStatus::Pending
+            );
             assert_eq!(TaskStatus::from_str("READY").unwrap(), TaskStatus::Ready);
-            assert_eq!(TaskStatus::from_str("IN_PROGRESS").unwrap(), TaskStatus::InProgress);
+            assert_eq!(
+                TaskStatus::from_str("IN_PROGRESS").unwrap(),
+                TaskStatus::InProgress
+            );
             assert_eq!(TaskStatus::from_str("REVIEW").unwrap(), TaskStatus::Review);
-            assert_eq!(TaskStatus::from_str("PROPOSED").unwrap(), TaskStatus::Proposed);
-            assert_eq!(TaskStatus::from_str("APPROVED").unwrap(), TaskStatus::Approved);
-            assert_eq!(TaskStatus::from_str("COMPLETED").unwrap(), TaskStatus::Completed);
+            assert_eq!(
+                TaskStatus::from_str("PROPOSED").unwrap(),
+                TaskStatus::Proposed
+            );
+            assert_eq!(
+                TaskStatus::from_str("APPROVED").unwrap(),
+                TaskStatus::Approved
+            );
+            assert_eq!(
+                TaskStatus::from_str("COMPLETED").unwrap(),
+                TaskStatus::Completed
+            );
             assert_eq!(TaskStatus::from_str("STUCK").unwrap(), TaskStatus::Stuck);
-            assert_eq!(TaskStatus::from_str("DEPRECATED").unwrap(), TaskStatus::Deprecated);
-            assert_eq!(TaskStatus::from_str("DEAD-LETTER").unwrap(), TaskStatus::DeadLetter);
+            assert_eq!(
+                TaskStatus::from_str("DEPRECATED").unwrap(),
+                TaskStatus::Deprecated
+            );
+            assert_eq!(
+                TaskStatus::from_str("DEAD-LETTER").unwrap(),
+                TaskStatus::DeadLetter
+            );
             assert!(TaskStatus::from_str("INVALID").is_err());
         }
 
@@ -78,7 +99,10 @@ mod tests {
             assert_eq!(BlueprintStatus::Draft.to_string(), "DRAFT");
             assert_eq!(BlueprintStatus::Proposed.to_string(), "PROPOSED");
             assert_eq!(BlueprintStatus::Approved.to_string(), "APPROVED");
-            assert_eq!(BlueprintStatus::Implementation.to_string(), "IMPLEMENTATION");
+            assert_eq!(
+                BlueprintStatus::Implementation.to_string(),
+                "IMPLEMENTATION"
+            );
             assert_eq!(BlueprintStatus::Verified.to_string(), "VERIFIED");
             assert_eq!(BlueprintStatus::Deprecated.to_string(), "DEPRECATED");
         }
@@ -88,7 +112,10 @@ mod tests {
             assert_eq!(SpecificationStatus::Draft.to_string(), "DRAFT");
             assert_eq!(SpecificationStatus::Proposed.to_string(), "PROPOSED");
             assert_eq!(SpecificationStatus::Approved.to_string(), "APPROVED");
-            assert_eq!(SpecificationStatus::Implementation.to_string(), "IMPLEMENTATION");
+            assert_eq!(
+                SpecificationStatus::Implementation.to_string(),
+                "IMPLEMENTATION"
+            );
             assert_eq!(SpecificationStatus::Verified.to_string(), "VERIFIED");
             assert_eq!(SpecificationStatus::Deprecated.to_string(), "DEPRECATED");
         }
@@ -153,7 +180,10 @@ mod tests {
         fn should_format_display_string_correctly() {
             assert_eq!(PulsePhase::Idle.to_string(), "IDLE");
             assert_eq!(PulsePhase::Implementation.to_string(), "IMPLEMENTATION");
-            assert_eq!(PulsePhase::InspectionPending.to_string(), "INSPECTION_PENDING");
+            assert_eq!(
+                PulsePhase::InspectionPending.to_string(),
+                "INSPECTION_PENDING"
+            );
             assert_eq!(PulsePhase::Inspection.to_string(), "INSPECTION");
             assert_eq!(PulsePhase::AuditPending.to_string(), "AUDIT_PENDING");
             assert_eq!(PulsePhase::Audit.to_string(), "AUDIT");
@@ -263,75 +293,215 @@ mod tests {
             use TaskStatus::*;
 
             // PENDING -> READY (Governor only)
-            assert!(TaskMachine::is_transition_legal(Pending, Ready, Some(Governor)));
-            assert!(!TaskMachine::is_transition_legal(Pending, Ready, Some(Foreman)));
+            assert!(TaskMachine::is_transition_legal(
+                Pending,
+                Ready,
+                Some(Governor)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Pending,
+                Ready,
+                Some(Foreman)
+            ));
             assert!(!TaskMachine::is_transition_legal(Pending, Ready, None));
 
             // READY -> IN_PROGRESS (Foreman only)
-            assert!(TaskMachine::is_transition_legal(Ready, InProgress, Some(Foreman)));
-            assert!(!TaskMachine::is_transition_legal(Ready, InProgress, Some(Governor)));
+            assert!(TaskMachine::is_transition_legal(
+                Ready,
+                InProgress,
+                Some(Foreman)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Ready,
+                InProgress,
+                Some(Governor)
+            ));
             assert!(!TaskMachine::is_transition_legal(Ready, InProgress, None));
 
             // IN_PROGRESS -> REVIEW (Foreman only)
-            assert!(TaskMachine::is_transition_legal(InProgress, Review, Some(Foreman)));
-            assert!(!TaskMachine::is_transition_legal(InProgress, Review, Some(Governor)));
+            assert!(TaskMachine::is_transition_legal(
+                InProgress,
+                Review,
+                Some(Foreman)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                InProgress,
+                Review,
+                Some(Governor)
+            ));
 
             // IN_PROGRESS -> READY (Governor only - Recovery)
-            assert!(TaskMachine::is_transition_legal(InProgress, Ready, Some(Governor)));
-            assert!(!TaskMachine::is_transition_legal(InProgress, Ready, Some(Foreman)));
+            assert!(TaskMachine::is_transition_legal(
+                InProgress,
+                Ready,
+                Some(Governor)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                InProgress,
+                Ready,
+                Some(Foreman)
+            ));
 
             // IN_PROGRESS -> STUCK (Governor and Foreman)
-            assert!(TaskMachine::is_transition_legal(InProgress, Stuck, Some(Governor)));
-            assert!(TaskMachine::is_transition_legal(InProgress, Stuck, Some(Foreman)));
+            assert!(TaskMachine::is_transition_legal(
+                InProgress,
+                Stuck,
+                Some(Governor)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                InProgress,
+                Stuck,
+                Some(Foreman)
+            ));
 
             // REVIEW -> APPROVED (Chief no longer allowed, RE-38)
-            assert!(!TaskMachine::is_transition_legal(Review, Approved, Some(Chief)));
-            assert!(!TaskMachine::is_transition_legal(Review, Approved, Some(Foreman)));
+            assert!(!TaskMachine::is_transition_legal(
+                Review,
+                Approved,
+                Some(Chief)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Review,
+                Approved,
+                Some(Foreman)
+            ));
 
             // REVIEW -> READY (Chief and Governor)
             assert!(TaskMachine::is_transition_legal(Review, Ready, Some(Chief)));
-            assert!(TaskMachine::is_transition_legal(Review, Ready, Some(Governor)));
-            assert!(!TaskMachine::is_transition_legal(Review, Ready, Some(Foreman)));
+            assert!(TaskMachine::is_transition_legal(
+                Review,
+                Ready,
+                Some(Governor)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Review,
+                Ready,
+                Some(Foreman)
+            ));
 
             // PROPOSED -> APPROVED (Governor only)
-            assert!(TaskMachine::is_transition_legal(Proposed, Approved, Some(Governor)));
-            assert!(!TaskMachine::is_transition_legal(Proposed, Approved, Some(Chief)));
+            assert!(TaskMachine::is_transition_legal(
+                Proposed,
+                Approved,
+                Some(Governor)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Proposed,
+                Approved,
+                Some(Chief)
+            ));
 
             // PROPOSED -> READY (Governor only - Rework)
-            assert!(TaskMachine::is_transition_legal(Proposed, Ready, Some(Governor)));
+            assert!(TaskMachine::is_transition_legal(
+                Proposed,
+                Ready,
+                Some(Governor)
+            ));
 
             // PROPOSED -> STUCK (Governor and Foreman)
-            assert!(TaskMachine::is_transition_legal(Proposed, Stuck, Some(Governor)));
-            assert!(TaskMachine::is_transition_legal(Proposed, Stuck, Some(Foreman)));
+            assert!(TaskMachine::is_transition_legal(
+                Proposed,
+                Stuck,
+                Some(Governor)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                Proposed,
+                Stuck,
+                Some(Foreman)
+            ));
 
             // STUCK -> READY (Governor and Planner)
-            assert!(TaskMachine::is_transition_legal(Stuck, Ready, Some(Governor)));
-            assert!(TaskMachine::is_transition_legal(Stuck, Ready, Some(Planner)));
+            assert!(TaskMachine::is_transition_legal(
+                Stuck,
+                Ready,
+                Some(Governor)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                Stuck,
+                Ready,
+                Some(Planner)
+            ));
 
             // STUCK -> DEAD-LETTER (Governor only)
-            assert!(TaskMachine::is_transition_legal(Stuck, DeadLetter, Some(Governor)));
+            assert!(TaskMachine::is_transition_legal(
+                Stuck,
+                DeadLetter,
+                Some(Governor)
+            ));
 
             // DEAD-LETTER resurrection (Governor and Planner)
-            assert!(TaskMachine::is_transition_legal(DeadLetter, Pending, Some(Governor)));
-            assert!(TaskMachine::is_transition_legal(DeadLetter, Proposed, Some(Planner)));
-            assert!(TaskMachine::is_transition_legal(DeadLetter, Ready, Some(Planner)));
-            assert!(!TaskMachine::is_transition_legal(DeadLetter, Ready, Some(Foreman)));
+            assert!(TaskMachine::is_transition_legal(
+                DeadLetter,
+                Pending,
+                Some(Governor)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                DeadLetter,
+                Proposed,
+                Some(Planner)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                DeadLetter,
+                Ready,
+                Some(Planner)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                DeadLetter,
+                Ready,
+                Some(Foreman)
+            ));
 
             // DEAD-LETTER -> DEPRECATED (Governor and Planner)
-            assert!(TaskMachine::is_transition_legal(DeadLetter, Deprecated, Some(Governor)));
-            assert!(TaskMachine::is_transition_legal(DeadLetter, Deprecated, Some(Planner)));
+            assert!(TaskMachine::is_transition_legal(
+                DeadLetter,
+                Deprecated,
+                Some(Governor)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                DeadLetter,
+                Deprecated,
+                Some(Planner)
+            ));
 
             // Any -> DEPRECATED/DEAD-LETTER (Governor only)
-            assert!(TaskMachine::is_transition_legal(Pending, Deprecated, Some(Governor)));
-            assert!(TaskMachine::is_transition_legal(InProgress, DeadLetter, Some(Governor)));
-            assert!(!TaskMachine::is_transition_legal(InProgress, Deprecated, Some(Foreman)));
-            assert!(!TaskMachine::is_transition_legal(InProgress, DeadLetter, Some(Foreman)));
+            assert!(TaskMachine::is_transition_legal(
+                Pending,
+                Deprecated,
+                Some(Governor)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                InProgress,
+                DeadLetter,
+                Some(Governor)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                InProgress,
+                Deprecated,
+                Some(Foreman)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                InProgress,
+                DeadLetter,
+                Some(Foreman)
+            ));
 
             // APPROVED -> COMPLETED (Governor and Integrator)
             assert!(!TaskMachine::is_transition_legal(Approved, Completed, None));
-            assert!(TaskMachine::is_transition_legal(Approved, Completed, Some(Governor)));
-            assert!(TaskMachine::is_transition_legal(Approved, Completed, Some(Integrator)));
-            assert!(!TaskMachine::is_transition_legal(Approved, Completed, Some(Smith)));
+            assert!(TaskMachine::is_transition_legal(
+                Approved,
+                Completed,
+                Some(Governor)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                Approved,
+                Completed,
+                Some(Integrator)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Approved,
+                Completed,
+                Some(Smith)
+            ));
         }
 
         #[test]
@@ -339,9 +509,21 @@ mod tests {
             use AgentRole::*;
             use TaskStatus::*;
 
-            assert!(!TaskMachine::is_transition_legal(Pending, Completed, Some(Governor)));
-            assert!(!TaskMachine::is_transition_legal(Ready, Proposed, Some(Foreman)));
-            assert!(!TaskMachine::is_transition_legal(Review, InProgress, Some(Chief)));
+            assert!(!TaskMachine::is_transition_legal(
+                Pending,
+                Completed,
+                Some(Governor)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Ready,
+                Proposed,
+                Some(Foreman)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Review,
+                InProgress,
+                Some(Chief)
+            ));
 
             // Test administrative override with None role is denied
             assert!(!TaskMachine::is_transition_legal(Pending, Ready, None));
@@ -356,13 +538,33 @@ mod tests {
             use TaskStatus::*;
 
             // PROPOSED -> IN_PROGRESS (Governor only)
-            assert!(TaskMachine::is_transition_legal(Proposed, InProgress, Some(Governor)));
-            assert!(!TaskMachine::is_transition_legal(Proposed, InProgress, Some(Chief)));
+            assert!(TaskMachine::is_transition_legal(
+                Proposed,
+                InProgress,
+                Some(Governor)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Proposed,
+                InProgress,
+                Some(Chief)
+            ));
 
             // STUCK -> IN_PROGRESS (Governor and Planner)
-            assert!(TaskMachine::is_transition_legal(Stuck, InProgress, Some(Governor)));
-            assert!(TaskMachine::is_transition_legal(Stuck, InProgress, Some(Planner)));
-            assert!(!TaskMachine::is_transition_legal(Stuck, InProgress, Some(Foreman)));
+            assert!(TaskMachine::is_transition_legal(
+                Stuck,
+                InProgress,
+                Some(Governor)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                Stuck,
+                InProgress,
+                Some(Planner)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Stuck,
+                InProgress,
+                Some(Foreman)
+            ));
         }
 
         #[test]
@@ -371,8 +573,16 @@ mod tests {
             use TaskStatus::*;
 
             // CHIEF and FOREMAN are NO LONGER allowed to transition directly to APPROVED (RE-38)
-            assert!(!TaskMachine::is_transition_legal(Review, Approved, Some(Chief)));
-            assert!(!TaskMachine::is_transition_legal(Review, Approved, Some(Foreman)));
+            assert!(!TaskMachine::is_transition_legal(
+                Review,
+                Approved,
+                Some(Chief)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Review,
+                Approved,
+                Some(Foreman)
+            ));
         }
 
         #[test]
@@ -381,9 +591,17 @@ mod tests {
             use TaskStatus::*;
 
             // Governor and Foreman
-            assert!(TaskMachine::is_transition_legal(Ready, Stuck, Some(Governor)));
+            assert!(TaskMachine::is_transition_legal(
+                Ready,
+                Stuck,
+                Some(Governor)
+            ));
             assert!(!TaskMachine::is_transition_legal(Ready, Stuck, Some(Smith)));
-            assert!(TaskMachine::is_transition_legal(Ready, Stuck, Some(Foreman)));
+            assert!(TaskMachine::is_transition_legal(
+                Ready,
+                Stuck,
+                Some(Foreman)
+            ));
         }
     }
 
@@ -396,35 +614,103 @@ mod tests {
             use PulsePhase::*;
 
             // Initial state
-            assert!(PulseMachine::is_phase_transition_legal(Idle, Implementation, Some(Foreman)));
-            assert!(!PulseMachine::is_phase_transition_legal(Idle, Implementation, Some(Smith)));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Idle,
+                Implementation,
+                Some(Foreman)
+            ));
+            assert!(!PulseMachine::is_phase_transition_legal(
+                Idle,
+                Implementation,
+                Some(Smith)
+            ));
 
             // Smith loop
-            assert!(PulseMachine::is_phase_transition_legal(Implementation, InspectionPending, Some(Smith)));
-            assert!(!PulseMachine::is_phase_transition_legal(Implementation, InspectionPending, Some(Foreman)));
-            assert!(PulseMachine::is_phase_transition_legal(InspectionPending, Inspection, Some(Foreman)));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Implementation,
+                InspectionPending,
+                Some(Smith)
+            ));
+            assert!(!PulseMachine::is_phase_transition_legal(
+                Implementation,
+                InspectionPending,
+                Some(Foreman)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                InspectionPending,
+                Inspection,
+                Some(Foreman)
+            ));
 
             // Inspector loop
-            assert!(PulseMachine::is_phase_transition_legal(Inspection, AuditPending, Some(Inspector)));
-            assert!(PulseMachine::is_phase_transition_legal(Inspection, ReworkRequired, Some(Inspector)));
-            assert!(PulseMachine::is_phase_transition_legal(AuditPending, Audit, Some(Foreman)));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Inspection,
+                AuditPending,
+                Some(Inspector)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Inspection,
+                ReworkRequired,
+                Some(Inspector)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                AuditPending,
+                Audit,
+                Some(Foreman)
+            ));
 
             // Auditor loop
-            assert!(PulseMachine::is_phase_transition_legal(Audit, ReviewPending, Some(Auditor)));
-            assert!(PulseMachine::is_phase_transition_legal(Audit, ReworkRequired, Some(Auditor)));
-            assert!(PulseMachine::is_phase_transition_legal(ReviewPending, Review, Some(Foreman)));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Audit,
+                ReviewPending,
+                Some(Auditor)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Audit,
+                ReworkRequired,
+                Some(Auditor)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                ReviewPending,
+                Review,
+                Some(Foreman)
+            ));
 
             // Chief loop
-            assert!(PulseMachine::is_phase_transition_legal(Review, Proposed, Some(Chief)));
-            assert!(PulseMachine::is_phase_transition_legal(Review, ReworkRequired, Some(Chief)));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Review,
+                Proposed,
+                Some(Chief)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Review,
+                ReworkRequired,
+                Some(Chief)
+            ));
 
             // Rework loop
-            assert!(PulseMachine::is_phase_transition_legal(ReworkRequired, Implementation, Some(Foreman)));
+            assert!(PulseMachine::is_phase_transition_legal(
+                ReworkRequired,
+                Implementation,
+                Some(Foreman)
+            ));
 
             // Recovery/Reset (Governor and Foreman)
-            assert!(PulseMachine::is_phase_transition_legal(Audit, Idle, Some(Governor)));
-            assert!(PulseMachine::is_phase_transition_legal(Audit, Idle, Some(Foreman)));
-            assert!(PulseMachine::is_phase_transition_legal(Audit, Implementation, Some(Governor)));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Audit,
+                Idle,
+                Some(Governor)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Audit,
+                Idle,
+                Some(Foreman)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Audit,
+                Implementation,
+                Some(Governor)
+            ));
         }
 
         #[test]
@@ -433,13 +719,33 @@ mod tests {
             use PulsePhase::*;
 
             // Allow Foreman to transition from pending phases to ReworkRequired
-            assert!(PulseMachine::is_phase_transition_legal(InspectionPending, ReworkRequired, Some(Foreman)));
-            assert!(PulseMachine::is_phase_transition_legal(AuditPending, ReworkRequired, Some(Foreman)));
-            assert!(PulseMachine::is_phase_transition_legal(ReviewPending, ReworkRequired, Some(Foreman)));
+            assert!(PulseMachine::is_phase_transition_legal(
+                InspectionPending,
+                ReworkRequired,
+                Some(Foreman)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                AuditPending,
+                ReworkRequired,
+                Some(Foreman)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                ReviewPending,
+                ReworkRequired,
+                Some(Foreman)
+            ));
 
             // Smith/Inspector/etc should NOT be able to do this
-            assert!(!PulseMachine::is_phase_transition_legal(InspectionPending, ReworkRequired, Some(Smith)));
-            assert!(!PulseMachine::is_phase_transition_legal(AuditPending, ReworkRequired, Some(Inspector)));
+            assert!(!PulseMachine::is_phase_transition_legal(
+                InspectionPending,
+                ReworkRequired,
+                Some(Smith)
+            ));
+            assert!(!PulseMachine::is_phase_transition_legal(
+                AuditPending,
+                ReworkRequired,
+                Some(Inspector)
+            ));
         }
 
         #[test]
@@ -447,7 +753,11 @@ mod tests {
             use PulsePhase::*;
 
             // None role is no longer allowed to bypass transitions
-            assert!(!PulseMachine::is_phase_transition_legal(Audit, Implementation, None));
+            assert!(!PulseMachine::is_phase_transition_legal(
+                Audit,
+                Implementation,
+                None
+            ));
             assert!(!PulseMachine::is_phase_transition_legal(Idle, Review, None));
         }
     }

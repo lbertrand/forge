@@ -50,11 +50,17 @@ mod when_executing_with_gemini {
             .await
             .expect("Failed to get exit status");
 
-        let gemini_arguments =
-            fs::read_to_string(project_path.join("gemini_args.log")).expect("Failed to read gemini_args.log");
+        let gemini_arguments = fs::read_to_string(project_path.join("gemini_args.log"))
+            .expect("Failed to read gemini_args.log");
 
-        assert!(gemini_arguments.contains("-m gemini-test-model"), "Missing -m <model>");
-        assert!(gemini_arguments.contains("--skip-trust"), "Missing --skip-trust");
+        assert!(
+            gemini_arguments.contains("-m gemini-test-model"),
+            "Missing -m <model>"
+        );
+        assert!(
+            gemini_arguments.contains("--skip-trust"),
+            "Missing --skip-trust"
+        );
         assert!(gemini_arguments.contains("-p"), "Missing -p");
         assert!(gemini_arguments.contains("-y"), "Missing -y");
 
@@ -129,11 +135,17 @@ mod when_executing_with_gemini {
             .await
             .expect("Failed to get exit status");
 
-        let gemini_arguments =
-            fs::read_to_string(project_path.join("gemini_args.log")).expect("Failed to read gemini_args.log");
+        let gemini_arguments = fs::read_to_string(project_path.join("gemini_args.log"))
+            .expect("Failed to read gemini_args.log");
 
-        assert!(gemini_arguments.contains("-m gemini-test-model"), "Missing -m <model>");
-        assert!(gemini_arguments.contains("--skip-trust"), "Missing --skip-trust");
+        assert!(
+            gemini_arguments.contains("-m gemini-test-model"),
+            "Missing -m <model>"
+        );
+        assert!(
+            gemini_arguments.contains("--skip-trust"),
+            "Missing --skip-trust"
+        );
         assert!(gemini_arguments.contains("-i"), "Missing -i");
         assert!(
             !gemini_arguments.contains("-p"),

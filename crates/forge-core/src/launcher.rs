@@ -113,7 +113,8 @@ impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
         mut cmd: std::process::Command,
         iterations: usize,
     ) -> anyhow::Result<()> {
-        let port = self.env_provider
+        let port = self
+            .env_provider
             .var("FURNACE_PORT")
             .ok()
             .and_then(|p| p.parse().ok())

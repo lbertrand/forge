@@ -38,10 +38,10 @@ mod when_orchestrating_lifecycle {
         use super::*;
         use crate::commands::work::orchestrator::run_with_writer_inner;
         use crate::commands::work::worker::{
-            TaskPulsePaths, WorkerResult, process_proposed_task_inner, MockExecutor,
+            MockExecutor, TaskPulsePaths, WorkerResult, process_proposed_task_inner,
         };
-        use forge_core::registry::{self, TaskStatus, write_task};
         use forge_core::pure::task_machine::PulsePhase;
+        use forge_core::registry::{self, TaskStatus, write_task};
         use forge_core::test_utils::SERIAL_TEST;
         use std::io::Cursor;
         use tempfile::tempdir;
@@ -215,7 +215,8 @@ mod when_orchestrating_lifecycle {
             let reader = std::io::Cursor::new(b"n\n"); // User declines
             let executor = MockExecutor::new(true);
 
-            let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
+            let result =
+                run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
 
             assert!(result.is_ok());
             let output = String::from_utf8_lossy(&buffer);
@@ -268,7 +269,8 @@ mod when_orchestrating_lifecycle {
             let reader = std::io::Cursor::new(b"r\nfix it\n"); // User requests rework
             let executor = MockExecutor::new(true);
 
-            let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
+            let result =
+                run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
 
             let output = String::from_utf8_lossy(&buffer);
             result.unwrap();
@@ -348,7 +350,8 @@ mod when_orchestrating_lifecycle {
             let reader = std::io::Cursor::new(b"y\n");
             let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
             let executor = MockExecutor::new(true);
-            let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
+            let result =
+                run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
             assert!(result.is_ok(), "run_with_writer failed: {:?}", result.err());
         }
     }
@@ -356,10 +359,10 @@ mod when_orchestrating_lifecycle {
     mod when_promoting_tasks {
         use super::*;
         use crate::commands::work::orchestrator::run_with_writer_inner;
+        use crate::commands::work::worker::MockExecutor;
         use forge_core::pure::task_machine::TaskStatus;
         use forge_core::registry::{Task, write_task};
         use tempfile::tempdir;
-        use crate::commands::work::worker::MockExecutor;
 
         #[tokio::test]
         async fn should_promote_pending_tasks_to_ready() {
@@ -383,7 +386,8 @@ mod when_orchestrating_lifecycle {
             let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
             let executor = MockExecutor::new(true);
             let _ =
-                run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx).await;
+                run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx)
+                    .await;
 
             let output = String::from_utf8(buffer).unwrap();
             assert!(output.contains("Promoted 1 tasks to READY"));
@@ -440,7 +444,8 @@ mod when_orchestrating_lifecycle {
             let mut buffer = Vec::new();
             let reader = Cursor::new(b"y\n");
 
-            let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
+            let result =
+                run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
             assert!(result.is_ok());
         }
     }

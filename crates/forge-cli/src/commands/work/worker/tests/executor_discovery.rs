@@ -164,7 +164,8 @@ mod when_discovering_cli_provider {
         File::create(&antigravity_path).unwrap();
 
         #[cfg(unix)]
-        std::fs::set_permissions(&antigravity_path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&antigravity_path, std::fs::Permissions::from_mode(0o755))
+            .unwrap();
 
         unsafe {
             env::set_var("PATH", temp_dir.path());

@@ -241,12 +241,18 @@ mod when_detecting_critical_errors {
         };
 
         // Should ignore transient auth with recovery intent
-        detectors::critical_error_detector(&mut ctx, "Failed to get OAuth token... trying silent auth");
+        detectors::critical_error_detector(
+            &mut ctx,
+            "Failed to get OAuth token... trying silent auth",
+        );
         assert!(!ctx.is_critical);
         assert!(ctx.critical_error.is_none());
 
         // Should still catch terminal auth errors
-        detectors::critical_error_detector(&mut ctx, "Failed to get OAuth token: permission denied");
+        detectors::critical_error_detector(
+            &mut ctx,
+            "Failed to get OAuth token: permission denied",
+        );
         assert!(ctx.is_critical);
         assert!(ctx.critical_error.is_some());
     }

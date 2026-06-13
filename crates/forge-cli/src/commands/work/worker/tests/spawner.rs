@@ -249,16 +249,16 @@ mod when_processing_log_lines_exhaustively {
             ("  nested detail", true, false),    // Still suppressing
             ("New starting line", false, false), // Stops suppression
             ("Normal line after error", false, false),
-            ("YOLO MODE active", false, false),           // Filtered
-            ("Cached credentials found", false, false),   // Filtered
-            ("Automatically approved", false, false),     // Filtered
-            ("jsonrpc request", false, false),            // Filtered
+            ("YOLO MODE active", false, false),         // Filtered
+            ("Cached credentials found", false, false), // Filtered
+            ("Automatically approved", false, false),   // Filtered
+            ("jsonrpc request", false, false),          // Filtered
             ("executing tool: write_file", false, false), // Filtered
-            ("● Tool called", false, false),              // Filtered
-            ("pulse FINISHED", false, false),             // Filtered
-            ("pulse COMPLETED", false, false),            // Filtered
-            ("pulse FAILED", false, false),               // Filtered
-            ("SomeFunction()", false, false),             // Filtered
+            ("● Tool called", false, false),            // Filtered
+            ("pulse FINISHED", false, false),           // Filtered
+            ("pulse COMPLETED", false, false),          // Filtered
+            ("pulse FAILED", false, false),             // Filtered
+            ("SomeFunction()", false, false),           // Filtered
             (
                 "I0524 06:09:32.858821  7250 server.go:1301] Info log",
                 false,

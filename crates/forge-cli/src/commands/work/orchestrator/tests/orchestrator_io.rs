@@ -1023,11 +1023,11 @@ mod when_hardening_shutdown_scenarios {
 }
 
 mod when_encountering_writer_failures {
-    use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
+    use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
     use forge_core::registry::{self, TaskStatus, write_task};
     use forge_core::test_utils::SERIAL_TEST;
     use std::io::Write;

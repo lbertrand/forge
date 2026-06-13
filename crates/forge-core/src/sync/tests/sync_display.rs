@@ -14,7 +14,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn should_detect_and_report_untracked_missing_and_dangling_task_inconsistencies() -> Result<()> {
+        fn should_detect_and_report_untracked_missing_and_dangling_task_inconsistencies()
+        -> Result<()> {
             let sandbox = Sandbox::new();
             let project_root = sandbox.path();
 

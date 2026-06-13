@@ -71,7 +71,10 @@ mod when_orchestrating_with_corrupted_registry {
 
         let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
         let err = result.unwrap_err();
-        assert!(err.to_string().contains("Registry inconsistency audit failed"));
+        assert!(
+            err.to_string()
+                .contains("Registry inconsistency audit failed")
+        );
         let output = String::from_utf8_lossy(&buffer);
         assert!(output.contains("MISSING_FILE: Product Vision"));
     }
@@ -147,10 +150,10 @@ mod when_missing_manifest {
 mod when_checking_sync_consistency {
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_agents;
+    use crate::commands::work::worker::RealExecutor;
     use forge_core::test_utils::SERIAL_TEST;
     use std::fs;
     use tempfile::tempdir;
-    use crate::commands::work::worker::RealExecutor;
 
     #[tokio::test]
     async fn should_abort_on_missing_task_file() {
@@ -364,7 +367,10 @@ mod when_preflight_fails_or_warns {
 
         let res = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
         let err = res.unwrap_err();
-        assert!(err.to_string().contains("Registry inconsistency audit failed"));
+        assert!(
+            err.to_string()
+                .contains("Registry inconsistency audit failed")
+        );
         let output = String::from_utf8(buffer).unwrap();
         assert!(output.contains("Registry inconsistencies detected"));
     }

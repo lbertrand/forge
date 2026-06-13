@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 use std::fs;
 use tempfile::tempdir;
 
-
 mod when_using_registry_tools {
     use super::*;
 

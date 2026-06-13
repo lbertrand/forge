@@ -272,7 +272,8 @@ mod when_processing_proposed_tasks {
         let msg = rx.recv().await.unwrap();
         assert!(msg.contains("Task REJECTED"));
 
-        let findings = forge_core::registry::TaskPulse::read_findings(root, "S0001-B001-T01").unwrap();
+        let findings =
+            forge_core::registry::TaskPulse::read_findings(root, "S0001-B001-T01").unwrap();
         assert!(
             findings
                 .iter()
