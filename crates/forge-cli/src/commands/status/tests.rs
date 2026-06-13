@@ -7,634 +7,650 @@ use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry};
 use std::fs;
 use tempfile::tempdir;
 
-#[test]
-fn test_get_dashboard_data_basic() {
-    let temp = tempdir().unwrap();
-    let path = temp.path();
+mod when_retrieving_dashboard_data {
+    use super::*;
 
-    let manifest = Manifest {
-        project: "Test".to_string(),
-        version: "1".to_string(),
-        production_schedule: Some(vec!["S2".to_string()]),
-        specifications: vec![
-            SpecificationEntry {
-                id: "S1".to_string(),
-                title: "S1".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B1".to_string(),
-                    title: "B1".to_string(),
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            SpecificationEntry {
-                id: "S2".to_string(),
-                title: "S2".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B2".to_string(),
-                    title: "B2".to_string(),
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            SpecificationEntry {
-                id: "S3".to_string(),
-                title: "Strategic".to_string(),
-                blueprints: vec![],
-                ..Default::default()
-            },
-        ],
-        ..Default::default()
-    };
+    #[test]
+    fn should_extract_basic_dashboard_data_correctly() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
 
-    let data = get_dashboard_data(path, &manifest).unwrap();
-
-    assert_eq!(data.production_focus.unwrap().id, "S2");
-    assert_eq!(data.backlog.len(), 1);
-    assert_eq!(data.backlog[0].id, "S1");
-    assert_eq!(data.strategic.len(), 1);
-}
-
-#[test]
-fn test_status_run_success() {
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-    let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
-    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
-
-    let res = super::run(path);
-    assert!(res.is_ok());
-}
-
-#[tokio::test]
-async fn test_status_run_comprehensive() {
-    let _guard = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-
-    // Setup specifications and blueprints on disk for populate_computed_statuses
-    let s1_tasks = reg_dir.join("specifications/S1/blueprints/B1/tasks");
-    fs::create_dir_all(&s1_tasks).unwrap();
-    let t1 = forge_core::registry::Task {
-        id: "T1".to_string(),
-        status: TaskStatus::InProgress,
-        ..Default::default()
-    };
-    fs::write(
-        s1_tasks.join("T1.json"),
-        serde_json::to_string(&t1).unwrap(),
-    )
-    .unwrap();
-
-    let s2_tasks = reg_dir.join("specifications/S2/blueprints/B2/tasks");
-    fs::create_dir_all(&s2_tasks).unwrap();
-    let t2 = forge_core::registry::Task {
-        id: "T2".to_string(),
-        status: TaskStatus::Completed,
-        ..Default::default()
-    };
-    fs::write(
-        s2_tasks.join("T2.json"),
-        serde_json::to_string(&t2).unwrap(),
-    )
-    .unwrap();
-
-    let s3_tasks = reg_dir.join("specifications/S3/blueprints/B3/tasks");
-    fs::create_dir_all(&s3_tasks).unwrap();
-    let t3 = forge_core::registry::Task {
-        id: "T3".to_string(),
-        status: TaskStatus::Pending,
-        ..Default::default()
-    };
-    fs::write(
-        s3_tasks.join("T3.json"),
-        serde_json::to_string(&t3).unwrap(),
-    )
-    .unwrap();
-
-    let s4_tasks = reg_dir.join("specifications/S4/blueprints/B4/tasks");
-    fs::create_dir_all(&s4_tasks).unwrap();
-    let t4 = forge_core::registry::Task {
-        id: "T4".to_string(),
-        status: TaskStatus::Completed,
-        ..Default::default()
-    };
-    fs::write(s4_tasks.join("T4.md"), t4.to_markdown()).unwrap();
-
-    let manifest = Manifest {
-        project: "Full Test".to_string(),
-        version: "1.2.3".to_string(),
-        production_schedule: Some(vec!["S1".to_string()]),
-        specifications: vec![
-            SpecificationEntry {
-                id: "S1".to_string(),
-                title: "Focus".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B1".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T1".to_string(),
+        let manifest = Manifest {
+            project: "Test".to_string(),
+            version: "1".to_string(),
+            production_schedule: Some(vec!["S2".to_string()]),
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S1".to_string(),
+                    title: "S1".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B1".to_string(),
+                        title: "B1".to_string(),
                         ..Default::default()
                     }],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            SpecificationEntry {
-                id: "S2".to_string(),
-                title: "Backlog".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B2".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T2".to_string(),
-                        ..Default::default()
-                    }],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            SpecificationEntry {
-                id: "S3".to_string(),
-                title: "Strategic".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B3".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T3".to_string(),
-                        ..Default::default()
-                    }],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            SpecificationEntry {
-                id: "S4".to_string(),
-                title: "Completed".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B4".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T4".to_string(),
-                        ..Default::default()
-                    }],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-        ],
-        ..Default::default()
-    };
-
-    fs::write(
-        reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest).unwrap(),
-    )
-    .unwrap();
-
-    let res = super::run(path);
-    assert!(res.is_ok());
-}
-
-#[test]
-fn test_display_spec_detail_exhaustive() {
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-
-    let spec = SpecificationEntry {
-        id: "S1".to_string(),
-        title: "T1".to_string(),
-        blueprints: vec![BlueprintEntry {
-            id: "B1".to_string(),
-            title: "B1 Title".to_string(),
-            tasks: vec![
-                TaskEntry {
-                    id: "T01".to_string(),
-                    title: "Ready Task".to_string(),
-                    computed_status: TaskStatus::Ready,
                     ..Default::default()
                 },
-                TaskEntry {
-                    id: "T02".to_string(),
-                    title: "InProgress Task".to_string(),
-                    computed_status: TaskStatus::InProgress,
-                    computed_phase: PulsePhase::Implementation,
+                SpecificationEntry {
+                    id: "S2".to_string(),
+                    title: "S2".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B2".to_string(),
+                        title: "B2".to_string(),
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 },
-                TaskEntry {
-                    id: "T03".to_string(),
-                    title: "Completed Task".to_string(),
-                    computed_status: TaskStatus::Completed,
-                    ..Default::default()
-                },
-                TaskEntry {
-                    id: "T04".to_string(),
-                    title: "Stuck Task".to_string(),
-                    computed_status: TaskStatus::Stuck,
+                SpecificationEntry {
+                    id: "S3".to_string(),
+                    title: "Strategic".to_string(),
+                    blueprints: vec![],
                     ..Default::default()
                 },
             ],
             ..Default::default()
-        }],
-        ..Default::default()
-    };
+        };
 
-    let res = display_spec_detail(path, &spec);
-    assert!(res.is_ok());
-}
+        let data = get_dashboard_data(path, &manifest).unwrap();
 
-#[test]
-fn test_status_run_no_manifest() {
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-    let res = super::run(path);
-    assert!(res.is_err());
-    assert!(res.unwrap_err().to_string().contains("Manifest not found"));
-}
-
-#[test]
-fn test_status_run_invalid_manifest() {
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-    fs::write(reg_dir.join("manifest.json"), "invalid json").unwrap();
-
-    let res = super::run(path);
-    assert!(res.is_err());
-}
-
-#[test]
-fn test_status_reports_inconsistencies() {
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-
-    // Manifest with a task that doesn't exist on disk
-    let manifest = r#"{
-        "project":"T",
-        "version":"1",
-        "vision": { "status": "APPROVED" },
-        "specifications":[
-            {
-                "id":"S0001",
-                "title":"S1",
-                "blueprints":[
-                    {
-                        "id":"B001",
-                        "title":"B1",
-                        "tasks":[{"id":"T01","title":"T1"}]
-                    }
-                ]
-            }
-        ]
-    }"#;
-    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
-
-    let mut buffer = Vec::new();
-    let res = super::run_with_writer(path, &mut buffer);
-    assert!(res.is_ok());
-
-    let output = String::from_utf8_lossy(&buffer);
-    assert!(output.contains("Registry Consistency Warnings"));
-    assert!(output.contains("MISSING_FILE: Task S0001/B001/T01"));
-}
-
-#[test]
-fn test_get_dashboard_data_complex() {
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-
-    let manifest = Manifest {
-        production_schedule: Some(vec!["S1".to_string()]),
-        specifications: vec![
-            SpecificationEntry {
-                id: "S1".to_string(),
-                title: "S1".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B1".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T1".to_string(),
-                        computed_status: TaskStatus::InProgress,
-                        ..Default::default()
-                    }],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            SpecificationEntry {
-                id: "S2".to_string(),
-                title: "S2".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B2".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T2".to_string(),
-                        computed_status: TaskStatus::Pending,
-                        ..Default::default()
-                    }],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            SpecificationEntry {
-                id: "S3".to_string(),
-                title: "S3".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B3".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T3".to_string(),
-                        computed_status: TaskStatus::Completed,
-                        ..Default::default()
-                    }],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            SpecificationEntry {
-                id: "S4".to_string(),
-                title: "S4".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B4".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T4".to_string(),
-                        computed_status: TaskStatus::Completed,
-                        ..Default::default()
-                    }],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-        ],
-        ..Default::default()
-    };
-
-    let data = get_dashboard_data(path, &manifest).unwrap();
-
-    assert_eq!(data.production_focus.unwrap().id, "S1");
-    assert_eq!(data.backlog.len(), 1);
-    assert_eq!(data.backlog[0].id, "S2");
-    assert_eq!(data.completed.len(), 2);
-    assert!(data.completed.iter().any(|s| s.id == "S3"));
-    assert!(data.completed.iter().any(|s| s.id == "S4"));
-}
-
-#[test]
-fn test_display_spec_detail_mock() {
-    let temp = tempdir().unwrap();
-    let path = temp.path();
-
-    let spec = SpecificationEntry {
-        id: "S1".to_string(),
-        title: "T1".to_string(),
-        blueprints: vec![BlueprintEntry {
-            id: "B1".to_string(),
-            title: "B1 Title".to_string(),
-            tasks: vec![TaskEntry {
-                id: "T01".to_string(),
-                title: "Task 1".to_string(),
-                status: TaskStatus::Ready,
-                computed_status: TaskStatus::Ready,
-                computed_phase: PulsePhase::Idle,
-                ..Default::default()
-            }],
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-
-    let res = display_spec_detail(path, &spec);
-    assert!(res.is_ok());
-}
-
-#[tokio::test]
-async fn test_status_run_backlog_and_strategic() {
-    let temp = tempdir().unwrap();
-    let path = temp.path().to_path_buf();
-    let reg_dir = path.join("forge/registry");
-    fs::create_dir_all(&reg_dir).unwrap();
-
-    let manifest = Manifest {
-        project: "Backlog Test".to_string(),
-        version: "1.0.0".to_string(),
-        production_schedule: Some(vec!["S1".to_string()]),
-        specifications: vec![
-            SpecificationEntry {
-                id: "S1".to_string(),
-                title: "Focus".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B1".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T1".to_string(),
-                        computed_status: TaskStatus::InProgress,
-                        ..Default::default()
-                    }],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            SpecificationEntry {
-                id: "S2".to_string(),
-                title: "Backlog".to_string(),
-                blueprints: vec![BlueprintEntry {
-                    id: "B2".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T2".to_string(),
-                        computed_status: TaskStatus::Pending,
-                        ..Default::default()
-                    }],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            SpecificationEntry {
-                id: "S3".to_string(),
-                title: "Strategic".to_string(),
-                blueprints: vec![],
-                ..Default::default()
-            },
-        ],
-        ..Default::default()
-    };
-
-    fs::write(
-        reg_dir.join("manifest.json"),
-        serde_json::to_string(&manifest).unwrap(),
-    )
-    .unwrap();
-
-    let mut buffer = Vec::new();
-    let res = super::run_with_writer(path, &mut buffer);
-    assert!(res.is_ok());
-    let output = String::from_utf8_lossy(&buffer);
-    assert!(output.contains("Facility Backlog (1)"));
-    assert!(output.contains("Strategic Backlog (1)"));
-}
-
-#[test]
-fn test_format_status_all_variants() {
-    let variants = vec![
-        "COMPLETED",
-        "VERIFIED",
-        "IN_PROGRESS",
-        "IMPLEMENTATION",
-        "REVIEW",
-        "PROPOSED",
-        "READY",
-        "VERIFIED",
-        "DEPRECATED",
-        "STUCK",
-        "DEAD-LETTER",
-        "MISSING",
-    ];
-    for v in variants {
-        let formatted = format_status(v);
-        assert!(formatted.contains(v));
+        assert_eq!(data.production_focus.unwrap().id, "S2");
+        assert_eq!(data.backlog.len(), 1);
+        assert_eq!(data.backlog[0].id, "S1");
+        assert_eq!(data.strategic.len(), 1);
     }
-    assert_eq!(format_status("UNKNOWN"), "UNKNOWN");
+
+    #[test]
+    fn should_extract_complex_dashboard_data_correctly() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        let manifest = Manifest {
+            production_schedule: Some(vec!["S1".to_string()]),
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S1".to_string(),
+                    title: "S1".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B1".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T1".to_string(),
+                            computed_status: TaskStatus::InProgress,
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S2".to_string(),
+                    title: "S2".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B2".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T2".to_string(),
+                            computed_status: TaskStatus::Pending,
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S3".to_string(),
+                    title: "S3".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B3".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T3".to_string(),
+                            computed_status: TaskStatus::Completed,
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S4".to_string(),
+                    title: "S4".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B4".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T4".to_string(),
+                            computed_status: TaskStatus::Completed,
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+
+        let data = get_dashboard_data(path, &manifest).unwrap();
+
+        assert_eq!(data.production_focus.unwrap().id, "S1");
+        assert_eq!(data.backlog.len(), 1);
+        assert_eq!(data.backlog[0].id, "S2");
+        assert_eq!(data.completed.len(), 2);
+        assert!(data.completed.iter().any(|s| s.id == "S3"));
+        assert!(data.completed.iter().any(|s| s.id == "S4"));
+    }
 }
 
-#[tokio::test]
-async fn test_status_run_backlog_and_strategic_complex() {
-    let tmp = tempdir().unwrap();
-    let root = tmp.path();
+mod when_running_status_command {
+    use super::*;
 
-    // Setup registry with multiple specs
-    let registry_dir = root.join("forge/registry");
-    std::fs::create_dir_all(&registry_dir).unwrap();
+    #[test]
+    fn should_succeed_with_empty_manifest() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-    let manifest_content = r#"{
-        "project":"T",
-        "version":"1",
-        "specifications":[
-            {"id":"S1","title":"S1","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"COMPLETED"}]}]},
-            {"id":"S2","title":"S2","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"READY"}]}]},
-            {"id":"S3","title":"S3","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"PENDING"}]}]}
-        ]
-    }"#;
-    std::fs::write(registry_dir.join("manifest.json"), manifest_content).unwrap();
-    std::fs::write(registry_dir.join("vision.md"), "# Vision").unwrap();
+        let res = super::super::run(path);
+        assert!(res.is_ok());
+    }
 
-    let mut writer = Vec::new();
-    let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
-    assert!(res.is_ok(), "Status run failed with: {:?}", res.err());
+    #[tokio::test]
+    async fn should_succeed_with_comprehensive_manifest_data() {
+        let _guard = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
 
-    let output = String::from_utf8(writer).unwrap();
-    assert!(output.contains("S1"));
-    assert!(output.contains("S2"));
-    assert!(output.contains("S3"));
-}
+        // Setup specifications and blueprints on disk for populate_computed_statuses
+        let s1_tasks = reg_dir.join("specifications/S1/blueprints/B1/tasks");
+        fs::create_dir_all(&s1_tasks).unwrap();
+        let t1 = forge_core::registry::Task {
+            id: "T1".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        fs::write(
+            s1_tasks.join("T1.json"),
+            serde_json::to_string(&t1).unwrap(),
+        )
+        .unwrap();
 
-#[tokio::test]
-async fn test_status_run_comprehensive_hardening() {
-    let tmp = tempdir().unwrap();
-    let root = tmp.path();
+        let s2_tasks = reg_dir.join("specifications/S2/blueprints/B2/tasks");
+        fs::create_dir_all(&s2_tasks).unwrap();
+        let t2 = forge_core::registry::Task {
+            id: "T2".to_string(),
+            status: TaskStatus::Completed,
+            ..Default::default()
+        };
+        fs::write(
+            s2_tasks.join("T2.json"),
+            serde_json::to_string(&t2).unwrap(),
+        )
+        .unwrap();
 
-    // Setup registry
-    let registry_dir = root.join("forge/registry");
-    let specs_dir = registry_dir.join("specifications");
-    std::fs::create_dir_all(&specs_dir).unwrap();
+        let s3_tasks = reg_dir.join("specifications/S3/blueprints/B3/tasks");
+        fs::create_dir_all(&s3_tasks).unwrap();
+        let t3 = forge_core::registry::Task {
+            id: "T3".to_string(),
+            status: TaskStatus::Pending,
+            ..Default::default()
+        };
+        fs::write(
+            s3_tasks.join("T3.json"),
+            serde_json::to_string(&t3).unwrap(),
+        )
+        .unwrap();
 
-    let manifest_content = r#"{
-        "project":"Hardening",
-        "version":"1.2.3",
-        "specifications":[
-            {
-                "id":"S1",
-                "title":"Completed Spec",
-                "blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"COMPLETED"}]}]
-            },
-            {
-                "id":"S2",
-                "title":"Focus Spec",
-                "blueprints":[
-                    {
-                        "id":"B1",
-                        "title":"B1",
-                        "tasks":[
-                            {"id":"T1","title":"T1","status":"COMPLETED"},
-                            {"id":"T2","title":"T2","status":"READY"}
-                        ]
-                    }
-                ]
-            },
-            {
-                "id":"S3",
-                "title":"Strategic Spec",
-                "blueprints":[]
-            },
-            {
-                "id":"S4",
-                "title":"Backlog Spec",
-                "blueprints":[
-                    {
-                        "id":"B1",
-                        "title":"B1",
-                        "tasks":[
-                            {"id":"T1","title":"T1","status":"COMPLETED"},
-                            {"id":"T2","title":"T2","status":"PENDING"}
-                        ]
-                    }
-                ]
-            }
-        ],
-        "production_schedule": ["S2"]
-    }"#;
-    std::fs::write(registry_dir.join("manifest.json"), manifest_content).unwrap();
-    std::fs::write(registry_dir.join("vision.md"), "# Vision").unwrap();
+        let s4_tasks = reg_dir.join("specifications/S4/blueprints/B4/tasks");
+        fs::create_dir_all(&s4_tasks).unwrap();
+        let t4 = forge_core::registry::Task {
+            id: "T4".to_string(),
+            status: TaskStatus::Completed,
+            ..Default::default()
+        };
+        fs::write(s4_tasks.join("T4.md"), t4.to_markdown()).unwrap();
 
-    // Create mandatory design docs for S2 to enable task syncing
-    let s2_dir = specs_dir.join("S2");
-    std::fs::create_dir_all(s2_dir.join("blueprints/B1/tasks")).unwrap();
-    std::fs::write(s2_dir.join("specification.md"), "# S2").unwrap();
-    std::fs::write(s2_dir.join("blueprints/B1/blueprint.md"), "# B1").unwrap();
+        let manifest = Manifest {
+            project: "Full Test".to_string(),
+            version: "1.2.3".to_string(),
+            production_schedule: Some(vec!["S1".to_string()]),
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S1".to_string(),
+                    title: "Focus".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B1".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T1".to_string(),
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S2".to_string(),
+                    title: "Backlog".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B2".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T2".to_string(),
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S3".to_string(),
+                    title: "Strategic".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B3".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T3".to_string(),
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S4".to_string(),
+                    title: "Completed".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B4".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T4".to_string(),
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
 
-    // Create a task file with invalid EARS to trigger warnings
-    let t2_path = s2_dir.join("blueprints/B1/tasks/T2.md");
-    let invalid_task = r#"# T2: T2
+        fs::write(
+            reg_dir.join("manifest.json"),
+            serde_json::to_string(&manifest).unwrap(),
+        )
+        .unwrap();
+
+        let res = super::super::run(path);
+        assert!(res.is_ok());
+    }
+
+    #[test]
+    fn should_report_error_if_manifest_is_not_found() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let res = super::super::run(path);
+        let err = res.unwrap_err();
+        assert!(err.to_string().contains("Manifest not found"));
+    }
+
+    #[test]
+    fn should_report_error_if_manifest_is_invalid() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+        fs::write(reg_dir.join("manifest.json"), "invalid json").unwrap();
+
+        let res = super::super::run(path);
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn should_report_registry_consistency_warnings() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+
+        // Manifest with a task that doesn't exist on disk
+        let manifest = r#"{
+            "project":"T",
+            "version":"1",
+            "vision": { "status": "APPROVED" },
+            "specifications":[
+                {
+                    "id":"S0001",
+                    "title":"S1",
+                    "blueprints":[
+                        {
+                            "id":"B001",
+                            "title":"B1",
+                            "tasks":[{"id":"T01","title":"T1"}]
+                        }
+                    ]
+                }
+            ]
+        }"#;
+        fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+        let mut buffer = Vec::new();
+        let res = super::super::run_with_writer(path, &mut buffer);
+        assert!(res.is_ok());
+
+        let output = String::from_utf8_lossy(&buffer);
+        assert!(output.contains("Registry Consistency Warnings"));
+        assert!(output.contains("MISSING_FILE: Task S0001/B001/T01"));
+    }
+
+    #[tokio::test]
+    async fn should_report_backlog_and_strategic_specification_counts() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let reg_dir = path.join("forge/registry");
+        fs::create_dir_all(&reg_dir).unwrap();
+
+        let manifest = Manifest {
+            project: "Backlog Test".to_string(),
+            version: "1.0.0".to_string(),
+            production_schedule: Some(vec!["S1".to_string()]),
+            specifications: vec![
+                SpecificationEntry {
+                    id: "S1".to_string(),
+                    title: "Focus".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B1".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T1".to_string(),
+                            computed_status: TaskStatus::InProgress,
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S2".to_string(),
+                    title: "Backlog".to_string(),
+                    blueprints: vec![BlueprintEntry {
+                        id: "B2".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T2".to_string(),
+                            computed_status: TaskStatus::Pending,
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                SpecificationEntry {
+                    id: "S3".to_string(),
+                    title: "Strategic".to_string(),
+                    blueprints: vec![],
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+
+        fs::write(
+            reg_dir.join("manifest.json"),
+            serde_json::to_string(&manifest).unwrap(),
+        )
+        .unwrap();
+
+        let mut buffer = Vec::new();
+        let res = super::super::run_with_writer(path, &mut buffer);
+        assert!(res.is_ok());
+        let output = String::from_utf8_lossy(&buffer);
+        assert!(output.contains("Facility Backlog (1)"));
+        assert!(output.contains("Strategic Backlog (1)"));
+    }
+
+    #[tokio::test]
+    async fn should_report_all_specs_in_output_correctly() {
+        let tmp = tempdir().unwrap();
+        let root = tmp.path();
+
+        // Setup registry with multiple specs
+        let registry_dir = root.join("forge/registry");
+        std::fs::create_dir_all(&registry_dir).unwrap();
+
+        let manifest_content = r#"{
+            "project":"T",
+            "version":"1",
+            "specifications":[
+                {"id":"S1","title":"S1","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"COMPLETED"}]}]},
+                {"id":"S2","title":"S2","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"READY"}]}]},
+                {"id":"S3","title":"S3","blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"PENDING"}]}]}
+            ]
+        }"#;
+        std::fs::write(registry_dir.join("manifest.json"), manifest_content).unwrap();
+        std::fs::write(registry_dir.join("vision.md"), "# Vision").unwrap();
+
+        let mut writer = Vec::new();
+        let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
+        assert!(res.is_ok(), "Status run failed with: {:?}", res.err());
+
+        let output = String::from_utf8(writer).unwrap();
+        assert!(output.contains("S1"));
+        assert!(output.contains("S2"));
+        assert!(output.contains("S3"));
+    }
+
+    #[tokio::test]
+    async fn should_report_ears_syntax_warnings_and_progress() {
+        let tmp = tempdir().unwrap();
+        let root = tmp.path();
+
+        // Setup registry
+        let registry_dir = root.join("forge/registry");
+        let specs_dir = registry_dir.join("specifications");
+        std::fs::create_dir_all(&specs_dir).unwrap();
+
+        let manifest_content = r#"{
+            "project":"Hardening",
+            "version":"1.2.3",
+            "specifications":[
+                {
+                    "id":"S1",
+                    "title":"Completed Spec",
+                    "blueprints":[{"id":"B1","title":"B1","tasks":[{"id":"T1","title":"T1","status":"COMPLETED"}]}]
+                },
+                {
+                    "id":"S2",
+                    "title":"Focus Spec",
+                    "blueprints":[
+                        {
+                            "id":"B1",
+                            "title":"B1",
+                            "tasks":[
+                                {"id":"T1","title":"T1","status":"COMPLETED"},
+                                {"id":"T2","title":"T2","status":"READY"}
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id":"S3",
+                    "title":"Strategic Spec",
+                    "blueprints":[]
+                },
+                {
+                    "id":"S4",
+                    "title":"Backlog Spec",
+                    "blueprints":[
+                        {
+                            "id":"B1",
+                            "title":"B1",
+                            "tasks":[
+                                {"id":"T1","title":"T1","status":"COMPLETED"},
+                                {"id":"T2","title":"T2","status":"PENDING"}
+                            ]
+                        }
+                    ]
+                }
+            ],
+            "production_schedule": ["S2"]
+        }"#;
+        std::fs::write(registry_dir.join("manifest.json"), manifest_content).unwrap();
+        std::fs::write(registry_dir.join("vision.md"), "# Vision").unwrap();
+
+        // Create mandatory design docs for S2 to enable task syncing
+        let s2_dir = specs_dir.join("S2");
+        std::fs::create_dir_all(s2_dir.join("blueprints/B1/tasks")).unwrap();
+        std::fs::write(s2_dir.join("specification.md"), "# S2").unwrap();
+        std::fs::write(s2_dir.join("blueprints/B1/blueprint.md"), "# B1").unwrap();
+
+        // Create a task file with invalid EARS to trigger warnings
+        let t2_path = s2_dir.join("blueprints/B1/tasks/T2.md");
+        let invalid_task = r#"# T2: T2
 ## 1. EARS REQUIREMENTS
 - The system SHALL fail because this is not EARS compliant.
 "#;
-    std::fs::write(t2_path, invalid_task).unwrap();
+        std::fs::write(t2_path, invalid_task).unwrap();
 
-    let mut writer = Vec::new();
-    let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
-    assert!(res.is_ok(), "Status run failed: {:?}", res.err());
+        let mut writer = Vec::new();
+        let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
+        assert!(res.is_ok(), "Status run failed: {:?}", res.err());
 
-    let output = String::from_utf8(writer).unwrap();
-    assert!(output.contains("Hardening"));
-    assert!(output.contains("v1.2.3"));
-    assert!(output.contains("Production Focus:")); // S2
-    assert!(output.contains("Facility Archive (1)")); // S1
-    assert!(output.contains("Strategic Spec")); // S3 in Strategic
-    assert!(output.contains("Backlog Spec")); // S4 in Backlog
-    assert!(output.contains("■■■■■")); // Progress bar for S4
-    assert!(output.contains("Invalid EARS syntax"));
+        let output = String::from_utf8(writer).unwrap();
+        assert!(output.contains("Hardening"));
+        assert!(output.contains("v1.2.3"));
+        assert!(output.contains("Production Focus:")); // S2
+        assert!(output.contains("Facility Archive (1)")); // S1
+        assert!(output.contains("Strategic Spec")); // S3 in Strategic
+        assert!(output.contains("Backlog Spec")); // S4 in Backlog
+        assert!(output.contains("■■■■■")); // Progress bar for S4
+        assert!(output.contains("Invalid EARS syntax"));
+    }
+
+    struct FailingWriter;
+    impl std::io::Write for FailingWriter {
+        fn write(&mut self, _buf: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::Error::other("forced failure"))
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn should_report_io_error_if_writer_fails() {
+        let tmp = tempdir().unwrap();
+        let root = tmp.path();
+        let registry_dir = root.join("forge/registry");
+        std::fs::create_dir_all(&registry_dir).unwrap();
+        std::fs::write(
+            registry_dir.join("manifest.json"),
+            r#"{"project":"P","version":"1","specifications":[]}"#,
+        )
+        .unwrap();
+
+        let mut writer = FailingWriter;
+        let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
+        assert!(res.is_err());
+    }
 }
 
-struct FailingWriter;
-impl std::io::Write for FailingWriter {
-    fn write(&mut self, _buf: &[u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::other("forced failure"))
+mod when_displaying_specification_details {
+    use super::*;
+
+    #[test]
+    fn should_print_exhaustive_specification_details_without_panicking() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        let spec = SpecificationEntry {
+            id: "S1".to_string(),
+            title: "T1".to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                title: "B1 Title".to_string(),
+                tasks: vec![
+                    TaskEntry {
+                        id: "T01".to_string(),
+                        title: "Ready Task".to_string(),
+                        computed_status: TaskStatus::Ready,
+                        ..Default::default()
+                    },
+                    TaskEntry {
+                        id: "T02".to_string(),
+                        title: "InProgress Task".to_string(),
+                        computed_status: TaskStatus::InProgress,
+                        computed_phase: PulsePhase::Implementation,
+                        ..Default::default()
+                    },
+                    TaskEntry {
+                        id: "T03".to_string(),
+                        title: "Completed Task".to_string(),
+                        computed_status: TaskStatus::Completed,
+                        ..Default::default()
+                    },
+                    TaskEntry {
+                        id: "T04".to_string(),
+                        title: "Stuck Task".to_string(),
+                        computed_status: TaskStatus::Stuck,
+                        ..Default::default()
+                    },
+                ],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+
+        let res = display_spec_detail(path, &spec);
+        assert!(res.is_ok());
     }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
+
+    #[test]
+    fn should_print_mocked_specification_details_without_panicking() {
+        let temp = tempdir().unwrap();
+        let path = temp.path();
+
+        let spec = SpecificationEntry {
+            id: "S1".to_string(),
+            title: "T1".to_string(),
+            blueprints: vec![BlueprintEntry {
+                id: "B1".to_string(),
+                title: "B1 Title".to_string(),
+                tasks: vec![TaskEntry {
+                    id: "T01".to_string(),
+                    title: "Task 1".to_string(),
+                    status: TaskStatus::Ready,
+                    computed_status: TaskStatus::Ready,
+                    computed_phase: PulsePhase::Idle,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+
+        let res = display_spec_detail(path, &spec);
+        assert!(res.is_ok());
     }
 }
 
-#[tokio::test]
-async fn test_status_run_writer_failure() {
-    let tmp = tempdir().unwrap();
-    let root = tmp.path();
-    let registry_dir = root.join("forge/registry");
-    std::fs::create_dir_all(&registry_dir).unwrap();
-    std::fs::write(
-        registry_dir.join("manifest.json"),
-        r#"{"project":"P","version":"1","specifications":[]}"#,
-    )
-    .unwrap();
+mod when_formatting_statuses {
+    use super::*;
 
-    let mut writer = FailingWriter;
-    let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
-    assert!(res.is_err());
+    #[test]
+    fn should_format_all_known_status_variants() {
+        let variants = vec![
+            "COMPLETED",
+            "VERIFIED",
+            "IN_PROGRESS",
+            "IMPLEMENTATION",
+            "REVIEW",
+            "PROPOSED",
+            "READY",
+            "VERIFIED",
+            "DEPRECATED",
+            "STUCK",
+            "DEAD-LETTER",
+            "MISSING",
+        ];
+        for v in variants {
+            let formatted = format_status(v);
+            assert!(formatted.contains(v));
+        }
+        assert_eq!(format_status("UNKNOWN"), "UNKNOWN");
+    }
 }
