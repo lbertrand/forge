@@ -24,7 +24,7 @@ proptest! {
     fn prop_task_validation_integrity(task in any::<Task>()) {
         let temp = tempdir().unwrap();
         let project_root = temp.path();
-        let task_path = project_root.join("T1.json");
+        let task_path = project_root.join("T1.md");
 
         // 1. Write valid task
         crate::registry::write_task(&task_path, &task, None).unwrap();

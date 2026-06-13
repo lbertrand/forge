@@ -994,8 +994,15 @@ fn test_truth_chain_pulse_over_manifest_terminal() {
 
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
-    let task_path = tasks_dir.join("T01.json");
-    fs::write(&task_path, "{}").unwrap();
+    let task_path = tasks_dir.join("T01.md");
+    let task = crate::registry::task::Task {
+        id: "T01".to_string(),
+        blueprint: "B001".to_string(),
+        specification: "S0001".to_string(),
+        title: "T1".to_string(),
+        ..Default::default()
+    };
+    fs::write(&task_path, task.to_markdown()).unwrap();
 
     // 1. Manifest says COMPLETED
     let manifest_path = root.join("forge/registry/manifest.json");
@@ -1062,7 +1069,7 @@ fn test_transition_task_multi_write_to_manifest() {
 
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
-    let task_path = tasks_dir.join("T01.json");
+    let task_path = tasks_dir.join("T01.md");
 
     let task = crate::registry::task::Task {
         id: "T01".to_string(),
@@ -1072,14 +1079,7 @@ fn test_transition_task_multi_write_to_manifest() {
         status: TaskStatus::Ready,
         ..Default::default()
     };
-    let task_json = serde_json::json!({
-        "id": task.id,
-        "blueprint": task.blueprint,
-        "specification": task.specification,
-        "title": task.title,
-        "status": "READY"
-    });
-    fs::write(&task_path, serde_json::to_string(&task_json).unwrap()).unwrap();
+    fs::write(&task_path, task.to_markdown()).unwrap();
 
     let manifest_path = root.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();

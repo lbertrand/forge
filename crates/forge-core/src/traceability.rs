@@ -33,12 +33,9 @@ impl TraceabilityProvider {
             .join("tasks");
 
         let task_path_md = task_dir.join(format!("{}.md", task_id));
-        let task_path_json = task_dir.join(format!("{}.json", task_id));
 
         if task_path_md.exists() {
             read_task(&task_path_md)
-        } else if task_path_json.exists() {
-            read_task(&task_path_json)
         } else {
             Err(anyhow!(
                 "Task definition not found for Global ID: {} at {:?}",
@@ -106,7 +103,7 @@ mod tests {
             ears_requirements: vec!["Requirement1".to_string()],
             ..Default::default()
         };
-        write_task(&task_dir.join(format!("{}.json", task_id)), &task, None).unwrap();
+        write_task(&task_dir.join(format!("{}.md", task_id)), &task, None).unwrap();
 
         let provider = TraceabilityProvider::new(project_root);
         let reqs = provider.get_requirements(&global_id).unwrap();
@@ -138,7 +135,7 @@ mod tests {
             ears_requirements: vec!["Requirement1".to_string()],
             ..Default::default()
         };
-        write_task(&task_dir.join(format!("{}.json", task_id)), &task, None).unwrap();
+        write_task(&task_dir.join(format!("{}.md", task_id)), &task, None).unwrap();
 
         let provider = TraceabilityProvider::new(project_root);
         let reqs = provider
@@ -168,41 +165,6 @@ mod tests {
         let result = provider.get_task("S0001-B001-T99");
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("not found"));
-    }
-
-    #[test]
-    fn test_get_task_resolves_markdown() {
-        let temp = tempdir().unwrap();
-        let project_root = temp.path();
-        let spec_id = "S0001";
-        let bp_id = "B001";
-        let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
-
-        let task_dir = project_root
-            .join("forge/registry/specifications")
-            .join(spec_id)
-            .join("blueprints")
-            .join(bp_id)
-            .join("tasks");
-        std::fs::create_dir_all(&task_dir).unwrap();
-
-        let task = Task {
-            id: task_id.to_string(),
-            blueprint: bp_id.to_string(),
-            title: "Markdown Test Task".to_string(),
-            ears_requirements: vec!["MarkdownRequirement".to_string()],
-            ..Default::default()
-        };
-        write_task(&task_dir.join(format!("{}.md", task_id)), &task, None).unwrap();
-
-        let provider = TraceabilityProvider::new(project_root);
-        let resolved_task = provider.get_task(&global_id).unwrap();
-        assert_eq!(resolved_task.title, "Markdown Test Task");
-        assert_eq!(
-            resolved_task.ears_requirements,
-            vec!["MarkdownRequirement".to_string()]
-        );
     }
 
     #[test]

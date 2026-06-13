@@ -351,15 +351,15 @@ async fn test_cli_work_aborts_on_inconsistency() {
     fs::write(spec_dir.join("specification.md"), "# S1\nStatus: APPROVED").unwrap();
 
     // Create a task file with a dangling dependency
-    let t1 = r#"{
-        "id": "T1",
-        "blueprint": "B1",
-        "specification": "S1",
-        "title": "Dangling Dep Task",
-        "depends_on": ["NON_EXISTENT"],
-        "ears_requirements": []
-    }"#;
-    fs::write(tasks_dir.join("T1.json"), t1).unwrap();
+    let t1 = forge_core::registry::Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        specification: "S1".to_string(),
+        title: "Dangling Dep Task".to_string(),
+        depends_on: vec!["NON_EXISTENT".to_string()],
+        ..Default::default()
+    };
+    fs::write(tasks_dir.join("T1.md"), t1.to_markdown()).unwrap();
 
     // Mock furnace lock
     let runtime_dir = path.join("forge/_runtime");
@@ -512,11 +512,14 @@ async fn test_reproduce_subdirectory_discovery_bug() {
     fs::create_dir_all(&tasks_dir).unwrap();
     fs::write(spec_dir.join("specification.md"), "# S1\nStatus: APPROVED").unwrap();
     fs::write(bp_dir.join("blueprint.md"), "# B1").unwrap();
-    fs::write(
-        tasks_dir.join("T1.json"),
-        r#"{"id": "T1", "title": "T1", "depends_on": [], "ears_requirements": []}"#,
-    )
-    .unwrap();
+    let t1 = forge_core::registry::Task {
+        id: "T1".to_string(),
+        blueprint: "B1".to_string(),
+        specification: "S1".to_string(),
+        title: "T1".to_string(),
+        ..Default::default()
+    };
+    fs::write(tasks_dir.join("T1.md"), t1.to_markdown()).unwrap();
 
     // 2. Run from a subdirectory
     let sub_dir = root.join("some/other/dir");

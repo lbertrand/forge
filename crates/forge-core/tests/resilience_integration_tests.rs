@@ -53,7 +53,7 @@ fn test_task_machine_recovery_transitions_integration() {
 
     let tasks_dir = root.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
-    let task_path = tasks_dir.join("T1.json");
+    let task_path = tasks_dir.join("T1.md");
     let task = Task {
         id: "T1".to_string(),
         blueprint: "B001".to_string(),
@@ -61,7 +61,7 @@ fn test_task_machine_recovery_transitions_integration() {
         status: TaskStatus::Stuck,
         ..Default::default()
     };
-    fs::write(&task_path, serde_json::to_string(&task).unwrap()).unwrap();
+    fs::write(&task_path, task.to_markdown()).unwrap();
 
     // Initialize pulse with STUCK status
     let pulse_dir = root.join("forge/_runtime/tasks").join(global_id);

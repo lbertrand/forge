@@ -170,8 +170,8 @@ mod when_running_status_command {
             ..Default::default()
         };
         fs::write(
-            s1_tasks.join("T1.json"),
-            serde_json::to_string(&t1).unwrap(),
+            s1_tasks.join("T1.md"),
+            t1.to_markdown(),
         )
         .unwrap();
 
@@ -183,8 +183,8 @@ mod when_running_status_command {
             ..Default::default()
         };
         fs::write(
-            s2_tasks.join("T2.json"),
-            serde_json::to_string(&t2).unwrap(),
+            s2_tasks.join("T2.md"),
+            t2.to_markdown(),
         )
         .unwrap();
 
@@ -196,8 +196,8 @@ mod when_running_status_command {
             ..Default::default()
         };
         fs::write(
-            s3_tasks.join("T3.json"),
-            serde_json::to_string(&t3).unwrap(),
+            s3_tasks.join("T3.md"),
+            t3.to_markdown(),
         )
         .unwrap();
 
