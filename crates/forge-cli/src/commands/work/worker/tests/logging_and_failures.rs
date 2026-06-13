@@ -175,7 +175,7 @@ async fn test_handle_task_error_hard_failure_detection() {
         workspace_path: &cwd,
     };
 
-    // 1. Test Downgraded Hard Failure / Transient Failure (Auth)
+// 1. Test Downgraded Hard Failure / Transient Failure (Auth)
     let auth_err =
         anyhow::anyhow!("error getting token source: You are not logged into Antigravity.");
     let result = handle_task_error(

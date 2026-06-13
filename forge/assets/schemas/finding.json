@@ -3,11 +3,16 @@
   "description": "A single NDJSON line in forge/_runtime/tasks/<global_id>/findings.log. Covers both review verdicts (Inspector/Auditor/Chief) and agent lifecycle records (Foreman/Smith checkpoints, lessons, state changes).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["ts", "agent", "type", "details"],
+  "required": ["ts", "schema_version", "agent", "type", "details"],
   "properties": {
     "ts": {
       "type": "integer",
       "description": "Unix timestamp (seconds)."
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The schema version for the registry artifact."
     },
     "agent": {
       "enum": ["SMITH", "INSPECTOR", "AUDITOR", "FOREMAN", "CHIEF", "PLANNER", "ANALYST", "GOVERNOR", "DIRECTOR"],

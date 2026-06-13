@@ -7,7 +7,9 @@ use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct DependencyAnalysis {
+    #[serde(default)]
     pub depends_on: Vec<String>,
+    #[serde(default)]
     pub blocks: Vec<String>,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
@@ -15,7 +17,9 @@ pub struct DependencyAnalysis {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct ImplementationState {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub untracked_modified_files: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_diff: Option<String>,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
@@ -23,16 +27,19 @@ pub struct ImplementationState {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct VerificationCheck {
+    #[serde(default)]
     pub logic_consistent: bool,
+    #[serde(default)]
     pub ears_satisfiable: bool,
+    #[serde(default)]
     pub infrastructure_blockers: bool,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct Crisis {
-    #[serde(default)]
+    #[serde(default = "crate::registry::migration::default_schema_version")]
     pub schema_version: u32,
     pub gid: String,
     pub status: TaskStatus,
@@ -46,6 +53,23 @@ pub struct Crisis {
     pub verification_check: Option<VerificationCheck>,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+impl Default for Crisis {
+    fn default() -> Self {
+        Self {
+            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            gid: String::new(),
+            status: TaskStatus::Pending,
+            failure_count: 0,
+            title: String::new(),
+            dependency_analysis: DependencyAnalysis::default(),
+            error_history: Vec::new(),
+            implementation_state: None,
+            verification_check: None,
+            extra: std::collections::BTreeMap::new(),
+        }
+    }
 }
 
 impl crate::transaction::RegistryData for Crisis {}

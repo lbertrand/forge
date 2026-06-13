@@ -2384,11 +2384,11 @@
             {
               "id": "T04",
               "title": "Add schema_version to durable structs",
-              "status": "APPROVED",
+              "status": "COMPLETED",
               "depends_on": [
                 "T01"
               ]
-            },
+              },
             {
               "id": "T05",
               "title": "Forward/Backward Compatibility Property Tests",

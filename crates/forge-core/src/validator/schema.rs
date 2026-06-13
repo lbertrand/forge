@@ -202,4 +202,42 @@ mod tests {
         assert!(err.contains("\"not an integer\" is not of type \"integer\""));
         assert!(err.contains("\"bad\" is shorter than 5 characters"));
     }
+
+    #[test]
+    fn test_schemas_schema_version_enforcement() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap();
+        let validator = SchemaValidator::for_root(root);
+
+        // 1. Manifest without schema_version should FAIL
+        let manifest_no_version = json!({
+            "project": "Test",
+            "version": "1.0.0",
+            "specifications": []
+        });
+        let result = validator.validate("manifest", &manifest_no_version);
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("\"schema_version\" is a required property")
+        );
+
+        // 2. FindingLogEntry with schema_version should PASS
+        let finding_with_version = json!({
+            "ts": 123,
+            "agent": "SMITH",
+            "type": "CHECKPOINT",
+            "details": "test",
+            "schema_version": 1
+        });
+        assert!(
+            validator.validate("finding", &finding_with_version).is_ok(),
+            "FindingLogEntry with schema_version should now pass"
+        );
+    }
 }
