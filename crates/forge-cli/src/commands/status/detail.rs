@@ -132,62 +132,66 @@ mod tests {
     use forge_core::registry::manifest::TaskEntry;
     use forge_core::sandbox::Sandbox;
 
-    #[test]
-    fn test_display_spec_detail_exhaustive() {
-        let sandbox = Sandbox::new();
-        let path = sandbox.path();
+    mod when_displaying_specification_details {
+        use super::*;
 
-        let spec = SpecificationEntry {
-            id: "S1".to_string(),
-            title: "S1".to_string(),
-            blueprints: vec![
-                registry::BlueprintEntry {
-                    id: "B1".to_string(),
-                    title: "B1".to_string(),
-                    tasks: vec![
-                        TaskEntry {
-                            id: "T1".to_string(),
-                            title: "T1".to_string(),
-                            status: TaskStatus::InProgress,
-                            computed_status: TaskStatus::InProgress,
-                            computed_phase: PulsePhase::Implementation,
-                            ..Default::default()
-                        },
-                        TaskEntry {
-                            id: "T2".to_string(),
-                            title: "T2".to_string(),
+        #[test]
+        fn should_exhaustively_render_all_blueprints_and_tasks() {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path();
+
+            let spec = SpecificationEntry {
+                id: "S1".to_string(),
+                title: "S1".to_string(),
+                blueprints: vec![
+                    registry::BlueprintEntry {
+                        id: "B1".to_string(),
+                        title: "B1".to_string(),
+                        tasks: vec![
+                            TaskEntry {
+                                id: "T1".to_string(),
+                                title: "T1".to_string(),
+                                status: TaskStatus::InProgress,
+                                computed_status: TaskStatus::InProgress,
+                                computed_phase: PulsePhase::Implementation,
+                                ..Default::default()
+                            },
+                            TaskEntry {
+                                id: "T2".to_string(),
+                                title: "T2".to_string(),
+                                status: TaskStatus::Completed,
+                                computed_status: TaskStatus::Completed,
+                                computed_phase: PulsePhase::Idle,
+                                ..Default::default()
+                            },
+                        ],
+                        ..Default::default()
+                    },
+                    registry::BlueprintEntry {
+                        id: "B2".to_string(),
+                        title: "B2".to_string(),
+                        tasks: vec![TaskEntry {
+                            id: "T3".to_string(),
+                            title: "T3".to_string(),
                             status: TaskStatus::Completed,
                             computed_status: TaskStatus::Completed,
                             computed_phase: PulsePhase::Idle,
                             ..Default::default()
-                        },
-                    ],
-                    ..Default::default()
-                },
-                registry::BlueprintEntry {
-                    id: "B2".to_string(),
-                    title: "B2".to_string(),
-                    tasks: vec![TaskEntry {
-                        id: "T3".to_string(),
-                        title: "T3".to_string(),
-                        status: TaskStatus::Completed,
-                        computed_status: TaskStatus::Completed,
-                        computed_phase: PulsePhase::Idle,
+                        }],
                         ..Default::default()
-                    }],
-                    ..Default::default()
-                },
-                registry::BlueprintEntry {
-                    id: "B3".to_string(),
-                    title: "B3".to_string(),
-                    tasks: vec![],
-                    ..Default::default()
-                },
-            ],
-            ..Default::default()
-        };
+                    },
+                    registry::BlueprintEntry {
+                        id: "B3".to_string(),
+                        title: "B3".to_string(),
+                        tasks: vec![],
+                        ..Default::default()
+                    },
+                ],
+                ..Default::default()
+            };
 
-        let res = display_spec_detail(&path, &spec);
-        assert!(res.is_ok());
+            let res = display_spec_detail(&path, &spec);
+            assert!(res.is_ok());
+        }
     }
 }

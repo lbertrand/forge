@@ -135,149 +135,153 @@ mod tests {
     use super::*;
     use forge_core::sandbox::Sandbox;
 
-    #[tokio::test]
-    async fn test_furnace_run_and_cleanup() {
-        let sandbox = Sandbox::new();
-        let path = sandbox.path();
-        let lock_file = path.join("forge/_runtime/furnace.lock");
+    mod when_running_the_furnace {
+        use super::*;
 
-        // Use a future that completes immediately to test the full flow
-        let result = run_with_termination(path, async { Ok(()) }).await;
+        #[tokio::test]
+        async fn should_start_run_and_clean_up_lock_file() {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path();
+            let lock_file = path.join("forge/_runtime/furnace.lock");
 
-        assert!(result.is_ok());
-        // The lock file should be gone because of the guard
-        assert!(!lock_file.exists());
-    }
+            // Use a future that completes immediately to test the full flow
+            let result = run_with_termination(path, async { Ok(()) }).await;
 
-    #[test]
-    fn test_lock_file_guard_drop() {
-        let sandbox = Sandbox::new();
-        let path = sandbox.path().join("test.lock");
-        {
-            let _guard = LockFileGuard::create(path.clone()).unwrap();
-            assert!(path.exists());
+            assert!(result.is_ok());
+            // The lock file should be gone because of the guard
+            assert!(!lock_file.exists());
         }
-        assert!(!path.exists());
-    }
 
-    #[tokio::test]
-    async fn test_furnace_already_running() {
-        let sandbox = Sandbox::new();
-        let path = sandbox.path();
+        #[tokio::test]
+        async fn should_fail_to_run_if_furnace_is_already_running() {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path();
 
-        // Spawn a dummy process that will stay alive for a bit
-        let mut child = std::process::Command::new("sleep")
-            .arg("10")
-            .spawn()
-            .expect("Failed to spawn dummy process");
-
-        let pid = child.id();
-        sandbox
-            .write_file("forge/_runtime/furnace.lock", pid.to_string())
-            .unwrap();
-
-        // Use a future that completes immediately to avoid hanging
-        let result = run_with_termination(path, async { Ok(()) }).await;
-
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("is already running")
-        );
-
-        // Cleanup dummy process
-        child.kill().ok();
-        child.wait().ok();
-    }
-
-    #[test]
-    fn test_furnace_stop_fails_if_not_running() {
-        let sandbox = Sandbox::new();
-        let path = sandbox.path();
-        let result = stop(path, false);
-        assert!(result.is_err());
-        assert_eq!(
-            result.unwrap_err().to_string(),
-            "The Furnace is not running (no lock file found)."
-        );
-    }
-
-    #[test]
-    fn test_furnace_stop_succeeds_if_running() {
-        let sandbox = Sandbox::new();
-        let path = sandbox.path();
-
-        // Spawn a dummy process that will stay alive for a bit
-        let mut child = {
-            std::process::Command::new("sleep")
+            // Spawn a dummy process that will stay alive for a bit
+            let mut child = std::process::Command::new("sleep")
                 .arg("10")
                 .spawn()
-                .expect("Failed to spawn dummy process")
-        };
+                .expect("Failed to spawn dummy process");
 
-        let pid = child.id();
-        sandbox
-            .write_file("forge/_runtime/furnace.lock", pid.to_string())
-            .unwrap();
+            let pid = child.id();
+            sandbox
+                .write_file("forge/_runtime/furnace.lock", pid.to_string())
+                .unwrap();
 
-        let result = stop(path.clone(), false);
-        assert!(result.is_ok());
-        assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
+            // Use a future that completes immediately to avoid hanging
+            let result = run_with_termination(path, async { Ok(()) }).await;
 
-        // Clean up the dummy process if it's still there
-        child.kill().ok();
-        child.wait().ok();
+            assert!(result.is_err());
+            assert!(
+                result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("is already running")
+            );
+
+            // Cleanup dummy process
+            child.kill().ok();
+            child.wait().ok();
+        }
+
+        #[tokio::test]
+        async fn should_overwrite_stale_lock_file_of_dead_process() {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path();
+            sandbox.create_dir("forge/_runtime").unwrap();
+            // Use a PID that definitely doesn't exist
+            sandbox
+                .write_file("forge/_runtime/furnace.lock", "999999")
+                .unwrap();
+
+            let res = run_with_termination(path.to_path_buf(), async { Ok(()) }).await;
+            assert!(res.is_ok());
+        }
     }
 
-    #[test]
-    fn test_furnace_stop_process_not_found() {
-        let sandbox = Sandbox::new();
-        let path = sandbox.path();
+    mod when_stopping_the_furnace {
+        use super::*;
 
-        // Use a PID that definitely doesn't exist (e.g., 999999)
-        sandbox
-            .write_file("forge/_runtime/furnace.lock", "999999")
-            .unwrap();
+        #[test]
+        fn should_fail_to_stop_if_furnace_is_not_running() {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path();
+            let result = stop(path, false);
+            assert!(result.is_err());
+            assert_eq!(
+                result.unwrap_err().to_string(),
+                "The Furnace is not running (no lock file found)."
+            );
+        }
 
-        let result = stop(path.clone(), false);
-        assert!(result.is_ok());
-        assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
+        #[test]
+        fn should_succeed_to_stop_if_furnace_is_running() {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path();
+
+            // Spawn a dummy process that will stay alive for a bit
+            let mut child = {
+                std::process::Command::new("sleep")
+                    .arg("10")
+                    .spawn()
+                    .expect("Failed to spawn dummy process")
+            };
+
+            let pid = child.id();
+            sandbox
+                .write_file("forge/_runtime/furnace.lock", pid.to_string())
+                .unwrap();
+
+            let result = stop(path.clone(), false);
+            assert!(result.is_ok());
+            assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
+
+            // Clean up the dummy process if it's still there
+            child.kill().ok();
+            child.wait().ok();
+        }
+
+        #[test]
+        fn should_clean_up_lock_file_even_if_running_process_not_found() {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path();
+
+            // Use a PID that definitely doesn't exist (e.g., 999999)
+            sandbox
+                .write_file("forge/_runtime/furnace.lock", "999999")
+                .unwrap();
+
+            let result = stop(path.clone(), false);
+            assert!(result.is_ok());
+            assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
+        }
+
+        #[test]
+        fn should_clean_up_lock_file_even_if_pid_file_is_invalid() {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path();
+            sandbox.create_dir("forge/_runtime").unwrap();
+            sandbox
+                .write_file("forge/_runtime/furnace.lock", "not-a-pid")
+                .unwrap();
+            let result = stop(path, false);
+            assert!(result.is_ok());
+            assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
+        }
     }
 
-    #[tokio::test]
-    async fn test_furnace_run_with_termination_coverage() {
-        let sandbox = Sandbox::new();
-        let path = sandbox.path();
-        let res = run_with_termination(path, async { Ok(()) }).await;
-        assert!(res.is_ok());
-    }
+    mod when_using_lock_file_guard {
+        use super::*;
 
-    #[test]
-    fn test_furnace_stop_invalid_pid_file() {
-        let sandbox = Sandbox::new();
-        let path = sandbox.path();
-        sandbox.create_dir("forge/_runtime").unwrap();
-        sandbox
-            .write_file("forge/_runtime/furnace.lock", "not-a-pid")
-            .unwrap();
-        let result = stop(path, false);
-        assert!(result.is_ok());
-        assert!(!sandbox.exists("forge/_runtime/furnace.lock"));
-    }
-
-    #[tokio::test]
-    async fn test_furnace_run_stale_lock() {
-        let sandbox = Sandbox::new();
-        let path = sandbox.path();
-        sandbox.create_dir("forge/_runtime").unwrap();
-        // Use a PID that definitely doesn't exist
-        sandbox
-            .write_file("forge/_runtime/furnace.lock", "999999")
-            .unwrap();
-
-        let res = run_with_termination(path.to_path_buf(), async { Ok(()) }).await;
-        assert!(res.is_ok());
+        #[test]
+        fn should_automatically_remove_lock_file_when_dropped() {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path().join("test.lock");
+            {
+                let _guard = LockFileGuard::create(path.clone()).unwrap();
+                assert!(path.exists());
+            }
+            assert!(!path.exists());
+        }
     }
 }

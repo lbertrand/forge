@@ -25,51 +25,55 @@ mod tests {
     use std::process::Command;
     use tempfile::tempdir;
 
-    #[tokio::test]
-    async fn test_update_fails_if_not_sanitary() {
-        let temp = tempdir().unwrap();
-        let path = temp.path();
+    mod when_updating_facility {
+        use super::*;
 
-        // Init git repo
-        Command::new("git").arg("init").arg(path).output().unwrap();
+        #[tokio::test]
+        async fn should_fail_if_workspace_has_uncommitted_changes() {
+            let temp = tempdir().unwrap();
+            let path = temp.path();
 
-        // Create untracked file
-        std::fs::write(path.join("untracked.txt"), "hello").unwrap();
+            // Init git repo
+            Command::new("git").arg("init").arg(path).output().unwrap();
 
-        let result = run(path.to_path_buf()).await;
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("uncommitted changes")
-        );
-    }
+            // Create untracked file
+            std::fs::write(path.join("untracked.txt"), "hello").unwrap();
 
-    #[tokio::test]
-    async fn test_update_success() {
-        let temp = tempdir().unwrap();
-        let path = temp.path();
-
-        Command::new("git").arg("init").arg(path).output().unwrap();
-        // Set name/email for commit to succeed
-        Command::new("git")
-            .arg("-C")
-            .arg(path)
-            .args(["config", "user.email", "test@example.com"])
-            .output()
-            .unwrap();
-        Command::new("git")
-            .arg("-C")
-            .arg(path)
-            .args(["config", "user.name", "test"])
-            .output()
-            .unwrap();
-
-        let result = run(path.to_path_buf()).await;
-        if let Err(e) = &result {
-            println!("Update failed: {:?}", e);
+            let result = run(path.to_path_buf()).await;
+            assert!(result.is_err());
+            assert!(
+                result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("uncommitted changes")
+            );
         }
-        assert!(result.is_ok());
+
+        #[tokio::test]
+        async fn should_succeed_if_workspace_is_sanitary() {
+            let temp = tempdir().unwrap();
+            let path = temp.path();
+
+            Command::new("git").arg("init").arg(path).output().unwrap();
+            // Set name/email for commit to succeed
+            Command::new("git")
+                .arg("-C")
+                .arg(path)
+                .args(["config", "user.email", "test@example.com"])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(path)
+                .args(["config", "user.name", "test"])
+                .output()
+                .unwrap();
+
+            let result = run(path.to_path_buf()).await;
+            if let Err(e) = &result {
+                println!("Update failed: {:?}", e);
+            }
+            assert!(result.is_ok());
+        }
     }
 }

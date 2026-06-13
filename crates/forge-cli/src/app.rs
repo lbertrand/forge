@@ -90,70 +90,74 @@ mod tests {
     use super::*;
     use tempfile::tempdir;
 
-    #[test]
-    fn test_furnace_guard_lock_contention() {
-        let temp = tempdir().unwrap();
-        let path = temp.path();
-        let runtime_dir = path.join("forge/_runtime");
-        std::fs::create_dir_all(&runtime_dir).unwrap();
+    mod when_managing_furnace_lifecycle_via_guards {
+        use super::*;
 
-        let usage_lock_path = runtime_dir.join("furnace.usage");
-        let usage_file = File::create(&usage_lock_path).unwrap();
+        #[test]
+        fn should_not_stop_furnace_if_other_processes_hold_usage_locks() {
+            let temp = tempdir().unwrap();
+            let path = temp.path();
+            let runtime_dir = path.join("forge/_runtime");
+            std::fs::create_dir_all(&runtime_dir).unwrap();
 
-        // Process A takes a shared lock
-        usage_file.lock_shared().unwrap();
+            let usage_lock_path = runtime_dir.join("furnace.usage");
+            let usage_file = File::create(&usage_lock_path).unwrap();
 
-        // Process B (our guard) also takes a shared lock
-        let usage_file_b = File::open(&usage_lock_path).unwrap();
-        usage_file_b.lock_shared().unwrap();
+            // Process A takes a shared lock
+            usage_file.lock_shared().unwrap();
 
-        {
-            let _guard = FurnaceGuard {
-                cwd: path.to_path_buf(),
-                _usage_lock: usage_file_b,
-            };
-            // When guard is dropped, it tries to upgrade to exclusive lock.
-            // It should FAIL because usage_file A still holds a shared lock.
+            // Process B (our guard) also takes a shared lock
+            let usage_file_b = File::open(&usage_lock_path).unwrap();
+            usage_file_b.lock_shared().unwrap();
+
+            {
+                let _guard = FurnaceGuard {
+                    cwd: path.to_path_buf(),
+                    _usage_lock: usage_file_b,
+                };
+                // When guard is dropped, it tries to upgrade to exclusive lock.
+                // It should FAIL because usage_file A still holds a shared lock.
+            }
+
+            // Verification: If it failed to stop the furnace (as expected), that's the branch we want to cover.
+            // We can't easily verify the side effect here because furnace::stop might or might not have been called.
+            // But the coverage tool will show it.
         }
 
-        // Verification: If it failed to stop the furnace (as expected), that's the branch we want to cover.
-        // We can't easily verify the side effect here because furnace::stop might or might not have been called.
-        // But the coverage tool will show it.
-    }
+        #[tokio::test]
+        async fn should_bypass_furnace_usage_locks_for_non_furnace_commands() {
+            let temp = tempdir().unwrap();
+            let path = temp.path().to_path_buf();
+            let runtime_dir = path.join("forge/_runtime");
+            std::fs::create_dir_all(&runtime_dir).unwrap();
 
-    #[tokio::test]
-    async fn test_non_furnace_commands_bypass_usage_lock() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-        let runtime_dir = path.join("forge/_runtime");
-        std::fs::create_dir_all(&runtime_dir).unwrap();
+            // 1. Test with a command that is not supposed to require furnace (e.g. Furnace Stop)
+            let cli_stop = Cli {
+                command: Commands::Furnace {
+                    command: crate::cli::FurnaceCommands::Stop,
+                },
+            };
+            let _ = run_internal(cli_stop, |_| vec![], path.clone()).await;
 
-        // 1. Test with a command that is not supposed to require furnace (e.g. Furnace Stop)
-        let cli_stop = Cli {
-            command: Commands::Furnace {
-                command: crate::cli::FurnaceCommands::Stop,
-            },
-        };
-        let _ = run_internal(cli_stop, |_| vec![], path.clone()).await;
+            let usage_lock_path = runtime_dir.join("furnace.usage");
+            assert!(!usage_lock_path.exists());
 
-        let usage_lock_path = runtime_dir.join("furnace.usage");
-        assert!(!usage_lock_path.exists());
+            // 2. Test with another command that does not require furnace (e.g. Status)
+            // Setup minimal registry so Status runs successfully
+            let manifest_dir = path.join("forge/registry");
+            std::fs::create_dir_all(&manifest_dir).unwrap();
+            let manifest_content = r#"{
+                "project": "Forge",
+                "version": "0.1.0",
+                "specifications": []
+            }"#;
+            std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
 
-        // 2. Test with another command that does not require furnace (e.g. Status)
-        // Setup minimal registry so Status runs successfully
-        let manifest_dir = path.join("forge/registry");
-        std::fs::create_dir_all(&manifest_dir).unwrap();
-        let manifest_content = r#"{
-            "project": "Forge",
-            "version": "0.1.0",
-            "specifications": []
-        }"#;
-        std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
-
-        let cli_status = Cli {
-            command: Commands::Status,
-        };
-        let _ = run_internal(cli_status, |_| vec![], path.clone()).await;
-        assert!(!usage_lock_path.exists());
+            let cli_status = Cli {
+                command: Commands::Status,
+            };
+            let _ = run_internal(cli_status, |_| vec![], path.clone()).await;
+            assert!(!usage_lock_path.exists());
+        }
     }
 }

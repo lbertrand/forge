@@ -189,209 +189,221 @@ mod tests {
     use forge_core::workspace::WorkspaceManager;
     use tempfile::tempdir;
 
-    #[test]
-    fn test_eligible_specs_filtering() {
-        let mut manifest = Manifest::default();
+    mod when_filtering_and_sorting_eligible_specifications {
+        use super::*;
 
-        // Spec 1: Eligible (has tasks)
-        let s1 = SpecificationEntry {
-            id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry {
+        #[test]
+        fn should_filter_eligible_specifications_based_on_blueprints() {
+            let mut manifest = Manifest::default();
+
+            // Spec 1: Eligible (has tasks)
+            let s1 = SpecificationEntry {
+                id: "S1".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    id: "B1".to_string(),
+                    tasks: vec![TaskEntry {
+                        id: "T1".to_string(),
+                        computed_status: TaskStatus::Ready,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            };
+
+            // Spec 2: Empty - Not eligible
+            let s2 = SpecificationEntry {
+                id: "S2".to_string(),
+                ..Default::default()
+            };
+
+            manifest.specifications = vec![s1, s2];
+
+            let eligible = get_eligible_specs(&manifest);
+            // S1 has blueprint, S2 doesn't.
+            assert_eq!(eligible.len(), 1);
+            assert_eq!(eligible[0].id, "S1");
+        }
+
+        #[test]
+        fn should_sort_eligible_specifications_by_current_schedule_position() {
+            let s1 = SpecificationEntry {
+                id: "S1".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    tasks: vec![TaskEntry {
+                        id: "T1".to_string(),
+                        computed_status: TaskStatus::InProgress,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            };
+            let s2 = SpecificationEntry {
+                id: "S2".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    tasks: vec![TaskEntry {
+                        id: "T1".to_string(),
+                        computed_status: TaskStatus::InProgress,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            };
+            let s3 = SpecificationEntry {
+                id: "S3".to_string(),
+                blueprints: vec![BlueprintEntry {
+                    tasks: vec![TaskEntry {
+                        id: "T1".to_string(),
+                        computed_status: TaskStatus::InProgress,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            };
+
+            let manifest = Manifest {
+                production_schedule: Some(vec!["S2".to_string(), "S1".to_string()]),
+                specifications: vec![s1, s2, s3],
+                ..Default::default()
+            };
+
+            let eligible = get_eligible_specs(&manifest);
+            // Should be ordered by schedule: S2, S1, then others (S3)
+            assert_eq!(eligible.len(), 3);
+            assert_eq!(eligible[0].id, "S2");
+            assert_eq!(eligible[1].id, "S1");
+            assert_eq!(eligible[2].id, "S3");
+        }
+
+        #[test]
+        fn should_update_schedule_from_provided_indices() {
+            let s1 = SpecificationEntry {
+                id: "S1".to_string(),
+                ..Default::default()
+            };
+            let s2 = SpecificationEntry {
+                id: "S2".to_string(),
+                ..Default::default()
+            };
+            let eligible = vec![s1, s2];
+
+            let indices = vec![1, 0];
+            let schedule = update_schedule_from_indices(&eligible, &indices);
+            assert_eq!(schedule, vec!["S2", "S1"]);
+
+            // Out of bounds index
+            let indices = vec![0, 99];
+            let schedule = update_schedule_from_indices(&eligible, &indices);
+            assert_eq!(schedule, vec!["S1"]);
+        }
+    }
+
+    mod when_prioritizing_specifications {
+        use super::*;
+
+        #[test]
+        fn should_successfully_apply_prioritization_and_update_manifest() {
+            let temp = tempdir().unwrap();
+            let path = temp.path().to_path_buf();
+            let manifest_path = path.join("manifest.json");
+            let workspace = WorkspaceManager::new(&path);
+
+            let mut manifest = Manifest::default();
+            let mut s1 = SpecificationEntry {
+                id: "S1".to_string(),
+                ..Default::default()
+            };
+            s1.blueprints.push(BlueprintEntry {
                 id: "B1".to_string(),
-                tasks: vec![TaskEntry {
-                    id: "T1".to_string(),
-                    computed_status: TaskStatus::Ready,
-                    ..Default::default()
-                }],
                 ..Default::default()
-            }],
-            ..Default::default()
-        };
-
-        // Spec 2: Empty - Not eligible
-        let s2 = SpecificationEntry {
-            id: "S2".to_string(),
-            ..Default::default()
-        };
-
-        manifest.specifications = vec![s1, s2];
-
-        let eligible = get_eligible_specs(&manifest);
-        // S1 has blueprint, S2 doesn't.
-        assert_eq!(eligible.len(), 1);
-        assert_eq!(eligible[0].id, "S1");
-    }
-
-    #[test]
-    fn test_apply_prioritization_success() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-        let manifest_path = path.join("manifest.json");
-        let workspace = WorkspaceManager::new(&path);
-
-        let mut manifest = Manifest::default();
-        let mut s1 = SpecificationEntry {
-            id: "S1".to_string(),
-            ..Default::default()
-        };
-        s1.blueprints.push(BlueprintEntry {
-            id: "B1".to_string(),
-            ..Default::default()
-        });
-        let mut s2 = SpecificationEntry {
-            id: "S2".to_string(),
-            ..Default::default()
-        };
-        s2.blueprints.push(BlueprintEntry {
-            id: "B2".to_string(),
-            ..Default::default()
-        });
-        manifest.specifications = vec![s1.clone(), s2.clone()];
-
-        registry::write_manifest(&manifest_path, &manifest).unwrap();
-
-        let indices = vec![1, 0]; // Swap order
-        apply_prioritization(&manifest_path, &[s1, s2], &indices, &workspace).unwrap();
-
-        let updated = registry::read_manifest(&manifest_path, None).unwrap();
-        assert_eq!(updated.production_schedule.unwrap(), vec!["S2", "S1"]);
-    }
-
-    #[test]
-    fn test_update_schedule_from_indices() {
-        let s1 = SpecificationEntry {
-            id: "S1".to_string(),
-            ..Default::default()
-        };
-        let s2 = SpecificationEntry {
-            id: "S2".to_string(),
-            ..Default::default()
-        };
-        let eligible = vec![s1, s2];
-
-        let indices = vec![1, 0];
-        let schedule = update_schedule_from_indices(&eligible, &indices);
-        assert_eq!(schedule, vec!["S2", "S1"]);
-
-        // Out of bounds index
-        let indices = vec![0, 99];
-        let schedule = update_schedule_from_indices(&eligible, &indices);
-        assert_eq!(schedule, vec!["S1"]);
-    }
-
-    #[test]
-    fn test_get_eligible_specs_sorting() {
-        let s1 = SpecificationEntry {
-            id: "S1".to_string(),
-            blueprints: vec![BlueprintEntry {
-                tasks: vec![TaskEntry {
-                    id: "T1".to_string(),
-                    computed_status: TaskStatus::InProgress,
-                    ..Default::default()
-                }],
+            });
+            let mut s2 = SpecificationEntry {
+                id: "S2".to_string(),
                 ..Default::default()
-            }],
-            ..Default::default()
-        };
-        let s2 = SpecificationEntry {
-            id: "S2".to_string(),
-            blueprints: vec![BlueprintEntry {
-                tasks: vec![TaskEntry {
-                    id: "T1".to_string(),
-                    computed_status: TaskStatus::InProgress,
-                    ..Default::default()
-                }],
+            };
+            s2.blueprints.push(BlueprintEntry {
+                id: "B2".to_string(),
                 ..Default::default()
-            }],
-            ..Default::default()
-        };
-        let s3 = SpecificationEntry {
-            id: "S3".to_string(),
-            blueprints: vec![BlueprintEntry {
-                tasks: vec![TaskEntry {
-                    id: "T1".to_string(),
-                    computed_status: TaskStatus::InProgress,
-                    ..Default::default()
-                }],
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
+            });
+            manifest.specifications = vec![s1.clone(), s2.clone()];
 
-        let manifest = Manifest {
-            production_schedule: Some(vec!["S2".to_string(), "S1".to_string()]),
-            specifications: vec![s1, s2, s3],
-            ..Default::default()
-        };
+            registry::write_manifest(&manifest_path, &manifest).unwrap();
 
-        let eligible = get_eligible_specs(&manifest);
-        // Should be ordered by schedule: S2, S1, then others (S3)
-        assert_eq!(eligible.len(), 3);
-        assert_eq!(eligible[0].id, "S2");
-        assert_eq!(eligible[1].id, "S1");
-        assert_eq!(eligible[2].id, "S3");
+            let indices = vec![1, 0]; // Swap order
+            apply_prioritization(&manifest_path, &[s1, s2], &indices, &workspace).unwrap();
+
+            let updated = registry::read_manifest(&manifest_path, None).unwrap();
+            assert_eq!(updated.production_schedule.unwrap(), vec!["S2", "S1"]);
+        }
+
+        #[tokio::test]
+        async fn should_fail_to_run_if_manifest_is_not_found() {
+            let temp = tempdir().unwrap();
+            let path = temp.path().to_path_buf();
+            let res = run(path).await;
+            assert!(res.is_err());
+            assert!(res.unwrap_err().to_string().contains("Manifest not found"));
+        }
+
+        #[tokio::test]
+        async fn should_succeed_with_no_eligible_specifications() {
+            let temp = tempdir().unwrap();
+            let path = temp.path().to_path_buf();
+            let reg_dir = path.join("forge/registry");
+            std::fs::create_dir_all(&reg_dir).unwrap();
+            let manifest = r#"{"project":"T","version":"1","specifications":[]}"#;
+            std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+
+            // Should return Ok(()) with "No eligible specifications" message
+            let res = run(path).await;
+            assert!(res.is_ok());
+        }
     }
 
-    #[tokio::test]
-    async fn test_priority_run_no_manifest() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-        let res = run(path).await;
-        assert!(res.is_err());
-        assert!(res.unwrap_err().to_string().contains("Manifest not found"));
-    }
+    mod when_checking_workspace_hygiene {
+        use super::*;
 
-    #[tokio::test]
-    async fn test_priority_run_no_eligible() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-        let reg_dir = path.join("forge/registry");
-        std::fs::create_dir_all(&reg_dir).unwrap();
-        let manifest = r#"{"project":"T","version":"1","specifications":[]}"#;
-        std::fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+        #[test]
+        fn should_verify_if_workspace_is_sanitary() {
+            let temp = tempdir().unwrap();
+            let path = temp.path();
+            let workspace = WorkspaceManager::new(path);
 
-        // Should return Ok(()) with "No eligible specifications" message
-        let res = run(path).await;
-        assert!(res.is_ok());
-    }
+            // Not a git repo -> sanitary
+            assert!(check_workspace_sanitary(&workspace).is_ok());
 
-    #[test]
-    fn test_check_workspace_sanitary() {
-        let temp = tempdir().unwrap();
-        let path = temp.path();
-        let workspace = WorkspaceManager::new(path);
+            // Init git
+            let _ = std::process::Command::new("git")
+                .arg("init")
+                .current_dir(path)
+                .output();
 
-        // Not a git repo -> sanitary
-        assert!(check_workspace_sanitary(&workspace).is_ok());
+            // Sanitary repo
+            assert!(check_workspace_sanitary(&workspace).is_ok());
 
-        // Init git
-        let _ = std::process::Command::new("git")
-            .arg("init")
-            .current_dir(path)
-            .output();
+            // Dirty repo
+            std::fs::write(path.join("dirty.txt"), "dirty").unwrap();
+            assert!(check_workspace_sanitary(&workspace).is_err());
+        }
 
-        // Sanitary repo
-        assert!(check_workspace_sanitary(&workspace).is_ok());
+        #[tokio::test]
+        async fn should_fail_to_run_priority_command_if_workspace_is_dirty() {
+            let temp = tempdir().unwrap();
+            let path = temp.path().to_path_buf();
 
-        // Dirty repo
-        std::fs::write(path.join("dirty.txt"), "dirty").unwrap();
-        assert!(check_workspace_sanitary(&workspace).is_err());
-    }
+            // Init git and make it dirty
+            let _ = std::process::Command::new("git")
+                .arg("init")
+                .current_dir(&path)
+                .output();
+            std::fs::write(path.join("dirty.txt"), "dirty").unwrap();
 
-    #[tokio::test]
-    async fn test_priority_run_dirty_workspace() {
-        let temp = tempdir().unwrap();
-        let path = temp.path().to_path_buf();
-
-        // Init git and make it dirty
-        let _ = std::process::Command::new("git")
-            .arg("init")
-            .current_dir(&path)
-            .output();
-        std::fs::write(path.join("dirty.txt"), "dirty").unwrap();
-
-        let res = run(path).await;
-        assert!(res.is_err());
-        assert!(res.unwrap_err().to_string().contains("⚠"));
+            let res = run(path).await;
+            assert!(res.is_err());
+            assert!(res.unwrap_err().to_string().contains("⚠"));
+        }
     }
 }
