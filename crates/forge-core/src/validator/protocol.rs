@@ -52,41 +52,45 @@ mod tests {
     use std::fs;
     use tempfile::tempdir;
 
-    #[test]
-    fn test_protocol_validator_coverage_threshold_fail() {
-        let temp = tempdir().unwrap();
-        let path = temp.path();
-        let forge_dir = path.join("forge");
-        let reg_dir = forge_dir.join("registry");
-        fs::create_dir_all(&reg_dir).unwrap();
+    mod when_validating_protocol {
+        use super::*;
 
-        let mut manifest = Manifest::default();
-        manifest.config.gates.insert(
-            "coverage".to_string(),
-            GateDefinition {
-                command: "llvm-cov".to_string(),
-                threshold: Some(95.0),
-                ..Default::default()
-            },
-        );
-        crate::registry::write_manifest(&reg_dir.join("manifest.json"), &manifest).unwrap();
+        #[test]
+        fn should_fail_when_coverage_threshold_not_met() {
+            let temp = tempdir().unwrap();
+            let path = temp.path();
+            let forge_dir = path.join("forge");
+            let reg_dir = forge_dir.join("registry");
+            fs::create_dir_all(&reg_dir).unwrap();
 
-        // Create mock LCOV with low coverage (50%)
-        let target_dir = path.join("target");
-        fs::create_dir_all(&target_dir).unwrap();
-        fs::write(
-            target_dir.join("lcov.info"),
-            "SF:test.rs\nDA:1,1\nSF:test2.rs\nDA:1,0\nend_of_record",
-        )
-        .unwrap();
+            let mut manifest = Manifest::default();
+            manifest.config.gates.insert(
+                "coverage".to_string(),
+                GateDefinition {
+                    command: "llvm-cov".to_string(),
+                    threshold: Some(95.0),
+                    ..Default::default()
+                },
+            );
+            crate::registry::write_manifest(&reg_dir.join("manifest.json"), &manifest).unwrap();
 
-        let validator = ProtocolValidator::new(path, &forge_dir);
-        let res = validator.validate("T1", "llvm-cov", None);
-        assert!(res.is_err());
-        assert!(
-            res.unwrap_err()
-                .to_string()
-                .contains("Coverage threshold not met")
-        );
+            // Create mock LCOV with low coverage (50%)
+            let target_dir = path.join("target");
+            fs::create_dir_all(&target_dir).unwrap();
+            fs::write(
+                target_dir.join("lcov.info"),
+                "SF:test.rs\nDA:1,1\nSF:test2.rs\nDA:1,0\nend_of_record",
+            )
+            .unwrap();
+
+            let validator = ProtocolValidator::new(path, &forge_dir);
+            let res = validator.validate("T1", "llvm-cov", None);
+            assert!(res.is_err());
+            assert!(
+                res.unwrap_err()
+                    .to_string()
+                    .contains("Coverage threshold not met")
+            );
+        }
     }
 }

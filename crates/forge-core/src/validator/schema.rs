@@ -142,102 +142,106 @@ mod tests {
     use serde_json::json;
     use tempfile::tempdir;
 
-    #[test]
-    fn test_validate_task_failure() {
-        let temp = tempdir().unwrap();
-        let schema_dir = temp.path();
+    mod when_validating_json_schemas {
+        use super::*;
 
-        // Write a simple schema for Task
-        let task_schema = json!({
-            "type": "object",
-            "required": ["id", "title"],
-            "properties": {
-                "id": { "type": "string" },
-                "title": { "type": "string" }
-            }
-        });
-        std::fs::write(schema_dir.join("task.json"), task_schema.to_string()).unwrap();
+        #[test]
+        fn should_fail_validation_when_required_properties_are_missing() {
+            let temp = tempdir().unwrap();
+            let schema_dir = temp.path();
 
-        let validator = SchemaValidator::new(schema_dir);
+            // Write a simple schema for Task
+            let task_schema = json!({
+                "type": "object",
+                "required": ["id", "title"],
+                "properties": {
+                    "id": { "type": "string" },
+                    "title": { "type": "string" }
+                }
+            });
+            std::fs::write(schema_dir.join("task.json"), task_schema.to_string()).unwrap();
 
-        // Invalid data: missing 'title'
-        let invalid_task = json!({
-            "id": "T01"
-        });
+            let validator = SchemaValidator::new(schema_dir);
 
-        let result = validator.validate("task", &invalid_task);
-        assert!(result.is_err());
-        let err = result.unwrap_err().to_string();
-        eprintln!("Actual error: {}", err);
-        assert!(err.contains("\"title\" is a required property"));
-    }
+            // Invalid data: missing 'title'
+            let invalid_task = json!({
+                "id": "T01"
+            });
 
-    #[test]
-    fn test_validate_multiple_failures() {
-        let temp = tempdir().unwrap();
-        let schema_dir = temp.path();
+            let result = validator.validate("task", &invalid_task);
+            assert!(result.is_err());
+            let err = result.unwrap_err().to_string();
+            eprintln!("Actual error: {}", err);
+            assert!(err.contains("\"title\" is a required property"));
+        }
 
-        let schema = json!({
-            "type": "object",
-            "required": ["id", "title"],
-            "properties": {
-                "id": { "type": "integer" },
-                "title": { "type": "string", "minLength": 5 }
-            }
-        });
-        std::fs::write(schema_dir.join("test.json"), schema.to_string()).unwrap();
+        #[test]
+        fn should_accumulate_multiple_validation_errors() {
+            let temp = tempdir().unwrap();
+            let schema_dir = temp.path();
 
-        let validator = SchemaValidator::new(schema_dir);
+            let schema = json!({
+                "type": "object",
+                "required": ["id", "title"],
+                "properties": {
+                    "id": { "type": "integer" },
+                    "title": { "type": "string", "minLength": 5 }
+                }
+            });
+            std::fs::write(schema_dir.join("test.json"), schema.to_string()).unwrap();
 
-        let invalid_data = json!({
-            "id": "not an integer",
-            "title": "bad"
-        });
+            let validator = SchemaValidator::new(schema_dir);
 
-        let result = validator.validate("test", &invalid_data);
-        assert!(result.is_err());
-        let err = result.unwrap_err().to_string();
-        eprintln!("Multiple errors: {}", err);
-        // We want both errors to be present
-        assert!(err.contains("\"not an integer\" is not of type \"integer\""));
-        assert!(err.contains("\"bad\" is shorter than 5 characters"));
-    }
+            let invalid_data = json!({
+                "id": "not an integer",
+                "title": "bad"
+            });
 
-    #[test]
-    fn test_schemas_schema_version_enforcement() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .unwrap()
-            .parent()
-            .unwrap();
-        let validator = SchemaValidator::for_root(root);
+            let result = validator.validate("test", &invalid_data);
+            assert!(result.is_err());
+            let err = result.unwrap_err().to_string();
+            eprintln!("Multiple errors: {}", err);
+            // We want both errors to be present
+            assert!(err.contains("\"not an integer\" is not of type \"integer\""));
+            assert!(err.contains("\"bad\" is shorter than 5 characters"));
+        }
 
-        // 1. Manifest without schema_version should FAIL
-        let manifest_no_version = json!({
-            "project": "Test",
-            "version": "1.0.0",
-            "specifications": []
-        });
-        let result = validator.validate("manifest", &manifest_no_version);
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("\"schema_version\" is a required property")
-        );
+        #[test]
+        fn should_enforce_schema_version_property() {
+            let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .unwrap()
+                .parent()
+                .unwrap();
+            let validator = SchemaValidator::for_root(root);
 
-        // 2. FindingLogEntry with schema_version should PASS
-        let finding_with_version = json!({
-            "ts": 123,
-            "agent": "SMITH",
-            "type": "CHECKPOINT",
-            "details": "test",
-            "schema_version": 1
-        });
-        assert!(
-            validator.validate("finding", &finding_with_version).is_ok(),
-            "FindingLogEntry with schema_version should now pass"
-        );
+            // 1. Manifest without schema_version should FAIL
+            let manifest_no_version = json!({
+                "project": "Test",
+                "version": "1.0.0",
+                "specifications": []
+            });
+            let result = validator.validate("manifest", &manifest_no_version);
+            assert!(result.is_err());
+            assert!(
+                result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("\"schema_version\" is a required property")
+            );
+
+            // 2. FindingLogEntry with schema_version should PASS
+            let finding_with_version = json!({
+                "ts": 123,
+                "agent": "SMITH",
+                "type": "CHECKPOINT",
+                "details": "test",
+                "schema_version": 1
+            });
+            assert!(
+                validator.validate("finding", &finding_with_version).is_ok(),
+                "FindingLogEntry with schema_version should now pass"
+            );
+        }
     }
 }

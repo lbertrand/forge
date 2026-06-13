@@ -1,13 +1,14 @@
-#[cfg(test)]
-mod validator_tests {
-    use crate::registry::{GateDefinition, Manifest};
-    use crate::validator::protocol::ProtocolValidator;
-    use crate::validator::purity::PurityValidator;
-    use std::fs;
-    use tempfile::tempdir;
+use crate::registry::{GateDefinition, Manifest};
+use crate::validator::protocol::ProtocolValidator;
+use crate::validator::purity::PurityValidator;
+use std::fs;
+use tempfile::tempdir;
+
+mod when_checking_purity {
+    use super::*;
 
     #[test]
-    fn test_purity_validator_success() {
+    fn should_succeed_on_valid_pure_files_and_fail_on_forbidden_patterns() {
         let temp = tempdir().unwrap();
         let project_root = temp.path();
         let forge_dir = project_root.join("forge");
@@ -41,7 +42,7 @@ mod validator_tests {
     }
 
     #[test]
-    fn test_purity_validator_missing_dir() {
+    fn should_succeed_when_pure_directory_does_not_exist() {
         let temp = tempdir().unwrap();
         let project_root = temp.path();
         let forge_dir = project_root.join("forge");
@@ -63,7 +64,7 @@ mod validator_tests {
     }
 
     #[test]
-    fn test_purity_validator_unreadable() {
+    fn should_fail_when_pure_file_is_unreadable() {
         #[cfg(unix)]
         {
             let temp = tempdir().unwrap();
@@ -85,7 +86,7 @@ mod validator_tests {
             fs::write(
                 forge_dir.join("registry/manifest.json"),
                 serde_json::to_string(&manifest).unwrap(),
-            )
+                )
             .unwrap();
 
             use std::os::unix::fs::PermissionsExt;
@@ -96,9 +97,13 @@ mod validator_tests {
             assert!(PurityValidator::check(project_root, None).is_err());
         }
     }
+}
+
+mod when_validating_protocol {
+    use super::*;
 
     #[test]
-    fn test_validate_task() {
+    fn should_pass_validation_when_no_gates_defined_and_fail_when_coverage_falls_below_threshold() {
         let temp = tempdir().unwrap();
         let project_root = temp.path();
         let forge_dir = project_root.join("forge");

@@ -3,146 +3,166 @@ use crate::pure::task_machine::{AgentRole, PulsePhase, TaskMachine, TaskStatus};
 use serde_json::json;
 use tempfile::tempdir;
 
-#[test]
-fn test_schema_validator_lax_mode() {
-    let temp = tempdir().unwrap();
-    let schema_dir = temp.path();
+mod when_validating_schema_with_additional_properties {
+    use super::*;
 
-    // Write a schema with additionalProperties: false
-    let task_schema = json!({
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["id"],
-        "properties": {
-            "id": { "type": "string" }
-        }
-    });
-    std::fs::write(schema_dir.join("task.json"), task_schema.to_string()).unwrap();
+    #[test]
+    fn should_fail_strict_validation_but_succeed_in_lax_mode() {
+        let temp = tempdir().unwrap();
+        let schema_dir = temp.path();
 
-    let validator = SchemaValidator::new(schema_dir);
+        // Write a schema with additionalProperties: false
+        let task_schema = json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+                "id": { "type": "string" }
+            }
+        });
+        std::fs::write(schema_dir.join("task.json"), task_schema.to_string()).unwrap();
 
-    let data_with_unknown = json!({
-        "id": "T01",
-        "unknown_field": "some value"
-    });
+        let validator = SchemaValidator::new(schema_dir);
 
-    // Strict validation should fail
-    assert!(validator.validate("task", &data_with_unknown).is_err());
+        let data_with_unknown = json!({
+            "id": "T01",
+            "unknown_field": "some value"
+        });
 
-    // Lax validation should succeed
-    validator
-        .validate_lax("task", &data_with_unknown)
-        .expect("Lax validation should succeed");
+        // Strict validation should fail
+        assert!(validator.validate("task", &data_with_unknown).is_err());
+
+        // Lax validation should succeed
+        validator
+            .validate_lax("task", &data_with_unknown)
+            .expect("Lax validation should succeed");
+    }
 }
 
-#[test]
-fn test_pulse_json_lax_validation_bdd() {
-    let temp = tempdir().unwrap();
-    let schema_dir = temp.path();
+mod when_validating_pulse_schema {
+    use super::*;
 
-    // Pulse schema usually allows additional properties, but we'll test with a strict one
-    let pulse_schema = json!({
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-            "context": { "type": "object" }
-        }
-    });
-    std::fs::write(schema_dir.join("pulse.json"), pulse_schema.to_string()).unwrap();
+    #[test]
+    fn should_fail_strict_validation_but_succeed_in_lax_mode() {
+        let temp = tempdir().unwrap();
+        let schema_dir = temp.path();
 
-    let validator = SchemaValidator::new(schema_dir);
+        // Pulse schema usually allows additional properties, but we'll test with a strict one
+        let pulse_schema = json!({
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "context": { "type": "object" }
+            }
+        });
+        std::fs::write(schema_dir.join("pulse.json"), pulse_schema.to_string()).unwrap();
 
-    let pulse_with_unknown = json!({
-        "context": {},
-        "unknown_field": "should be allowed in lax mode"
-    });
+        let validator = SchemaValidator::new(schema_dir);
 
-    // Should fail strict
-    assert!(validator.validate("pulse", &pulse_with_unknown).is_err());
+        let pulse_with_unknown = json!({
+            "context": {},
+            "unknown_field": "should be allowed in lax mode"
+        });
 
-    // Should succeed lax
-    validator
-        .validate_lax("pulse", &pulse_with_unknown)
-        .expect("Lax validation should succeed for pulse.json");
+        // Should fail strict
+        assert!(validator.validate("pulse", &pulse_with_unknown).is_err());
+
+        // Should succeed lax
+        validator
+            .validate_lax("pulse", &pulse_with_unknown)
+            .expect("Lax validation should succeed for pulse.json");
+    }
 }
 
-#[test]
-fn test_task_machine_recovery_transitions() {
-    use AgentRole::*;
-    use TaskStatus::*;
+mod when_evaluating_task_machine_transitions {
+    use super::*;
 
-    // Verify recovery transitions as mandated by T10
-    assert!(TaskMachine::is_transition_legal(
-        Stuck,
-        Ready,
-        Some(Governor)
-    ));
-    assert!(TaskMachine::is_transition_legal(
-        Stuck,
-        InProgress,
-        Some(Governor)
-    ));
-    assert!(TaskMachine::is_transition_legal(
-        Proposed,
-        InProgress,
-        Some(Governor)
-    ));
+    #[test]
+    fn should_allow_governor_recovery_transitions_and_reject_for_other_roles() {
+        use AgentRole::*;
+        use TaskStatus::*;
 
-    // Verify rejection by others
-    assert!(!TaskMachine::is_transition_legal(
-        Stuck,
-        Ready,
-        Some(Foreman)
-    ));
-    assert!(!TaskMachine::is_transition_legal(
-        Stuck,
-        InProgress,
-        Some(Smith)
-    ));
+        // Verify recovery transitions as mandated by T10
+        assert!(TaskMachine::is_transition_legal(
+            Stuck,
+            Ready,
+            Some(Governor)
+        ));
+        assert!(TaskMachine::is_transition_legal(
+            Stuck,
+            InProgress,
+            Some(Governor)
+        ));
+        assert!(TaskMachine::is_transition_legal(
+            Proposed,
+            InProgress,
+            Some(Governor)
+        ));
+
+        // Verify rejection by others
+        assert!(!TaskMachine::is_transition_legal(
+            Stuck,
+            Ready,
+            Some(Foreman)
+        ));
+        assert!(!TaskMachine::is_transition_legal(
+            Stuck,
+            InProgress,
+            Some(Smith)
+        ));
+    }
 }
 
-#[test]
-fn test_pulse_phase_role_derivation() {
-    assert_eq!(PulsePhase::Implementation.active_role(), AgentRole::Smith);
-    assert_eq!(PulsePhase::Inspection.active_role(), AgentRole::Inspector);
-    assert_eq!(PulsePhase::Audit.active_role(), AgentRole::Auditor);
-    assert_eq!(PulsePhase::Review.active_role(), AgentRole::Chief);
-    assert_eq!(PulsePhase::Idle.active_role(), AgentRole::Foreman);
+mod when_deriving_pulse_phase_roles {
+    use super::*;
 
-    // Pending/Intermediate phases should default to Foreman (the orchestrator)
-    assert_eq!(
-        PulsePhase::InspectionPending.active_role(),
-        AgentRole::Foreman
-    );
-    assert_eq!(PulsePhase::AuditPending.active_role(), AgentRole::Foreman);
-    assert_eq!(PulsePhase::ReviewPending.active_role(), AgentRole::Foreman);
-    assert_eq!(PulsePhase::ReworkRequired.active_role(), AgentRole::Foreman);
-    assert_eq!(PulsePhase::Proposed.active_role(), AgentRole::Chief);
+    #[test]
+    fn should_resolve_correct_agent_role_for_each_pulse_phase() {
+        assert_eq!(PulsePhase::Implementation.active_role(), AgentRole::Smith);
+        assert_eq!(PulsePhase::Inspection.active_role(), AgentRole::Inspector);
+        assert_eq!(PulsePhase::Audit.active_role(), AgentRole::Auditor);
+        assert_eq!(PulsePhase::Review.active_role(), AgentRole::Chief);
+        assert_eq!(PulsePhase::Idle.active_role(), AgentRole::Foreman);
+
+        // Pending/Intermediate phases should default to Foreman (the orchestrator)
+        assert_eq!(
+            PulsePhase::InspectionPending.active_role(),
+            AgentRole::Foreman
+        );
+        assert_eq!(PulsePhase::AuditPending.active_role(), AgentRole::Foreman);
+        assert_eq!(PulsePhase::ReviewPending.active_role(), AgentRole::Foreman);
+        assert_eq!(PulsePhase::ReworkRequired.active_role(), AgentRole::Foreman);
+        assert_eq!(PulsePhase::Proposed.active_role(), AgentRole::Chief);
+    }
 }
 
-#[test]
-fn test_governor_rework_loop_transitions() {
-    use crate::pure::task_machine::PulseMachine;
-    use AgentRole::*;
-    use PulsePhase::*;
+mod when_evaluating_pulse_machine_transitions {
+    use super::*;
 
-    // GIVEN the Director rejects a proposal WHEN the Governor processes the rejection
-    // THEN it transitions the phase to REWORK_REQUIRED.
-    // (Simulating the Governor's ability to force transition to ReworkRequired or Implementation)
+    #[test]
+    fn should_allow_governor_and_chief_transitions_for_rework_loops() {
+        use crate::pure::task_machine::PulseMachine;
+        use AgentRole::*;
+        use PulsePhase::*;
 
-    assert!(PulseMachine::is_phase_transition_legal(
-        Review,
-        ReworkRequired,
-        Some(Chief)
-    ));
-    assert!(PulseMachine::is_phase_transition_legal(
-        Proposed,
-        Idle,
-        Some(Governor)
-    ));
-    assert!(PulseMachine::is_phase_transition_legal(
-        Proposed,
-        Implementation,
-        Some(Governor)
-    ));
+        // GIVEN the Director rejects a proposal WHEN the Governor processes the rejection
+        // THEN it transitions the phase to REWORK_REQUIRED.
+        // (Simulating the Governor's ability to force transition to ReworkRequired or Implementation)
+
+        assert!(PulseMachine::is_phase_transition_legal(
+            Review,
+            ReworkRequired,
+            Some(Chief)
+        ));
+        assert!(PulseMachine::is_phase_transition_legal(
+            Proposed,
+            Idle,
+            Some(Governor)
+        ));
+        assert!(PulseMachine::is_phase_transition_legal(
+            Proposed,
+            Implementation,
+            Some(Governor)
+        ));
+    }
 }
