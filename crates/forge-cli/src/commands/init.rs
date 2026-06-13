@@ -40,36 +40,35 @@ mod tests {
         }]
     }
 
-    #[tokio::test]
-    async fn test_init_success() {
-        let temp_dir = tempdir().unwrap();
-        let path = temp_dir.path().to_path_buf();
+    mod when_initializing_workspace {
+        use super::*;
 
-        let result = run(mock_check_success, path.clone()).await;
-        assert!(result.is_ok());
-        assert!(path.join("forge/registry/manifest.json").exists());
-        assert!(path.join("forge/assets/agents/analyst.md").exists());
-    }
+        #[tokio::test]
+        async fn should_succeed_when_dependencies_are_satisfied() {
+            let temp_dir = tempdir().unwrap();
+            let path = temp_dir.path().to_path_buf();
 
-    #[tokio::test]
-    async fn test_init_fails_on_dependency() {
-        let temp_dir = tempdir().unwrap();
-        let path = temp_dir.path().to_path_buf();
-
-        fn mock_check_fail(_: &Path) -> Vec<DependencyCheck> {
-            vec![DependencyCheck {
-                name: "test".to_string(),
-                status: false,
-            }]
+            let result = run(mock_check_success, path.clone()).await;
+            assert!(result.is_ok());
+            assert!(path.join("forge/registry/manifest.json").exists());
+            assert!(path.join("forge/assets/agents/analyst.md").exists());
         }
 
-        let result = run(mock_check_fail, path).await;
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("Environment verification failed")
-        );
+        #[tokio::test]
+        async fn should_fail_when_dependencies_are_missing() {
+            let temp_dir = tempdir().unwrap();
+            let path = temp_dir.path().to_path_buf();
+
+            fn mock_check_fail(_: &Path) -> Vec<DependencyCheck> {
+                vec![DependencyCheck {
+                    name: "test".to_string(),
+                    status: false,
+                }]
+            }
+
+            let result = run(mock_check_fail, path).await;
+            let err = result.unwrap_err();
+            assert!(err.to_string().contains("Environment verification failed"));
+        }
     }
 }
