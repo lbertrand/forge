@@ -149,36 +149,40 @@ pub fn patch_crisis(project_root: &Path, gid: &str, patch: serde_json::Value) ->
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_crisis_lax_validation() {
-        let json = serde_json::json!({
-            "gid": "S0001-B001-T01",
-            "status": "STUCK",
-            "failure_count": 3,
-            "title": "Test Task",
-            "dependency_analysis": {
-                "depends_on": [],
-                "blocks": [],
-                "unknown_dep_field": true
-            },
-            "error_history": [],
-            "unknown_root_field": "val"
-        });
+    mod when_managing_crisis_records {
+        use super::*;
 
-        let crisis: Crisis = serde_json::from_value(json).unwrap();
+        #[test]
+        fn should_deserialize_crisis_with_lax_validation_preserving_unknown_fields() {
+            let json = serde_json::json!({
+                "gid": "S0001-B001-T01",
+                "status": "STUCK",
+                "failure_count": 3,
+                "title": "Test Task",
+                "dependency_analysis": {
+                    "depends_on": [],
+                    "blocks": [],
+                    "unknown_dep_field": true
+                },
+                "error_history": [],
+                "unknown_root_field": "val"
+            });
 
-        assert_eq!(crisis.extra.get("unknown_root_field").unwrap(), "val");
-        assert_eq!(
-            crisis
-                .dependency_analysis
-                .extra
-                .get("unknown_dep_field")
-                .unwrap(),
-            true
-        );
+            let crisis: Crisis = serde_json::from_value(json).unwrap();
 
-        let roundtrip = serde_json::to_value(&crisis).unwrap();
-        assert_eq!(roundtrip["unknown_root_field"], "val");
-        assert_eq!(roundtrip["dependency_analysis"]["unknown_dep_field"], true);
+            assert_eq!(crisis.extra.get("unknown_root_field").unwrap(), "val");
+            assert_eq!(
+                crisis
+                    .dependency_analysis
+                    .extra
+                    .get("unknown_dep_field")
+                    .unwrap(),
+                true
+            );
+
+            let roundtrip = serde_json::to_value(&crisis).unwrap();
+            assert_eq!(roundtrip["unknown_root_field"], "val");
+            assert_eq!(roundtrip["dependency_analysis"]["unknown_dep_field"], true);
+        }
     }
 }
