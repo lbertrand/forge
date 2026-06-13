@@ -3,8 +3,8 @@ use forge_core::pure::task_machine::role::AgentRole;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, RwLock};
-use tokio::sync::mpsc;
+use std::sync::Arc;
+use tokio::sync::{mpsc, RwLock};
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct SessionMetadata {

@@ -312,11 +312,7 @@ pub fn get_task_status_ext(
         return status;
     }
 
-    if path.exists() {
-        TaskStatus::Pending
-    } else {
-        TaskStatus::Pending
-    }
+    TaskStatus::Pending
 }
 
 pub fn get_task_phase(path: &Path, global_id: &str) -> crate::pure::task_machine::PulsePhase {

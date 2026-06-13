@@ -77,7 +77,7 @@ async fn sse_handler(
         state.scope.clone(),
     );
 
-    let mut sessions = state.sessions.write().unwrap();
+    let mut sessions = state.sessions.write().await;
     let metadata = if let Some((_, existing_metadata)) = sessions.get(&query.session_id) {
         let mut meta = existing_metadata.clone();
         // Update if new info provided
@@ -110,7 +110,7 @@ async fn messages_handler(
     Query(query): Query<MessageQuery>,
     Json(request): Json<JsonRpcRequest>,
 ) -> StatusCode {
-    let sessions = state.sessions.read().unwrap();
+    let sessions = state.sessions.read().await;
     if let Some((tx, metadata)) = sessions.get(&query.session_id) {
         let tx = tx.clone();
         let metadata = metadata.clone();
@@ -233,7 +233,7 @@ mod tests {
             state
                 .sessions
                 .write()
-                .unwrap()
+                .await
                 .insert("test-sid".to_string(), (tx, metadata));
 
             let app = Router::new()
