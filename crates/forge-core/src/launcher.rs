@@ -1,5 +1,32 @@
 use std::path::Path;
 
+pub trait EnvProvider: Send + Sync {
+    fn var(&self, key: &str) -> Result<String, std::env::VarError>;
+    fn set_var(&self, key: &str, value: &str);
+    fn remove_var(&self, key: &str);
+}
+
+#[derive(Clone, Copy)]
+pub struct RealEnvProvider;
+
+impl EnvProvider for RealEnvProvider {
+    fn var(&self, key: &str) -> Result<String, std::env::VarError> {
+        std::env::var(key)
+    }
+
+    fn set_var(&self, key: &str, value: &str) {
+        unsafe {
+            std::env::set_var(key, value);
+        }
+    }
+
+    fn remove_var(&self, key: &str) {
+        unsafe {
+            std::env::remove_var(key);
+        }
+    }
+}
+
 pub trait FurnaceManager: Send + Sync {
     fn verify_furnace_running_in_dir(&self, dir: &Path) -> bool;
     #[allow(async_fn_in_trait)]
@@ -11,19 +38,35 @@ pub trait FurnaceManager: Send + Sync {
     fn get_cli_version(&self) -> String;
 }
 
-pub struct RealFurnaceManager;
+pub struct RealFurnaceManager<E: EnvProvider = RealEnvProvider> {
+    env_provider: E,
+}
 
-impl FurnaceManager for RealFurnaceManager {
+impl<E: EnvProvider> RealFurnaceManager<E> {
+    pub fn new(env_provider: E) -> Self {
+        Self { env_provider }
+    }
+}
+
+impl Default for RealFurnaceManager<RealEnvProvider> {
+    fn default() -> Self {
+        Self {
+            env_provider: RealEnvProvider,
+        }
+    }
+}
+
+impl<E: EnvProvider> FurnaceManager for RealFurnaceManager<E> {
     fn verify_furnace_running_in_dir(&self, dir: &Path) -> bool {
         verify_furnace_running_in_dir(dir)
     }
 
     async fn check_furnace_health(&self) -> bool {
-        check_furnace_health().await
+        check_furnace_health(&self.env_provider).await
     }
 
     async fn get_furnace_version(&self, port: u16) -> Option<String> {
-        get_furnace_version(port).await
+        get_furnace_version(&self.env_provider, port).await
     }
 
     async fn terminate_furnace(&self, dir: &Path) -> anyhow::Result<()> {
@@ -31,17 +74,30 @@ impl FurnaceManager for RealFurnaceManager {
     }
 
     fn get_cli_version(&self) -> String {
-        get_cli_version()
+        get_cli_version(&self.env_provider)
     }
 }
 
-pub struct Launcher<M: FurnaceManager> {
+pub struct Launcher<M: FurnaceManager, E: EnvProvider = RealEnvProvider> {
     manager: M,
+    env_provider: E,
 }
 
-impl<M: FurnaceManager> Launcher<M> {
+impl<M: FurnaceManager> Launcher<M, RealEnvProvider> {
     pub fn new(manager: M) -> Self {
-        Self { manager }
+        Self {
+            manager,
+            env_provider: RealEnvProvider,
+        }
+    }
+}
+
+impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
+    pub fn new_with_env(manager: M, env_provider: E) -> Self {
+        Self {
+            manager,
+            env_provider,
+        }
     }
 
     pub async fn ensure_furnace_running_in_dir(&self, dir: &Path) -> anyhow::Result<()> {
@@ -57,7 +113,8 @@ impl<M: FurnaceManager> Launcher<M> {
         mut cmd: std::process::Command,
         iterations: usize,
     ) -> anyhow::Result<()> {
-        let port = std::env::var("FURNACE_PORT")
+        let port = self.env_provider
+            .var("FURNACE_PORT")
             .ok()
             .and_then(|p| p.parse().ok())
             .unwrap_or(3000);
@@ -119,7 +176,9 @@ impl<M: FurnaceManager> Launcher<M> {
 
     async fn verify_new_alignment(&self, port: u16) -> anyhow::Result<()> {
         // In dev environment, we might be running mock commands that don't start a server
-        if std::env::var("CARGO_MANIFEST_DIR").is_ok() && std::env::var("FURNACE_PORT").is_err() {
+        if self.env_provider.var("CARGO_MANIFEST_DIR").is_ok()
+            && self.env_provider.var("FURNACE_PORT").is_err()
+        {
             return Ok(());
         }
 
@@ -138,7 +197,7 @@ impl<M: FurnaceManager> Launcher<M> {
 }
 
 pub async fn ensure_furnace_running_in_dir(dir: &Path) -> anyhow::Result<()> {
-    let launcher = Launcher::new(RealFurnaceManager);
+    let launcher = Launcher::new(RealFurnaceManager::default());
     launcher.ensure_furnace_running_in_dir(dir).await
 }
 
@@ -147,7 +206,7 @@ pub async fn ensure_furnace_running_ext(
     cmd: std::process::Command,
     iterations: usize,
 ) -> anyhow::Result<()> {
-    let launcher = Launcher::new(RealFurnaceManager);
+    let launcher = Launcher::new(RealFurnaceManager::default());
     launcher
         .ensure_furnace_running_ext(dir, cmd, iterations)
         .await
@@ -157,20 +216,21 @@ pub fn verify_furnace_running_in_dir(dir: &Path) -> bool {
     dir.join("forge/_runtime/furnace.lock").exists()
 }
 
-pub async fn check_furnace_health() -> bool {
-    if std::env::var("FORGE_MOCK_HEALTH_PASS").is_ok() {
+pub async fn check_furnace_health(env: &impl EnvProvider) -> bool {
+    if env.var("FORGE_MOCK_HEALTH_PASS").is_ok() {
         return true;
     }
-    if std::env::var("FORGE_MOCK_HEALTH_FAIL").is_ok() {
+    if env.var("FORGE_MOCK_HEALTH_FAIL").is_ok() {
         return false;
     }
 
     // In dev environment, default to true unless a specific port is set
-    if std::env::var("CARGO_MANIFEST_DIR").is_ok() && std::env::var("FURNACE_PORT").is_err() {
+    if env.var("CARGO_MANIFEST_DIR").is_ok() && env.var("FURNACE_PORT").is_err() {
         return true;
     }
 
-    let port = std::env::var("FURNACE_PORT")
+    let port = env
+        .var("FURNACE_PORT")
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(3000);
@@ -181,48 +241,42 @@ pub async fn check_furnace_health() -> bool {
         .is_ok_and(|r| r.status().is_success())
 }
 
-pub async fn get_furnace_version(port: u16) -> Option<String> {
-    if let Some(version) = get_mock_furnace_version() {
+pub async fn get_furnace_version(env: &impl EnvProvider, port: u16) -> Option<String> {
+    if let Some(version) = get_mock_furnace_version(env) {
         return Some(version);
     }
 
-    if let Some(version) = get_dev_furnace_version() {
+    if let Some(version) = get_dev_furnace_version(env) {
         return Some(version);
     }
 
     fetch_remote_furnace_version(port).await
 }
 
-fn get_mock_furnace_version() -> Option<String> {
-    let version = std::env::var("FORGE_MOCK_FURNACE_VERSION").ok()?;
+fn get_mock_furnace_version(env: &impl EnvProvider) -> Option<String> {
+    let version = env.var("FORGE_MOCK_FURNACE_VERSION").ok()?;
     if version.contains(',') {
         let mut parts: Vec<String> = version.split(',').map(|s| s.to_string()).collect();
         if !parts.is_empty() {
             let first = parts.remove(0);
             let remaining = parts.join(",");
             if remaining.is_empty() {
-                unsafe {
-                    std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
-                }
+                env.remove_var("FORGE_MOCK_FURNACE_VERSION");
             } else {
-                unsafe {
-                    std::env::set_var("FORGE_MOCK_FURNACE_VERSION", remaining);
-                }
+                env.set_var("FORGE_MOCK_FURNACE_VERSION", &remaining);
             }
             return Some(first);
         }
     }
 
     // Always remove if it's a single version or after popping the last part
-    unsafe {
-        std::env::remove_var("FORGE_MOCK_FURNACE_VERSION");
-    }
+    env.remove_var("FORGE_MOCK_FURNACE_VERSION");
     Some(version)
 }
 
-fn get_dev_furnace_version() -> Option<String> {
+fn get_dev_furnace_version(env: &impl EnvProvider) -> Option<String> {
     // In dev environment, default to current version unless a specific port is set
-    if std::env::var("CARGO_MANIFEST_DIR").is_ok() && std::env::var("FURNACE_PORT").is_err() {
+    if env.var("CARGO_MANIFEST_DIR").is_ok() && env.var("FURNACE_PORT").is_err() {
         return Some(env!("CARGO_PKG_VERSION").to_string());
     }
     None
@@ -258,8 +312,8 @@ pub async fn terminate_furnace(dir: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
-pub fn get_cli_version() -> String {
-    if let Ok(version) = std::env::var("FORGE_CLI_VERSION_OVERRIDE") {
+pub fn get_cli_version(env: &impl EnvProvider) -> String {
+    if let Ok(version) = env.var("FORGE_CLI_VERSION_OVERRIDE") {
         return version;
     }
     env!("CARGO_PKG_VERSION").to_string()
