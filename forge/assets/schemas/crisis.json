@@ -5,6 +5,7 @@
   "type": "object",
   "additionalProperties": true,
   "required": [
+    "schema_version",
     "gid",
     "status",
     "failure_count",

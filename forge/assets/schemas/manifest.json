@@ -4,7 +4,7 @@
   "description": "The primary configuration and structure of the facility registry.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["project", "version", "specifications"],
+  "required": ["project", "version", "schema_version", "specifications"],
   "properties": {
     "project": {
       "type": "string",

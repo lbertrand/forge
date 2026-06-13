@@ -4,6 +4,7 @@
   "description": "Transient operational state for an active task pulse.",
   "type": "object",
   "additionalProperties": true,
+  "required": ["schema_version"],
   "properties": {
     "schema_version": {
       "type": "integer",
