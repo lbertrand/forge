@@ -1,6 +1,6 @@
 use super::*;
 
-pub mod corrupted_manifest {
+mod when_orchestrating_with_corrupted_registry {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::worker::MockExecutor;
@@ -8,7 +8,7 @@ pub mod corrupted_manifest {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_fails_on_corrupted_manifest() {
+    async fn should_fail_on_corrupted_manifest() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -25,20 +25,11 @@ pub mod corrupted_manifest {
         let executor = MockExecutor::new(true);
 
         let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
-
         assert!(result.is_err());
     }
-}
-
-pub mod corrupted_task {
-    use super::{setup_test_agents, setup_test_hierarchy};
-    use crate::commands::work::orchestrator::run_with_writer_inner;
-    use crate::commands::work::worker::MockExecutor;
-    use forge_core::test_utils::SERIAL_TEST;
-    use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_fails_on_corrupted_task_file() {
+    async fn should_fail_on_corrupted_task_file() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -56,20 +47,11 @@ pub mod corrupted_task {
         let executor = MockExecutor::new(true);
 
         let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
-
         assert!(result.is_err());
     }
-}
-
-pub mod missing_vision {
-    use super::{setup_test_agents, setup_test_hierarchy};
-    use crate::commands::work::orchestrator::run_with_writer_inner;
-    use crate::commands::work::worker::MockExecutor;
-    use forge_core::test_utils::SERIAL_TEST;
-    use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_fails_on_missing_vision() {
+    async fn should_fail_on_missing_vision() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -88,20 +70,14 @@ pub mod missing_vision {
         let executor = MockExecutor::new(true);
 
         let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
-
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("Registry inconsistency audit failed")
-        );
+        let err = result.unwrap_err();
+        assert!(err.to_string().contains("Registry inconsistency audit failed"));
         let output = String::from_utf8_lossy(&buffer);
         assert!(output.contains("MISSING_FILE: Product Vision"));
     }
 }
 
-pub mod ears_warnings {
+mod when_handling_ears_warnings {
     use super::setup_test_hierarchy;
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -111,7 +87,7 @@ pub mod ears_warnings {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_logs_ears_warnings() {
+    async fn should_log_ears_warnings_successfully() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -144,13 +120,13 @@ pub mod ears_warnings {
     }
 }
 
-pub mod validation_errors {
+mod when_missing_manifest {
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::worker::RealExecutor;
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_no_manifest() {
+    async fn should_fail_with_manifest_not_found_error() {
         let temp = tempdir().unwrap();
         let mut buffer = Vec::new();
         let reader = std::io::Cursor::new(b"y\n");
@@ -163,22 +139,21 @@ pub mod validation_errors {
             shutdown_rx,
         )
         .await;
-        assert!(res.is_err());
-        assert!(res.unwrap_err().to_string().contains("Manifest not found"));
+        let err = res.unwrap_err();
+        assert!(err.to_string().contains("Manifest not found"));
     }
 }
 
-pub mod sync_check {
+mod when_checking_sync_consistency {
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_agents;
     use forge_core::test_utils::SERIAL_TEST;
     use std::fs;
     use tempfile::tempdir;
-
     use crate::commands::work::worker::RealExecutor;
 
     #[tokio::test]
-    async fn test_orchestrator_aborts_on_inconsistency() {
+    async fn should_abort_on_missing_task_file() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -220,14 +195,14 @@ pub mod sync_check {
         )
         .await;
 
-        assert!(result.is_err());
         let output = String::from_utf8_lossy(&buffer);
+        assert!(result.is_err());
         assert!(output.contains("Registry inconsistencies detected"));
         assert!(output.contains("MISSING_FILE: Task S0001/B001/T01"));
     }
 }
 
-pub mod deadlocks {
+mod when_circular_dependencies_exist {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -240,7 +215,7 @@ pub mod deadlocks {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_deadlock_error() {
+    async fn should_fail_with_circular_dependency_error() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -292,17 +267,12 @@ pub mod deadlocks {
         let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
 
         let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
-        assert!(result.is_err());
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("Circular dependency detected")
-        );
+        let err = result.unwrap_err();
+        assert!(err.to_string().contains("Circular dependency detected"));
     }
 
     #[tokio::test]
-    async fn test_orchestrator_detect_deadlocks_error_mid_loop() {
+    async fn should_detect_circular_dependency_mid_loop() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -349,16 +319,12 @@ pub mod deadlocks {
             manifest_path: path.join("forge/registry/manifest.json"),
         };
         let res = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
-        assert!(res.is_err());
-        assert!(
-            res.unwrap_err()
-                .to_string()
-                .contains("Circular dependency detected")
-        );
+        let err = res.unwrap_err();
+        assert!(err.to_string().contains("Circular dependency detected"));
     }
 }
 
-pub mod preflight_failures {
+mod when_preflight_fails_or_warns {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -369,7 +335,7 @@ pub mod preflight_failures {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_preflight_failure() {
+    async fn should_fail_on_registry_inconsistencies() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -397,13 +363,14 @@ pub mod preflight_failures {
         let executor = MockExecutor::new(true);
 
         let res = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
-        assert!(res.is_err());
+        let err = res.unwrap_err();
+        assert!(err.to_string().contains("Registry inconsistency audit failed"));
         let output = String::from_utf8(buffer).unwrap();
         assert!(output.contains("Registry inconsistencies detected"));
     }
 
     #[tokio::test]
-    async fn test_orchestrator_preflight_warnings() {
+    async fn should_warn_on_ears_syntax_warnings() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
