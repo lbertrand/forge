@@ -1,6 +1,6 @@
 use super::*;
 
-pub mod coordination {
+mod when_coordinating_loop_execution {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -13,7 +13,7 @@ pub mod coordination {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_loop_shutdown_check() {
+    async fn should_shutdown_loop_when_requested() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -95,14 +95,14 @@ pub mod coordination {
     }
 }
 
-pub mod public_wrapper {
+mod when_calling_public_wrapper {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer;
     use forge_core::test_utils::SERIAL_TEST;
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_public_wrapper() {
+    async fn should_run_public_wrapper_successfully_when_idle() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -130,7 +130,7 @@ pub mod public_wrapper {
     }
 }
 
-pub mod dispatcher_writer_io_failures {
+mod when_handling_writer_io_failures {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -169,7 +169,7 @@ pub mod dispatcher_writer_io_failures {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_shutdown_false_positive() {
+    async fn should_not_shutdown_on_false_positive_signals() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -204,7 +204,7 @@ pub mod dispatcher_writer_io_failures {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_writeln_failures_extra() {
+    async fn should_handle_writeln_failures_robustly() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -237,7 +237,7 @@ pub mod dispatcher_writer_io_failures {
     }
 }
 
-pub mod loop_shutdown_signals {
+mod when_loop_receives_shutdown_signals {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -275,7 +275,7 @@ pub mod loop_shutdown_signals {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_writer_failures_comprehensive() {
+    async fn should_handle_comprehensive_writer_failures() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -325,7 +325,7 @@ pub mod loop_shutdown_signals {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_writer_failures_granular() {
+    async fn should_handle_granular_writer_failures() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -358,7 +358,7 @@ pub mod loop_shutdown_signals {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_writer_failures_exhaustive() {
+    async fn should_handle_exhaustive_writer_failures() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -387,7 +387,7 @@ pub mod loop_shutdown_signals {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_public_wrapper_shutdown_coverage() {
+    async fn should_handle_wrapper_when_already_shutdown() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -403,7 +403,7 @@ pub mod loop_shutdown_signals {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_writer_failures_comprehensive_final() {
+    async fn should_handle_final_comprehensive_writer_failures() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -424,7 +424,7 @@ pub mod loop_shutdown_signals {
     }
 }
 
-pub mod state_change_and_missing_files_shutdowns {
+mod when_state_changes_or_files_go_missing {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -437,7 +437,7 @@ pub mod state_change_and_missing_files_shutdowns {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_loop_head_shutdown_deterministic() {
+    async fn should_shutdown_deterministically_at_loop_head() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -472,7 +472,7 @@ pub mod state_change_and_missing_files_shutdowns {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_writeln_failures_comprehensive() {
+    async fn should_handle_comprehensive_writeln_failures() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
 
         struct FailingWriter {
@@ -515,7 +515,7 @@ pub mod state_change_and_missing_files_shutdowns {
     }
 }
 
-pub mod shutdown {
+mod when_shutting_down_orchestrator {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -525,7 +525,7 @@ pub mod shutdown {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_shutdown_signal() {
+    async fn should_shutdown_when_signal_received() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -561,14 +561,14 @@ pub mod shutdown {
     }
 }
 
-pub mod early_shutdown {
+mod when_performing_early_shutdown {
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::test_utils::SERIAL_TEST;
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_early_shutdown() {
+    async fn should_shutdown_before_loop_starts() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -588,7 +588,7 @@ pub mod early_shutdown {
     }
 }
 
-pub mod mid_loop_shutdown {
+mod when_performing_mid_loop_shutdown {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -598,7 +598,7 @@ pub mod mid_loop_shutdown {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn test_orchestrator_mid_loop_shutdown() {
+    async fn should_shutdown_between_task_executions() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -659,7 +659,7 @@ pub mod mid_loop_shutdown {
     }
 }
 
-pub mod shutdown_hardening {
+mod when_hardening_shutdown_scenarios {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -673,7 +673,7 @@ pub mod shutdown_hardening {
     use tokio::sync::watch;
 
     #[tokio::test]
-    async fn test_orchestrator_loop_head_shutdown_via_deprecated() {
+    async fn should_shutdown_loop_via_deprecated_cleanup() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -760,7 +760,7 @@ pub mod shutdown_hardening {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_loop_head_shutdown_deterministic_via_proposed() {
+    async fn should_shutdown_deterministically_via_proposed_rejection() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -778,7 +778,6 @@ pub mod shutdown_hardening {
         impl std::io::Write for ShutdownOnRework {
             fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
                 let s = String::from_utf8_lossy(buf);
-                // Trigger shutdown on the log message that happens at the very end of a synchronous task processing iteration
                 if s.contains("Task REJECTED by Director")
                     && !self
                         .triggered
@@ -834,7 +833,7 @@ pub mod shutdown_hardening {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_task_file_missing_during_execution() {
+    async fn should_warn_if_task_file_missing_during_execution() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -862,7 +861,6 @@ pub mod shutdown_hardening {
                 let _ = std::fs::remove_file(&self.task_path);
 
                 let (tx_res, rx_res) = tokio::sync::oneshot::channel();
-                // Return an error that looks like "No such file or directory"
                 let _ = tx_res.send(Err(anyhow::anyhow!(
                     "No such file or directory (os error 2)"
                 )));
@@ -888,7 +886,7 @@ pub mod shutdown_hardening {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_shutdown_during_ready_task() {
+    async fn should_shutdown_during_ready_task_spawning() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -915,9 +913,7 @@ pub mod shutdown_hardening {
         }
         impl AgentExecutor for DelayExecutor {
             async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
-                // Trigger shutdown immediately
                 let _ = self.tx.send(true);
-                // Delay to let the select loop pick up the shutdown
                 tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
                 self.inner.start(config).await
             }
@@ -935,7 +931,7 @@ pub mod shutdown_hardening {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_shutdown_during_review_task() {
+    async fn should_shutdown_during_review_task_execution() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -990,7 +986,7 @@ pub mod shutdown_hardening {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_task_file_missing_during_proposed() {
+    async fn should_handle_missing_task_file_during_proposed_check() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1007,7 +1003,6 @@ pub mod shutdown_hardening {
 
         let t01_path =
             path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
-        // Delete the task file after pre-flight (simulated by deleting before run_with_writer_inner)
 
         struct DeleterExecutor {
             path: std::path::PathBuf,
@@ -1023,15 +1018,12 @@ pub mod shutdown_hardening {
         let reader = Cursor::new(b"y\n");
 
         let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
-        println!("{:?}", result);
         assert!(result.is_ok());
-        let _output = String::from_utf8_lossy(&buffer);
     }
 }
 
-pub mod writer_failures {
+mod when_encountering_writer_failures {
     use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
-
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
@@ -1080,7 +1072,7 @@ pub mod writer_failures {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_writer_failures() {
+    async fn should_handle_orchestrator_writer_failures_with_deprecated() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1123,7 +1115,7 @@ pub mod writer_failures {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_writer_failures() {
+    async fn should_handle_dispatcher_writer_failures_with_proposed() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1161,7 +1153,7 @@ pub mod writer_failures {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_writer_failures_ready() {
+    async fn should_handle_dispatcher_writer_failures_with_ready() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1199,7 +1191,7 @@ pub mod writer_failures {
     }
 
     #[tokio::test]
-    async fn test_dispatcher_writer_failures_review() {
+    async fn should_handle_dispatcher_writer_failures_with_review() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1248,7 +1240,7 @@ pub mod writer_failures {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_writer_failures_idle() {
+    async fn should_handle_orchestrator_writer_failures_with_idle() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1268,7 +1260,7 @@ pub mod writer_failures {
     }
 
     #[tokio::test]
-    async fn test_orchestrator_writer_failures_dead_letter_missing_file() {
+    async fn should_handle_dead_letter_writer_failures() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1276,9 +1268,6 @@ pub mod writer_failures {
         setup_test_agents(&path);
         setup_test_repo(&path);
 
-        // Create a DEAD-LETTER task in manifest, but don't write the file
-        // Wait, pre-flight will skip it if the file doesn't exist.
-        // So we write the file, let it pass pre-flight, then delete it before the loop.
         let b_dir = path.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
         let task_path = b_dir.join("T01.md");
         let task = registry::Task {
@@ -1300,14 +1289,12 @@ pub mod writer_failures {
         let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
         let reader = std::io::Cursor::new(b"");
 
-        // We can't easily hook between pre-flight and the loop here without a MockExecutor delay.
-        // So let's just test normal DEAD-LETTER writer failure
         let executor = MockExecutor::new(true);
         let _ = run_with_writer_inner(&executor, path, &mut writer, reader, shutdown_rx).await;
     }
 
     #[tokio::test]
-    async fn test_dispatcher_writer_failures_missing_file() {
+    async fn should_handle_missing_file_during_writer_failures() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -1356,7 +1343,6 @@ pub mod writer_failures {
             let executor = DeleterExecutor {
                 path: task_path.clone(),
             };
-            // Re-write task file for each iteration as it gets deleted
             if !task_path.exists() {
                 write_task(&task_path, &task, None).unwrap();
             }
