@@ -2392,7 +2392,7 @@
             {
               "id": "T05",
               "title": "Forward/Backward Compatibility Property Tests",
-              "status": "APPROVED",
+              "status": "COMPLETED",
               "depends_on": [
                 "T04"
               ]
