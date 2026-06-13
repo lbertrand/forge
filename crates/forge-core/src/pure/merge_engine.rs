@@ -38,65 +38,65 @@ impl SemanticMergeEngine {
     /// Merges local changes into remote state using base as the common ancestor.
     /// Returns Result<Value> following blueprint B001 contract.
     pub fn resolve(base: &Value, local: &Value, remote: &Value) -> Result<Value> {
-        let patch_l = diff(base, local);
-        let patch_r = diff(base, remote);
+        let local_patch = diff(base, local);
+        let remote_patch = diff(base, remote);
 
-        for op_l in &patch_l.0 {
-            let path_l = get_op_path(op_l);
-            for op_r in &patch_r.0 {
-                let path_r = get_op_path(op_r);
+        for local_operation in &local_patch.0 {
+            let local_path = get_op_path(local_operation);
+            for remote_operation in &remote_patch.0 {
+                let remote_path = get_op_path(remote_operation);
 
-                if path_l == path_r {
-                    if op_l == op_r {
+                if local_path == remote_path {
+                    if local_operation == remote_operation {
                         continue;
                     }
 
                     // Special case: Allow concurrent 'add' to arrays at the same index.
                     // json-patch 'add' to an array index shifts elements, so it's not a lossy conflict.
-                    if is_array_index_path(path_l, base) && matches!(op_l, PatchOperation::Add(_)) {
+                    if is_array_index_path(local_path, base) && matches!(local_operation, PatchOperation::Add(_)) {
                         continue;
                     }
 
                     return Err(anyhow!(MergeError::MergeConflict {
-                        path: path_l.to_string(),
-                        local: Box::new(get_op_value(op_l).clone()),
-                        remote: Box::new(get_op_value(op_r).clone()),
+                        path: local_path.to_string(),
+                        local: Box::new(get_op_value(local_operation).clone()),
+                        remote: Box::new(get_op_value(remote_operation).clone()),
                     }));
                 }
 
                 // Prefix conflict: one modifies/removes a parent, another modifies a child.
-                if is_prefix(path_l, path_r) || is_prefix(path_r, path_l) {
+                if is_prefix(local_path, remote_path) || is_prefix(remote_path, local_path) {
                     return Err(anyhow!(MergeError::MergeConflict {
-                        path: format!("{} <-> {}", path_l, path_r),
-                        local: Box::new(get_op_value(op_l).clone()),
-                        remote: Box::new(get_op_value(op_r).clone()),
+                        path: format!("{} <-> {}", local_path, remote_path),
+                        local: Box::new(get_op_value(local_operation).clone()),
+                        remote: Box::new(get_op_value(remote_operation).clone()),
                     }));
                 }
             }
         }
 
         let mut result = remote.clone();
-        patch(&mut result, &patch_l).map_err(|e| anyhow!(MergeError::PatchError(e.to_string())))?;
+        patch(&mut result, &local_patch).map_err(|e| anyhow!(MergeError::PatchError(e.to_string())))?;
         Ok(result)
     }
 }
 
-pub(crate) fn get_op_path(op: &PatchOperation) -> &str {
-    match op {
-        PatchOperation::Add(o) => o.path.as_str(),
-        PatchOperation::Remove(o) => o.path.as_str(),
-        PatchOperation::Replace(o) => o.path.as_str(),
-        PatchOperation::Move(o) => o.path.as_str(),
-        PatchOperation::Copy(o) => o.path.as_str(),
-        PatchOperation::Test(o) => o.path.as_str(),
+pub(crate) fn get_op_path(operation: &PatchOperation) -> &str {
+    match operation {
+        PatchOperation::Add(op) => op.path.as_str(),
+        PatchOperation::Remove(op) => op.path.as_str(),
+        PatchOperation::Replace(op) => op.path.as_str(),
+        PatchOperation::Move(op) => op.path.as_str(),
+        PatchOperation::Copy(op) => op.path.as_str(),
+        PatchOperation::Test(op) => op.path.as_str(),
     }
 }
 
-pub(crate) fn get_op_value(op: &PatchOperation) -> &Value {
-    match op {
-        PatchOperation::Add(o) => &o.value,
-        PatchOperation::Replace(o) => &o.value,
-        PatchOperation::Test(o) => &o.value,
+pub(crate) fn get_op_value(operation: &PatchOperation) -> &Value {
+    match operation {
+        PatchOperation::Add(op) => &op.value,
+        PatchOperation::Replace(op) => &op.value,
+        PatchOperation::Test(op) => &op.value,
         _ => &Value::Null,
     }
 }
@@ -112,17 +112,17 @@ pub(crate) fn is_prefix(prefix: &str, path: &str) -> bool {
 }
 
 pub(crate) fn is_array_index_path(path: &str, root: &Value) -> bool {
-    let parts: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
-    let (last, head) = match parts.split_last() {
+    let path_segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+    let (last_segment, parent_segments) = match path_segments.split_last() {
         Some(res) => res,
         None => return false,
     };
     let mut current = root;
-    for part in head {
-        if let Some(next) = current.get(*part) {
+    for segment in parent_segments {
+        if let Some(next) = current.get(*segment) {
             current = next;
-        } else if let Ok(idx) = part.parse::<usize>() {
-            if let Some(next) = current.get(idx) {
+        } else if let Ok(index) = segment.parse::<usize>() {
+            if let Some(next) = current.get(index) {
                 current = next;
             } else {
                 return false;
@@ -131,12 +131,12 @@ pub(crate) fn is_array_index_path(path: &str, root: &Value) -> bool {
             return false;
         }
     }
-    if let Some(arr) = current.as_array() {
-        if *last == "-" {
+    if let Some(array) = current.as_array() {
+        if *last_segment == "-" {
             return true;
         }
-        if let Ok(idx) = last.parse::<usize>() {
-            return idx <= arr.len();
+        if let Ok(index) = last_segment.parse::<usize>() {
+            return index <= array.len();
         }
     }
     false

@@ -2,116 +2,125 @@ use super::*;
 use crate::pure::task_machine::TaskStatus;
 use tempfile::tempdir;
 
-#[test]
-fn test_pulse_lax_validation() {
-    let json = serde_json::json!({
-        "context": {
-            "current_phase": "IMPLEMENTATION",
-            "failure_count": 0,
-            "unknown_field": "preserved"
-        },
-        "root_unknown": 123
-    });
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let pulse: TaskPulse = serde_json::from_value(json).unwrap();
+    mod when_handling_task_pulse {
+        use super::*;
 
-    // Verify unknown fields are in 'extra' maps
-    assert_eq!(
-        pulse.extra.get("root_unknown").unwrap(),
-        &serde_json::json!(123)
-    );
-    assert_eq!(
-        pulse
-            .context
-            .as_ref()
-            .unwrap()
-            .extra
-            .get("unknown_field")
-            .unwrap(),
-        &serde_json::json!("preserved")
-    );
+        #[test]
+        fn should_deserialize_pulse_with_lax_validation_preserving_unknown_fields() {
+            let json = serde_json::json!({
+                "context": {
+                    "current_phase": "IMPLEMENTATION",
+                    "failure_count": 0,
+                    "unknown_field": "preserved"
+                },
+                "root_unknown": 123
+            });
 
-    // Verify roundtrip preserves them
-    let roundtrip = serde_json::to_value(&pulse).unwrap();
-    assert_eq!(roundtrip["root_unknown"], 123);
-    assert_eq!(roundtrip["context"]["unknown_field"], "preserved");
-}
+            let pulse: TaskPulse = serde_json::from_value(json).unwrap();
 
-#[test]
-fn test_patch_pulse_status_lock() {
-    let temp = tempdir().unwrap();
-    let global_id = "S0001-B001-T01";
+            // Verify unknown fields are in 'extra' maps
+            assert_eq!(
+                pulse.extra.get("root_unknown").unwrap(),
+                &serde_json::json!(123)
+            );
+            assert_eq!(
+                pulse
+                    .context
+                    .as_ref()
+                    .unwrap()
+                    .extra
+                    .get("unknown_field")
+                    .unwrap(),
+                &serde_json::json!("preserved")
+            );
 
-    let mut pulse = TaskPulse::default();
-    let ctx = PulseContext {
-        status: Some(TaskStatus::InProgress),
-        ..Default::default()
-    };
-    pulse.context = Some(ctx);
+            // Verify roundtrip preserves them
+            let roundtrip = serde_json::to_value(&pulse).unwrap();
+            assert_eq!(roundtrip["root_unknown"], 123);
+            assert_eq!(roundtrip["context"]["unknown_field"], "preserved");
+        }
 
-    pulse.write(temp.path(), global_id).unwrap();
+        #[test]
+        fn should_reject_status_modification_patches_to_prevent_bypassing_state_machine() {
+            let temp = tempdir().unwrap();
+            let global_id = "S0001-B001-T01";
 
-    // Attempt to bypass state machine via patch_pulse
-    let patch = serde_json::json!([
-        { "op": "replace", "path": "/context/extra/status", "value": "COMPLETED" }
-    ]);
-    let res = TaskPulse::write_patch(temp.path(), global_id, patch, None);
+            let mut pulse = TaskPulse::default();
+            let ctx = PulseContext {
+                status: Some(TaskStatus::InProgress),
+                ..Default::default()
+            };
+            pulse.context = Some(ctx);
 
-    assert!(
-        res.is_err(),
-        "patch_pulse should reject status modifications"
-    );
-    assert!(res.unwrap_err().to_string().contains("ACCESS_DENIED"));
-}
+            pulse.write(temp.path(), global_id).unwrap();
 
-#[test]
-fn test_patch_pulse_status_protection_via_merge() {
-    let mut base = TaskPulse::default();
-    let ctx_base = PulseContext {
-        status: Some(TaskStatus::InProgress),
-        ..Default::default()
-    };
-    base.context = Some(ctx_base);
+            // Attempt to bypass state machine via patch_pulse
+            let patch = serde_json::json!([
+                { "op": "replace", "path": "/context/extra/status", "value": "COMPLETED" }
+            ]);
+            let res = TaskPulse::write_patch(temp.path(), global_id, patch, None);
 
-    let mut other = TaskPulse::default();
-    let ctx_other = PulseContext {
-        status: Some(TaskStatus::Completed),
-        ..Default::default()
-    };
-    other.context = Some(ctx_other);
+            let error_message = res.unwrap_err().to_string();
+            assert!(
+                error_message.contains("ACCESS_DENIED"),
+                "Expected ACCESS_DENIED error, got: {}",
+                error_message
+            );
+        }
 
-    base.patch(other);
+        #[test]
+        fn should_not_allow_terminal_status_transitions_via_pulse_patch_merge() {
+            let mut base = TaskPulse::default();
+            let ctx_base = PulseContext {
+                status: Some(TaskStatus::InProgress),
+                ..Default::default()
+            };
+            base.context = Some(ctx_base);
 
-    // Status should NOT have changed because terminal transitions are blocked in patch
-    let status = base.context.unwrap().status.unwrap();
-    assert_eq!(status, TaskStatus::InProgress);
-}
+            let mut other = TaskPulse::default();
+            let ctx_other = PulseContext {
+                status: Some(TaskStatus::Completed),
+                ..Default::default()
+            };
+            other.context = Some(ctx_other);
 
-#[test]
-fn test_read_findings_migration() {
-    use tempfile::tempdir;
-    let temp = tempdir().unwrap();
-    let root = temp.path();
-    let gid = "S1-B1-T1";
-    let task_dir = root.join("forge/_runtime/tasks").join(gid);
-    std::fs::create_dir_all(&task_dir).unwrap();
+            base.patch(other);
 
-    // Write a legacy entry (no schema_version)
-    let legacy_entry = serde_json::json!({
-        "ts": 123456789,
-        "agent": "SMITH",
-        "type": "VERDICT",
-        "verdict": "PASS",
-        "details": "Legacy finding"
-    });
-    let log_path = task_dir.join("findings.log");
-    std::fs::write(&log_path, format!("{}\n", legacy_entry)).unwrap();
+            // Status should NOT have changed because terminal transitions are blocked in patch
+            let status = base.context.unwrap().status.unwrap();
+            assert_eq!(status, TaskStatus::InProgress);
+        }
 
-    let findings = TaskPulse::read_findings(root, gid).unwrap();
-    assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].details, "Legacy finding");
-    assert_eq!(
-        findings[0].schema_version,
-        crate::registry::migration::CURRENT_SCHEMA_VERSION
-    );
+        #[test]
+        fn should_migrate_and_read_legacy_findings_with_current_schema_version() {
+            let temp = tempdir().unwrap();
+            let root = temp.path();
+            let gid = "S1-B1-T1";
+            let task_dir = root.join("forge/_runtime/tasks").join(gid);
+            std::fs::create_dir_all(&task_dir).unwrap();
+
+            // Write a legacy entry (no schema_version)
+            let legacy_entry = serde_json::json!({
+                "ts": 123456789,
+                "agent": "SMITH",
+                "type": "VERDICT",
+                "verdict": "PASS",
+                "details": "Legacy finding"
+            });
+            let log_path = task_dir.join("findings.log");
+            std::fs::write(&log_path, format!("{}\n", legacy_entry)).unwrap();
+
+            let findings = TaskPulse::read_findings(root, gid).unwrap();
+            assert_eq!(findings.len(), 1);
+            assert_eq!(findings[0].details, "Legacy finding");
+            assert_eq!(
+                findings[0].schema_version,
+                crate::registry::migration::CURRENT_SCHEMA_VERSION
+            );
+        }
+    }
 }

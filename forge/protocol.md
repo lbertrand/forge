@@ -106,3 +106,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-73 (HUMAN-SIGNAL): Ubiquitous: Human-facing communications (stdout, reflections, summaries) SHALL be optimized for semantic signal. Agents SHALL NOT include raw Unix timestamps, internal trace IDs, or "at step" markers in their prose. Use relative temporal descriptors (e.g., "latest", "previous") instead. Technical precision remains the responsibility of the Audit Log and JSON artifacts.
 - RE-74 (RESEARCH-GUARDRAIL): Ubiquitous: Feasibility studies and research-only tasks SHALL NOT bypass the Smith phase. Smith SHALL commit findings, specification updates, or formal artifacts before transitioning. If research results in architectural drift from the current Blueprint, Foreman SHALL transition the task to STUCK for Planner re-synchronization.
 
+## 16. TEST & SOFTWARE DESIGN REVIEW
+- RE-75 (PIPELINE-DESIGN-REVIEW): Ubiquitous: The Inspector SHALL act as the Test Design Reviewer (evaluating test behavior, BDD context mapping, abstraction levels, and redundant assertions), and the Auditor SHALL act as the Software Design Reviewer (evaluating naming consistency, naming abbreviations, and complexity). If either persona identifies violations of these design guidelines, the pulse MUST be failed and returned to Smith with specific findings.
+
+
