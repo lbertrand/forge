@@ -50,104 +50,108 @@ mod tests {
     use std::fs;
     use tempfile::tempdir;
 
-    #[tokio::test]
-    async fn test_plan_run_interactive_spawn() {
-        let temp = tempdir().unwrap();
-        let path = temp.path();
+    mod when_running_planner {
+        use super::*;
 
-        // Create furnace lock to satisfy auto-launch
-        fs::create_dir_all(path.join("forge/_runtime")).unwrap();
-        fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
+        #[tokio::test]
+        async fn should_spawn_interactive_planner_successfully() {
+            let temp = tempdir().unwrap();
+            let path = temp.path();
 
-        let (_tx, rx) = tokio::sync::watch::channel(false);
+            // Create furnace lock to satisfy auto-launch
+            fs::create_dir_all(path.join("forge/_runtime")).unwrap();
+            fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
 
-        struct TestExecutor;
-        impl AgentExecutor for TestExecutor {
-            async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
-                assert!(config.is_interactive);
-                assert_eq!(config.persona_name, "planner");
-                assert!(config.global_id.is_none());
+            let (_tx, rx) = tokio::sync::watch::channel(false);
 
-                let (etx, erx) = tokio::sync::oneshot::channel();
-                #[cfg(unix)]
-                let status = {
-                    use std::os::unix::process::ExitStatusExt;
-                    std::process::ExitStatus::from_raw(0)
-                };
-                #[cfg(windows)]
-                let status = unsafe { std::mem::transmute(0i32) };
+            struct TestExecutor;
+            impl AgentExecutor for TestExecutor {
+                async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
+                    assert!(config.is_interactive);
+                    assert_eq!(config.persona_name, "planner");
+                    assert!(config.global_id.is_none());
 
-                let _ = etx.send(Ok(status));
-                Ok(AgentProcess {
-                    stdout: None,
-                    stderr: None,
-                    exit_status: erx,
-                    pgid: None,
-                })
+                    let (etx, erx) = tokio::sync::oneshot::channel();
+                    #[cfg(unix)]
+                    let status = {
+                        use std::os::unix::process::ExitStatusExt;
+                        std::process::ExitStatus::from_raw(0)
+                    };
+                    #[cfg(windows)]
+                    let status = unsafe { std::mem::transmute(0i32) };
+
+                    let _ = etx.send(Ok(status));
+                    Ok(AgentProcess {
+                        stdout: None,
+                        stderr: None,
+                        exit_status: erx,
+                        pgid: None,
+                    })
+                }
             }
+
+            let result = run_with_executor(path.to_path_buf(), None, &TestExecutor, rx).await;
+            assert!(result.is_ok());
         }
 
-        let result = run_with_executor(path.to_path_buf(), None, &TestExecutor, rx).await;
-        assert!(result.is_ok());
-    }
+        #[tokio::test]
+        async fn should_inject_specification_context_into_planner() {
+            let temp = tempdir().unwrap();
+            let path = temp.path();
 
-    #[tokio::test]
-    async fn test_plan_injects_specification_context() {
-        let temp = tempdir().unwrap();
-        let path = temp.path();
+            // Create forge root structure
+            fs::create_dir_all(path.join("forge/_runtime")).unwrap();
+            fs::create_dir_all(path.join("forge/registry/specifications/S0001")).unwrap();
+            fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
+            fs::write(
+                path.join("forge/registry/specifications/S0001/specification.md"),
+                "# Spec 1",
+            )
+            .unwrap();
 
-        // Create forge root structure
-        fs::create_dir_all(path.join("forge/_runtime")).unwrap();
-        fs::create_dir_all(path.join("forge/registry/specifications/S0001")).unwrap();
-        fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
-        fs::write(
-            path.join("forge/registry/specifications/S0001/specification.md"),
-            "# Spec 1",
-        )
-        .unwrap();
+            let (_tx, rx) = tokio::sync::watch::channel(false);
 
-        let (_tx, rx) = tokio::sync::watch::channel(false);
-
-        struct TestExecutor;
-        impl AgentExecutor for TestExecutor {
-            async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
-                let provider = crate::commands::work::worker::executor::CLIProvider::discover();
-                let prompt = config.build_prompt(&provider);
-                assert!(
-                    prompt.contains(
-                        &provider.format_file_ref(
-                            "forge/registry/specifications/S0001/specification.md"
+            struct TestExecutor;
+            impl AgentExecutor for TestExecutor {
+                async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
+                    let provider = crate::commands::work::worker::executor::CLIProvider::discover();
+                    let prompt = config.build_prompt(&provider);
+                    assert!(
+                        prompt.contains(
+                            &provider.format_file_ref(
+                                "forge/registry/specifications/S0001/specification.md"
+                            )
                         )
-                    )
-                );
-                assert_eq!(config.specification_id, Some("S0001"));
+                    );
+                    assert_eq!(config.specification_id, Some("S0001"));
 
-                let (etx, erx) = tokio::sync::oneshot::channel();
-                #[cfg(unix)]
-                let status = {
-                    use std::os::unix::process::ExitStatusExt;
-                    std::process::ExitStatus::from_raw(0)
-                };
-                #[cfg(windows)]
-                let status = unsafe { std::mem::transmute(0i32) };
-                let _ = etx.send(Ok(status));
+                    let (etx, erx) = tokio::sync::oneshot::channel();
+                    #[cfg(unix)]
+                    let status = {
+                        use std::os::unix::process::ExitStatusExt;
+                        std::process::ExitStatus::from_raw(0)
+                    };
+                    #[cfg(windows)]
+                    let status = unsafe { std::mem::transmute(0i32) };
+                    let _ = etx.send(Ok(status));
 
-                Ok(AgentProcess {
-                    stdout: None,
-                    stderr: None,
-                    exit_status: erx,
-                    pgid: None,
-                })
+                    Ok(AgentProcess {
+                        stdout: None,
+                        stderr: None,
+                        exit_status: erx,
+                        pgid: None,
+                    })
+                }
             }
-        }
 
-        let result = run_with_executor(
-            path.to_path_buf(),
-            Some("S0001".to_string()),
-            &TestExecutor,
-            rx,
-        )
-        .await;
-        assert!(result.is_ok());
+            let result = run_with_executor(
+                path.to_path_buf(),
+                Some("S0001".to_string()),
+                &TestExecutor,
+                rx,
+            )
+            .await;
+            assert!(result.is_ok());
+        }
     }
 }
