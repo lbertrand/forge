@@ -1,4 +1,6 @@
 use super::*;
+use tempfile::tempdir;
+
 
 // 2. Pulse Data (Leases, ErrorContext)
 impl Arbitrary for Lease {
@@ -83,5 +85,53 @@ impl Arbitrary for TaskPulse {
                 }
             })
             .boxed()
+    }
+}
+
+proptest! {
+    #[test]
+    fn prop_pulse_forward_compatibility(
+        pulse in any::<TaskPulse>(),
+        extra_key in "[a-zA-Z0-9_-]{3,20}",
+        extra_value in "[a-zA-Z0-9_-]{3,20}",
+    ) {
+        let temp = tempdir().unwrap();
+        let project_root = temp.path();
+        let global_id = "S0001-B001-T01";
+        
+        let mut pulse = pulse;
+        pulse.schema_version = crate::registry::migration::CURRENT_SCHEMA_VERSION;
+        
+        let unique_extra_key = format!("extra_{}", extra_key);
+        let val = serde_json::Value::String(extra_value.clone());
+
+        let mut pulse_json = serde_json::to_value(&pulse).unwrap();
+        if let Some(obj) = pulse_json.as_object_mut() {
+            obj.insert(unique_extra_key.clone(), val.clone());
+            
+            if let Some(ctx) = obj.get_mut("context").and_then(|c| c.as_object_mut()) {
+                ctx.insert(unique_extra_key.clone(), val.clone());
+            }
+        }
+        
+        let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
+        std::fs::create_dir_all(&pulse_dir).unwrap();
+        let json_path = pulse_dir.join("pulse.json");
+        let json_str = serde_json::to_string(&pulse_json).unwrap();
+        std::fs::write(&json_path, json_str).unwrap();
+
+        let deserialized_res = TaskPulse::read(project_root, global_id);
+        assert!(deserialized_res.is_ok(), "Deserialization failed: {:?}", deserialized_res.err());
+        let deserialized = deserialized_res.unwrap();
+        
+        assert_eq!(deserialized.schema_version, pulse.schema_version);
+        assert_eq!(deserialized.extra.get(&unique_extra_key), Some(&val));
+        
+        if let Some(ctx) = &pulse.context {
+            let deserialized_ctx = deserialized.context.as_ref().unwrap();
+            assert_eq!(deserialized_ctx.phase, ctx.phase);
+            assert_eq!(deserialized_ctx.status, ctx.status);
+            assert_eq!(deserialized_ctx.extra.get(&unique_extra_key), Some(&val));
+        }
     }
 }
