@@ -50,89 +50,93 @@ mod tests {
 
     static TEST_MUTEX: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 
-    #[tokio::test]
-    async fn test_start_stdio_args() {
-        let _lock = TEST_MUTEX.lock().await;
-        let temp = tempdir().unwrap();
-        let state = AppState::new(temp.path().to_path_buf());
-        let args = vec!["furnace".to_string(), "--stdio".to_string()];
+    mod when_starting_server {
+        use super::*;
 
-        let mock_stdin = tokio::io::BufReader::new(std::io::Cursor::new(b""));
-        start_with_args(args, state, Some(mock_stdin)).await;
-    }
+        #[tokio::test]
+        async fn should_start_in_stdio_mode_with_provided_arguments() {
+            let _lock = TEST_MUTEX.lock().await;
+            let temp = tempdir().unwrap();
+            let state = AppState::new(temp.path().to_path_buf());
+            let args = vec!["furnace".to_string(), "--stdio".to_string()];
 
-    #[tokio::test]
-    async fn test_start_server_error() {
-        let _lock = TEST_MUTEX.lock().await;
-        let temp = tempdir().unwrap();
-        let project_root = temp.path().to_path_buf();
-        let state = AppState::new(project_root);
-        let args = vec![]; // Server mode
-
-        // Force server error by setting a valid but non-local unicast IP address
-        // (this fails bind immediately without calling DNS resolver getaddrinfo)
-        unsafe {
-            std::env::set_var("FORGE_ADDR", "192.0.2.1:8000");
+            let mock_stdin = tokio::io::BufReader::new(std::io::Cursor::new(b""));
+            start_with_args(args, state, Some(mock_stdin)).await;
         }
 
-        start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>).await;
+        #[tokio::test]
+        async fn should_handle_binding_errors_gracefully_in_tcp_mode() {
+            let _lock = TEST_MUTEX.lock().await;
+            let temp = tempdir().unwrap();
+            let project_root = temp.path().to_path_buf();
+            let state = AppState::new(project_root);
+            let args = vec![]; // Server mode
 
-        unsafe {
-            std::env::remove_var("FORGE_ADDR");
-        }
-    }
+            // Force server error by setting a valid but non-local unicast IP address
+            // (this fails bind immediately without calling DNS resolver getaddrinfo)
+            unsafe {
+                std::env::set_var("FORGE_ADDR", "192.0.2.1:8000");
+            }
 
-    #[tokio::test]
-    async fn test_start_with_args_server_mode() {
-        let _lock = TEST_MUTEX.lock().await;
-        let temp = tempdir().unwrap();
-        let state = AppState::new(temp.path().to_path_buf());
-        let args = vec!["furnace".to_string()];
+            start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>).await;
 
-        unsafe {
-            std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
-        }
-
-        tokio::select! {
-            _ = start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>) => {},
-            _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+            unsafe {
+                std::env::remove_var("FORGE_ADDR");
+            }
         }
 
-        unsafe {
-            std::env::remove_var("FORGE_ADDR");
-        }
-    }
+        #[tokio::test]
+        async fn should_start_in_tcp_mode_with_args() {
+            let _lock = TEST_MUTEX.lock().await;
+            let temp = tempdir().unwrap();
+            let state = AppState::new(temp.path().to_path_buf());
+            let args = vec!["furnace".to_string()];
 
-    #[tokio::test]
-    async fn test_start_fn() {
-        let _lock = TEST_MUTEX.lock().await;
-        let temp = tempdir().unwrap();
-        unsafe {
-            std::env::set_var("FORGE_ROOT", temp.path());
-            std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
-        }
-        tokio::select! {
-            _ = crate::start() => {},
-            _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
-        }
-        unsafe {
-            std::env::remove_var("FORGE_ROOT");
-            std::env::remove_var("FORGE_ADDR");
-        }
-    }
+            unsafe {
+                std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
+            }
 
-    #[tokio::test]
-    async fn test_start_stdio_no_mock() {
-        let _lock = TEST_MUTEX.lock().await;
-        let temp = tempdir().unwrap();
-        let state = AppState::new(temp.path().to_path_buf());
-        let args = vec!["furnace".to_string(), "--stdio".to_string()];
+            tokio::select! {
+                _ = start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>) => {},
+                _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+            }
 
-        // Use a mock reader that returns EOF immediately to avoid hanging
-        let mock_stdin = tokio::io::BufReader::new(std::io::Cursor::new(b""));
-        tokio::select! {
-            _ = start_with_args(args, state, Some(mock_stdin)) => {},
-            _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+            unsafe {
+                std::env::remove_var("FORGE_ADDR");
+            }
+        }
+
+        #[tokio::test]
+        async fn should_start_with_default_settings() {
+            let _lock = TEST_MUTEX.lock().await;
+            let temp = tempdir().unwrap();
+            unsafe {
+                std::env::set_var("FORGE_ROOT", temp.path());
+                std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
+            }
+            tokio::select! {
+                _ = crate::start() => {},
+                _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+            }
+            unsafe {
+                std::env::remove_var("FORGE_ROOT");
+                std::env::remove_var("FORGE_ADDR");
+            }
+        }
+
+        #[tokio::test]
+        async fn should_start_in_stdio_mode_without_mock_reader() {
+            let _lock = TEST_MUTEX.lock().await;
+            let temp = tempdir().unwrap();
+            let state = AppState::new(temp.path().to_path_buf());
+            let args = vec!["furnace".to_string(), "--stdio".to_string()];
+
+            // Use a mock reader that returns EOF immediately to avoid hanging
+            let mock_stdin = tokio::io::BufReader::new(std::io::Cursor::new(b""));
+            tokio::select! {
+                _ = start_with_args(args, state, Some(mock_stdin)) => {},
+                _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+            }
         }
     }
 }
