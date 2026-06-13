@@ -17,267 +17,252 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
     }
 }
 
-#[tokio::test]
-async fn test_mock_executor_success() {
-    let executor = MockExecutor::new(true);
-    let path = Path::new(".");
-    let config = create_test_config(path);
+mod when_using_mock_executor {
+    use super::*;
 
-    let process = executor.start(config).await.unwrap();
-    let result = process.exit_status.await.unwrap();
-    assert!(result.is_ok());
-    assert_eq!(executor.call_count.load(Ordering::SeqCst), 1);
+    #[tokio::test]
+    async fn should_succeed_when_start_configured_normally() {
+        let executor = MockExecutor::new(true);
+        let project_path = Path::new(".");
+        let config = create_test_config(project_path);
+
+        let executed_process = executor.start(config).await.unwrap();
+        let execution_result = executed_process.exit_status.await.unwrap();
+        assert!(execution_result.is_ok());
+        assert_eq!(executor.call_count.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn should_fail_when_start_configured_with_error() {
+        let executor = MockExecutor::with_error("Injected failure");
+        let project_path = Path::new(".");
+        let config = create_test_config(project_path);
+
+        let execution_result = executor.start(config).await;
+        assert!(execution_result.is_err());
+        assert_eq!(execution_result.err().unwrap().to_string(), "Injected failure");
+    }
+
+    #[tokio::test]
+    async fn should_delay_exit_status_when_delay_configured() {
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
+        let project_path = Path::new(".");
+        let config = create_test_config(project_path);
+
+        let executed_process = executor.start(config).await.unwrap();
+        let start_time = std::time::Instant::now();
+        let execution_result = executed_process.exit_status.await.unwrap();
+        assert!(execution_result.is_ok());
+        assert!(start_time.elapsed() >= std::time::Duration::from_millis(100));
+    }
 }
 
-#[tokio::test]
-async fn test_mock_executor_failure() {
-    let executor = MockExecutor::with_error("Injected failure");
-    let path = Path::new(".");
-    let config = create_test_config(path);
-
-    let result = executor.start(config).await;
-    assert!(result.is_err());
-    assert_eq!(result.err().unwrap().to_string(), "Injected failure");
-}
-
-#[tokio::test]
-async fn test_mock_executor_delay() {
-    let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
-    let path = Path::new(".");
-    let config = create_test_config(path);
-
-    let process = executor.start(config).await.unwrap();
-    let start = std::time::Instant::now();
-    let result = process.exit_status.await.unwrap();
-    assert!(result.is_ok());
-    assert!(start.elapsed() >= std::time::Duration::from_millis(100));
-}
-
-#[tokio::test]
-async fn test_real_executor_success() {
+mod when_using_real_executor {
+    use super::*;
     use crate::commands::work::worker::executor::RealExecutor;
     use crate::commands::work::worker::tests::setup_mock_gemini;
     use forge_core::test_utils::SERIAL_TEST;
     use tempfile::tempdir;
 
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+    #[tokio::test]
+    async fn should_succeed_when_underlying_process_succeeds() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
 
-    let dir = tempdir().unwrap();
-    let path = dir.path();
-    setup_mock_gemini(path, 0);
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        setup_mock_gemini(project_path, 0);
 
-    let executor = RealExecutor;
-    let config = create_test_config(path);
+        let executor = RealExecutor;
+        let config = create_test_config(project_path);
 
-    let process = executor.start(config).await.unwrap();
-    let result = process.exit_status.await.unwrap();
-    assert!(result.is_ok());
-}
-
-#[tokio::test]
-async fn test_real_executor_failure() {
-    use crate::commands::work::worker::executor::RealExecutor;
-    use crate::commands::work::worker::tests::setup_mock_gemini;
-    use forge_core::test_utils::SERIAL_TEST;
-    use tempfile::tempdir;
-
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-
-    let dir = tempdir().unwrap();
-    let path = dir.path();
-    setup_mock_gemini(path, 1);
-
-    let executor = RealExecutor;
-    let config = create_test_config(path);
-
-    let process = executor.start(config).await.unwrap();
-    let result = process.exit_status.await.unwrap();
-    assert!(result.is_ok());
-    assert!(!result.unwrap().success());
-}
-
-#[tokio::test]
-async fn test_real_executor_isolation_failure() {
-    use crate::commands::work::worker::executor::RealExecutor;
-    use forge_core::test_utils::SERIAL_TEST;
-
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-
-    let executor = RealExecutor;
-    let path = Path::new(".");
-    let config = create_test_config(path);
-
-    let result = executor.start(config).await;
-    assert!(result.is_err());
-    let err_msg = result.err().unwrap().to_string();
-    assert!(err_msg.contains("Test isolation violation"));
-}
-
-#[tokio::test]
-async fn test_real_executor_env_isolation_failure() {
-    use crate::commands::work::worker::executor::RealExecutor;
-    use forge_core::test_utils::SERIAL_TEST;
-    use tempfile::tempdir;
-
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-
-    let dir = tempdir().unwrap();
-    let isolated_path = dir.path();
-    let config = create_test_config(isolated_path);
-
-    // Set FORGE_ROOT to production root (which is ".")
-    unsafe {
-        std::env::set_var("FORGE_ROOT", ".");
+        let executed_process = executor.start(config).await.unwrap();
+        let execution_result = executed_process.exit_status.await.unwrap();
+        assert!(execution_result.is_ok());
     }
 
-    let executor = RealExecutor;
-    let result = executor.start(config).await;
+    #[tokio::test]
+    async fn should_fail_when_underlying_process_fails() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
 
-    // Clean up environment variable
-    unsafe {
-        std::env::remove_var("FORGE_ROOT");
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        setup_mock_gemini(project_path, 1);
+
+        let executor = RealExecutor;
+        let config = create_test_config(project_path);
+
+        let executed_process = executor.start(config).await.unwrap();
+        let execution_result = executed_process.exit_status.await.unwrap();
+        assert!(execution_result.is_ok());
+        assert!(!execution_result.unwrap().success());
     }
 
-    assert!(result.is_err());
-    let err_msg = result.err().unwrap().to_string();
-    assert!(err_msg.contains("Test isolation violation"));
-}
+    #[tokio::test]
+    async fn should_enforce_cwd_isolation() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
 
-#[tokio::test]
-async fn test_new_registry_interaction_isolation() {
-    use crate::commands::work::worker::executor::RealExecutor;
-    use crate::commands::work::worker::tests::setup_mock_gemini;
-    use forge_core::test_utils::SERIAL_TEST;
-    use tempfile::tempdir;
+        let executor = RealExecutor;
+        let project_path = Path::new(".");
+        let config = create_test_config(project_path);
 
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-
-    // GIVEN a new test is written
-    let dir = tempdir().unwrap();
-    let isolated_path = dir.path().to_path_buf();
-
-    // WHEN it interacts with the registry
-    // Set FORGE_ROOT to that directory
-    unsafe {
-        std::env::set_var("FORGE_ROOT", &isolated_path);
+        let execution_result = executor.start(config).await;
+        assert!(execution_result.is_err());
+        let error_message = execution_result.err().unwrap().to_string();
+        assert!(error_message.contains("Test isolation violation"));
     }
 
-    // Set up mock gemini / registry structure in the tempdir
-    setup_mock_gemini(&isolated_path, 0);
+    #[tokio::test]
+    async fn should_enforce_environment_variable_isolation() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
 
-    let task_id = "T01";
-    let spec_id = "S0001";
-    let bp_id = "B001";
+        let temp_dir = tempdir().unwrap();
+        let isolated_project_path = temp_dir.path();
+        let config = create_test_config(isolated_project_path);
 
-    let reg_task_dir = isolated_path.join(format!(
-        "forge/registry/specifications/{}/blueprints/{}/tasks",
-        spec_id, bp_id
-    ));
-    std::fs::create_dir_all(&reg_task_dir).unwrap();
-    let task_path = reg_task_dir.join(format!("{}.md", task_id));
+        // Set FORGE_ROOT to production root (which is ".")
+        unsafe {
+            std::env::set_var("FORGE_ROOT", ".");
+        }
 
-    let task = forge_core::registry::Task {
-        id: task_id.to_string(),
-        blueprint: bp_id.to_string(),
-        specification: spec_id.to_string(),
-        title: "Test Task".to_string(),
-        ears_requirements: vec!["Requirement 1".to_string()],
-        ..Default::default()
-    };
-    std::fs::write(&task_path, task.to_markdown()).unwrap();
+        let executor = RealExecutor;
+        let execution_result = executor.start(config).await;
 
-    // Interact with registry: read task
-    let read_task = forge_core::registry::read_task(&task_path).unwrap();
-    assert_eq!(read_task.id, "T01");
+        // Clean up environment variable
+        unsafe {
+            std::env::remove_var("FORGE_ROOT");
+        }
 
-    // THEN it MUST use a tempdir and set FORGE_ROOT to that directory.
-    // Verify that RealExecutor successfully runs (since FORGE_ROOT is isolated)
-    let executor = RealExecutor;
-    let config = create_test_config(&isolated_path);
+        assert!(execution_result.is_err());
+        let error_message = execution_result.err().unwrap().to_string();
+        assert!(error_message.contains("Test isolation violation"));
+    }
 
-    let process = executor.start(config).await.unwrap();
-    let result = process.exit_status.await.unwrap();
-    assert!(result.is_ok());
+    #[tokio::test]
+    async fn should_allow_interaction_with_isolated_registry() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
 
-    // Clean up
-    unsafe {
-        std::env::remove_var("FORGE_ROOT");
+        // GIVEN a new test is written
+        let temp_dir = tempdir().unwrap();
+        let isolated_project_path = temp_dir.path().to_path_buf();
+
+        // WHEN it interacts with the registry
+        // Set FORGE_ROOT to that directory
+        unsafe {
+            std::env::set_var("FORGE_ROOT", &isolated_project_path);
+        }
+
+        // Set up mock gemini / registry structure in the tempdir
+        setup_mock_gemini(&isolated_project_path, 0);
+
+        let task_id = "T01";
+        let specification_id = "S0001";
+        let blueprint_id = "B001";
+
+        let registry_task_dir = isolated_project_path.join(format!(
+            "forge/registry/specifications/{}/blueprints/{}/tasks",
+            specification_id, blueprint_id
+        ));
+        std::fs::create_dir_all(&registry_task_dir).unwrap();
+        let registry_task_path = registry_task_dir.join(format!("{}.md", task_id));
+
+        let task = forge_core::registry::Task {
+            id: task_id.to_string(),
+            blueprint: blueprint_id.to_string(),
+            specification: specification_id.to_string(),
+            title: "Test Task".to_string(),
+            ears_requirements: vec!["Requirement 1".to_string()],
+            ..Default::default()
+        };
+        std::fs::write(&registry_task_path, task.to_markdown()).unwrap();
+
+        // Interact with registry: read task
+        let read_task = forge_core::registry::read_task(&registry_task_path).unwrap();
+        assert_eq!(read_task.id, "T01");
+
+        // THEN it MUST use a tempdir and set FORGE_ROOT to that directory.
+        // Verify that RealExecutor successfully runs (since FORGE_ROOT is isolated)
+        let executor = RealExecutor;
+        let config = create_test_config(&isolated_project_path);
+
+        let executed_process = executor.start(config).await.unwrap();
+        let execution_result = executed_process.exit_status.await.unwrap();
+        assert!(execution_result.is_ok());
+
+        // Clean up
+        unsafe {
+            std::env::remove_var("FORGE_ROOT");
+        }
     }
 }
 
-#[tokio::test]
-async fn test_sandboxed_executor_success() {
+mod when_using_sandboxed_executor {
+    use super::*;
     use crate::commands::work::worker::executor::SandboxedExecutor;
     use crate::commands::work::worker::tests::setup_mock_gemini;
     use forge_core::test_utils::SERIAL_TEST;
     use tempfile::tempdir;
 
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+    #[tokio::test]
+    async fn should_succeed_when_underlying_process_succeeds() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
 
-    let dir = tempdir().unwrap();
-    let path = dir.path();
-    setup_mock_gemini(path, 0);
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        setup_mock_gemini(project_path, 0);
 
-    // Setup minimum registry structure so read_manifest works inside start()
-    let manifest_path = path.join("forge/registry/manifest.json");
-    std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
-    std::fs::write(
-        &manifest_path,
-        r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
-    )
-    .unwrap();
+        // Setup minimum registry structure so read_manifest works inside start()
+        let manifest_path = project_path.join("forge/registry/manifest.json");
+        std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &manifest_path,
+            r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
+        )
+        .unwrap();
 
-    let executor = SandboxedExecutor;
-    let config = create_test_config(path);
+        let executor = SandboxedExecutor;
+        let config = create_test_config(project_path);
 
-    let process = executor.start(config).await.unwrap();
-    let result = process.exit_status.await.unwrap();
-    assert!(result.is_ok());
-}
+        let executed_process = executor.start(config).await.unwrap();
+        let execution_result = executed_process.exit_status.await.unwrap();
+        assert!(execution_result.is_ok());
+    }
 
-#[tokio::test]
-async fn test_sandboxed_executor_failure() {
-    use crate::commands::work::worker::executor::SandboxedExecutor;
-    use crate::commands::work::worker::tests::setup_mock_gemini;
-    use forge_core::test_utils::SERIAL_TEST;
-    use tempfile::tempdir;
+    #[tokio::test]
+    async fn should_fail_when_underlying_process_fails() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
 
-    let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        setup_mock_gemini(project_path, 1);
 
-    let dir = tempdir().unwrap();
-    let path = dir.path();
-    setup_mock_gemini(path, 1);
+        let manifest_path = project_path.join("forge/registry/manifest.json");
+        std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &manifest_path,
+            r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
+        )
+        .unwrap();
 
-    let manifest_path = path.join("forge/registry/manifest.json");
-    std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
-    std::fs::write(
-        &manifest_path,
-        r#"{"project": "test", "version": "0.1.0", "specifications": []}"#,
-    )
-    .unwrap();
+        let executor = SandboxedExecutor;
+        let config = create_test_config(project_path);
 
-    let executor = SandboxedExecutor;
-    let config = create_test_config(path);
+        let executed_process = executor.start(config).await.unwrap();
+        let execution_result = executed_process.exit_status.await.unwrap();
+        assert!(execution_result.is_ok());
+        assert!(!execution_result.unwrap().success());
+    }
 
-    let process = executor.start(config).await.unwrap();
-    let result = process.exit_status.await.unwrap();
-    assert!(result.is_ok());
-    assert!(!result.unwrap().success());
-}
+    #[tokio::test]
+    async fn should_enforce_isolation() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
 
-#[tokio::test]
-async fn test_sandboxed_executor_isolation_failure() {
-    use crate::commands::work::worker::executor::SandboxedExecutor;
-    use forge_core::test_utils::SERIAL_TEST;
+        let executor = SandboxedExecutor;
+        let project_path = Path::new(".");
+        let config = create_test_config(project_path);
 
-    let _guard = SERIAL_TEST.lock().await.unwrap();
-
-    let executor = SandboxedExecutor;
-    let path = Path::new(".");
-    let config = create_test_config(path);
-
-    let result = executor.start(config).await;
-    assert!(result.is_err());
-    let err_msg = result.err().unwrap().to_string();
-    assert!(err_msg.contains("Test isolation violation"));
+        let execution_result = executor.start(config).await;
+        assert!(execution_result.is_err());
+        let error_message = execution_result.err().unwrap().to_string();
+        assert!(error_message.contains("Test isolation violation"));
+    }
 }
