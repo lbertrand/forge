@@ -24,57 +24,61 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_validate_ubiquitous() {
-        assert!(validate_ears_syntax("Ubiquitous: The system shall work.").is_ok());
-    }
+    mod when_validating_ears_syntax {
+        use super::*;
 
-    #[test]
-    fn test_validate_event_driven() {
-        assert!(validate_ears_syntax("Event-driven: When trigger, the system shall work.").is_ok());
-    }
+        #[test]
+        fn should_permit_valid_ubiquitous_requirements() {
+            assert!(validate_ears_syntax("Ubiquitous: The system shall work.").is_ok());
+        }
 
-    #[test]
-    fn test_validate_state_driven() {
-        assert!(validate_ears_syntax("State-driven: While active, the system shall work.").is_ok());
-    }
+        #[test]
+        fn should_permit_valid_event_driven_requirements() {
+            assert!(validate_ears_syntax("Event-driven: When trigger, the system shall work.").is_ok());
+        }
 
-    #[test]
-    fn test_validate_optional() {
-        assert!(validate_ears_syntax("Optional: Where included, the system shall work.").is_ok());
-    }
+        #[test]
+        fn should_permit_valid_state_driven_requirements() {
+            assert!(validate_ears_syntax("State-driven: While active, the system shall work.").is_ok());
+        }
 
-    #[test]
-    fn test_validate_unwanted() {
-        assert!(
-            validate_ears_syntax("Unwanted: If failure occurs, the system shall alert.").is_ok()
-        );
-    }
+        #[test]
+        fn should_permit_valid_optional_requirements() {
+            assert!(validate_ears_syntax("Optional: Where included, the system shall work.").is_ok());
+        }
 
-    #[test]
-    fn test_validate_invalid() {
-        assert!(validate_ears_syntax("The system should work.").is_err());
-        assert!(validate_ears_syntax("Ubiquitous: The system will work.").is_err());
-    }
+        #[test]
+        fn should_permit_valid_unwanted_requirements() {
+            assert!(
+                validate_ears_syntax("Unwanted: If failure occurs, the system shall alert.").is_ok()
+            );
+        }
 
-    #[test]
-    fn test_validate_case_insensitive() {
-        assert!(validate_ears_syntax("ubiquitous: the system shall work.").is_ok());
-    }
+        #[test]
+        fn should_reject_invalid_requirements() {
+            assert!(validate_ears_syntax("The system should work.").is_err());
+            assert!(validate_ears_syntax("Ubiquitous: The system will work.").is_err());
+        }
 
-    #[test]
-    fn test_validate_markdown_bold() {
-        assert!(validate_ears_syntax("Ubiquitous: The system shall support bolding.").is_ok());
-    }
+        #[test]
+        fn should_parse_keywords_case_insensitively() {
+            assert!(validate_ears_syntax("ubiquitous: the system shall work.").is_ok());
+        }
 
-    #[test]
-    fn test_validate_markdown_italic() {
-        assert!(
-            validate_ears_syntax("*Event-driven:* When trigger, the system shall work.").is_ok()
-        );
-        assert!(
-            validate_ears_syntax("_State-driven:_ While active, the system shall work.").is_ok()
-        );
+        #[test]
+        fn should_ignore_markdown_bold_markers_around_keywords() {
+            assert!(validate_ears_syntax("Ubiquitous: The system shall support bolding.").is_ok());
+        }
+
+        #[test]
+        fn should_ignore_markdown_italic_markers_around_keywords() {
+            assert!(
+                validate_ears_syntax("*Event-driven:* When trigger, the system shall work.").is_ok()
+            );
+            assert!(
+                validate_ears_syntax("_State-driven:_ While active, the system shall work.").is_ok()
+            );
+        }
     }
 }
 
