@@ -23,6 +23,9 @@ impl ProcessManager {
     /// This uses the Unix `kill` system call with a negative PID to target the entire group.
     #[cfg(unix)]
     pub fn kill_group(pgid: i32) -> Result<()> {
+        if pgid <= 0 {
+            return Err(anyhow::anyhow!("Invalid process group ID: {}", pgid));
+        }
         // Negative PID targets the entire process group
         let res = unsafe { libc::kill(-pgid, libc::SIGTERM) };
         if res == 0 {

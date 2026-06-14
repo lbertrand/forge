@@ -71,4 +71,10 @@ mod when_killing_a_process_group_recursively {
 
         Ok(())
     }
+
+    #[test]
+    fn should_return_error_for_invalid_pgid() {
+        assert!(ProcessManager::kill_group(0).is_err());
+        assert!(ProcessManager::kill_group(-1).is_err());
+    }
 }
