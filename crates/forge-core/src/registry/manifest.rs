@@ -266,11 +266,6 @@ impl Manifest {
     }
 
     pub fn populate_computed_statuses(&mut self, project_root: &Path) {
-        // Create a clone of the manifest to pass to get_task_status_ext
-        // We can't pass &self directly because we are mutating it in the loop.
-        // Actually, we only need the status ledger, but let's see.
-        let manifest_ref = self.clone();
-
         for spec in &mut self.specifications {
             for bp in &mut spec.blueprints {
                 for task_entry in &mut bp.tasks {
@@ -283,11 +278,17 @@ impl Manifest {
                         .join("tasks")
                         .join(format!("{}.md", task_entry.id));
 
-                    task_entry.computed_status = crate::registry::task::get_task_status_ext(
-                        &task_path,
-                        &global_id,
-                        Some(&manifest_ref),
-                    );
+                    let pulse_status = if let Ok(pulse) = TaskPulse::read(project_root, &global_id) {
+                        pulse.context.and_then(|ctx| ctx.status)
+                    } else {
+                        None
+                    };
+
+                    task_entry.computed_status = match pulse_status {
+                        Some(ps) if ps != TaskStatus::Pending => ps,
+                        _ => task_entry.status,
+                    };
+
                     task_entry.computed_phase =
                         crate::registry::task::get_task_phase(&task_path, &global_id);
                 }
