@@ -1,9 +1,12 @@
 use anyhow::{Result, anyhow};
 
 pub fn validate_ears_syntax(text: &str) -> Result<()> {
-    // Strip markdown formatting characters from the start/end of keywords
-    let cleaned = text.replace("**", "").replace("*", "").replace("_", "");
-    let lower = cleaned.to_lowercase();
+    let mut cleaned = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c != '*' && c != '_' {
+            cleaned.push(c.to_ascii_lowercase());
+        }
+    }
 
     let prefixes = [
         "ubiquitous:",
@@ -13,7 +16,7 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
         "optional:",
     ];
 
-    if prefixes.iter().any(|&p| lower.starts_with(p)) && lower.contains("shall") {
+    if prefixes.iter().any(|&p| cleaned.starts_with(p)) && cleaned.contains("shall") {
         return Ok(());
     }
     Err(anyhow!(
