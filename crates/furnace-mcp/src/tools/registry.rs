@@ -305,18 +305,14 @@ fn handle_transition_task(
     let (s_id, b_id, t_id) = if let (Some(s), Some(b), Some(t)) = (spec_id, bp_id, task_id) {
         (s.to_string(), b.to_string(), t.to_string())
     } else if let Some(gid) = gid_param {
-        let parts: Vec<&str> = gid.split('-').collect();
-        if parts.len() < 3 {
+        let mut parts = gid.split('-');
+        let (Some(s), Some(b), Some(t)) = (parts.next(), parts.next(), parts.next()) else {
             return crate::tools::tool_error(format!(
                 "Invalid global_id format: {}. Expected Sxxx-Bxxx-Txxx",
                 gid
             ));
-        }
-        (
-            parts[0].to_string(),
-            parts[1].to_string(),
-            parts[2].to_string(),
-        )
+        };
+        (s.to_string(), b.to_string(), t.to_string())
     } else {
         return crate::tools::tool_error(
             "Missing task identification: provide (specification_id, blueprint_id, task_id) OR (global_id)",

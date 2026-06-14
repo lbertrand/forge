@@ -15,14 +15,13 @@ impl TraceabilityProvider {
 
     /// Returns the full Task object associated with a specific global ID (Sxxxx-Byyy-Tzz)
     pub fn get_task(&self, global_id: &str) -> Result<crate::registry::Task> {
-        let parts: Vec<&str> = global_id.split('-').collect();
-        if parts.len() < 3 {
+        let mut parts = global_id.split('-');
+        let (Some(spec_id), Some(blueprint_id), Some(task_id)) = (parts.next(), parts.next(), parts.next()) else {
             return Err(anyhow!(
                 "Invalid Global Task ID format (expected Sxxxx-Byyy-Tzz): {}",
                 global_id
             ));
-        }
-        let (spec_id, blueprint_id, task_id) = (parts[0], parts[1], parts[2]);
+        };
 
         let task_dir = self
             .project_root

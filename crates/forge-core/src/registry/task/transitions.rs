@@ -36,8 +36,8 @@ pub fn transition_task(
         for dep_id in &task.depends_on {
             let dep_path = path.with_file_name(format!("{}.md", dep_id));
 
-            let parts: Vec<&str> = gid.split('-').collect();
-            if let &[spec_id, bp_id, ..] = parts.as_slice() {
+            let mut parts = gid.split('-');
+            if let (Some(spec_id), Some(bp_id)) = (parts.next(), parts.next()) {
                 let dep_gid = format!("{}-{}-{}", spec_id, bp_id, dep_id);
                 let dep_status = get_task_status(&dep_path, &dep_gid);
                 if dep_status != TaskStatus::Completed && dep_status != TaskStatus::Deprecated {
@@ -186,8 +186,8 @@ pub fn transition_task(
     let manifest_path = forge_root.join("forge/registry/manifest.json");
     if manifest_path.exists() {
         let tx = AtomicTransaction::new(&manifest_path);
-        let parts: Vec<&str> = gid.split('-').collect();
-        if let &[spec_id, bp_id, t_id, ..] = parts.as_slice() {
+        let mut parts = gid.split('-');
+        if let (Some(spec_id), Some(bp_id), Some(t_id)) = (parts.next(), parts.next(), parts.next()) {
 
             let _ = tx.execute(|m: &mut crate::registry::manifest::Manifest| {
                 for spec in &mut m.specifications {
@@ -250,8 +250,8 @@ pub fn get_task_status_ext(
 ) -> TaskStatus {
     let mut manifest_status = None;
     if let Some(m) = manifest {
-        let parts: Vec<&str> = global_id.split('-').collect();
-        if let &[spec_id, bp_id, t_id, ..] = parts.as_slice() {
+        let mut parts = global_id.split('-');
+        if let (Some(spec_id), Some(bp_id), Some(t_id)) = (parts.next(), parts.next(), parts.next()) {
 
             for spec in &m.specifications {
                 if spec.id == spec_id {
