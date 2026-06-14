@@ -67,13 +67,14 @@ fn handle_transition_pulse_phase(
     let Some(gid) = arguments["global_id"].as_str() else {
         return crate::tools::tool_error("Missing required parameter: global_id");
     };
+    use serde::Deserialize;
     let from_phase: forge_core::registry::PulsePhase =
-        match serde_json::from_value(arguments["from_phase"].clone()) {
+        match forge_core::registry::PulsePhase::deserialize(&arguments["from_phase"]) {
             Ok(p) => p,
             Err(e) => return crate::tools::tool_error(format!("Invalid from_phase: {}", e)),
         };
     let to_phase: forge_core::registry::PulsePhase =
-        match serde_json::from_value(arguments["to_phase"].clone()) {
+        match forge_core::registry::PulsePhase::deserialize(&arguments["to_phase"]) {
             Ok(p) => p,
             Err(e) => return crate::tools::tool_error(format!("Invalid to_phase: {}", e)),
         };

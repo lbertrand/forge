@@ -1,5 +1,6 @@
 use crate::pure::task_machine::{PulsePhase, TaskStatus};
 use crate::registry::*;
+use serde::Deserialize;
 use crate::sandbox::Sandbox;
 use crate::transaction::AtomicTransaction;
 use std::sync::{Arc, Barrier};
@@ -125,7 +126,7 @@ fn test_task_leasing() {
         pulse
             .extra
             .get("lease")
-            .and_then(|v| serde_json::from_value::<Lease>(v.clone()).ok())
+            .and_then(|v| Lease::deserialize(v).ok())
             .unwrap()
             .agent,
         "agent1"
@@ -219,7 +220,7 @@ fn test_task_pulse_patch() {
     assert_eq!(
         p1.extra
             .get("lease")
-            .and_then(|v| serde_json::from_value::<Lease>(v.clone()).ok())
+            .and_then(|v| Lease::deserialize(v).ok())
             .unwrap()
             .agent,
         "a2"
@@ -230,14 +231,14 @@ fn test_task_pulse_patch() {
     assert_eq!(
         ctx.extra
             .get("status")
-            .and_then(|v| serde_json::from_value::<TaskStatus>(v.clone()).ok()),
+            .and_then(|v| TaskStatus::deserialize(v).ok()),
         Some(TaskStatus::InProgress)
     );
     assert_eq!(ctx.phase, PulsePhase::Inspection);
     assert_eq!(
         ctx.extra
             .get("last_error")
-            .and_then(|v| serde_json::from_value::<ErrorContext>(v.clone()).ok())
+            .and_then(|v| ErrorContext::deserialize(v).ok())
             .unwrap()
             .message,
         "E1"

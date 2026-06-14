@@ -326,8 +326,10 @@ fn handle_transition_task(
         return crate::tools::tool_error("Missing required parameter: to_status");
     };
 
+    use std::str::FromStr;
+
     let from_status: forge_core::registry::TaskStatus =
-        match serde_json::from_value(serde_json::json!(from_status_str)) {
+        match forge_core::registry::TaskStatus::from_str(from_status_str) {
             Ok(s) => s,
             Err(_) => {
                 return crate::tools::tool_error(format!(
@@ -337,7 +339,7 @@ fn handle_transition_task(
             }
         };
     let to_status: forge_core::registry::TaskStatus =
-        match serde_json::from_value(serde_json::json!(to_status_str)) {
+        match forge_core::registry::TaskStatus::from_str(to_status_str) {
             Ok(s) => s,
             Err(_) => {
                 return crate::tools::tool_error(format!("Invalid to_status: {}", to_status_str));
@@ -347,7 +349,7 @@ fn handle_transition_task(
     let to_phase: Option<forge_core::registry::PulsePhase> = if let Some(phase_str) =
         arguments["to_phase"].as_str()
     {
-        match serde_json::from_value(serde_json::json!(phase_str)) {
+        match forge_core::registry::PulsePhase::from_str(phase_str) {
             Ok(p) => Some(p),
             Err(_) => return crate::tools::tool_error(format!("Invalid to_phase: {}", phase_str)),
         }
@@ -360,7 +362,7 @@ fn handle_transition_task(
     let effective_role = if role.is_some() {
         role
     } else if let Some(role_str) = arguments["role"].as_str() {
-        match serde_json::from_value(serde_json::json!(role_str)) {
+        match forge_core::pure::task_machine::role::AgentRole::from_str(role_str) {
             Ok(r) => Some(r),
             Err(_) => return crate::tools::tool_error(format!("Invalid role: {}", role_str)),
         }

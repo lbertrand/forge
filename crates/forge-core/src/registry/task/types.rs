@@ -52,7 +52,7 @@ impl Task {
     /// Checks if the task is currently leased and the lease has not expired.
     pub fn is_leased(&self, pulse: &TaskPulse) -> bool {
         if let Some(lease_val) = pulse.extra.get("lease")
-            && let Ok(lease) = serde_json::from_value::<Lease>(lease_val.clone())
+            && let Ok(lease) = Lease::deserialize(lease_val)
         {
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -68,7 +68,7 @@ impl Task {
     pub fn lease_task(&mut self, pulse: &mut TaskPulse, agent: &str, duration_secs: u64) -> bool {
         if self.is_leased(pulse)
             && let Some(lease_val) = pulse.extra.get("lease")
-            && let Ok(lease) = serde_json::from_value::<Lease>(lease_val.clone())
+            && let Ok(lease) = Lease::deserialize(lease_val)
             && lease.agent != agent
         {
             return false;

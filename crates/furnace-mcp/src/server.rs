@@ -64,13 +64,12 @@ async fn sse_handler(
 
     // Resolve initial role and scope for the session
     let (role, scope) = crate::rpc::resolve_role_and_scope(
-        &serde_json::from_value(serde_json::json!({
-            "jsonrpc": "2.0",
-            "id": 0,
-            "method": "dummy",
-            "params": {}
-        }))
-        .unwrap(), // dummy request for resolution
+        &crate::rpc::JsonRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: serde_json::Value::Number(0.into()),
+            method: "dummy".to_string(),
+            params: serde_json::Value::Object(serde_json::Map::new()),
+        },
         Some(&headers),
         Some(&query_params),
         state.role,

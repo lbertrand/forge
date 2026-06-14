@@ -241,3 +241,23 @@ impl std::fmt::Display for PulsePhase {
         write!(f, "{}", s)
     }
 }
+
+impl std::str::FromStr for PulsePhase {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "IDLE" => Ok(PulsePhase::Idle),
+            "IMPLEMENTATION" => Ok(PulsePhase::Implementation),
+            "INSPECTION_PENDING" => Ok(PulsePhase::InspectionPending),
+            "INSPECTION" => Ok(PulsePhase::Inspection),
+            "AUDIT_PENDING" => Ok(PulsePhase::AuditPending),
+            "AUDIT" => Ok(PulsePhase::Audit),
+            "REVIEW_PENDING" => Ok(PulsePhase::ReviewPending),
+            "REVIEW" => Ok(PulsePhase::Review),
+            "REWORK_REQUIRED" => Ok(PulsePhase::ReworkRequired),
+            "PROPOSED" => Ok(PulsePhase::Proposed),
+            _ => Err(format!("Unknown PulsePhase: {}", s)),
+        }
+    }
+}
