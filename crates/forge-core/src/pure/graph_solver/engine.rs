@@ -64,16 +64,7 @@ impl StatusEngine {
         }
 
         // If any task has started or is ready to start, the blueprint is in implementation
-        if task_statuses.iter().any(|s| {
-            *s == TaskStatus::Ready
-                || *s == TaskStatus::InProgress
-                || *s == TaskStatus::Review
-                || *s == TaskStatus::Proposed
-                || *s == TaskStatus::Approved
-                || *s == TaskStatus::Completed
-                || *s == TaskStatus::Stuck
-                || *s == TaskStatus::DeadLetter
-        }) {
+        if task_statuses.iter().any(|s| !matches!(s, TaskStatus::Pending | TaskStatus::Deprecated)) {
             return BlueprintStatus::Implementation;
         }
 
@@ -102,14 +93,7 @@ impl StatusEngine {
         let mut min_status = SpecificationStatus::Deprecated;
 
         for &bp_status in blueprint_statuses {
-            let spec_equiv = match bp_status {
-                BlueprintStatus::Draft => SpecificationStatus::Draft,
-                BlueprintStatus::Proposed => SpecificationStatus::Proposed,
-                BlueprintStatus::Approved => SpecificationStatus::Approved,
-                BlueprintStatus::Implementation => SpecificationStatus::Implementation,
-                BlueprintStatus::Verified => SpecificationStatus::Verified,
-                BlueprintStatus::Deprecated => SpecificationStatus::Deprecated,
-            };
+            let spec_equiv = SpecificationStatus::from(bp_status);
 
             if spec_equiv.rank() < min_rank {
                 min_rank = spec_equiv.rank();

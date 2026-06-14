@@ -142,6 +142,19 @@ impl BlueprintStatus {
     }
 }
 
+impl From<BlueprintStatus> for SpecificationStatus {
+    fn from(status: BlueprintStatus) -> Self {
+        match status {
+            BlueprintStatus::Draft => SpecificationStatus::Draft,
+            BlueprintStatus::Proposed => SpecificationStatus::Proposed,
+            BlueprintStatus::Approved => SpecificationStatus::Approved,
+            BlueprintStatus::Implementation => SpecificationStatus::Implementation,
+            BlueprintStatus::Verified => SpecificationStatus::Verified,
+            BlueprintStatus::Deprecated => SpecificationStatus::Deprecated,
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy, Default)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum SpecificationStatus {
