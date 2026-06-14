@@ -30,11 +30,13 @@ pub fn read_registry_with_version<T: DeserializeOwned>(path: &Path) -> Result<(T
     let lock = get_thread_lock(&path.with_extension("json"));
     let _guard = lock.lock().unwrap();
 
-    let file = std::fs::File::open(&actual_path)
+    let mut file = std::fs::File::open(&actual_path)
         .map_err(|e| anyhow::anyhow!("Failed to open registry file at {:?}: {}", actual_path, e))?;
     file.lock_shared()?;
 
-    let content = std::fs::read_to_string(&actual_path)
+    use std::io::Read;
+    let mut content = String::new();
+    file.read_to_string(&mut content)
         .map_err(|e| anyhow::anyhow!("Failed to read registry file at {:?}: {}", actual_path, e))?;
     let trimmed_content = content.trim();
 
