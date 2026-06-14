@@ -115,14 +115,13 @@ pub(crate) fn is_prefix(prefix: &str, path: &str) -> bool {
 }
 
 pub(crate) fn is_array_index_path(path: &str, root: &Value) -> bool {
-    let path_segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
-    let (last_segment, parent_segments) = match path_segments.split_last() {
-        Some(res) => res,
+    let (parent_path, last_segment) = match path.rsplit_once('/') {
+        Some((parent, last)) => (parent, last),
         None => return false,
     };
     let mut current = root;
-    for segment in parent_segments {
-        if let Some(next) = current.get(*segment) {
+    for segment in parent_path.split('/').filter(|s| !s.is_empty()) {
+        if let Some(next) = current.get(segment) {
             current = next;
         } else if let Ok(index) = segment.parse::<usize>() {
             if let Some(next) = current.get(index) {
@@ -135,7 +134,7 @@ pub(crate) fn is_array_index_path(path: &str, root: &Value) -> bool {
         }
     }
     if let Some(array) = current.as_array() {
-        if *last_segment == "-" {
+        if last_segment == "-" {
             return true;
         }
         if let Ok(index) = last_segment.parse::<usize>() {

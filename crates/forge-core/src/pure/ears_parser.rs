@@ -5,13 +5,15 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
     let cleaned = text.replace("**", "").replace("*", "").replace("_", "");
     let lower = cleaned.to_lowercase();
 
-    if (lower.starts_with("ubiquitous:")
-        || lower.starts_with("event-driven:")
-        || lower.starts_with("state-driven:")
-        || lower.starts_with("unwanted:")
-        || lower.starts_with("optional:"))
-        && lower.contains("shall")
-    {
+    let prefixes = [
+        "ubiquitous:",
+        "event-driven:",
+        "state-driven:",
+        "unwanted:",
+        "optional:",
+    ];
+
+    if prefixes.iter().any(|&p| lower.starts_with(p)) && lower.contains("shall") {
         return Ok(());
     }
     Err(anyhow!(
