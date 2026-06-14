@@ -63,7 +63,6 @@ impl ModularityValidator {
         let is_test = {
             let has_test_dir = path.components().any(|c| {
                 if let std::path::Component::Normal(s) = c {
-                    let s = s.to_string_lossy();
                     s == "tests" || s == "property_tests"
                 } else {
                     false
