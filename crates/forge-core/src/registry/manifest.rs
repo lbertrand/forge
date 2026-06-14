@@ -418,34 +418,37 @@ pub fn commit_manifest(path: &Path, global_id: &str, status: TaskStatus) -> Resu
     let message = format!("merge({}): transition to {}", global_id, status);
 
     if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
-        // Stage the manifest file
-        let _ = std::process::Command::new("git")
-            .arg("-C")
-            .arg(&repo_root)
-            .arg("add")
-            .arg(path)
-            .output();
-
-        // Stage the archived pulse.json if it exists
-        let archived_pulse = repo_root
-            .join("forge/archives")
-            .join(global_id)
-            .join("pulse.json");
-        if archived_pulse.exists() {
+        let ws = WorkspaceManager::new(&repo_root);
+        ws.with_git_lock(|| {
+            // Stage the manifest file
             let _ = std::process::Command::new("git")
                 .arg("-C")
                 .arg(&repo_root)
                 .arg("add")
-                .arg(&archived_pulse)
+                .arg(path)
                 .output();
-        }
 
-        // Commit both staged files
-        let _ = std::process::Command::new("git")
-            .arg("-C")
-            .arg(&repo_root)
-            .args(["commit", "-m", &message])
-            .output();
+            // Stage the archived pulse.json if it exists
+            let archived_pulse = repo_root
+                .join("forge/archives")
+                .join(global_id)
+                .join("pulse.json");
+            if archived_pulse.exists() {
+                let _ = std::process::Command::new("git")
+                    .arg("-C")
+                    .arg(&repo_root)
+                    .arg("add")
+                    .arg(&archived_pulse)
+                    .output();
+            }
+
+            // Commit both staged files
+            let _ = std::process::Command::new("git")
+                .arg("-C")
+                .arg(&repo_root)
+                .args(["commit", "-m", &message])
+                .output();
+        });
     }
     Ok(())
 }

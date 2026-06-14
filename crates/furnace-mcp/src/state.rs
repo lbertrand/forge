@@ -35,13 +35,12 @@ pub fn parse_role(s: &str) -> Option<AgentRole> {
 }
 
 fn get_role_from_env() -> Option<AgentRole> {
-    std::env::var("FORGE_AGENT_ROLE")
-        .ok()
+    forge_core::workspace::discovery::PathDiscovery::get_role()
         .and_then(|s| parse_role(&s))
 }
 
 fn get_scope_from_env() -> Option<String> {
-    std::env::var("FORGE_TASK_SCOPE").ok()
+    forge_core::workspace::discovery::PathDiscovery::get_scope()
 }
 
 impl AppState {
@@ -58,9 +57,7 @@ impl AppState {
 
 impl Default for AppState {
     fn default() -> Self {
-        let project_root = std::env::var("FORGE_ROOT")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| forge_core::workspace::WorkspaceManager::find_forge_root());
+        let project_root = forge_core::workspace::discovery::PathDiscovery::find_forge_root();
         Self {
             sessions: Arc::new(RwLock::new(HashMap::new())),
             project_root,
@@ -98,13 +95,10 @@ mod tests {
         #[test]
         fn should_fallback_to_environment_variables_by_default() {
             let temp = tempdir().unwrap();
-            unsafe {
-                std::env::set_var("FORGE_ROOT", temp.path());
-            }
-            let _state = AppState::default();
-            unsafe {
-                std::env::remove_var("FORGE_ROOT");
-            }
+            forge_core::workspace::discovery::PathDiscovery::set_thread_root(Some(temp.path().to_path_buf()));
+            let state = AppState::default();
+            assert_eq!(state.project_root, temp.path());
+            forge_core::workspace::discovery::PathDiscovery::set_thread_root(None);
         }
 
         #[test]

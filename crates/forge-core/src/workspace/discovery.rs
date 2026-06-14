@@ -1,15 +1,66 @@
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+thread_local! {
+    static FORGE_ROOT_THREAD_OVERRIDE: RefCell<Option<PathBuf>> = RefCell::new(None);
+    static FORGE_AGENT_ROLE_THREAD_OVERRIDE: RefCell<Option<String>> = RefCell::new(None);
+    static FORGE_TASK_SCOPE_THREAD_OVERRIDE: RefCell<Option<String>> = RefCell::new(None);
+}
 
 pub struct PathDiscovery;
 
 impl PathDiscovery {
+    pub fn set_thread_root(path: Option<PathBuf>) {
+        FORGE_ROOT_THREAD_OVERRIDE.with(|r| {
+            *r.borrow_mut() = path;
+        });
+    }
+
+    pub fn set_thread_role(role: Option<String>) {
+        FORGE_AGENT_ROLE_THREAD_OVERRIDE.with(|r| {
+            *r.borrow_mut() = role;
+        });
+    }
+
+    pub fn set_thread_scope(scope: Option<String>) {
+        FORGE_TASK_SCOPE_THREAD_OVERRIDE.with(|s| {
+            *s.borrow_mut() = scope;
+        });
+    }
+
+    pub fn get_role() -> Option<String> {
+        if let Some(role) = FORGE_AGENT_ROLE_THREAD_OVERRIDE.with(|r| r.borrow().clone()) {
+            return Some(role);
+        }
+        std::env::var("FORGE_AGENT_ROLE").ok()
+    }
+
+    pub fn get_scope() -> Option<String> {
+        if let Some(scope) = FORGE_TASK_SCOPE_THREAD_OVERRIDE.with(|s| s.borrow().clone()) {
+            return Some(scope);
+        }
+        std::env::var("FORGE_TASK_SCOPE").ok()
+    }
+
+    pub fn get_global_id() -> Option<String> {
+        if let Some(scope) = FORGE_TASK_SCOPE_THREAD_OVERRIDE.with(|s| s.borrow().clone()) {
+            return Some(scope);
+        }
+        std::env::var("FORGE_GLOBAL_ID").ok()
+    }
+
     pub fn find_forge_root() -> PathBuf {
         Self::find_forge_root_opt()
             .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
     }
 
     pub fn find_forge_root_opt() -> Option<PathBuf> {
+        // Thread-local override takes priority (RE-101)
+        if let Some(root) = FORGE_ROOT_THREAD_OVERRIDE.with(|r| r.borrow().clone()) {
+            return Some(root);
+        }
+
         if let Ok(root) = std::env::var("FORGE_ROOT") {
             return Some(PathBuf::from(root));
         }

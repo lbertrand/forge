@@ -248,6 +248,7 @@ pub fn get_task_status_ext(
     global_id: &str,
     manifest: Option<&crate::registry::manifest::Manifest>,
 ) -> TaskStatus {
+    let forge_root = WorkspaceManager::find_forge_root_from(path);
     let mut manifest_status = None;
     if let Some(m) = manifest {
         let mut parts = global_id.split('-');
@@ -268,7 +269,7 @@ pub fn get_task_status_ext(
                 }
             }
         }
-    } else if let Some(root) = WorkspaceManager::find_forge_root_from(path) {
+    } else if let Some(ref root) = forge_root {
         let manifest_path = root.join("forge/registry/manifest.json");
         if let Ok(m) =
             crate::registry::manifest::read_manifest_ext(&manifest_path, Some(global_id), false)
@@ -287,8 +288,8 @@ pub fn get_task_status_ext(
         }
     }
 
-    let pulse_status = if let Some(root) = WorkspaceManager::find_forge_root_from(path)
-        && let Ok(pulse) = TaskPulse::read(&root, global_id)
+    let pulse_status = if let Some(ref root) = forge_root
+        && let Ok(pulse) = TaskPulse::read(root, global_id)
     {
         pulse.context.and_then(|ctx| ctx.status)
     } else {

@@ -96,10 +96,8 @@ async fn test_process_jsonrpc_tools_call_env_fallback() {
     let temp = tempdir().unwrap();
     let count = AtomicU32::new(0);
 
-    unsafe {
-        std::env::set_var("FORGE_GLOBAL_ID", "ENV_G1");
-        std::env::set_var("FORGE_AGENT_ROLE", "GOVERNOR");
-    }
+    forge_core::workspace::discovery::PathDiscovery::set_thread_scope(Some("ENV_G1".to_string()));
+    forge_core::workspace::discovery::PathDiscovery::set_thread_role(Some("GOVERNOR".to_string()));
 
     // Setup a dummy manifest for the tool to read
     let manifest_dir = temp.path().join("forge/registry");
@@ -138,10 +136,8 @@ async fn test_process_jsonrpc_tools_call_env_fallback() {
     assert_eq!(entry.global_id, Some("ENV_G1".to_string()));
     assert_eq!(entry.agent, Some("GOVERNOR".to_string()));
 
-    unsafe {
-        std::env::remove_var("FORGE_GLOBAL_ID");
-        std::env::remove_var("FORGE_AGENT_ROLE");
-    }
+    forge_core::workspace::discovery::PathDiscovery::set_thread_scope(None);
+    forge_core::workspace::discovery::PathDiscovery::set_thread_role(None);
 }
 
 #[tokio::test]

@@ -24,10 +24,13 @@ impl Sandbox {
             .path()
             .canonicalize()
             .expect("Failed to canonicalize temp dir");
-        unsafe {
-            std::env::set_var("FORGE_ROOT", &root);
+
+        crate::workspace::discovery::PathDiscovery::set_thread_root(Some(root.clone()));
+
+        Self {
+            _temp_dir: temp_dir,
+            root,
         }
-        Self { _temp_dir: temp_dir, root }
     }
 
     pub fn path(&self) -> PathBuf {
@@ -170,9 +173,7 @@ impl Sandbox {
 
 impl Drop for Sandbox {
     fn drop(&mut self) {
-        unsafe {
-            std::env::remove_var("FORGE_ROOT");
-        }
+        crate::workspace::discovery::PathDiscovery::set_thread_root(None);
     }
 }
 
