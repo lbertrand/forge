@@ -89,11 +89,11 @@ impl DependencyResolver {
 
                 let pos_a = schedule
                     .iter()
-                    .position(|s| s == a || s == &spec_a)
+                    .position(|s| s == a || s == spec_a)
                     .unwrap_or(usize::MAX);
                 let pos_b = schedule
                     .iter()
-                    .position(|s| s == b || s == &spec_b)
+                    .position(|s| s == b || s == spec_b)
                     .unwrap_or(usize::MAX);
 
                 if pos_a != pos_b {
@@ -120,12 +120,11 @@ impl DependencyResolver {
         sorted
     }
 
-    pub(crate) fn extract_spec_id(global_task_id: &str) -> String {
+    pub(crate) fn extract_spec_id(global_task_id: &str) -> &str {
         global_task_id
             .split('-')
             .next()
             .unwrap_or(global_task_id)
-            .to_string()
     }
 
     fn visit(
