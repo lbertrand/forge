@@ -117,15 +117,20 @@ impl AuditLog {
             .as_secs();
 
         // Truncate details if it's too large
-        let details = if details.len() > 10_000 {
-            format!(
-                "{} ... [TRUNCATED {} characters] ... {}",
-                &details[..500],
-                details.len() - 1000,
-                &details[details.len() - 500..]
-            )
-        } else {
-            details.to_string()
+        let details = {
+            let char_count = details.chars().count();
+            if char_count > 10_000 {
+                let prefix: String = details.chars().take(500).collect();
+                let suffix: String = details.chars().skip(char_count - 500).collect();
+                format!(
+                    "{} ... [TRUNCATED {} characters] ... {}",
+                    prefix,
+                    char_count - 1000,
+                    suffix
+                )
+            } else {
+                details.to_string()
+            }
         };
 
         let entry = AuditEntry {

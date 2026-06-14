@@ -54,10 +54,14 @@ pub async fn spawn_agent(
 
     let prompt = config.build_prompt(&provider);
     let prompt_preview = prompt.lines().next().unwrap_or("");
-    let prompt_display = if prompt_preview.len() > 100 {
-        format!("{}...", &prompt_preview[..100])
-    } else {
-        prompt_preview.to_string()
+    let prompt_display = {
+        let char_count = prompt_preview.chars().count();
+        if char_count > 100 {
+            let prefix: String = prompt_preview.chars().take(100).collect();
+            format!("{}...", prefix)
+        } else {
+            prompt_preview.to_string()
+        }
     };
 
     // Build a display string of arguments, replacing the full prompt with the preview

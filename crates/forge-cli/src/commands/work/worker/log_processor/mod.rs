@@ -70,13 +70,15 @@ pub fn process_log_line(
 }
 
 fn write_to_log_file(f: &mut std::fs::File, line: &str) {
-    let max_line_len = 20_000;
-    if line.len() > max_line_len {
+    let char_count = line.chars().count();
+    if char_count > 20_000 {
+        let prefix: String = line.chars().take(1000).collect();
+        let suffix: String = line.chars().skip(char_count - 1000).collect();
         let truncated = format!(
             "{} ... [TRUNCATED {} characters] ... {}",
-            &line[..1000],
-            line.len() - 2000,
-            &line[line.len() - 1000..]
+            prefix,
+            char_count - 2000,
+            suffix
         );
         let _ = writeln!(f, "{}", truncated);
     } else {

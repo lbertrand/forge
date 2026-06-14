@@ -119,12 +119,15 @@ impl TaskPulse {
         entry.schema_version = crate::registry::migration::CURRENT_SCHEMA_VERSION;
 
         // Truncate massive strings in details and data to prevent log bloat
-        if entry.details.len() > 10_000 {
+        let char_count = entry.details.chars().count();
+        if char_count > 10_000 {
+            let prefix: String = entry.details.chars().take(500).collect();
+            let suffix: String = entry.details.chars().skip(char_count - 500).collect();
             entry.details = format!(
                 "{} ... [TRUNCATED {} characters] ... {}",
-                &entry.details[..500],
-                entry.details.len() - 1000,
-                &entry.details[entry.details.len() - 500..]
+                prefix,
+                char_count - 1000,
+                suffix
             );
         }
 
