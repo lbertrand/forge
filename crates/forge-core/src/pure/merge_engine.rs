@@ -119,21 +119,15 @@ pub(crate) fn is_array_index_path(path: &str, root: &Value) -> bool {
         Some((parent, last)) => (parent, last),
         None => return false,
     };
-    let mut current = root;
-    for segment in parent_path.split('/').filter(|s| !s.is_empty()) {
-        if let Some(next) = current.get(segment) {
-            current = next;
-        } else if let Ok(index) = segment.parse::<usize>() {
-            if let Some(next) = current.get(index) {
-                current = next;
-            } else {
-                return false;
-            }
-        } else {
-            return false;
-        }
-    }
-    if let Some(array) = current.as_array() {
+    let parent = if parent_path.is_empty() {
+        Some(root)
+    } else {
+        root.pointer(parent_path)
+    };
+
+    if let Some(parent_val) = parent
+        && let Some(array) = parent_val.as_array()
+    {
         if last_segment == "-" {
             return true;
         }
