@@ -4,8 +4,7 @@ use std::fs;
 use tempfile::tempdir;
 
 #[cfg(test)]
-#[allow(clippy::module_inception)]
-mod tests {
+mod suite {
     use super::*;
 
     mod when_bootstrapping_forge {

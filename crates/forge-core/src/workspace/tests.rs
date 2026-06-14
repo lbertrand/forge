@@ -43,8 +43,7 @@ fn setup_basic_repo(path: &Path) {
 }
 
 #[cfg(test)]
-#[allow(clippy::module_inception)]
-mod tests {
+mod suite {
     use super::*;
 
     mod when_using_git_manager {

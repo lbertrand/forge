@@ -1,8 +1,7 @@
 use super::*;
 
 #[cfg(test)]
-#[allow(clippy::module_inception)]
-mod tests {
+mod suite {
     use super::*;
 
     mod when_handling_task_status {

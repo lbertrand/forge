@@ -82,12 +82,11 @@ impl<'a> AtomicTransaction<'a> {
         let lock = get_thread_lock(&actual_path);
         let _guard = lock.lock().unwrap();
 
-        // Process-level synchronization
-        #[allow(clippy::suspicious_open_options)]
         let file = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
+            .truncate(false)
             .open(&actual_path)?;
 
         file.lock_exclusive()?;
@@ -155,12 +154,11 @@ impl<'a> AtomicTransaction<'a> {
         let lock = get_thread_lock(&actual_path);
         let _guard = lock.lock().unwrap();
 
-        // Process-level synchronization
-        #[allow(clippy::suspicious_open_options)]
         let file = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
+            .truncate(false)
             .open(&actual_path)?;
 
         file.lock_exclusive()?;
