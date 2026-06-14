@@ -91,11 +91,10 @@ pub async fn call_tool(
 }
 
 pub fn tool_result<T: serde::Serialize>(val: T) -> serde_json::Value {
-    // If it's already a string, don't re-serialize it (which adds quotes)
-    let text = if let Some(s) = serde_json::to_value(&val).unwrap().as_str() {
-        s.to_string()
-    } else {
-        serde_json::to_string_pretty(&val).unwrap()
+    let val_json = serde_json::to_value(&val).unwrap();
+    let text = match val_json {
+        serde_json::Value::String(s) => s,
+        other => serde_json::to_string_pretty(&other).unwrap(),
     };
 
     serde_json::json!({
