@@ -31,18 +31,7 @@ pub struct AppState {
 }
 
 pub fn parse_role(s: &str) -> Option<AgentRole> {
-    match s.to_uppercase().as_str() {
-        "FOREMAN" => Some(AgentRole::Foreman),
-        "SMITH" => Some(AgentRole::Smith),
-        "INSPECTOR" => Some(AgentRole::Inspector),
-        "AUDITOR" => Some(AgentRole::Auditor),
-        "ANALYST" => Some(AgentRole::Analyst),
-        "PLANNER" => Some(AgentRole::Planner),
-        "CHIEF" => Some(AgentRole::Chief),
-        "GOVERNOR" => Some(AgentRole::Governor),
-        "INTEGRATOR" => Some(AgentRole::Integrator),
-        _ => None,
-    }
+    s.parse().ok()
 }
 
 fn get_role_from_env() -> Option<AgentRole> {

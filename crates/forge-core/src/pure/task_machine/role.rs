@@ -31,6 +31,25 @@ impl std::fmt::Display for AgentRole {
     }
 }
 
+impl std::str::FromStr for AgentRole {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_uppercase().as_str() {
+            "FOREMAN" => Ok(AgentRole::Foreman),
+            "SMITH" => Ok(AgentRole::Smith),
+            "INSPECTOR" => Ok(AgentRole::Inspector),
+            "AUDITOR" => Ok(AgentRole::Auditor),
+            "ANALYST" => Ok(AgentRole::Analyst),
+            "PLANNER" => Ok(AgentRole::Planner),
+            "CHIEF" => Ok(AgentRole::Chief),
+            "GOVERNOR" => Ok(AgentRole::Governor),
+            "INTEGRATOR" => Ok(AgentRole::Integrator),
+            _ => Err(format!("Unknown agent role: {}", s)),
+        }
+    }
+}
+
 impl AgentRole {
     pub fn is_tool_permitted(&self, name: &str) -> bool {
         // Universal Read Access for Task Artifacts

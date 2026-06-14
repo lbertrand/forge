@@ -37,8 +37,8 @@ pub fn transition_task(
             let dep_path = path.with_file_name(format!("{}.md", dep_id));
 
             let parts: Vec<&str> = gid.split('-').collect();
-            if parts.len() >= 2 {
-                let dep_gid = format!("{}-{}-{}", parts[0], parts[1], dep_id);
+            if let &[spec_id, bp_id, ..] = parts.as_slice() {
+                let dep_gid = format!("{}-{}-{}", spec_id, bp_id, dep_id);
                 let dep_status = get_task_status(&dep_path, &dep_gid);
                 if dep_status != TaskStatus::Completed && dep_status != TaskStatus::Deprecated {
                     return Err(anyhow::anyhow!(
@@ -187,10 +187,7 @@ pub fn transition_task(
     if manifest_path.exists() {
         let tx = AtomicTransaction::new(&manifest_path);
         let parts: Vec<&str> = gid.split('-').collect();
-        if parts.len() >= 3 {
-            let spec_id = parts[0];
-            let bp_id = parts[1];
-            let t_id = parts[2];
+        if let &[spec_id, bp_id, t_id, ..] = parts.as_slice() {
 
             let _ = tx.execute(|m: &mut crate::registry::manifest::Manifest| {
                 for spec in &mut m.specifications {
@@ -252,13 +249,9 @@ pub fn get_task_status_ext(
     manifest: Option<&crate::registry::manifest::Manifest>,
 ) -> TaskStatus {
     let mut manifest_status = None;
-
     if let Some(m) = manifest {
         let parts: Vec<&str> = global_id.split('-').collect();
-        if parts.len() >= 3 {
-            let spec_id = parts[0];
-            let bp_id = parts[1];
-            let t_id = parts[2];
+        if let &[spec_id, bp_id, t_id, ..] = parts.as_slice() {
 
             for spec in &m.specifications {
                 if spec.id == spec_id {
