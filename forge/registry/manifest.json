@@ -6,6 +6,7 @@
     "status": "APPROVED"
   },
   "production_schedule": [
+    "S0021",
     "S0017",
     "S0019",
     "S0008",
@@ -2394,6 +2395,57 @@
               "title": "Forward/Backward Compatibility Property Tests",
               "status": "COMPLETED",
               "depends_on": [
+                "T04"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0021",
+      "title": "Facility Optimization & Asset Reorganization",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Agnostic Facility Assets",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "File Hierarchy Reorganization",
+              "status": "READY"
+            },
+            {
+              "id": "T02",
+              "title": "Prompt Generation Simplification",
+              "status": "PENDING",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Persona Procedural Refactoring",
+              "status": "PENDING",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T04",
+              "title": "Bootstrapping & Evolution Logic",
+              "status": "PENDING",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T05",
+              "title": "Final Verification & Registry Integration",
+              "status": "PENDING",
+              "depends_on": [
+                "T02",
+                "T03",
                 "T04"
               ]
             }
