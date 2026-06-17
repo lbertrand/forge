@@ -75,19 +75,19 @@ impl SpecificationValidator {
             if trimmed.starts_with('*') || trimmed.starts_with('-') {
                 let text = trimmed[1..].trim();
 
-                if (current_header
+                if current_header
                     .to_lowercase()
                     .contains("functional requirements")
-                    || current_header.to_lowercase().contains("ears requirements"))
-                    && Self::verify_ears_requirement(text).is_err()
+                    || current_header.to_lowercase().contains("ears requirements")
                 {
-                    report.ears_warnings.push(format!(
-                        "Invalid EARS syntax in [{}] at {} (line {}): {}",
-                        current_header.trim_start_matches("## ").trim(),
-                        rel_path.display(),
-                        line_num,
-                        text
-                    ));
+                    if let Err(e) = Self::verify_ears_requirement(text) {
+                        report.ears_warnings.push(format!(
+                            "{} at {} (line {})",
+                            e,
+                            rel_path.display(),
+                            line_num
+                        ));
+                    }
                 }
 
                 if (current_header.starts_with("## 3.")
@@ -127,12 +127,15 @@ impl SpecificationValidator {
         // 1. Task EARS Requirements (Section: ears_requirements)
         for req in &task.ears_requirements {
             match find_line_number(&content, req) {
-                Some(line_num) if Self::verify_ears_requirement(req).is_err() => {
-                    report.ears_warnings.push(format!(
-                        "Invalid EARS syntax in [ears_requirements] at {} (line {})",
-                        rel_path.display(),
-                        line_num
-                    ));
+                Some(line_num) => {
+                    if let Err(e) = Self::verify_ears_requirement(req) {
+                        report.ears_warnings.push(format!(
+                            "{} at {} (line {})",
+                            e,
+                            rel_path.display(),
+                            line_num
+                        ));
+                    }
                 }
                 _ => {}
             }

@@ -8,21 +8,45 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
         }
     }
 
-    let prefixes = [
-        "ubiquitous:",
-        "event-driven:",
-        "state-driven:",
-        "unwanted:",
-        "optional:",
-    ];
-
-    if prefixes.iter().any(|&p| cleaned.starts_with(p)) && cleaned.contains("shall") {
-        return Ok(());
+    if !cleaned.contains("shall") {
+        return Err(anyhow!(
+            "Invalid EARS syntax: '{}'. Every requirement SHALL contain the word 'SHALL'.",
+            text
+        ));
     }
-    Err(anyhow!(
-        "Invalid EARS syntax: {}. Requirements must start with 'Ubiquitous:', 'Event-driven:', 'State-driven:', or 'Optional:' and contain 'shall'.",
-        text
-    ))
+
+    if cleaned.starts_with("ubiquitous:") {
+        Ok(())
+    } else if cleaned.starts_with("event-driven:") {
+        if cleaned.contains("when") {
+            Ok(())
+        } else {
+            Err(anyhow!("Invalid EARS syntax: '{}'. Event-driven requirements SHALL contain 'WHEN'.", text))
+        }
+    } else if cleaned.starts_with("state-driven:") {
+        if cleaned.contains("while") {
+            Ok(())
+        } else {
+            Err(anyhow!("Invalid EARS syntax: '{}'. State-driven requirements SHALL contain 'WHILE'.", text))
+        }
+    } else if cleaned.starts_with("unwanted:") {
+        if cleaned.contains("if") {
+            Ok(())
+        } else {
+            Err(anyhow!("Invalid EARS syntax: '{}'. Unwanted requirements SHALL contain 'IF'.", text))
+        }
+    } else if cleaned.starts_with("optional:") {
+        if cleaned.contains("where") || cleaned.contains("when") {
+            Ok(())
+        } else {
+            Err(anyhow!("Invalid EARS syntax: '{}'. Optional requirements SHALL contain 'WHERE' or 'WHEN'.", text))
+        }
+    } else {
+        Err(anyhow!(
+            "Invalid EARS syntax: '{}'. Requirements must start with 'Ubiquitous:', 'Event-driven:', 'State-driven:', 'Unwanted:', or 'Optional:'.",
+            text
+        ))
+    }
 }
 
 #[cfg(test)]
@@ -70,6 +94,20 @@ mod tests {
         fn should_reject_invalid_requirements() {
             assert!(validate_ears_syntax("The system should work.").is_err());
             assert!(validate_ears_syntax("Ubiquitous: The system will work.").is_err());
+        }
+
+        #[test]
+        fn should_reject_requirements_missing_secondary_keywords() {
+            assert!(validate_ears_syntax("Event-driven: The system shall work.").is_err());
+            assert!(validate_ears_syntax("State-driven: The system shall work.").is_err());
+            assert!(validate_ears_syntax("Unwanted: The system shall work.").is_err());
+            assert!(validate_ears_syntax("Optional: The system shall work.").is_err());
+        }
+
+        #[test]
+        fn should_permit_valid_optional_requirements_with_where_or_when() {
+            assert!(validate_ears_syntax("Optional: WHERE enabled, the system SHALL work.").is_ok());
+            assert!(validate_ears_syntax("Optional: WHEN enabled, the system SHALL work.").is_ok());
         }
 
         #[test]
