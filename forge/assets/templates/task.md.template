@@ -7,7 +7,7 @@
 > **Blast Radius:** [List of files likely to be modified]
 
 ## 2. EARS REQUIREMENTS
-- Ubiquitous: [Requirement] SHALL ...
+- Ubiquitous: The [system] SHALL [behavior].
 
 ## 3. BDD SCENARIOS
 - GIVEN [context] WHEN [action] THEN [outcome].

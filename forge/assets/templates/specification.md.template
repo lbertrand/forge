@@ -8,11 +8,11 @@
 ## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 [Requirement Category]
-- Ubiquitous: The system SHALL...
-- Event-driven: When [trigger], the system SHALL...
-- State-driven: While [condition], the system SHALL...
-- Unwanted: If [failure condition], the system SHALL [prevent/reject/halt].
-- Optional: When [condition], the system MAY...
+- Ubiquitous: The [system] SHALL [behavior].
+- Event-driven: WHEN [trigger], the [system] SHALL [behavior].
+- State-driven: WHILE [condition], the [system] SHALL [behavior].
+- Unwanted: IF [failure condition], the [system] SHALL [mitigation].
+- Optional: WHERE [condition], the [system] SHALL [behavior] (if enabled).
 
 ## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
