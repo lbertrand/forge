@@ -37,20 +37,6 @@ impl SchemaValidator {
 
         let path_str = path.to_str()?;
 
-        if path_str.contains("/blueprints/")
-            && !path_str.contains("/tasks/")
-            && filename.ends_with(".json")
-        {
-            return Some("blueprint".to_string());
-        }
-
-        if path_str.contains("/specifications/")
-            && !path_str.contains("/tasks/")
-            && filename.ends_with(".json")
-        {
-            return Some("specification".to_string());
-        }
-
         if path_str.contains("_runtime/pulses/") || path_str.contains("_runtime/tasks/") {
             if filename.ends_with("-crisis.json") || filename == "crisis.json" {
                 return Some("crisis".to_string());

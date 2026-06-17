@@ -1,8 +1,8 @@
 use crate::pure::task_machine::{PulsePhase, TaskStatus};
 use crate::registry::*;
-use serde::Deserialize;
 use crate::sandbox::Sandbox;
 use crate::transaction::AtomicTransaction;
+use serde::Deserialize;
 use std::sync::{Arc, Barrier};
 use std::thread;
 use tempfile::{NamedTempFile, tempdir};

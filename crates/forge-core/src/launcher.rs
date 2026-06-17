@@ -30,8 +30,14 @@ impl EnvProvider for RealEnvProvider {
 pub trait FurnaceManager: Send + Sync {
     fn verify_furnace_running_in_dir(&self, dir: &Path) -> bool;
     fn check_furnace_health(&self) -> impl std::future::Future<Output = bool> + Send;
-    fn get_furnace_version(&self, port: u16) -> impl std::future::Future<Output = Option<String>> + Send;
-    fn terminate_furnace(&self, dir: &Path) -> impl std::future::Future<Output = anyhow::Result<()>> + Send;
+    fn get_furnace_version(
+        &self,
+        port: u16,
+    ) -> impl std::future::Future<Output = Option<String>> + Send;
+    fn terminate_furnace(
+        &self,
+        dir: &Path,
+    ) -> impl std::future::Future<Output = anyhow::Result<()>> + Send;
     fn get_cli_version(&self) -> String;
 }
 

@@ -14,7 +14,10 @@ mod mock;
 pub use mock::{MockExecutor, OwnedSpawnConfig};
 
 pub trait AgentExecutor: Send + Sync {
-    fn start(&self, config: SpawnConfig<'_>) -> impl std::future::Future<Output = Result<AgentProcess>> + Send;
+    fn start(
+        &self,
+        config: SpawnConfig<'_>,
+    ) -> impl std::future::Future<Output = Result<AgentProcess>> + Send;
     fn args(&self, _config: &SpawnConfig<'_>) -> Vec<String> {
         Vec::new()
     }

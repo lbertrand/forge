@@ -278,7 +278,8 @@ impl Manifest {
                         .join("tasks")
                         .join(format!("{}.md", task_entry.id));
 
-                    let pulse_status = if let Ok(pulse) = TaskPulse::read(project_root, &global_id) {
+                    let pulse_status = if let Ok(pulse) = TaskPulse::read(project_root, &global_id)
+                    {
                         pulse.context.and_then(|ctx| ctx.status)
                     } else {
                         None

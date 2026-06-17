@@ -604,7 +604,12 @@ async fn test_forbid_cross_blueprint_dependency() {
     let sync_tool = forge_core::sync::SyncTool::new(&root);
     let report = sync_tool.sync().expect("Sync should succeed");
 
-    let has_dangling = report.inconsistencies.iter().any(|inc| matches!(inc, forge_core::sync::Inconsistency::DanglingDependency { .. }));
+    let has_dangling = report.inconsistencies.iter().any(|inc| {
+        matches!(
+            inc,
+            forge_core::sync::Inconsistency::DanglingDependency { .. }
+        )
+    });
     assert!(
         has_dangling,
         "Cross-blueprint dependency should be flagged as dangling"

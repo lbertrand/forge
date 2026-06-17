@@ -121,10 +121,7 @@ impl DependencyResolver {
     }
 
     pub(crate) fn extract_spec_id(global_task_id: &str) -> &str {
-        global_task_id
-            .split('-')
-            .next()
-            .unwrap_or(global_task_id)
+        global_task_id.split('-').next().unwrap_or(global_task_id)
     }
 
     fn visit(

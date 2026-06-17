@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
-use tokio::sync::{mpsc, RwLock};
+use tokio::sync::{RwLock, mpsc};
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct SessionMetadata {
@@ -35,8 +35,7 @@ pub fn parse_role(s: &str) -> Option<AgentRole> {
 }
 
 fn get_role_from_env() -> Option<AgentRole> {
-    forge_core::workspace::discovery::PathDiscovery::get_role()
-        .and_then(|s| parse_role(&s))
+    forge_core::workspace::discovery::PathDiscovery::get_role().and_then(|s| parse_role(&s))
 }
 
 fn get_scope_from_env() -> Option<String> {
@@ -95,7 +94,9 @@ mod tests {
         #[test]
         fn should_fallback_to_environment_variables_by_default() {
             let temp = tempdir().unwrap();
-            forge_core::workspace::discovery::PathDiscovery::set_thread_root(Some(temp.path().to_path_buf()));
+            forge_core::workspace::discovery::PathDiscovery::set_thread_root(Some(
+                temp.path().to_path_buf(),
+            ));
             let state = AppState::default();
             assert_eq!(state.project_root, temp.path());
             forge_core::workspace::discovery::PathDiscovery::set_thread_root(None);

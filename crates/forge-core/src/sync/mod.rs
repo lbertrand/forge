@@ -328,8 +328,10 @@ impl SyncTool {
 
                         // 1. Check dependencies (must be local to the blueprint)
                         for dep_id in &task.depends_on {
-                            let local_global_id = format!("{}-{}-{}", spec.id, blueprint.id, dep_id);
-                            let found = !dep_id.contains('-') && all_discovered_tasks.contains_key(&local_global_id);
+                            let local_global_id =
+                                format!("{}-{}-{}", spec.id, blueprint.id, dep_id);
+                            let found = !dep_id.contains('-')
+                                && all_discovered_tasks.contains_key(&local_global_id);
 
                             if !found {
                                 let inc = Inconsistency::DanglingDependency {
@@ -348,8 +350,10 @@ impl SyncTool {
                                 report.inconsistencies.push(inc);
                             }
 
-                            let local_global_id = format!("{}-{}-{}", spec.id, blueprint.id, blocked_id);
-                            let found = !blocked_id.contains('-') && all_discovered_tasks.contains_key(&local_global_id);
+                            let local_global_id =
+                                format!("{}-{}-{}", spec.id, blueprint.id, blocked_id);
+                            let found = !blocked_id.contains('-')
+                                && all_discovered_tasks.contains_key(&local_global_id);
 
                             if !found {
                                 let inc = Inconsistency::DanglingBlock {

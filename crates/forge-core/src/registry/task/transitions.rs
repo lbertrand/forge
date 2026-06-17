@@ -187,8 +187,8 @@ pub fn transition_task(
     if manifest_path.exists() {
         let tx = AtomicTransaction::new(&manifest_path);
         let mut parts = gid.split('-');
-        if let (Some(spec_id), Some(bp_id), Some(t_id)) = (parts.next(), parts.next(), parts.next()) {
-
+        if let (Some(spec_id), Some(bp_id), Some(t_id)) = (parts.next(), parts.next(), parts.next())
+        {
             let _ = tx.execute(|m: &mut crate::registry::manifest::Manifest| {
                 for spec in &mut m.specifications {
                     if spec.id == spec_id {
@@ -252,8 +252,8 @@ pub fn get_task_status_ext(
     let mut manifest_status = None;
     if let Some(m) = manifest {
         let mut parts = global_id.split('-');
-        if let (Some(spec_id), Some(bp_id), Some(t_id)) = (parts.next(), parts.next(), parts.next()) {
-
+        if let (Some(spec_id), Some(bp_id), Some(t_id)) = (parts.next(), parts.next(), parts.next())
+        {
             for spec in &m.specifications {
                 if spec.id == spec_id {
                     for bp in &spec.blueprints {

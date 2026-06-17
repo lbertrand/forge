@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 thread_local! {
-    static FORGE_ROOT_THREAD_OVERRIDE: RefCell<Option<PathBuf>> = RefCell::new(None);
-    static FORGE_AGENT_ROLE_THREAD_OVERRIDE: RefCell<Option<String>> = RefCell::new(None);
-    static FORGE_TASK_SCOPE_THREAD_OVERRIDE: RefCell<Option<String>> = RefCell::new(None);
+    static FORGE_ROOT_THREAD_OVERRIDE: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+    static FORGE_AGENT_ROLE_THREAD_OVERRIDE: RefCell<Option<String>> = const { RefCell::new(None) };
+    static FORGE_TASK_SCOPE_THREAD_OVERRIDE: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 pub struct PathDiscovery;

@@ -64,7 +64,10 @@ impl StatusEngine {
         }
 
         // If any task has started or is ready to start, the blueprint is in implementation
-        if task_statuses.iter().any(|s| !matches!(s, TaskStatus::Pending | TaskStatus::Deprecated)) {
+        if task_statuses
+            .iter()
+            .any(|s| !matches!(s, TaskStatus::Pending | TaskStatus::Deprecated))
+        {
             return BlueprintStatus::Implementation;
         }
 

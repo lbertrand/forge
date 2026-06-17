@@ -290,10 +290,22 @@ mod tests {
             let sync_tool = SyncTool::new(&project_root);
             let report = sync_tool.sync()?;
 
-            let dangling_dep = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
-            let dangling_block = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
-            assert!(dangling_dep, "Should report dangling dependency because cross-blueprint global dependency is disallowed");
-            assert!(dangling_block, "Should report dangling block because cross-blueprint global block is disallowed");
+            let dangling_dep = report
+                .inconsistencies
+                .iter()
+                .any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
+            let dangling_block = report
+                .inconsistencies
+                .iter()
+                .any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
+            assert!(
+                dangling_dep,
+                "Should report dangling dependency because cross-blueprint global dependency is disallowed"
+            );
+            assert!(
+                dangling_block,
+                "Should report dangling block because cross-blueprint global block is disallowed"
+            );
 
             Ok(())
         }
@@ -384,17 +396,28 @@ mod tests {
             let sync_tool = SyncTool::new(&project_root);
             let report = sync_tool.sync()?;
 
-            let dangling_dep = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
-            let dangling_block = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
-            assert!(dangling_dep, "Should report dangling dependency because cross-blueprint dependencies are disallowed");
-            assert!(dangling_block, "Should report dangling block because cross-blueprint blocks are disallowed");
+            let dangling_dep = report
+                .inconsistencies
+                .iter()
+                .any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
+            let dangling_block = report
+                .inconsistencies
+                .iter()
+                .any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
+            assert!(
+                dangling_dep,
+                "Should report dangling dependency because cross-blueprint dependencies are disallowed"
+            );
+            assert!(
+                dangling_block,
+                "Should report dangling block because cross-blueprint blocks are disallowed"
+            );
 
             Ok(())
         }
 
         #[test]
-        fn should_fail_on_cross_blueprint_short_id_due_to_local_constraint()
-        -> Result<()> {
+        fn should_fail_on_cross_blueprint_short_id_due_to_local_constraint() -> Result<()> {
             let sandbox = Sandbox::new();
             let project_root = sandbox.path();
 
@@ -479,10 +502,22 @@ mod tests {
             let sync_tool = SyncTool::new(&project_root);
             let report = sync_tool.sync()?;
 
-            let dangling_dep = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
-            let dangling_block = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
-            assert!(dangling_dep, "Should report dangling dependency because cross-blueprint dependency is disallowed");
-            assert!(dangling_block, "Should report dangling block because cross-blueprint block is disallowed");
+            let dangling_dep = report
+                .inconsistencies
+                .iter()
+                .any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
+            let dangling_block = report
+                .inconsistencies
+                .iter()
+                .any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
+            assert!(
+                dangling_dep,
+                "Should report dangling dependency because cross-blueprint dependency is disallowed"
+            );
+            assert!(
+                dangling_block,
+                "Should report dangling block because cross-blueprint block is disallowed"
+            );
 
             Ok(())
         }
@@ -565,8 +600,14 @@ mod tests {
 
             let sync_tool = SyncTool::new(&root);
             let report = sync_tool.sync()?;
-            let dangling = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
-            assert!(dangling, "Should report dangling dependency for cross-blueprint target");
+            let dangling = report
+                .inconsistencies
+                .iter()
+                .any(|inc| matches!(inc, Inconsistency::DanglingDependency { .. }));
+            assert!(
+                dangling,
+                "Should report dangling dependency for cross-blueprint target"
+            );
 
             Ok(())
         }
@@ -649,8 +690,14 @@ mod tests {
 
             let sync_tool = SyncTool::new(&root);
             let report = sync_tool.sync()?;
-            let dangling = report.inconsistencies.iter().any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
-            assert!(dangling, "Should report dangling block for cross-blueprint target");
+            let dangling = report
+                .inconsistencies
+                .iter()
+                .any(|inc| matches!(inc, Inconsistency::DanglingBlock { .. }));
+            assert!(
+                dangling,
+                "Should report dangling block for cross-blueprint target"
+            );
 
             Ok(())
         }

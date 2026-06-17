@@ -192,6 +192,43 @@ mod suite {
             assert_eq!(PulsePhase::ReworkRequired.to_string(), "REWORK_REQUIRED");
             assert_eq!(PulsePhase::Proposed.to_string(), "PROPOSED");
         }
+
+        #[test]
+        fn should_parse_from_string_correctly() {
+            use std::str::FromStr;
+            assert_eq!(PulsePhase::from_str("IDLE").unwrap(), PulsePhase::Idle);
+            assert_eq!(
+                PulsePhase::from_str("IMPLEMENTATION").unwrap(),
+                PulsePhase::Implementation
+            );
+            assert_eq!(
+                PulsePhase::from_str("INSPECTION_PENDING").unwrap(),
+                PulsePhase::InspectionPending
+            );
+            assert_eq!(
+                PulsePhase::from_str("INSPECTION").unwrap(),
+                PulsePhase::Inspection
+            );
+            assert_eq!(
+                PulsePhase::from_str("AUDIT_PENDING").unwrap(),
+                PulsePhase::AuditPending
+            );
+            assert_eq!(PulsePhase::from_str("AUDIT").unwrap(), PulsePhase::Audit);
+            assert_eq!(
+                PulsePhase::from_str("REVIEW_PENDING").unwrap(),
+                PulsePhase::ReviewPending
+            );
+            assert_eq!(PulsePhase::from_str("REVIEW").unwrap(), PulsePhase::Review);
+            assert_eq!(
+                PulsePhase::from_str("REWORK_REQUIRED").unwrap(),
+                PulsePhase::ReworkRequired
+            );
+            assert_eq!(
+                PulsePhase::from_str("PROPOSED").unwrap(),
+                PulsePhase::Proposed
+            );
+            assert!(PulsePhase::from_str("INVALID").is_err());
+        }
     }
 
     mod when_handling_agent_roles_and_permissions {
@@ -210,6 +247,30 @@ mod suite {
             assert_eq!(AgentRole::Integrator.to_string(), "INTEGRATOR");
 
             assert!(!format!("{:?}", AgentRole::Foreman).is_empty());
+        }
+
+        #[test]
+        fn should_parse_from_string_correctly() {
+            use std::str::FromStr;
+            assert_eq!(AgentRole::from_str("FOREMAN").unwrap(), AgentRole::Foreman);
+            assert_eq!(AgentRole::from_str("SMITH").unwrap(), AgentRole::Smith);
+            assert_eq!(
+                AgentRole::from_str("INSPECTOR").unwrap(),
+                AgentRole::Inspector
+            );
+            assert_eq!(AgentRole::from_str("AUDITOR").unwrap(), AgentRole::Auditor);
+            assert_eq!(AgentRole::from_str("ANALYST").unwrap(), AgentRole::Analyst);
+            assert_eq!(AgentRole::from_str("PLANNER").unwrap(), AgentRole::Planner);
+            assert_eq!(AgentRole::from_str("CHIEF").unwrap(), AgentRole::Chief);
+            assert_eq!(
+                AgentRole::from_str("GOVERNOR").unwrap(),
+                AgentRole::Governor
+            );
+            assert_eq!(
+                AgentRole::from_str("INTEGRATOR").unwrap(),
+                AgentRole::Integrator
+            );
+            assert!(AgentRole::from_str("INVALID").is_err());
         }
 
         #[test]
