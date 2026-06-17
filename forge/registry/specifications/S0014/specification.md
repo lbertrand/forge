@@ -8,19 +8,19 @@
 ## 2. FUNCTIONAL REQUIREMENTS (EARS)
 
 ### 2.1 JSON Governance
-- Ubiquitous: The system shall use standard `serde_json` for all serialization/deserialization.
-- Ubiquitous: The system shall treat `.json` files as the exclusive Primary Source of Truth for state.
+- Ubiquitous: The system SHALL use standard `serde_json` for all serialization/deserialization.
+- Ubiquitous: The system SHALL treat `.json` files as the exclusive Primary Source of Truth for state.
 
 ### 2.2 Schema Enforcement
-- Event-driven: Before any `write_*` or `patch_*` operation is committed to disk, the system shall validate the speculative result against the canonical JSON Schema definition.
-- Ubiquitous: Canonical JSON Schema definitions for all stateful entities (Manifest, Task, Pulse, Crisis) shall be maintained in 'forge/assets/schemas/'.
-- Ubiquitous: The facility binary shall embed these canonical schemas and ensure they are distributed to the project's 'forge/assets/schemas/' directory during 'init' and 'update' operations to ensure agent visibility.
+- Event-driven: WHEN a `write_*` or `patch_*` operation is attempted, the system SHALL validate the speculative result against the canonical JSON Schema definition before committing to disk.
+- Ubiquitous: Canonical JSON Schema definitions for all stateful entities (Manifest, Task, Pulse, Crisis) SHALL be maintained in 'forge/assets/schemas/'.
+- Ubiquitous: The facility binary SHALL embed these canonical schemas and ensure they are distributed to the project's 'forge/assets/schemas/' directory during 'init' and 'update' operations to ensure agent visibility.
 
 ### 2.3 Partial State Updates (Patching)
-- Ubiquitous: The system shall support atomic partial updates (Patches) to all stateful JSON files.
-- Event-driven: When a patch operation is requested, the system shall apply it atomically to the in-memory state.
+- Ubiquitous: The system SHALL support atomic partial updates (Patches) to all stateful JSON files.
+- Event-driven: WHEN a patch operation is requested, the system SHALL apply it atomically to the in-memory state.
 - Ubiquitous: All facility commands (e.g., `forge sync`, `forge work`) SHALL utilize granular patching for status updates and incremental changes, avoiding full-file rewrites.
-- Ubiquitous: Agents shall be provided with MCP tools (e.g., `patch_task`, `patch_manifest`, `patch_pulse`, `patch_crisis`) that perform granular state modifications.
+- Ubiquitous: Agents SHALL be provided with MCP tools (e.g., `patch_task`, `patch_manifest`, `patch_pulse`, `patch_crisis`) that perform granular state modifications.
 
 ## 3. VERIFICATION-FIRST DESIGN (RE-20)
 

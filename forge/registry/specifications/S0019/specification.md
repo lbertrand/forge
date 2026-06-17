@@ -9,17 +9,17 @@
 
 ### 2.1 Centralized Industrial Service
 - Ubiquitous: The system SHALL provide a centralized `IndustrialMergeService` in `forge-core`.
-- State-driven: The service SHALL verify all dependencies are `COMPLETED` or `DEPRECATED` before proceeding.
+- State-driven: WHILE processing a merge, the service SHALL verify all dependencies are `COMPLETED` or `DEPRECATED` before proceeding.
 - Ubiquitous: The service SHALL perform an atomic transition: Git Merge (`--no-ff`) -> Archival Sweep -> Registry Sync.
 
 ### 2.2 CLI Hardening & Decommissioning
 - Ubiquitous: The `forge merge` command SHALL be refactored to use the `IndustrialMergeService`.
 - Ubiquitous: The manual command SHALL remain the primary integration method until the Integrator agent is verified.
-- Event-driven: When autonomous integration is validated, the manual `merge` subcommand SHALL be removed from the CLI.
+- Event-driven: WHEN autonomous integration is validated, the manual `merge` subcommand SHALL be removed from the CLI.
 
 ### 2.3 Autonomous Integration (Phase 2)
-- Event-driven: When a task transitions to APPROVED (via HITL), the Governor SHALL spawn the Integrator agent if possible.
-- State-driven: The Integrator agent SHALL use the `industrial_merge` MCP tool (wrapping the core service) to finalize tasks.
+- Event-driven: WHEN a task transitions to APPROVED (via HITL), the Governor SHALL spawn the Integrator agent if possible.
+- Ubiquitous: The Integrator agent SHALL use the `industrial_merge` MCP tool (wrapping the core service) to finalize tasks.
 
 ## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
