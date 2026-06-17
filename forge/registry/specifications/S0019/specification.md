@@ -14,11 +14,11 @@
 
 ### 2.2 CLI Hardening & Decommissioning
 - Ubiquitous: The `forge merge` command SHALL be refactored to use the `IndustrialMergeService`.
-- Integrity: The manual command remains the primary integration method until the Integrator agent is verified.
+- Ubiquitous: The manual command SHALL remain the primary integration method until the Integrator agent is verified.
 - Event-driven: When autonomous integration is validated, the manual `merge` subcommand SHALL be removed from the CLI.
 
 ### 2.3 Autonomous Integration (Phase 2)
-- Event-driven: When a task transitions to APPROVED (via HITL), the Governor MAY spawn the Integrator agent.
+- Event-driven: When a task transitions to APPROVED (via HITL), the Governor SHALL spawn the Integrator agent if possible.
 - State-driven: The Integrator agent SHALL use the `industrial_merge` MCP tool (wrapping the core service) to finalize tasks.
 
 ## 3. VERIFICATION-FIRST DESIGN (RE-20)

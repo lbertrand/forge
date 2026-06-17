@@ -11,20 +11,20 @@
 - Ubiquitous: The Furnace SHALL expose a `transition_task` tool that validates state transitions against a hardcoded state machine before applying them.
 - Ubiquitous: The Furnace SHALL expose a `transition_pulse_phase` tool that validates work-loop transitions against a hardcoded state machine (PulseMachine).
 - Ubiquitous: The `transition_task` tool SHALL require a `from_status` parameter as an optimistic concurrency guard; if the current status does not match `from_status`, the transition SHALL be rejected.
-- Ubiquitous: The system SHALL define the following legal task status transitions:
-  - PROPOSED → APPROVED (Governor only, requires Director approval record)
-  - APPROVED → PENDING (Governor only, enters production queue)
-  - PENDING → READY (Governor only, via automatic dependency resolution)
-  - READY → IN_PROGRESS (Foreman only, starts execution pulse)
-  - IN_PROGRESS → REVIEW (Foreman only, after Auditor PASS)
-  - IN_PROGRESS → STUCK (Governor only, after failure_count ≥ 3)
-  - REVIEW → APPROVED (Chief only, PASS verdict)
-  - REVIEW → READY (Chief only, REWORK verdict)
-  - APPROVED → COMPLETED (forge merge only, durable integration)
-  - STUCK → READY (Governor only, after Planner resolves)
-  - STUCK → DEAD-LETTER (Governor only, after Planner determines task is impossible)
-  - DEAD-LETTER → PROPOSED (Planner only, new task created)
-  - Any → DEPRECATED (Governor/Planner only)
+- Ubiquitous: The system SHALL define and enforce the following legal task status transitions:
+  - Ubiquitous: The system SHALL allow the transition PROPOSED → APPROVED (Governor only, requires Director approval record).
+  - Ubiquitous: The system SHALL allow the transition APPROVED → PENDING (Governor only, enters production queue).
+  - Ubiquitous: The system SHALL allow the transition PENDING → READY (Governor only, via automatic dependency resolution).
+  - Ubiquitous: The system SHALL allow the transition READY → IN_PROGRESS (Foreman only, starts execution pulse).
+  - Ubiquitous: The system SHALL allow the transition IN_PROGRESS → REVIEW (Foreman only, after Auditor PASS).
+  - Ubiquitous: The system SHALL allow the transition IN_PROGRESS → STUCK (Governor only, after failure_count ≥ 3).
+  - Ubiquitous: The system SHALL allow the transition REVIEW → APPROVED (Chief only, PASS verdict).
+  - Ubiquitous: The system SHALL allow the transition REVIEW → READY (Chief only, REWORK verdict).
+  - Ubiquitous: The system SHALL allow the transition APPROVED → COMPLETED (forge merge only, durable integration).
+  - Ubiquitous: The system SHALL allow the transition STUCK → READY (Governor only, after Planner resolves).
+  - Ubiquitous: The system SHALL allow the transition STUCK → DEAD-LETTER (Governor only, after Planner determines task is impossible).
+  - Ubiquitous: The system SHALL allow the transition DEAD-LETTER → PROPOSED (Planner only, new task created).
+  - Ubiquitous: The system SHALL allow the transition Any → DEPRECATED (Governor/Planner only).
 - Ubiquitous: The `patch_task` and `write_task` MCP tools SHALL be prohibited from modifying the `status` field directly; all status changes MUST go through `transition_task`.
 
 ### 2.2 Role-Gated Access Control (RE-23)
