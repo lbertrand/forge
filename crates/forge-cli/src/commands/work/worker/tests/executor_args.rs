@@ -21,7 +21,6 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
 mod when_building_executor_arguments {
     use super::*;
 
-
     #[tokio::test]
     async fn should_include_antigravity_flags_when_forcing_antigravity() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
@@ -83,7 +82,6 @@ mod when_building_executor_arguments {
             std::env::remove_var("FORGE_AGY_BINARY");
         }
     }
-
 
     #[tokio::test]
     async fn should_use_custom_timeout_minutes() {

@@ -30,10 +30,14 @@ impl CLIProvider {
         }
 
         if is_in_path("agy") {
-            return CLIProvider { bin: "agy".to_string() };
+            return CLIProvider {
+                bin: "agy".to_string(),
+            };
         }
 
-        CLIProvider { bin: "agy".to_string() }
+        CLIProvider {
+            bin: "agy".to_string(),
+        }
     }
 
     pub fn bin_path(&self) -> &str {

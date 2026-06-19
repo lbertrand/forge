@@ -69,10 +69,7 @@ mod when_discovering_cli_provider {
         }
 
         let provider = CLIProvider::discover();
-        assert_eq!(
-            provider,
-            CLIProvider::new("/force/agy/bin".to_string())
-        );
+        assert_eq!(provider, CLIProvider::new("/force/agy/bin".to_string()));
     }
 
     #[tokio::test]
@@ -87,10 +84,7 @@ mod when_discovering_cli_provider {
         }
 
         let provider = CLIProvider::discover();
-        assert_eq!(
-            provider,
-            CLIProvider::new("/fallback/agy/bin".to_string())
-        );
+        assert_eq!(provider, CLIProvider::new("/fallback/agy/bin".to_string()));
     }
 
     #[tokio::test]
@@ -104,10 +98,7 @@ mod when_discovering_cli_provider {
         }
 
         let provider = CLIProvider::discover();
-        assert_eq!(
-            provider,
-            CLIProvider::new("/force/agy/bin".to_string())
-        );
+        assert_eq!(provider, CLIProvider::new("/force/agy/bin".to_string()));
     }
 
     #[tokio::test]
@@ -123,10 +114,7 @@ mod when_discovering_cli_provider {
         }
 
         let provider = CLIProvider::discover();
-        assert_eq!(
-            provider,
-            CLIProvider::new("/custom/agy/bin".to_string())
-        );
+        assert_eq!(provider, CLIProvider::new("/custom/agy/bin".to_string()));
     }
 
     #[tokio::test]

@@ -84,12 +84,12 @@ impl RealExecutor {
 impl AgentExecutor for RealExecutor {
     fn args(&self, config: &SpawnConfig<'_>) -> Vec<String> {
         let provider = CLIProvider::discover();
-        let mut args = Vec::new();
-
-        args.push("--log-file".to_string());
-        args.push("/dev/stderr".to_string());
-        args.push("--add-dir".to_string());
-        args.push(config.workspace_path.to_str().unwrap().to_string());
+        let mut args = vec![
+            "--log-file".to_string(),
+            "/dev/stderr".to_string(),
+            "--add-dir".to_string(),
+            config.workspace_path.to_str().unwrap().to_string(),
+        ];
         if config.is_interactive {
             args.push("--prompt-interactive".to_string());
             args.push(config.build_prompt(&provider));

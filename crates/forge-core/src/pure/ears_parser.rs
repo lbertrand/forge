@@ -21,25 +21,37 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
         if cleaned.contains("when") {
             Ok(())
         } else {
-            Err(anyhow!("Invalid EARS syntax: '{}'. Event-driven requirements SHALL contain 'WHEN'.", text))
+            Err(anyhow!(
+                "Invalid EARS syntax: '{}'. Event-driven requirements SHALL contain 'WHEN'.",
+                text
+            ))
         }
     } else if cleaned.starts_with("state-driven:") {
         if cleaned.contains("while") {
             Ok(())
         } else {
-            Err(anyhow!("Invalid EARS syntax: '{}'. State-driven requirements SHALL contain 'WHILE'.", text))
+            Err(anyhow!(
+                "Invalid EARS syntax: '{}'. State-driven requirements SHALL contain 'WHILE'.",
+                text
+            ))
         }
     } else if cleaned.starts_with("unwanted:") {
         if cleaned.contains("if") {
             Ok(())
         } else {
-            Err(anyhow!("Invalid EARS syntax: '{}'. Unwanted requirements SHALL contain 'IF'.", text))
+            Err(anyhow!(
+                "Invalid EARS syntax: '{}'. Unwanted requirements SHALL contain 'IF'.",
+                text
+            ))
         }
     } else if cleaned.starts_with("optional:") {
         if cleaned.contains("where") || cleaned.contains("when") {
             Ok(())
         } else {
-            Err(anyhow!("Invalid EARS syntax: '{}'. Optional requirements SHALL contain 'WHERE' or 'WHEN'.", text))
+            Err(anyhow!(
+                "Invalid EARS syntax: '{}'. Optional requirements SHALL contain 'WHERE' or 'WHEN'.",
+                text
+            ))
         }
     } else {
         Err(anyhow!(
@@ -106,7 +118,9 @@ mod tests {
 
         #[test]
         fn should_permit_valid_optional_requirements_with_where_or_when() {
-            assert!(validate_ears_syntax("Optional: WHERE enabled, the system SHALL work.").is_ok());
+            assert!(
+                validate_ears_syntax("Optional: WHERE enabled, the system SHALL work.").is_ok()
+            );
             assert!(validate_ears_syntax("Optional: WHEN enabled, the system SHALL work.").is_ok());
         }
 

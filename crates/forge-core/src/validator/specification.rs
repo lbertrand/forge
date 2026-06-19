@@ -75,19 +75,18 @@ impl SpecificationValidator {
             if trimmed.starts_with('*') || trimmed.starts_with('-') {
                 let text = trimmed[1..].trim();
 
-                if current_header
+                if (current_header
                     .to_lowercase()
                     .contains("functional requirements")
-                    || current_header.to_lowercase().contains("ears requirements")
+                    || current_header.to_lowercase().contains("ears requirements"))
+                    && let Err(e) = Self::verify_ears_requirement(text)
                 {
-                    if let Err(e) = Self::verify_ears_requirement(text) {
-                        report.ears_warnings.push(format!(
-                            "{} at {} (line {})",
-                            e,
-                            rel_path.display(),
-                            line_num
-                        ));
-                    }
+                    report.ears_warnings.push(format!(
+                        "{} at {} (line {})",
+                        e,
+                        rel_path.display(),
+                        line_num
+                    ));
                 }
 
                 if (current_header.starts_with("## 3.")
@@ -126,32 +125,28 @@ impl SpecificationValidator {
 
         // 1. Task EARS Requirements (Section: ears_requirements)
         for req in &task.ears_requirements {
-            match find_line_number(&content, req) {
-                Some(line_num) => {
-                    if let Err(e) = Self::verify_ears_requirement(req) {
-                        report.ears_warnings.push(format!(
-                            "{} at {} (line {})",
-                            e,
-                            rel_path.display(),
-                            line_num
-                        ));
-                    }
-                }
-                _ => {}
+            if let Some(line_num) = find_line_number(&content, req)
+                && let Err(e) = Self::verify_ears_requirement(req)
+            {
+                report.ears_warnings.push(format!(
+                    "{} at {} (line {})",
+                    e,
+                    rel_path.display(),
+                    line_num
+                ));
             }
         }
 
         // 2. Task BDD Scenarios (Section: bdd_scenarios)
         for scenario in &task.bdd_scenarios {
-            match find_line_number(&content, scenario) {
-                Some(line_num) if Self::verify_bdd_scenario(scenario).is_err() => {
-                    report.bdd_warnings.push(format!(
-                        "Incomplete BDD scenario in [bdd_scenarios] at {} (line {})",
-                        rel_path.display(),
-                        line_num
-                    ));
-                }
-                _ => {}
+            if let Some(line_num) = find_line_number(&content, scenario)
+                && Self::verify_bdd_scenario(scenario).is_err()
+            {
+                report.bdd_warnings.push(format!(
+                    "Incomplete BDD scenario in [bdd_scenarios] at {} (line {})",
+                    rel_path.display(),
+                    line_num
+                ));
             }
         }
         Ok(report)

@@ -313,8 +313,6 @@ mod when_running_orchestrator_integration_scenarios {
         }
     }
 
-
-
     #[tokio::test]
     async fn should_shutdown_immediately_on_shutdown_signal() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
