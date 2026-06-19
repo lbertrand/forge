@@ -121,7 +121,7 @@ mod when_running_orchestrator_integration_scenarios {
         assert!(result.is_ok());
 
         unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
             std::env::remove_var("FORGE_AGY_BINARY");
         }
     }
@@ -187,7 +187,7 @@ mod when_running_orchestrator_integration_scenarios {
         assert_eq!(updated.status, TaskStatus::Completed);
 
         unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
             std::env::remove_var("FORGE_AGY_BINARY");
         }
     }
@@ -248,7 +248,7 @@ mod when_running_orchestrator_integration_scenarios {
         assert!(result.is_ok());
 
         unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
             std::env::remove_var("FORGE_AGY_BINARY");
         }
     }
@@ -308,7 +308,7 @@ mod when_running_orchestrator_integration_scenarios {
         assert!(result.is_ok());
 
         unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
             std::env::remove_var("FORGE_AGY_BINARY");
         }
     }

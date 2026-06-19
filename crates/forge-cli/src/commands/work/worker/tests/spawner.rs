@@ -30,7 +30,7 @@ impl Drop for EnvGuard {
             std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
             std::env::remove_var("FORGE_MODEL");
             std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
             std::env::remove_var("FORGE_AGY_BINARY");
         }
     }

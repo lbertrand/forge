@@ -154,7 +154,7 @@ impl Sandbox {
         unsafe {
             std::env::set_var("FORGE_AGY_BINARY", &mock_script);
             std::env::set_var("FORGE_FORCE_CLI", "agy");
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
         }
 
         Ok(MockCliGuard {

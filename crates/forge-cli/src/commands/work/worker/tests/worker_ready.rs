@@ -8,7 +8,7 @@ impl Drop for EnvGuard {
         unsafe {
             std::env::remove_var("FORGE_ROOT");
             std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
             std::env::remove_var("FORGE_AGY_BINARY");
             std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
             std::env::remove_var("FORGE_FORCE_HYGIENE_CHECK");

@@ -7,7 +7,7 @@ impl Drop for EnvGuard {
     fn drop(&mut self) {
         unsafe {
             std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
             std::env::remove_var("FORGE_AGY_BINARY");
         }
     }

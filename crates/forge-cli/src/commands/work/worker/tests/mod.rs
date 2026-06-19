@@ -82,19 +82,19 @@ if [ "{bin_name}" = "agy" ]; then
   fi
 fi
 
-if [ "{bin_name}" = "gemini" ]; then
-  if [ -n "$FORGE_MODEL" ] && [ "$GEMINI_MODEL" != "$FORGE_MODEL" ]; then
-    echo "ERROR: GEMINI_MODEL not set correctly" >&2
+if [ "{bin_name}" = "other-cli" ]; then
+  if [ -n "$FORGE_MODEL" ] && [ "$OTHER_CLI_MODEL" != "$FORGE_MODEL" ]; then
+    echo "ERROR: OTHER_CLI_MODEL not set correctly" >&2
     exit 1
   fi
   if ! echo "$@" | grep -q -- "--skip-trust"; then
-    echo "ERROR: gemini requires --skip-trust" >&2
+    echo "ERROR: other-cli requires --skip-trust" >&2
     exit 1
   fi
   if echo "$@" | grep -q -- "-i"; then
     echo "INTERACTIVE_MODE"
   elif ! echo "$@" | grep -q -- "-p" || ! echo "$@" | grep -q -- "-y"; then
-    echo "ERROR: gemini requires -p and -y in non-interactive mode" >&2
+    echo "ERROR: other-cli requires -p and -y in non-interactive mode" >&2
     exit 1
   fi
 fi
@@ -198,10 +198,10 @@ exit {exit_code}"#,
             if force {
                 std::env::set_var("FORGE_FORCE_CLI", "agy");
             }
-        } else if bin_name == "gemini" {
-            std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
+        } else if bin_name == "other-cli" {
+            std::env::set_var("FORGE_OTHER_CLI_BINARY", &bin_path);
             if force {
-                std::env::set_var("FORGE_FORCE_CLI", "gemini");
+                std::env::set_var("FORGE_FORCE_CLI", "other-cli");
             }
         }
     }

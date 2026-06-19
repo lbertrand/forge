@@ -10,7 +10,7 @@ use std::os::unix::fs::PermissionsExt;
 // Helper to save and restore environment safely
 struct EnvGuard {
     antigravity_binary: Option<String>,
-    gemini_binary: Option<String>,
+    other_cli_binary: Option<String>,
     path_env: Option<String>,
     force_cli: Option<String>,
 }
@@ -19,7 +19,7 @@ impl EnvGuard {
     fn new() -> Self {
         Self {
             antigravity_binary: env::var("FORGE_AGY_BINARY").ok(),
-            gemini_binary: env::var("FORGE_GEMINI_BINARY").ok(),
+            other_cli_binary: env::var("FORGE_OTHER_CLI_BINARY").ok(),
             path_env: env::var("PATH").ok(),
             force_cli: env::var("FORGE_FORCE_CLI").ok(),
         }
@@ -34,10 +34,10 @@ impl Drop for EnvGuard {
             } else {
                 env::remove_var("FORGE_AGY_BINARY");
             }
-            if let Some(value) = &self.gemini_binary {
-                env::set_var("FORGE_GEMINI_BINARY", value);
+            if let Some(value) = &self.other_cli_binary {
+                env::set_var("FORGE_OTHER_CLI_BINARY", value);
             } else {
-                env::remove_var("FORGE_GEMINI_BINARY");
+                env::remove_var("FORGE_OTHER_CLI_BINARY");
             }
             if let Some(value) = &self.path_env {
                 env::set_var("PATH", value);
@@ -64,7 +64,7 @@ mod when_discovering_cli_provider {
         unsafe {
             env::set_var("FORGE_FORCE_CLI", "agy");
             env::set_var("FORGE_AGY_BINARY", "/force/agy/bin");
-            env::set_var("FORGE_GEMINI_BINARY", "/other/gemini/bin");
+            env::set_var("FORGE_OTHER_CLI_BINARY", "/other/other-cli/bin");
             env::remove_var("PATH");
         }
 
@@ -110,7 +110,7 @@ mod when_discovering_cli_provider {
             env::remove_var("FORGE_FORCE_CLI");
             env::set_var("FORGE_AGY_BINARY", "/custom/agy/bin");
             env::remove_var("PATH");
-            env::remove_var("FORGE_GEMINI_BINARY");
+            env::remove_var("FORGE_OTHER_CLI_BINARY");
         }
 
         let provider = CLIProvider::discover();
@@ -125,7 +125,7 @@ mod when_discovering_cli_provider {
         unsafe {
             env::remove_var("FORGE_FORCE_CLI");
             env::remove_var("FORGE_AGY_BINARY");
-            env::remove_var("FORGE_GEMINI_BINARY");
+            env::remove_var("FORGE_OTHER_CLI_BINARY");
         }
 
         let temp_dir = tempdir().unwrap();
@@ -152,7 +152,7 @@ mod when_discovering_cli_provider {
         unsafe {
             env::remove_var("FORGE_FORCE_CLI");
             env::remove_var("FORGE_AGY_BINARY");
-            env::remove_var("FORGE_GEMINI_BINARY");
+            env::remove_var("FORGE_OTHER_CLI_BINARY");
         }
 
         let temp_dir = tempdir().unwrap();
