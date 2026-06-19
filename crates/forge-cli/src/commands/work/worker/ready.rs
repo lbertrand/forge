@@ -460,7 +460,18 @@ pub(crate) async fn pre_flight_oracle(
         .unwrap_or(AgentRole::Foreman);
 
     // 1. Hygiene Check (Foreman)
-    if role == AgentRole::Foreman
+    let current_phase = pulse
+        .context
+        .as_ref()
+        .map(|c| c.phase)
+        .unwrap_or(forge_core::registry::PulsePhase::Idle);
+
+    let needs_hygiene_check = role == AgentRole::Foreman
+        && (pulse.context.is_none()
+            || (current_phase != forge_core::registry::PulsePhase::Idle
+                && current_phase != forge_core::registry::PulsePhase::ReworkRequired));
+
+    if needs_hygiene_check
         && (!RealExecutor::is_test_context() || std::env::var("FORGE_FORCE_HYGIENE_CHECK").is_ok())
     {
         let ws_manager = WorkspaceManager::new(paths.workspace_path);
