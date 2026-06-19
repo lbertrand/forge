@@ -14,7 +14,7 @@ The reorganization moves from a flat `forge/` structure to a grouped `forge/asse
 
 ### 2.2 Interface Contracts (RE-29)
 - **Prompt Contract**: The CLI prompt SHALL only reference `forge/assets/agents/<role>.md` and NOT global philosophy/protocol files.
-- **Bootstrap Contract**: `bootstrap()` and `evolve()` SHALL ensure `GEMINI.md` and `AGENTS.md` in the root are symbolic links to `forge/assets/facility.md`.
+- **Bootstrap Contract**: `bootstrap()` and `evolve()` SHALL ensure `AGENTS.md` in the root is a symbolic link to `forge/assets/facility.md`.
 
 ### 2.3 I/O Boundary & Trait Abstractions (RE-28, RE-26)
 - **File System Operations**: Handled via `std::fs` and `std::os::unix::fs`. Mocked in `init/tests.rs`.
@@ -25,7 +25,7 @@ The reorganization moves from a flat `forge/` structure to a grouped `forge/asse
 ## 3. BDD SCENARIOS (RE-20)
 
 ### 3.1 Edge Case Catalog
-- [Bootstrap Re-run]: GIVEN an existing `FORGE.md` WHEN `forge init` is run THEN it SHALL be migrated to `forge/assets/facility.md` and replaced by a symlink from root `GEMINI.md`.
+- [Bootstrap Re-run]: GIVEN an existing `FORGE.md` WHEN `forge init` is run THEN it SHALL be migrated to `forge/assets/facility.md` and replaced by a symlink from root `AGENTS.md`.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1: Every persona file MUST be reachable via `read_file` from the path provided in `facility.md`.

@@ -29,7 +29,7 @@ pub fn evolve(path: &Path) -> Result<()> {
         std::fs::write(schema_dir.join(name), content)?;
     }
 
-    // 4. Sync Core Assets (protocol.md is a full override, GEMINI.md and .gitignore are patched blocks)
+    // 4. Sync Core Assets (protocol.md is a full override, AGENTS.md and .gitignore are patched blocks)
     for (name, content) in CORE_ASSETS {
         let asset_path = path.join(name);
         if let Some(parent) = asset_path.parent() {
@@ -105,21 +105,26 @@ pub fn evolve(path: &Path) -> Result<()> {
         }
     }
 
-    // 4b. Create symlinks for GEMINI.md and AGENTS.md pointing to forge/FORGE.md for auto-loading support
+    // 4b. Create symlinks for AGENTS.md pointing to forge/FORGE.md for auto-loading support
     let forge_md_target = "forge/FORGE.md";
-    for link_name in &["GEMINI.md", "AGENTS.md"] {
-        let link_path = path.join(link_name);
-        if link_path.exists() || std::fs::symlink_metadata(&link_path).is_ok() {
-            let _ = std::fs::remove_file(&link_path);
-        }
 
-        let symlink_res = std::os::unix::fs::symlink(forge_md_target, &link_path);
+    // Explicitly clean up legacy GEMINI.md if it exists
+    let legacy_gemini = path.join("GEMINI.md");
+    if legacy_gemini.exists() || std::fs::symlink_metadata(&legacy_gemini).is_ok() {
+        let _ = std::fs::remove_file(&legacy_gemini);
+    }
 
-        if symlink_res.is_err() {
-            // Fallback to copying content if symlinking is not allowed / supported
-            if let Ok(content) = std::fs::read_to_string(path.join(forge_md_target)) {
-                let _ = std::fs::write(&link_path, content);
-            }
+    let link_path = path.join("AGENTS.md");
+    if link_path.exists() || std::fs::symlink_metadata(&link_path).is_ok() {
+        let _ = std::fs::remove_file(&link_path);
+    }
+
+    let symlink_res = std::os::unix::fs::symlink(forge_md_target, &link_path);
+
+    if symlink_res.is_err() {
+        // Fallback to copying content if symlinking is not allowed / supported
+        if let Ok(content) = std::fs::read_to_string(path.join(forge_md_target)) {
+            let _ = std::fs::write(&link_path, content);
         }
     }
 

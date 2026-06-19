@@ -266,12 +266,10 @@ mod suite {
             // Check symlinks/copies exist
             let gemini_path = path.join("GEMINI.md");
             let agents_path = path.join("AGENTS.md");
-            assert!(gemini_path.exists());
+            assert!(!gemini_path.exists());
             assert!(agents_path.exists());
 
-            let gemini_content = fs::read_to_string(&gemini_path).unwrap();
             let agents_content = fs::read_to_string(&agents_path).unwrap();
-            assert_eq!(gemini_content, content);
             assert_eq!(agents_content, content);
         }
 

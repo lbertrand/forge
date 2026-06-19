@@ -2,13 +2,13 @@
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Streamline the facility's instructional context by consolidating philosophy, mandates, and personas into an agnostic "Semantic Facility" hierarchy.
-- SCOPE: Covers the reorganization of `forge/` assets, root `GEMINI.md`/`AGENTS.md` symlinking, refactoring of persona files, and simplification of the `forge-cli` prompt generation.
+- SCOPE: Covers the reorganization of `forge/` assets, root `AGENTS.md` symlinking, refactoring of persona files, and simplification of the `forge-cli` prompt generation.
 - GOAL: Reduce token usage per pulse by 30% and ensure zero-friction updates to facility mandates without requiring manual CLI skills reloads.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
 ### 2.1 Context Management
-- Ubiquitous: The system SHALL automatically load the facility philosophy and mandates via root `GEMINI.md` and `AGENTS.md` symlinks.
+- Ubiquitous: The system SHALL automatically load the facility philosophy and mandates via root `AGENTS.md` symlink.
 - Ubiquitous: The system SHALL use standard, prefix-less paths inside `facility.md` to reference mandates and personas.
 - Unwanted: If a persona file contains redundant philosophy blocks from `facility.md`, the system SHALL reject it during industrial audit.
 
@@ -18,12 +18,12 @@
 
 ### 2.3 Bootstrap & Evolution
 - Ubiquitous: The `forge init` and `forge update` commands SHALL correctly manage the `forge/assets/` directory hierarchy.
-- Ubiquitous: The `forge update` command SHALL ensure root `GEMINI.md` and `AGENTS.md` are valid symlinks to `forge/assets/facility.md`.
+- Ubiquitous: The `forge update` command SHALL ensure root `AGENTS.md` is a valid symlink to `forge/assets/facility.md`.
 
 ## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
 ### 3.1 Edge Case Catalog
-- [Symlink Failure]: GIVEN a filesystem that does not support symlinks WHEN `forge update` is run THEN the system SHALL fallback to copying the `facility.md` content to `GEMINI.md`.
+- [Symlink Failure]: GIVEN a filesystem that does not support symlinks WHEN `forge update` is run THEN the system SHALL fallback to copying the `facility.md` content to `AGENTS.md`.
 - [Persona Redundancy]: GIVEN a persona file with a legacy "CORE ENGINEERING PHILOSOPHY" block WHEN an agent pulse starts THEN the agent SHALL prioritize the version in `facility.md`.
 
 ### 3.2 Provable Properties (Invariants)
@@ -47,7 +47,7 @@
 - N/A
 
 ## 6. SUCCESS CRITERIA
-- Root `GEMINI.md` and `AGENTS.md` are symlinks to `forge/assets/facility.md`.
+- Root `AGENTS.md` is a symlink to `forge/assets/facility.md`.
 - `forge-cli` tests pass with simplified prompt generation logic.
 - Personas are refactored to be purely procedural.
 - `forge init` and `forge update` correctly populate the new hierarchy.
