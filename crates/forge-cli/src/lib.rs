@@ -205,7 +205,7 @@ mod tests {
         let path = temp.path().to_path_buf();
 
         // Setup mock gemini to avoid executing real interactive binaries in tests
-        crate::commands::work::worker::tests::setup_mock_gemini(&path, 0);
+        crate::commands::work::worker::tests::setup_mock_cli_provider(&path, 0);
 
         // Setup minimal registry
         let reg_dir = path.join("forge/registry");

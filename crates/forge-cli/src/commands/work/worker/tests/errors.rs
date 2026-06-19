@@ -95,7 +95,7 @@ mod when_handling_task_errors {
         let temp = tempdir().unwrap();
         let root = temp.path();
 
-        setup_mock_gemini(root, 0);
+        setup_mock_cli_provider(root, 0);
 
         let spec_id = "S0001";
         let bp_id = "B001";
@@ -478,7 +478,7 @@ mod when_handling_task_errors {
         let temp = tempdir().unwrap();
         let root = temp.path();
 
-        setup_mock_gemini(root, 0);
+        setup_mock_cli_provider(root, 0);
 
         let spec_id = "S0015";
         let bp_id = "B001";

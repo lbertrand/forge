@@ -1,6 +1,6 @@
 use crate::commands::work::orchestrator::run_with_writer_inner;
 use crate::commands::work::worker::RealExecutor;
-use crate::commands::work::worker::tests::setup_mock_agy;
+use crate::commands::work::worker::tests::setup_mock_cli_provider;
 use forge_core::registry::{self, Task, TaskStatus};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
@@ -24,7 +24,7 @@ pub fn setup_test_agents(path: &Path) {
     fs::write(agent_dir.join("chief.md"), agent_md).unwrap();
     fs::write(agent_dir.join("planner.md"), agent_md).unwrap();
 
-    setup_mock_agy(path, 0);
+    setup_mock_cli_provider(path, 0);
 }
 
 pub fn setup_test_specs_and_blueprints(path: &Path) {

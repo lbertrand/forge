@@ -29,7 +29,7 @@ mod when_running_ready_task_lifecycles {
         let path = temp.path().to_path_buf();
 
         setup_git_repo(&path);
-        setup_mock_agy(&path, 0);
+        setup_mock_cli_provider(&path, 0);
         setup_furnace_lock(&path);
         setup_agent_assets(&path);
 
@@ -112,7 +112,7 @@ mod when_running_ready_task_lifecycles {
         let path = temp.path().to_path_buf();
 
         setup_git_repo(&path);
-        setup_mock_gemini(&path, 0);
+        setup_mock_cli_provider(&path, 0);
         setup_furnace_lock(&path);
         setup_agent_assets(&path);
 
@@ -156,7 +156,7 @@ mod when_running_ready_task_lifecycles {
         }
 
         setup_git_repo(&path);
-        setup_mock_gemini(&path, 0);
+        setup_mock_cli_provider(&path, 0);
         setup_furnace_lock(&path);
         setup_agent_assets(&path);
 
@@ -556,7 +556,7 @@ mod when_handling_ready_task_errors {
         let path = temp.path().to_path_buf();
 
         setup_git_repo(&path);
-        setup_mock_gemini(&path, 0);
+        setup_mock_cli_provider(&path, 0);
         setup_furnace_lock(&path);
         setup_agent_assets(&path);
 
@@ -613,7 +613,7 @@ mod when_handling_ready_task_errors {
         let path = temp.path().to_path_buf();
 
         setup_git_repo(&path);
-        setup_mock_gemini(&path, 0);
+        setup_mock_cli_provider(&path, 0);
         setup_furnace_lock(&path);
         setup_agent_assets(&path);
 
@@ -766,7 +766,7 @@ mod when_handling_ready_task_errors {
         let path = temp.path().to_path_buf();
 
         setup_git_repo(&path);
-        setup_mock_gemini(&path, 0);
+        setup_mock_cli_provider(&path, 0);
         setup_furnace_lock(&path);
         setup_agent_assets(&path);
 

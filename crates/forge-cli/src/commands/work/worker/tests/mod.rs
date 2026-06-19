@@ -209,11 +209,7 @@ exit {exit_code}"#,
     bin_path
 }
 
-pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
-    setup_mock_cli(path, "agy", exit_code)
-}
-
-pub fn setup_mock_agy(path: &Path, exit_code: i32) -> PathBuf {
+pub fn setup_mock_cli_provider(path: &Path, exit_code: i32) -> PathBuf {
     setup_mock_cli(path, "agy", exit_code)
 }
 

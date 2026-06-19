@@ -1,5 +1,5 @@
 use crate::commands::work::worker::executor::{AgentExecutor, RealExecutor, SpawnConfig};
-use crate::commands::work::worker::tests::setup_mock_agy;
+use crate::commands::work::worker::tests::setup_mock_cli_provider;
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
@@ -29,7 +29,7 @@ mod when_executing_with_antigravity {
 
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-        setup_mock_agy(project_path, 0);
+        setup_mock_cli_provider(project_path, 0);
 
         // Set FORGE_MODEL to test environment mapping
         unsafe {
@@ -77,7 +77,7 @@ mod when_executing_with_antigravity {
         let project_path = temp_dir.path();
 
         // Setup agy mock
-        let agy_path = setup_mock_agy(project_path, 0);
+        let agy_path = setup_mock_cli_provider(project_path, 0);
 
         // Test calling agy mock WITHOUT --dangerously-skip-permissions in non-interactive mode
         let output = std::process::Command::new(&agy_path)
@@ -119,7 +119,7 @@ mod when_executing_with_antigravity {
         let project_path = temp_dir.path();
 
         // Setup agy mock
-        let agy_path = setup_mock_agy(project_path, 0);
+        let agy_path = setup_mock_cli_provider(project_path, 0);
 
         // Test with mismatched FORGE_MODEL and ANTIGRAVITY_MODEL
         let output = std::process::Command::new(&agy_path)
@@ -147,7 +147,7 @@ mod when_executing_with_antigravity {
 
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-        setup_mock_agy(project_path, 0);
+        setup_mock_cli_provider(project_path, 0);
         let executor = RealExecutor;
         let config = create_test_config(project_path, true);
 

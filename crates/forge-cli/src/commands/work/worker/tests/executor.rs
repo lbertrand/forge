@@ -63,7 +63,7 @@ mod when_using_mock_executor {
 mod when_using_real_executor {
     use super::*;
     use crate::commands::work::worker::executor::RealExecutor;
-    use crate::commands::work::worker::tests::setup_mock_gemini;
+    use crate::commands::work::worker::tests::setup_mock_cli_provider;
     use forge_core::test_utils::SERIAL_TEST;
     use tempfile::tempdir;
 
@@ -73,7 +73,7 @@ mod when_using_real_executor {
 
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-        setup_mock_gemini(project_path, 0);
+        setup_mock_cli_provider(project_path, 0);
 
         let executor = RealExecutor;
         let config = create_test_config(project_path);
@@ -89,7 +89,7 @@ mod when_using_real_executor {
 
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-        setup_mock_gemini(project_path, 1);
+        setup_mock_cli_provider(project_path, 1);
 
         let executor = RealExecutor;
         let config = create_test_config(project_path);
@@ -155,7 +155,7 @@ mod when_using_real_executor {
         }
 
         // Set up mock gemini / registry structure in the tempdir
-        setup_mock_gemini(&isolated_project_path, 0);
+        setup_mock_cli_provider(&isolated_project_path, 0);
 
         let task_id = "T01";
         let specification_id = "S0001";
@@ -201,7 +201,7 @@ mod when_using_real_executor {
 mod when_using_sandboxed_executor {
     use super::*;
     use crate::commands::work::worker::executor::SandboxedExecutor;
-    use crate::commands::work::worker::tests::setup_mock_gemini;
+    use crate::commands::work::worker::tests::setup_mock_cli_provider;
     use forge_core::test_utils::SERIAL_TEST;
     use tempfile::tempdir;
 
@@ -211,7 +211,7 @@ mod when_using_sandboxed_executor {
 
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-        setup_mock_gemini(project_path, 0);
+        setup_mock_cli_provider(project_path, 0);
 
         // Setup minimum registry structure so read_manifest works inside start()
         let manifest_path = project_path.join("forge/registry/manifest.json");
@@ -236,7 +236,7 @@ mod when_using_sandboxed_executor {
 
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-        setup_mock_gemini(project_path, 1);
+        setup_mock_cli_provider(project_path, 1);
 
         let manifest_path = project_path.join("forge/registry/manifest.json");
         std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
