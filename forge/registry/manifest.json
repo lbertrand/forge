@@ -2418,7 +2418,6 @@
             {
               "id": "T02",
               "title": "Prompt Generation Simplification",
-              "status": "PENDING",
               "depends_on": [
                 "T01"
               ]
@@ -2426,7 +2425,6 @@
             {
               "id": "T03",
               "title": "Persona Procedural Refactoring",
-              "status": "PENDING",
               "depends_on": [
                 "T01"
               ]
@@ -2434,7 +2432,6 @@
             {
               "id": "T04",
               "title": "Bootstrapping & Evolution Logic",
-              "status": "PENDING",
               "depends_on": [
                 "T01"
               ]
@@ -2442,7 +2439,6 @@
             {
               "id": "T05",
               "title": "Final Verification & Registry Integration",
-              "status": "PENDING",
               "depends_on": [
                 "T02",
                 "T03",
