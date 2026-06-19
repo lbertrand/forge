@@ -68,11 +68,8 @@ mod suite {
         fn should_initialize_with_existing_settings_present() {
             let temp = tempdir().unwrap();
             let root = temp.path();
-            let gemini_dir = root.join(".gemini");
             let agy_dir = root.join(".agents");
-            fs::create_dir_all(&gemini_dir).unwrap();
             fs::create_dir_all(&agy_dir).unwrap();
-            fs::write(gemini_dir.join("settings.json"), "{}").unwrap();
             fs::write(agy_dir.join("mcp_config.json"), "{}").unwrap();
 
             bootstrap(root).unwrap();
@@ -192,17 +189,11 @@ mod suite {
         fn should_handle_invalid_settings_json_gracefully() {
             let temp = tempdir().unwrap();
             let path = temp.path();
-            let settings_path = path.join(".gemini/settings.json");
             let agy_settings_path = path.join(".agents/mcp_config.json");
-            fs::create_dir_all(settings_path.parent().unwrap()).unwrap();
             fs::create_dir_all(agy_settings_path.parent().unwrap()).unwrap();
-            fs::write(&settings_path, "INVALID JSON").unwrap();
             fs::write(&agy_settings_path, "INVALID JSON").unwrap();
 
             evolve(path).unwrap();
-
-            let content = fs::read_to_string(settings_path).unwrap();
-            assert!(content.contains("furnace"));
 
             let agy_content = fs::read_to_string(agy_settings_path).unwrap();
             assert!(agy_content.contains("furnace"));

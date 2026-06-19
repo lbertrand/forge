@@ -7,7 +7,6 @@ pub fn bootstrap(path: &Path) -> Result<()> {
         "forge/registry/specifications",
         "forge/assets/agents",
         "forge/assets/templates",
-        ".gemini",
         ".agents",
     ];
 
