@@ -6,7 +6,8 @@ pub use self::io::{
     read_task, read_task_definition, read_task_ext, write_task, write_task_definition,
 };
 pub use self::transitions::{
-    commit_task_promotion, get_task_phase, get_task_status, get_task_status_ext, transition_task,
+    commit_task_promotion, get_task_phase, get_task_status, get_task_status_and_phase_ext,
+    get_task_status_ext, transition_task,
 };
 pub use self::types::Task;
 

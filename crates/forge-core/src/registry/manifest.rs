@@ -270,28 +270,31 @@ impl Manifest {
             for bp in &mut spec.blueprints {
                 for task_entry in &mut bp.tasks {
                     let global_id = format!("{}-{}-{}", spec.id, bp.id, task_entry.id);
-                    let task_path = project_root
-                        .join("forge/registry/specifications")
-                        .join(&spec.id)
-                        .join("blueprints")
-                        .join(&bp.id)
-                        .join("tasks")
-                        .join(format!("{}.md", task_entry.id));
+                    let pulse_dir = project_root.join("forge/_runtime/tasks").join(&global_id);
 
-                    let pulse_status = if let Ok(pulse) = TaskPulse::read(project_root, &global_id)
-                    {
-                        pulse.context.and_then(|ctx| ctx.status)
-                    } else {
-                        None
-                    };
+                    if !pulse_dir.exists() {
+                        task_entry.computed_status = task_entry.status;
+                        task_entry.computed_phase = crate::pure::task_machine::PulsePhase::Idle;
+                        continue;
+                    }
+
+                    let pulse = TaskPulse::read(project_root, &global_id).ok();
+                    let pulse_status = pulse
+                        .as_ref()
+                        .and_then(|p| p.context.as_ref())
+                        .and_then(|ctx| ctx.status);
+                    let pulse_phase = pulse
+                        .as_ref()
+                        .and_then(|p| p.context.as_ref())
+                        .map(|ctx| ctx.phase)
+                        .unwrap_or_default();
 
                     task_entry.computed_status = match pulse_status {
                         Some(ps) if ps != TaskStatus::Pending => ps,
                         _ => task_entry.status,
                     };
 
-                    task_entry.computed_phase =
-                        crate::registry::task::get_task_phase(&task_path, &global_id);
+                    task_entry.computed_phase = pulse_phase;
                 }
                 bp.computed_status = bp.compute_status();
             }

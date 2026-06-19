@@ -94,14 +94,33 @@ impl SyncTool {
                                                 "{}-{}-{}",
                                                 specification_id, blueprint_id, task.id
                                             );
-                                            let computed_status =
-                                                crate::registry::get_task_status_ext(
-                                                    &path,
-                                                    &global_id,
-                                                    Some(manifest),
-                                                );
-                                            let computed_phase =
-                                                crate::registry::get_task_phase(&path, &global_id);
+                                            let (computed_status, computed_phase) = {
+                                                let mut found = None;
+                                                for spec in &manifest.specifications {
+                                                    if spec.id == specification_id {
+                                                        for bp in &spec.blueprints {
+                                                            if bp.id == blueprint_id {
+                                                                for t in &bp.tasks {
+                                                                    if t.id == task.id {
+                                                                        found = Some((
+                                                                            t.computed_status,
+                                                                            t.computed_phase,
+                                                                        ));
+                                                                        break;
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                found.unwrap_or_else(|| {
+                                                    crate::registry::get_task_status_and_phase_ext(
+                                                        &path,
+                                                        &global_id,
+                                                        Some(manifest),
+                                                    )
+                                                })
+                                            };
 
                                             task_map.insert(
                                                 file_stem.to_string(),

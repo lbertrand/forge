@@ -311,21 +311,10 @@ impl SyncTool {
         // 2. Cross-Blueprint Referential Integrity Audit
         for spec in &manifest.specifications {
             for blueprint in &spec.blueprints {
-                let blueprint_dir = self
-                    .project_root
-                    .join("forge/registry/specifications")
-                    .join(&spec.id)
-                    .join("blueprints")
-                    .join(&blueprint.id);
-
                 for task_entry in &blueprint.tasks {
-                    let task_path = blueprint_dir
-                        .join("tasks")
-                        .join(format!("{}.md", task_entry.id));
+                    let global_id = format!("{}-{}-{}", spec.id, blueprint.id, task_entry.id);
 
-                    if let Ok(task) = crate::registry::read_task(&task_path) {
-                        let global_id = format!("{}-{}-{}", spec.id, blueprint.id, task.id);
-
+                    if let Some(task) = all_discovered_tasks.get(&global_id) {
                         // 1. Check dependencies (must be local to the blueprint)
                         for dep_id in &task.depends_on {
                             let local_global_id =

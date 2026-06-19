@@ -243,11 +243,11 @@ pub fn get_task_status(path: &Path, global_id: &str) -> TaskStatus {
     get_task_status_ext(path, global_id, None)
 }
 
-pub fn get_task_status_ext(
+pub fn get_task_status_and_phase_ext(
     path: &Path,
     global_id: &str,
     manifest: Option<&crate::registry::manifest::Manifest>,
-) -> TaskStatus {
+) -> (TaskStatus, crate::pure::task_machine::PulsePhase) {
     let forge_root = WorkspaceManager::find_forge_root_from(path);
     let mut manifest_status = None;
     if let Some(m) = manifest {
@@ -288,35 +288,50 @@ pub fn get_task_status_ext(
         }
     }
 
-    let pulse_status = if let Some(ref root) = forge_root
-        && let Ok(pulse) = TaskPulse::read(root, global_id)
-    {
-        pulse.context.and_then(|ctx| ctx.status)
+    let pulse = if let Some(ref root) = forge_root {
+        let pulse_dir = root.join("forge/_runtime/tasks").join(global_id);
+        if pulse_dir.exists() {
+            TaskPulse::read(root, global_id).ok()
+        } else {
+            None
+        }
     } else {
         None
     };
 
-    if let Some(ps) = pulse_status
+    let pulse_status = pulse
+        .as_ref()
+        .and_then(|p| p.context.as_ref())
+        .and_then(|ctx| ctx.status);
+    let pulse_phase = pulse
+        .as_ref()
+        .and_then(|p| p.context.as_ref())
+        .map(|ctx| ctx.phase)
+        .unwrap_or_default();
+
+    let computed_status = if let Some(ps) = pulse_status
         && ps != TaskStatus::Pending
     {
-        return ps;
-    }
+        ps
+    } else if let Some(status) = manifest_status {
+        status
+    } else {
+        TaskStatus::Pending
+    };
 
-    if let Some(status) = manifest_status {
-        return status;
-    }
+    (computed_status, pulse_phase)
+}
 
-    TaskStatus::Pending
+pub fn get_task_status_ext(
+    path: &Path,
+    global_id: &str,
+    manifest: Option<&crate::registry::manifest::Manifest>,
+) -> TaskStatus {
+    get_task_status_and_phase_ext(path, global_id, manifest).0
 }
 
 pub fn get_task_phase(path: &Path, global_id: &str) -> crate::pure::task_machine::PulsePhase {
-    if let Some(root) = WorkspaceManager::find_forge_root_from(path)
-        && let Ok(pulse) = TaskPulse::read(&root, global_id)
-    {
-        pulse.context.map(|ctx| ctx.phase).unwrap_or_default()
-    } else {
-        crate::pure::task_machine::PulsePhase::Idle
-    }
+    get_task_status_and_phase_ext(path, global_id, None).1
 }
 
 pub fn commit_task_promotion(
