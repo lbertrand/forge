@@ -1,24 +1,23 @@
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CLIProvider {
-    Antigravity(String),
-    Gemini(String),
+pub struct CLIProvider {
+    bin: String,
 }
 
 impl CLIProvider {
+    #[cfg(test)]
+    pub(crate) fn new(bin: String) -> Self {
+        Self { bin }
+    }
+
     pub fn discover() -> Self {
         if let Ok(force) = std::env::var("FORGE_FORCE_CLI") {
             match force.to_lowercase().as_str() {
                 "agy" | "antigravity" => {
                     let bin =
                         std::env::var("FORGE_AGY_BINARY").unwrap_or_else(|_| "agy".to_string());
-                    return CLIProvider::Antigravity(bin);
-                }
-                "gemini" => {
-                    let bin = std::env::var("FORGE_GEMINI_BINARY")
-                        .unwrap_or_else(|_| "gemini".to_string());
-                    return CLIProvider::Gemini(bin);
+                    return CLIProvider { bin };
                 }
                 _ => {}
             }
@@ -27,34 +26,22 @@ impl CLIProvider {
         if let Ok(bin) = std::env::var("FORGE_AGY_BINARY")
             && !bin.is_empty()
         {
-            return CLIProvider::Antigravity(bin);
+            return CLIProvider { bin };
         }
 
         if is_in_path("agy") {
-            return CLIProvider::Antigravity("agy".to_string());
+            return CLIProvider { bin: "agy".to_string() };
         }
 
-        if let Ok(bin) = std::env::var("FORGE_GEMINI_BINARY")
-            && !bin.is_empty()
-        {
-            return CLIProvider::Gemini(bin);
-        }
-
-        CLIProvider::Gemini("gemini".to_string())
+        CLIProvider { bin: "agy".to_string() }
     }
 
     pub fn bin_path(&self) -> &str {
-        match self {
-            CLIProvider::Antigravity(path) => path,
-            CLIProvider::Gemini(path) => path,
-        }
+        &self.bin
     }
 
     pub fn format_file_ref(&self, path: &str) -> String {
-        match self {
-            CLIProvider::Antigravity(_) => format!("./{}", path),
-            CLIProvider::Gemini(_) => format!("@{}", path),
-        }
+        format!("./{}", path)
     }
 }
 

@@ -126,10 +126,10 @@ impl Sandbox {
         Ok(())
     }
 
-    /// Mocks the Gemini CLI by creating a dummy shell script and setting up environment variables.
+    /// Mocks the Antigravity CLI by creating a dummy shell script and setting up environment variables.
     /// Note: This modifies process-wide environment variables, so tests using this must acquire SERIAL_TEST.
     pub fn mock_cli(&self) -> Result<MockCliGuard> {
-        let mock_script = self.root.join("mock_gemini.sh");
+        let mock_script = self.root.join("mock_agy.sh");
 
         #[cfg(unix)]
         {
@@ -152,9 +152,9 @@ impl Sandbox {
         }
 
         unsafe {
-            std::env::set_var("FORGE_GEMINI_BINARY", &mock_script);
-            std::env::set_var("FORGE_FORCE_CLI", "gemini");
-            std::env::remove_var("FORGE_AGY_BINARY");
+            std::env::set_var("FORGE_AGY_BINARY", &mock_script);
+            std::env::set_var("FORGE_FORCE_CLI", "agy");
+            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
 
         Ok(MockCliGuard {
@@ -185,7 +185,7 @@ pub struct MockCliGuard {
 impl Drop for MockCliGuard {
     fn drop(&mut self) {
         unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
+            std::env::remove_var("FORGE_AGY_BINARY");
             std::env::remove_var("FORGE_FORCE_CLI");
         }
     }

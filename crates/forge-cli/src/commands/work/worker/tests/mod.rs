@@ -3,8 +3,6 @@ pub mod errors;
 pub mod executor;
 pub mod executor_args;
 pub mod executor_discovery;
-pub mod fallback_warning;
-pub mod gemini_executor;
 pub mod optimizations_unit;
 pub mod proposed;
 pub mod provider_aware_formatting;
@@ -212,7 +210,7 @@ exit {exit_code}"#,
 }
 
 pub fn setup_mock_gemini(path: &Path, exit_code: i32) -> PathBuf {
-    setup_mock_cli(path, "gemini", exit_code)
+    setup_mock_cli(path, "agy", exit_code)
 }
 
 pub fn setup_mock_agy(path: &Path, exit_code: i32) -> PathBuf {
@@ -232,7 +230,7 @@ pub fn setup_agent_assets(path: &Path) {
     fs::write(agent_dir.join("chief.md"), "# CHIEF\nforge/protocol.md").unwrap();
 }
 
-pub fn verify_prompt_formatting(path: &Path, global_id: &str, use_gemini: bool, persona: &str) {
+pub fn verify_prompt_formatting(path: &Path, global_id: &str, _use_gemini: bool, persona: &str) {
     let tasks_dir = path.join("forge/_runtime/tasks").join(global_id);
     assert!(tasks_dir.exists(), "tasks runtime dir does not exist");
     let entries = fs::read_dir(tasks_dir).unwrap();
@@ -243,29 +241,18 @@ pub fn verify_prompt_formatting(path: &Path, global_id: &str, use_gemini: bool, 
         if name.starts_with(&format!("agent_{}_", persona)) && name.ends_with(".log") {
             found_log = true;
             let content = fs::read_to_string(entry.path()).unwrap();
-            if use_gemini {
-                assert!(
-                    content.contains("@forge/protocol.md"),
-                    "gemini log missing @forge/protocol.md"
-                );
-                assert!(
-                    content.contains(&format!("@forge/assets/agents/{}.md", persona)),
-                    "gemini log missing @agent"
-                );
-            } else {
-                assert!(
-                    !content.contains("@forge/"),
-                    "agy log should not contain any @forge/ file references"
-                );
-                assert!(
-                    content.contains("./forge/protocol.md"),
-                    "agy log missing ./forge/protocol.md"
-                );
-                assert!(
-                    content.contains(&format!("./forge/assets/agents/{}.md", persona)),
-                    "agy log missing ./agent path"
-                );
-            }
+            assert!(
+                !content.contains("@forge/"),
+                "agy log should not contain any @forge/ file references"
+            );
+            assert!(
+                content.contains("./forge/protocol.md"),
+                "agy log missing ./forge/protocol.md"
+            );
+            assert!(
+                content.contains(&format!("./forge/assets/agents/{}.md", persona)),
+                "agy log missing ./agent path"
+            );
         }
     }
     assert!(found_log, "did not find log file for persona {}", persona);

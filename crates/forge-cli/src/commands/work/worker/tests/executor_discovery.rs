@@ -71,26 +71,7 @@ mod when_discovering_cli_provider {
         let provider = CLIProvider::discover();
         assert_eq!(
             provider,
-            CLIProvider::Antigravity("/force/agy/bin".to_string())
-        );
-    }
-
-    #[tokio::test]
-    async fn should_prioritize_forced_gemini() {
-        let _lock = SERIAL_TEST.lock().await.unwrap();
-        let _guard = EnvGuard::new();
-
-        unsafe {
-            env::set_var("FORGE_FORCE_CLI", "gemini");
-            env::set_var("FORGE_GEMINI_BINARY", "/force/gemini/bin");
-            env::set_var("FORGE_AGY_BINARY", "/other/agy/bin");
-            env::remove_var("PATH");
-        }
-
-        let provider = CLIProvider::discover();
-        assert_eq!(
-            provider,
-            CLIProvider::Gemini("/force/gemini/bin".to_string())
+            CLIProvider::new("/force/agy/bin".to_string())
         );
     }
 
@@ -108,7 +89,7 @@ mod when_discovering_cli_provider {
         let provider = CLIProvider::discover();
         assert_eq!(
             provider,
-            CLIProvider::Antigravity("/fallback/agy/bin".to_string())
+            CLIProvider::new("/fallback/agy/bin".to_string())
         );
     }
 
@@ -125,7 +106,7 @@ mod when_discovering_cli_provider {
         let provider = CLIProvider::discover();
         assert_eq!(
             provider,
-            CLIProvider::Antigravity("/force/agy/bin".to_string())
+            CLIProvider::new("/force/agy/bin".to_string())
         );
     }
 
@@ -144,7 +125,7 @@ mod when_discovering_cli_provider {
         let provider = CLIProvider::discover();
         assert_eq!(
             provider,
-            CLIProvider::Antigravity("/custom/agy/bin".to_string())
+            CLIProvider::new("/custom/agy/bin".to_string())
         );
     }
 
@@ -172,34 +153,11 @@ mod when_discovering_cli_provider {
         }
 
         let provider = CLIProvider::discover();
-        assert_eq!(provider, CLIProvider::Antigravity("agy".to_string()));
+        assert_eq!(provider, CLIProvider::new("agy".to_string()));
     }
 
     #[tokio::test]
-    async fn should_use_forge_gemini_binary_environment_variable() {
-        let _lock = SERIAL_TEST.lock().await.unwrap();
-        let _guard = EnvGuard::new();
-
-        unsafe {
-            env::remove_var("FORGE_FORCE_CLI");
-            env::remove_var("FORGE_AGY_BINARY");
-        }
-
-        let temp_dir = tempdir().unwrap();
-        unsafe {
-            env::set_var("PATH", temp_dir.path()); // No agy in path
-            env::set_var("FORGE_GEMINI_BINARY", "/custom/gemini/bin");
-        }
-
-        let provider = CLIProvider::discover();
-        assert_eq!(
-            provider,
-            CLIProvider::Gemini("/custom/gemini/bin".to_string())
-        );
-    }
-
-    #[tokio::test]
-    async fn should_fall_back_to_gemini_when_nothing_else_is_found() {
+    async fn should_fall_back_to_agy_when_nothing_else_is_found() {
         let _lock = SERIAL_TEST.lock().await.unwrap();
         let _guard = EnvGuard::new();
 
@@ -215,6 +173,6 @@ mod when_discovering_cli_provider {
         }
 
         let provider = CLIProvider::discover();
-        assert_eq!(provider, CLIProvider::Gemini("gemini".to_string()));
+        assert_eq!(provider, CLIProvider::new("agy".to_string()));
     }
 }

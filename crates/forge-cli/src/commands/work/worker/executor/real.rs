@@ -86,48 +86,25 @@ impl AgentExecutor for RealExecutor {
         let provider = CLIProvider::discover();
         let mut args = Vec::new();
 
-        // Parse FORGE_MODEL if set
-        if let Ok(model) = std::env::var("FORGE_MODEL")
-            && let CLIProvider::Gemini(_) = provider
-        {
-            args.push("-m".to_string());
-            args.push(model);
-        }
-
-        match provider {
-            CLIProvider::Antigravity(_) => {
-                args.push("--log-file".to_string());
-                args.push("/dev/stderr".to_string());
-                args.push("--add-dir".to_string());
-                args.push(config.workspace_path.to_str().unwrap().to_string());
-                if config.is_interactive {
-                    args.push("--prompt-interactive".to_string());
-                    args.push(config.build_prompt(&provider));
-                } else {
-                    args.push("--dangerously-skip-permissions".to_string());
-                    if let Ok(timeout) = std::env::var("FORGE_PRINT_TIMEOUT") {
-                        args.push("--print-timeout".to_string());
-                        args.push(timeout);
-                    } else {
-                        let minutes = config.timeout_minutes.unwrap_or(60);
-                        args.push("--print-timeout".to_string());
-                        args.push(format!("{}m", minutes));
-                    }
-                    args.push("--print".to_string());
-                    args.push("-".to_string());
-                }
+        args.push("--log-file".to_string());
+        args.push("/dev/stderr".to_string());
+        args.push("--add-dir".to_string());
+        args.push(config.workspace_path.to_str().unwrap().to_string());
+        if config.is_interactive {
+            args.push("--prompt-interactive".to_string());
+            args.push(config.build_prompt(&provider));
+        } else {
+            args.push("--dangerously-skip-permissions".to_string());
+            if let Ok(timeout) = std::env::var("FORGE_PRINT_TIMEOUT") {
+                args.push("--print-timeout".to_string());
+                args.push(timeout);
+            } else {
+                let minutes = config.timeout_minutes.unwrap_or(60);
+                args.push("--print-timeout".to_string());
+                args.push(format!("{}m", minutes));
             }
-            CLIProvider::Gemini(_) => {
-                args.push("--skip-trust".to_string());
-                if config.is_interactive {
-                    args.push("-i".to_string());
-                    args.push(config.build_prompt(&provider));
-                } else {
-                    args.push("-p".to_string());
-                    args.push("-".to_string());
-                    args.push("-y".to_string());
-                }
-            }
+            args.push("--print".to_string());
+            args.push("-".to_string());
         }
         args
     }
@@ -136,15 +113,6 @@ impl AgentExecutor for RealExecutor {
         Self::check_isolation(config.project_root)?;
 
         let provider = CLIProvider::discover();
-
-        if let CLIProvider::Gemini(_) = provider {
-            let gid = config.global_id.unwrap_or("FORGE");
-            println!(
-                "[{}] [GOVERNOR] [{}] [WARNING] Gemini CLI is deprecated and will be removed in a future version. Please install Antigravity (agy).",
-                crate::commands::work::utils::timestamp(),
-                gid
-            );
-        }
 
         let mut cmd = tokio::process::Command::new(provider.bin_path());
         #[cfg(unix)]
@@ -163,8 +131,7 @@ impl AgentExecutor for RealExecutor {
 
         // Parse FORGE_MODEL if set
         if let Ok(model) = std::env::var("FORGE_MODEL") {
-            cmd.env("ANTIGRAVITY_MODEL", &model)
-                .env("GEMINI_MODEL", &model);
+            cmd.env("ANTIGRAVITY_MODEL", &model);
         }
 
         let args = self.args(&config);

@@ -24,16 +24,12 @@ mod when_running_ready_task_lifecycles {
     use forge_core::registry::{self, Task, TaskPulse, TaskStatus, write_task};
     use tempfile::tempdir;
 
-    async fn run_ready_task_basic(use_gemini: bool) {
+    async fn run_ready_task_basic() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
         setup_git_repo(&path);
-        if use_gemini {
-            setup_mock_gemini(&path, 0);
-        } else {
-            setup_mock_agy(&path, 0);
-        }
+        setup_mock_agy(&path, 0);
         setup_furnace_lock(&path);
         setup_agent_assets(&path);
 
@@ -99,21 +95,14 @@ mod when_running_ready_task_lifecycles {
         .await
         .unwrap();
 
-        verify_prompt_formatting(&path, &global_id, use_gemini, "foreman");
-    }
-
-    #[tokio::test]
-    async fn should_process_ready_task_successfully_using_gemini() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let _env_guard = EnvGuard;
-        run_ready_task_basic(true).await;
+        verify_prompt_formatting(&path, &global_id, false, "foreman");
     }
 
     #[tokio::test]
     async fn should_process_ready_task_successfully_using_antigravity() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
-        run_ready_task_basic(false).await;
+        run_ready_task_basic().await;
     }
 
     #[tokio::test]

@@ -34,8 +34,6 @@ mod when_executing_with_antigravity {
         // Set FORGE_MODEL to test environment mapping
         unsafe {
             std::env::set_var("FORGE_MODEL", "agy-test-model");
-            // Ensure gemini doesn't interfere if it's preferred
-            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
 
         let executor = RealExecutor;
@@ -68,63 +66,6 @@ mod when_executing_with_antigravity {
         // Cleanup
         unsafe {
             std::env::remove_var("FORGE_MODEL");
-        }
-    }
-
-    #[tokio::test]
-    async fn should_prioritize_antigravity_provider_over_gemini_in_dual_discovery() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-
-        let temp_dir = tempdir().unwrap();
-        let project_path = temp_dir.path();
-
-        // Setup BOTH mocks without forcing either
-        let gemini_path = crate::commands::work::worker::tests::setup_mock_cli_ext(
-            project_path,
-            "gemini",
-            0,
-            false,
-        );
-        let agy_path =
-            crate::commands::work::worker::tests::setup_mock_cli_ext(project_path, "agy", 0, false);
-
-        // Verify both exist
-        assert!(gemini_path.exists());
-        assert!(agy_path.exists());
-
-        // We want to verify that discovery picks 'agy' even if 'gemini' is also there
-        // without forcing it via FORGE_FORCE_CLI
-        unsafe {
-            std::env::remove_var("FORGE_FORCE_CLI");
-        }
-
-        let executor = RealExecutor;
-        let config = create_test_config(project_path, false);
-
-        let executed_process = executor
-            .start(config)
-            .await
-            .expect("Failed to start process");
-        let _ = executed_process
-            .exit_status
-            .await
-            .expect("Failed to get exit status");
-
-        // Check that 'agy' was the one called
-        assert!(
-            project_path.join("agy_args.log").exists(),
-            "agy should have been called"
-        );
-        // 'gemini' should NOT have been called because 'agy' has priority
-        assert!(
-            !project_path.join("gemini_args.log").exists(),
-            "gemini should NOT have been called"
-        );
-
-        // Cleanup
-        unsafe {
-            std::env::remove_var("FORGE_AGY_BINARY");
-            std::env::remove_var("FORGE_GEMINI_BINARY");
         }
     }
 
@@ -207,11 +148,6 @@ mod when_executing_with_antigravity {
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         setup_mock_agy(project_path, 0);
-
-        unsafe {
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
-
         let executor = RealExecutor;
         let config = create_test_config(project_path, true);
 

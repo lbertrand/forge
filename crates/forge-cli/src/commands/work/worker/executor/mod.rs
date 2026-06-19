@@ -134,15 +134,6 @@ impl AgentExecutor for SandboxedExecutor {
 
         let provider = CLIProvider::discover();
 
-        if let CLIProvider::Gemini(_) = provider {
-            let gid = config.global_id.unwrap_or("FORGE");
-            println!(
-                "[{}] [GOVERNOR] [{}] [WARNING] Gemini CLI is deprecated and will be removed in a future version. Please install Antigravity (agy).",
-                crate::commands::work::utils::timestamp(),
-                gid
-            );
-        }
-
         // Generate the sandbox profile
         let profile_content = self.generate_profile(&config)?;
 
@@ -165,8 +156,7 @@ impl AgentExecutor for SandboxedExecutor {
 
         // Parse FORGE_MODEL if set
         if let Ok(model) = std::env::var("FORGE_MODEL") {
-            cmd.env("ANTIGRAVITY_MODEL", &model)
-                .env("GEMINI_MODEL", &model);
+            cmd.env("ANTIGRAVITY_MODEL", &model);
         }
 
         // Inject sandbox profile

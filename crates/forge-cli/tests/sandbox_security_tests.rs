@@ -27,7 +27,7 @@ async fn test_sandbox_prevents_unauthorized_write() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let script = r#"#!/bin/sh
 touch "$HOME/sandbox_violation_test" 2>/dev/null
@@ -50,8 +50,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -104,7 +104,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -118,7 +118,7 @@ async fn test_sandbox_prevents_network_leak() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let script = r#"#!/bin/sh
 # Try to reach an external IP on port 80 (blocked)
@@ -141,8 +141,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -193,7 +193,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -207,7 +207,7 @@ async fn test_sandbox_prevents_tmp_write() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let script = r#"#!/bin/sh
 touch "/tmp/sandbox_tmp_violation_test" 2>/dev/null
@@ -230,8 +230,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -283,7 +283,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -297,7 +297,7 @@ async fn test_sandbox_recursive_kill() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let child_output = path.join("child_heartbeat");
     let script = format!(
@@ -320,8 +320,8 @@ exit 0
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -382,7 +382,7 @@ exit 0
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -396,7 +396,7 @@ async fn test_sandbox_permits_cwd_metadata() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     // Test script that runs 'pwd' and exits. If metadata read is blocked, pwd/cwd fails.
     let script = r#"#!/bin/sh
@@ -419,8 +419,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -468,7 +468,7 @@ fi
     );
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -497,7 +497,7 @@ async fn test_sandbox_prevents_system_write() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let script = r#"#!/bin/sh
 touch "/usr/bin/forge_test_violation" 2>/dev/null
@@ -520,8 +520,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -573,7 +573,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -587,7 +587,7 @@ async fn test_sandbox_prevents_secrets_access() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let home = std::env::var("HOME").unwrap();
     let ssh_dir = Path::new(&home).join(".ssh");
@@ -624,8 +624,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -677,7 +677,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -691,7 +691,7 @@ async fn test_sandbox_permits_auth_access() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let home = std::env::var("HOME").unwrap();
     let gemini_dir = Path::new(&home).join(".gemini");
@@ -727,8 +727,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -776,7 +776,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -790,7 +790,7 @@ async fn test_sandbox_permits_dns_resolution() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let script = r#"#!/bin/sh
 # Try to resolve a common domain
@@ -820,8 +820,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -871,7 +871,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -885,7 +885,7 @@ async fn test_sandbox_prevents_aws_access() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let home = std::env::var("HOME").unwrap();
     let aws_dir = Path::new(&home).join(".aws");
@@ -919,8 +919,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -972,7 +972,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -986,7 +986,7 @@ async fn test_sandbox_prevents_system_folder_write() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let script = r#"#!/bin/sh
 touch "/System/forge_test_violation" 2>/dev/null
@@ -1009,8 +1009,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -1062,7 +1062,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -1076,7 +1076,7 @@ async fn test_sandbox_permits_keychain_access() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let home = std::env::var("HOME").unwrap();
     let keychain_dir = Path::new(&home).join("Library/Keychains");
@@ -1109,8 +1109,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -1157,7 +1157,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -1171,7 +1171,7 @@ async fn test_sandbox_prevents_registry_write_unprivileged() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let registry_dir = path.join("forge/registry");
     fs::create_dir_all(&registry_dir).unwrap();
@@ -1201,8 +1201,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -1256,7 +1256,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }
@@ -1270,7 +1270,7 @@ async fn test_sandbox_permits_workspace_write_unprivileged() {
 
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
-    let bin_path = bin_dir.join("gemini");
+    let bin_path = bin_dir.join("agy");
 
     let workspace_dir = path.join("forge/_runtime/workspaces/S0008-B001-T05");
     fs::create_dir_all(&workspace_dir).unwrap();
@@ -1300,8 +1300,8 @@ fi
     }
 
     unsafe {
-        std::env::set_var("FORGE_GEMINI_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "gemini");
+        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
+        std::env::set_var("FORGE_FORCE_CLI", "agy");
         std::env::remove_var("FORGE_SANDBOXED");
     }
 
@@ -1363,7 +1363,7 @@ fi
     }
 
     unsafe {
-        std::env::remove_var("FORGE_GEMINI_BINARY");
+        std::env::remove_var("FORGE_AGY_BINARY");
         std::env::remove_var("FORGE_FORCE_CLI");
         std::env::set_var("FORGE_SANDBOXED", "1");
     }

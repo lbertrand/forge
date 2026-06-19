@@ -21,32 +21,6 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
 mod when_building_executor_arguments {
     use super::*;
 
-    #[tokio::test]
-    async fn should_include_gemini_flags_when_forcing_gemini() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let temp_dir = tempdir().unwrap();
-        let project_path = temp_dir.path();
-
-        // Force Gemini
-        unsafe {
-            std::env::set_var("FORGE_FORCE_CLI", "gemini");
-            std::env::set_var("FORGE_GEMINI_BINARY", "gemini-test");
-        }
-
-        let executor = RealExecutor;
-        let config = create_test_config(project_path);
-        let executor_arguments = executor.args(&config);
-
-        assert!(executor_arguments.contains(&"--skip-trust".to_string()));
-        assert!(executor_arguments.contains(&"-p".to_string()));
-        assert!(executor_arguments.contains(&"-y".to_string()));
-        assert!(!executor_arguments.contains(&"--log-file".to_string()));
-
-        unsafe {
-            std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_GEMINI_BINARY");
-        }
-    }
 
     #[tokio::test]
     async fn should_include_antigravity_flags_when_forcing_antigravity() {
@@ -110,29 +84,6 @@ mod when_building_executor_arguments {
         }
     }
 
-    #[tokio::test]
-    async fn should_override_model_when_forge_model_is_set() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let temp_dir = tempdir().unwrap();
-        let project_path = temp_dir.path();
-
-        unsafe {
-            std::env::set_var("FORGE_MODEL", "my-custom-model");
-            std::env::set_var("FORGE_FORCE_CLI", "gemini");
-        }
-
-        let executor = RealExecutor;
-        let config = create_test_config(project_path);
-        let executor_arguments = executor.args(&config);
-
-        assert!(executor_arguments.contains(&"-m".to_string()));
-        assert!(executor_arguments.contains(&"my-custom-model".to_string()));
-
-        unsafe {
-            std::env::remove_var("FORGE_MODEL");
-            std::env::remove_var("FORGE_FORCE_CLI");
-        }
-    }
 
     #[tokio::test]
     async fn should_use_custom_timeout_minutes() {

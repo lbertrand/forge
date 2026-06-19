@@ -424,7 +424,7 @@ async fn test_cli_work_shows_ears_warnings() {
 
     let output_str = String::from_utf8(output).unwrap();
     assert!(output_str.contains("[GOVERNOR] [WARNING] EARS syntax warnings detected."));
-    assert!(output_str.contains("⚠ Invalid EARS syntax in [2. FUNCTIONAL REQUIREMENTS (EARS)] at forge/registry/specifications/S1/specification.md (line 3): The system shall do something without a keyword."));
+    assert!(output_str.contains("⚠ Invalid EARS syntax: 'The system shall do something without a keyword.'. Requirements must start with 'Ubiquitous:', 'Event-driven:', 'State-driven:', 'Unwanted:', or 'Optional:'. at forge/registry/specifications/S1/specification.md (line 3)"));
 }
 
 #[tokio::test]
