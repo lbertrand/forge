@@ -144,7 +144,7 @@ pub fn evolve(path: &Path) -> Result<()> {
         let _ = std::fs::remove_file(&link_path);
     }
 
-    let symlink_res = std::os::unix::fs::symlink(forge_md_target, &link_path);
+    let symlink_res = symlink(forge_md_target, &link_path);
 
     if symlink_res.is_err() {
         // Fallback to copying content if symlinking is not allowed / supported
@@ -277,4 +277,25 @@ pub fn ensure_block(path: &Path, start: &str, end: &str, default: &str) -> Resul
 
     std::fs::write(path, new_content)?;
     Ok(())
+}
+
+#[cfg(test)]
+thread_local! {
+    pub static SYMLINK_FAIL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+fn symlink<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> std::io::Result<()> {
+    if SYMLINK_FAIL.with(|f| f.get()) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "mocked symlink failure",
+        ));
+    }
+    std::os::unix::fs::symlink(original, link)
+}
+
+#[cfg(not(test))]
+fn symlink<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(original, link)
 }

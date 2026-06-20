@@ -231,6 +231,33 @@ mod suite {
         }
 
         #[test]
+        fn should_fallback_to_copying_content_on_symlink_failure() {
+            let temp = tempdir().unwrap();
+            let path = temp.path();
+
+            evolution::SYMLINK_FAIL.with(|f| f.set(true));
+
+            let legacy_forge_md = path.join("forge/FORGE.md");
+            fs::create_dir_all(legacy_forge_md.parent().unwrap()).unwrap();
+            fs::write(&legacy_forge_md, "legacy forge content").unwrap();
+
+            let evolve_res = evolve(path);
+            evolution::SYMLINK_FAIL.with(|f| f.set(false));
+            evolve_res.unwrap();
+
+            let agents_path = path.join("AGENTS.md");
+            assert!(agents_path.exists());
+
+            let meta = std::fs::symlink_metadata(&agents_path).unwrap();
+            assert!(!meta.file_type().is_symlink());
+
+            let copied_content = fs::read_to_string(&agents_path).unwrap();
+            let original_content =
+                fs::read_to_string(path.join("forge/assets/facility.md")).unwrap();
+            assert_eq!(copied_content, original_content);
+        }
+
+        #[test]
         fn should_create_schema_assets() {
             let temp = tempdir().unwrap();
             let path = temp.path();
