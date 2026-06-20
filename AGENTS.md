@@ -1,1 +1,1 @@
-forge/FORGE.md
+forge/assets/facility.md

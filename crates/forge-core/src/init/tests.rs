@@ -200,6 +200,37 @@ mod suite {
         }
 
         #[test]
+        fn should_migrate_legacy_files_on_evolve() {
+            let temp = tempdir().unwrap();
+            let path = temp.path();
+
+            // Setup legacy files
+            let legacy_forge_md = path.join("forge/FORGE.md");
+            let legacy_protocol_md = path.join("forge/protocol.md");
+            fs::create_dir_all(legacy_forge_md.parent().unwrap()).unwrap();
+            fs::write(&legacy_forge_md, "legacy forge content").unwrap();
+            fs::write(&legacy_protocol_md, "legacy protocol content").unwrap();
+
+            evolve(path).unwrap();
+
+            // Check that they were migrated and root files were removed/replaced
+            assert!(!legacy_forge_md.exists());
+            assert!(!legacy_protocol_md.exists());
+            assert!(path.join("forge/assets/facility.md").exists());
+            assert!(path.join("forge/assets/protocol.md").exists());
+
+            // Root AGENTS.md should exist
+            let agents_path = path.join("AGENTS.md");
+            assert!(agents_path.exists());
+
+            // Assert it is a symlink pointing to the correct location
+            let meta = std::fs::symlink_metadata(&agents_path).unwrap();
+            assert!(meta.file_type().is_symlink());
+            let target = std::fs::read_link(&agents_path).unwrap();
+            assert_eq!(target.to_str().unwrap(), "forge/assets/facility.md");
+        }
+
+        #[test]
         fn should_create_schema_assets() {
             let temp = tempdir().unwrap();
             let path = temp.path();
@@ -249,7 +280,7 @@ mod suite {
             let path = temp.path();
             bootstrap(path).unwrap();
 
-            let forge_path = path.join("forge/FORGE.md");
+            let forge_path = path.join("forge/assets/facility.md");
             assert!(forge_path.exists());
             let content = fs::read_to_string(&forge_path).unwrap();
             assert!(content.contains("BEGIN FORGE BLOCK") || content.contains("FORGE"));

@@ -34,35 +34,18 @@ mod when_building_prompt {
     use tempfile::tempdir;
 
     #[test]
-    fn should_inject_relative_file_references() {
+    fn should_inject_relative_file_references_for_persona_only() {
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         let config = create_test_config(project_path);
-
-        // Create vision file in temp dir
-        let vision_file = project_path.join("forge/registry/vision.md");
-        std::fs::create_dir_all(vision_file.parent().unwrap()).unwrap();
-        std::fs::write(&vision_file, "vision info").unwrap();
 
         // Antigravity provider
         let antigravity_provider = CLIProvider::new("agy".to_string());
         let antigravity_prompt = config.build_prompt(&antigravity_provider);
-        assert!(antigravity_prompt.contains("./forge/registry/vision.md"));
-        assert!(!antigravity_prompt.contains("@forge/registry/vision.md"));
         assert!(antigravity_prompt.contains("./forge/assets/agents/smith.md"));
         assert!(!antigravity_prompt.contains("@forge/assets/agents/smith.md"));
-    }
-
-    #[test]
-    fn should_inject_explicit_protocol_reference() {
-        let temp_dir = tempdir().unwrap();
-        let project_path = temp_dir.path();
-        let config = create_test_config(project_path);
-
-        let antigravity_provider = CLIProvider::new("agy".to_string());
-        let prompt = config.build_prompt(&antigravity_provider);
-
-        // Ensure forge/protocol.md is explicitly injected
-        assert!(prompt.contains("./forge/protocol.md"));
+        assert!(!antigravity_prompt.contains("forge/registry/vision.md"));
+        assert!(!antigravity_prompt.contains("forge/protocol.md"));
+        assert!(!antigravity_prompt.contains("forge/assets/protocol.md"));
     }
 }

@@ -4,6 +4,33 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 pub fn evolve(path: &Path) -> Result<()> {
+    // Migration: Move legacy files to forge/assets/
+    let legacy_forge_md = path.join("forge/FORGE.md");
+    let facility_md_path = path.join("forge/assets/facility.md");
+    if legacy_forge_md.exists() {
+        if !facility_md_path.exists() {
+            if let Some(parent) = facility_md_path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::rename(&legacy_forge_md, &facility_md_path)?;
+        } else {
+            let _ = std::fs::remove_file(&legacy_forge_md);
+        }
+    }
+
+    let legacy_protocol_md = path.join("forge/protocol.md");
+    let protocol_md_path = path.join("forge/assets/protocol.md");
+    if legacy_protocol_md.exists() {
+        if !protocol_md_path.exists() {
+            if let Some(parent) = protocol_md_path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::rename(&legacy_protocol_md, &protocol_md_path)?;
+        } else {
+            let _ = std::fs::remove_file(&legacy_protocol_md);
+        }
+    }
+
     // 1. Force update/create agents (Full Override)
     let agent_dir = path.join("forge/assets/agents");
     std::fs::create_dir_all(&agent_dir)?;
@@ -39,7 +66,7 @@ pub fn evolve(path: &Path) -> Result<()> {
         if name.contains("protocol.md") {
             // Full override for the protocol
             std::fs::write(&asset_path, content)?;
-        } else if *name == "forge/FORGE.md" {
+        } else if *name == "forge/assets/facility.md" {
             // Ensure file exists for patching
             if !asset_path.exists() {
                 std::fs::write(&asset_path, "")?;
@@ -103,8 +130,8 @@ pub fn evolve(path: &Path) -> Result<()> {
         std::fs::write(&settings_path, serde_json::to_string_pretty(&settings)?)?;
     }
 
-    // 4b. Create symlinks for AGENTS.md pointing to forge/FORGE.md for auto-loading support
-    let forge_md_target = "forge/FORGE.md";
+    // 4b. Create symlinks for AGENTS.md pointing to forge/assets/facility.md for auto-loading support
+    let forge_md_target = "forge/assets/facility.md";
 
     // Explicitly clean up legacy GEMINI.md if it exists
     let legacy_gemini = path.join("GEMINI.md");
