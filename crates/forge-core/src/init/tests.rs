@@ -232,6 +232,7 @@ mod suite {
 
         #[test]
         fn should_fallback_to_copying_content_on_symlink_failure() {
+            // BDD Scenario: [Symlink Failure Fallback]
             let temp = tempdir().unwrap();
             let path = temp.path();
 
