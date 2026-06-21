@@ -4,6 +4,23 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 pub fn evolve(path: &Path) -> Result<()> {
+    migrate_legacy_files(path)?;
+    override_asset_directories(path)?;
+    sync_core_assets(path)?;
+    update_furnace_mcp_config(path)?;
+    setup_agents_symlink(path)?;
+
+    // 5. Update Manifest with latest standard fields (non-destructive)
+    let manifest_json = path.join("forge/registry/manifest.json");
+
+    if manifest_json.exists() {
+        patch_manifest(manifest_json)?;
+    }
+
+    Ok(())
+}
+
+fn migrate_legacy_files(path: &Path) -> Result<()> {
     // Migration: Move legacy files to forge/assets/
     let legacy_forge_md = path.join("forge/FORGE.md");
     let facility_md_path = path.join("forge/assets/facility.md");
@@ -30,7 +47,10 @@ pub fn evolve(path: &Path) -> Result<()> {
             let _ = std::fs::remove_file(&legacy_protocol_md);
         }
     }
+    Ok(())
+}
 
+fn override_asset_directories(path: &Path) -> Result<()> {
     // 1. Force update/create agents (Full Override)
     let agent_dir = path.join("forge/assets/agents");
     std::fs::create_dir_all(&agent_dir)?;
@@ -55,7 +75,10 @@ pub fn evolve(path: &Path) -> Result<()> {
     for (name, content) in SCHEMAS {
         std::fs::write(schema_dir.join(name), content)?;
     }
+    Ok(())
+}
 
+fn sync_core_assets(path: &Path) -> Result<()> {
     // 4. Sync Core Assets (protocol.md is a full override, AGENTS.md and .gitignore are patched blocks)
     for (name, content) in CORE_ASSETS {
         let asset_path = path.join(name);
@@ -99,7 +122,10 @@ pub fn evolve(path: &Path) -> Result<()> {
             )?;
         }
     }
+    Ok(())
+}
 
+fn update_furnace_mcp_config(path: &Path) -> Result<()> {
     // 4. Update furnace in settings/config for antigravity
     let furnace_exe = crate::test_utils::get_furnace_bin();
     if let Some(exe) = furnace_exe {
@@ -129,7 +155,10 @@ pub fn evolve(path: &Path) -> Result<()> {
 
         std::fs::write(&settings_path, serde_json::to_string_pretty(&settings)?)?;
     }
+    Ok(())
+}
 
+fn setup_agents_symlink(path: &Path) -> Result<()> {
     // 4b. Create symlinks for AGENTS.md pointing to forge/assets/facility.md for auto-loading support
     let forge_md_target = "forge/assets/facility.md";
 
@@ -152,14 +181,6 @@ pub fn evolve(path: &Path) -> Result<()> {
             let _ = std::fs::write(&link_path, content);
         }
     }
-
-    // 5. Update Manifest with latest standard fields (non-destructive)
-    let manifest_json = path.join("forge/registry/manifest.json");
-
-    if manifest_json.exists() {
-        patch_manifest(manifest_json)?;
-    }
-
     Ok(())
 }
 
