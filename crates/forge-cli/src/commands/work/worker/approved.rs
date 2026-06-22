@@ -126,7 +126,15 @@ pub async fn process_approved_task_inner<R: std::io::Read>(
         if archive_base.exists() {
             let ws_manager = forge_core::workspace::WorkspaceManager::new(&root);
             let commit_msg = format!("chore({}): finalize task archive", paths.global_id);
-            let _ = ws_manager.commit_file(&archive_base, &commit_msg);
+            let relative_path = archive_base.strip_prefix(&root).unwrap_or(&archive_base);
+            if let Err(e) = ws_manager.commit_file(relative_path, &commit_msg) {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Warning: Failed to commit finalized task archive: {}",
+                    timestamp(),
+                    paths.global_id,
+                    e
+                ));
+            }
         }
     }
 
