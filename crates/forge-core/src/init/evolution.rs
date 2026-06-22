@@ -307,7 +307,7 @@ thread_local! {
 
 #[cfg(test)]
 fn symlink<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> std::io::Result<()> {
-    if SYMLINK_FAIL.with(|f| f.get()) {
+    if SYMLINK_FAIL.with(|fail_cell| fail_cell.get()) {
         return Err(std::io::Error::new(
             std::io::ErrorKind::PermissionDenied,
             "mocked symlink failure",

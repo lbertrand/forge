@@ -236,14 +236,14 @@ mod suite {
             let temp = tempdir().unwrap();
             let path = temp.path();
 
-            evolution::SYMLINK_FAIL.with(|f| f.set(true));
+            evolution::SYMLINK_FAIL.with(|fail_cell| fail_cell.set(true));
 
             let legacy_forge_md = path.join("forge/FORGE.md");
             fs::create_dir_all(legacy_forge_md.parent().unwrap()).unwrap();
             fs::write(&legacy_forge_md, "legacy forge content").unwrap();
 
             let evolve_res = evolve(path);
-            evolution::SYMLINK_FAIL.with(|f| f.set(false));
+            evolution::SYMLINK_FAIL.with(|fail_cell| fail_cell.set(false));
             evolve_res.unwrap();
 
             let agents_path = path.join("AGENTS.md");
