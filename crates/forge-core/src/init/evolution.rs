@@ -4,6 +4,53 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 pub fn evolve(path: &Path) -> Result<()> {
+    migrate_legacy_files(path)?;
+    override_asset_directories(path)?;
+    sync_core_assets(path)?;
+    update_furnace_mcp_config(path)?;
+    setup_agents_symlink(path)?;
+
+    // 5. Update Manifest with latest standard fields (non-destructive)
+    let manifest_json = path.join("forge/registry/manifest.json");
+
+    if manifest_json.exists() {
+        patch_manifest(manifest_json)?;
+    }
+
+    Ok(())
+}
+
+fn migrate_legacy_files(path: &Path) -> Result<()> {
+    // Migration: Move legacy files to forge/assets/
+    let legacy_forge_md = path.join("forge/FORGE.md");
+    let facility_md_path = path.join("forge/assets/facility.md");
+    if legacy_forge_md.exists() {
+        if !facility_md_path.exists() {
+            if let Some(parent) = facility_md_path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::rename(&legacy_forge_md, &facility_md_path)?;
+        } else {
+            let _ = std::fs::remove_file(&legacy_forge_md);
+        }
+    }
+
+    let legacy_protocol_md = path.join("forge/protocol.md");
+    let protocol_md_path = path.join("forge/assets/protocol.md");
+    if legacy_protocol_md.exists() {
+        if !protocol_md_path.exists() {
+            if let Some(parent) = protocol_md_path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::rename(&legacy_protocol_md, &protocol_md_path)?;
+        } else {
+            let _ = std::fs::remove_file(&legacy_protocol_md);
+        }
+    }
+    Ok(())
+}
+
+fn override_asset_directories(path: &Path) -> Result<()> {
     // 1. Force update/create agents (Full Override)
     let agent_dir = path.join("forge/assets/agents");
     std::fs::create_dir_all(&agent_dir)?;
@@ -28,7 +75,10 @@ pub fn evolve(path: &Path) -> Result<()> {
     for (name, content) in SCHEMAS {
         std::fs::write(schema_dir.join(name), content)?;
     }
+    Ok(())
+}
 
+fn sync_core_assets(path: &Path) -> Result<()> {
     // 4. Sync Core Assets (protocol.md is a full override, AGENTS.md and .gitignore are patched blocks)
     for (name, content) in CORE_ASSETS {
         let asset_path = path.join(name);
@@ -39,7 +89,7 @@ pub fn evolve(path: &Path) -> Result<()> {
         if name.contains("protocol.md") {
             // Full override for the protocol
             std::fs::write(&asset_path, content)?;
-        } else if *name == "forge/FORGE.md" {
+        } else if *name == "forge/assets/facility.md" {
             // Ensure file exists for patching
             if !asset_path.exists() {
                 std::fs::write(&asset_path, "")?;
@@ -72,7 +122,10 @@ pub fn evolve(path: &Path) -> Result<()> {
             )?;
         }
     }
+    Ok(())
+}
 
+fn update_furnace_mcp_config(path: &Path) -> Result<()> {
     // 4. Update furnace in settings/config for antigravity
     let furnace_exe = crate::test_utils::get_furnace_bin();
     if let Some(exe) = furnace_exe {
@@ -102,9 +155,12 @@ pub fn evolve(path: &Path) -> Result<()> {
 
         std::fs::write(&settings_path, serde_json::to_string_pretty(&settings)?)?;
     }
+    Ok(())
+}
 
-    // 4b. Create symlinks for AGENTS.md pointing to forge/FORGE.md for auto-loading support
-    let forge_md_target = "forge/FORGE.md";
+fn setup_agents_symlink(path: &Path) -> Result<()> {
+    // 4b. Create symlinks for AGENTS.md pointing to forge/assets/facility.md for auto-loading support
+    let forge_md_target = "forge/assets/facility.md";
 
     // Explicitly clean up legacy GEMINI.md if it exists
     let legacy_gemini = path.join("GEMINI.md");
@@ -117,7 +173,7 @@ pub fn evolve(path: &Path) -> Result<()> {
         let _ = std::fs::remove_file(&link_path);
     }
 
-    let symlink_res = std::os::unix::fs::symlink(forge_md_target, &link_path);
+    let symlink_res = symlink(forge_md_target, &link_path);
 
     if symlink_res.is_err() {
         // Fallback to copying content if symlinking is not allowed / supported
@@ -125,14 +181,6 @@ pub fn evolve(path: &Path) -> Result<()> {
             let _ = std::fs::write(&link_path, content);
         }
     }
-
-    // 5. Update Manifest with latest standard fields (non-destructive)
-    let manifest_json = path.join("forge/registry/manifest.json");
-
-    if manifest_json.exists() {
-        patch_manifest(manifest_json)?;
-    }
-
     Ok(())
 }
 
@@ -250,4 +298,25 @@ pub fn ensure_block(path: &Path, start: &str, end: &str, default: &str) -> Resul
 
     std::fs::write(path, new_content)?;
     Ok(())
+}
+
+#[cfg(test)]
+thread_local! {
+    pub static SYMLINK_FAIL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+fn symlink<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> std::io::Result<()> {
+    if SYMLINK_FAIL.with(|fail_cell| fail_cell.get()) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "mocked symlink failure",
+        ));
+    }
+    std::os::unix::fs::symlink(original, link)
+}
+
+#[cfg(not(test))]
+fn symlink<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(original, link)
 }

@@ -10,7 +10,7 @@
 - GRANULARITY: Ubiquitous: Agents SHALL decompose work into the smallest testable increments (Thin Slices) to ensure high-signal verification.
 
 ## FACILITY MANDATES & CONTEXT
-- Absolute Mandates: <!-- Imported from: ./forge/protocol.md -->
+- Absolute Mandates: <!-- Imported from: forge/assets/protocol.md -->
 - Task Briefing: The ephemeral state and task-specific instructions are provided directly in the prompt for the current pulse.
 # --- END FORGE BLOCK ---
 

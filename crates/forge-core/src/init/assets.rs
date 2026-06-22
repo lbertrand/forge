@@ -31,11 +31,11 @@ pub const AGENTS: &[(&str, &str)] = &[
 
 pub const CORE_ASSETS: &[(&str, &str)] = &[
     (
-        "forge/protocol.md",
-        include_str!("../../../../forge/protocol.md"),
+        "forge/assets/protocol.md",
+        include_str!("../../../../forge/assets/protocol.md"),
     ),
     (
-        "forge/FORGE.md",
+        "forge/assets/facility.md",
         include_str!("../../../../forge/assets/templates/forge.md.template"),
     ),
     (

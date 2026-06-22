@@ -89,7 +89,6 @@ impl<'a> SpawnConfig<'a> {
         // Use relative path for @ referencing as gemini CLI handles it better
         let rel_agent_md = format!("forge/assets/agents/{}.md", self.persona_name);
         let agent_ref = provider.format_file_ref(&rel_agent_md);
-        let protocol_ref = provider.format_file_ref("forge/protocol.md");
 
         // Generate ephemeral context content for the prompt
         let mut context_content = String::new();
@@ -114,71 +113,6 @@ impl<'a> SpawnConfig<'a> {
             }
         }
 
-        context_content.push_str("\n## Semantic Intent (Reasoning Source)\n");
-        context_content.push_str(&format!("{}\n", protocol_ref));
-
-        // 1. Vision Path: forge/registry/vision.md
-        let vision_path = self.project_root.join("forge/registry/vision.md");
-        if vision_path.exists() {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref("forge/registry/vision.md")
-            ));
-        }
-
-        // 2. Facility Context Path: forge/FORGE.md
-        let facility_context_path = self.project_root.join("forge/FORGE.md");
-        if facility_context_path.exists() {
-            context_content.push_str(&format!("{}\n", provider.format_file_ref("forge/FORGE.md")));
-        }
-
-        // 3. Manifest Path: forge/registry/manifest.json
-        let manifest_path = self.project_root.join("forge/registry/manifest.json");
-        if manifest_path.exists() {
-            context_content.push_str(&format!(
-                "{}\n",
-                provider.format_file_ref("forge/registry/manifest.json")
-            ));
-        }
-
-        // 4. Specification Path: forge/registry/specifications/<spec_id>/specification.md
-        if let Some(spec_id) = self.specification_id {
-            let spec_rel = format!("forge/registry/specifications/{}/specification.md", spec_id);
-            let spec_path = self.project_root.join(&spec_rel);
-            if spec_path.exists() {
-                context_content.push_str(&format!("{}\n", provider.format_file_ref(&spec_rel)));
-            }
-        }
-
-        // 5. Blueprint Path: forge/registry/specifications/<spec_id>/blueprints/<bp_id>/blueprint.md
-        if let (Some(spec_id), Some(bp_id)) = (self.specification_id, self.blueprint_id) {
-            let bp_rel = format!(
-                "forge/registry/specifications/{}/blueprints/{}/blueprint.md",
-                spec_id, bp_id
-            );
-            let bp_path = self.project_root.join(&bp_rel);
-            if bp_path.exists() {
-                context_content.push_str(&format!("{}\n", provider.format_file_ref(&bp_rel)));
-            }
-        }
-
-        // 6. Task Path: forge/registry/specifications/<spec_id>/blueprints/<bp_id>/tasks/<t_id>.md
-        if let (Some(spec_id), Some(bp_id), Some(t_id)) =
-            (self.specification_id, self.blueprint_id, self.task_id)
-        {
-            let task_rel = format!(
-                "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
-                spec_id, bp_id, t_id
-            );
-            let task_path = self.project_root.join(&task_rel);
-            if task_path.exists() {
-                context_content.push_str(&format!(
-                    "\n## Technical Definition (Context Only)\n{}\n",
-                    provider.format_file_ref(&task_rel)
-                ));
-            }
-        }
-
         context_content.push_str("\n## Execution Mode\n");
         if self.is_interactive {
             context_content.push_str("INTERACTIVE: YES\n- You MUST engage the Director for approval via `ask_user`.\n- You SHALL NOT apply plans autonomously.\n");
@@ -196,6 +130,56 @@ impl<'a> SpawnConfig<'a> {
                 "{} | NOTE: Use the furnace MCP server tools by their tool names (e.g., read_manifest, read_findings). DO NOT attempt to access them via file paths or .json files.\n\n{}",
                 agent_ref, context_content
             )
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    mod when_building_prompt {
+        use super::*;
+        use tempfile::tempdir;
+
+        fn create_test_config(path: &Path) -> SpawnConfig<'_> {
+            SpawnConfig {
+                project_root: path,
+                workspace_path: path,
+                task_id: Some("T01"),
+                global_id: Some("S0001-B001-T01"),
+                specification_id: Some("S0001"),
+                blueprint_id: Some("B001"),
+                persona_name: "smith",
+                is_interactive: false,
+                extra_instruction: None,
+                timeout_minutes: None,
+            }
+        }
+
+        #[test]
+        fn should_use_relative_paths_for_antigravity_provider() {
+            let provider = CLIProvider::new("agy".to_string());
+            assert_eq!(
+                provider.format_file_ref("forge/protocol.md"),
+                "./forge/protocol.md"
+            );
+        }
+
+        #[test]
+        fn should_inject_relative_file_references_for_persona_only() {
+            let temp_dir = tempdir().unwrap();
+            let project_path = temp_dir.path();
+            let config = create_test_config(project_path);
+
+            // Antigravity provider
+            let antigravity_provider = CLIProvider::new("agy".to_string());
+            let antigravity_prompt = config.build_prompt(&antigravity_provider);
+            assert!(antigravity_prompt.contains("./forge/assets/agents/smith.md"));
+            assert!(!antigravity_prompt.contains("@forge/assets/agents/smith.md"));
+            assert!(!antigravity_prompt.contains("forge/registry/vision.md"));
+            assert!(!antigravity_prompt.contains("forge/protocol.md"));
+            assert!(!antigravity_prompt.contains("forge/assets/protocol.md"));
         }
     }
 }
