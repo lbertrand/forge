@@ -179,4 +179,3 @@ mod tests {
         assert!(!antigravity_prompt.contains("forge/assets/protocol.md"));
     }
 }
-

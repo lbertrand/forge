@@ -117,7 +117,7 @@ pub(crate) async fn pre_flight_oracle(
         if ws_manager.is_inside_work_tree() && !ws_manager.is_sanitary()? {
             return Ok(Some(
                 "Workspace contains untracked or uncommitted files (RE-13)".to_string(),
-                ));
+            ));
         }
     }
 
