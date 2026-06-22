@@ -117,7 +117,7 @@ impl<'a> SpawnConfig<'a> {
         if self.is_interactive {
             context_content.push_str("INTERACTIVE: YES\n- You MUST engage the Director for approval via `ask_user`.\n- You SHALL NOT apply plans autonomously.\n");
         } else {
-            context_content.push_str("INTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n");
+            context_content.push_str("INTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n- You MUST NOT yield or end your turn to wait for background tasks. If you launch a background task (e.g., cargo test or quality gates), you MUST poll its status using `manage_task` with action `status` in a loop until it is COMPLETED before proceeding to final transition or yield.\n");
         }
 
         if let Some(extra) = self.extra_instruction {
