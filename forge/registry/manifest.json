@@ -2418,6 +2418,7 @@
             {
               "id": "T02",
               "title": "Prompt Generation Simplification",
+              "status": "READY",
               "depends_on": [
                 "T01"
               ]
