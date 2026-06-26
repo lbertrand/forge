@@ -2418,7 +2418,7 @@
             {
               "id": "T02",
               "title": "Prompt Generation Simplification",
-              "status": "IN_PROGRESS",
+              "status": "REVIEW",
               "depends_on": [
                 "T01"
               ]
