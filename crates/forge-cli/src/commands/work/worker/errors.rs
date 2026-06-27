@@ -299,6 +299,16 @@ pub async fn handle_task_error(
     _shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<WorkerResult> {
     let updated_task = registry::read_task(paths.task_path)?;
+    if updated_task.status.is_terminal() {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Task is in terminal state ({}). Ignoring subagent trailing error: {}.",
+            timestamp(),
+            paths.global_id,
+            updated_task.status,
+            error
+        ));
+        return Ok(WorkerResult::Success);
+    }
     let mut pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
 
     // Propagate all findings to pulse evidence for traceability (RE-10)

@@ -430,4 +430,74 @@ mod when_handling_task_errors_in_worker {
             forge_core::registry::PulsePhase::Idle
         );
     }
+
+    #[tokio::test]
+    async fn should_ignore_error_if_task_is_terminal() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+
+        // Setup task file with status COMPLETED (since it is terminal)
+        let task = forge_core::registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0001".to_string(),
+            status: TaskStatus::Completed,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        // Also setup manifest.json because get_task_status reads from it when pulse is missing
+        let manifest_path = cwd.join("forge/registry/manifest.json");
+        std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+        let mut manifest = forge_core::registry::manifest::Manifest::default();
+        manifest.project = "test".to_string();
+        manifest.version = "0.1.0".to_string();
+        let mut task_entry = forge_core::registry::manifest::TaskEntry::default();
+        task_entry.id = "T01".to_string();
+        task_entry.status = TaskStatus::Completed;
+        let mut bp = forge_core::registry::manifest::BlueprintEntry::default();
+        bp.id = "B001".to_string();
+        bp.tasks.push(task_entry);
+        let mut spec = forge_core::registry::manifest::SpecificationEntry::default();
+        spec.id = "S0001".to_string();
+        spec.blueprints.push(bp);
+        manifest.specifications.push(spec);
+        forge_core::registry::manifest::write_manifest(&manifest_path, &manifest).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            workspace_path: &cwd,
+        };
+
+        let err = anyhow::anyhow!("Trailing Subagent Error");
+        let result = handle_task_error(
+            &executor,
+            paths,
+            err,
+            &tx,
+            "INTEGRATOR",
+            TaskStatus::Approved,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(result, WorkerResult::Success);
+        let mut messages = Vec::new();
+        while let Ok(msg) = rx.try_recv() {
+            messages.push(msg);
+        }
+        assert!(messages.iter().any(|m| m.contains("Task is in terminal state")));
+    }
 }
