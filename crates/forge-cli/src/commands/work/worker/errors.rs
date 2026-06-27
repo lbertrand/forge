@@ -307,6 +307,22 @@ pub async fn handle_task_error(
             updated_task.status,
             error
         ));
+
+        // Finalize task archive even on unclean exit (RE-19/RE-20)
+        let archive_base = paths.cwd.join("forge/archives").join(paths.global_id);
+        if archive_base.exists() {
+            let ws_manager = forge_core::workspace::WorkspaceManager::new(paths.cwd);
+            let commit_msg = format!("chore({}): finalize task archive", paths.global_id);
+            let relative_path = archive_base.strip_prefix(paths.cwd).unwrap_or(&archive_base);
+            if let Err(e) = ws_manager.commit_file(relative_path, &commit_msg) {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Warning: Failed to commit finalized task archive on recovery: {}",
+                    timestamp(),
+                    paths.global_id,
+                    e
+                ));
+            }
+        }
         return Ok(WorkerResult::Success);
     }
     let mut pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
