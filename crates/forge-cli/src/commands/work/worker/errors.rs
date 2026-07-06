@@ -313,7 +313,9 @@ pub async fn handle_task_error(
         if archive_base.exists() {
             let ws_manager = forge_core::workspace::WorkspaceManager::new(paths.cwd);
             let commit_msg = format!("chore({}): finalize task archive", paths.global_id);
-            let relative_path = archive_base.strip_prefix(paths.cwd).unwrap_or(&archive_base);
+            let relative_path = archive_base
+                .strip_prefix(paths.cwd)
+                .unwrap_or(&archive_base);
             if let Err(e) = ws_manager.commit_file(relative_path, &commit_msg) {
                 let _ = tx.send(format!(
                     "[{}] [GOVERNOR] [{}] Warning: Failed to commit finalized task archive on recovery: {}",
