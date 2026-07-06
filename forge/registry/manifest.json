@@ -2426,7 +2426,7 @@
             {
               "id": "T03",
               "title": "Persona Procedural Refactoring",
-              "status": "IN_PROGRESS",
+              "status": "READY",
               "depends_on": [
                 "T01"
               ]
