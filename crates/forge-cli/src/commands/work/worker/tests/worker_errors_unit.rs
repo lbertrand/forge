@@ -453,18 +453,26 @@ mod when_handling_task_errors_in_worker {
         // Also setup manifest.json because get_task_status reads from it when pulse is missing
         let manifest_path = cwd.join("forge/registry/manifest.json");
         std::fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
-        let mut manifest = forge_core::registry::manifest::Manifest::default();
-        manifest.project = "test".to_string();
-        manifest.version = "0.1.0".to_string();
-        let mut task_entry = forge_core::registry::manifest::TaskEntry::default();
-        task_entry.id = "T01".to_string();
-        task_entry.status = TaskStatus::Completed;
-        let mut bp = forge_core::registry::manifest::BlueprintEntry::default();
-        bp.id = "B001".to_string();
+        let task_entry = forge_core::registry::manifest::TaskEntry {
+            id: "T01".to_string(),
+            status: TaskStatus::Completed,
+            ..Default::default()
+        };
+        let mut bp = forge_core::registry::manifest::BlueprintEntry {
+            id: "B001".to_string(),
+            ..Default::default()
+        };
         bp.tasks.push(task_entry);
-        let mut spec = forge_core::registry::manifest::SpecificationEntry::default();
-        spec.id = "S0001".to_string();
+        let mut spec = forge_core::registry::manifest::SpecificationEntry {
+            id: "S0001".to_string(),
+            ..Default::default()
+        };
         spec.blueprints.push(bp);
+        let mut manifest = forge_core::registry::manifest::Manifest {
+            project: "test".to_string(),
+            version: "0.1.0".to_string(),
+            ..Default::default()
+        };
         manifest.specifications.push(spec);
         forge_core::registry::manifest::write_manifest(&manifest_path, &manifest).unwrap();
 
@@ -498,6 +506,10 @@ mod when_handling_task_errors_in_worker {
         while let Ok(msg) = rx.try_recv() {
             messages.push(msg);
         }
-        assert!(messages.iter().any(|m| m.contains("Task is in terminal state")));
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.contains("Task is in terminal state"))
+        );
     }
 }

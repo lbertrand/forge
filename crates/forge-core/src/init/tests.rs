@@ -23,6 +23,18 @@ mod suite {
         }
 
         #[test]
+        fn should_not_contain_redundant_philosophy_blocks_in_agents() {
+            // GIVEN a refactored persona WHEN read THEN it contains no "CORE ENGINEERING PHILOSOPHY" block
+            for (name, content) in assets::AGENTS {
+                assert!(
+                    !content.contains("CORE ENGINEERING PHILOSOPHY"),
+                    "Agent persona {} contains redundant CORE ENGINEERING PHILOSOPHY block",
+                    name
+                );
+            }
+        }
+
+        #[test]
         fn should_fail_when_target_path_is_a_file_instead_of_directory() {
             let temp = tempdir().unwrap();
             let path = temp.path().join("file");

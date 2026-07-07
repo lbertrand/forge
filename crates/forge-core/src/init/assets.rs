@@ -20,6 +20,10 @@ pub const AGENTS: &[(&str, &str)] = &[
         include_str!("../../../../forge/assets/agents/inspector.md"),
     ),
     (
+        "integrator.md",
+        include_str!("../../../../forge/assets/agents/integrator.md"),
+    ),
+    (
         "planner.md",
         include_str!("../../../../forge/assets/agents/planner.md"),
     ),
