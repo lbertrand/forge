@@ -2,10 +2,18 @@ use super::LogContext;
 
 /// Filters common static noise patterns from the log stream.
 pub fn noise_filter(context: &mut LogContext, cleaned_line: &str) -> bool {
+    let lower = cleaned_line.to_lowercase();
+    if lower.contains("failed to get oauth token")
+        || lower.contains("error getting token source")
+        || lower.contains("failed to make code assist backend request")
+    {
+        *context.suppressing_error = true;
+    }
+
     if context.is_critical {
         return false;
     }
-    let lower = cleaned_line.to_lowercase();
+
     static NOISE_PATTERNS: &[&str] = &[
         "yolo mode",
         "cached credentials",
@@ -79,6 +87,11 @@ pub fn noise_filter(context: &mut LogContext, cleaned_line: &str) -> bool {
         "spawned background update process",
         "userinfo",
         "mcp issues detected",
+        "failed to make code assist backend request",
+        "ignoring invalid allow entry",
+        "no shared config permissions",
+        "quotarefreshloop: starting reload",
+        "ignoring idle update because we are waiting for running",
     ];
 
     NOISE_PATTERNS.iter().any(|p| lower.contains(p))
