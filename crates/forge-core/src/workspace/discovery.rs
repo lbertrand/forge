@@ -71,8 +71,12 @@ impl PathDiscovery {
     pub fn find_forge_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {
         let mut curr = Some(path.as_ref());
         while let Some(path) = curr {
-            if path.join(".git").exists() {
+            if path.join(".git").is_dir() {
                 return Some(path.to_path_buf());
+            }
+            if path.join(".git").is_file() {
+                curr = path.parent();
+                continue;
             }
             // Allow discovery based on the presence of the forge/ registry directory.
             // This enables tests using temporary directories without git init
