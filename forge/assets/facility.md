@@ -17,6 +17,5 @@
 # --- BEGIN FORGE LESSONS ---
 # This block is automatically updated by the Governor upon Director approval.
 # Validated patterns and recurring technical/procedural insights are hardened here.
-- REGISTRY HYGIENE: Ubiquitous: Failure to commit Registry changes (RE-67) before yielding transitions creates a dirty workspace (RE-13) that blocks downstream agent spawning. Orchestrators (Planner/Foreman) SHALL ensure `git commit` is successful before performing a state transition.
 - BOOTSTRAP SAFETY: Ubiquitous: For all Registry schema changes, Smith SHALL verify that the *active* Forge binary remains capable of reading and managing the modified Registry to prevent "decapitation" deadlocks. Breaking changes MUST be implemented as multi-stage migrations.
 # --- END FORGE LESSONS ---
