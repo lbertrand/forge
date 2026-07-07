@@ -465,4 +465,68 @@ mod when_orchestrating_lifecycle {
             assert!(result.is_ok());
         }
     }
+
+    mod when_reconciling_registry_state {
+        use super::*;
+        use crate::commands::work::orchestrator::run_with_writer_inner;
+        use crate::commands::work::worker::MockExecutor;
+        use forge_core::registry::{self, TaskStatus, write_task, pulse::TaskPulse};
+        use forge_core::pure::task_machine::PulsePhase;
+        use forge_core::test_utils::SERIAL_TEST;
+        use std::io::Cursor;
+        use tempfile::tempdir;
+        use tokio::sync::watch;
+
+        #[tokio::test]
+        async fn should_reconcile_ready_status_with_review_phase() {
+            let _guard = SERIAL_TEST.lock().await.unwrap();
+            let temp = tempdir().unwrap();
+            let path = temp.path().to_path_buf();
+            setup_test_hierarchy(&path);
+            setup_test_agents(&path);
+            crate::commands::work::tests::setup_test_repo(&path);
+
+            let (_tx, shutdown_rx) = watch::channel(false);
+
+            let manifest_path = path.join("forge/registry/manifest.json");
+            let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
+            // Task status is InProgress, but pulse phase is Review (Inconsistent)
+            manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::InProgress;
+            registry::write_manifest(&manifest_path, &manifest).unwrap();
+
+            let t01_path =
+                path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
+            let mut t01 = registry::read_task(&t01_path).unwrap();
+            t01.status = TaskStatus::InProgress;
+            write_task(&t01_path, &t01, None).unwrap();
+
+            // Prepare inconsistent pulse (InProgress status but Review phase)
+            let pulse = registry::TaskPulse {
+                context: Some(registry::PulseContext {
+                    phase: PulsePhase::Review,
+                    status: Some(TaskStatus::InProgress),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            };
+            pulse.write(&path, "S0001-B001-T01").unwrap();
+
+            let executor = MockExecutor::new(true);
+            let mut buffer = Vec::new();
+            // User types "n" to decline spawn
+            let reader = Cursor::new(b"n\n");
+
+            let result =
+                run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx).await;
+            assert!(result.is_ok());
+
+            // Check that the pulse phase was repaired to ReworkRequired
+            let repaired_pulse = TaskPulse::read(&path, "S0001-B001-T01").unwrap();
+            assert_eq!(
+                repaired_pulse.context.unwrap().phase,
+                PulsePhase::ReworkRequired
+            );
+        }
+    }
 }
+

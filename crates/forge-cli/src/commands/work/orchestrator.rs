@@ -448,14 +448,34 @@ fn reconcile_registry_state<W: Write>(
                     }
                 }
 
-                // 2. Phase Reconciliation: Repair 'Lost' or 'Idle' phases for active statuses
-                // If a task is in REVIEW but the phase is IDLE, it needs to be "jump-started".
+                // 2. Phase Reconciliation: Repair incompatible pulse phases for active statuses
                 let target_phase = match pulse_status {
-                    TaskStatus::Review if pulse_phase == PulsePhase::Idle => {
-                        Some(PulsePhase::ReviewPending)
+                    TaskStatus::Review => {
+                        if !matches!(
+                            pulse_phase,
+                            PulsePhase::ReviewPending | PulsePhase::Review | PulsePhase::Proposed
+                        ) {
+                            Some(PulsePhase::ReviewPending)
+                        } else {
+                            None
+                        }
                     }
-                    TaskStatus::Proposed if pulse_phase == PulsePhase::Idle => {
-                        Some(PulsePhase::Proposed)
+                    TaskStatus::Proposed => {
+                        if pulse_phase != PulsePhase::Proposed {
+                            Some(PulsePhase::Proposed)
+                        } else {
+                            None
+                        }
+                    }
+                    TaskStatus::Ready | TaskStatus::InProgress => {
+                        if matches!(
+                            pulse_phase,
+                            PulsePhase::ReviewPending | PulsePhase::Review | PulsePhase::Proposed
+                        ) {
+                            Some(PulsePhase::ReworkRequired)
+                        } else {
+                            None
+                        }
                     }
                     _ => None,
                 };
