@@ -390,6 +390,11 @@ mod suite {
                 Review,
                 Some(Governor)
             ));
+            assert!(TaskMachine::is_transition_legal(
+                Ready,
+                Review,
+                Some(Foreman)
+            ));
 
             // IN_PROGRESS -> READY (Governor only - Recovery)
             assert!(TaskMachine::is_transition_legal(
@@ -437,6 +442,28 @@ mod suite {
             assert!(!TaskMachine::is_transition_legal(
                 Review,
                 Ready,
+                Some(Foreman)
+            ));
+
+            // REVIEW/IN_PROGRESS/READY -> PROPOSED (Chief only)
+            assert!(TaskMachine::is_transition_legal(
+                Review,
+                Proposed,
+                Some(Chief)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                InProgress,
+                Proposed,
+                Some(Chief)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                Ready,
+                Proposed,
+                Some(Chief)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                Ready,
+                Proposed,
                 Some(Foreman)
             ));
 
