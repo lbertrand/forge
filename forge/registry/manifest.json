@@ -2434,7 +2434,7 @@
             {
               "id": "T04",
               "title": "Bootstrapping & Evolution Logic",
-              "status": "IN_PROGRESS",
+              "status": "REVIEW",
               "depends_on": [
                 "T01"
               ]
