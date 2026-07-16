@@ -11,15 +11,12 @@ pub fn get_forge_cli_bin() -> Option<PathBuf> {
 
 fn get_forge_cli_bin_from(mut exe: PathBuf) -> Option<PathBuf> {
     // If we are in target/debug/deps/test-exe, we want target/debug/forge-cli
-    if let Some(parent) = exe.parent() {
-        if parent.ends_with("deps") {
-            exe.pop(); // Pop test name
-            exe.pop(); // Pop deps folder
-        } else {
-            exe.pop(); // Pop current exe name
-        }
+    let parent = exe.parent()?;
+    if parent.ends_with("deps") {
+        exe.pop(); // Pop test name
+        exe.pop(); // Pop deps folder
     } else {
-        return None;
+        exe.pop(); // Pop current exe name
     }
     exe.push("forge-cli");
 
@@ -33,15 +30,12 @@ pub fn get_furnace_bin() -> Option<PathBuf> {
 
 fn get_furnace_bin_from(mut exe: PathBuf) -> Option<PathBuf> {
     // If we are in target/debug/deps/test-exe, we want target/debug/furnace
-    if let Some(parent) = exe.parent() {
-        if parent.ends_with("deps") {
-            exe.pop(); // Pop test name
-            exe.pop(); // Pop deps folder
-        } else {
-            exe.pop(); // Pop current exe name
-        }
+    let parent = exe.parent()?;
+    if parent.ends_with("deps") {
+        exe.pop(); // Pop test name
+        exe.pop(); // Pop deps folder
     } else {
-        return None;
+        exe.pop(); // Pop current exe name
     }
     exe.push("furnace");
 
