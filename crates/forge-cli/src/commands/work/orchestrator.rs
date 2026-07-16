@@ -316,30 +316,23 @@ async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read + Send>(
 ) -> Result<Option<WorkerResult>> {
     for (global_id, resolver_task) in current_resolver_map {
         if resolver_task.status == TaskStatus::DeadLetter {
-            let ctx = match all_tasks.get(global_id) {
-                Some(ctx) => ctx,
-                None => {
-                    let _ = writeln!(
-                        writer,
-                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight.",
-                        timestamp(),
-                        global_id
-                    );
-                    continue;
-                }
+            let Some(ctx) = all_tasks.get(global_id) else {
+                let _ = writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight.",
+                    timestamp(),
+                    global_id
+                );
+                continue;
             };
-            let task = match registry::read_task(&ctx.path) {
-                Ok(t) => t,
-                Err(e) => {
-                    let _ = writeln!(
-                        writer,
-                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared or is unreadable after pre-flight: {}",
-                        timestamp(),
-                        global_id,
-                        e
-                    );
-                    continue;
-                }
+            let Ok(task) = registry::read_task(&ctx.path) else {
+                let _ = writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [{}] Warning: Task file disappeared or is unreadable after pre-flight.",
+                    timestamp(),
+                    global_id
+                );
+                continue;
             };
 
             return Ok(Some(
@@ -357,30 +350,23 @@ async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read + Send>(
         }
 
         if resolver_task.status == TaskStatus::Stuck {
-            let ctx = match all_tasks.get(global_id) {
-                Some(ctx) => ctx,
-                None => {
-                    let _ = writeln!(
-                        writer,
-                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight.",
-                        timestamp(),
-                        global_id
-                    );
-                    continue;
-                }
+            let Some(ctx) = all_tasks.get(global_id) else {
+                let _ = writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [{}] Warning: Task file disappeared after pre-flight.",
+                    timestamp(),
+                    global_id
+                );
+                continue;
             };
-            let task = match registry::read_task(&ctx.path) {
-                Ok(t) => t,
-                Err(e) => {
-                    let _ = writeln!(
-                        writer,
-                        "[{}] [GOVERNOR] [{}] Warning: Task file disappeared or is unreadable after pre-flight: {}",
-                        timestamp(),
-                        global_id,
-                        e
-                    );
-                    continue;
-                }
+            let Ok(task) = registry::read_task(&ctx.path) else {
+                let _ = writeln!(
+                    writer,
+                    "[{}] [GOVERNOR] [{}] Warning: Task file disappeared or is unreadable after pre-flight.",
+                    timestamp(),
+                    global_id
+                );
+                continue;
             };
 
             return Ok(Some(

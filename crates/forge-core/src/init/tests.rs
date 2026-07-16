@@ -23,6 +23,50 @@ mod suite {
         }
 
         #[test]
+        fn should_establish_correct_hierarchy_in_blank_directory_on_init() {
+            // BDD Scenario: GIVEN a blank directory WHEN forge init (bootstrap) is run THEN the new hierarchy is established correctly.
+            let temp = tempdir().unwrap();
+            let path = temp.path();
+
+            bootstrap(path).unwrap();
+
+            // Verify registry exists
+            assert!(path.join("forge/registry/manifest.json").exists());
+            assert!(path.join("forge/registry/specifications").is_dir());
+
+            // Verify core assets exist
+            assert!(path.join("forge/assets/protocol.md").exists());
+            assert!(path.join("forge/assets/facility.md").exists());
+            assert!(path.join(".gitignore").exists());
+
+            // Verify agents assets exist
+            for (name, _) in assets::AGENTS {
+                assert!(path.join("forge/assets/agents").join(name).exists());
+            }
+
+            // Verify templates exist
+            for (name, _) in assets::TEMPLATES {
+                assert!(path.join(name).exists());
+            }
+
+            // Verify schemas exist
+            for (name, _) in assets::SCHEMAS {
+                assert!(path.join("forge/assets/schemas").join(name).exists());
+            }
+
+            // Verify AGENTS.md symlink
+            let agents_link = path.join("AGENTS.md");
+            assert!(agents_link.exists());
+            let meta = std::fs::symlink_metadata(&agents_link).unwrap();
+            assert!(meta.file_type().is_symlink());
+            let target = std::fs::read_link(&agents_link).unwrap();
+            assert_eq!(target.to_str().unwrap(), "forge/assets/facility.md");
+
+            // Verify mcp config
+            assert!(path.join(".agents/mcp_config.json").exists());
+        }
+
+        #[test]
         fn should_not_contain_redundant_philosophy_blocks_in_agents() {
             // GIVEN a refactored persona WHEN read THEN it contains no "CORE ENGINEERING PHILOSOPHY" block
             for (name, content) in assets::AGENTS {
