@@ -104,7 +104,10 @@ mod when_filtering_noise {
         assert!(noise::noise_filter(&mut ctx, "YOLO MODE"));
         assert!(noise::noise_filter(&mut ctx, "error getting token source"));
         assert!(noise::noise_filter(&mut ctx, "failed to get oauth token"));
-        assert!(noise::noise_filter(&mut ctx, "Failed to make code assist backend request (writeTrajectoryAcls): {"));
+        assert!(noise::noise_filter(
+            &mut ctx,
+            "Failed to make code assist backend request (writeTrajectoryAcls): {"
+        ));
         assert!(*ctx.suppressing_error);
         *ctx.suppressing_error = false; // Reset for other assertions
         assert!(!noise::noise_filter(&mut ctx, "Important message"));

@@ -470,8 +470,8 @@ mod when_orchestrating_lifecycle {
         use super::*;
         use crate::commands::work::orchestrator::run_with_writer_inner;
         use crate::commands::work::worker::MockExecutor;
-        use forge_core::registry::{self, TaskStatus, write_task, pulse::TaskPulse};
         use forge_core::pure::task_machine::PulsePhase;
+        use forge_core::registry::{self, TaskStatus, pulse::TaskPulse, write_task};
         use forge_core::test_utils::SERIAL_TEST;
         use std::io::Cursor;
         use tempfile::tempdir;
@@ -517,7 +517,8 @@ mod when_orchestrating_lifecycle {
             let reader = Cursor::new(b"n\n");
 
             let result =
-                run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx).await;
+                run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx)
+                    .await;
             assert!(result.is_ok());
 
             // Check that the pulse phase was repaired to ReworkRequired
@@ -529,4 +530,3 @@ mod when_orchestrating_lifecycle {
         }
     }
 }
-
