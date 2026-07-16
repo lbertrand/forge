@@ -475,6 +475,10 @@ fi
 }
 
 fn create_test_config<'a>(path: &'a Path, gid: &'a str) -> SpawnConfig<'a> {
+    unsafe {
+        std::env::remove_var("FORGE_ROOT");
+        std::env::remove_var("FORGE_MODEL");
+    }
     SpawnConfig {
         project_root: path,
         workspace_path: path,

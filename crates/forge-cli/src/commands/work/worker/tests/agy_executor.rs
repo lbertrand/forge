@@ -1,5 +1,5 @@
 use crate::commands::work::worker::executor::{AgentExecutor, RealExecutor, SpawnConfig};
-use crate::commands::work::worker::tests::setup_mock_cli_provider;
+use crate::commands::work::worker::tests::{clean_env, setup_mock_cli_provider};
 use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
@@ -26,6 +26,7 @@ mod when_executing_with_antigravity {
     #[tokio::test]
     async fn should_pass_correct_non_interactive_flags() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        clean_env();
 
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
@@ -72,6 +73,7 @@ mod when_executing_with_antigravity {
     #[tokio::test]
     async fn should_validate_required_flags_in_mock() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        clean_env();
 
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
@@ -114,6 +116,7 @@ mod when_executing_with_antigravity {
     #[tokio::test]
     async fn should_validate_environment_model_mapping_in_mock() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        clean_env();
 
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
@@ -144,6 +147,7 @@ mod when_executing_with_antigravity {
     #[tokio::test]
     async fn should_pass_correct_interactive_flags() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
+        clean_env();
 
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();

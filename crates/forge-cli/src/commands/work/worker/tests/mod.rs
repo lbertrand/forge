@@ -254,3 +254,10 @@ pub fn verify_prompt_formatting(path: &Path, global_id: &str, _use_gemini: bool,
     assert!(found_log, "did not find log file for persona {}", persona);
 }
 pub mod logging_and_failures;
+
+pub fn clean_env() {
+    unsafe {
+        std::env::remove_var("FORGE_ROOT");
+        std::env::remove_var("FORGE_MODEL");
+    }
+}
