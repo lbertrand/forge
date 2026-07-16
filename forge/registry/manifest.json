@@ -2442,7 +2442,7 @@
             {
               "id": "T05",
               "title": "Final Verification & Registry Integration",
-              "status": "IN_PROGRESS",
+              "status": "REVIEW",
               "depends_on": [
                 "T02",
                 "T03",
