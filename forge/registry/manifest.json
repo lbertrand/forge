@@ -1412,3 +1412,78 @@
                 "T03"
               ]
             },
+            {
+              "id": "T12",
+              "title": "Phase-out JSON support and purge dependencies from forge-core",
+              "status": "DEPRECATED",
+              "depends_on": [
+                "T05"
+              ]
+            },
+            {
+              "id": "T13",
+              "title": "Purge TOON dependencies and restore JSON-exclusive registry I/O",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T11"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0011",
+      "title": "Facility Evolution & Prioritization",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Evolution Logic",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Update Manifest data structure to include production_schedule",
+              "status": "COMPLETED",
+              "blocks": [
+                "T02",
+                "T03"
+              ]
+            },
+            {
+              "id": "T02",
+              "title": "Update Governor orchestration to respect production_schedule",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T04"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Update Status command to respect production_schedule in the UI",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T04"
+              ]
+            },
+            {
+              "id": "T04",
+              "title": "Implement interactive forge priority command with status filtering",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T05"
+              ]
+            },
+            {
+              "id": "T05",
+              "title": "Verify prioritization via integration test",
+              "status": "COMPLETED",
+              "depends_on"
