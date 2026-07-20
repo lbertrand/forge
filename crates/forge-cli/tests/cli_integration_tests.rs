@@ -701,3 +701,44 @@ async fn test_reproduce_missing_blueprint_file_bug() {
         report.inconsistencies
     );
 }
+
+#[test]
+fn test_binary_static_linkage() {
+    let current_exe = std::env::current_exe().unwrap();
+    let target_dir = current_exe.parent().unwrap().parent().unwrap();
+    let forge_bin = target_dir.join("forge");
+
+    assert!(
+        forge_bin.exists(),
+        "Forge binary not found at {:?}",
+        forge_bin
+    );
+
+    #[cfg(target_os = "macos")]
+    {
+        let output = std::process::Command::new("otool")
+            .arg("-L")
+            .arg(&forge_bin)
+            .output()
+            .expect("Failed to run otool");
+
+        assert!(output.status.success(), "otool failed: {:?}", output);
+        let stdout = String::from_utf8(output.stdout).unwrap();
+
+        for line in stdout.lines() {
+            let line = line.trim();
+            if line.is_empty() || (line.starts_with('/') && line.contains(':')) {
+                continue;
+            }
+            if let Some(path) = line.split_whitespace().next() {
+                if path.starts_with("/usr/lib/") || path.starts_with("/System/Library/") {
+                    continue;
+                }
+                if path.contains("libgit2") || path.contains("libssl") || path.contains("libcrypto")
+                {
+                    panic!("Non-portable dynamic library dependency found: {}", path);
+                }
+            }
+        }
+    }
+}
