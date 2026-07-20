@@ -56,6 +56,45 @@ fn override_asset_directories(path: &Path) -> Result<()> {
     std::fs::create_dir_all(&agent_dir)?;
     for (name, content) in AGENTS {
         std::fs::write(agent_dir.join(name), content)?;
+
+        // Also register as custom agent in AGY native directory structure
+        let persona_name = name.strip_suffix(".md").unwrap_or(name);
+        let display_name = match persona_name {
+            "foreman" => "Foreman",
+            "smith" => "Smith",
+            "inspector" => "Inspector",
+            "auditor" => "Auditor",
+            "chief" => "Chief",
+            "analyst" => "Analyst",
+            "integrator" => "Integrator",
+            "planner" => "Planner",
+            _ => persona_name,
+        };
+
+        let agent_json = serde_json::json!({
+            "name": persona_name,
+            "displayName": display_name,
+            "description": format!("Forge agent role: {}", display_name),
+            "hidden": false,
+            "customAgentSpec": {
+                "customAgent": {
+                    "systemPromptSections": [
+                        {
+                            "title": "System Instructions",
+                            "content": content
+                        }
+                    ],
+                    "toolNames": ["*"]
+                }
+            }
+        });
+
+        let agy_agent_dir = path.join(".agents/agents").join(persona_name);
+        std::fs::create_dir_all(&agy_agent_dir)?;
+        std::fs::write(
+            agy_agent_dir.join("agent.json"),
+            serde_json::to_string_pretty(&agent_json)?,
+        )?;
     }
 
     // 2. Force update/create templates (Full Override)

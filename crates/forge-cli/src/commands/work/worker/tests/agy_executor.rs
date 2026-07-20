@@ -60,6 +60,10 @@ mod when_executing_with_antigravity {
         );
         assert!(antigravity_arguments.contains("--print"), "Missing --print");
         assert!(
+            antigravity_arguments.contains("--agent smith"),
+            "Missing --agent smith"
+        );
+        assert!(
             antigravity_environment.contains("ANTIGRAVITY_MODEL=agy-test-model"),
             "Missing ANTIGRAVITY_MODEL in env"
         );
@@ -170,6 +174,10 @@ mod when_executing_with_antigravity {
         assert!(
             antigravity_arguments.contains("--log-file /dev/stderr"),
             "Missing --log-file /dev/stderr"
+        );
+        assert!(
+            antigravity_arguments.contains("--agent smith"),
+            "Missing --agent smith"
         );
         assert!(
             antigravity_arguments.contains("--prompt-interactive"),

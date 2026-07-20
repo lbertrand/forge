@@ -233,6 +233,17 @@ pub fn setup_agent_assets(path: &Path) {
 }
 
 pub fn verify_prompt_formatting(path: &Path, global_id: &str, _use_gemini: bool, persona: &str) {
+    // Assert that the command was run with `--agent <persona>`
+    let args_log = path.join("agy_args.log");
+    if args_log.exists() {
+        let args_content = fs::read_to_string(args_log).unwrap();
+        assert!(
+            args_content.contains(&format!("--agent {}", persona)),
+            "agy arguments should contain --agent {}",
+            persona
+        );
+    }
+
     let tasks_dir = path.join("forge/_runtime/tasks").join(global_id);
     assert!(tasks_dir.exists(), "tasks runtime dir does not exist");
     let entries = fs::read_dir(tasks_dir).unwrap();
@@ -248,12 +259,8 @@ pub fn verify_prompt_formatting(path: &Path, global_id: &str, _use_gemini: bool,
                 "agy log should not contain any @forge/ file references"
             );
             assert!(
-                !content.contains("protocol.md"),
-                "agy log should not contain protocol.md reference"
-            );
-            assert!(
-                content.contains(&format!("./forge/assets/agents/{}.md", persona)),
-                "agy log missing ./agent path"
+                content.contains("# FORGE OPERATIONAL CONTEXT"),
+                "agy log should contain operational context"
             );
         }
     }

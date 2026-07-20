@@ -87,6 +87,8 @@ impl AgentExecutor for RealExecutor {
         let mut args = vec![
             "--log-file".to_string(),
             "/dev/stderr".to_string(),
+            "--agent".to_string(),
+            config.persona_name.to_string(),
             "--add-dir".to_string(),
             config.workspace_path.to_str().unwrap().to_string(),
         ];
