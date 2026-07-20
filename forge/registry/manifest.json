@@ -2267,7 +2267,7 @@
             {
               "id": "T01",
               "title": "Refactor dependencies for static linking (vendored-libgit2, rustls)",
-              "status": "REVIEW"
+              "status": "PROPOSED"
             },
             {
               "id": "T02",
