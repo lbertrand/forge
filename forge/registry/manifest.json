@@ -136,19 +136,3 @@
       ],
       "extensions": [
         "rs"
-      ]
-    }
-  },
-  "specifications": [
-    {
-      "id": "S0001",
-      "title": "Infrastructure Foundation",
-      "blueprints": [
-        {
-          "id": "B001",
-          "title": "Foundation",
-          "tasks": [
-            {
-              "id": "T01",
-              "title": "Initialize Rust Multi-Crate Workspace",
-              "status": "
