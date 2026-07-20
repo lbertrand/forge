@@ -606,7 +606,7 @@ mod when_warnings_exist_for_deprecated_tasks {
         let manifest_path = path.join("forge/registry/manifest.json");
         let manifest_json = r#"{
         "project":"T",
-        "version":"1",
+        "version":"1.0.0",
         "specifications":[
             {
                 "id":"S0001",

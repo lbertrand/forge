@@ -224,6 +224,12 @@ pub fn setup_agent_assets(path: &Path) {
     fs::create_dir_all(&agent_dir).unwrap();
     fs::write(agent_dir.join("smith.md"), "# SMITH\nforge/protocol.md").unwrap();
     fs::write(agent_dir.join("chief.md"), "# CHIEF\nforge/protocol.md").unwrap();
+    fs::write(agent_dir.join("foreman.md"), "# FOREMAN\nforge/protocol.md").unwrap();
+    fs::write(agent_dir.join("analyst.md"), "# ANALYST\nforge/protocol.md").unwrap();
+    fs::write(agent_dir.join("auditor.md"), "# AUDITOR\nforge/protocol.md").unwrap();
+    fs::write(agent_dir.join("inspector.md"), "# INSPECTOR\nforge/protocol.md").unwrap();
+    fs::write(agent_dir.join("integrator.md"), "# INTEGRATOR\nforge/protocol.md").unwrap();
+    fs::write(agent_dir.join("planner.md"), "# PLANNER\nforge/protocol.md").unwrap();
 }
 
 pub fn verify_prompt_formatting(path: &Path, global_id: &str, _use_gemini: bool, persona: &str) {

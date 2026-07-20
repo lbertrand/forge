@@ -219,7 +219,7 @@ mod when_processing_proposed_tasks {
         )
         .unwrap();
 
-        let manifest = r#"{"project":"T","version":"1","specifications":[]}"#;
+        let manifest = r#"{"project":"T","version":"1.0.0","specifications":[]}"#;
         std::fs::write(registry_dir.join("manifest.json"), manifest).unwrap();
 
         let paths = TaskPulsePaths {
@@ -259,7 +259,7 @@ mod when_processing_proposed_tasks {
         )
         .unwrap();
 
-        let manifest = r#"{"project":"T","version":"1","specifications":[]}"#;
+        let manifest = r#"{"project":"T","version":"1.0.0","specifications":[]}"#;
         std::fs::write(registry_dir.join("manifest.json"), manifest).unwrap();
 
         let paths = TaskPulsePaths {
@@ -307,7 +307,7 @@ mod when_processing_proposed_tasks {
         )
         .unwrap();
 
-        let manifest = r#"{"project":"T","version":"1","specifications":[]}"#;
+        let manifest = r#"{"project":"T","version":"1.0.0","specifications":[]}"#;
         std::fs::write(registry_dir.join("manifest.json"), manifest).unwrap();
 
         let paths = TaskPulsePaths {
@@ -348,7 +348,7 @@ mod when_processing_proposed_tasks {
         )
         .unwrap();
 
-        let manifest = r#"{"project":"T","version":"1","specifications":[]}"#;
+        let manifest = r#"{"project":"T","version":"1.0.0","specifications":[]}"#;
         std::fs::write(registry_dir.join("manifest.json"), manifest).unwrap();
 
         let paths = TaskPulsePaths {

@@ -168,7 +168,7 @@ mod when_checking_sync_consistency {
         // Manifest with a task that doesn't exist on disk
         let manifest = r#"{
         "project":"T",
-        "version":"1",
+        "version":"1.0.0",
         "specifications":[
             {
                 "id":"S0001",

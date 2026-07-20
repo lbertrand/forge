@@ -86,7 +86,7 @@ mod when_running_orchestrator_integration_scenarios {
 
         let manifest = r#"{
             "project":"T",
-            "version":"1",
+            "version":"1.0.0",
             "specifications":[
                 {
                     "id":"S0001",
@@ -143,7 +143,7 @@ mod when_running_orchestrator_integration_scenarios {
 
         let manifest = r#"{
             "project":"T",
-            "version":"1",
+            "version":"1.0.0",
             "specifications":[
                 {
                     "id":"S0001",
@@ -210,7 +210,7 @@ mod when_running_orchestrator_integration_scenarios {
 
         let manifest = r#"{
             "project":"T",
-            "version":"1",
+            "version":"1.0.0",
             "specifications":[
                 {
                     "id":"S0001",
@@ -272,7 +272,7 @@ mod when_running_orchestrator_integration_scenarios {
 
         let manifest = r#"{
             "project":"T",
-            "version":"1",
+            "version":"1.0.0",
             "specifications":[
                 {
                     "id":"S0001",

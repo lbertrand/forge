@@ -63,11 +63,12 @@ impl SchemaValidator {
         }
 
         let schema_path = self.schema_dir.join(format!("{}.json", entity_type));
-        if !schema_path.exists() {
-            return Err(anyhow!("Schema file not found: {:?}", schema_path));
-        }
-
-        let schema_str = std::fs::read_to_string(&schema_path)?;
+        let schema_str = if schema_path.exists() {
+            std::fs::read_to_string(&schema_path)?
+        } else {
+            crate::assets::AssetManager::get_schema(entity_type)
+                .ok_or_else(|| anyhow!("Schema file not found: {:?}", schema_path))?
+        };
         let schema_json: Value = serde_json::from_str(&schema_str)?;
 
         // To make the validator 'static, we must leak the schema JSON.
@@ -228,6 +229,41 @@ mod tests {
                 validator.validate("finding", &finding_with_version).is_ok(),
                 "FindingLogEntry with schema_version should now pass"
             );
+        }
+
+        #[test]
+        fn should_fallback_to_embedded_schema_when_file_is_missing() {
+            let temp = tempdir().unwrap();
+            let empty_dir = temp.path();
+
+            // Do not write anything to empty_dir. File is missing.
+            let validator = SchemaValidator::new(empty_dir);
+
+            let valid_manifest = json!({
+                "project": "Forge",
+                "version": "0.1.2",
+                "schema_version": 1,
+                "production_schedule": [],
+                "config": {
+                    "gates": {},
+                    "modularity": {
+                        "max_file_lines": 500,
+                        "max_test_file_lines": 1000
+                    },
+                    "stack": {
+                        "name": "Rust Stack",
+                        "dependencies": []
+                    },
+                    "purity": {
+                        "pure_directories": [],
+                        "forbidden_patterns": [],
+                        "extensions": []
+                    }
+                },
+                "specifications": []
+            });
+
+            assert!(validator.validate("manifest", &valid_manifest).is_ok());
         }
     }
 }

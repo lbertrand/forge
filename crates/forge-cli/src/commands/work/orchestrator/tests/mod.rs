@@ -25,7 +25,7 @@ pub fn setup_test_hierarchy(path: &Path) {
     // Create minimal manifest with one task
     let manifest = r#"{
         "project":"T",
-        "version":"1",
+        "version":"1.0.0",
         "specifications":[
             {
                 "id":"S0001",

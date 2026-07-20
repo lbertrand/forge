@@ -45,7 +45,11 @@ impl CLIProvider {
     }
 
     pub fn format_file_ref(&self, path: &str) -> String {
-        format!("./{}", path)
+        let name = std::path::Path::new(path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(path);
+        format!("[{}](./{})", name, path)
     }
 }
 
@@ -86,9 +90,17 @@ pub struct SpawnConfig<'a> {
 
 impl<'a> SpawnConfig<'a> {
     pub fn build_prompt(&self, provider: &CLIProvider) -> String {
-        // Use relative path for @ referencing as gemini CLI handles it better
         let rel_agent_md = format!("forge/assets/agents/{}.md", self.persona_name);
-        let agent_ref = provider.format_file_ref(&rel_agent_md);
+        let path_in_workspace = self.workspace_path.join(&rel_agent_md);
+        let path_in_project = self.project_root.join(&rel_agent_md);
+
+        let agent_ref = if path_in_workspace.exists() || path_in_project.exists() {
+            provider.format_file_ref(&rel_agent_md)
+        } else {
+            // Fallback to embedded storage
+            forge_core::assets::AssetManager::get_persona(self.persona_name)
+                .unwrap_or_else(|| provider.format_file_ref(&rel_agent_md))
+        };
 
         // Generate ephemeral context content for the prompt
         let mut context_content = String::new();
@@ -159,7 +171,7 @@ mod tests {
             let provider = CLIProvider::new("agy".to_string());
             assert_eq!(
                 provider.format_file_ref("forge/protocol.md"),
-                "./forge/protocol.md"
+                "[protocol.md](./forge/protocol.md)"
             );
         }
 
@@ -169,11 +181,15 @@ mod tests {
             let project_path = temp_dir.path();
             let config = create_test_config(project_path);
 
+            // Write the persona file so it exists on disk
+            let agent_dir = project_path.join("forge/assets/agents");
+            std::fs::create_dir_all(&agent_dir).unwrap();
+            std::fs::write(agent_dir.join("smith.md"), "# SMITH").unwrap();
+
             // Antigravity provider
             let antigravity_provider = CLIProvider::new("agy".to_string());
             let antigravity_prompt = config.build_prompt(&antigravity_provider);
-            assert!(antigravity_prompt.contains("./forge/assets/agents/smith.md"));
-            assert!(!antigravity_prompt.contains("@forge/assets/agents/smith.md"));
+            assert!(antigravity_prompt.contains("[smith.md](./forge/assets/agents/smith.md)"));
             assert!(!antigravity_prompt.contains("forge/registry/vision.md"));
             assert!(!antigravity_prompt.contains("forge/protocol.md"));
             assert!(!antigravity_prompt.contains("forge/assets/protocol.md"));
@@ -184,11 +200,17 @@ mod tests {
             let temp_dir = tempdir().unwrap();
             let project_path = temp_dir.path();
             let config = create_test_config(project_path);
+
+            // Write the persona file so it exists on disk
+            let agent_dir = project_path.join("forge/assets/agents");
+            std::fs::create_dir_all(&agent_dir).unwrap();
+            std::fs::write(agent_dir.join("smith.md"), "# SMITH").unwrap();
+
             let provider = CLIProvider::new("agy".to_string());
             let prompt = config.build_prompt(&provider);
 
             // Output contains persona reference
-            assert!(prompt.starts_with("./forge/assets/agents/smith.md"));
+            assert!(prompt.starts_with("[smith.md](./forge/assets/agents/smith.md)"));
 
             // Output does not contain any file references other than persona reference
             assert!(!prompt.contains("forge/registry/vision.md"));
@@ -203,8 +225,24 @@ mod tests {
             let expected_suffix = "\n\n# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: T01\nblueprint_id: B001\nspecification_id: S0001\nglobal_id: S0001-B001-T01\n\n## Execution Mode\nINTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n- You MUST NOT yield or end your turn to wait for background tasks. If you launch a background task (e.g., cargo test or quality gates), you MUST poll its status using `manage_task` with action `status` in a loop until it is COMPLETED before proceeding to final transition or yield.\n";
             assert_eq!(
                 prompt,
-                format!("./forge/assets/agents/smith.md{}", expected_suffix)
+                format!("[smith.md](./forge/assets/agents/smith.md){}", expected_suffix)
             );
+        }
+
+        #[test]
+        fn should_fallback_to_embedded_persona_when_file_is_missing() {
+            let temp_dir = tempdir().unwrap();
+            let project_path = temp_dir.path();
+            let config = create_test_config(project_path);
+
+            // Do NOT write the persona file to disk - it is missing
+
+            let provider = CLIProvider::new("agy".to_string());
+            let prompt = config.build_prompt(&provider);
+
+            // Verify that the prompt starts with the embedded persona content
+            assert!(prompt.starts_with("# ROLE: SMITH (Builder)"));
+            assert!(prompt.contains("# FORGE OPERATIONAL CONTEXT"));
         }
     }
 }
