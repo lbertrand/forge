@@ -1519,4 +1519,110 @@
             {
               "id": "T09",
               "title": "Make environment verification respect 'NOT MANDATED' gates",
-              "status
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T10",
+              "title": "Improve code coverage for prioritization and status to meet 95% target",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T11",
+              "title": "Refactor forge review to provide a high-signal dashboard output",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T12",
+              "title": "Formalize and enforce quality gate thresholds (95% coverage, 500 lines)",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T13",
+              "title": "Implement 'Single Truth' status model (remove Markdown status, move locks to manifests)",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0012",
+      "title": "Industrial Flow Orchestration",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Tool-Enforced Industrial Flow",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Implement transition_task tool with hardcoded state machine",
+              "status": "COMPLETED",
+              "blocks": [
+                "T03",
+                "T04",
+                "T10"
+              ]
+            },
+            {
+              "id": "T02",
+              "title": "Implement role-gated access control middleware in the Furnace",
+              "status": "COMPLETED",
+              "blocks": [
+                "T04",
+                "T10"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Implement scope-gated isolation and lock status field out of patch_task/write_task",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01",
+                "T02"
+              ],
+              "blocks": [
+                "T04"
+              ]
+            },
+            {
+              "id": "T04",
+              "title": "Centralize all runtime state under forge/_runtime/tasks/<global_id>/ — eliminate worktree sync",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T01",
+                "T02",
+                "T03"
+              ],
+              "blocks": [
+                "T05"
+              ]
+            },
+            {
+              "id": "T05",
+              "title": "Fix AuditLog path bug, add read_gates routing, and reach 100% StatusEngine coverage",
+              "status": "COMPLETED",
+              "depends_on": [
+                "T04"
+              ],
+              "blocks": [
+                "T06",
+                "T10",
+                "T11"
+              ]
+            },
+          
