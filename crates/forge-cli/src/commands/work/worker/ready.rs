@@ -295,6 +295,20 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
     let updated_task = registry::read_task(ctx.paths.task_path)?;
     let updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
 
+    // RE-13 / S0015: Strict Post-Flight Hygiene validation.
+    // If the executed agent role was NOT Smith, the workspace MUST remain clean (sanitary) after execution.
+    // This prevents non-implementation agents (Foreman, Inspector, Auditor) from modifying code.
+    if ctx.role != AgentRole::Smith {
+        let ws_manager = WorkspaceManager::new(ctx.paths.workspace_path);
+        if ws_manager.is_inside_work_tree() && !ws_manager.is_sanitary()? {
+            anyhow::bail!(
+                "Hygiene Violation: Agent role {:?} modified files in the workspace (only Smith is authorized to modify code).",
+                ctx.role
+            );
+        }
+    }
+
+
     // Check for logical impossibility in findings.log
     let findings = registry::TaskPulse::read_findings(ctx.paths.cwd, ctx.global_id)?;
     if findings
