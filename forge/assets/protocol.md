@@ -56,7 +56,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-41 (RE-SCAN): Ubiquitous: Facility Governor SHALL operate in continuous loop re-scanning Registry.
 - RE-42 (BATON): Ubiquitous: Agent hand-offs MUST be persisted in Registry JSON artifacts via Pulse State.
 - RE-43 (REFLECTION): Ubiquitous: Foreman SHALL perform documented Post-Pulse Reflection after every task.
-- RE-44 (STRANGE LOOP): Ubiquitous: Governor SHALL present digested summary of Lessons to Director for hardening in ./forge/FORGE.md.
+- RE-44 (STRANGE LOOP): Ubiquitous: Governor SHALL present digested summary of Lessons to Director for hardening in ./forge/assets/facility.md.
 - RE-45 (STOP-THE-LINE): Ubiquitous: If Smith fails test >3 times or Protocol violation detected, Foreman MUST halt pulse for Crisis Dialogue.
 - RE-46 (TRIAGE): Ubiquitous: Any failure (test, build, constraint) immediately halts progress. No new features until root cause diagnosed (Reproduce -> Localize -> Reduce -> Fix -> Guard).
 - RE-47 (INCREMENTAL): Ubiquitous: If task rejected (Soft Failure), Foreman SHALL preserve workspace state for incremental fixes. Reset only for Hard Failure (crash/corruption).
