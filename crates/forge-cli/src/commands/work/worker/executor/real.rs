@@ -106,7 +106,7 @@ impl AgentExecutor for RealExecutor {
                 args.push(format!("{}m", minutes));
             }
             args.push("--print".to_string());
-            args.push("-".to_string());
+            args.push(config.build_prompt(&provider));
         }
         args
     }
@@ -160,10 +160,8 @@ impl AgentExecutor for RealExecutor {
         if !config.is_interactive
             && let Some(mut stdin) = child.stdin.take()
         {
-            let prompt = config.build_prompt(&provider);
             tokio::spawn(async move {
                 use tokio::io::AsyncWriteExt;
-                let _ = stdin.write_all(prompt.as_bytes()).await;
                 let _ = stdin.shutdown().await;
             });
         }
