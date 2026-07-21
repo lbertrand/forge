@@ -45,9 +45,14 @@ fn override_asset_directories(path: &Path) -> Result<()> {
             persona_name, display_name, content
         );
 
-        let paths_to_write = vec![
+        let mut paths_to_write = vec![
             path.join(".agents/agents"),
         ];
+        if let Ok(home) = std::env::var("HOME") {
+            let home_path = PathBuf::from(home);
+            paths_to_write.push(home_path.join(".gemini/config/agents"));
+            paths_to_write.push(home_path.join(".gemini/antigravity-cli/config/agents"));
+        }
 
         for agy_agent_dir in paths_to_write {
             let target_dir = agy_agent_dir.join(persona_name);
